@@ -129,10 +129,11 @@ class MessageHandlers:
             case HeartbeatMessage():
                 await self._heartbeat(connection, message)
             case AgentAccountStartedMessage():
-                # Applied here, in the order the frames came, then the waiting request wakes.
+                # Applied here, in the order the frames came; only an answer that counted wakes
+                # the waiting request, so any other leaves it to its time.
                 operations = self._parts.hub.account_operations
-                operations.answered(connection, message.in_reply_to, message.payload)
-                connection.answered(message)
+                if operations.answered(connection, message.in_reply_to, message.payload):
+                    connection.answered(message)
             case AgentAccountChangedMessage():
                 self._parts.hub.account_operations.changed(connection, message.payload)
             case ErrorMessage():

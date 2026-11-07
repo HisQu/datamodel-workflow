@@ -23,6 +23,17 @@
     },
     "AgentAccountChanged": {
       "additionalProperties": false,
+      "else": {
+        "properties": {
+          "failure": {"type": "null"}
+        }
+      },
+      "if": {
+        "properties": {
+          "state": {"const": "failed"}
+        },
+        "required": ["state"]
+      },
       "properties": {
         "failure": {
           "anyOf": [
@@ -40,6 +51,14 @@
         "state": {"$ref": "#/$defs/AgentAccountState"}
       },
       "required": ["operation_id", "state"],
+      "then": {
+        "properties": {
+          "failure": {
+            "not": {"type": "null"}
+          }
+        },
+        "required": ["failure"]
+      },
       "title": "AgentAccountChanged",
       "type": "object"
     },
@@ -92,6 +111,17 @@
     },
     "AgentAccountStarted": {
       "additionalProperties": false,
+      "else": {
+        "properties": {
+          "failure": {"type": "null"}
+        }
+      },
+      "if": {
+        "properties": {
+          "outcome": {"const": "failed"}
+        },
+        "required": ["outcome"]
+      },
       "properties": {
         "failure": {
           "anyOf": [
@@ -116,6 +146,14 @@
         }
       },
       "required": ["operation_id", "outcome"],
+      "then": {
+        "properties": {
+          "failure": {
+            "not": {"type": "null"}
+          }
+        },
+        "required": ["failure"]
+      },
       "title": "AgentAccountStarted",
       "type": "object"
     },

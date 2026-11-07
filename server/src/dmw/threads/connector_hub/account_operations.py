@@ -146,15 +146,16 @@ class AccountOperations:
     ) -> AccountOperation:
         """Ask the connector once, for `user_id`, and wait for its answer, which the message
         handlers apply as it comes; then the operation as it stands. A retry of the same request
-        returns its operation and sends nothing; an older connector is sent nothing
-        (`update_needed`). Raises `connector_offline` when it is not connected, and
-        `idempotency_key_conflict` when the request's key names another request."""
-        connection = self._current_connection(connector_id)
-        if connection is None:
-            raise DmwError(ErrorCode.CONNECTOR_OFFLINE, "The connector is not connected now.")
+        returns its operation and sends nothing, also while the PC is offline; an older connector
+        is sent nothing (`update_needed`). Raises `idempotency_key_conflict` when the request's
+        key names another request, and `connector_offline` for a new one while the PC is not
+        connected."""
         known = self.known(connector_id, user_id, request)
         if known is not None:
             return known
+        connection = self._current_connection(connector_id)
+        if connection is None:
+            raise DmwError(ErrorCode.CONNECTOR_OFFLINE, "The connector is not connected now.")
         operation_id = str(generate_uuid7())
         if AGENT_ACCOUNT_FEATURE not in connection.features:
             return self._unsent(user_id, request, operation_id, PcRequestUnanswered.UPDATE_NEEDED)
@@ -244,15 +245,18 @@ class AccountOperations:
 
     def answered(
         self, connection: ConnectorConnection, in_reply_to: str | None, answer: AgentAccountStarted
-    ) -> None:
-        """The connector's answer to a start: its operation's state now, or a refusal."""
+    ) -> bool:
+        """The connector's answer to a start: its operation's state now, or a refusal. Whether it
+        counted; only an answer that counted wakes the request waiting for it."""
         operation = self._bound(connection, answer.operation_id)
         if (
-            operation is not None
-            and operation.state == REQUESTED
-            and operation.start_message_id == in_reply_to
+            operation is None
+            or operation.state != REQUESTED
+            or operation.start_message_id != in_reply_to
         ):
-            self._move(connection.connector_id, operation, answer.outcome, answer.failure)
+            return False
+        self._move(connection.connector_id, operation, answer.outcome, answer.failure)
+        return True
 
     def changed(self, connection: ConnectorConnection, report: AgentAccountChanged) -> None:
         operation = self._bound(connection, report.operation_id)

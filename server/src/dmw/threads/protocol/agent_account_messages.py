@@ -15,12 +15,15 @@ not in them can travel, in either direction. A later field is `agent_account/2`.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Final, Self
+from typing import TYPE_CHECKING, Final, Self
 
 from pydantic import ConfigDict, Field, model_validator
 
 from dmw.threads.protocol.turns import AgentSetupKind
 from dmw.threads.protocol.values import LocalName, ProtocolModel, UuidV7
+
+if TYPE_CHECKING:
+    from pydantic.config import JsonDict
 
 AGENT_ACCOUNT_FEATURE: Final = "agent_account/1"
 
@@ -102,7 +105,19 @@ def _failure_matches(state: object, failure: AgentAccountFailure | None) -> None
         raise ValueError(message)
 
 
+def _failure_only_with_failed(state_field: str) -> JsonDict:
+    """The schema form of the rule `_failure_matches` checks, so the connector's own outbound
+    check holds it too, as `TurnFinished` exports its rule."""
+    return {
+        "if": {"properties": {state_field: {"const": "failed"}}, "required": [state_field]},
+        "then": {"required": ["failure"], "properties": {"failure": {"not": {"type": "null"}}}},
+        "else": {"properties": {"failure": {"type": "null"}}},
+    }
+
+
 class AgentAccountStarted(_ClosedPayload):
+    model_config = ConfigDict(json_schema_extra=_failure_only_with_failed("outcome"))
+
     operation_id: UuidV7
     outcome: AgentAccountState | AgentAccountRefusal
     """The operation's state now, `starting` when new; or why none started."""
@@ -118,6 +133,8 @@ class AgentAccountStarted(_ClosedPayload):
 
 
 class AgentAccountChanged(_ClosedPayload):
+    model_config = ConfigDict(json_schema_extra=_failure_only_with_failed("state"))
+
     operation_id: UuidV7
     state: AgentAccountState
     failure: AgentAccountFailure | None = Field(
