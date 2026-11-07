@@ -246,6 +246,47 @@ describe("forget --all and --installation, the uninstall's half the connector ow
     expect(filesUnder(otherProfiles)).toEqual({ [path.join("codex", "auth.json")]: "another installation's fictional login" });
   });
 
+  // Sol-loop round 2, S1: DMW's empty folders are removed only where no folder of DMW's above them is a link.
+  it("leaves an empty folder in what a linked DMW Roaming folder points to", async () => {
+    const { context, home } = windowsInstallation();
+    const roamingDmw = path.join(home, "AppData", "Roaming", "DMW");
+    const elsewhere = path.join(home, "Documents", "dmw-elsewhere");
+    fs.mkdirSync(path.join(elsewhere, "connector"), { recursive: true });
+    fs.mkdirSync(path.dirname(roamingDmw), { recursive: true });
+    fs.symlinkSync(elsewhere, roamingDmw, "junction");
+
+    const result = await forgetEverything(context, everything, yes);
+
+    expect(result).toMatchObject({ outcome: "partial", leftovers: [{ kind: "not_removed", path: roamingDmw, reason: "link", remedy: "by_hand" }] });
+    expect(fs.existsSync(path.join(elsewhere, "connector"))).toBe(true);
+  });
+
+  // Sol-loop round 2, S3: a pairing finished while the profiles were signed out is erased with the rest,
+  // its key included, or the erasure is not complete.
+  it("deletes the key of a pairing finished while signing out", async () => {
+    const { context } = windowsInstallation();
+    const lateOrigin = "https://late.example.invalid";
+    const signOut = context.signOutAgentProfile;
+    const pairedDuringSignOut: ErasureContext = {
+      ...context,
+      signOutAgentProfile: async (request) => {
+        writePairingRecord(serverDataDirectory(context.paths.dataDirectory, lateOrigin), {
+          server_origin: lateOrigin,
+          connector_id: "0192f0d0-7777-7000-8000-000000000008",
+          public_key: "fictional",
+          paired_at: "2026-11-07T09:40:00Z",
+        });
+        context.deviceKeys.write(lateOrigin, "the late pairing's fictional key");
+        return await signOut(request);
+      },
+    };
+
+    const result = await forgetEverything(pairedDuringSignOut, installationOnly, yes);
+
+    expect(result).toMatchObject({ outcome: "complete", pairings: [origin, lateOrigin] });
+    expect(context.deviceKeys.listAccounts()).toEqual([]);
+  });
+
   // Sol-loop round 1, S1: DMW's own Roaming folder that is a link isn't followed; its target's files stay.
   it("removes nothing through a Roaming connector folder that is a link", async () => {
     const { context, home } = windowsInstallation();
