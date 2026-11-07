@@ -15,7 +15,7 @@ uses them (OB-3a).
 
 | Setting | Where | Decides | Today |
 |---|---|---|---|
-| **Agent profile** (`[agents.<name>] profile`) | connector.toml, per agent | whose configuration folder the agent starts with: instructions, skills, memory, MCP servers, plugins, hooks, login | Accepted target: `extend` by default. The pre-revision implementation used `dedicated`; see the As built record for implementation status. |
+| **Agent profile** (`[agents.<name>] profile`) | connector.toml, per agent | whose configuration folder the agent starts with: instructions, skills, memory, MCP servers, plugins, hooks, login | `extend` by default for Claude Code (C1-P9); Codex and OpenCode stay `dedicated` (RGC-1). See the As built record. |
 | **Permission profile** (`[permission_profiles.<name>]`, default `dmw_tools_only` in [builtInProfiles.ts](../../connector/src/config/builtInProfiles.ts)) | connector.toml, picked per Thread | what the connector allows on the PC: workspace, read, write, execute, fetch, extra servers | unchanged by this proposal |
 
 This document changes the first and leaves the second alone. Today `user` passes the
@@ -324,23 +324,27 @@ on request; the rest is listed below.
 - **Claude Code's memory, one decision** (`claudeMemoryUse`): Claude Code starts with auto
   memory off wherever it starts; a turn lets it in only for an opted-in `extend` on a server
   that agreed `personal_memory_write/1`, which can record `memory_write: on`.
+- **The default (AP-1):** Claude Code's built-in setup is `extend` (`profile = "user"` in
+  `agentCatalogue.ts` and the development template); Codex and OpenCode stay `dedicated`
+  (RGC-1). `run` moves an existing installation once (`agentSetupMigration.ts`, decision 1 A):
+  one with a login in DMW's own profile keeps `dedicated`, every other one gets `extend`, and
+  the decided profile is written so it is never decided again. `just configure-local` keeps a
+  profile the file already chose (`local_setup.py`).
 
 **Left:**
 
 1. **Not checked live:** a PC with an administrator's managed settings, where only the
    deny-list holds; a fleet host would need root and would change.
-2. The template and onboarding default `profile = "user"` for Claude Code
-   (`scripts/templates/connector.local.toml`, `scripts/local_setup.py`): not changed yet.
-3. The web: a tick list wherever OB-3a's onboarding agents step is built (the hosting
+2. The web: a tick list wherever OB-3a's onboarding agents step is built (the hosting
    form's "DMW only" choice is built, C1-P9). The connector does
    not yet report personal server, plugin or skill names in its capability report, so the
    web cannot offer the ticks; for now they live in connector.toml.
-4. SK-5: personal skill names in the capability report and the `skill_name_collision`
+3. SK-5: personal skill names in the capability report and the `skill_name_collision`
    check (module B).
-5. A step-level `agent_setup: dmw_only` field (P-9 step definition and SHACL shape), and
+4. A step-level `agent_setup: dmw_only` field (P-9 step definition and SHACL shape), and
    `dmw_only` for evaluation turns once SK-7 exists.
-6. The W2-5 skill folder sync (rendered skills in the session folder, `skills_directory`).
-7. Agents with an adapter the user installed (for example Gemini CLI): no inspector and no
+5. The W2-5 skill folder sync (rendered skills in the session folder, `skills_directory`).
+6. Agents with an adapter the user installed (for example Gemini CLI): no inspector and no
    memory switch. Their record has `personal_layer: null`.
-8. German texts of the new keys are written but not accepted in
+7. German texts of the new keys are written but not accepted in
    `translation-sources.de.json` (`npm run i18n:stale -- --accept threads.turn.agentSetup.…`).

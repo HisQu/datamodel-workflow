@@ -8,17 +8,18 @@
 origin = "{origin}"
 
 # ---------------------------------------------------------------- agents (ACP)
-# Agents use dedicated logins under the connector data folder's agent-profiles/.
+# Claude Code runs your own setup plus DMW (agent-profiles.md AP-1); `just configure-local`
+# keeps a profile this file already chose. Codex keeps a dedicated login under the connector
+# data folder's agent-profiles/ (RGC-1), as do DMW-only steps.
 # See docs/demo/2026-10-21/khaleesi-setup.md for terminal and device-code logins.
-# `profile = "user"` is an opt-in to an existing personal configuration folder.
 # What each model can do is reported by the agent itself (capabilities.md CAP-2).
 
 [agents.claude-code]
 adapter = "@agentclientprotocol/claude-agent-acp"
-profile = "dedicated"
+profile = "user"
 permission_mode = "default"
 install_hint = "the adapter is part of the connector; run `just install`"
-login_hint = "dedicated login: `just connector-login claude-code` (README.md, step 4)"
+login_hint = "your own Claude Code login: `just connector-login claude-code` (README.md, step 4)"
 
 [agents.codex]
 adapter = "@agentclientprotocol/codex-acp"

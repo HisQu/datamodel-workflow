@@ -8,9 +8,12 @@ type BuiltInAgent = Pick<AgentConfiguration, "adapter" | "command" | "profile" |
 
 /**
  * The agents DMW knows and starts without any configuration (F49): each is on unless the
- * PC owner turns it off (`[agents.<id>] enabled = false`). All use the dedicated profile, so
- * none runs a DMW turn on the person's own login until they sign it in for DMW. What an agent
- * can do, its models and whether it is signed in come from the agent at run time (CN-4).
+ * PC owner turns it off (`[agents.<id>] enabled = false`). Claude Code runs the person's own
+ * setup plus DMW (agent-profiles.md AP-1; Johannes, 21 Oct), with the rails of AP-3 to AP-5.
+ * Codex and OpenCode use the dedicated profile (RGC-1: DMW can't hold their personal servers
+ * to a turn). An installation with a login in DMW's own profile keeps it (agentSetupMigration).
+ * What an agent can do, its models and whether it is signed in come from the agent at run
+ * time (CN-4).
  *
  * - Claude Code and Codex run through the ACP adapters the connector carries, with the program
  *   each adapter was released with or the person's own install, as the PC owner chooses
@@ -21,7 +24,7 @@ type BuiltInAgent = Pick<AgentConfiguration, "adapter" | "command" | "profile" |
  *   and self-update out of DMW turns. Its global configuration still loads (open point).
  */
 export const builtInAgents: Readonly<Record<string, BuiltInAgent>> = {
-  "claude-code": { adapter: claudeAdapter, profile: "dedicated", profile_environment_variable: "CLAUDE_CONFIG_DIR" },
+  "claude-code": { adapter: claudeAdapter, profile: "user", profile_environment_variable: "CLAUDE_CONFIG_DIR" },
   codex: { adapter: codexAdapter, profile: "dedicated", profile_environment_variable: "CODEX_HOME" },
   opencode: {
     command: ["opencode", "acp"],

@@ -24,7 +24,7 @@ import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 import pinned_versions
 from compose_mongo_secrets import (
@@ -208,15 +208,15 @@ def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | N
     )
     _write(MONGO_ENVIRONMENT_FILE, mongo_environment(credentials))
     _write(MONGOT_ENVIRONMENT_FILE, mongot_environment(credentials))
-    if claude_config_dir is None and CONNECTOR_CONFIGURATION_FILE.is_file():
+    claude_code: dict[str, Any] = {}
+    if CONNECTOR_CONFIGURATION_FILE.is_file():
         existing = tomllib.loads(CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
-        claude_config_dir = (
-            existing.get("agents", {})
-            .get("claude-code", {})
-            .get("env", {})
-            .get("CLAUDE_CONFIG_DIR")
-        )
-    _write(CONNECTOR_CONFIGURATION_FILE, connector_configuration(origin, claude_config_dir))
+        claude_code = existing.get("agents", {}).get("claude-code", {})
+    # A folder named here opts in to the person's own setup; else the file's choice stays (A18).
+    profile = "user" if claude_config_dir is not None else claude_code.get("profile")
+    claude_config_dir = claude_config_dir or claude_code.get("env", {}).get("CLAUDE_CONFIG_DIR")
+    configuration = connector_configuration(origin, claude_config_dir, profile)
+    _write(CONNECTOR_CONFIGURATION_FILE, configuration)
     container_record = SettingsContainerRecord(JUST_SETTINGS_FILE).lines()
     _write(JUST_SETTINGS_FILE, _just_settings(mode, ports, origin) + container_record)
     secrets_written = (
@@ -359,10 +359,13 @@ DMW_ACCOUNTS__SESSION_COOKIE__NAME={_session_cookie_name(origin)}
 """
 
 
-def connector_configuration(origin: str, claude_config_dir: str | None = None) -> str:
+def connector_configuration(
+    origin: str, claude_config_dir: str | None = None, claude_profile: str | None = None
+) -> str:
     """The connector's settings with every agent and API route in scope (ADR-0019), none
     commented out; keys are named, never written (connector.md CN-3, CN-9). The workspace
-    and wheel folders are this checkout's, so MVP 2 needs no manual edit."""
+    and wheel folders are this checkout's, so MVP 2 needs no manual edit. Claude Code's setup
+    and login folder are the ones given, so a file written again keeps them (A18)."""
     replacements = {
         ORIGIN_PLACEHOLDER: origin,
         GTA_REQUIREMENT_PLACEHOLDER: gta_requirement(),
@@ -370,20 +373,13 @@ def connector_configuration(origin: str, claude_config_dir: str | None = None) -
         WHEELS_PLACEHOLDER: WHEELS_DIRECTORY.as_posix(),
     }
     text = _filled(CONNECTOR_TEMPLATE_FILE, replacements)
+    claude = '[agents.claude-code]\nadapter = "@agentclientprotocol/claude-agent-acp"\n'
+    if claude_profile is not None:
+        kept = f"{claude}profile = {json.dumps(claude_profile)}"
+        text = text.replace(f'{claude}profile = "user"', kept)
     if claude_config_dir is not None:
-        # An explicit existing login folder opts out of the dedicated default.
-        text = text.replace(
-            '[agents.claude-code]\nadapter = "@agentclientprotocol/claude-agent-acp"\n'
-            'profile = "dedicated"',
-            '[agents.claude-code]\nadapter = "@agentclientprotocol/claude-agent-acp"\n'
-            'profile = "user"',
-        )
-        text = text.replace(
-            "[agents.claude-code]",
-            "[agents.claude-code]\nenv = { CLAUDE_CONFIG_DIR = "
-            + json.dumps(claude_config_dir)
-            + " }",
-        )
+        folder = json.dumps(claude_config_dir)
+        text = text.replace(claude, f"{claude}env = {{ CLAUDE_CONFIG_DIR = {folder} }}\n")
     return text
 
 
