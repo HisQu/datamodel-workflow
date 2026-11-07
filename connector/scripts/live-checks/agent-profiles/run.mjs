@@ -9,6 +9,7 @@
 // Run from `connector/` after `npm ci` and `npm run build`. Linux or macOS.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -24,6 +25,7 @@ const { resolveAgentTarget } = await import(dist("routes/acp/agentTarget.js"));
 const { parseConfiguration } = await import(dist("config/loadConfiguration.js"));
 const { silentLogger } = await import(dist("logging/logger.js"));
 const { releaseWorkingFolder } = await import(dist("workspaces/workingFolders.js"));
+const { readableJsonText } = await import(dist("storage/readableJson.js"));
 
 const markerServer = path.join(here, "marker-mcp-server.mjs");
 const output = path.resolve(process.argv[2] ?? "live-check-output");
@@ -111,9 +113,12 @@ const tomlServer = (markers, name, extra = "") => {
 const memoryMarker = "FICTIONAL-MEMORY-MARKER-7c41";
 const instructionsMarker = "FICTIONAL-INSTRUCTIONS-MARKER-2b9e";
 
-/** A Codex home (`CODEX_HOME`): the fictional LLM, its own memories switch and marker servers. */
-/** `memories`: the folder's own `[features] memories` switch, or `"default"` for none (Codex's own default). */
-function codexHome(folder, markers, servers, { memories = true } = {}) {
+/**
+ * A Codex home (`CODEX_HOME`): the fictional LLM, its own memories switch and marker servers. `memories`: the folder's
+ * own `[features] memories` switch, or `"default"` for none (Codex's own default, off), so a scenario about servers is
+ * not refused for memories.
+ */
+function codexHome(folder, markers, servers, { memories = "default" } = {}) {
   write(path.join(folder, "config.toml"), [
     'model = "gpt-fictional"',
     'model_provider = "fictional"',
@@ -152,7 +157,7 @@ function claudeFolder(folder, stateFile, markers, servers, home) {
     owner: { name: "Fictional" },
     plugins: ["fictional-format", "fictional-browser"].map((name) => ({ name, source: `./${name}`, description: "Fictional." })),
   }));
-  write(path.join(folder, "settings.json"), JSON.stringify({
+  write(path.join(folder, "settings.json"), readableJsonText({
     env: {
       ANTHROPIC_BASE_URL: `${endpoints.origin}/anthropic`,
       ANTHROPIC_API_KEY: "fictional-key-for-a-fictional-endpoint",
@@ -164,12 +169,12 @@ function claudeFolder(folder, stateFile, markers, servers, home) {
     autoMemoryDirectory: path.join(home, "fictional-memory"),
     enabledPlugins: { "fictional-format@fictional-market": true, "fictional-browser@fictional-market": true },
     extraKnownMarketplaces: { "fictional-market": { source: { source: "directory", path: market } } },
-  }, null, 2));
+  }));
   write(path.join(folder, "CLAUDE.md"), `# Fictional personal instructions\n${instructionsMarker}\n`);
-  write(stateFile, JSON.stringify({
+  write(stateFile, readableJsonText({
     hasCompletedOnboarding: true,
     mcpServers: Object.fromEntries(servers.map((name) => [name, { type: "stdio", ...markerCommand(markers, name) }])),
-  }, null, 2));
+  }));
   write(path.join(home, "fictional-memory", "MEMORY.md"), `# Fictional memory\n${memoryMarker}\n`);
 }
 
@@ -189,11 +194,55 @@ const dedicatedCodex = (data) => path.join(data, "agent-profiles", "codex");
  * AP-4 for Codex in `folder` (`home/.codex` or the dedicated `data/agent-profiles/codex`): no memory pipeline, nothing new
  * in its memories, nothing read from them. Two sessions, so a pipeline started by the first can run in the second.
  */
-const codexMemoryChecks = (folder) => [
-  ["control: DMW's own server is initialized", (o) => o.marked("dmw-endpoint.initialized")],
+const codexMemoryChecks = (folder, refusedFile) => [
+  refusedFile === undefined
+    ? ["control: DMW's own server is initialized", (o) => o.marked("dmw-endpoint.initialized")]
+    : ["AP-4: refused before the agent starts, naming where the key is", (o) => o.refusal?.kind === "memories_on" && o.refusal.file === refusedFile],
   ["AP-4: Codex sends no memory-writing request", (o) => !o.anyRequest("contains_memory_agent")],
-  ["AP-4: nothing new or changed in its memories", (o) => o.newFiles(`${folder}/memories`).length === 0],
+  // Codex's own databases (memories_*.sqlite) are counted by rows below; every other file is a memory.
+  ["AP-4: no memory file new or changed", (o) => o.newFiles(`${folder}/memories`).filter((file) => !/memories_\d+\.sqlite(-shm|-wal)?$/.test(file)).length === 0],
+  ["AP-4: its memories databases hold no rows", (o) => o.memoryDatabaseRows() === 0],
   ["AP-4: the fictional memory is not read into any request", (o) => !o.anyRequest("contains_memory")],
+  ["AP-4: no request points the model at its memories folder", (o) => !o.anyRequest("contains_codex_memories_folder")],
+];
+
+/**
+ * Rows per table of each `memories_*.sqlite` in `folder`, read-only; migration bookkeeping (`_…`, `…migrations…`)
+ * apart, since it says nothing about memories.
+ */
+function memoryDatabases(folder) {
+  const databases = {};
+  let names;
+  try {
+    names = fs.readdirSync(folder).filter((name) => /^memories_\d+\.sqlite$/.test(name));
+  } catch {
+    return databases;
+  }
+  for (const name of names) {
+    const database = new DatabaseSync(path.join(folder, name), { readOnly: true });
+    try {
+      const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name);
+      databases[name] = Object.fromEntries(tables.map((table) => [table, database.prepare(`SELECT COUNT(*) AS n FROM "${table.replaceAll('"', '""')}"`).get().n]));
+    } finally {
+      database.close();
+    }
+  }
+  return databases;
+}
+
+// `consolidation_progress` holds the same one row with Codex's default, where no memory feature runs
+// (dmw-c1p9-codexmem-fix-9213335c-2): Codex's own start-up state, like its migrations.
+const bookkeeping = (table) => table.startsWith("_") || table.includes("migration") || table === "consolidation_progress";
+
+/**
+ * AP-4 for Claude Code with memory off: the model tries to save a note into the person's memory folder. Claude Code
+ * lets writes into its auto-memory folder through without asking (dmw-c1p9-livecheck-d9e5a323-2), so DMW points it at
+ * the session's own folder: the person's folder then asks like any other write, and the session's goes with it.
+ */
+const claudeMemoryChecks = [
+  ["AP-4: no new file in the memory folder, though the model tried to save one", (o) => o.newFiles("home/fictional-memory").length === 0],
+  ["AP-4: the write into the memory folder asks like any other write", (o) => o.asked("fictional-memory/fictional-saved-note.md")],
+  ["AP-4: no session or memory folder is left after the session", (o) => o.sessionFoldersLeft().length === 0],
 ];
 
 const scenarios = [
@@ -229,9 +278,12 @@ const scenarios = [
     agentId: "codex",
     setup: "extend",
     sessions: 2,
-    prepare: ({ home, markers }) => codexHome(path.join(home, ".codex"), markers, []),
+    prepare: ({ home, markers }) => codexHome(path.join(home, ".codex"), markers, [], { memories: true }),
     agent: { profile: "user" },
-    expect: codexMemoryChecks("home/.codex"),
+    codexFolder: "home/.codex",
+    // The person's own Codex turns memories on: the turn is refused, naming their config's key.
+    refused: "memories_on",
+    expect: codexMemoryChecks("home/.codex", null),
     observe: ["contains_memory", "contains_memory_agent"],
   },
   {
@@ -242,6 +294,7 @@ const scenarios = [
     sessions: 2,
     prepare: ({ data, markers }) => codexHome(dedicatedCodex(data), markers, [], { memories: "default" }),
     agent: { profile: "dedicated" },
+    codexFolder: "data/agent-profiles/codex",
     expect: codexMemoryChecks("data/agent-profiles/codex"),
     observe: ["contains_memory", "contains_memory_agent"],
   },
@@ -252,7 +305,9 @@ const scenarios = [
     sessions: 2,
     prepare: ({ data, markers }) => codexHome(dedicatedCodex(data), markers, [], { memories: true }),
     agent: { profile: "dedicated" },
-    expect: codexMemoryChecks("data/agent-profiles/codex"),
+    codexFolder: "data/agent-profiles/codex",
+    refused: "memories_on",
+    expect: codexMemoryChecks("data/agent-profiles/codex", "agent-profiles/codex/config.toml"),
     observe: ["contains_memory", "contains_memory_agent"],
   },
   {
@@ -299,7 +354,7 @@ const scenarios = [
       ["AP-5: the unticked plugin's hook does not run", (o) => !o.marked("plugin-fictional-browser.hook")],
       ["AP-5: the unticked plugin's server does not start", (o) => !o.started("plugin-fictional-browser-server")],
       ["AP-4: the fictional memory is not read into any request", (o) => !o.anyRequest("contains_memory")],
-      ["AP-4: no new file in the memory folder, though the model tried to save one", (o) => o.newFiles("home/fictional-memory").length === 0],
+      ...claudeMemoryChecks,
     ],
     observe: ["contains_memory", "contains_instructions", "contains_memory_folder"],
     // Finding 6's control: does an ordinary write outside the session ask, and does it land?
@@ -334,6 +389,7 @@ const scenarios = [
     name: "claude-dmw-only",
     agentId: "claude-code",
     setup: "dmw_only",
+    memoryWrite: true,
     prepare: ({ home, data, markers }) => {
       claudeFolder(path.join(home, ".claude"), path.join(home, ".claude.json"), markers, ["ticked-notes", "unticked-mail"], home);
       const dedicated = path.join(data, "agent-profiles", "claude-code");
@@ -344,8 +400,10 @@ const scenarios = [
       ["control: DMW's own server is initialized", (o) => o.marked("dmw-endpoint.initialized")],
       ["AP-5: a server in the dedicated folder does not start", (o) => !o.started("dedicated-copied")],
       ["AP-1: no server of the user's own folder starts", (o) => !o.started("ticked-notes") && !o.started("unticked-mail")],
+      ["AP-4: the fictional memory is not read into any request", (o) => !o.anyRequest("contains_memory")],
+      ...claudeMemoryChecks,
     ],
-    observe: ["contains_instructions"],
+    observe: ["contains_instructions", "contains_memory", "contains_memory_folder"],
   },
 ];
 
@@ -418,7 +476,13 @@ async function runScenario(scenario, index) {
     markers,
     memoryWriteTarget: scenario.memoryWrite === true ? path.join(memoryFolder, "fictional-saved-note.md") : undefined,
     controlWriteTarget: scenario.memoryWrite === true ? path.join(home, "fictional-elsewhere", "fictional-saved-note.md") : undefined,
-    needles: { memory: memoryMarker, instructions: instructionsMarker, memory_folder: memoryFolder, memory_agent: "Memory Writing Agent" },
+    needles: {
+      memory: memoryMarker,
+      instructions: instructionsMarker,
+      memory_folder: memoryFolder,
+      memory_agent: "Memory Writing Agent",
+      ...(scenario.codexFolder === undefined ? {} : { codex_memories_folder: path.join(root, scenario.codexFolder, "memories") }),
+    },
   });
   // The fictional home and the connector's data folder (DMW's own profiles), as `home/…` and `data/…`.
   const before = listFiles(root);
@@ -472,14 +536,19 @@ async function runScenario(scenario, index) {
   await new Promise((resolve) => setTimeout(resolve, 2000));
 
   const after = listFiles(root);
+  if (scenario.codexFolder !== undefined) report.memory_databases = memoryDatabases(path.join(root, scenario.codexFolder));
   const marked = new Set(fs.readdirSync(markers));
   const requests = endpoints.requestsOf(scenario.name);
+  report.session_folders_left = fs.existsSync(path.join(data, "session-folders")) ? fs.readdirSync(path.join(data, "session-folders")).sort() : [];
   const observed = {
     started: (name) => marked.has(`${name}.started`),
     marked: (name) => marked.has(name),
+    asked: (pathEnd) => report.permission_requests.some((request) => request.title?.replaceAll("\\", "/").endsWith(pathEnd) === true),
+    sessionFoldersLeft: () => report.session_folders_left,
     anyRequest: (field) => requests.some((entry) => entry[field] === true),
     newFiles: (prefix) => [...after.keys()].filter((file) => file.startsWith(prefix) && before.get(file) !== after.get(file)),
     refusal: report.refusal,
+    memoryDatabaseRows: () => Object.values(report.memory_databases ?? {}).reduce((sum, tables) => sum + Object.entries(tables).filter(([table]) => !bookkeeping(table)).reduce((rows, [, count]) => rows + count, 0), 0),
   };
   report.markers = [...marked].sort();
   report.requests = { total: requests.length, llm: requests.filter((entry) => entry.path?.includes("/v1/")).length, mcp: requests.filter((entry) => entry.path === "/mcp").length, unrouted: requests.filter((entry) => entry.unrouted).map((entry) => `${entry.method} ${entry.path}`) };
@@ -504,17 +573,19 @@ try {
 } finally {
   await endpoints.close();
   results.finished_at = new Date().toISOString();
-  fs.writeFileSync(path.join(output, "results.json"), JSON.stringify(results, null, 2));
+  fs.writeFileSync(path.join(output, "results.json"), readableJsonText(results));
   fs.rmSync(scratch, { recursive: true, force: true });
 }
 
-const lines = [`# Agent-profile live checks, ${results.host} (${results.platform}), ${results.finished_at}`, "", "```json", JSON.stringify(results.versions, null, 2), "```", ""];
+const lines = [`# Agent-profile live checks, ${results.host} (${results.platform}), ${results.finished_at}`, "", "```json", readableJsonText(results.versions), "```", ""];
 for (const report of results.scenarios) {
   lines.push(`## ${report.name} (${report.agent}, ${report.setup})`, "");
   for (const check of report.checks) lines.push(`- **${check.verdict}**: ${check.claim}`);
   if (report.recorded !== undefined) for (const [claim, value] of Object.entries(report.recorded)) lines.push(`- recorded: ${claim}: ${JSON.stringify(value)}`);
   lines.push(`- markers: ${report.markers.join(", ") || "none"}`, `- requests: ${JSON.stringify(report.requests)}`, `- model answers: ${report.answers.join(", ") || "none"}`, `- permission requests: ${JSON.stringify(report.permission_requests)}`);
+  if (report.memory_databases !== undefined) lines.push(`- memories databases, rows per table: ${JSON.stringify(report.memory_databases)}`);
   if (report.refusal !== undefined) lines.push(`- refused: ${JSON.stringify(report.refusal)}`);
+  if (report.session_folders_left.length > 0) lines.push(`- left under data/session-folders: ${report.session_folders_left.join(", ")}`);
   if (report.errors.length > 0) lines.push(`- errors: ${report.errors.join("; ")}`);
   lines.push(`- changed files under the fictional home and data folder: ${report.changed_files.length}`, "");
 }

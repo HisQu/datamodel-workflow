@@ -4,8 +4,10 @@ import { defaultPermissionProfile } from "../../src/config/builtInProfiles.js";
 import { codexSessionConfig } from "../../src/routes/acp/codexSessionConfig.js";
 
 describe("Codex's own tools under a permission profile (RG campaign finding)", () => {
-  // Spec: agent-profiles.md AP-4; live check dmw-c1p9-livecheck-b77fa6d2-1 (7 Nov): with `memories.generate_memories = false`
-  // Codex 0.160.1 still ran its memory consolidation and wrote to ~/.codex/memories, so its memories feature is off.
+  // Spec: agent-profiles.md AP-4; live checks of 7 Nov (Codex 0.160.1 in codex-acp 2.2.2): with only
+  // `memories.generate_memories = false` Codex still ran its memory consolidation (dmw-c1p9-livecheck-b77fa6d2-1); with
+  // `features.memories = false` too it still put the memory summary into the turn and pointed the model at its memories
+  // folder (dmw-c1p9-codexmem-fix-e049a141-1). So the feature is off and the memories table says neither use nor generate.
   it("switches off commands, code, web search, apps, computer and browser use, sub-agents and memories for DMW's tools only", () => {
     expect(codexSessionConfig(defaultPermissionProfile)).toEqual({
       features: {
@@ -22,6 +24,7 @@ describe("Codex's own tools under a permission profile (RG campaign finding)", (
         unified_exec: false,
         code_mode_host: false,
       },
+      memories: { generate_memories: false, use_memories: false },
       web_search: "disabled",
     });
   });

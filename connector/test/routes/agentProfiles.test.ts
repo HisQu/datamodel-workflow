@@ -12,7 +12,7 @@ import { openAcpSession, PersonalSetupRefusedError } from "../../src/routes/acp/
 import { resolveAgentTarget } from "../../src/routes/acp/agentTarget.js";
 import { claudeMemoryUse, claudeSessionMeta } from "../../src/routes/acp/claudeSessionOptions.js";
 import { codexSessionConfig } from "../../src/routes/acp/codexSessionConfig.js";
-import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
+import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, personalSetupRefusalDetail, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
 import { dmwSessionInstructions, writeSessionInstructions } from "../../src/routes/acp/sessionInstructions.js";
 import type { SessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { SecretStore } from "../../src/secrets/secretStore.js";
@@ -71,11 +71,12 @@ function fictionalClaudeFolder(): string {
   return folder;
 }
 
-function fictionalCodexHome(): string {
+/** `memoriesOn: false` leaves Codex's own default (off), for checks that are not about memories. */
+function fictionalCodexHome({ memoriesOn = true } = {}): string {
   const folder = temporaryDirectory("fictional-codex");
   write(folder, "AGENTS.md", "# Fictional personal instructions\n");
   write(folder, "config.toml", [
-    "[features]", "memories = true", "",
+    ...(memoriesOn ? ["[features]", "memories = true", ""] : []),
     "[mcp_servers.fictional-notes]", 'command = "notes"', "",
     "[mcp_servers.fictional-mail]", `url = "https://mail.example.invalid/?key=${secretValue}"`, "",
     "[mcp_servers.fictional-old]", 'command = "old"', "enabled = false", "",
@@ -195,29 +196,45 @@ describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
   it("Codex: switches its memories off and sends no server switch it cannot keep", () => {
     const config = codexSessionConfig(defaultPermissionProfile);
     expect(config.features["memories"]).toBe(false);
+    expect(config.memories).toEqual({ generate_memories: false, use_memories: false });
     expect(Object.keys(config).filter((key) => key.startsWith("mcp_servers"))).toEqual([]);
   });
 
   it("Claude Code: allows only DMW's servers and the ticked ones, denies each unticked one by name too, switches off plugins and keeps memory off", () => {
     const off = { servers: ["fictional-mail"], plugins: ["fictional-browser@fictional-market"] };
-    const meta = claudeSessionMeta(agent("claude"), "extend", off, ["dmw", "fictional-skill-server"], "off");
+    const meta = claudeSessionMeta(agent("claude"), "extend", off, ["dmw", "fictional-skill-server"], "off", "/fictional/session.memory");
     expect(meta.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }, { serverName: "fictional-skill-server" }, { serverName: "fictional-notes" }]);
     // A PC with an administrator's managed settings drops `managedSettings`; a denylist holds from every tier (Agent SDK 0.3.300).
     expect(meta.claudeCode.options.settings).toEqual({
       autoMemoryEnabled: false,
+      autoMemoryDirectory: "/fictional/session.memory",
       deniedMcpServers: [{ serverName: "fictional-mail" }],
       enabledPlugins: { "fictional-browser@fictional-market": false },
     });
-    const dmwOnly = claudeSessionMeta(agent("claude"), "dmw_only", { servers: [], plugins: [] }, ["dmw"], "off");
+    const dmwOnly = claudeSessionMeta(agent("claude"), "dmw_only", { servers: [], plugins: [] }, ["dmw"], "off", "/fictional/session.memory");
     expect(dmwOnly.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }]);
-    expect(claudeSessionMeta(agent("claude-memory"), "extend", { servers: [], plugins: [] }, ["dmw"], "on").claudeCode.options.settings.autoMemoryEnabled).toBe(true);
+    expect(claudeSessionMeta(agent("claude-memory"), "extend", { servers: [], plugins: [] }, ["dmw"], "on", "/fictional/session.memory").claudeCode.options.settings.autoMemoryEnabled).toBe(true);
   });
 
   // Live check dmw-c1p9-livecheck-b77fa6d2-1: DMW's own `dmw` wins over a personal server of that name; a denylist
   // naming `dmw` would deny DMW's own too.
   it("Claude Code: never denies one of DMW's own session servers, though a personal server takes its name", () => {
-    const meta = claudeSessionMeta(agent("claude"), "extend", { servers: ["dmw", "fictional-mail"], plugins: [] }, ["dmw"], "off");
+    const meta = claudeSessionMeta(agent("claude"), "extend", { servers: ["dmw", "fictional-mail"], plugins: [] }, ["dmw"], "off", "/fictional/session.memory");
     expect(meta.claudeCode.options.settings.deniedMcpServers).toEqual([{ serverName: "fictional-mail" }]);
+  });
+
+  // Spec: agent-profiles.md AP-4; the C1 lead, 7 Nov 10:27: Claude Code lets writes into its auto-memory folder through
+  // without asking, whatever its switch says (live check dmw-c1p9-livecheck-d9e5a323-2). While a turn keeps the memory
+  // off, in either setup and for either reason, it points the memory at the session's own folder (workingFolders.ts),
+  // so the person's real memory folder asks like any other write.
+  it("Claude Code: points its auto memory at the session's own folder whenever the turn keeps memory off", () => {
+    const none = { servers: [], plugins: [] };
+    for (const setup of ["extend", "dmw_only"] as const) {
+      for (const memory of ["off", "off_server_cannot_record"] as const) {
+        expect(claudeSessionMeta(agent("claude"), setup, none, ["dmw"], memory, "/fictional/session.memory").claudeCode.options.settings.autoMemoryDirectory).toBe("/fictional/session.memory");
+      }
+    }
+    expect(claudeSessionMeta(agent("claude-memory"), "extend", none, ["dmw"], "on", "/fictional/session.memory").claudeCode.options.settings).not.toHaveProperty("autoMemoryDirectory");
   });
 });
 
@@ -233,7 +250,7 @@ describe("a Codex turn whose personal setup DMW can't hold to the turn (RGC-1, d
   }
 
   it("is refused for servers the person did not tick, and for a server with a DMW server's name in either setup", () => {
-    const unticked = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }));
+    const unticked = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome({ memoriesOn: false }) }));
     expect(personalSetupRefusal("codex", agent("codex"),unticked, "extend", ["dmw"])).toEqual({ kind: "unticked_servers", servers: ["fictional-mail"] });
     const clash = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: codexHomeWithServerNamedDmw() }));
     expect(personalSetupRefusal("codex", agent("codex"),clash, "extend", ["dmw", "fictional-skill-server"])).toEqual({ kind: "server_name_clash", servers: ["dmw"] });
@@ -241,7 +258,7 @@ describe("a Codex turn whose personal setup DMW can't hold to the turn (RGC-1, d
 
   // Spec: the lead, 7 Nov 10:01: DMW only has no other fallback, so the refusal says exactly what to remove, and where.
   it("is refused for DMW only while DMW's own Codex profile holds MCP servers, naming each and the file they are in", () => {
-    const dedicated = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }));
+    const dedicated = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome({ memoriesOn: false }) }));
     expect(personalSetupRefusal("codex", agent("codex"),dedicated, "dmw_only", ["dmw"])).toEqual({ kind: "dedicated_profile_servers", servers: ["fictional-mail", "fictional-notes"], file: "agent-profiles/codex/config.toml" });
     const empty = temporaryDirectory("fictional-codex-empty");
     write(empty, "config.toml", "");
@@ -250,7 +267,7 @@ describe("a Codex turn whose personal setup DMW can't hold to the turn (RGC-1, d
 
   it("is not refused when every personal server is ticked, nor for Claude Code, which keeps both", () => {
     const ticked = parseConfiguration(`[agents.codex]\nadapter = "@agentclientprotocol/codex-acp"\nprofile = "user"\npersonal_servers = ["fictional-notes", "fictional-mail"]\n`, "ticked.toml");
-    const facts = required(inspectPersonalLayer(required(ticked.agents["codex"]), { CODEX_HOME: fictionalCodexHome() }));
+    const facts = required(inspectPersonalLayer(required(ticked.agents["codex"]), { CODEX_HOME: fictionalCodexHome({ memoriesOn: false }) }));
     expect(personalSetupRefusal("codex", required(ticked.agents["codex"]), facts, "extend", ["dmw"])).toBeNull();
     const claude = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: fictionalClaudeFolder() }));
     expect(personalSetupRefusal("claude", agent("claude"), claude, "extend", ["fictional-notes"])).toBeNull();
@@ -277,14 +294,66 @@ describe("a Codex turn whose personal setup DMW can't hold to the turn (RGC-1, d
   });
 });
 
+// Spec: agent-profiles.md AP-4; the orchestrator's choice A (7 Nov 10:34), on live check dmw-c1p9-codexmem-fix-9213335c-2
+// (Codex 0.160.1 in codex-acp 2.2.2): Codex uses memories as the folder it starts with says (its app-server reads that
+// config.toml), whatever the turn's own configuration says. So a Codex turn whose starting folder turns memories on is
+// refused before any agent starts, naming the file and the key.
+describe("a Codex turn whose starting folder turns its memories on", () => {
+  function codexHomeWith(features: string): string {
+    const folder = temporaryDirectory("fictional-codex-memories");
+    write(folder, "config.toml", features);
+    return folder;
+  }
+
+  // The fictional home also holds an unticked server and, for DMW only, servers in DMW's own profile: memories come first.
+  it("is refused in either setup, naming where the key is", () => {
+    const on = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }));
+    expect(personalSetupRefusal("codex", agent("codex"), on, "extend", ["dmw"])).toEqual({ kind: "memories_on", file: null });
+    expect(personalSetupRefusal("codex", agent("codex"), on, "dmw_only", ["dmw"])).toEqual({ kind: "memories_on", file: "agent-profiles/codex/config.toml" });
+  });
+
+  it("is not refused with Codex's default or memories off, nor for Claude Code", () => {
+    for (const features of ["", "[features]\nmemories = false\n"]) {
+      const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: codexHomeWith(features) }));
+      expect(personalSetupRefusal("codex", agent("codex"), facts, "extend", ["dmw"])).toBeNull();
+    }
+    const claude = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: fictionalClaudeFolder() }));
+    expect(personalSetupRefusal("claude", agent("claude"), claude, "extend", ["dmw"])).toBeNull();
+    expect(personalSetupRefusal("codex", agent("codex"), null, "extend", ["dmw"])).toBeNull();
+  });
+
+  it("tells the person the key to change, or to run DMW only", () => {
+    expect(personalSetupRefusalDetail({ kind: "memories_on", file: null })).toMatch(/memories = false.*\[features\].*DMW only/s);
+    expect(personalSetupRefusalDetail({ kind: "memories_on", file: "agent-profiles/codex/config.toml" })).toMatch(/memories = false.*\[features\].*agent-profiles\/codex\/config\.toml/s);
+  });
+
+  it("refuses the turn before the agent starts, keeping what it would have run with", async () => {
+    const owned = parseConfiguration(`[agents.codex]\nprofile = "user"\nprogram = "own"\n\n[agents.codex.env]\nCODEX_PATH = "/fictional/codex"\n`, "memories.toml");
+    const data = temporaryDirectory("memories-data");
+    const resolved = resolveAgentTarget("codex", required(owned.agents["codex"]), "extend", data, { CODEX_HOME: codexHomeWith("[features]\nmemories = true\n") });
+    if (resolved.kind !== "resolved") throw new Error(resolved.reason);
+    const opening = openAcpSession(turnStartMessage({ agent_setup: "extend" }).payload, resolved.target, { key: resolved.target.scopeKey, generation: 0 }, {
+      configuration: owned,
+      dataDirectory: data,
+      connectorVersion: "0.0.0-test",
+      mcpBridge: { command: "fictional-bridge", args: [] },
+      skillServerKeys: { read: () => null } as unknown as SecretStore,
+      logger: silentLogger,
+      recordsPersonalMemoryWrite: () => false,
+    });
+    await expect(opening).rejects.toBeInstanceOf(PersonalSetupRefusedError);
+    await expect(opening).rejects.toMatchObject({ refusal: { kind: "memories_on", file: null }, agentSetup: { setup: "extend" } });
+  });
+});
+
 describe("DMW's instructions in the session folder (AP-2)", () => {
   it("writes them into a temporary session folder and never into a named workspace", () => {
     const session = temporaryDirectory("session-folder");
-    const digest = writeSessionInstructions("@agentclientprotocol/codex-acp", { path: session, temporary: true });
+    const digest = writeSessionInstructions("@agentclientprotocol/codex-acp", { path: session, temporary: true, memoryRedirect: `${session}.memory` });
     expect(fs.readFileSync(path.join(session, "AGENTS.md"), "utf8")).toBe(dmwSessionInstructions);
     expect(digest).toMatch(/^sha256:[0-9a-f]{64}$/);
     const workspace = temporaryDirectory("named-workspace");
-    expect(writeSessionInstructions("@agentclientprotocol/claude-agent-acp", { path: workspace, temporary: false })).toBeNull();
+    expect(writeSessionInstructions("@agentclientprotocol/claude-agent-acp", { path: workspace, temporary: false, memoryRedirect: `${session}-named.memory` })).toBeNull();
     expect(fs.readdirSync(workspace)).toEqual([]);
   });
 });

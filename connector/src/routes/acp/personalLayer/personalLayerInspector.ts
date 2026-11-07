@@ -52,14 +52,17 @@ export function personalSetupRefusal(agentId: string, agent: AgentConfiguration,
 
 /** What the person reads on the refused turn: what to change, by name; no local path. */
 export function personalSetupRefusalDetail(refusal: PersonalSetupRefusal): string {
-  const servers = refusal.servers.join(", ");
   switch (refusal.kind) {
+    case "memories_on":
+      return refusal.file === null
+        ? "The agent's own setup has its memories on, which DMW can't keep out of the turn. Turn them off (memories = false under [features] in your Codex config.toml), or run this with DMW only."
+        : `DMW's own profile for this agent has its memories on. Set memories = false under [features] in ${refusal.file} in the connector's data folder.`;
     case "server_name_clash":
-      return `The agent's own setup has an MCP server with the name of one of DMW's (${servers}), so DMW's would not load. Rename it, or run this with DMW only.`;
+      return `The agent's own setup has an MCP server with the name of one of DMW's (${refusal.servers.join(", ")}), so DMW's would not load. Rename it, or run this with DMW only.`;
     case "unticked_servers":
-      return `The agent's own setup has MCP servers DMW can't switch off: ${servers}. Tick them for DMW (personal_servers in connector.toml), or run this with DMW only.`;
+      return `The agent's own setup has MCP servers DMW can't switch off: ${refusal.servers.join(", ")}. Tick them for DMW (personal_servers in connector.toml), or run this with DMW only.`;
     case "dedicated_profile_servers":
-      return `DMW's own profile for this agent has MCP servers DMW can't switch off: ${servers}. Remove them from ${refusal.file} in the connector's data folder.`;
+      return `DMW's own profile for this agent has MCP servers DMW can't switch off: ${refusal.servers.join(", ")}. Remove them from ${refusal.file} in the connector's data folder.`;
   }
 }
 

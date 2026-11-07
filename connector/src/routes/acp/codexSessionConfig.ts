@@ -27,6 +27,12 @@ const executing = ["shell_tool", "unified_exec", "code_mode_host"] as const;
 
 export interface CodexSessionConfig {
   readonly features: Readonly<Record<string, boolean>>;
+  /**
+   * Codex neither uses nor generates memories in a DMW turn (AP-4). The feature alone is not enough:
+   * with `features.memories = false`, Codex 0.160.1 still put the memory summary into the turn and pointed
+   * the model at its memories folder (live check dmw-c1p9-codexmem-fix-e049a141-1, 7 Nov).
+   */
+  readonly memories: { readonly generate_memories: false; readonly use_memories: false };
   readonly web_search?: "disabled";
 }
 
@@ -39,6 +45,9 @@ export interface CodexSessionConfig {
  */
 export function codexSessionConfig(profile: PermissionProfileConfiguration): CodexSessionConfig {
   const off = profile.execute === "deny" ? [...alwaysOff, ...executing] : alwaysOff;
-  const config: CodexSessionConfig = { features: Object.fromEntries(off.map((feature) => [feature, false])) };
+  const config: CodexSessionConfig = {
+    features: Object.fromEntries(off.map((feature) => [feature, false])),
+    memories: { generate_memories: false, use_memories: false },
+  };
   return profile.fetch === "deny" ? { ...config, web_search: "disabled" } : config;
 }

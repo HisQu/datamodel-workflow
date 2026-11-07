@@ -40,22 +40,29 @@ export function inspectCodexPersonalLayer(source: PersonalLayerSource): Personal
     },
     unticked_servers: enabledByUser.filter((name) => !ticked.has(name)).sort(),
     unticked_plugins: [],
+    // Codex uses memories as this folder's config.toml says, whatever the turn's own configuration
+    // says (live check dmw-c1p9-codexmem-fix-9213335c-2): its default is off.
+    memories_on: isRecord(config["features"]) && config["features"]["memories"] === true,
   };
 }
 
 /**
- * Why a Codex turn can't run with the configuration folder it would start with (RGC-1; design note A3), or `null`.
- * Codex can't keep one of that folder's MCP servers off: codex-acp 2.2.2 replaces `CODEX_CONFIG`'s `mcp_servers`
- * with the session's servers, and Codex 0.160.1 ignores a dotted `mcp_servers.<name>.enabled` (live check
- * dmw-c1p9-livecheck-b77fa6d2-1, 7 Nov); and codex-acp skips a session server the folder already names.
- * - `dmw_only`: DMW's own profile, which has no other fallback, holds servers: each by name, and its file,
- *   relative to the connector's data folder (no local path leaves the PC).
- * - `extend`: a personal server takes the name of one of DMW's session servers, or one is not ticked.
+ * Why a Codex turn can't run with the configuration folder it would start with, or `null`. A file DMW's own
+ * profile holds is named relative to the connector's data folder (no local path leaves the PC).
+ * - The folder turns Codex's memories on (agent-profiles.md AP-4), which no turn's configuration keeps out of
+ *   the turn (live check dmw-c1p9-codexmem-fix-9213335c-2).
+ * - Codex can't keep one of that folder's MCP servers off (RGC-1; design note A3): codex-acp 2.2.2 replaces
+ *   `CODEX_CONFIG`'s `mcp_servers` with the session's servers, and Codex 0.160.1 ignores a dotted
+ *   `mcp_servers.<name>.enabled` (live check dmw-c1p9-livecheck-b77fa6d2-1, 7 Nov); and codex-acp skips a
+ *   session server the folder already names. `dmw_only`: DMW's own profile, which has no other fallback, holds
+ *   servers. `extend`: a personal server takes the name of one of DMW's session servers, or one is not ticked.
  */
 export function codexSetupRefusal(agentId: string, personal: PersonalLayerFacts, setup: AgentSetupKind, sessionServers: readonly string[]): PersonalSetupRefusal | null {
+  const dedicatedFile = [...agentProfileDirectory("", agentId).split(path.sep), "config.toml"].join("/");
+  if (personal.memories_on) return { kind: "memories_on", file: setup === "dmw_only" ? dedicatedFile : null };
   const servers = personal.record.mcp_servers.map((server) => server.name);
   if (setup === "dmw_only") {
-    return servers.length === 0 ? null : { kind: "dedicated_profile_servers", servers, file: [...agentProfileDirectory("", agentId).split(path.sep), "config.toml"].join("/") };
+    return servers.length === 0 ? null : { kind: "dedicated_profile_servers", servers, file: dedicatedFile };
   }
   const clashing = servers.filter((name) => sessionServers.includes(name));
   if (clashing.length > 0) return { kind: "server_name_clash", servers: clashing };

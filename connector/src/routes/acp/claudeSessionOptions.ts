@@ -31,6 +31,10 @@ export function claudeMemoryUse(agent: Pick<AgentConfiguration, "use_personal_me
  * - `settings.enabledPlugins`: each plugin switched off is set to `false`, which wins over
  *   the user's settings.
  * - `settings.autoMemoryEnabled`: as the turn's `claudeMemoryUse` decides.
+ * - `settings.autoMemoryDirectory`: while memory is off, the session's own folder
+ *   (`WorkingFolder.memoryRedirect`). Claude Code lets writes into its auto-memory folder
+ *   through without asking, whatever its switch says, so the person's own memory folder
+ *   asks like any other write outside the session.
  */
 export interface ClaudeSessionMeta {
   readonly claudeCode: {
@@ -38,6 +42,7 @@ export interface ClaudeSessionMeta {
       readonly managedSettings: { readonly allowedMcpServers: readonly { readonly serverName: string }[] };
       readonly settings: {
         readonly autoMemoryEnabled: boolean;
+        readonly autoMemoryDirectory?: string;
         readonly deniedMcpServers?: readonly { readonly serverName: string }[];
         readonly enabledPlugins?: Readonly<Record<string, false>>;
       };
@@ -52,6 +57,7 @@ export function claudeSessionMeta(
   off: SwitchedOff,
   sessionServers: readonly string[],
   memory: ClaudeMemoryUse,
+  memoryRedirect: string,
 ): ClaudeSessionMeta {
   const allowed = [...new Set([...sessionServers, ...(setup === "extend" ? (agent.personal_servers ?? []) : [])])];
   // DMW's own server wins over a personal one of its name; denying that name would deny DMW's own.
@@ -62,6 +68,7 @@ export function claudeSessionMeta(
         managedSettings: { allowedMcpServers: allowed.map((serverName) => ({ serverName })) },
         settings: {
           autoMemoryEnabled: memory === "on",
+          ...(memory === "on" ? {} : { autoMemoryDirectory: memoryRedirect }),
           ...(denied.length > 0 ? { deniedMcpServers: denied.map((serverName) => ({ serverName })) } : {}),
           ...(off.plugins.length > 0 ? { enabledPlugins: Object.fromEntries(off.plugins.map((name) => [name, false] as const)) } : {}),
         },

@@ -44,5 +44,7 @@ export function inspectClaudePersonalLayer(source: PersonalLayerSource, defaultF
     },
     unticked_servers: serverNames.filter((name) => !tickedServers.has(name)).sort(),
     unticked_plugins: pluginNames.filter((name) => !tickedPlugins.has(name)).sort(),
+    // Claude Code's auto memory is switched for each turn (AP-4), whatever its folder says.
+    memories_on: false,
   };
 }

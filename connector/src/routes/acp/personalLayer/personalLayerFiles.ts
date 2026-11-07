@@ -18,13 +18,17 @@ export interface PersonalLayerFacts {
   readonly unticked_servers: readonly string[];
   /** The user's enabled plugins that are not ticked and so are switched off (AP-5). */
   readonly unticked_plugins: readonly string[];
+  /** The folder's own switch turns the agent's memories on where DMW can't keep them out of a turn (Codex). */
+  readonly memories_on: boolean;
 }
 
 /**
  * Why DMW does not start a turn with the configuration folder it found: what the harness can't hold
- * to the turn, by name, so the person can tick it, rename it, remove it or run DMW only.
+ * to the turn, by name, so the person can tick it, rename it, remove it, switch it off or run DMW only.
  */
 export type PersonalSetupRefusal =
+  /** The folder turns the agent's memories on (`file`: DMW's own profile's, relative to the data folder; `null`: the person's own). */
+  | { readonly kind: "memories_on"; readonly file: string | null }
   /** A personal server takes the name of one of DMW's session servers, which the adapter would skip. */
   | { readonly kind: "server_name_clash"; readonly servers: readonly string[] }
   /** Personal servers the person did not tick, which the harness can't keep off. */

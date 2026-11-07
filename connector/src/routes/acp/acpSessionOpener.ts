@@ -45,7 +45,7 @@ export class PersonalSetupRefusedError extends Error {
     readonly refusal: PersonalSetupRefusal,
     readonly agentSetup: AgentSetupRecord,
   ) {
-    super(`The agent's own setup can't be held to this turn (${refusal.kind}: ${refusal.servers.join(", ")}).`);
+    super(`The agent's own setup can't be held to this turn (${refusal.kind}).`);
   }
 }
 
@@ -118,7 +118,7 @@ export async function openAcpSession(
       dmwMcpServer(turn.mcp, connection.supportsHttpMcp, dependencies.mcpBridge),
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
-    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off, mcpServers.map((server) => server.name), claudeMemory) } } : {};
+    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off, mcpServers.map((server) => server.name), claudeMemory, workingFolder.memoryRedirect) } } : {};
     const created = reopen === null ? await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta }) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta });
     const opened = connection;
     return {

@@ -152,8 +152,8 @@ export class AcpTurnRoute implements TurnRoute {
         const { refusal } = error;
         this.fail(execution, "configuration_invalid", personalSetupRefusalDetail(refusal), {
           refusal: refusal.kind,
-          servers: [...refusal.servers],
-          ...(refusal.kind === "dedicated_profile_servers" ? { file: refusal.file } : {}),
+          ...("servers" in refusal ? { servers: [...refusal.servers] } : {}),
+          ...("file" in refusal && refusal.file !== null ? { file: refusal.file } : {}),
         });
       } else if (error instanceof WorkingFolderInUseError || error instanceof SessionNotReopenedError) {
         this.fail(execution, "agent_session_unavailable", error.message);
