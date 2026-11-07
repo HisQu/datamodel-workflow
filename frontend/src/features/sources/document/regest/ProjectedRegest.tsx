@@ -12,6 +12,7 @@ import { DetailLevelContext, StatementRow, TermLink } from "../../../knowledgeDa
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import { adaptRegest } from "./regestProjection";
 import RegestHeader from "./RegestHeader";
+import { sourceTextCount } from "./regestFacts";
 import { useRegestReadability } from "./useRegestReadability";
 
 /** Plain graph details: each node once; shared and cyclic relationships are links, never a tree. */
@@ -35,7 +36,7 @@ export default function ProjectedRegest({ view, document, annotations, askInProj
   } };
   return <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") select([]); }}>
     <DetailLevelContext.Provider value={readability.level}>
-    <RegestHeader {...readability} summary={{ texts: shown.document.segments.length, statements: statements.length, accepted: statements.filter((node) => node.source !== null).length, proposed: 0, years: null }} />
+    <RegestHeader {...readability} summary={{ texts: sourceTextCount(shown.document.segments), statements: statements.length, accepted: statements.filter((node) => node.source !== null).length, proposed: 0, years: null }} />
     <DocumentParts document={shown.document} names={shown.names} annotations={annotations} showEntityAnnotations={readability.entities} evidence={{ marks: shown.marks, ...focus }} asides={new Map([...shown.byPart].map(([key, nodes]) => [key, <ProjectedDetails key={key} nodes={nodes} allNodes={shown.nodes} focus={focus} askInProject={askInProject} />]))} projected askInProject={askInProject} askWith={askWith} />
     {shown.unplaced.length === 0 ? null : <section><h4>{t("sources.document.regest.unplaced")}</h4><ProjectedDetails nodes={shown.unplaced} allNodes={shown.nodes} focus={focus} askInProject={askInProject} /></section>}
     </DetailLevelContext.Provider>

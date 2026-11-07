@@ -7,7 +7,7 @@ import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readInteger, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
 import { readDocumentVersionRef, readSegmentTree } from "./contentDecoders";
-import { listLeafSegments, type DocumentSegment } from "./documentSegments";
+import { listDisplaySegments, type DocumentSegment } from "./documentSegments";
 import { ANY_ATTACHED, attachedFilterQuery, readAttachedForms, type AttachedFilter, type AttachedForm } from "./searchApi";
 
 /**
@@ -116,7 +116,7 @@ export function readSourceDocument(reference: DocumentVersionRef, signal?: Abort
         key: readString(document, "key"),
         metadata: readStringRecord(document, "metadata"),
         fullText,
-        segments: listLeafSegments(fullText, readSegmentTree(document["segments"])),
+        segments: listDisplaySegments(fullText, readSegmentTree(document["segments"])),
       };
     },
   });

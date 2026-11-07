@@ -230,6 +230,16 @@ configuration of its latest version, so a replacement can start from it.
   sentences) but may not form a cycle; depth is limited by configuration.
 - A flat corpus is `{"format": "dmw-segmentation/1", "document_segment_type": "document",
   "rules": {}}`: the document is one segment.
+- Frontend display partitioning lives in `frontend/src/api/content/documentSegments.ts`:
+  `partitionDisplaySources` is shared by the ordinary tree and graph adapters. Children
+  replace only the text they cover; parent prefixes, gaps and suffixes keep whitespace
+  and their original document-wide code-point offsets. Each code point appears once.
+  `segmentPath` retains source identity for names, links and ancestry. Split parent pieces
+  have a deterministic `displayKey` from source path and piece start; leaf consumers may
+  use the source path. `continuation` marks later own pieces: source summaries and asides
+  attach to the first piece only. `DocumentParts` and `placeEvidence` use piece keys for
+  rendering and per-piece UTF-16 geometry. Search's whitespace-stripping own-text policy
+  is intentionally separate.
 - **Segments from the input** (Q-31, built in MVP 2): a configuration with
   `"source": "input"` and empty `rules` cuts nothing. Every imported document then carries
   its own tree (D-7), which is stored exactly as given. The default `"source": "rules"`

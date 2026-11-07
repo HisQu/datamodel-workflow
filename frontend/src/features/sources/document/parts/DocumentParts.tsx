@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { WorkspaceLink } from "../../../../shell/workspace";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
+import { displayKeyOf } from "../../../../api/content/documentSegments";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import EmptyState from "../../../../ui/feedback/EmptyState";
 import { classNames } from "../../../../ui/styles/classNames";
@@ -38,7 +39,7 @@ interface DocumentPartsProps {
   readonly annotations: DrawnAnnotations | null;
   /** Evidence on the text, anchored in code points of the whole document; `null` for none. */
   readonly evidence: EvidenceLayer | null;
-  /** What sits beside each part, by segment path (`""` for a document without segments). */
+  /** By display piece key, or source path for a source-level aside on its first piece. */
   readonly asides?: ReadonlyMap<string, ReactNode>;
   /** What each part's head also says, by segment path, such as its date and archive reference. */
   readonly heads?: ReadonlyMap<string, ReactNode>;
@@ -96,12 +97,14 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   return (
     <div className="app-divide-y">
       {placement.segments.map((part) => {
+        const key = displayKeyOf(part), first = part.continuation !== true;
+        const aside = asides.get(key) ?? (first ? asides.get(part.segmentPath) : undefined);
         const name = projected ? names.get(part.segmentPath) ?? null : part.segmentPath === "" ? null : segmentDisplayName(part.segmentPath);
         const end = part.start + Array.from(part.text).length;
         return (
           <section
-            key={part.segmentPath}
-            id={part.segmentPath === "" ? undefined : `segment-${part.segmentPath}`}
+            key={key}
+            id={part.segmentPath === "" || !first ? undefined : `segment-${part.segmentPath}`}
             aria-label={name ?? undefined}
             className={classNames("py-3", beside && "pane-lg:grid pane-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] pane-lg:gap-8")}
           >
@@ -111,14 +114,14 @@ export default function DocumentParts({ document, annotations, evidence, asides 
                 <p className="flex flex-wrap items-baseline gap-x-3 text-xs">
                   {projected ? <span className="font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, part.segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link font-semibold">{name}</WorkspaceLink>}
                   <SegmentPages pages={pages} sourceUrl={document.metadata[SOURCE_URL_METADATA_KEY]} start={part.start} end={end} />
-                  {heads.get(part.segmentPath)}
+                  {first ? heads.get(part.segmentPath) : null}
                 </p>
               )}
               <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={projected ? "" : part.segmentPath} name={name} enclosing={askWith}>
                 <AnnotationTextEditor
                   text={part.text}
-                  entities={[...part.annotations, ...labelledBars(part.text, evidenceByPart.get(part.segmentPath) ?? NO_MARKS)]}
-                  evidence={evidence === null ? undefined : { ...evidence, marks: evidenceByPart.get(part.segmentPath) ?? NO_MARKS }}
+                  entities={[...part.annotations, ...labelledBars(part.text, evidenceByPart.get(key) ?? NO_MARKS)]}
+                  evidence={evidence === null ? undefined : { ...evidence, marks: evidenceByPart.get(key) ?? NO_MARKS }}
                   framed={false}
                   labelNames={annotations?.labelNames ?? NO_LABEL_NAMES}
                   labelOptions={labelOptions}
@@ -129,8 +132,8 @@ export default function DocumentParts({ document, annotations, evidence, asides 
                 />
               </AskAboutSegment>
             </div>
-            {asides.has(part.segmentPath) ? (
-              <div className={classNames("mt-2 min-w-0 pane-lg:mt-0", name !== null && "pane-lg:pt-5")}>{asides.get(part.segmentPath)}</div>
+            {aside !== undefined ? (
+              <div className={classNames("mt-2 min-w-0 pane-lg:mt-0", name !== null && "pane-lg:pt-5")}>{aside}</div>
             ) : null}
           </section>
         );

@@ -1,4 +1,5 @@
 import type { SourceDocument } from "../../api/content/sourcesApi";
+import { displayKeyOf, type DocumentSegment } from "../../api/content/documentSegments";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
 import { formatDocumentAddress, parseContentAddress } from "../../shared/references/contentReferences";
 import type { EditableAnnotationEntity } from "./AnnotationTextEditor";
@@ -20,7 +21,7 @@ export interface IndexedAnnotation {
   readonly annotation: Annotation;
 }
 
-export interface AnnotatedSegment {
+export interface AnnotatedSegment extends Pick<DocumentSegment, "displayKey" | "continuation"> {
   /** Empty for a document without segments: its whole text is one segment. */
   readonly segmentPath: string;
   readonly text: string;
@@ -60,7 +61,7 @@ export function placeAnnotations(
   const units = document.segments.length > 0
     ? document.segments
     : [{ segmentPath: "", text: document.fullText, start: 0, end: Array.from(document.fullText).length }];
-  const placed = units.map((unit) => ({ segmentPath: unit.segmentPath, text: unit.text, start: unit.start, annotations: [] as Array<SpannedAnnotationEntity<EditableAnnotationEntity>> }));
+  const placed = units.map((unit) => ({ ...unit, annotations: [] as Array<SpannedAnnotationEntity<EditableAnnotationEntity>> }));
   // Built once per segment that holds an annotation, not once per annotation.
   const offsetTables = new Map<number, readonly number[]>();
   const offsetsOf = (position: number, text: string) => {
@@ -99,7 +100,8 @@ export function placeAnnotations(
 /**
  * Evidence anchored like annotations, in code points of the whole document, as each segment
  * draws it: by segment path, in that segment's UTF-16 offsets, clipped to the segment, so
- * evidence that runs over two parts shows in both (O-1).
+ * evidence that runs over two parts shows in both (O-1). The returned map uses display
+ * piece keys; a mark's segmentPath still identifies its original source.
  */
 export function placeEvidence(
   document: Pick<SourceDocument, "fullText" | "segments">,
@@ -114,7 +116,7 @@ export function placeEvidence(
     if (inside.length === 0) continue;
     const offsets = utf16Offsets(unit.text);
     // Its label goes with each piece, so words that run over two parts carry their bar's label in both.
-    placed.set(unit.segmentPath, inside.map((mark) => ({
+    placed.set(displayKeyOf(unit), inside.map((mark) => ({
       key: mark.key,
       start: offsets[Math.max(mark.start, unit.start) - unit.start] ?? 0,
       end: offsets[Math.min(mark.end, unit.end) - unit.start] ?? unit.text.length,

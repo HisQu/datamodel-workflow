@@ -1,5 +1,11 @@
 import { classesAbove, readDate, type AboxViewProfile, type ReadDate, type ShownStatement, type StatementDescription } from "../../../knowledgeData";
+import type { DocumentSegment } from "../../../../api/content/documentSegments";
 import type { PlacedStatement } from "./regestParts";
+
+/** Count source texts once; separator-only pieces remain displayed without adding a text. */
+export function sourceTextCount(parts: readonly Pick<DocumentSegment, "segmentPath" | "text">[]): number {
+  return new Set(parts.filter((part) => part.text.trim() !== "").map((part) => part.segmentPath)).size;
+}
 
 /** What heads one text of the regest (Daniel's render_source): its date and its archive reference. */
 export interface TextFacts {

@@ -59,7 +59,7 @@ export default function RegestSections({ document, lines, conclusions, labels, n
       isEvidence: (individual) => isEvidenceIndividual(individual, profile, parentsOf),
       classesAbove: (classes) => classesAbove(classes, parentsOf),
       links: profile.entityLinks,
-      partOf: new Map([...placement.parts].flatMap(([segmentPath, placed]) => placed.map((statement) => [statement.key, segmentPath] as const))),
+      partOf: new Map([...placement.parts].flatMap(([key, placed]) => placed.map((statement) => [statement.key, placement.sourcePaths.get(key) ?? key] as const))),
     }, profile.entities);
   }, [document, shown, individuals, archived, profile, cards, placement]);
   const lineOf = new Map(shown.map((line) => [line.shown.key, line]));
