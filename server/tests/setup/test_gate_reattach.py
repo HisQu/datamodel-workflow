@@ -1,97 +1,37 @@
 """A gate asks the fleet one question per commit and plan, as one set of the fleet's own: a rerun
-re-attaches to it, waiting never cancels, the fleet bounds the queue and the run, and a newer gate
-of a worktree supersedes only that worktree's older gates (the orchestrator's gate-reattach brief,
-7 Nov 2026, from the queue it measured at 11:25). Fictional jobs and repositories only."""
+re-attaches to it, waiting never cancels, and the fleet bounds the queue and the run (the
+orchestrator's gate-reattach brief, 7 Nov 2026, from the queue it measured at 11:25). Which older
+gates a newer one supersedes: test_gate_supersede.py. Fictional jobs and repositories only."""
 
 from __future__ import annotations
 
 import importlib
 import json
-import subprocess
-from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.kernel.json_forms import compact_json_text
+from tests.setup.fleet_support import (
+    CHECKOUT,
+    GTA,
+    OWNER,
+    FakeFleet,
+    bounds,
+    ended,
+    gate_ref,
+    member_ids,
+)
 from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
 from tests.setup.worktree_support import commit, git
 
 if TYPE_CHECKING:
+    import subprocess
+    from pathlib import Path
     from types import ModuleType
 
-OWNER = "t3:fictional-builder"
 SETS = importlib.import_module("gate_runner.fleet_set")
-CHECKOUT = Path("C:/wt/pkg")
-OLDER_COMMIT = "1" * 40
-GTA = {"name": "gta", "source": {"git": "C:/mirror", "rev": "a" * 40}}
-
-
-def completed(code: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
-    return subprocess.CompletedProcess([], code, stdout, "")
-
-
-@pytest.fixture
-def owned(fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ModuleType:
-    """The fleet module with a named owner and the pinned GTA as a fixed input; the gate ref of
-    the fictional checkout is moved nowhere (test_the_gate_moves_its_ref... moves a real one),
-    and its submission lock is a file of the test's own."""
-    monkeypatch.setenv("FLEET_OWNER", OWNER)
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: GTA)
-    monkeypatch.setattr(SETS, "move_gate_ref", lambda _checkout, _revision: None)
-    monkeypatch.setattr(SETS, "submit_lock", lambda _checkout: tmp_path / "submit.lock")
-    supersede = importlib.import_module("gate_runner.supersede")
-    monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: FICTIONAL_COMMIT)
-    return fleet
-
-
-def bounds(fleet: ModuleType, run: int = 40, start: int = 2880) -> object:
-    return fleet.Deadlines(run_minutes=run, start_minutes=start)
-
-
-def member_ids(payload: dict[str, object]) -> list[str]:
-    jobs = payload["job"]
-    assert isinstance(jobs, list)
-    return [str(job["id"]) for job in jobs]
-
-
-class FakeFleet:
-    """The fleet CLI as `capture` runs it: a set file answered as the fleet answers it (a replay
-    when it saw that file before), `list --mine` and `show` from what a test gives, every call
-    recorded."""
-
-    def __init__(self, mine: list[dict[str, object]] | None = None) -> None:
-        self.calls: list[list[str]] = []
-        self.seen: set[str] = set()
-        self.mine = mine or []
-        self.specs: dict[str, dict[str, object]] = {}
-        self.payloads: list[dict[str, object]] = []
-
-    def __call__(self, argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
-        self.calls.append(list(argv))
-        verb = argv[1]
-        if verb == "submit":
-            text = Path(argv[2]).read_text(encoding="utf-8")
-            payload = json.loads(text)
-            self.payloads.append(payload)
-            replayed = text in self.seen
-            self.seen.add(text)
-            answer = {
-                "set": payload["set"]["id"],
-                "members": member_ids(payload),
-                "replayed": replayed,
-                "warnings": [],
-            }
-            return completed(0, compact_json_text(answer))
-        if verb == "list":
-            return completed(0, compact_json_text(self.mine))
-        if verb == "show":
-            return completed(0, compact_json_text({"spec": self.specs[argv[2]]}))
-        return completed(0, "")
-
-    def verbs(self, verb: str) -> list[list[str]]:
-        return [call for call in self.calls if call[1] == verb]
 
 
 # Spec: brief (a): `just gate` twice at one commit with one plan submits once. The fleet answers
@@ -165,10 +105,6 @@ def test_a_gate_without_an_owner_is_refused_before_anything_is_queued(
     with pytest.raises(fleet.GateError, match="FLEET_OWNER"):
         SETS.run_set("fleet", [gate_unit("static")], CHECKOUT, bounds(fleet))
     assert fake.calls == []
-
-
-def ended(job_id: str, state: str = "done") -> dict[str, str]:
-    return {"id": job_id, "state": state, "note": "", "results": ""}
 
 
 # Spec: brief (a): the second run waits on the same jobs, or reports their end; it submits no
@@ -307,128 +243,6 @@ def test_every_fleet_call_of_the_gate_names_its_owner(
     assert all(call[-2:] == ["--owner", OWNER] for call in calls)
 
 
-def mine(job_id: str, *, stale: bool = True, state: str = "pending") -> dict[str, object]:
-    return {"id": job_id, "state": state, "stale": ["moved on"] if stale else []}
-
-
-def gate_job(rev: str, git_path: str = "C:/wt/pkg", tracks: str | None = None) -> dict[str, object]:
-    source: dict[str, object] = {"git": git_path, "rev": rev}
-    if tracks is not None:
-        source["tracks"] = tracks
-    return {"inputs": [{"name": "checkout", "source": source}]}
-
-
-# Spec: brief (b): gating a newer commit from a worktree makes that worktree's older pending gates
-# stale, and they are cancelled, except the commits a builder recorded as proofs (owner.toml
-# [[proofs]]). Only the fleet's stale mark selects; the job's own spec says whose and which commit
-# it is; nothing of another worktree, an untracked job or this gate's own set is touched.
-def test_a_newer_gate_cancels_only_its_worktrees_older_stale_gates(
-    owned: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    fleet = owned
-    supersede = importlib.import_module("gate_runner.supersede")
-    checkout = tmp_path / "wt" / "pkg"
-    checkout.mkdir(parents=True)
-    proof, proof_child = "2" * 40, "3" * 40
-    (tmp_path / "wt" / "pkg.owner.toml").write_text(
-        f'owner = "x"\n[[proofs]]\ncommit = "{proof}"\nreason = "a red check"\n', encoding="utf-8"
-    )
-    ref, here = fleet.GATE_REF, checkout.as_posix()
-    jobs = {
-        "older": gate_job(OLDER_COMMIT, here, ref),
-        "older-backslashes": gate_job(OLDER_COMMIT, here.replace("/", "\\"), ref),
-        "proof": gate_job(proof, here, ref),
-        "merged-proof": gate_job(proof_child, here, ref),
-        "this-gate": gate_job(FICTIONAL_COMMIT, here, ref),
-        "other-worktree": gate_job(OLDER_COMMIT, "C:/wt/other", ref),
-        "proof-ref": gate_job(OLDER_COMMIT, here, "refs/proofs/pkg/1111"),
-        "untracked": gate_job(OLDER_COMMIT, here),
-        "not-stale": gate_job(OLDER_COMMIT, here, ref),
-    }
-    fake = FakeFleet([mine(name, stale=name != "not-stale") for name in jobs])
-    fake.specs = jobs
-    monkeypatch.setattr(fleet, "capture", fake)
-    parents = {proof_child: proof}
-    monkeypatch.setattr(supersede, "first_parent", lambda _checkout, commit: parents.get(commit))
-    monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: FICTIONAL_COMMIT)
-
-    cancelled = supersede.cancel_superseded("fleet", checkout, FICTIONAL_COMMIT)
-
-    assert sorted(cancelled) == ["older", "older-backslashes"]
-    assert sorted(call[2] for call in fake.verbs("cancel")) == ["older", "older-backslashes"]
-    assert all(call[-2:] == ["--owner", OWNER] for call in fake.calls)
-
-
-# Spec: I4, Sol r1 S2 (7 Nov 2026): the newest gate of a worktree is the one its gate ref names.
-# A gate that submitted after a newer one moved the ref (its own jobs then make the newer ones look
-# stale to the fleet: they "ask the same") cancels nothing; nor once the ref moves during its pass.
-@pytest.mark.parametrize("moved", ["before", "during"])
-def test_a_gate_the_ref_has_moved_past_cancels_nothing(
-    owned: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, moved: str
-) -> None:
-    fleet = owned
-    supersede = importlib.import_module("gate_runner.supersede")
-    checkout = tmp_path / "wt" / "pkg"
-    checkout.mkdir(parents=True)
-    newer = "4" * 40
-    fake = FakeFleet([mine("newer-a"), mine("newer-b")])
-    here = checkout.as_posix()
-    fake.specs = {name: gate_job(newer, here, fleet.GATE_REF) for name in ("newer-a", "newer-b")}
-    monkeypatch.setattr(fleet, "capture", fake)
-    monkeypatch.setattr(supersede, "first_parent", lambda _checkout, _commit: None)
-    reads = iter([OLDER_COMMIT] if moved == "before" else [OLDER_COMMIT, newer, newer])
-    monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: next(reads, newer))
-
-    assert supersede.cancel_superseded("fleet", checkout, OLDER_COMMIT) == []
-    assert fake.verbs("cancel") == []
-
-
-# Spec: Sol r2 on r1-S2 (7 Nov 2026): a gate moves its worktree's ref, submits and cancels what it
-# supersedes while it alone submits in that worktree, so no other gate moves the ref between its
-# reading and its cancel. Another gate waits; one that can't get its turn in time submits nothing
-# and moves nothing.
-def test_a_worktree_submits_one_gate_at_a_time(
-    shared: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    fleet = importlib.import_module("gate_runner.fleet")
-    snapshot = importlib.import_module("gate_runner.snapshot")
-    monkeypatch.setenv("FLEET_OWNER", OWNER)
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: GTA)
-    fake = FakeFleet()
-    monkeypatch.setattr(fleet, "capture", fake)
-    monkeypatch.setattr(SETS, "SUBMIT_LOCK_SECONDS", 0.5)
-    tip = git(shared, "rev-parse", "HEAD").strip()
-    plan = importlib.import_module("gate_runner.plan")
-    unit = plan.GateUnit(tip, "static", plan.LANES["static"].stages)
-    bounds_ = fleet.Deadlines(run_minutes=40, start_minutes=600)
-
-    held = snapshot.try_lock(SETS.submit_lock(shared))
-    assert held is not None
-    with held, pytest.raises(fleet.FleetError, match="another gate of this worktree"):
-        SETS.run_set("fleet", [unit], shared, bounds_)
-
-    assert fake.calls == []
-    assert gate_ref(shared) == ""
-
-
-# Spec: rule.remote-calls-have-deadlines' fail-closed reading: when the owner file's proofs can't be
-# read, the gate cancels nothing rather than risk a recorded proof.
-def test_unreadable_proofs_cancel_nothing(
-    owned: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    fleet = owned
-    supersede = importlib.import_module("gate_runner.supersede")
-    checkout = tmp_path / "wt" / "pkg"
-    checkout.mkdir(parents=True)
-    (tmp_path / "wt" / "pkg.owner.toml").write_text("[[proofs]]\ncommit = 1\n", encoding="utf-8")
-    fake = FakeFleet([mine("older")])
-    fake.specs = {"older": gate_job(OLDER_COMMIT, checkout.as_posix(), fleet.GATE_REF)}
-    monkeypatch.setattr(fleet, "capture", fake)
-
-    assert supersede.cancel_superseded("fleet", checkout, FICTIONAL_COMMIT) == []
-    assert fake.verbs("cancel") == []
-
-
 # Spec: brief (a) with I1 of the design note: HEAD merged onto origin/v2 is the same commit on
 # every run, whatever the clock or the environment says, so a rerun asks the same question.
 def test_head_merged_onto_integration_is_the_same_commit_on_every_run(
@@ -502,14 +316,3 @@ def test_the_gate_moves_its_ref_and_declares_its_bounds(
         assert ref_at_submit == [tip]
     (job,) = printed["job"]
     assert (job["step_deadline_min"], job["start_deadline_min"]) == (40, 600)
-
-
-def gate_ref(checkout: Path) -> str:
-    """Where the checkout's gate ref points, or "" while it names nothing."""
-    found = subprocess.run(  # noqa: S603 - fixed git argv on a fictional repository
-        ["git", "-C", str(checkout), "rev-parse", "--verify", "--quiet", "refs/worktree/dmw-gate"],  # noqa: S607
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return found.stdout.strip()

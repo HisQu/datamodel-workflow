@@ -1,5 +1,6 @@
-"""`scripts/` on the import path; the `gate` fixture, a gate runner module by name, and the
-`fleet` fixture, its fleet jobs; the `worktrees` and `shared` fixtures of the `just wt` tests;
+"""`scripts/` on the import path; the `gate` fixture, a gate runner module by name, the `fleet`
+fixture, its fleet jobs, and `owned`, those of a gate's set; the `worktrees` and `shared` fixtures
+of the `just wt` tests;
 and the `mongo` fixture: scripts/local_mongo.py loaded afresh, as each `just` run loads it."""
 
 from __future__ import annotations
@@ -10,6 +11,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.setup.fleet_support import GTA, OWNER
+from tests.setup.gate_support import FICTIONAL_COMMIT
 from tests.setup.mongo_support import SCRIPTS
 from tests.setup.worktree_support import FakeLords, git
 
@@ -33,6 +36,21 @@ def gate(request: pytest.FixtureRequest) -> ModuleType:
 def fleet() -> ModuleType:
     """scripts/gate_runner/fleet.py, the gate's fleet jobs."""
     return importlib.import_module("gate_runner.fleet")
+
+
+@pytest.fixture
+def owned(fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ModuleType:
+    """The fleet module for a gate's set (fleet_set.py) at the fictional CHECKOUT (fleet_support):
+    a named owner, the pinned GTA as a fixed input, a gate ref moved nowhere and naming the
+    fictional commit, and a submission lock of the test's own."""
+    monkeypatch.setenv("FLEET_OWNER", OWNER)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: GTA)
+    sets = importlib.import_module("gate_runner.fleet_set")
+    monkeypatch.setattr(sets, "move_gate_ref", lambda _checkout, _revision: None)
+    monkeypatch.setattr(sets, "submit_lock", lambda _checkout: tmp_path / "submit.lock")
+    supersede = importlib.import_module("gate_runner.supersede")
+    monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: FICTIONAL_COMMIT)
+    return fleet
 
 
 @pytest.fixture
