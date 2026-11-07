@@ -248,6 +248,12 @@
     "title": "{{host}} offers to let it run on your PC"
   },
   "hosting": {
+    "agentSetup": {
+      "dmw_only": "DMW only",
+      "extend": "Your setup + DMW",
+      "extendHelp": "Your agent keeps these turns in its own history.",
+      "label": "Agent setup"
+    },
     "approvalBlocksMove": "{{tools}} is waiting for approval. Answer or cancel it in the Run, then try again.",
     "attach": "Connect",
     "attachSubtitle": "Your PC runs the agent through your DMW Connector, for everyone in this Run.",

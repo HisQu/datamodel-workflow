@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { listRouteOptions } from "../../../api/threads/routeOptions";
 import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
+import type { AgentSetupKind } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -25,8 +26,8 @@ import ButtonLink from "../../../ui/buttons/ButtonLink";
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
   threadId: string;
-  /** The route, fallbacks and profile the Thread has now, preselected where the connector offers them. */
-  current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null };
+  /** The route, fallbacks, profile and agent setup the Thread has now, preselected where the connector offers them. */
+  current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null; agentSetup?: AgentSetupKind };
   submitLabel: string;
   submitting: boolean;
   /** Why the Run can't move to another PC now (module C's `move_hosting`): only the PC it runs on is offered, with this. */
@@ -145,6 +146,10 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
   // for an LLM: without one, the "Runs with" row asks for it (W-07).
   const sentRoute = route !== null && offered && fit.kind !== "lacks" ? route : null;
   const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
+  // The host's own setup + DMW, or DMW only (agent-profiles.md AP-6); `null` until changed, which keeps the Thread's.
+  const [chosenSetup, setChosenSetup] = useState<AgentSetupKind | null>(null);
+  const agentSetup = chosenSetup ?? current.agentSetup ?? "extend";
+  const agentRoute = route?.kind === "agent";
 
   return (
     <>
@@ -164,6 +169,17 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           {t(profileLacksWorkspace ? "threads.hosting.workspaceProfileMissing" : "threads.hosting.workspaceProfileChosen", { steps: workspaceFileSteps.join(", ") })}
         </p>
       ) : null}
+      {agentRoute ? (
+        <Field label={t("threads.hosting.agentSetup.label")}>
+          {(control) => (
+            <select {...control} className={FORM_SELECT_CLASS} value={agentSetup} onChange={(event) => { setChosenSetup(event.target.value === "dmw_only" ? "dmw_only" : "extend"); }}>
+              <option value="extend">{t("threads.hosting.agentSetup.extend")}</option>
+              <option value="dmw_only">{t("threads.hosting.agentSetup.dmw_only")}</option>
+            </select>
+          )}
+        </Field>
+      ) : null}
+      {agentRoute && agentSetup === "extend" ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.hosting.agentSetup.extendHelp")}</p> : null}
       {loaded !== undefined && unavailable !== null ? <p className="app-status-text-warning text-xs">{notOfferedText(connector.name, unavailable, t)}</p> : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
@@ -178,7 +194,7 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           disabled={submitting || profile === null}
           unavailable={submitRefused}
           onClick={() => {
-            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools });
+            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools, ...(chosenSetup === null ? {} : { agentSetup: chosenSetup }) });
           }}
         >
           {submitLabel}

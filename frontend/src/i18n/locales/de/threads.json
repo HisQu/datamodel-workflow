@@ -248,6 +248,12 @@
     "title": "{{host}} bietet an, ihn auf Ihrem PC laufen zu lassen"
   },
   "hosting": {
+    "agentSetup": {
+      "dmw_only": "Nur DMW",
+      "extend": "Ihre Einrichtung + DMW",
+      "extendHelp": "Ihr Agent behält diese Züge in seinem eigenen Verlauf.",
+      "label": "Agent-Einrichtung"
+    },
     "approvalBlocksMove": "{{tools}} wartet auf Freigabe. Im Durchlauf beantworten oder abbrechen, dann erneut versuchen.",
     "attach": "Verbinden",
     "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren DMW Connector, für alle in diesem Durchlauf.",

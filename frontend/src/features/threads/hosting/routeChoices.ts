@@ -31,6 +31,8 @@ export interface HostingChoice {
   readonly fallbackRoutes: readonly TurnRoute[];
   /** The server's route options say the default memory tools come off this route (memory.md MEM-3). */
   readonly dropsDefaultReplyTools: boolean;
+  /** The host's choice of agent setup (agent-profiles.md AP-6): their own setup + DMW, or DMW only; absent keeps the Thread's. */
+  readonly agentSetup?: ThreadSettings["agent_setup"];
 }
 
 /** The server's limit on fallback routes (`MAXIMUM_FALLBACK_ROUTES`). */
@@ -41,10 +43,12 @@ export function settingsWithChoice(settings: ThreadSettings, choice: HostingChoi
   const fallbackRoutes = [...choice.fallbackRoutes];
   const dropsTools = choice.dropsDefaultReplyTools;
   const route = choice.route ?? settings.route;
+  const agentSetup = choice.agentSetup ?? settings.agent_setup;
   const unchanged =
     !dropsTools &&
     sameRoute(settings.route, route) &&
     settings.permission_profile === choice.permissionProfile &&
+    settings.agent_setup === agentSetup &&
     JSON.stringify(settings.fallback_routes ?? []) === JSON.stringify(fallbackRoutes);
   // The generated type spells the server's limit as tuples; `withFallback` keeps within it.
   if (unchanged) return null;
@@ -52,6 +56,7 @@ export function settingsWithChoice(settings: ThreadSettings, choice: HostingChoi
     ...settings,
     route,
     permission_profile: choice.permissionProfile,
+    ...(agentSetup === undefined ? {} : { agent_setup: agentSetup }),
     fallback_routes: fallbackRoutes as ThreadSettings["fallback_routes"],
     reply_tools: dropsTools ? { ...settings.reply_tools, dmw: [] } : settings.reply_tools,
   };
