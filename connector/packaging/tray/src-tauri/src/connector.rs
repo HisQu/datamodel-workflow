@@ -10,7 +10,7 @@ use std::time::Duration;
 use tauri::async_runtime::Receiver;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
-use tauri_plugin_shell::process::{CommandChild, CommandEvent};
+use tauri_plugin_shell::process::{Command, CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
 use crate::agent_offer;
@@ -86,10 +86,14 @@ fn test_build_arguments(identifier: &str, config: Option<String>, has_data_folde
     }
 }
 
-fn spawn(app: &AppHandle, arguments: Vec<String>) -> Result<(Receiver<CommandEvent>, CommandChild), String> {
+fn command(app: &AppHandle, arguments: Vec<String>) -> Result<Command, String> {
     let mut arguments = arguments;
     arguments.extend(identity_arguments(app)?);
-    app.shell().sidecar("dmw-connector").map_err(|error| error.to_string())?.args(arguments).spawn().map_err(|error| error.to_string())
+    Ok(app.shell().sidecar("dmw-connector").map_err(|error| error.to_string())?.args(arguments))
+}
+
+fn spawn(app: &AppHandle, arguments: Vec<String>) -> Result<(Receiver<CommandEvent>, CommandChild), String> {
+    command(app, arguments)?.spawn().map_err(|error| error.to_string())
 }
 
 /// Starts `run --tray` and follows its channel until it ends.
@@ -268,7 +272,21 @@ pub fn ticket_account(app: &AppHandle, server_origin: &str, ticket: &str) -> Opt
 /// What a short connector command prints, given one line of input; `None` when it could not
 /// start, or did not end before `deadline` and was stopped.
 fn output_of(app: &AppHandle, arguments: Vec<String>, input: Option<&str>, deadline: Duration) -> Option<String> {
-    let (mut events, mut child) = spawn(app, arguments).ok()?;
+    run_to_end(app, arguments, input, deadline, false).map(|ended| ended.stdout)
+}
+
+/// How a short connector command ended in time: its exit code, if it had one, and what it printed.
+pub struct Ended {
+    pub code: Option<i32>,
+    pub stdout: String,
+}
+
+/// Runs a short connector command, given one line of input, until it ends; `None` when it could
+/// not start, or did not end before `deadline` and was stopped. With `whole_tree` it runs in a job
+/// object of its own (a process group elsewhere), so the stop at the deadline also ends the
+/// processes it started.
+pub fn run_to_end(app: &AppHandle, arguments: Vec<String>, input: Option<&str>, deadline: Duration, whole_tree: bool) -> Option<Ended> {
+    let (mut events, mut child) = command(app, arguments).ok()?.set_process_group(whole_tree).spawn().ok()?;
     if let Some(line) = input {
         if child.write(format!("{line}\n").as_bytes()).is_err() {
             let _ = child.kill();
@@ -283,20 +301,24 @@ fn output_of(app: &AppHandle, arguments: Vec<String>, input: Option<&str>, deadl
             let _ = child.kill();
         }
     });
-    let mut output = String::new();
+    let mut stdout = String::new();
+    let mut code = None;
     while let Some(event) = events.blocking_recv() {
         match event {
             CommandEvent::Stdout(line) => {
-                output.push_str(&String::from_utf8_lossy(&line));
-                output.push('\n');
+                stdout.push_str(&String::from_utf8_lossy(&line));
+                stdout.push('\n');
             }
-            CommandEvent::Terminated(_) => break,
+            CommandEvent::Terminated(payload) => {
+                code = payload.code;
+                break;
+            }
             _ => {}
         }
     }
     // Taken already: the deadline stopped it.
     let ended_in_time = child.lock().unwrap().take().is_some();
-    ended_in_time.then_some(output)
+    ended_in_time.then_some(Ended { code, stdout })
 }
 
 /// One question of the offer; whether the person chose Download, which is the first button.
