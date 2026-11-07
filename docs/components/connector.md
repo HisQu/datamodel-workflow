@@ -131,6 +131,15 @@ Q-6: "i just need the barebones functionality really"):
   failed: while that connector or another `pair` runs, `pair` changes nothing and exits 75
   (EX_TEMPFAIL). Denial or expiry keep the old key and record. Exit codes of `pair`: 0 paired or
   kept, 1 denied or expired, 2 an error the person acts on, 75 busy.
+- **Pairing anew without a console, and a connection said only as it is (7 Nov, C1-F4):**
+  `install.sh --re-pair` pairs anew without an uninstall (a revocation the PC hasn't seen,
+  another DMW account, a replacement): it stops only its own service, runs `pair` without
+  `--if-not-paired`, and starts the service again with the pairing the PC had when none is
+  approved ([connector-release.md](../connector-release.md#re-7--linux-and-macos-one-command)).
+  `status --wait-connected <seconds>` prints one line: connected only as the running connector
+  recorded of its own hub, for the pairing that counts (the connection record, below); exit 0
+  connected, 1 the pairing doesn't count (pair again), 3 not confirmed within the time. The
+  tray's pairing says "paired"; its menu shows the connection as the connector reports it.
 - **Opening the browser (2026-10-26):** `pair` opens the verification page in the default
   browser only if it is on the server being paired. It only prints the link with
   `--no-browser`, or with `[tool_consent.page] open_browser = "never"`, the setting that
@@ -636,6 +645,22 @@ recover a private key already overwritten before the upgrade.
 data folders on one origin, restart and deletion isolation, independent origins,
 filesystem aliases, and guarded legacy migration. No real keychain is used by these
 tests.
+
+## As built: the connection record (2026-11-07, C1-P8)
+
+`connection.json` in each server's data folder, beside `connector.lock`, is the running
+connector's own record of its hub connection (`runtime/connectionFact.ts`): `format`
+(`dmw-connector-connection/1`), `connector_id`, `process_id`, `hub` (the hub's
+`HubConnectionState`, the state the tray's status words) and `at`. Nothing in it is secret.
+Only the process holding the lock writes it: it removes a leftover right after it takes the
+lock, writes each hub state through `storage/atomicJsonFile.ts`, and removes it when it stops.
+A write that fails removes the record rather than leave an older one. A reader counts it only
+while its process holds the lock and its connector ID is the pairing that counts; anything
+else is no record. `forget --all` removes it with the data folder; `forget --server` leaves
+it, as it leaves the journal, and without a pairing it counts for nothing.
+
+`test/runtime/connectionFact.test.ts` runs the real runtime against the fake hub;
+`test/cli/statusWaitConnected.test.ts` covers the command's outcomes and deadline.
 
 ## As built: ACP working folders (2026-10-25)
 
