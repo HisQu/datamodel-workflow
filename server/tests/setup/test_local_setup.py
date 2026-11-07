@@ -38,7 +38,9 @@ def test_the_connector_settings_name_every_provider_in_scope() -> None:
 
     assert settings["servers"] == [{"origin": ORIGIN}]
     assert set(settings["agents"]) == {"claude-code", "codex", "gemini-cli"}
-    assert settings["agents"]["claude-code"]["profile"] == "dedicated"
+    # AP-1 (Johannes, 21 Oct: "Your setup + DMW" is the default): Claude Code runs the person's
+    # own setup plus DMW; Codex keeps DMW's own profile (RGC-1).
+    assert settings["agents"]["claude-code"]["profile"] == "user"
     assert settings["agents"]["codex"]["profile"] == "dedicated"
     assert set(settings["api_routes"]) == {"openai", "anthropic", "gemini", "kisski"}
     assert {route["api"] for route in settings["api_routes"].values()} == {
@@ -329,3 +331,23 @@ def test_claude_login_folder_is_optional_escaped_and_preserved(setup: ModuleType
     assert setup.main(["configure-local"]) == 0
     configuration = tomllib.loads(setup.CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
     assert configuration["agents"]["claude-code"]["env"]["CLAUDE_CONFIG_DIR"] == folder
+
+
+# Spec: C1-P9's design note A18 under AP-1: `configure-local` writes the file from the template
+# again, and the setup the file already chose for Claude Code stays, as its login folder does, so
+# no developer is signed out by it. The file chooses the other setup than the template writes.
+def test_configure_local_keeps_the_claude_code_setup_the_file_chose(setup: ModuleType) -> None:
+    assert setup.main(["configure-local"]) == 0
+    path = setup.CONNECTOR_CONFIGURATION_FILE
+    written = tomllib.loads(path.read_text(encoding="utf-8"))["agents"]["claude-code"]["profile"]
+    chosen = "dedicated" if written == "user" else "user"
+    head = '[agents.claude-code]\nadapter = "@agentclientprotocol/claude-agent-acp"\n'
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace(f'{head}profile = "{written}"', f'{head}profile = "{chosen}"'),
+        encoding="utf-8",
+    )
+
+    assert setup.main(["configure-local"]) == 0
+    configuration = tomllib.loads(path.read_text(encoding="utf-8"))
+    assert configuration["agents"]["claude-code"]["profile"] == chosen
