@@ -56,6 +56,9 @@ describe("the environment an agent gets (security review M-6)", () => {
       CLAUDE_CODE_GIT_BASH_PATH: "C:/Program Files/Git/bin/bash.exe",
       // A carried adapter is the connector started again: it keeps the connector's data folder.
       DMW_CONNECTOR_DATA_DIRECTORY: "unused",
+      // agent-profiles.md AP-4 (C1-P9): Claude Code starts with auto memory off wherever it starts, this
+      // opted-in agent too; only the session opener lets it in, for a turn whose claudeMemoryUse is "on".
+      CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
     });
   });
 
