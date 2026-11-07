@@ -16,6 +16,8 @@ export type ConnectorToServerMessage =
   | AgentSessionClosedMessage
   | PageOpenedMessage
   | AgentSignInStartedMessage
+  | AgentAccountStartedMessage
+  | AgentAccountChangedMessage
   | ToolApprovalAnsweredMessage
   | HeartbeatMessage
   | ErrorMessage;
@@ -761,15 +763,31 @@ export type InReplyTo12 = string | null;
  */
 export type MessageId12 = string;
 /**
- * What came of a `tool_approval.answer`, as the connector reports it.
+ * Why an operation `failed`, as the connector names it: a reason, never its text.
  */
-export type ToolApprovalOutcome = "recorded" | "not_pending" | "expired" | "not_owner";
+export type AgentAccountFailure =
+  "no_method" | "login_failed" | "not_verified" | "still_signed_in" | "agent_failed";
+export type OperationId = string;
+/**
+ * The operation's state now, `starting` when new; or why none started.
+ */
+export type Outcome = AgentAccountState | AgentAccountRefusal;
+/**
+ * Where an operation is on the PC, as the connector reports it; the connector owns the
+ * transitions. The last four are ends, and an end never changes.
+ */
+export type AgentAccountState =
+  "starting" | "awaiting_person" | "checking" | "succeeded" | "failed" | "cancelled" | "expired";
+/**
+ * Why no operation started, as the connector answers.
+ */
+export type AgentAccountRefusal = "busy" | "not_available" | "unsupported";
 export type Protocol12 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt12 = string;
-export type Type13 = "tool_approval.answered";
+export type Type13 = "agent_account.started";
 /**
  * The message this one answers.
  */
@@ -778,17 +796,13 @@ export type InReplyTo13 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId13 = string;
-/**
- * Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.
- */
-export type FreeTurnSlots = number | null;
-export type RunningTurnIds = string[];
+export type OperationId1 = string;
 export type Protocol13 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt13 = string;
-export type Type14 = "heartbeat";
+export type Type14 = "agent_account.changed";
 /**
  * The message this one answers.
  */
@@ -797,12 +811,49 @@ export type InReplyTo14 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId14 = string;
+/**
+ * What came of a `tool_approval.answer`, as the connector reports it.
+ */
+export type ToolApprovalOutcome = "recorded" | "not_pending" | "expired" | "not_owner";
 export type Protocol14 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt14 = string;
-export type Type15 = "error";
+export type Type15 = "tool_approval.answered";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo15 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId15 = string;
+/**
+ * Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.
+ */
+export type FreeTurnSlots = number | null;
+export type RunningTurnIds = string[];
+export type Protocol15 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt15 = string;
+export type Type16 = "heartbeat";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo16 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId16 = string;
+export type Protocol16 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt16 = string;
+export type Type17 = "error";
 
 export interface AuthResponseMessage {
   in_reply_to: InReplyTo;
@@ -1486,16 +1537,55 @@ export interface AgentSignInAnswer {
   outcome: AgentSignInStart;
 }
 /**
+ * Feature `agent_account/1`: the answer to `agent_account.start`, `in_reply_to` its
+ * message ID.
+ */
+export interface AgentAccountStartedMessage {
+  in_reply_to: InReplyTo12;
+  message_id: MessageId12;
+  payload: AgentAccountStarted;
+  protocol: Protocol12;
+  sent_at: SentAt12;
+  type: Type13;
+}
+export interface AgentAccountStarted {
+  /**
+   * With `failed` only: an answer to a start the connector already holds can be an end.
+   */
+  failure?: AgentAccountFailure | null;
+  operation_id: OperationId;
+  outcome: Outcome;
+}
+/**
+ * Feature `agent_account/1`: one per change of an operation after its answer. Lossy.
+ */
+export interface AgentAccountChangedMessage {
+  in_reply_to: InReplyTo13;
+  message_id: MessageId13;
+  payload: AgentAccountChanged;
+  protocol: Protocol13;
+  sent_at: SentAt13;
+  type: Type14;
+}
+export interface AgentAccountChanged {
+  /**
+   * With `failed` only.
+   */
+  failure?: AgentAccountFailure | null;
+  operation_id: OperationId1;
+  state: AgentAccountState;
+}
+/**
  * Feature `tool_approvals/1`: the answer to `tool_approval.answer`, `in_reply_to` its
  * message ID.
  */
 export interface ToolApprovalAnsweredMessage {
-  in_reply_to: InReplyTo12;
-  message_id: MessageId12;
+  in_reply_to: InReplyTo14;
+  message_id: MessageId14;
   payload: ToolApprovalAnswered;
-  protocol: Protocol12;
-  sent_at: SentAt12;
-  type: Type13;
+  protocol: Protocol14;
+  sent_at: SentAt14;
+  type: Type15;
 }
 export interface ToolApprovalAnswered {
   outcome: ToolApprovalOutcome;
@@ -1504,12 +1594,12 @@ export interface ToolApprovalAnswered {
  * Lossy: never repeated.
  */
 export interface HeartbeatMessage {
-  in_reply_to: InReplyTo13;
-  message_id: MessageId13;
+  in_reply_to: InReplyTo15;
+  message_id: MessageId15;
   payload: Heartbeat;
-  protocol: Protocol13;
-  sent_at: SentAt13;
-  type: Type14;
+  protocol: Protocol15;
+  sent_at: SentAt15;
+  type: Type16;
 }
 export interface Heartbeat {
   free_turn_slots: FreeTurnSlots;
@@ -1520,12 +1610,12 @@ export interface Heartbeat {
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo14;
-  message_id: MessageId14;
+  in_reply_to: InReplyTo16;
+  message_id: MessageId16;
   payload: ProblemPayload;
-  protocol: Protocol14;
-  sent_at: SentAt14;
-  type: Type15;
+  protocol: Protocol16;
+  sent_at: SentAt16;
+  type: Type17;
 }
 export interface ProblemPayload {
   problem: Problem;

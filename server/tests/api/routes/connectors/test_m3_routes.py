@@ -232,7 +232,9 @@ def test_only_a_pcs_owner_signs_its_agents_in_or_out_and_the_pc_list_follows_it(
     address = "https://provider.example.invalid/device?user_code=FICT-IONAL"
 
     offline = client.post(path, json=sign_out, headers=administrator)
-    smuggled = client.post(path, json={**sign_out, "sign_in_address": address}, headers=administrator)
+    smuggled = client.post(
+        path, json={**sign_out, "sign_in_address": address}, headers=administrator
+    )
     not_a_name = client.post(
         f"/api/connectors/{connector_id}/agents/fake:agent/account",
         json=sign_out,

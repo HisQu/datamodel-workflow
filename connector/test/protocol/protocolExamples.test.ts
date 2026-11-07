@@ -133,10 +133,11 @@ describe("the agent_account payloads forbid fields they do not carry", () => {
 
   it.each(["agent_account.started", "agent_account.changed"])("the connector refuses to send %s with a sign-in address", (type) => {
     const example = readExample(type) as ConnectorToServerMessage & { readonly payload: Record<string, unknown> };
-    const smuggled = { ...example, payload: { ...example.payload, sign_in_address: address } } as ConnectorToServerMessage;
+    // Deliberately not a valid message: a bug in the runtime could build this one.
+    const smuggled: unknown = { ...example, payload: { ...example.payload, sign_in_address: address } };
     expect(() => { assertValidOutbound(example); }).not.toThrow();
-    expect(() => { assertValidOutbound(smuggled); }).toThrow(OutboundMessageInvalidError);
-    expect(() => { assertValidOutbound(smuggled); }).not.toThrow(address);
+    expect(() => { assertValidOutbound(smuggled as ConnectorToServerMessage); }).toThrow(OutboundMessageInvalidError);
+    expect(() => { assertValidOutbound(smuggled as ConnectorToServerMessage); }).not.toThrow(address);
   });
 
   // Spec: the reasons P1 owns (7 Nov 2026): `failed` always names one, no other state has one; the server refuses

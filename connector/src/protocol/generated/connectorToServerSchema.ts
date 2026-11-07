@@ -23,6 +23,191 @@ export const connectorToServerSchema: object = {
       "title": "AdapterInfo",
       "type": "object"
     },
+    "AgentAccountChanged": {
+      "additionalProperties": false,
+      "else": {
+        "properties": {
+          "failure": {"type": "null"}
+        }
+      },
+      "if": {
+        "properties": {
+          "state": {"const": "failed"}
+        },
+        "required": ["state"]
+      },
+      "properties": {
+        "failure": {
+          "anyOf": [
+            {"$ref": "#/$defs/AgentAccountFailure"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "With `failed` only."
+        },
+        "operation_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "state": {"$ref": "#/$defs/AgentAccountState"}
+      },
+      "required": ["operation_id", "state"],
+      "then": {
+        "properties": {
+          "failure": {
+            "not": {"type": "null"}
+          }
+        },
+        "required": ["failure"]
+      },
+      "title": "AgentAccountChanged",
+      "type": "object"
+    },
+    "AgentAccountChangedMessage": {
+      "description": "Feature `agent_account/1`: one per change of an operation after its answer. Lossy.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/AgentAccountChanged"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "agent_account.changed", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "AgentAccountChangedMessage",
+      "type": "object"
+    },
+    "AgentAccountFailure": {
+      "description": "Why an operation `failed`, as the connector names it: a reason, never its text.",
+      "enum": ["no_method", "login_failed", "not_verified", "still_signed_in", "agent_failed"],
+      "title": "AgentAccountFailure",
+      "type": "string"
+    },
+    "AgentAccountRefusal": {
+      "description": "Why no operation started, as the connector answers.",
+      "enum": ["busy", "not_available", "unsupported"],
+      "title": "AgentAccountRefusal",
+      "type": "string"
+    },
+    "AgentAccountStarted": {
+      "additionalProperties": false,
+      "else": {
+        "properties": {
+          "failure": {"type": "null"}
+        }
+      },
+      "if": {
+        "properties": {
+          "outcome": {"const": "failed"}
+        },
+        "required": ["outcome"]
+      },
+      "properties": {
+        "failure": {
+          "anyOf": [
+            {"$ref": "#/$defs/AgentAccountFailure"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "With `failed` only: an answer to a start the connector already holds can be an end."
+        },
+        "operation_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {"$ref": "#/$defs/AgentAccountState"},
+            {"$ref": "#/$defs/AgentAccountRefusal"}
+          ],
+          "description": "The operation's state now, `starting` when new; or why none started.",
+          "title": "Outcome"
+        }
+      },
+      "required": ["operation_id", "outcome"],
+      "then": {
+        "properties": {
+          "failure": {
+            "not": {"type": "null"}
+          }
+        },
+        "required": ["failure"]
+      },
+      "title": "AgentAccountStarted",
+      "type": "object"
+    },
+    "AgentAccountStartedMessage": {
+      "description": "Feature `agent_account/1`: the answer to `agent_account.start`, `in_reply_to` its\nmessage ID.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/AgentAccountStarted"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "agent_account.started", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "AgentAccountStartedMessage",
+      "type": "object"
+    },
+    "AgentAccountState": {
+      "description": "Where an operation is on the PC, as the connector reports it; the connector owns the\ntransitions. The last four are ends, and an end never changes.",
+      "enum": [
+        "starting",
+        "awaiting_person",
+        "checking",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "expired"
+      ],
+      "title": "AgentAccountState",
+      "type": "string"
+    },
     "AgentInfo": {
       "description": "What the agent said about itself in ACP `initialize`.",
       "properties": {
@@ -2639,6 +2824,8 @@ export const connectorToServerSchema: object = {
     {"$ref": "#/$defs/AgentSessionClosedMessage"},
     {"$ref": "#/$defs/PageOpenedMessage"},
     {"$ref": "#/$defs/AgentSignInStartedMessage"},
+    {"$ref": "#/$defs/AgentAccountStartedMessage"},
+    {"$ref": "#/$defs/AgentAccountChangedMessage"},
     {"$ref": "#/$defs/ToolApprovalAnsweredMessage"},
     {"$ref": "#/$defs/HeartbeatMessage"},
     {"$ref": "#/$defs/ErrorMessage"}
