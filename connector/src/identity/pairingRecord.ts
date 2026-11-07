@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { SecretStore } from "../secrets/secretStore.js";
 import { readJsonFile, writeJsonFileAtomically } from "../storage/atomicJsonFile.js";
+import { DeviceIdentity } from "./deviceIdentity.js";
 
 /** What the connector remembers about a pairing; nothing in it is secret. */
 export interface PairingRecord {
@@ -43,6 +45,33 @@ export function readPairingEndReason(serverDirectory: string, connectorId: strin
   if (raw === null || typeof raw !== "object") return null;
   const { reason, at } = raw as Record<string, unknown>;
   return (reason === "authentication_refused" || reason === "revoked") && typeof at === "string" ? reason : null;
+}
+
+/**
+ * Whether this PC holds a pairing with a server that it may use (connector.md CN-2): only `paired`
+ * counts. `pair --if-not-paired`, `run` and `status` all answer from it.
+ */
+export type LocalPairing =
+  | { readonly kind: "paired"; readonly record: PairingRecord }
+  | { readonly kind: "not_paired" }
+  | { readonly kind: "ended"; readonly record: PairingRecord; readonly reason: PairingEndReason }
+  | { readonly kind: "no_device_key"; readonly record: PairingRecord }
+  | { readonly kind: "device_key_mismatch"; readonly record: PairingRecord };
+
+/**
+ * The pairing with `origin` in its server folder counts when its record names that server, no
+ * ending is recorded for its connector ID, and the device key this PC holds for the server is the
+ * record's. The keychain is asked last, only about a pairing that could still count: an unpaired
+ * or ended server answers without one. A keychain that can't be read throws, as the port does.
+ */
+export function readLocalPairing(serverDirectory: string, origin: string, deviceKeys: SecretStore): LocalPairing {
+  const record = readPairingRecord(serverDirectory);
+  if (record === null || record.server_origin !== origin) return { kind: "not_paired" };
+  const reason = readPairingEndReason(serverDirectory, record.connector_id);
+  if (reason !== null) return { kind: "ended", record, reason };
+  const held = DeviceIdentity.load(deviceKeys, origin);
+  if (held === null) return { kind: "no_device_key", record };
+  return held.publicKeyBase64Url() === record.public_key ? { kind: "paired", record } : { kind: "device_key_mismatch", record };
 }
 
 export function removePairingRecord(serverDirectory: string): void {

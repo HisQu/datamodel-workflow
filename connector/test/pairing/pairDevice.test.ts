@@ -50,6 +50,8 @@ function pair(client: DeviceAuthorizationClient, interaction: PairingInteraction
     label: "Fictional laptop",
     pairingTicket,
     interaction,
+    keepCurrentPairing: false,
+    takeConnectorLock: () => ({ kind: "taken", release: () => undefined }),
   });
 }
 

@@ -6,13 +6,14 @@ import type { AgentConfiguration, ApiRouteConfiguration } from "../../config/gen
 import { apiKinds } from "../../gta/gtaRoutes.js";
 import { serverDataDirectory } from "../../config/paths.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
-import { readPairingEndReason, readPairingRecord } from "../../identity/pairingRecord.js";
+import { readLocalPairing, type LocalPairing } from "../../identity/pairingRecord.js";
 import { TurnJournal } from "../../journal/turnJournal.js";
 import type { ApiRouteReport } from "../../protocol/messages.js";
 import { newMessageId } from "../../protocol/identifiers.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
 import { ProcessLock } from "../../runtime/processLock.js";
 import { LocalFirstApiKeyResolver } from "../../secrets/apiKeyResolver.js";
+import { SecretStoreUnavailableError, type SecretStore } from "../../secrets/secretStore.js";
 import { createCommandContext, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printLine } from "../terminal.js";
 
@@ -33,12 +34,8 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
   for (const server of configuration.servers) {
     const origin = parseServerOrigin(server.origin);
     const directory = serverDataDirectory(paths.dataDirectory, origin);
-    const pairing = readPairingRecord(directory);
     const running = ProcessLock.holder(directory);
-    const stopped = readPairingEndReason(directory, pairing?.connector_id ?? null);
-    const paired = stopped === "revoked" ? "revoked; pair again"
-      : stopped === "authentication_refused" ? "server no longer knows this PC; pair again"
-      : pairing === null ? "not paired" : `paired as ${pairing.connector_id}`;
+    const paired = pairingState(directory, origin, context.deviceKeys);
     const journal = TurnJournal.open(path.join(directory, "journal.json"));
     printLine(`  ${origin}: ${paired}` +
       `; ${running === null ? "not running" : `running (process ${running})`}` +
@@ -80,6 +77,30 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
   }
   printLine("\nWhat each LLM can do: dmw-connector capabilities list");
   return 0;
+}
+
+/** A server's pairing as `readLocalPairing` answers, with the next step where it doesn't count. */
+function pairingState(directory: string, origin: string, deviceKeys: SecretStore): string {
+  let pairing: LocalPairing;
+  try {
+    pairing = readLocalPairing(directory, origin, deviceKeys);
+  } catch (error) {
+    // Status still lists the rest: the keychain is asked only about a pairing that may count.
+    if (error instanceof SecretStoreUnavailableError) return "paired, but no usable keychain to check its device key";
+    throw error;
+  }
+  switch (pairing.kind) {
+    case "paired":
+      return `paired as ${pairing.record.connector_id}`;
+    case "not_paired":
+      return "not paired";
+    case "ended":
+      return pairing.reason === "revoked" ? "revoked; pair again" : "server no longer knows this PC; pair again";
+    case "no_device_key":
+      return "no device key on this PC; pair again";
+    case "device_key_mismatch":
+      return "this PC's device key is not the paired one; pair again";
+  }
 }
 
 async function agentLine(context: CommandContext, agentId: string, agent: AgentConfiguration): Promise<string> {
