@@ -14,7 +14,7 @@ from dmw.data.knowledge.domain.accepted_data import (
 )
 from dmw.data.knowledge.domain.curation import CurationState, ExtractionRecord
 from dmw.data.knowledge.domain.lineages import accepted_heads, lineage_of
-from dmw.data.knowledge.graphs.instance_assertions import statement_quads
+from dmw.data.knowledge.services.encoding import resolve_encoding
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import canonical_n_triples
 
@@ -57,8 +57,9 @@ class AcceptedData:
                 n_triples=canonical_n_triples(quads).decode(),
             )
             for head in heads
+            for encoding in (resolve_encoding(self._context, head),)
             for number in _statement_numbers(head.facts)
-            if (quads := self._statement_quads(head.facts, number, document))
+            if (quads := encoding.statement(number, document))
         )
         return AcceptedInstanceData(
             results=tuple(str(head.facts.key) for head in heads), statements=statements
@@ -91,20 +92,21 @@ class AcceptedData:
 
     def assertions_on_document(self, record: ExtractionRecord, document: VersionRef) -> list[Quad]:
         """The existing graph encoder's statements and targets on this exact document."""
+        encoding = resolve_encoding(self._context, record)
         return [
             quad
             for number in _statement_numbers(record.facts)
-            for quad in self._statement_quads(record.facts, number, document)
+            for quad in encoding.statement(number, document)
         ]
 
     async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
         """One statement of accepted instance data, as `accepted_instance_data` gave it, read
         again by reference: what the result recorded, whatever became of it since."""
         statement = StatementRef.parse(reference)
-        facts = (await self._extractions.view(statement.result)).facts
+        record = await self._extractions.view(statement.result)
         quads = (
-            self._statement_quads(facts, statement.number, document)
-            if statement.number in _statement_numbers(facts)
+            resolve_encoding(self._context, record).statement(statement.number, document)
+            if statement.number in _statement_numbers(record.facts)
             else []
         )
         if not quads:
@@ -114,17 +116,6 @@ class AcceptedData:
                 details={"resource_kind": "statement"},
             )
         return canonical_n_triples(quads).decode()
-
-    def _statement_quads(
-        self, facts: ExtractionFacts, number: int, document: VersionRef | None
-    ) -> list[Quad]:
-        return statement_quads(
-            facts,
-            self._context.mapping_for(facts.project_id),
-            self._context.iris,
-            number,
-            document=document,
-        )
 
 
 def _statement_numbers(facts: ExtractionFacts) -> range:

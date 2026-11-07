@@ -177,6 +177,16 @@ recording results, then restart. This project setting is built provisionally, aw
 acceptance; a future project-content setting can replace the administrative file binding.
 See [distribution.md](../distribution.md) for the loading sequence.
 
+**Historical encoding (BND01).** D's `services/encoding.py:resolve_encoding` owns the context
+for recorded graphs, accepted statements and missing-store rebuilds. Existing records
+retain graph digests, not a reference to versioned mapping/IRI configuration in module B.
+The current configuration is usable only when reconstruction matches the entire recorded
+`GraphDigests`: assertion and provenance digests, mapping version and quad count.
+Otherwise these reconstruction paths return `configuration_invalid`; they never guess
+historical terms or rewrite records. For example, a result recorded under A reads unchanged
+after a restart with A; a restart with different B refuses that result if its context is
+unresolved, while newly recorded results use B. No stored format or migration changes here.
+
 RG supplies `server/seed/rg/provenance-mapping.toml`: `dmw-provenance@3`, FCO 0.8.0
 from Daniel Motz's stack, branch `core` of `HisQu/Ontology-Development`, commit
 `946e76d4e2723184f05eb52eecf8fa79cfe29f19`. It uses `fco:ExtractedContent`,
