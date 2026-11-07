@@ -398,7 +398,7 @@ describe("forget --all and --installation, the uninstall's half the connector ow
 
     const result = await forgetEverything(second, installationOnly, yes);
 
-    expect(result).toMatchObject({ outcome: "complete", kept: expect.arrayContaining([{ kind: "shared_configuration", path: first.context.paths.configurationFile }]) });
+    expect(result).toMatchObject({ outcome: "complete", kept: expect.arrayContaining([{ kind: "shared_configuration", path: first.context.paths.configurationFile }]) as unknown });
     expect(fs.existsSync(secondData)).toBe(false);
     expect(filesUnder(first.context.paths.dataDirectory)).toEqual(firstFiles);
     expect(first.context.deviceKeys.listAccounts()).toEqual([origin]);
