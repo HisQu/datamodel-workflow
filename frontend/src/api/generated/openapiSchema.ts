@@ -1417,6 +1417,26 @@ export interface paths {
         patch: operations["update_connector_api_connectors__connector_id__patch"];
         trace?: never;
     };
+    "/api/connectors/{connector_id}/agents/{agent_id}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector to sign one of its agents in or out, or change its account
+         * @description The connector runs the agent's own login or logout on its PC in the setup named, and only the person there completes it (C1-I1, `agent_account/1`). The answer is the operation's state; `GET /connectors` carries it in `status.account_operations` while the server follows it. No sign-in address, code or account name reaches the server. A retry with the same `client_request_id` returns the same operation and sends nothing.
+         */
+        post: operations["request_connector_agent_account_api_connectors__connector_id__agents__agent_id__account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connectors/{connector_id}/agents/{agent_id}/sign-in": {
         parameters: {
             query?: never;
@@ -5460,6 +5480,7 @@ export interface components {
             /** @description What a pending account waits for now (F133); None for the others. */
             waits_for: components["schemas"]["AccountWait"] | null;
         };
+        AccountOperationState: "requested" | components["schemas"]["AgentAccountState"] | components["schemas"]["AgentAccountRefusal"] | components["schemas"]["PcRequestUnanswered"];
         /**
          * AccountPermissionEvent
          * @description An installation permission transition in the same append-only history.
@@ -5577,6 +5598,61 @@ export interface components {
             /** Version */
             version: string | null;
         };
+        /**
+         * AgentAccountAction
+         * @description What the person asks of an agent's own account on the PC.
+         * @enum {string}
+         */
+        AgentAccountAction: "sign_in" | "sign_out" | "change_account";
+        /**
+         * AgentAccountFailure
+         * @description Why an operation `failed`, as the connector names it: a reason, never its text.
+         * @enum {string}
+         */
+        AgentAccountFailure: "no_method" | "login_failed" | "not_verified" | "still_signed_in" | "agent_failed";
+        /**
+         * AgentAccountOperationBody
+         * @description One agent account operation the server follows on a PC (`agent_account/1`; C1-I1).
+         */
+        AgentAccountOperationBody: {
+            action: components["schemas"]["AgentAccountAction"];
+            /** Agent Id */
+            agent_id: string;
+            /** @description Why it `failed`; `null` in every other state. */
+            failure: components["schemas"]["AgentAccountFailure"] | null;
+            /** Operation Id */
+            operation_id: string;
+            setup: components["schemas"]["AgentSetupKind"];
+            /** @description The connector's state of it (`starting`, `awaiting_person`: a person acts on that PC, `checking`; ends `succeeded`, `failed`, `cancelled`, `expired`) or why none started (`busy`, `not_available`, `unsupported`); the server's own: `requested` while the PC's answer is not in, `update_needed` for a connector without `agent_account/1`, which is sent nothing, `no_answer` when no answer or no end came. */
+            state: components["schemas"]["AccountOperationState"];
+        };
+        /**
+         * AgentAccountRefusal
+         * @description Why no operation started, as the connector answers.
+         * @enum {string}
+         */
+        AgentAccountRefusal: "busy" | "not_available" | "unsupported";
+        /**
+         * AgentAccountRequestBody
+         * @description What the person asks of one agent's own account on their PC.
+         */
+        AgentAccountRequestBody: {
+            action: components["schemas"]["AgentAccountAction"];
+            /**
+             * Client Request Id
+             * @description A new key per action; a retry of that request repeats it, gets the same operation and sends nothing again.
+             */
+            client_request_id: string;
+            /** @description Which of the agent's sign-ins: `extend`, the person's own setup; `dmw_only`, DMW's own folder for it. */
+            setup: components["schemas"]["AgentSetupKind"];
+        };
+        /**
+         * AgentAccountState
+         * @description Where an operation is on the PC, as the connector reports it; the connector owns the
+         *     transitions. The last four are ends, and an end never changes.
+         * @enum {string}
+         */
+        AgentAccountState: "starting" | "awaiting_person" | "checking" | "succeeded" | "failed" | "cancelled" | "expired";
         /** AgentAuthor */
         AgentAuthor: {
             /**
@@ -7973,6 +8049,11 @@ export interface components {
          * @description Presence and the latest capability report (connector-protocol.md, Pairing).
          */
         ConnectorStatusBody: {
+            /**
+             * Account Operations
+             * @description Your agent account operations on this PC the server follows, newest first: running ones, and ended ones for ten minutes. A page that refreshes the list while it follows a PC sees their states here.
+             */
+            account_operations: components["schemas"]["AgentAccountOperationBody"][];
             /**
              * Last Seen At
              * @description While online, its last message; else when its last connection ended.
@@ -26850,6 +26931,94 @@ export interface operations {
                 };
             };
             /** @description `invalid_value`: not one line of printable text. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    request_connector_agent_account_api_connectors__connector_id__agents__agent_id__account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+                /** @description The agent, as the connector names it. */
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentAccountRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentAccountOperationBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now; `idempotency_key_conflict`: the key was used for another request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`: not an agent ID, or a field the body does not have. */
             422: {
                 headers: {
                     [name: string]: unknown;
