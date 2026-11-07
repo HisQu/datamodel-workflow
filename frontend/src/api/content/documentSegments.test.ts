@@ -6,6 +6,15 @@ function node(segmentType: string, path: string, start: number, end: number, chi
 }
 
 describe("listLeafSegments", () => {
+  it("preserves parent-owned prefix text and code-point offsets (BND06, content D-6)", () => {
+    const text = "A😀 echo echo";
+    const parts = listLeafSegments(text, node("document", "", 0, 12, [node("line", "line.1", 3, 12)]));
+    expect(parts.map((part) => part.text).join("")).toBe(text);
+    expect(parts.map(({ segmentPath, text, start, end }) => [segmentPath, text, start, end])).toEqual([
+      ["", "A😀 ", 0, 3], ["line.1", "echo echo", 3, 12],
+    ]);
+  });
+
   it("cuts by code points, so text after characters outside the BMP stays aligned", () => {
     // "𝔄" is one code point but two UTF-16 units; the server's offsets count it once.
     const text = "𝔄bt Fiktiv. 1. Erste Zeile.";

@@ -17,6 +17,19 @@ function projected(sources: RegestView["sources"], source: string | null | undef
   return adaptRegest({ views: [{ source: null, view }] }, { ref: { documentId: "fictional", version: "version" }, metadata: {} });
 }
 
+it("preserves parent-owned source text and evidence geometry (BND06, content D-6)", () => {
+  const shown = projected([
+    { key: "root", text: "A😀 echo echo", start: 0, end: 12, parents: [] },
+    { key: "child", text: "echo echo", start: 3, end: 12, parents: ["root"] },
+  ], "root", 1, 2);
+  expect(shown.document.segments.map((part) => part.text).join("")).toBe("A😀 echo echo");
+  expect(shown.document.segments.map(({ segmentPath, text, start, end }) => [segmentPath, text, start, end])).toEqual([
+    ["root", "A😀 ", 0, 3], ["child", "echo echo", 3, 12],
+  ]);
+  expect([...placeEvidence(shown.document, shown.marks).values()]).toEqual([[{ key: "claim", start: 1, end: 3, label: "#1" }]]);
+  expect([...shown.byPart.values()].flat().map((node) => node.key)).toEqual(["claim"]);
+});
+
 it("keeps a statement and its bars on the named second leaf despite identical offsets", () => {
   const shown = projected([
     { key: "first", text: "Other", start: 10, end: 15, parents: [] },
