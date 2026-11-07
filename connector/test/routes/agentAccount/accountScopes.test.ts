@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -19,6 +20,31 @@ function usedDataFolder(name: string): string {
   }
   return dataDirectory;
 }
+
+describe("the account scopes stay under the data folder (P5's Sol round 3, S7)", () => {
+  // Spec (lead, 7 Nov 09:48): a linked account-scopes folder, or a linked folder below it, is never
+  // followed: nothing is written or removed through it, and nothing goes ahead on it.
+  it("refuses a linked account-scopes folder and writes nothing through it", () => {
+    const dataDirectory = temporaryDirectory("account-scopes-linked");
+    const elsewhere = temporaryDirectory("account-scopes-elsewhere");
+    fs.symlinkSync(elsewhere, accountScopesFolder(dataDirectory), "junction");
+    expect(() => beginScopeChange(dataDirectory, first)).toThrow(/link/);
+    expect(() => enterScopeTurn(dataDirectory, first)).toThrow(/link/);
+    expect(fs.readdirSync(elsewhere)).toEqual([]);
+  });
+
+  it("refuses a scope whose turns folder is a link", () => {
+    const dataDirectory = usedDataFolder("turns-linked");
+    const elsewhere = temporaryDirectory("account-turns-elsewhere");
+    const turns = path.join(accountScopesFolder(dataDirectory), first, "turns");
+    fs.rmSync(turns, { recursive: true, force: true });
+    fs.symlinkSync(elsewhere, turns, "junction");
+    expect(() => enterScopeTurn(dataDirectory, first)).toThrow(/link/);
+    expect(() => beginScopeChange(dataDirectory, first)).toThrow(/link/);
+    expect(holdAccountScopes(dataDirectory)).toEqual({ kind: "busy", scopeKeys: [first] });
+    expect(fs.readdirSync(elsewhere)).toEqual([]);
+  });
+});
 
 describe("holding every login of a data folder, for the uninstall (P5's erasure)", () => {
   // Spec (P5, 7 Nov 09:43): the erasure holds every account scope as a change of its login
