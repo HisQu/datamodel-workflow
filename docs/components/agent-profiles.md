@@ -176,6 +176,10 @@ agent_setup {
   `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` is set and reading is off too, unless the user
   turns on **Use my Claude memory in DMW (it may also save notes)** per agent. Proposed
   default: off.
+- **Session history** (the orchestrator, 7 Nov 2026, accepted): in `extend` the agent keeps
+  the turn's transcript in the person's own folder (Claude Code under `projects/`, Codex under
+  `sessions/`), as T3 Code does; the extend choice says so in one line ("Your agent keeps these
+  turns in its own history."). Codex `extend` turns DMW can't hold are refused (AP-5).
 - **Read secrets from the shell:** unchanged allow-list (M-6).
 - **Run unticked servers:** AP-5.
 - **Codex apps, computer and browser use, sub-agents:** stay off (RGC-1's always-off
@@ -190,8 +194,8 @@ dedicated folder; it says which of the user's servers and plugins may load in DM
   outside DMW need one tick each. This keeps "extend" safe in shared Threads without a
   second switch.
 - **Switching off unticked servers:** Codex: `mcp_servers.<name>.enabled = false` in
-  `CODEX_CONFIG` for each unticked name (to check live: whether codex-acp's replacement
-  of `mcp_servers` keeps a nested `enabled` from `CODEX_CONFIG`). Claude Code: the
+  `CODEX_CONFIG` for each unticked name (checked live 7 Nov 2026: it does not hold, dotted or
+  nested, so such a turn is refused; see As built). Claude Code: the
   adapter's strict MCP configuration, if it passes the Agent SDK's option through (to
   check); otherwise unticked tools that ask are denied by CN-8, and pre-allowed ones are
   shown to the host as "loaded, not ticked" in AP-3.
@@ -270,24 +274,48 @@ on request; the rest is listed below.
 - **AP-5:** the tick lists are per agent in connector.toml: `personal_servers` and
   `personal_plugins` (Claude Code), both empty by default. Claude Code gets
   `_meta.claudeCode.options.managedSettings.allowedMcpServers` (DMW's servers plus the
-  ticked ones) and `settings.enabledPlugins = false` for each unticked plugin. Codex gets
-  a dotted `mcp_servers.<name>.enabled = false` for each unticked server. The source shows
-  that codex-acp replaces the whole `mcp_servers` table of `CODEX_CONFIG`, so a nested
-  `enabled` would be lost.
+  ticked ones), `settings.deniedMcpServers` for each unticked server it can name (never one
+  of DMW's own session servers) and `settings.enabledPlugins = false` for each unticked
+  plugin. Codex gets no per-server switch, since none holds (below); its turns are refused
+  instead.
 - **AP-6:** the Thread setting `agent_setup` (default `extend`). Batch child Threads always
   run `dmw_only`. A request `agent_setup: dmw_only` on `POST /threads/{id}/turns` wins.
   The **Try with DMW only** button shows on a failed turn that ran `extend`.
 
+**Live check and rails (C1-P9, 7 Nov 2026).** The live check is
+`connector/scripts/live-checks/agent-profiles/` (connector.md, as built); first run
+`dmw-c1p9-livecheck-b77fa6d2-1` (claude-agent-acp 0.93.0 with Claude Code 2.1.300, codex-acp
+2.2.2 with Codex 0.160.1, fictional data on a fleet host):
+
+- **Claude Code holds AP-5:** unticked servers don't start, an unticked plugin's hook and
+  server don't run, the ticked ones do. A personal server named `dmw` doesn't start: DMW's
+  own wins (A6). Not checked: a PC with an administrator's managed settings, which drops
+  `managedSettings` and so the allowlist (Agent SDK 0.3.300); there only the deny-list holds,
+  for the servers DMW can name. Reading memory holds off; a write into the auto-memory folder
+  is the next run's question.
+- **Codex doesn't hold AP-5:** a dotted `mcp_servers.<name>.enabled = false` is ignored and a
+  nested one is replaced by codex-acp, in both setups. RGC-1 holds: Codex stays `dedicated` by
+  default. A Codex turn DMW can't hold is refused before the agent starts, through the turn's
+  failure path (`configuration_invalid`), naming what to change: in `extend`, servers the
+  person did not tick, or a personal server with the name of one of DMW's (codex-acp would
+  skip DMW's own); in `dmw_only`, any server in DMW's own profile, with its file relative to
+  the connector's data folder (`personalSetupRefusal`). A fix where it belongs, codex-acp
+  merging `CODEX_CONFIG`'s `mcp_servers`, is prepared for the orchestrator, not opened.
+- **Codex memories (AP-4):** `memories.generate_memories = false` did not stop Codex's memory
+  consolidation, so its `memories` feature is off in every DMW turn, in both setups.
+- **Claude Code's memory, one decision** (`claudeMemoryUse`): Claude Code starts with auto
+  memory off wherever it starts; a turn lets it in only for an opted-in `extend` on a server
+  that agreed `personal_memory_write/1`, which can record `memory_write: on`.
+
 **Left:**
 
-1. **Live checks, not run:** whether Codex honours the dotted `enabled = false` from
-   `CODEX_CONFIG` (fictional project-layer servers that write marker files), and whether
-   Claude Code honours `allowedMcpServers` from `managedSettings` and the plugin switch-off.
-   Codex stays `dedicated` in the template until the first check passes.
+1. **Live check, not run yet:** Claude Code writing into its auto-memory folder with the
+   switch off (first run: a fictional model's write landed without a permission request),
+   the Codex refusals and the deny-list; an administrator's managed settings.
 2. The template and onboarding default `profile = "user"` for Claude Code
    (`scripts/templates/connector.local.toml`, `scripts/local_setup.py`): not changed yet.
-3. The web: a "DMW only" choice in the hosting form (`HostingChoiceForm`, `routeChoices`),
-   and a tick list wherever OB-3a's onboarding agents step is built. The connector does
+3. The web: a tick list wherever OB-3a's onboarding agents step is built (the hosting
+   form's "DMW only" choice is built, C1-P9). The connector does
    not yet report personal server, plugin or skill names in its capability report, so the
    web cannot offer the ticks; for now they live in connector.toml.
 4. SK-5: personal skill names in the capability report and the `skill_name_collision`

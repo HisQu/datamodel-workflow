@@ -882,9 +882,23 @@ agent-profiles.md AP-4); `shell_tool`, `unified_exec` and `code_mode_host` off w
 `execute` is denied; `web_search = "disabled"` when `fetch` is denied. Checked live: the
 shell, apps and plugins are gone. **Not closed:** the user's own `[mcp_servers]` stay,
 because codex-acp replaces the session's `mcp_servers` key with DMW's server and Codex
-merges that with the user's file, and Codex runs them without asking. Only `profile =
-"dedicated"` (its own `CODEX_HOME`, logged in once with `dmw-connector agents login codex`)
-keeps them out; the local template should default to it ([roadmap inputs](../roadmap-inputs.md)).
+merges that with the user's file, and Codex runs them without asking. Live check
+`dmw-c1p9-livecheck-b77fa6d2-1` (7 Nov 2026) confirmed it: a dotted
+`mcp_servers.<name>.enabled = false` is ignored too, in both setups, and codex-acp skips
+DMW's own server when the configuration names one `dmw`. So Codex keeps `profile =
+"dedicated"` by default, and a Codex turn with a server DMW can't keep off is refused before
+the agent starts, naming it (agent-profiles.md, As built).
+
+**Live checks of the agent setups** (C1-P9, 7 Nov 2026): `connector/scripts/live-checks/agent-profiles/`
+runs the connector's own built `openAcpSession` against the adapters and programs it carries.
+Each scenario has a disposable HOME with fictional MCP servers and plugins that leave marker
+files when they start, a fictional memory folder and a fictional LLM endpoint on 127.0.0.1
+(Anthropic Messages and OpenAI Responses forms), so no account, profile or model is used; a
+positive control per scenario makes an absent marker mean "switched off". It runs only as a
+fleet job of the gate's kind: a job whose one step is `sh
+connector/scripts/live-checks/agent-profiles/fleet-step.sh [scenario …]` on a Linux host, git
+input the commit to check; results in the job's `agent-profiles/` (summary.md, results.json, each
+request the fake endpoint received). Run it at every adapter or agent program bump.
 
 **Agent commands** are found on `PATH`. Claude Code's and Codex's own installs are also found in the folders their
 installers document and their apps keep them in (`AgentProgram.installPlaces`: Claude Code's native `~/.local/bin`,
