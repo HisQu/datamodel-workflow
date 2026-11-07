@@ -8,6 +8,7 @@ import { erasureReport, forgetEverything, type ErasureRequest, type ErasureResul
 import { connectorLayout, dataDirectoryVariable, defaultConnectorPaths, serverDataDirectory } from "../../src/config/paths.js";
 import { InstallationDeviceKeyStore } from "../../src/identity/installationDeviceKeyStore.js";
 import { writePairingRecord } from "../../src/identity/pairingRecord.js";
+import { accountScopesFolder, beginScopeChange } from "../../src/routes/acp/agentAccount/accountScopes.js";
 import type { ProfileSignOutOutcome, ProfileSignOutRequest } from "../../src/routes/acp/agentAccount/profileSignOut.js";
 import { ProcessLock } from "../../src/runtime/processLock.js";
 import { SecretStoreUnavailableError, type SecretStore } from "../../src/secrets/secretStore.js";
@@ -322,6 +323,50 @@ describe("forget --all and --installation, the uninstall's half the connector ow
     expect(fs.existsSync(context.paths.configurationFile)).toBe(true);
   });
 
+  // Spec: the lead, 7 Nov 09:18: a held lock is a running connector. An agent's sign-in being changed
+  // (C1-P1's account scope) refuses the erasure before it asks.
+  it("refuses while an agent's sign-in for DMW is being changed, and changes nothing", async () => {
+    const { context, apiKeys } = windowsInstallation();
+    const changing = beginScopeChange(context.paths.dataDirectory, "0".repeat(32));
+    if (changing.kind !== "held") throw new Error("the fictional scope was busy already");
+    try {
+      await expect(forgetEverything(context, everything, yes)).rejects.toThrow(UsageError);
+    } finally {
+      changing.change.release();
+    }
+    expect(context.deviceKeys.listAccounts()).toEqual([origin]);
+    expect(apiKeys.listAccounts()).toEqual(["anthropic"]);
+    expect(fs.existsSync(context.paths.configurationFile)).toBe(true);
+  });
+
+  // Spec: the same, for a change that starts while the profiles are signed out: every file stays for a
+  // second try, and the result names the account scope in use.
+  it("keeps every file when an agent's sign-in starts changing while signing out", async () => {
+    const { context } = windowsInstallation();
+    const scopeKey = "a".repeat(32);
+    let changing: ReturnType<typeof beginScopeChange> | undefined;
+    const signOut = context.signOutAgentProfile;
+    const changedDuringSignOut: ErasureContext = {
+      ...context,
+      signOutAgentProfile: async (request) => {
+        changing ??= beginScopeChange(context.paths.dataDirectory, scopeKey);
+        return await signOut(request);
+      },
+    };
+    const before = filesUnder(context.paths.dataDirectory);
+    try {
+      const result = await forgetEverything(changedDuringSignOut, installationOnly, yes);
+
+      expect(result).toMatchObject({
+        outcome: "partial",
+        leftovers: [{ kind: "not_removed", path: path.join(accountScopesFolder(context.paths.dataDirectory), scopeKey), reason: "in_use", remedy: "retry" }],
+      });
+    } finally {
+      if (changing?.kind === "held") changing.change.release();
+    }
+    expect(Object.keys(filesUnder(context.paths.dataDirectory))).toEqual(expect.arrayContaining(Object.keys(before)));
+  });
+
   // Spec: the brief: never the person's folders: a data override naming home is refused, not emptied.
   it("removes nothing of a home folder named as the data folder", async () => {
     const { home, environment } = fictionalUser("forget-home");
@@ -353,7 +398,7 @@ describe("forget --all and --installation, the uninstall's half the connector ow
 
     const result = await forgetEverything(second, installationOnly, yes);
 
-    expect(result).toMatchObject({ outcome: "complete", kept: expect.arrayContaining([{ kind: "shared_configuration", path: first.context.paths.configurationFile }]) });
+    expect(result).toMatchObject({ outcome: "complete", kept: expect.arrayContaining([{ kind: "shared_configuration", path: first.context.paths.configurationFile }]) as unknown });
     expect(fs.existsSync(secondData)).toBe(false);
     expect(filesUnder(first.context.paths.dataDirectory)).toEqual(firstFiles);
     expect(first.context.deviceKeys.listAccounts()).toEqual([origin]);
