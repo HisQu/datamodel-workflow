@@ -36,6 +36,11 @@ from dmw.threads.capabilities.resolution import (
     agent_unavailability,
     api_route_unavailability,
 )
+from dmw.threads.connector_hub.account_operations import (
+    AccountOperation,
+    AccountOperationState,
+    AccountRequest,
+)
 from dmw.threads.connector_hub.connection import ConnectorConnection
 from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered
 from dmw.threads.connector_hub.release_channel import (
@@ -164,6 +169,12 @@ from dmw.threads.ports import (
 from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.prompt_parts import PromptPart, PromptParts
 from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
+from dmw.threads.protocol.agent_account_messages import (
+    AgentAccountAction,
+    AgentAccountFailure,
+    AgentAccountRefusal,
+    AgentAccountState,
+)
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.page_messages import PageOpening, PageSection
@@ -261,7 +272,14 @@ __all__ = [
     "PERSON_PLACEMENT_EVENTS",
     "RUN_TOOL",
     "WEBSOCKET_SUBPROTOCOL",
+    "AccountOperation",
+    "AccountOperationState",
+    "AccountRequest",
     "ActiveTurn",
+    "AgentAccountAction",
+    "AgentAccountFailure",
+    "AgentAccountRefusal",
+    "AgentAccountState",
     "AgentMemoryPolicy",
     "AgentRoute",
     "AgentSetupKind",

@@ -11,6 +11,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field
 
+from dmw.threads.protocol.agent_account_messages import AgentAccountChanged, AgentAccountStarted
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInAnswer
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
@@ -216,6 +217,21 @@ class AgentSignInStartedMessage(ProtocolMessage):
     payload: AgentSignInAnswer
 
 
+class AgentAccountStartedMessage(ProtocolMessage):
+    """Feature `agent_account/1`: the answer to `agent_account.start`, `in_reply_to` its
+    message ID."""
+
+    type: Literal["agent_account.started"]
+    payload: AgentAccountStarted
+
+
+class AgentAccountChangedMessage(ProtocolMessage):
+    """Feature `agent_account/1`: one per change of an operation after its answer. Lossy."""
+
+    type: Literal["agent_account.changed"]
+    payload: AgentAccountChanged
+
+
 class ToolApprovalAnsweredMessage(ProtocolMessage):
     """Feature `tool_approvals/1`: the answer to `tool_approval.answer`, `in_reply_to` its
     message ID."""
@@ -244,6 +260,8 @@ ConnectorToServerMessage = Annotated[
     | AgentSessionClosedMessage
     | PageOpenedMessage
     | AgentSignInStartedMessage
+    | AgentAccountStartedMessage
+    | AgentAccountChangedMessage
     | ToolApprovalAnsweredMessage
     | HeartbeatMessage
     | ErrorMessage,

@@ -12,6 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
+from dmw.threads.protocol.agent_account_messages import AgentAccountStart
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInRequest
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
 from dmw.threads.protocol.page_messages import PageOpen
@@ -201,6 +202,15 @@ class AgentSignInStartMessage(ProtocolMessage):
     payload: AgentSignInRequest
 
 
+class AgentAccountStartMessage(ProtocolMessage):
+    """Feature `agent_account/1`. Lossy and sent once, only to the connection current when the
+    person asked; never again, also not after a reconnect. Answered once with
+    `agent_account.started`."""
+
+    type: Literal["agent_account.start"]
+    payload: AgentAccountStart
+
+
 class ToolApprovalAnswerMessage(ProtocolMessage):
     """Feature `tool_approvals/1`: the PC owner's answer in the web app to a waiting tool
     version. Lossy: answered once with `tool_approval.answered`, never repeated."""
@@ -246,6 +256,7 @@ ServerToConnectorMessage = Annotated[
     | WorkspaceSourceMovedMessage
     | PageOpenMessage
     | AgentSignInStartMessage
+    | AgentAccountStartMessage
     | ToolApprovalAnswerMessage
     | UpdateInstallMessage
     | HeartbeatAckMessage

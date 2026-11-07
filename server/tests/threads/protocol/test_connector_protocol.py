@@ -308,10 +308,11 @@ def test_the_account_payloads_carry_exactly_their_fields_and_the_schema_forbids_
     """C1-P2 I6: an ID, the agent's configuration name and closed enums only, so the exported
     schema the connector validates its outbound messages with forbids any other field."""
     schemas = connector_protocol_schemas()
-    definitions = {
-        **schemas[SERVER_TO_CONNECTOR_SCHEMA_FILE_NAME]["$defs"],  # type: ignore[dict-item]
-        **schemas[CONNECTOR_TO_SERVER_SCHEMA_FILE_NAME]["$defs"],  # type: ignore[dict-item]
-    }
+    definitions: dict[str, dict[str, object]] = {}
+    for file_name in (SERVER_TO_CONNECTOR_SCHEMA_FILE_NAME, CONNECTOR_TO_SERVER_SCHEMA_FILE_NAME):
+        found = schemas[file_name]["$defs"]
+        assert isinstance(found, dict)
+        definitions.update(found)
     fields = {
         "AgentAccountStart": {"operation_id", "agent_id", "setup", "action"},
         "AgentAccountStarted": {"operation_id", "outcome", "failure"},
@@ -319,8 +320,10 @@ def test_the_account_payloads_carry_exactly_their_fields_and_the_schema_forbids_
     }
     for name, expected in fields.items():
         definition = definitions[name]
+        properties = definition["properties"]
+        assert isinstance(properties, dict)
         assert definition["additionalProperties"] is False, name
-        assert set(definition["properties"]) == expected, name
+        assert set(properties) == expected, name
 
 
 @pytest.mark.parametrize(("state", "failure"), [("failed", None), ("checking", "login_failed")])

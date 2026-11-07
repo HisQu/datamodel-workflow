@@ -137,13 +137,13 @@ async def test_a_sign_out_reaches_exactly_its_target_and_is_followed_to_its_end(
     """C1-I1, C1-F2: the person's sign-out of one agent's DMW-only sign-in reaches that PC's
     connector once, naming exactly that agent, setup and action. Its answer and reports are
     applied in the order the connector sent them, and an end stays."""
-    hub = world.threads.connector_hub
+    operations = world.threads.connector_hub.account_operations
     with pytest.raises(DmwError) as offline:
-        await hub.request_account_operation(world.connector_id, world.host, _sign_out())
+        await operations.request(world.connector_id, world.host, _sign_out())
     assert offline.value.code is ErrorCode.CONNECTOR_OFFLINE
     async with connected(world, features=[AGENT_ACCOUNT_FEATURE]) as socket:
         asking = asyncio.create_task(
-            hub.request_account_operation(world.connector_id, world.host, _sign_out())
+            operations.request(world.connector_id, world.host, _sign_out())
         )
         await socket.wait_for("agent_account.start")
         (start,) = socket.of_type("agent_account.start")
@@ -164,13 +164,13 @@ async def test_a_sign_out_reaches_exactly_its_target_and_is_followed_to_its_end(
         answered = await asking
         await socket.until_handled()
         assert answered.operation_id == operation_id
-        (followed,) = hub.account_operations(world.connector_id, world.host)
+        (followed,) = operations.of_connector(world.connector_id, world.host)
         assert followed.state is AgentAccountState.CHECKING
 
         socket.push("agent_account.changed", {"operation_id": operation_id, "state": "succeeded"})
         socket.push("agent_account.changed", {"operation_id": operation_id, "state": "starting"})
         await socket.until_handled()
-        (ended,) = hub.account_operations(world.connector_id, world.host)
+        (ended,) = operations.of_connector(world.connector_id, world.host)
         assert ended.state is AgentAccountState.SUCCEEDED
         assert len(socket.of_type("agent_account.start")) == 1
 
@@ -181,19 +181,17 @@ async def test_a_sign_out_is_never_sent_again_after_its_connection_ended(
     """A4: the destructive request goes out once, on the connection of the moment. When that
     connection ends unanswered, it ends `no_answer`, and the next connection is never sent it,
     not even when the same request is repeated."""
-    hub = world.threads.connector_hub
+    operations = world.threads.connector_hub.account_operations
     monkeypatch.setattr(pc_requests, "PC_REQUEST_ANSWER_SECONDS", 0.05)
     async with connected(world, features=[AGENT_ACCOUNT_FEATURE]) as first:
         asking = asyncio.create_task(
-            hub.request_account_operation(world.connector_id, world.host, _sign_out())
+            operations.request(world.connector_id, world.host, _sign_out())
         )
         await first.wait_for("agent_account.start")
     unanswered = await asking
     assert unanswered.state is PcRequestUnanswered.NO_ANSWER
     async with connected(world, features=[AGENT_ACCOUNT_FEATURE]) as second:
-        repeated = await hub.request_account_operation(
-            world.connector_id, world.host, _sign_out()
-        )
+        repeated = await operations.request(world.connector_id, world.host, _sign_out())
         await second.until_handled()
         assert repeated.operation_id == unanswered.operation_id
         assert repeated.state is PcRequestUnanswered.NO_ANSWER
@@ -205,13 +203,13 @@ async def test_a_repeated_request_sends_nothing_and_its_key_for_another_request_
 ) -> None:
     """A5: a retry while the first waits returns that operation as it is; the same key for a
     sign-in instead is refused; one frame went out."""
-    hub = world.threads.connector_hub
+    operations = world.threads.connector_hub.account_operations
     async with connected(world, features=[AGENT_ACCOUNT_FEATURE]) as socket:
         asking = asyncio.create_task(
-            hub.request_account_operation(world.connector_id, world.host, _sign_out())
+            operations.request(world.connector_id, world.host, _sign_out())
         )
         await socket.wait_for("agent_account.start")
-        retried = await hub.request_account_operation(world.connector_id, world.host, _sign_out())
+        retried = await operations.request(world.connector_id, world.host, _sign_out())
         assert retried.state == "requested"
         signing_in = AccountRequest(
             client_request_id="click-1",
@@ -220,7 +218,7 @@ async def test_a_repeated_request_sends_nothing_and_its_key_for_another_request_
             action=AgentAccountAction.SIGN_IN,
         )
         with pytest.raises(DmwError) as conflict:
-            await hub.request_account_operation(world.connector_id, world.host, signing_in)
+            await operations.request(world.connector_id, world.host, signing_in)
         assert conflict.value.code is ErrorCode.IDEMPOTENCY_KEY_CONFLICT
         (start,) = socket.of_type("agent_account.start")
         socket.push(
@@ -234,7 +232,7 @@ async def test_a_repeated_request_sends_nothing_and_its_key_for_another_request_
 async def test_another_pcs_connector_cannot_report_on_an_operation(world: World) -> None:
     """A2: a second authenticated connector, another person's, naming the operation's ID
     changes nothing."""
-    hub = world.threads.connector_hub
+    operations = world.threads.connector_hub.account_operations
     stranger = ConnectorId.generate()
     world.identity.connectors[stranger] = UserId.generate()
     async with (
@@ -242,7 +240,7 @@ async def test_another_pcs_connector_cannot_report_on_an_operation(world: World)
         connected(world, connector_id=stranger, features=[AGENT_ACCOUNT_FEATURE]) as other,
     ):
         asking = asyncio.create_task(
-            hub.request_account_operation(world.connector_id, world.host, _sign_out())
+            operations.request(world.connector_id, world.host, _sign_out())
         )
         await owner.wait_for("agent_account.start")
         (start,) = owner.of_type("agent_account.start")
@@ -254,7 +252,7 @@ async def test_another_pcs_connector_cannot_report_on_an_operation(world: World)
         )
         other.push("agent_account.changed", {"operation_id": operation_id, "state": "succeeded"})
         await other.until_handled()
-        (followed,) = hub.account_operations(world.connector_id, world.host)
+        (followed,) = operations.of_connector(world.connector_id, world.host)
         assert followed.state == "requested"
         owner.push(
             "agent_account.started",
@@ -270,11 +268,11 @@ async def test_a_report_with_a_field_it_does_not_carry_is_refused_without_its_va
     """A8 and the strict-payload exception (7 Nov 2026), server end: a report that tries to
     carry a sign-in address is answered `protocol_message_invalid`, naming the field and never
     its value, and changes nothing."""
-    hub = world.threads.connector_hub
+    operations = world.threads.connector_hub.account_operations
     address = "https://provider.example.invalid/device?user_code=FICT-IONAL"
     async with connected(world, features=[AGENT_ACCOUNT_FEATURE]) as socket:
         asking = asyncio.create_task(
-            hub.request_account_operation(world.connector_id, world.host, _sign_out())
+            operations.request(world.connector_id, world.host, _sign_out())
         )
         await socket.wait_for("agent_account.start")
         (start,) = socket.of_type("agent_account.start")
@@ -294,18 +292,16 @@ async def test_a_report_with_a_field_it_does_not_carry_is_refused_without_its_va
         assert at(error, "payload", "problem", "code") == "protocol_message_invalid"
         assert "sign_in_address" in compact_json_text(at(error, "payload", "problem", "details"))
         assert address not in compact_json_text(error)
-        (followed,) = hub.account_operations(world.connector_id, world.host)
+        (followed,) = operations.of_connector(world.connector_id, world.host)
         assert followed.state is AgentAccountState.STARTING
 
 
 async def test_an_older_connector_is_never_sent_an_account_request(world: World) -> None:
     """A11, I7: without `agent_account/1` the answer is `update_needed`, nothing is sent and
     nothing is followed; its older sign-in feature still works (the F122 test above)."""
-    hub = world.threads.connector_hub
+    operations = world.threads.connector_hub.account_operations
     async with connected(world, features=[AGENT_SIGN_IN_FEATURE]) as older:
-        answered = await hub.request_account_operation(
-            world.connector_id, world.host, _sign_out()
-        )
+        answered = await operations.request(world.connector_id, world.host, _sign_out())
         assert answered.state is PcRequestUnanswered.UPDATE_NEEDED
         assert older.of_type("agent_account.start") == []
-        assert hub.account_operations(world.connector_id, world.host) == ()
+        assert operations.of_connector(world.connector_id, world.host) == ()

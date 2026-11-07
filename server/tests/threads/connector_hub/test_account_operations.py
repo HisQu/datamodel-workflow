@@ -1,5 +1,5 @@
 """The account operations the hub follows (`agent_account/1`; connector-protocol.md, C1-P2
-design note I2–I5, attack list A2–A10). Only the operation's own current connection, as its
+design note I2 to I5, attack list A2 to A10). Only the operation's own current connection, as its
 user, changes it; an answer counts once; an end never changes; the PC keeps at most a bounded
 number, and a silent one ends. Pure: no database, no socket. Fictional IDs only."""
 
@@ -73,9 +73,14 @@ class _Pcs:
         return self.current.get(connector_id)
 
 
-def _request(key: str = "click-1", action: AgentAccountAction = AgentAccountAction.SIGN_OUT) -> AccountRequest:
+def _request(
+    key: str = "click-1", action: AgentAccountAction = AgentAccountAction.SIGN_OUT
+) -> AccountRequest:
     return AccountRequest(
-        client_request_id=key, agent_id="fictional-agent", setup=AgentSetupKind.DMW_ONLY, action=action
+        client_request_id=key,
+        agent_id="fictional-agent",
+        setup=AgentSetupKind.DMW_ONLY,
+        action=action,
     )
 
 
@@ -89,6 +94,7 @@ def _opened(
 ) -> AccountOperation:
     return operations.open(
         connection,
+        connection.user_id,
         _request(key),
         operation_id=str(generate_uuid7()),
         start_message_id=str(generate_uuid7()),
@@ -146,12 +152,16 @@ def test_reports_are_shown_as_the_connector_sends_them_and_an_end_never_changes(
     _change(operations, pc, operation, AgentAccountState.SUCCEEDED)
     ended = operations.current(pc.connector_id, operation.operation_id)
     assert ended is not None
-    assert (ended.state, ended.failure) == (AgentAccountState.FAILED, AgentAccountFailure.NOT_VERIFIED)
+    assert (ended.state, ended.failure) == (
+        AgentAccountState.FAILED,
+        AgentAccountFailure.NOT_VERIFIED,
+    )
 
 
 def test_only_the_operations_own_current_connection_as_its_user_changes_it() -> None:
-    """A2, A3: another PC's connector, the same PC's replaced connection and its replacement
-    are all refused; the operation then ends `no_answer` when its connection ends."""
+    """A2, A3: another PC's connector is refused. Once the PC's connection is replaced, the
+    operation has ended `no_answer`, and neither the old connection nor its replacement
+    changes it."""
     _, pcs, operations = _world()
     owner = UserId.generate()
     connector_id = ConnectorId.generate()
@@ -164,11 +174,9 @@ def test_only_the_operations_own_current_connection_as_its_user_changes_it() -> 
     assert _state(operations, pc, operation) is AgentAccountState.STARTING
 
     replacement = pcs.connect(connector_id, owner)
+    assert _state(operations, pc, operation) is PcRequestUnanswered.NO_ANSWER
     _change(operations, first, operation, AgentAccountState.SUCCEEDED)
     _change(operations, replacement, operation, AgentAccountState.SUCCEEDED)
-    assert _state(operations, pc, operation) is AgentAccountState.STARTING
-
-    operations.connection_ended(first)
     assert _state(operations, pc, operation) is PcRequestUnanswered.NO_ANSWER
 
 
@@ -223,17 +231,23 @@ def test_a_retry_returns_the_same_operation_and_its_key_for_another_request_conf
     assert conflict.value.code is ErrorCode.IDEMPOTENCY_KEY_CONFLICT
 
 
-def test_at_the_bound_the_oldest_ended_one_goes_and_with_only_live_ones_the_answer_is_busy() -> None:
+def test_at_the_bound_the_oldest_ended_one_goes_and_with_only_live_ones_the_answer_is_busy() -> (
+    None
+):
     """I5, A9: a PC keeps at most `MAXIMUM_PER_CONNECTOR`; with all of them live the server
     answers `busy` itself and keeps nothing, so nothing would be sent."""
     _, pcs, operations = _world()
     owner = UserId.generate()
     pc = pcs.connect(ConnectorId.generate(), owner)
-    kept = [_opened(operations, pc, key=f"click-{number}") for number in range(MAXIMUM_PER_CONNECTOR)]
+    kept = [
+        _opened(operations, pc, key=f"click-{number}") for number in range(MAXIMUM_PER_CONNECTOR)
+    ]
     _answer(operations, pc, kept[2], AgentAccountRefusal.UNSUPPORTED)
 
     newer = _opened(operations, pc, key="click-new")
-    listed = {operation.operation_id for operation in operations.of_connector(pc.connector_id, owner)}
+    listed = {
+        operation.operation_id for operation in operations.of_connector(pc.connector_id, owner)
+    }
     assert newer.state == REQUESTED
     assert kept[2].operation_id not in listed
     assert newer.operation_id in listed
