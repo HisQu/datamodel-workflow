@@ -30,6 +30,7 @@ from dmw.data.knowledge.graphs.packages import (
     serialise_package,
 )
 from dmw.data.knowledge.services.acceptance_checks import require_checks_pass
+from dmw.data.knowledge.services.encoding import resolve_encoding
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, term_text
 from dmw.kernel.refs import ResultKey
@@ -397,12 +398,12 @@ class Extractions:
         return self._context.mapping_for(project_id).terms.assertion_class
 
     def graphs(self, record: ExtractionRecord) -> ExtractionGraphs:
-        """The result's graphs under the mapping and IRI base in force."""
-        return self._graphs(record.facts)
+        """The result's original graphs, or `configuration_invalid` if unresolved."""
+        return resolve_encoding(self._context, record).graphs
 
     def serialise(self, record: ExtractionRecord, package_format: PackageFormat) -> bytes:
         """The result's two graphs, canonically serialised."""
-        graphs = self._graphs(record.facts)
+        graphs = self.graphs(record)
         return serialise_package([*graphs.assertion, *graphs.provenance], package_format)
 
     async def ensure_in_store(self, records: Sequence[ExtractionRecord]) -> None:
@@ -428,7 +429,7 @@ class Extractions:
         ]
         await self._write_while_held(
             [
-                (record.facts.key, self._graph_quads(record.facts.key, self._graphs(record.facts)))
+                (record.facts.key, self._graph_quads(record.facts.key, self.graphs(record)))
                 for record in lost
             ]
         )
