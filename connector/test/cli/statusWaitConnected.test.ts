@@ -82,10 +82,10 @@ describe("status --wait-connected (C1-F4)", () => {
   });
 
   it.each([
-    ["no connector runs", () => undefined, "the connector isn't running."],
-    ["a record whose process is gone", () => { connectorRuns(); recorded("ready", { process_id: 2_147_483_646 }); }, "the connector is still starting."],
-    ["the running connector serves another pairing", () => { connectorRuns(); recorded("ready", { connector_id: "fictional-old-pc" }); }, "the connector isn't running."],
-    ["the server can't be reached", () => { connectorRuns(); recorded("backing_off"); }, "Can't reach dmw.example.invalid. The connector tries again by itself."],
+    ["no connector runs", (): void => undefined, "the connector isn't running."],
+    ["a record whose process is gone", (): void => { connectorRuns(); recorded("ready", { process_id: 2_147_483_646 }); }, "the connector is still starting."],
+    ["the running connector serves another pairing", (): void => { connectorRuns(); recorded("ready", { connector_id: "fictional-old-pc" }); }, "the connector isn't running."],
+    ["the server can't be reached", (): void => { connectorRuns(); recorded("backing_off"); }, "Can't reach dmw.example.invalid. The connector tries again by itself."],
   ] as const)("claims nothing and ends by its deadline, exit 3, when %s", async (_case, arrange, why) => {
     arrange();
     const { exitCode, said, milliseconds } = await waitConnected("1");
