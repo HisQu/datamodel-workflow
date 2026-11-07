@@ -130,7 +130,9 @@ export function enterScopeTurn(dataDirectory: string, scopeKey: string): ScopeTu
   const folder = scopeFolder(dataDirectory, scopeKey);
   const file = path.join(folder, "turns", `${randomUUID()}.lock`);
   const own = tryLock(file);
-  if (own === null) throw new Error("A new turn lock was held already.");
+  // An account operation starting in another process is looking at this new lock at this very
+  // moment (`ExclusiveLock.isHeld`'s read): it is changing the login, so the turn gives way (S8).
+  if (own === null) return { kind: "busy" };
   const leave = () => {
     own.release();
     fs.rmSync(file, { force: true });

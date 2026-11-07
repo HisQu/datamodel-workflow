@@ -204,7 +204,12 @@ export function adapterEnvironment(
       throw new AgentProfileError(`agents.${agentId}: DMW only needs profile_environment_variable`);
     }
     const directory = agentProfileDirectory(dataDirectory, agentId);
-    fs.mkdirSync(directory, { recursive: true });
+    try {
+      fs.mkdirSync(directory, { recursive: true });
+    } catch (error) {
+      // Something else stands where DMW's own folder belongs, or it can't be made: DMW only can't run (N1).
+      throw new AgentProfileError(`agents.${agentId}: DMW's own folder ${directory} can't be used (${(error as NodeJS.ErrnoException).code ?? "error"})`, { cause: error });
+    }
     // Every folder variable, its login's too, names that folder whatever is configured: set after
     // `env`, replacing every spelling, so no configured value overrides it. Signing DMW's setup out
     // never signs the person's own login out, and no DMW-only turn runs on it (S6).
