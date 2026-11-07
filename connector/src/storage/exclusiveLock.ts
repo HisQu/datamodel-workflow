@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 /** Another process held the lock for the whole wait. */
@@ -27,6 +28,30 @@ export class ExclusiveLock {
       database.close();
       if ((error as { errcode?: unknown }).errcode === sqliteBusy) throw new LockBusyError(`The lock ${file} stayed taken.`, { cause: error });
       throw error;
+    }
+  }
+
+  /**
+   * Whether another connection holds the lock on `file` now. Looks without taking it: a read of the
+   * empty database, which SQLite refuses at once while an `EXCLUSIVE` transaction holds the file. A
+   * file that doesn't exist is no lock, and none is created.
+   */
+  static isHeld(file: string): boolean {
+    let database: DatabaseSync;
+    try {
+      database = new DatabaseSync(file, { readOnly: true, timeout: 0 });
+    } catch (error) {
+      if (!fs.existsSync(file)) return false;
+      throw error;
+    }
+    try {
+      database.prepare("SELECT count(*) FROM sqlite_master").get();
+      return false;
+    } catch (error) {
+      if ((error as { errcode?: unknown }).errcode === sqliteBusy) return true;
+      throw error;
+    } finally {
+      database.close();
     }
   }
 

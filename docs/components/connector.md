@@ -111,10 +111,12 @@ Q-6: "i just need the barebones functionality really"):
 - Only `https` origins are accepted; `http` only for a loopback server. Redirects are
   not followed during pairing (v1 Connect did the same,
   `legacy/dmw/datamodel-workflow-refactor/connect/README.md`).
-- `forget` deletes the local key; revoking happens in the web app. `forget --all` deletes
-  everything the connector keeps on the PC: every pairing and device key of this data folder,
-  the API keys, the configuration and the data. It asks first; `--yes` answers for the install
-  script's `--uninstall` without a terminal ([connector-release.md](../connector-release.md#re-7--linux-and-macos-one-command)).
+- `forget` deletes the local key; revoking happens in the web app. `forget --installation`
+  deletes what this installation keeps on the PC: every pairing and device key of this data
+  folder, its agents' sign-ins for DMW, the configuration and the data; the OS account's API
+  keys stay. `forget --all` deletes the API keys too. Both ask first; `--yes` answers for an
+  uninstall without a terminal ([connector-release.md](../connector-release.md#re-7--linux-and-macos-one-command)).
+  What they remove and report is in [As built: one Windows root and one eraser](#as-built-one-windows-root-and-one-eraser-2026-11-07-c1-p5).
 - **Before the code (29 Oct):** `pair` reads the keychain before it asks the server for a
   code, so a PC without one (Q-48) stops before anyone approves it. `--if-not-paired` keeps a
   pairing the PC holds with its key and exits 0: the install script runs `pair` every time,
@@ -129,7 +131,8 @@ Q-6: "i just need the barebones functionality really"):
 
 ### CN-3 · Local configuration
 
-One TOML file in the user's configuration folder (`%APPDATA%\DMW\connector\`,
+One TOML file in the user's configuration folder (on Windows beside the data in
+`%LOCALAPPDATA%\DMW\connector\` since 7 Nov, built provisionally from C1-I2;
 `~/Library/Application Support/DMW/connector/`, `$XDG_CONFIG_HOME/dmw/connector/`),
 validated against `connector/schema/connector-config.schema.json` at start. Nothing in it
 is secret: keys are named, never written.
@@ -625,6 +628,90 @@ recover a private key already overwritten before the upgrade.
 data folders on one origin, restart and deletion isolation, independent origins,
 filesystem aliases, and guarded legacy migration. No real keychain is used by these
 tests.
+
+## As built: one Windows root and one eraser (2026-11-07, C1-P5)
+
+Built provisionally from C1-I2 (Johannes, 5 Nov 11:06: "Ok that anwendungsdaten are not
+unified and together uninstalled is another bug that needs to be fixed").
+
+**One root on Windows.** `connector.toml` is `%LOCALAPPDATA%\DMW\connector\connector.toml`,
+inside the data folder, which does not move, so the device keys keep their names. macOS and
+XDG are unchanged. `config/paths.ts` owns every place (`connectorLayout`).
+
+**The move.** Every command that loads the configuration first moves an older connector's
+`%APPDATA%\DMW\connector\connector.toml` (`config/legacyConfigurationMove.ts`):
+- only into an absent destination, byte for byte, once it loads; the old file goes after the
+  new one reads back the same, then its folders if empty;
+- the same bytes in both: the old file goes;
+- different files, or an old file that does not load (even two identical ones): neither changes,
+  and the command stops with a `ConfigurationError` naming both. No file wins by its age;
+- nothing moves out of `%APPDATA%\DMW\connector` or `%APPDATA%\DMW` when either is a link;
+- `--config <file>` never moves; the data override moves only the data folder;
+- it holds the file's one lock, `connector.toml.lock` beside it, which every change of the file
+  holds too (`ConfigurationWriter`, agreed with C1-P9), so starts at once take turns.
+
+The move comes first: it runs at configuration load, for every command. The agents' setup
+migration (C1-P9) runs only in `run`, after that load, so it always edits the moved file.
+
+**The eraser.** `forget --installation` and `forget --all` (`forgetEverything`) are the one
+eraser for every uninstall. Neither needs a `connector.toml` that loads: pairings come from the
+keychain and `servers/*`. In order:
+1. establish the data folder as this installation's own: not a link, nor reached through one at
+   DMW's own folders above it, a folder, and not one that is or holds the person's or DMW's shared
+   folders. If it isn't, nothing in it is listed, signed out or removed, and no device key named
+   after it goes; the result names it;
+2. refuse while a connector runs for any server (its process lock is held, by `run` or by
+   `pair`); ask, unless `--yes`;
+3. after the answer, read the servers again and hold each one's process lock, refusing when one
+   runs;
+4. sign out each DMW-only profile, `agent-profiles/<agent>`, through the native sign-out
+   (C1-P1), with the `dmw_only` setup and that folder. Only real folders in a profiles folder
+   that is not a link count, so a profile reached through a link is never signed out, and an
+   `extend` agent's own profile never is;
+5. delete this installation's device keys; `--all` also deletes every API key;
+6. take the locks of servers that appeared meanwhile; one a connector holds keeps every file;
+7. release the locks (a held lock file can't be deleted on Windows) and delete the files below,
+   unless a sign-out was not confirmed. Nothing below a link at DMW's own folders is listed or
+   removed.
+
+Remaining window, a follow-up: a `pair` to a new server folder made after step 6 and before
+step 7 finishes. A lock that `pair` and `run` hold shared and `forget` exclusive would close it;
+it belongs to the lock's owner, not to `forget`.
+
+| Removed | Windows default | macOS default | XDG default |
+|---|---|---|---|
+| Data folder, whole, links removed and never followed | `%LOCALAPPDATA%\DMW\connector` | `…/Application Support/DMW/connector/data` | `$XDG_DATA_HOME/dmw/connector` |
+| `connector.toml`, its lock `connector.toml.lock` and its unfinished writes (`connector.toml.<pid>.tmp`) | inside the data folder | `…/DMW/connector/connector.toml` | `$XDG_CONFIG_HOME/dmw/connector/connector.toml` |
+| An older connector's file and its unfinished writes | `%APPDATA%\DMW\connector\connector.toml` | — | — |
+| DMW's folders above, only when empty | `%LOCALAPPDATA%\DMW`, `%APPDATA%\DMW\connector`, `%APPDATA%\DMW` | `…/DMW/connector`, `…/DMW` | `$XDG_DATA_HOME/dmw`, `$XDG_CONFIG_HOME/dmw/connector`, `$XDG_CONFIG_HOME/dmw` |
+
+Never removed: anything else in those folders, the person's own agent profiles, other
+installations' device keys, the API keys with `--installation`, a data folder that is a link,
+or one that is or holds the home folder, the platform's settings folders or DMW's shared
+folders. With `--config <file>` that file goes as named and none of its folders. A second
+installation (`DMW_CONNECTOR_DATA_DIRECTORY`) with the default `connector.toml` keeps that file,
+which the default installation uses.
+
+**The outcome** (`ErasureResult`), for installers (C1-P6): `--json` prints it as one line,
+`{"format":"dmw-connector-erasure/1", scope, outcome, pairings, leftovers, kept}`. Exit 0 is
+`complete`, 3 `partial`, 1 declined, 2 refused (a connector runs) or a usage error. Each leftover
+says what can be done (`remedy`):
+
+| `kind` | When | `remedy` |
+|---|---|---|
+| `keychain_unreachable` | the keychain can't be reached (Q-48); its entries may remain | `retry` |
+| `sign_out_unconfirmed` | a DMW-only profile's sign-out was not confirmed; every file stays | `even_if_signed_in` |
+| `sign_in_may_remain` | with `--even-if-signed-in`, its files went; its login may remain in the OS keychain | `none` |
+| `not_removed`, reason `in_use` | a file or folder still held | `retry` |
+| `not_removed`, reason `link`, `protected` or `unexpected_entry` | DMW does not remove it | `by_hand` |
+
+`kept` names what stays on purpose: `api_keys` (with `--installation`) and a
+`shared_configuration`. Neither the eraser nor an uninstall revokes the pairing on the server
+or an agent's grant at its provider.
+
+Tests: `test/config/paths.test.ts`, `test/config/legacyConfigurationMove.test.ts` and
+`test/cli/forgetCommand.test.ts` run the platforms' real layouts in disposable folders named
+through the environment, with a fake keychain and a fake sign-out; no real folder or keychain.
 
 ## As built: the process lock (2026-11-07, C1-P1)
 
