@@ -1,6 +1,6 @@
 import type { ConnectorConfiguration } from "../../../config/loadConfiguration.js";
 import type { Logger } from "../../../logging/logger.js";
-import { configuredSetupOf, profileVariableOf } from "../adapterLaunch.js";
+import { AgentProfileError, configuredSetupOf, profileVariableOf } from "../adapterLaunch.js";
 import { resolveAgentTarget, type AgentTarget } from "../agentTarget.js";
 import { AccountOperationRun } from "./accountOperationRun.js";
 import type { AccountOperationRequest, AccountOperationStart, RunningAccountOperation } from "./accountOperation.js";
@@ -116,7 +116,13 @@ export class AccountOperations {
     if (request.setup === "dmw_only" && profileVariableOf(agent) === undefined) {
       return { kind: "refused", refusal: "unsupported", detail: "DMW can't give this agent a folder of its own." };
     }
-    const resolved = resolveAgentTarget(request.agentId, agent, request.setup, this.input.dataDirectory);
+    let resolved: ReturnType<typeof resolveAgentTarget>;
+    try {
+      resolved = resolveAgentTarget(request.agentId, agent, request.setup, this.input.dataDirectory);
+    } catch (error) {
+      if (!(error instanceof AgentProfileError)) throw error;
+      return { kind: "refused", refusal: "unsupported", detail: error.message };
+    }
     if (resolved.kind === "not_installed") return { kind: "refused", refusal: "not_available", detail: resolved.reason };
     return resolved;
   }
