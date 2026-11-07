@@ -27,7 +27,7 @@ export function moveLegacyConfiguration(layout: ConnectorLayout, configurationFi
   }
   const moved = withConfigurationLock(configurationFile, () => moveHeld(legacyFile, configurationFile));
   // The old folder and DMW's above it, once nothing else is kept there.
-  if (moved !== "none") for (const folder of layout.ownParentFolders.filter((parent) => isSameOrInside(legacyFile, parent))) removeEmptyFolder(folder);
+  if (moved !== "none") for (const folder of layout.ownParentFolders.filter((parent) => isSameOrInside(legacyFile, parent))) removeEmptyFolder(folder, { ownFolders: layout.ownParentFolders });
   return moved;
 }
 

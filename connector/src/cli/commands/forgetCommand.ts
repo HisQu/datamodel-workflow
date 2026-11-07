@@ -134,15 +134,17 @@ export async function forgetEverything(context: ErasureContext, request: Erasure
     const leftovers: Leftover[] = [];
     const kept: Kept[] = [];
     if (rootProblem !== null) leftovers.push(notRemoved(rootProblem));
-    const keys = keysInKeychain(context);
-    const pairings = servers === null ? [] : pairedOrigins(servers.directories, keys?.devices ?? []);
     const signOut = servers === null ? { leftovers: [], filesStay: false } : await signOutDedicatedProfiles(context, request.evenIfSignedIn);
     leftovers.push(...signOut.leftovers);
-    leftovers.push(...removeKeys(context, request.scope, keys, servers === null ? null : pairings, kept));
-    // A connector started for a server paired meanwhile keeps every file, as an unconfirmed sign-out
-    // does: the agent's program and profile are what a second try needs.
+    // Servers paired or started while signing out are taken now, before the keys are read: a pairing
+    // finished meanwhile loses its key with the rest. One a connector runs for keeps every file, as an
+    // unconfirmed sign-out does: the agent's program and profile are what a second try needs.
     const startedMeanwhile = servers?.holdNew() ?? [];
     for (const directory of startedMeanwhile) leftovers.push({ kind: "not_removed", path: directory, reason: "in_use", remedy: "retry" });
+    const keys = keysInKeychain(context);
+    const pairings = servers === null ? [] : pairedOrigins(servers.directories, keys?.devices ?? []);
+    // While a connector runs, its installation's device keys stay with its files.
+    leftovers.push(...removeKeys(context, request.scope, keys, servers === null || startedMeanwhile.length > 0 ? null : pairings, kept));
     // A held lock file can't be deleted on Windows; no connector starts in the moment until the files go.
     servers?.release();
     if (!signOut.filesStay && startedMeanwhile.length === 0) leftovers.push(...await removeFiles(files, guard, ownRoot));
@@ -367,7 +369,7 @@ async function removeFiles(files: InstallationFiles, guard: RemovalGuard, ownRoo
     }
     for (const target of [file, configurationLockFile(file), ...atomicWriteLeftovers(file)]) note(await removeOwnedFile(target, guard));
   }
-  for (const folder of guard.ownFolders) removeEmptyFolder(folder);
+  for (const folder of guard.ownFolders) removeEmptyFolder(folder, guard);
   return leftovers;
 }
 

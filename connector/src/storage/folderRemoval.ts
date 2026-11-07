@@ -118,8 +118,12 @@ function isLink(entry: string): boolean {
   }
 }
 
-/** Removes a folder only when it is empty and a folder, not a link to one. Never throws. */
-export function removeEmptyFolder(folder: string): void {
+/**
+ * Removes a folder only when it is empty and a folder, not a link to one, and no folder of the guard's
+ * own above it is a link (it would be the link's target's folder). Never throws.
+ */
+export function removeEmptyFolder(folder: string, guard: Pick<RemovalGuard, "ownFolders">): void {
+  if (linkedFolderAbove(folder, guard.ownFolders) !== null) return;
   try {
     if (fs.lstatSync(folder).isDirectory()) fs.rmdirSync(folder);
   } catch {
