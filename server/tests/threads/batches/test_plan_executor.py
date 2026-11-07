@@ -96,9 +96,12 @@ async def planned(
     review: bool = False,
     corpus_version: str | None = None,
     legacy: bool = False,
+    plan: BatchPlanContent | None = None,
 ) -> BatchRecord:
-    _, _, value = await _plan(world)
-    raw = BatchPlanContent.model_validate(_content(value)).model_dump(mode="json")
+    if plan is None:
+        _, _, value = await _plan(world)
+        plan = BatchPlanContent.model_validate(_content(value))
+    raw = plan.model_dump(mode="json")
     if legacy:
         raw.pop("corpus_version", None)
     elif corpus_version is not None:

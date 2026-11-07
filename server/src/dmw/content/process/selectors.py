@@ -15,6 +15,9 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
 from dmw.content.corpus.source_scopes import (
+    MAXIMUM_COMBINED_SCOPES,
+    MAXIMUM_LISTED_REFERENCES,
+    DocumentsScope,
     ExceptScope,
     IntersectionScope,
     RecordKind,
@@ -226,6 +229,23 @@ class SourceScopeSelector(DefinitionModel):
     kind: Literal["source_scope"]
     version: Literal[1]
     scope: SourceScope
+
+    @classmethod
+    def for_documents(cls, documents: tuple[str, ...]) -> Self:
+        """One document set, composed within the grammar's list and union bounds.
+
+        Scope form does not affect the frozen listing or its digest.
+        """
+        scopes: list[SourceScope] = [
+            DocumentsScope(documents=documents[n : n + MAXIMUM_LISTED_REFERENCES])
+            for n in range(0, len(documents) or 1, MAXIMUM_LISTED_REFERENCES)
+        ]
+        while len(scopes) > 1:
+            scopes = [
+                UnionScope(union=tuple(scopes[n : n + MAXIMUM_COMBINED_SCOPES]))
+                for n in range(0, len(scopes), MAXIMUM_COMBINED_SCOPES)
+            ]
+        return cls(kind="source_scope", version=1, scope=scopes[0])
 
 
 def _source_path(path: str) -> str:

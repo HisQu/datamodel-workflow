@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.storage import BatchStorage
     from dmw.threads.domain.settings import ThreadSettings
+    from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 
@@ -66,7 +67,7 @@ class BatchRequest:
 
 @final
 class BatchPlanning:
-    __slots__ = ("_context", "_policy", "_starts", "_storage")
+    __slots__ = ("_context", "_policy", "_source_inputs", "_starts", "_storage")
 
     def __init__(
         self,
@@ -74,11 +75,14 @@ class BatchPlanning:
         starts: ThreadStarts,
         storage: BatchStorage,
         policy: BatchRunSettings,
+        *,
+        source_inputs: SourceInputs,
     ) -> None:
         self._context = context
         self._starts = starts
         self._storage = storage
         self._policy = policy
+        self._source_inputs = source_inputs
 
     async def preview(
         self, project_id: ProjectId, corpus_version: CollectionVersionRef, scope: SourceScope
@@ -100,7 +104,7 @@ class BatchPlanning:
         source = request.source
         scope = source.scope if isinstance(source, ScopeBatchSource) else request.scope
         plan = (
-            await reviewed_plan(self._context, self._starts, request, source)
+            await reviewed_plan(self._context, self._starts, request, source, self._source_inputs)
             if isinstance(source, PlanBatchSource)
             else None
         )

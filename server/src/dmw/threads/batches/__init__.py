@@ -41,6 +41,7 @@ from dmw.threads.batches.services.scheduler import BatchScheduler, ParentFollowe
 if TYPE_CHECKING:
     from dmw.kernel.config import BatchRunSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.conversation import Conversation
     from dmw.threads.services.thread_actions.thread_control import Hosting
@@ -70,11 +71,12 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
     *,
     context: ServiceContext,
     starts: ThreadStarts,
+    source_inputs: SourceInputs,
     hosting: Hosting,
     conversation: Conversation,
 ) -> BatchRuns:
     storage = BatchStorage(connection)
-    planning = BatchPlanning(context, starts, storage, policy)
+    planning = BatchPlanning(context, starts, storage, policy, source_inputs=source_inputs)
     chunks = ChunkProposals(context, storage)
     background = BackgroundTasks()
     scheduler = BatchScheduler(
