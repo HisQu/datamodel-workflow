@@ -73,11 +73,88 @@ def test_a_proof_commit_is_the_base_with_only_the_named_tests_of_head(
     # The package's branch and index are untouched.
     assert git(root, "rev-parse", "HEAD").strip() == tip
     assert git(root, "status", "--porcelain") == ""
-    assert PROOF.proof_ref(root, proof) == f"refs/proofs/{root.name}/{proof[:12]}"
 
 
-# Spec: a proof names the package's tests by their paths from the repository root, under the
-# server's, the connector's or the web app's tests; anything else is refused before a commit.
+# Spec: Sol r1 S3 and I5: each proof set has a ref of its own, named by the set, so a proof asked
+# anew (`--again`, other bounds) never loses its commit when another set of it ends; the same
+# proof asked again names the same ref and re-attaches.
+def test_each_proof_set_tracks_a_ref_of_its_own(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FLEET_OWNER", "t3:fictional-builder")
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    checkout = Path("C:/wt/pkg")
+    unit = PROOF.proof_unit(FICTIONAL_COMMIT, ("connector/test/fix.test.ts",))
+
+    def tracked(run: int, again: str = "") -> str:
+        bounds = fleet.Deadlines(run_minutes=run, start_minutes=600)
+        payload = SETS.gate_set([unit], checkout, bounds, again=again, tracks=PROOF.proof_refs(checkout))
+        return str(payload["job"][0]["inputs"][0]["source"]["tracks"])
+
+    first, same, longer, anew = tracked(20), tracked(20), tracked(40), tracked(20, again="7f3a")
+
+    assert first == same
+    assert len({first, longer, anew}) == 3
+    assert all(ref.startswith("refs/proofs/pkg/") for ref in (first, longer, anew))
+
+
+# Spec: Sol r1 S6: a proof that can't be submitted (no owner) leaves no ref behind.
+def test_a_proof_without_an_owner_makes_no_ref(
+    fleet: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("FLEET_OWNER", raising=False)
+    monkeypatch.delenv("T3CODE_THREAD_ID", raising=False)
+    tip = git(shared, "rev-parse", "HEAD").strip()
+    unit = PROOF.proof_unit(tip, ("connector/test/fix.test.ts",))
+    bounds = fleet.Deadlines(run_minutes=20, start_minutes=600)
+
+    with pytest.raises(fleet.FleetError, match="owner"):
+        SETS.run_set("fleet", [unit], shared, bounds, tracks=PROOF.proof_refs(shared))
+    assert git(shared, "for-each-ref", "refs/proofs") == ""
+
+
+# Spec: Sol r1 S1: a proof's job runs the gate of its base (the proof commit holds the base's
+# scripts); a base whose gate differs from the one this checkout runs is refused before anything
+# is made, as a gate whose own code is behind origin/v2 is.
+@pytest.mark.parametrize("differs", [True, False])
+def test_a_proof_on_a_base_with_another_gate_is_refused(
+    package: tuple[Path, str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    differs: bool,
+) -> None:
+    root, base, _tip = package
+    cli = importlib.import_module("gate_runner.cli")
+    code = "scripts/gate_runner/fictional_runner.py"
+    if differs:
+        # The package changed the gate: its base runs another.
+        write(root, code, "runs the proof\n")
+        git(root, "add", code)
+        git(root, "commit", "-q", "-m", "the package's gate")
+    monkeypatch.setattr(cli, "ROOT", root)
+    monkeypatch.setattr(cli, "head", lambda **_: git(root, "rev-parse", "HEAD").strip())
+    monkeypatch.setattr(cli, "gate_code", lambda: [code])
+    monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setenv("FLEET_OWNER", "t3:fictional-builder")
+    monkeypatch.setattr(cli.fleet.gta_input, "fleet_input", lambda _revision: {})
+
+    returned = cli.main(["--proof", "server/tests/test_fix.py", "--dry-run", "--at", base])
+
+    printed = capsys.readouterr()
+    if differs:
+        assert returned == 1
+        assert f"differs from this checkout's: {code}" in printed.err
+        assert git(root, "for-each-ref", "refs/proofs") == ""
+    else:
+        assert returned == 0
+        assert '"tracks": "refs/proofs/' in printed.out
+
+
+# Spec: a proof names the package's tests by their paths from the repository root: the server's
+# test tree, the connector's, and the web app's test files (vitest's include); never production
+# code, which would no longer be the unchanged code (Sol r1 S5); anything else is refused before a
+# commit.
 @pytest.mark.parametrize(
     "path",
     [
@@ -86,12 +163,24 @@ def test_a_proof_commit_is_the_base_with_only_the_named_tests_of_head(
         "../outside/test_x.py",
         "/abs/test_x.py",
         "server/tests/../src/code.py",
+        "server/tests/notes.txt",
+        "connector/src/runner.ts",
+        "frontend/src/App.tsx",
         "",
     ],
 )
 def test_a_proof_names_only_test_paths(path: str) -> None:
     with pytest.raises(PROOF.GateError, match="--proof"):
         PROOF.proof_items((path,))
+
+
+# Spec: Sol r1 S5 and attack 12: a proof names files, never a folder, whose other files (a fix
+# beside the tests) would join the unchanged code.
+def test_a_proof_names_files_not_folders(package: tuple[Path, str, str]) -> None:
+    root, base, tip = package
+
+    with pytest.raises(PROOF.GateError, match="not a file"):
+        PROOF.proof_commit(root, base, tip, ("server/tests",))
 
 
 def test_proof_items_are_posix_and_keep_their_test_names() -> None:
@@ -187,6 +276,39 @@ def test_a_proof_is_red_only_when_each_named_test_fails_on_its_own(
     assert why in outcome.why
 
 
+# Spec: Sol r1 S4 and attack 18: vitest writes errors no test owns as a suite of their own; they
+# make each named test of that package not red, whatever its own outcome.
+def test_vitest_errors_no_test_owns_are_never_red(reports: Path) -> None:
+    unhandled = VITEST_REPORT.replace(
+        "</testsuites>",
+        '<testsuite name="vitest unhandled errors"><testcase classname="" name="Unhandled">'
+        '<failure message="unhandled rejection: boom" type="Error">tb</failure></testcase>'
+        "</testsuite></testsuites>",
+    )
+    write(reports, f"connector/{JUDGE.VITEST_REPORT}", unhandled)
+
+    (outcome,) = JUDGE.judged(("connector/test/fix.test.ts",), reports)
+
+    assert not outcome.red
+    assert "unhandled rejection" in outcome.why
+
+
+# Spec: Sol r1 S7: tests a proof names inside a file are the ones vitest runs, so another test of
+# that file can't spend the proof's time; a whole file named beside them runs whole.
+@pytest.mark.parametrize(
+    ("items", "pattern"),
+    [
+        (("connector/test/a.test.ts::fixes", "connector/test/b.test.ts::x (y)"), "fixes|x \\(y\\)"),
+        (("connector/test/a.test.ts::fixes", "connector/test/b.test.ts"), None),
+    ],
+)
+def test_vitest_runs_only_the_named_tests(items: tuple[str, ...], pattern: str | None) -> None:
+    argv = JUDGE.vitest_argv("npm", items, "connector")
+
+    assert argv[argv.index("run") + 1 :][-2:] == ["test/a.test.ts", "test/b.test.ts"]
+    assert (argv[argv.index("-t") + 1] if "-t" in argv else None) == pattern
+
+
 def test_a_missing_report_is_never_red(tmp_path: Path) -> None:
     (outcome,) = JUDGE.judged(("frontend/src/a.test.ts",), tmp_path)
 
@@ -205,7 +327,7 @@ def test_the_proof_ref_goes_once_its_job_has_ended(
     fleet: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch, *, ends: bool
 ) -> None:
     tip = git(shared, "rev-parse", "HEAD").strip()
-    ref = PROOF.proof_ref(shared, tip)
+    ref = f"refs/proofs/{shared.name}/fictional"
     git(shared, "update-ref", ref, tip)
     monkeypatch.setenv("FLEET_OWNER", "t3:fictional-builder")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})

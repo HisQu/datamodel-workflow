@@ -320,12 +320,37 @@ def test_a_newer_gate_cancels_only_its_worktrees_older_stale_gates(
     monkeypatch.setattr(fleet, "capture", fake)
     parents = {proof_child: proof}
     monkeypatch.setattr(supersede, "first_parent", lambda _checkout, commit: parents.get(commit))
+    monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: FICTIONAL_COMMIT)
 
     cancelled = supersede.cancel_superseded("fleet", checkout, FICTIONAL_COMMIT)
 
     assert sorted(cancelled) == ["older", "older-backslashes"]
     assert sorted(call[2] for call in fake.verbs("cancel")) == ["older", "older-backslashes"]
     assert all(call[-2:] == ["--owner", OWNER] for call in fake.calls)
+
+
+# Spec: I4, Sol r1 S2 (7 Nov 2026): the newest gate of a worktree is the one its gate ref names.
+# A gate that submitted after a newer one moved the ref (its own jobs then make the newer ones look
+# stale to the fleet: they "ask the same") cancels nothing; nor once the ref moves during its pass.
+@pytest.mark.parametrize("moved", ["before", "during"])
+def test_a_gate_the_ref_has_moved_past_cancels_nothing(
+    owned: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, moved: str
+) -> None:
+    fleet = owned
+    supersede = importlib.import_module("gate_runner.supersede")
+    checkout = tmp_path / "wt" / "pkg"
+    checkout.mkdir(parents=True)
+    newer = "4" * 40
+    fake = FakeFleet([mine("newer-a"), mine("newer-b")])
+    here = checkout.as_posix()
+    fake.specs = {name: gate_job(newer, here, fleet.GATE_REF) for name in ("newer-a", "newer-b")}
+    monkeypatch.setattr(fleet, "capture", fake)
+    monkeypatch.setattr(supersede, "first_parent", lambda _checkout, _commit: None)
+    reads = iter([OLDER_COMMIT] if moved == "before" else [OLDER_COMMIT, newer, newer])
+    monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: next(reads, newer))
+
+    assert supersede.cancel_superseded("fleet", checkout, OLDER_COMMIT) == []
+    assert fake.verbs("cancel") == []
 
 
 # Spec: rule.remote-calls-have-deadlines' fail-closed reading: when the owner file's proofs can't be
