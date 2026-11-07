@@ -173,18 +173,22 @@ LANES: Final = {
         linux=False,
     ),
     # A proof of the connector's or the web app's tests alone (proof.py): their Node packages and
-    # vitest on the named files, no database. Unmeasured first guess until its first runs.
+    # vitest on the named files, no database. Measured in dmw-gate-proof-0287fbde-7326e082 (7 Nov
+    # 2026, office-pc, two connector files): the step's cgroup peak 2.4 GB (npm ci of the
+    # connector), host rise 1.3 GB, 122 s started to ended; ram_gb and est_min that times 1.5.
     "proof": Lane(
         needs=frozenset(),
-        ask=Ask(cores=2, ram_gb=3, est_min=5),
+        ask=Ask(cores=2, ram_gb=4, est_min=3),
         stages=frozenset({Stage.PROOF}),
         ships_gta=True,
     ),
     # A proof that names server tests: they run beside the focused MongoDB stack, as the focused
-    # lane's do, which may need it. Unmeasured first guess until its first runs.
+    # lane's do, which may need it. Unmeasured first guess until dmw-gate-proof-db-527edf6c-6a316fa7
+    # runs: the proof lane's 2.4 GB peak (a Node install it may also hold) above the focused
+    # lane's 1.6 GB of server tests; the declared containers come on top (fleet.holding).
     "proof-db": Lane(
         needs=frozenset({Need.DOCKER}),
-        ask=Ask(cores=2, ram_gb=3, est_min=5),
+        ask=Ask(cores=2, ram_gb=4, est_min=5),
         stages=frozenset({Stage.PROOF, Stage.SERVER_TESTS}),
         profile="focused",
         ships_gta=True,
