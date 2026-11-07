@@ -22,6 +22,7 @@ const dist = (relative) => pathToFileURL(path.join(connectorRoot, "dist", relati
 const { openAcpSession } = await import(dist("routes/acp/acpSessionOpener.js"));
 const { parseConfiguration } = await import(dist("config/loadConfiguration.js"));
 const { releaseWorkingFolder } = await import(dist("workspaces/workingFolders.js"));
+const { readableJsonText } = await import(dist("storage/readableJson.js"));
 
 const markerServer = path.join(here, "marker-mcp-server.mjs");
 const output = path.resolve(process.argv[2] ?? "live-check-output");
@@ -150,7 +151,7 @@ function claudeFolder(folder, stateFile, markers, servers, home) {
     owner: { name: "Fictional" },
     plugins: ["fictional-format", "fictional-browser"].map((name) => ({ name, source: `./${name}`, description: "Fictional." })),
   }));
-  write(path.join(folder, "settings.json"), JSON.stringify({
+  write(path.join(folder, "settings.json"), readableJsonText({
     env: {
       ANTHROPIC_BASE_URL: `${endpoints.origin}/anthropic`,
       ANTHROPIC_API_KEY: "fictional-key-for-a-fictional-endpoint",
@@ -162,12 +163,12 @@ function claudeFolder(folder, stateFile, markers, servers, home) {
     autoMemoryDirectory: path.join(home, "fictional-memory"),
     enabledPlugins: { "fictional-format@fictional-market": true, "fictional-browser@fictional-market": true },
     extraKnownMarketplaces: { "fictional-market": { source: { source: "directory", path: market } } },
-  }, null, 2));
+  }));
   write(path.join(folder, "CLAUDE.md"), `# Fictional personal instructions\n${instructionsMarker}\n`);
-  write(stateFile, JSON.stringify({
+  write(stateFile, readableJsonText({
     hasCompletedOnboarding: true,
     mcpServers: Object.fromEntries(servers.map((name) => [name, { type: "stdio", ...markerCommand(markers, name) }])),
-  }, null, 2));
+  }));
   write(path.join(home, "fictional-memory", "MEMORY.md"), `# Fictional memory\n${memoryMarker}\n`);
 }
 
@@ -519,11 +520,11 @@ try {
 } finally {
   await endpoints.close();
   results.finished_at = new Date().toISOString();
-  fs.writeFileSync(path.join(output, "results.json"), JSON.stringify(results, null, 2));
+  fs.writeFileSync(path.join(output, "results.json"), readableJsonText(results));
   fs.rmSync(scratch, { recursive: true, force: true });
 }
 
-const lines = [`# Agent-profile live checks, ${results.host} (${results.platform}), ${results.finished_at}`, "", "```json", JSON.stringify(results.versions, null, 2), "```", ""];
+const lines = [`# Agent-profile live checks, ${results.host} (${results.platform}), ${results.finished_at}`, "", "```json", readableJsonText(results.versions), "```", ""];
 for (const report of results.scenarios) {
   lines.push(`## ${report.name} (${report.agent}, ${report.setup})`, "");
   for (const check of report.checks) lines.push(`- **${check.verdict}**: ${check.claim}`);
