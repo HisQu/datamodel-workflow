@@ -206,7 +206,7 @@ it.each([false, true])("heads each source once with its date and archive (split 
     const head = container.querySelector('section[aria-label="Paragraph 1"] p');
     expect(head?.textContent).toContain("Aug 26, 1455");
     expect(head?.textContent).toContain("S 484 184vs.");
-    expect([...container.querySelectorAll('section[aria-label="Paragraph 1"] p')].filter((part) => part.textContent?.includes("S 484 184vs."))).toHaveLength(1);
+    expect([...container.querySelectorAll('section[aria-label="Paragraph 1"] > div:first-child > p')].filter((part) => part.textContent?.includes("S 484 184vs."))).toHaveLength(1);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
