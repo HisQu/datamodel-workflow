@@ -228,3 +228,23 @@ it("keeps the choice's button, unavailable, while what it sends is refused", asy
   await act(async () => { accept?.click(); await Promise.resolve(); });
   expect(submitted).toEqual([]);
 });
+
+// Spec: agent-profiles.md AP-6 and the C1 lead (7 Nov 11:39, on Sol r1 S2): the agent setup is offered only where its
+// caller applies the choice before anything runs. Accepting a host's offer can start a turn before a settings change,
+// so the take-over form passes no agent setup and offers none, and no DMW-only choice is silently dropped there.
+it("offers the agent setup only where its caller passes the Thread's own", async () => {
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const route = { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const;
+  const shown = async (agentSetup?: "extend" | "dmw_only") => {
+    const current = { route, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b", ...(agentSetup === undefined ? {} : { agentSetup }) };
+    await act(async () => {
+      root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Accept", submitting: false, onSubmit: () => undefined, onCancel: () => undefined }));
+      await Promise.resolve();
+    });
+    return container.textContent ?? "";
+  };
+
+  expect(await shown("dmw_only")).toContain("Agent setup");
+  expect(await shown()).not.toContain("Agent setup");
+});
