@@ -38,13 +38,7 @@ async def reviewed_plan(
     try:
         plan = await _reviewed_plan(context, starts, request, source)
         frozen = await source_inputs.freeze(
-            SourceScopeSelector.model_validate(
-                {
-                    "kind": "source_scope",
-                    "version": 1,
-                    "scope": {"documents": [s.vita for s in plan.sources]},
-                }
-            ),
+            SourceScopeSelector.for_documents(tuple(s.vita for s in plan.sources)),
             ThreadBindings(
                 content_version=plan.model,
                 corpus_version=plan.corpus_version or str(request.corpus_version),

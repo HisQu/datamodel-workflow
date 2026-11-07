@@ -661,7 +661,7 @@ supersedes the earlier assumption that every execution group contains only whole
   Plan revisions are explicit; running work is never silently repartitioned.
   Admission lives in C's `threads/batches/services/plan_sources.py::reviewed_plan`,
   called by `BatchPlanning.create` for merged artifacts and confirmed review entries.
-  It re-freezes B's document scope through the existing `SourceInputs` at the plan's
+  It re-freezes B's `SourceScopeSelector.for_documents` through existing `SourceInputs` at the plan's
   pinned content/corpus versions and requires the original `scope_digest`. Each source
   must retain every configured regest boundary; matching sources and units alone is
   insufficient. To select fewer documents, explicitly freeze that smaller selection
