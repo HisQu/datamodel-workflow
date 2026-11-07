@@ -8,8 +8,9 @@ const longestDeadlineMilliseconds = 60_000;
 
 /**
  * Whether the agent is signed in in a setup, as its own status says (`ReadAccountStatus`): its
- * adapter started from that setup's target, its first login report within the deadline, the
- * adapter ended. It changes no login, and takes the login's lock only when asked (`holdLogin`).
+ * adapter started from that setup's target, its first login report within the deadline or until
+ * its caller aborts, the adapter ended. It changes no login, and takes the login's lock only when
+ * asked (`holdLogin`), releasing it however the read ends.
  */
 export async function readAccountStatus(request: AccountStatusRequest): Promise<AccountStatusAnswer> {
   let resolved: ReturnType<typeof resolveAgentTarget>;
@@ -39,10 +40,11 @@ export async function readAccountStatus(request: AccountStatusRequest): Promise<
 }
 
 async function read(target: AgentTarget, request: AccountStatusRequest): Promise<AccountStatusAnswer> {
+  const deadline = AbortSignal.timeout(Math.min(request.deadlineMilliseconds, longestDeadlineMilliseconds));
   const status = await readAuthStatus(target, {
     connectorVersion: request.connectorVersion,
     initializeTimeoutMilliseconds: request.initializeTimeoutMilliseconds,
-    signal: AbortSignal.timeout(Math.min(request.deadlineMilliseconds, longestDeadlineMilliseconds)),
+    signal: request.signal === undefined ? deadline : AbortSignal.any([deadline, request.signal]),
   });
   if (status.kind === "not_started") return { kind: "unknown", reason: "agent_failed" };
   if (status.kind === "not_reported") return { kind: "unknown", reason: "no_report" };
