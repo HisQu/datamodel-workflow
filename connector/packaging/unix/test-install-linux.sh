@@ -153,6 +153,9 @@ build_stage() {
         docker build -q "${label[@]}" -f connector/packaging/unix/Dockerfile --target "$1" -t "$2" - >/dev/null
 }
 
+step "The install script's own decisions, against stand-ins (systemd and launchd)"
+bash "$repository/connector/packaging/unix/test-install-script.sh"
+
 if [ -z "$release_folder" ]; then
     step "Build this checkout's Linux release in a disposable limited container"
     release_folder=$work/releases
