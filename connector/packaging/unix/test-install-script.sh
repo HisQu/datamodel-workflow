@@ -16,6 +16,8 @@ origin=http://dmw.example.invalid
 version=9.9.9
 shell_under_test=$(command -v dash || command -v sh)
 failures=0
+# The line install.sh adds to a shell's startup file, as it writes it.
+path_line=$(sed -n "s/^path_line='\(.*\)'\$/\1/p" "$here/install.sh")
 
 # The script as the server serves it: its origin and version written in.
 sed -e "s|^server_origin=.*|server_origin='$origin'|" -e "s|^release_version=.*|release_version='$version'|" \
@@ -51,6 +53,7 @@ state=$(cat "$STUB_STATE/service")
 for argument in "$@"; do last=$argument; done
 case "$2" in
     show-environment | daemon-reload | enable) exit 0 ;;
+    disable) echo "systemctl disable $last" >>"$STUB_STATE/calls"; echo inactive >"$STUB_STATE/service" ;;
     is-active) [ "$state" = active ] ;;
     restart | start) echo "systemctl $2 $last" >>"$STUB_STATE/calls"; echo active >"$STUB_STATE/service" ;;
     stop)
@@ -100,20 +103,35 @@ case "$1" in
             3) echo "Not connected within $3 s: Can't reach dmw.example.invalid. The connector tries again by itself." ;;
         esac
         exit "$code" ;;
+    # The eraser's exit codes (connector.md "As built: one Windows root and one eraser"): 0 complete,
+    # 3 partial, 1 declined, 2 refused. The case's code is in $STUB_STATE/forget-code.
+    forget)
+        echo "connector $* (service $(cat "$STUB_STATE/service"))" >>"$STUB_STATE/calls"
+        code=$(cat "$STUB_STATE/forget-code")
+        case $code in
+            0) echo "Deleted. Revoke this PC in the web app as well: http://dmw.example.invalid." ;;
+            3) echo "Deleted what it could; some things stay. Revoke this PC in the web app as well: http://dmw.example.invalid."
+               echo "- Keys in the keychain (dmw-connector-device): it can't be reached. Run this again once it can." ;;
+            2) echo "Stop the running connector first." >&2 ;;
+        esac
+        exit "$code" ;;
 esac
 EOF
 chmod 755 "$root"/stubs/* "$root/package/dmw-connector"
 
 # Each case: a fresh home, a release for its system, the service in its state, the connector's answers.
-#   run_case <name> <Linux|Darwin> <systemd|launchd|none> <service state> <pair codes> <wait code> [healthy] [interrupt-stop] -- [script options]
+#   run_case <name> <Linux|Darwin> <systemd|launchd|none> <service state> <pair codes> <wait code> [healthy] [interrupt-stop] [installed] [forget=<code>] -- [script options]
+# `installed`: the connector is already in the home, as an earlier run left it. `forget=<code>`: forget's exit code.
 run_case() {
     name=$1 os=$2 manager=$3 service_state=$4 pair_codes=$5 wait_code=$6
     shift 6
-    healthy=no interrupt_stop=no
+    healthy=no interrupt_stop=no installed=no forget_code=0
     while [ $# -gt 0 ] && [ "$1" != -- ]; do
         case $1 in
             healthy) healthy=yes ;;
             interrupt-stop) interrupt_stop=yes ;;
+            installed) installed=yes ;;
+            forget=*) forget_code=${1#forget=} ;;
             *) echo "unknown case option $1" >&2; exit 2 ;;
         esac
         shift
@@ -133,6 +151,15 @@ run_case() {
     echo old-id >"$case_root/state/connector-id"
     [ "$healthy" = no ] || touch "$case_root/state/healthy"
     [ "$interrupt_stop" = no ] || touch "$case_root/state/interrupt-stop"
+    echo "$forget_code" >"$case_root/state/forget-code"
+    if [ "$installed" = yes ]; then
+        # As install.sh lays it out: the version's folder, `current`, the command's link and the PATH line.
+        mkdir -p "$case_root/home/.local/share/dmw-connector/$version" "$case_root/home/.local/bin"
+        cp "$root/package/dmw-connector" "$case_root/home/.local/share/dmw-connector/$version/"
+        ln -s "$version" "$case_root/home/.local/share/dmw-connector/current"
+        ln -s "$case_root/home/.local/share/dmw-connector/current/dmw-connector" "$case_root/home/.local/bin/dmw-connector"
+        printf '%s\n' "$path_line" >"$case_root/home/.profile"
+    fi
     case_failed=no
     set +e
     env -i HOME="$case_root/home" PATH="$root/stubs:/usr/bin:/bin" STUB_OS="$os" STUB_SERVICE_MANAGER="$manager" \
@@ -158,6 +185,19 @@ expect_calls() { [ "$calls" = "$1" ] || problem "calls differ from: $1"; }
 expect_said() { grep -qF -- "$1" <<<"$output" || problem "didn't say: $1"; }
 expect_not_said() { if grep -qF -- "$1" <<<"$output"; then problem "said: $1"; fi; }
 expect_service() { [ "$final_service" = "$1" ] || problem "service $final_service at the end, expected $1"; }
+# The program, its command's link and its PATH line: all still there (yes) or all gone (no).
+expect_installed() {
+    local home="$case_root/home"
+    if [ "$1" = yes ]; then
+        [ -x "$home/.local/share/dmw-connector/current/dmw-connector" ] || problem "the program went"
+        [ -L "$home/.local/bin/dmw-connector" ] || problem "the command's link went"
+        grep -qxF -- "$path_line" "$home/.profile" || problem "the PATH line went"
+    else
+        [ ! -e "$home/.local/share/dmw-connector" ] || problem "the program stayed"
+        [ ! -L "$home/.local/bin/dmw-connector" ] || problem "the command's link stayed"
+        if grep -qxF -- "$path_line" "$home/.profile"; then problem "the PATH line stayed"; fi
+    fi
+}
 passed() { if [ "$case_failed" = no ]; then printf 'PASS %s\n' "$name"; fi; }
 
 # Always this script's server: with several configured, the active one may be another (Sol r1 S2).
