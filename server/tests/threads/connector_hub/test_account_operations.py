@@ -280,6 +280,32 @@ def test_a_silent_operation_ends_no_answer_and_an_end_is_forgotten_later() -> No
     assert operations.known(pc.connector_id, owner, _request()) is None
 
 
+@pytest.mark.asyncio
+async def test_a_retry_while_the_pc_is_offline_is_the_same_operation_or_a_conflict() -> None:
+    """I4, sol-loop S1: a key names its operation while it is remembered, also once the PC went
+    offline. The retry gets that operation, ended `no_answer`, not `connector_offline`, and the
+    same key for another request is still the conflict."""
+    _, pcs, operations = _world()
+    owner = UserId.generate()
+    pc = pcs.connect(ConnectorId.generate(), owner)
+    operation = _opened(operations, pc)
+    del pcs.current[pc.connector_id]
+
+    retried = await operations.request(pc.connector_id, owner, _request())
+    assert (retried.operation_id, retried.state) == (
+        operation.operation_id,
+        PcRequestUnanswered.NO_ANSWER,
+    )
+    with pytest.raises(DmwError) as conflict:
+        await operations.request(
+            pc.connector_id, owner, _request(action=AgentAccountAction.SIGN_IN)
+        )
+    assert conflict.value.code is ErrorCode.IDEMPOTENCY_KEY_CONFLICT
+    with pytest.raises(DmwError) as offline:
+        await operations.request(pc.connector_id, owner, _request("click-new"))
+    assert offline.value.code is ErrorCode.CONNECTOR_OFFLINE
+
+
 def test_a_pcs_operations_are_listed_newest_first_and_only_to_their_user() -> None:
     _, pcs, operations = _world()
     owner = UserId.generate()

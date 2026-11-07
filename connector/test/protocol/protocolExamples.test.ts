@@ -139,6 +139,21 @@ describe("the agent_account payloads forbid fields they do not carry", () => {
     expect(() => { assertValidOutbound(smuggled); }).not.toThrow(address);
   });
 
+  // Spec: the reasons P1 owns (7 Nov 2026): `failed` always names one, no other state has one; the server refuses
+  // a mismatch, so the connector does not send one.
+  it.each([
+    ["failed", undefined],
+    ["checking", "login_failed"],
+  ] as const)("the connector refuses to send agent_account.changed in %s with failure %s", (state, failure) => {
+    const example = readExample("agent_account.changed") as { readonly payload: { readonly operation_id: string } };
+    const mismatched = buildConnectorMessage("agent_account.changed", {
+      operation_id: example.payload.operation_id,
+      state,
+      ...(failure === undefined ? {} : { failure }),
+    });
+    expect(() => { assertValidOutbound(mismatched); }).toThrow(OutboundMessageInvalidError);
+  });
+
   it("a start that carries a local path is invalid on arrival", () => {
     const example = readExample("agent_account.start") as { readonly payload: Record<string, unknown> };
     const frame = parseInboundFrame(JSON.stringify({ ...example, payload: { ...example.payload, executable: "C:/fictional/agent.exe" } }));

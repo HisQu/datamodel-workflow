@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId, UserId
+from dmw.kernel.ids import ConnectorId, UserId, generate_uuid7
 from dmw.kernel.json_forms import compact_json_text
 from dmw.threads import (
     AgentSignInStart,
@@ -227,6 +227,37 @@ async def test_a_repeated_request_sends_nothing_and_its_key_for_another_request_
             in_reply_to=str(start["message_id"]),
         )
         assert (await asking).state is AgentAccountRefusal.BUSY
+
+
+async def test_an_answer_naming_another_operation_neither_counts_nor_wakes_the_request(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """I2, sol-loop S2: an answer to the start that names another operation is not its answer.
+    The request keeps waiting, so it ends `no_answer` when its time is up, and a later answer
+    changes nothing."""
+    operations = world.threads.connector_hub.account_operations
+    monkeypatch.setattr(pc_requests, "PC_REQUEST_ANSWER_SECONDS", 0.2)
+    async with connected(world, features=[AGENT_ACCOUNT_FEATURE]) as socket:
+        asking = asyncio.create_task(
+            operations.request(world.connector_id, world.host, _sign_out())
+        )
+        await socket.wait_for("agent_account.start")
+        (start,) = socket.of_type("agent_account.start")
+        socket.push(
+            "agent_account.started",
+            {"operation_id": str(generate_uuid7()), "outcome": "succeeded"},
+            in_reply_to=str(start["message_id"]),
+        )
+        answered = await asking
+        socket.push(
+            "agent_account.started",
+            {"operation_id": answered.operation_id, "outcome": "starting"},
+            in_reply_to=str(start["message_id"]),
+        )
+        await socket.until_handled()
+        assert answered.state is PcRequestUnanswered.NO_ANSWER
+        (followed,) = operations.of_connector(world.connector_id, world.host)
+        assert followed.state is PcRequestUnanswered.NO_ANSWER
 
 
 async def test_another_pcs_connector_cannot_report_on_an_operation(world: World) -> None:
