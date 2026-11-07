@@ -70,7 +70,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
         {choosing ? (
           <HostingChoiceForm
             threadId={threadId}
-            current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null, agentSetup: overview.settings.agent_setup }}
+            current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null }}
             submitLabel={t("threads.hostOffer.accept")}
             submitRefused={acceptRefused}
             submitting={state.status === "submitting"}

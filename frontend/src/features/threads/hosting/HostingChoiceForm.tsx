@@ -26,7 +26,10 @@ import ButtonLink from "../../../ui/buttons/ButtonLink";
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
   threadId: string;
-  /** The route, fallbacks, profile and agent setup the Thread has now, preselected where the connector offers them. */
+  /**
+   * The route, fallbacks, profile and agent setup the Thread has now, preselected where the connector offers them.
+   * Without `agentSetup` the form offers no agent setup: its caller can't apply one before anything runs (take-over).
+   */
   current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null; agentSetup?: AgentSetupKind };
   submitLabel: string;
   submitting: boolean;
@@ -149,7 +152,8 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
   // The host's own setup + DMW, or DMW only (agent-profiles.md AP-6); `null` until changed, which keeps the Thread's.
   const [chosenSetup, setChosenSetup] = useState<AgentSetupKind | null>(null);
   const agentSetup = chosenSetup ?? current.agentSetup ?? "extend";
-  const agentRoute = route?.kind === "agent";
+  // Accepting a host's offer can start a turn before a settings change, so that form passes none (Sol r1 S2).
+  const offersSetup = route?.kind === "agent" && current.agentSetup !== undefined;
 
   return (
     <>
@@ -169,7 +173,7 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           {t(profileLacksWorkspace ? "threads.hosting.workspaceProfileMissing" : "threads.hosting.workspaceProfileChosen", { steps: workspaceFileSteps.join(", ") })}
         </p>
       ) : null}
-      {agentRoute ? (
+      {offersSetup ? (
         <Field label={t("threads.hosting.agentSetup.label")}>
           {(control) => (
             <select {...control} className={FORM_SELECT_CLASS} value={agentSetup} onChange={(event) => { setChosenSetup(event.target.value === "dmw_only" ? "dmw_only" : "extend"); }}>
@@ -179,7 +183,7 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           )}
         </Field>
       ) : null}
-      {agentRoute && agentSetup === "extend" ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.hosting.agentSetup.extendHelp")}</p> : null}
+      {offersSetup && agentSetup === "extend" ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.hosting.agentSetup.extendHelp")}</p> : null}
       {loaded !== undefined && unavailable !== null ? <p className="app-status-text-warning text-xs">{notOfferedText(connector.name, unavailable, t)}</p> : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
