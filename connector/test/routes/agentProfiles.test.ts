@@ -171,6 +171,7 @@ describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
   it("Codex: switches its memories off, and each unticked server is off by a dotted key that survives codex-acp's own mcp_servers", () => {
     const config = codexSessionConfig(defaultPermissionProfile, ["fictional-mail"]);
     expect(config.features["memories"]).toBe(false);
+    expect(config.memories).toEqual({ generate_memories: false, use_memories: false });
     expect(config["mcp_servers.fictional-mail.enabled"]).toBe(false);
     expect(Object.keys(config)).not.toContain("mcp_servers");
   });
