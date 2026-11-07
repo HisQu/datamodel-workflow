@@ -643,6 +643,13 @@ deletion. A second session for that Thread and agent is refused with
 `agent_session_unavailable` and a message asking to close the existing session first.
 Startup cleanup skips reserved paths. Continued turns keep their existing session.
 
+Each opened session, temporary or in a named workspace, also gets a memory folder of its
+own beside the session folders: `session-folders/<session name>.<12 hex>.memory`. Claude
+Code's auto memory points there while a turn keeps memory off (agent-profiles.md AP-4).
+The name is per session, not per Thread and agent, because two live sessions of one
+Thread and agent can share a named workspace. Release deletes it, and startup removes
+leftovers with the session folders while keeping live sessions' folders.
+
 No harness profile state is deleted, including from the user's own home (`extend`).
 Dedicated DMW-profile transcript cleanup is not built. Fictional-home tests cover
 empty starts despite leftovers, path reuse, Thread and agent isolation, concurrent
