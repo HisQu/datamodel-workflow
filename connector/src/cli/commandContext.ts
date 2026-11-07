@@ -10,7 +10,7 @@ import { InstallationDeviceKeyStore } from "../identity/installationDeviceKeySto
 import { readActiveServer, readPairingRecord } from "../identity/pairingRecord.js";
 import { RotatingFileSink, StructuredLogger, type Logger } from "../logging/logger.js";
 import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
-import type { SignOutAgentProfile } from "../routes/acp/agentAccount/profileSignOut.js";
+import { signOutAgentProfile, type SignOutAgentProfile } from "../routes/acp/agentAccount/profileSignOut.js";
 import { LocalFirstApiKeyResolver, type ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { OsKeychainSecretStore } from "../secrets/osKeychainSecretStore.js";
 import { secretServices, type SecretStore } from "../secrets/secretStore.js";
@@ -63,16 +63,10 @@ export function createCommandContext(flags: CommonFlags): CommandContext {
   return { paths, configuration, ...keyStores(paths), logger };
 }
 
-/**
- * Until C1-P1's native sign-out is wired here, no DMW-only profile counts as signed out: `forget` keeps their
- * files and says so, unless `--even-if-signed-in`.
- */
-const signOutNotYetAvailable: SignOutAgentProfile = () => Promise.resolve({ kind: "not_signed_out", reason: "no_sign_out" });
-
-/** The erasure's context: every command's paths and keys, and the native sign-out of DMW-only profiles. */
+/** The erasure's context: every command's paths and keys, and C1-P1's native sign-out of DMW-only profiles. */
 export function createErasureContext(flags: CommonFlags): ErasureContext {
   const paths = commandPaths(flags);
-  return { paths, layout: connectorLayout(), ...keyStores(paths), signOutAgentProfile: signOutNotYetAvailable };
+  return { paths, layout: connectorLayout(), ...keyStores(paths), signOutAgentProfile };
 }
 
 /** The configuration file in use, `--config` or the platform's, and the data folder. */
