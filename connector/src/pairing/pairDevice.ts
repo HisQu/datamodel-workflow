@@ -21,16 +21,16 @@ export interface PairingInteraction {
 /**
  * The lock a running connector holds for its server (`runtime/processLock.ts`), which the command
  * line passes in, as pairing is a lower layer than the runtime (`layers.json`): taken, or held by
- * that live process.
+ * that live process (`null` when it hasn't named itself yet).
  */
 export type ConnectorLockAttempt =
   | { readonly kind: "taken"; readonly release: () => void }
-  | { readonly kind: "busy"; readonly processId: number };
+  | { readonly kind: "busy"; readonly processId: number | null };
 
 export type PairingOutcome =
   | { readonly kind: "paired"; readonly record: PairingRecord }
   | { readonly kind: "already_paired"; readonly record: PairingRecord }
-  | { readonly kind: "busy"; readonly processId: number }
+  | { readonly kind: "busy"; readonly processId: number | null }
   | { readonly kind: "denied" }
   | { readonly kind: "expired" };
 

@@ -89,7 +89,7 @@ export async function pairCommand(
       printLine(`Already paired with ${origin} as ${outcome.record.connector_id}.`);
       return 0;
     case "busy":
-      printLine(`The connector for ${origin} is running (process ${String(outcome.processId)}). Stop it, then pair again.`);
+      printLine(`The connector for ${origin} is running${outcome.processId === null ? "" : ` (process ${String(outcome.processId)})`}. Stop it, then pair again.`);
       return pairBusyExitCode;
     case "paired":
       context.logger.log("info", "paired", { server: origin, connector_id: outcome.record.connector_id });
