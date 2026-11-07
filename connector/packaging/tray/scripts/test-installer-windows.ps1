@@ -228,10 +228,10 @@ function Start-Tray([string]$Folder) {
         Start-Process -FilePath (Join-Path $Folder 'dmw-connector-tray.exe') | Out-Null
         Wait-Until { @(Installation-Processes $Folder | Where-Object { $_.Path -like '*\dmw-connector-tray.exe' }).Count -gt 0 } 30 'the tray runs'
     }
-    # Its connector has reported once, so it no longer writes its first start's files. "Starting…" is
-    # the tray's own state until then; an unpaired connector next says it isn't connected and stops.
-    # A first start took about 60 s in P8's Linux test.
-    Wait-Until { Traced-Since $script:trayStarted '^state: (?!Starting)' } 120 'the tray shows its connector''s own state'
+    # Its connector has reported, so it no longer writes its first start's files. "Starting…" is the
+    # tray's own state until then. This unpaired connector reports exactly this, then stops
+    # (runCommand.ts `startProblemSummary`). A first start took about 60 s in P8's Linux test.
+    Wait-Until { Traced-Since $script:trayStarted '^state: Not connected to DMW yet$' } 120 'the tray shows its unpaired connector''s report'
     $processes = @(Installation-Processes $Folder)
     $processes | Format-Table -AutoSize | Out-String | ForEach-Object { Say $_ }
     return $processes
@@ -246,6 +246,23 @@ function Ensure-Start-At-Sign-In([string]$Folder) {
         New-ItemProperty -LiteralPath $runKey -Name $product -Value "$(Join-Path $Folder 'dmw-connector-tray.exe') --autostarted" -PropertyType String | Out-Null
     }
     if ($null -eq (Start-At-Sign-In)) { throw 'the start at sign-in could not be turned on' }
+}
+
+# A connector program of this installation that runs until the witness ends it: `forget` waiting at its
+# question, with its input held open by the witness. It holds no lock, so only the uninstall's wait for
+# the program itself can see it.
+function Start-Waiting-Connector-Program([string]$Folder) {
+    $start = New-Object System.Diagnostics.ProcessStartInfo
+    $start.FileName = Join-Path $Folder 'dmw-connector.exe'
+    $start.Arguments = 'forget --installation'
+    $start.UseShellExecute = $false
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $start.CreateNoWindow = $true
+    $process = [System.Diagnostics.Process]::Start($start)
+    Start-Sleep -Seconds 2
+    if ($process.HasExited) { throw "the connector program meant to keep running exited $($process.ExitCode)" }
+    return $process
 }
 
 function Uninstall-In-Place([string]$Folder, [string]$Options) {
@@ -310,18 +327,11 @@ Case 'a connector program that keeps running stops the uninstall with the data, 
     $folder = Ensure-Installed
     Ensure-Seeded
     $null = Start-Tray $folder
-    # A connector program of this installation the uninstall can't wait out: `forget` waiting at its question.
-    $start = New-Object System.Diagnostics.ProcessStartInfo
-    $start.FileName = Join-Path $folder 'dmw-connector.exe'
-    $start.Arguments = 'forget --installation'
-    $start.UseShellExecute = $false
-    $start.RedirectStandardInput = $true
-    $start.RedirectStandardOutput = $true
-    $start.CreateNoWindow = $true
     Seed-Legacy-Settings
     $before = Fingerprint @($localRoot, (Split-Path -Parent $legacyConfiguration))
     $mark = Trace-Mark
-    $waiting = [System.Diagnostics.Process]::Start($start)
+    # A connector program of this installation that the uninstall can't wait out.
+    $waiting = Start-Waiting-Connector-Program $folder
     try {
         $code = Uninstall-In-Place $folder '/S /DELETEAPPDATA'
         Expect ($code -ne 0) 'the uninstall went on'
@@ -370,12 +380,29 @@ Case 'uninstalling with the data again finishes it, and nothing comes back' {
     # a generic credential): every connector of this user shares it, so it stays, and the message says
     # how to delete it without the program.
     & cmdkey.exe "/generic:$apiKeyTarget" /user:witness-key /pass:fictional-witness-key | Out-Null
+    # A connector program that runs into the uninstall and ends by itself within its wait, as the tray's
+    # connector does once its tray is gone: its input ends 20 s in. Had the uninstall gone on while it
+    # ran, its running file couldn't be deleted, and the uninstall would have ended before it did.
+    $waiting = Start-Waiting-Connector-Program $folder
+    $recorded = @($recorded) + @(Installation-Processes $folder | Where-Object { $recorded.Id -notcontains $_.Id })
     $mark = Trace-Mark
-    $code = Uninstall-In-Place $folder '/S /DELETEAPPDATA'
-    Expect ($code -eq 0) "the uninstall exited $code"
-    # The connector's console host ends a moment after the connector itself.
-    try { Wait-Until { @(Still-Alive $recorded).Count -eq 0 } 10 'the recorded processes end' } catch { Say $_.Exception.Message }
-    Expect (@(Still-Alive $recorded).Count -eq 0) "processes of the installation survived: $((Still-Alive $recorded | ForEach-Object { $_.Path }) -join ', ')"
+    $uninstall = Start-Process -FilePath (Join-Path $folder 'uninstall.exe') -ArgumentList "/S /DELETEAPPDATA _?=$folder" -PassThru -WindowStyle Hidden
+    $null = $uninstall.Handle
+    Start-Sleep -Seconds 20
+    $waitedForIt = -not $uninstall.HasExited
+    $waiting.StandardInput.Close()
+    if (-not $waiting.WaitForExit(3000)) { Stop-Tree $waiting.Id }
+    if (-not $uninstall.WaitForExit(300000)) {
+        Stop-Tree $uninstall.Id
+        throw 'the uninstall did not end within 300 s'
+    }
+    Expect $waitedForIt 'the uninstall ended while a connector program still ran'
+    Expect ($uninstall.ExitCode -eq 0) "the uninstall exited $($uninstall.ExitCode)"
+    $survivors = @(Still-Alive $recorded | Where-Object { $_.Path -notlike '*\conhost.exe' })
+    Expect ($survivors.Count -eq 0) "processes of the installation survived: $(($survivors | ForEach-Object { $_.Path }) -join ', ')"
+    # A console host ends a moment after the program it serves; only it gets that moment.
+    try { Wait-Until { @(Still-Alive $recorded).Count -eq 0 } 10 'the console hosts end' } catch { Say $_.Exception.Message }
+    Expect (@(Still-Alive $recorded).Count -eq 0) "console hosts of the installation survived: $((Still-Alive $recorded | ForEach-Object { $_.Path }) -join ', ')"
     $gone = @($localRoot, $legacyConfiguration) + $trayFolders
     foreach ($path in $gone) { Expect (-not (Test-Path -LiteralPath $path)) "stayed: $path" }
     Expect (-not (Test-Path -LiteralPath (Join-Path $folder 'dmw-connector-tray.exe'))) 'the program stayed'
