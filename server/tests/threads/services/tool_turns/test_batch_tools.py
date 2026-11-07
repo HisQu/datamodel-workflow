@@ -127,12 +127,15 @@ async def test_batch_adapter_preserves_the_stored_canonical_artifact() -> None:
     assert plan.corpus_version is plan.workflow is None
 
 
-async def _plan(world: World) -> tuple[LoadedThread, ToolTurnRequestedPayload, ToolValue]:
+async def _plan(
+    world: World, *, records: tuple[CorpusImportRecord, ...] | None = None
+) -> tuple[LoadedThread, ToolTurnRequestedPayload, ToolValue]:
     old = CollectionVersionRef.parse(str(world.bindings.corpus_version))
     imported = await world.content.corpora.import_documents(
         corpus_id=old.collection_id,
         request=CorpusImportRequest(
-            records=(
+            records=records
+            or (
                 CorpusImportRecord(
                     key="long",
                     text="Invented head.\n" + "\n".join(f"{n}. " + "x" * 240 for n in range(1, 5)),
