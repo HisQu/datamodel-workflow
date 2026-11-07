@@ -92,6 +92,10 @@ jobs:
           Remove-Item -LiteralPath (Join-Path $env:APPDATA 'DMW') -Recurse -Force
           if ($code -ne 2) { throw "With DMW data present the witness exited $code, not 2." }
           if (-not $kept -or $installed) { throw 'The refused witness touched something.' }
+          # Both refusals checked: the step passes. GitHub's shell wrapper would otherwise end it
+          # with the last native exit code, the refusal's deliberate 2.
+          $global:LASTEXITCODE = 0
+          exit 0
       - name: Install, uninstall, update and reinstall
         shell: powershell
         run: |
