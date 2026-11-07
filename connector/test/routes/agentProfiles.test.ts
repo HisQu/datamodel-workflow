@@ -8,6 +8,7 @@ import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { openAcpSession, PersonalSetupRefusedError } from "../../src/routes/acp/acpSessionOpener.js";
 import { adapterEnvironment, agentProfileDirectory, claudeAutoMemoryOffVariable, effectiveAgentSetup } from "../../src/routes/acp/adapterLaunch.js";
+import { resolveAgentTarget } from "../../src/routes/acp/agentTarget.js";
 import { claudeSessionMeta } from "../../src/routes/acp/claudeSessionOptions.js";
 import { codexSessionConfig } from "../../src/routes/acp/codexSessionConfig.js";
 import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, personalSetupRefusalDetail, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
@@ -235,9 +236,13 @@ describe("a Codex turn whose starting folder turns its memories on", () => {
   it("refuses the turn before the agent starts, keeping what it would have run with", async () => {
     const home = fictionalCodexHome().replaceAll("\\", "/");
     const owned = parseConfiguration(`[agents.codex]\nprofile = "user"\nprogram = "own"\n\n[agents.codex.env]\nCODEX_PATH = "/fictional/codex"\nCODEX_HOME = "${home}"\n`, "memories.toml");
-    const opening = openAcpSession(turnStartMessage({ agent_setup: "extend" }).payload, "codex", {
+    const data = temporaryDirectory("memories-data");
+    // The turn's agent as every start resolves it (C1-P1's target).
+    const resolved = resolveAgentTarget("codex", required(owned.agents["codex"]), "extend", data);
+    if (resolved.kind !== "resolved") throw new Error(resolved.reason);
+    const opening = openAcpSession(turnStartMessage({ agent_setup: "extend" }).payload, resolved.target, { key: resolved.target.scopeKey, generation: 0 }, {
       configuration: owned,
-      dataDirectory: temporaryDirectory("memories-data"),
+      dataDirectory: data,
       connectorVersion: "0.0.0-test",
       mcpBridge: { command: "fictional-bridge", args: [] },
       skillServerKeys: { read: () => null } as unknown as SecretStore,
