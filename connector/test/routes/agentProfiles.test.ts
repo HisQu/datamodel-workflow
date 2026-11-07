@@ -211,6 +211,13 @@ describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
     expect(dmwOnly.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }]);
     expect(claudeSessionMeta(agent("claude-memory"), "extend", { servers: [], plugins: [] }, ["dmw"], "on").claudeCode.options.settings.autoMemoryEnabled).toBe(true);
   });
+
+  // Live check dmw-c1p9-livecheck-b77fa6d2-1: DMW's own `dmw` wins over a personal server of that name; a denylist
+  // naming `dmw` would deny DMW's own too.
+  it("Claude Code: never denies one of DMW's own session servers, though a personal server takes its name", () => {
+    const meta = claudeSessionMeta(agent("claude"), "extend", { servers: ["dmw", "fictional-mail"], plugins: [] }, ["dmw"], "off");
+    expect(meta.claudeCode.options.settings.deniedMcpServers).toEqual([{ serverName: "fictional-mail" }]);
+  });
 });
 
 // Spec: the lead, 7 Nov 09:11 and 09:49, on live check dmw-c1p9-livecheck-b77fa6d2-1 (codex-acp 2.2.2, Codex 0.160.1):
