@@ -393,8 +393,10 @@ export function erasureLines(result: ErasureResult): string[] {
   const revoke = `Revoke ${result.pairings.length === 1 ? "this PC" : "these pairings"} in the web app as well: ${result.pairings.join(", ") || "none"}.`;
   const lines = [result.outcome === "complete" ? `Deleted. ${revoke}` : `Deleted what it could; some things stay. ${revoke}`];
   for (const item of result.kept) {
+    // Only `--installation`, the installers' scope, keeps API keys, and an installer removes the program
+    // next: so no command of it here; the installers say how to delete the keys without it (C1-P6).
     lines.push(item.kind === "api_keys"
-      ? `Kept ${String(item.count)} API key(s): every DMW Connector of this user account shares them. \`dmw-connector forget --all\` deletes them too.`
+      ? `Kept ${String(item.count)} API key(s) in the OS keychain: every DMW Connector of this user account shares them.`
       : `Kept ${item.path}: the DMW Connector with the default data folder uses it too.`);
   }
   for (const leftover of result.leftovers) lines.push(`- ${leftoverLine(leftover)}`);
