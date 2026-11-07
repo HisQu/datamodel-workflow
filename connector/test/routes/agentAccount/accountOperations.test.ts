@@ -68,8 +68,10 @@ ${builtInAgentsOffToml}`, "test.toml");
   };
   const loginIn = (folder: string): unknown => (fs.existsSync(path.join(folder, "login.json")) ? JSON.parse(fs.readFileSync(path.join(folder, "login.json"), "utf8")) : null);
   const agent = required(configuration.agents["fake"]);
-  const status = (setup: "extend" | "dmw_only", holdLogin = false) =>
-    readAccountStatus({ agentId: "fake", agent, setup, dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 10_000, deadlineMilliseconds: 20_000, ...(holdLogin ? { holdLogin: true as const } : {}) });
+  const status = (setup: "extend" | "dmw_only", holdLogin = false, signal?: AbortSignal) => {
+    const request = { agentId: "fake", agent, setup, dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 10_000, deadlineMilliseconds: 20_000, ...(holdLogin ? { holdLogin: true as const } : {}), ...(signal === undefined ? {} : { signal }) };
+    return readAccountStatus(request);
+  };
   const scopeKey = (setup: "extend" | "dmw_only") => {
     const resolved = resolveAgentTarget("fake", agent, setup, dataDirectory);
     if (resolved.kind !== "resolved") throw new Error(resolved.reason);
@@ -247,6 +249,24 @@ describe("one account operation at a time per login, and none during a DMW turn 
     signOut.cancel();
     await signOut.ended;
     expect(await test.status("extend", true)).toMatchObject({ kind: "signed_in", account: { email: personEmail } });
+  });
+
+  // Spec (P3, 7 Nov 15:23; lead, 15:24): a status read its caller gives up on, as the connector
+  // stops before the tray ends it, ends at once with its adapter's process tree, claims nothing,
+  // and frees the login it held.
+  it("ends a status read and its adapter when its caller aborts it, freeing the login it held", async () => {
+    const test = setUp("init_hangs", "status-abort");
+    const stop = new AbortController();
+    const reading = test.status("dmw_only", true, stop.signal);
+    await eventually(() => test.readRecord().agentPid !== undefined, 15_000);
+    const adapter = required(test.readRecord().agentPid);
+    stop.abort();
+    // The adapter would otherwise run until its 10 s start limit.
+    await eventually(() => !isProcessAlive(adapter), 5_000);
+    expect(await reading).toMatchObject({ kind: "unknown" });
+    const turn = enterScopeTurn(test.dataDirectory, test.scopeKey("dmw_only"));
+    expect(turn.kind).toBe("entered");
+    if (turn.kind === "entered") turn.turn.leave();
   });
 
   it("reports busy while a DMW turn in another connector process uses the login, and goes ahead once it ended", async () => {
