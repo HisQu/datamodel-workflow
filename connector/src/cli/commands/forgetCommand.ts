@@ -2,10 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { configurationLockFile, ConfigurationWriter } from "../../config/configurationWriter.js";
-import { ConfigurationError, configuredAgents } from "../../config/loadConfiguration.js";
+import { connectorVersion } from "../../config/connectorVersion.js";
+import { ConfigurationError, firstLoadableConfiguration } from "../../config/loadConfiguration.js";
 import { serverDataDirectories, type ConnectorLayout, type ConnectorPaths } from "../../config/paths.js";
 import { clearActiveServer, readPairingRecord, removePairingRecord } from "../../identity/pairingRecord.js";
-import { agentProfileDirectory } from "../../routes/acp/adapterLaunch.js";
+import { agentProfilesFolder } from "../../routes/acp/adapterLaunch.js";
+import type { ProfileSignOutOutcome, ProfileSignOutProblem } from "../../routes/acp/agentAccount/profileSignOut.js";
 import { ConnectorAlreadyRunningError, ProcessLock } from "../../runtime/processLock.js";
 import { secretServices, SecretStoreUnavailableError } from "../../secrets/secretStore.js";
 import { atomicWriteLeftovers } from "../../storage/atomicJsonFile.js";
@@ -21,7 +23,7 @@ import {
   type OwnedRemoval,
   type RemovalGuard,
 } from "../../storage/folderRemoval.js";
-import { createCommandContext, createErasureContext, selectServer, UsageError, type CommonFlags, type DedicatedSignOut, type ErasureContext } from "../commandContext.js";
+import { createCommandContext, createErasureContext, selectServer, UsageError, type CommonFlags, type ErasureContext } from "../commandContext.js";
 import { confirm, printLine } from "../terminal.js";
 
 /** `--installation`: this installation's keys, sign-ins for DMW, configuration and data. `--all` adds the API keys. */
@@ -39,8 +41,8 @@ export type Remedy = "retry" | "even_if_signed_in" | "by_hand" | "none";
 /** What stays after `forget`, and why (connector.md, "Removing the connector"). */
 export type Leftover =
   | { readonly kind: "keychain_unreachable"; readonly service: string; readonly remedy: "retry" }
-  | { readonly kind: "sign_out_unconfirmed"; readonly agent_id: string; readonly folder: string; readonly reason: string; readonly remedy: "even_if_signed_in" }
-  | { readonly kind: "sign_in_may_remain"; readonly agent_id: string; readonly reason: string; readonly remedy: "none" }
+  | { readonly kind: "sign_out_unconfirmed"; readonly agent_id: string; readonly folder: string; readonly reason: ProfileSignOutProblem; readonly remedy: "even_if_signed_in" }
+  | { readonly kind: "sign_in_may_remain"; readonly agent_id: string; readonly reason: ProfileSignOutProblem; readonly remedy: "none" }
   | { readonly kind: "not_removed"; readonly path: string; readonly reason: "link" | "protected" | "unexpected_entry" | "in_use"; readonly code?: string; readonly remedy: "retry" | "by_hand" };
 
 /** What stays on purpose: the OS account's shared API keys, or the default installation's configuration. */
@@ -269,19 +271,27 @@ function erasureQuestion(scope: ErasureScope, pairings: readonly string[], keys:
  * confirmed keeps every file for a second try, unless `--even-if-signed-in` removes them anyway.
  */
 async function signOutDedicatedProfiles(context: ErasureContext, evenIfSignedIn: boolean): Promise<{ readonly leftovers: Leftover[]; readonly filesStay: boolean }> {
-  const folders = dedicatedProfileFolders(context.paths.dataDirectory);
+  const { dataDirectory } = context.paths;
+  const folders = dedicatedProfileFolders(dataDirectory);
   if (folders.length === 0) return { leftovers: [], filesStay: false };
-  const agents = configuredAgents([context.paths.configurationFile, ...(context.layout.legacyConfigurationFile === null ? [] : [context.layout.legacyConfigurationFile])]);
+  const configuration = firstLoadableConfiguration([context.paths.configurationFile, ...(context.layout.legacyConfigurationFile === null ? [] : [context.layout.legacyConfigurationFile])]);
   const leftovers: Leftover[] = [];
   let filesStay = false;
   for (const folder of folders) {
     const agentId = path.basename(folder);
-    let outcome: DedicatedSignOut;
+    let outcome: ProfileSignOutOutcome;
     try {
-      outcome = await context.signOutDedicatedProfile({ agentId, profileDirectory: folder, setup: "dmw_only", agent: agents[agentId] ?? null });
-    } catch (error) {
+      outcome = await context.signOutAgentProfile({
+        agentId,
+        agent: configuration.agents[agentId] ?? null,
+        dataDirectory,
+        setup: "dmw_only",
+        connectorVersion,
+        initializeTimeoutMilliseconds: configuration.limits.agent_initialize_timeout_seconds * 1000,
+      });
+    } catch {
       // The port answers rather than throws; one that throws signed nothing out that DMW knows of.
-      outcome = { kind: "not_signed_out", reason: `signing out failed (${error instanceof Error ? error.name : "unknown"})` };
+      outcome = { kind: "not_signed_out", reason: "sign_out_failed" };
     }
     if (outcome.kind !== "not_signed_out") continue;
     if (evenIfSignedIn) {
@@ -299,8 +309,7 @@ async function signOutDedicatedProfiles(context: ErasureContext, evenIfSignedIn:
  * profile reached through a link is never signed out.
  */
 function dedicatedProfileFolders(dataDirectory: string): string[] {
-  // The profiles' folder as `agentProfileDirectory` names it (C1-P1 is asked to export it by name).
-  const folder = path.dirname(agentProfileDirectory(dataDirectory, "agent"));
+  const folder = agentProfilesFolder(dataDirectory);
   if (linkedFolderAbove(folder, [folder]) !== null) return [];
   try {
     return fs.readdirSync(folder, { withFileTypes: true })
@@ -380,13 +389,23 @@ function leftoverLine(leftover: Leftover): string {
     case "keychain_unreachable":
       return `Keys in the keychain (${leftover.service}): it can't be reached. Run this again once it can.`;
     case "sign_out_unconfirmed":
-      return `${leftover.agent_id}'s sign-in for DMW (${leftover.folder}): ${leftover.reason}. Its files stay so it can be signed out: run this again, or add --even-if-signed-in to delete them anyway; its login may then stay in the OS keychain.`;
+      return `${leftover.agent_id}'s sign-in for DMW (${leftover.folder}): ${signOutProblemText[leftover.reason]}. Its files stay so it can be signed out: run this again, or add --even-if-signed-in to delete them anyway; its login may then stay in the OS keychain.`;
     case "sign_in_may_remain":
-      return `${leftover.agent_id}'s sign-in for DMW may stay in the OS keychain (${leftover.reason}); its files are deleted.`;
+      return `${leftover.agent_id}'s sign-in for DMW may stay in the OS keychain (${signOutProblemText[leftover.reason]}); its files are deleted.`;
     case "not_removed":
       return `${leftover.path}: ${notRemovedReason(leftover)}`;
   }
 }
+
+/** C1-P1's sign-out problems in the person's words. */
+const signOutProblemText: Readonly<Record<ProfileSignOutProblem, string>> = {
+  busy: "a DMW turn or another sign-in or sign-out uses it now",
+  unknown_agent: "DMW no longer knows which agent it belongs to",
+  no_sign_out: "the agent offers no sign-out DMW can run",
+  sign_out_failed: "signing out failed",
+  not_verified: "the agent couldn't confirm the sign-out",
+  still_signed_in: "the agent still reports a sign-in",
+};
 
 function notRemovedReason(leftover: Extract<Leftover, { kind: "not_removed" }>): string {
   switch (leftover.reason) {

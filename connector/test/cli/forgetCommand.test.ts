@@ -3,11 +3,12 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { UsageError, type DedicatedProfile, type DedicatedSignOut, type ErasureContext } from "../../src/cli/commandContext.js";
+import { UsageError, type ErasureContext } from "../../src/cli/commandContext.js";
 import { erasureReport, forgetEverything, type ErasureRequest, type ErasureResult } from "../../src/cli/commands/forgetCommand.js";
 import { connectorLayout, dataDirectoryVariable, defaultConnectorPaths, serverDataDirectory } from "../../src/config/paths.js";
 import { InstallationDeviceKeyStore } from "../../src/identity/installationDeviceKeyStore.js";
 import { writePairingRecord } from "../../src/identity/pairingRecord.js";
+import type { ProfileSignOutOutcome, ProfileSignOutRequest } from "../../src/routes/acp/agentAccount/profileSignOut.js";
 import { ProcessLock } from "../../src/runtime/processLock.js";
 import { SecretStoreUnavailableError, type SecretStore } from "../../src/secrets/secretStore.js";
 import { fictionalUser } from "../support/fictionalUser.js";
@@ -33,11 +34,11 @@ function filesUnder(folder: string): Record<string, string> {
 }
 
 /** A sign-out port that answers per agent (`signed_out` unless told) and records what it was asked. */
-function signOutAnswering(answers: Readonly<Record<string, DedicatedSignOut>> = {}) {
-  const asked: DedicatedProfile[] = [];
-  const port = (profile: DedicatedProfile): Promise<DedicatedSignOut> => {
-    asked.push(profile);
-    return Promise.resolve(answers[profile.agentId] ?? { kind: "signed_out" });
+function signOutAnswering(answers: Readonly<Record<string, ProfileSignOutOutcome>> = {}) {
+  const asked: ProfileSignOutRequest[] = [];
+  const port = (request: ProfileSignOutRequest): Promise<ProfileSignOutOutcome> => {
+    asked.push(request);
+    return Promise.resolve(answers[request.agentId] ?? { kind: "signed_out" });
   };
   return { asked, port };
 }
@@ -47,7 +48,7 @@ function signOutAnswering(answers: Readonly<Record<string, DedicatedSignOut>> = 
  * data, a device key, an API key, Claude Code's DMW-only profile, and the person's own Claude Code profile
  * beside it all; another installation's key shares the keychain.
  */
-function windowsInstallation(options: { readonly environment?: NodeJS.ProcessEnv; readonly answers?: Readonly<Record<string, DedicatedSignOut>> } = {}) {
+function windowsInstallation(options: { readonly environment?: NodeJS.ProcessEnv; readonly answers?: Readonly<Record<string, ProfileSignOutOutcome>> } = {}) {
   const user = fictionalUser("forget");
   const environment = { ...user.environment, ...options.environment };
   const layout = connectorLayout(environment, "win32");
@@ -69,7 +70,7 @@ function windowsInstallation(options: { readonly environment?: NodeJS.ProcessEnv
   const apiKeys = new InMemorySecretStore();
   apiKeys.write("anthropic", "fictional api key");
   const signOut = signOutAnswering(options.answers);
-  const context: ErasureContext = { paths, layout, deviceKeys, apiKeys, signOutDedicatedProfile: signOut.port };
+  const context: ErasureContext = { paths, layout, deviceKeys, apiKeys, signOutAgentProfile: signOut.port };
   return { context, keychain, apiKeys, home: user.home, environment, signOut };
 }
 
@@ -150,9 +151,10 @@ describe("forget --all and --installation, the uninstall's half the connector ow
     expect(await forgetEverything(context, installationOnly, yes)).toMatchObject({ outcome: "complete" });
 
     const profiles = path.join(context.paths.dataDirectory, "agent-profiles");
-    expect(signOut.asked.map(({ agentId, profileDirectory, setup }) => ({ agentId, profileDirectory, setup }))).toEqual([
-      { agentId: "claude-code", profileDirectory: path.join(profiles, "claude-code"), setup: "dmw_only" },
-      { agentId: "codex", profileDirectory: path.join(profiles, "codex"), setup: "dmw_only" },
+    const { dataDirectory } = context.paths;
+    expect(signOut.asked.map(({ agentId, dataDirectory: folder, setup }) => ({ agentId, folder, setup }))).toEqual([
+      { agentId: "claude-code", folder: dataDirectory, setup: "dmw_only" },
+      { agentId: "codex", folder: dataDirectory, setup: "dmw_only" },
     ]);
     expect(signOut.asked[0]?.agent?.profile).toBe("user");
     expect(fs.existsSync(profiles)).toBe(false);
@@ -162,14 +164,14 @@ describe("forget --all and --installation, the uninstall's half the connector ow
   // Spec: the brief: an unconfirmed sign-out is a partial result with a recovery path; the files a retry
   // needs stay, keys of the scope still go.
   it("keeps every file when a DMW-only sign-out isn't confirmed, and says how to finish", async () => {
-    const { context } = windowsInstallation({ answers: { "claude-code": { kind: "not_signed_out", reason: "the fictional agent timed out" } } });
+    const { context } = windowsInstallation({ answers: { "claude-code": { kind: "not_signed_out", reason: "not_verified" } } });
     const before = filesUnder(context.paths.dataDirectory);
 
     const result = await forgetEverything(context, installationOnly, yes);
 
     expect(result).toMatchObject({
       outcome: "partial",
-      leftovers: [{ kind: "sign_out_unconfirmed", agent_id: "claude-code", reason: "the fictional agent timed out", remedy: "even_if_signed_in" }],
+      leftovers: [{ kind: "sign_out_unconfirmed", agent_id: "claude-code", reason: "not_verified", remedy: "even_if_signed_in" }],
     });
     expect(filesUnder(context.paths.dataDirectory)).toEqual(before);
     expect(context.deviceKeys.listAccounts()).toEqual([]);
@@ -178,7 +180,7 @@ describe("forget --all and --installation, the uninstall's half the connector ow
   // Spec: the lead's I-6: an agent nobody configures any more is never confirmed signed out; the person's
   // explicit choice removes its files anyway and reports the login that may remain.
   it("removes an unknown agent's DMW-only profile with --even-if-signed-in, reporting that its login may remain", async () => {
-    const { context, signOut } = windowsInstallation({ answers: { "retired-agent": { kind: "not_signed_out", reason: "no agent of that name is configured" } } });
+    const { context, signOut } = windowsInstallation({ answers: { "retired-agent": { kind: "not_signed_out", reason: "unknown_agent" } } });
     writeFile(path.join(context.paths.dataDirectory, "agent-profiles", "retired-agent", "login.json"), "fictional");
 
     expect(leftoverKinds(await forgetEverything(context, installationOnly, yes))).toEqual(["sign_out_unconfirmed"]);
@@ -218,7 +220,7 @@ describe("forget --all and --installation, the uninstall's half the connector ow
     const deviceKeys = new InstallationDeviceKeyStore(keychain, layout.dataDirectory);
     deviceKeys.write(origin, "the linked folder's fictional key");
     const signOut = signOutAnswering();
-    const context: ErasureContext = { paths: defaultConnectorPaths(environment, "win32"), layout, deviceKeys, apiKeys: new InMemorySecretStore(), signOutDedicatedProfile: signOut.port };
+    const context: ErasureContext = { paths: defaultConnectorPaths(environment, "win32"), layout, deviceKeys, apiKeys: new InMemorySecretStore(), signOutAgentProfile:signOut.port };
     const before = filesUnder(elsewhere);
 
     const result = await forgetEverything(context, everything, yes);
@@ -284,7 +286,7 @@ describe("forget --all and --installation, the uninstall's half the connector ow
     const { home, environment } = fictionalUser("forget-home");
     writeFile(path.join(home, "Documents", "thesis.txt"), "fictional");
     const overridden = { ...environment, [dataDirectoryVariable]: home };
-    const context: ErasureContext = { paths: defaultConnectorPaths(overridden, "win32"), layout: connectorLayout(overridden, "win32"), deviceKeys: new InMemorySecretStore(), apiKeys: new InMemorySecretStore(), signOutDedicatedProfile: signOutAnswering().port };
+    const context: ErasureContext = { paths: defaultConnectorPaths(overridden, "win32"), layout: connectorLayout(overridden, "win32"), deviceKeys: new InMemorySecretStore(), apiKeys: new InMemorySecretStore(), signOutAgentProfile:signOutAnswering().port };
 
     const result = await forgetEverything(context, everything, yes);
 
@@ -303,7 +305,7 @@ describe("forget --all and --installation, the uninstall's half the connector ow
       layout: connectorLayout(environment, "win32"),
       deviceKeys: new InstallationDeviceKeyStore(first.keychain, secondData),
       apiKeys: first.apiKeys,
-      signOutDedicatedProfile: signOutAnswering().port,
+      signOutAgentProfile:signOutAnswering().port,
     };
     second.deviceKeys.write(origin, "the second installation's key");
     const firstFiles = filesUnder(first.context.paths.dataDirectory);
@@ -371,7 +373,7 @@ describe("forget --all and --installation, the uninstall's half the connector ow
 
   // Spec: the plan's P6 row: the installer reads the outcome; `--json` is its documented, versioned form.
   it("reports the outcome for an installer as one versioned JSON object", async () => {
-    const { context } = windowsInstallation({ answers: { "claude-code": { kind: "not_signed_out", reason: "the fictional agent timed out" } } });
+    const { context } = windowsInstallation({ answers: { "claude-code": { kind: "not_signed_out", reason: "not_verified" } } });
     const result = await forgetEverything(context, installationOnly, yes);
     if (result === "declined") throw new Error("not asked");
 

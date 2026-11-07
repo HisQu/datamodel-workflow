@@ -1,6 +1,5 @@
 import path from "node:path";
 
-import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import { moveLegacyConfiguration } from "../config/legacyConfigurationMove.js";
 import { loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { createConnectorGta } from "../gta/connectorGta.js";
@@ -11,6 +10,7 @@ import { InstallationDeviceKeyStore } from "../identity/installationDeviceKeySto
 import { readActiveServer, readPairingRecord } from "../identity/pairingRecord.js";
 import { RotatingFileSink, StructuredLogger, type Logger } from "../logging/logger.js";
 import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
+import type { SignOutAgentProfile } from "../routes/acp/agentAccount/profileSignOut.js";
 import { LocalFirstApiKeyResolver, type ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { OsKeychainSecretStore } from "../secrets/osKeychainSecretStore.js";
 import { secretServices, type SecretStore } from "../secrets/secretStore.js";
@@ -30,36 +30,17 @@ export interface CommandContext {
   readonly logger: Logger;
 }
 
-/** A connector-owned agent profile (`dmw_only`, agent-profiles.md AP-1) that `forget` signs out before its folder goes. */
-export interface DedicatedProfile {
-  readonly agentId: string;
-  readonly profileDirectory: string;
-  readonly setup: "dmw_only";
-  /** The agent as connector.toml configures it, turned off or not; the built-in one where the file can't be read; `null` when neither knows it. */
-  readonly agent: AgentConfiguration | null;
-}
-
-/**
- * The native sign-out's answer (C1-P1's port): signed out in that folder's scope; or its login lives only in
- * files inside the folder, so removing the folder signs it out; or not confirmed, with the reason.
- */
-export type DedicatedSignOut =
-  | { readonly kind: "signed_out" }
-  | { readonly kind: "files_only" }
-  | { readonly kind: "not_signed_out"; readonly reason: string };
-
-export type SignOutDedicatedProfile = (profile: DedicatedProfile) => Promise<DedicatedSignOut>;
-
 /**
  * What `forget --installation` and `--all` work with: the files and keys, without a `connector.toml` that
- * must load and without a logger, whose folder they delete (C1-I2).
+ * must load and without a logger, whose folder they delete (C1-I2), and C1-P1's native sign-out of a
+ * DMW-only profile.
  */
 export interface ErasureContext {
   readonly paths: ConnectorPaths;
   readonly layout: ConnectorLayout;
   readonly apiKeys: SecretStore;
   readonly deviceKeys: SecretStore;
-  readonly signOutDedicatedProfile: SignOutDedicatedProfile;
+  readonly signOutAgentProfile: SignOutAgentProfile;
 }
 
 export class UsageError extends Error {}
@@ -82,17 +63,17 @@ export function createCommandContext(flags: CommonFlags): CommandContext {
   return { paths, configuration, ...keyStores(paths), logger };
 }
 
-/** The erasure's context: every command's paths and keys, and the native sign-out of DMW-only profiles. */
-export function createErasureContext(flags: CommonFlags): ErasureContext {
-  const paths = commandPaths(flags);
-  return { paths, layout: connectorLayout(), ...keyStores(paths), signOutDedicatedProfile: dedicatedProfileSignOut };
-}
-
 /**
  * Until C1-P1's native sign-out is wired here, no DMW-only profile counts as signed out: `forget` keeps their
  * files and says so, unless `--even-if-signed-in`.
  */
-const dedicatedProfileSignOut: SignOutDedicatedProfile = () => Promise.resolve({ kind: "not_signed_out", reason: "this connector can't sign agents out yet" });
+const signOutNotYetAvailable: SignOutAgentProfile = () => Promise.resolve({ kind: "not_signed_out", reason: "no_sign_out" });
+
+/** The erasure's context: every command's paths and keys, and the native sign-out of DMW-only profiles. */
+export function createErasureContext(flags: CommonFlags): ErasureContext {
+  const paths = commandPaths(flags);
+  return { paths, layout: connectorLayout(), ...keyStores(paths), signOutAgentProfile: signOutNotYetAvailable };
+}
 
 /** The configuration file in use, `--config` or the platform's, and the data folder. */
 function commandPaths(flags: CommonFlags): ConnectorPaths {

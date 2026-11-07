@@ -32,11 +32,11 @@ export function loadConfiguration(configurationFile: string): ConnectorConfigura
 }
 
 /**
- * Every agent the first of `configurationFiles` that loads names, turned-off ones too, with the built-in
- * ones; only the built-in ones where none loads. For `forget`, which erases with a broken file as well and
- * signs a turned-off agent's DMW-only profile out too (C1-I2).
+ * The first of `configurationFiles` that loads, its turned-off agents kept; every default where none
+ * loads. For `forget`, which erases with a broken file as well and signs a turned-off agent's DMW-only
+ * profile out too (C1-I2).
  */
-export function configuredAgents(configurationFiles: readonly string[]): ConnectorConfiguration["agents"] {
+export function firstLoadableConfiguration(configurationFiles: readonly string[]): ConnectorConfiguration {
   for (const file of configurationFiles) {
     let text: string;
     try {
@@ -45,12 +45,12 @@ export function configuredAgents(configurationFiles: readonly string[]): Connect
       continue;
     }
     try {
-      return parseConfiguration(text, file, "all").agents;
+      return parseConfiguration(text, file, "all");
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;
     }
   }
-  return parseConfiguration("", "the built-in agents", "all").agents;
+  return parseConfiguration("", "the defaults", "all");
 }
 
 /** Parses connector.toml's text; `agents: "all"` keeps the agents turned off, which nothing but `forget` wants. */
