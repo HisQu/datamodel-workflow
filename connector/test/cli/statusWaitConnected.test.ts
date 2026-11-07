@@ -12,8 +12,9 @@ import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 import { pairThisPc } from "../support/pairingFixtures.js";
 
 const { context, lines } = vi.hoisted(() => ({ context: vi.fn(), lines: vi.fn() }));
-vi.mock("../../src/cli/commandContext.js", async (importOriginal) => ({ ...await importOriginal<typeof import("../../src/cli/commandContext.js")>(), createCommandContext: context }));
-vi.mock("../../src/cli/terminal.js", async (importOriginal) => ({ ...await importOriginal<typeof import("../../src/cli/terminal.js")>(), printLine: lines, printError: lines }));
+// The real server selection and errors; only the context (no real keychain) and the terminal are stand-ins.
+vi.mock("../../src/cli/commandContext.js", async (importOriginal) => ({ ...await importOriginal<Record<string, unknown>>(), createCommandContext: context }));
+vi.mock("../../src/cli/terminal.js", async (importOriginal) => ({ ...await importOriginal<Record<string, unknown>>(), printLine: lines, printError: lines }));
 
 const origin = "https://dmw.example.invalid";
 const connectorId = "fictional-pc";
