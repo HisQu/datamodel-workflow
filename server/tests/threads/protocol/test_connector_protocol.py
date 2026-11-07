@@ -296,6 +296,7 @@ def test_an_account_report_with_a_field_it_does_not_carry_is_invalid_without_its
 def test_an_account_start_with_a_field_it_does_not_carry_is_invalid() -> None:
     """The same exception, server to connector: no local path rides along with a start."""
     example = _example(EXAMPLES_DIRECTORY / "agent_account.start.json")
+    SERVER_TO_CONNECTOR_ADAPTER.validate_python(example)
     payload = example["payload"]
     assert isinstance(payload, dict)
     payload["executable"] = "C:/fictional/agent.exe"
