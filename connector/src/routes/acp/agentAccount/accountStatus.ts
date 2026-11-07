@@ -31,12 +31,13 @@ export type SignedInMethod = "account" | "api_key" | "gateway" | "external" | "o
  * (P3's page, P9's one-time profile migration). `unknown` claims nothing either way: `not_installed`,
  * the agent's program is missing; `unsupported`, it can't run that setup (`dmw_only` without a
  * profile variable); `agent_failed`, its adapter didn't start; `no_report`, it reports no login, or
- * none before the deadline.
+ * none before the deadline; `busy`, asked to hold the login, an account operation or a DMW turn
+ * held it.
  */
 export type AccountStatusAnswer =
   | { readonly kind: "signed_in"; readonly method: SignedInMethod; readonly account: AccountLabel }
   | { readonly kind: "signed_out" }
-  | { readonly kind: "unknown"; readonly reason: "not_installed" | "unsupported" | "agent_failed" | "no_report" };
+  | { readonly kind: "unknown"; readonly reason: "not_installed" | "unsupported" | "agent_failed" | "no_report" | "busy" };
 
 /** One status read: the agent as configured (or built in) and the setup that runs. Never changes the login. */
 export interface AccountStatusRequest {
@@ -48,6 +49,12 @@ export interface AccountStatusRequest {
   readonly initializeTimeoutMilliseconds: number;
   /** The whole read ends by then, its adapter with it; at most 60 s. */
   readonly deadlineMilliseconds: number;
+  /**
+   * Hold the login for the read, as an account operation does, so that no operation is half done
+   * while it is read (P9: a `change_account` between its sign-out and its sign-in would read as
+   * signed out). Off, a read takes no lock and never refuses a turn.
+   */
+  readonly holdLogin?: true;
 }
 
 export type ReadAccountStatus = (request: AccountStatusRequest) => Promise<AccountStatusAnswer>;

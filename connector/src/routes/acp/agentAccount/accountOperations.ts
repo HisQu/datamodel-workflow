@@ -5,7 +5,7 @@ import { resolveAgentTarget, type AgentTarget } from "../agentTarget.js";
 import { AccountOperationRun } from "./accountOperationRun.js";
 import type { AccountOperationRequest, AccountOperationStart, RunningAccountOperation } from "./accountOperation.js";
 import type { AccountPresentation, TerminalPresentation } from "./accountPresentation.js";
-import { beginScopeChange } from "./accountScopes.js";
+import { AccountScopeFolderError, beginScopeChange } from "./accountScopes.js";
 import { credentialDecision, credentialPolicyOf } from "./credentialStore.js";
 
 /** Closes this process's idle adapter sessions of a scope before its login changes; the runtime's session registry. */
@@ -57,7 +57,13 @@ export class AccountOperations {
     if (sharedSignOut && (presentation === null || ("kind" in presentation && !confirmedBefore))) {
       return { kind: "refused", refusal: "unsupported", detail: "Signing out the person's own login needs their yes on this PC." };
     }
-    const scope = beginScopeChange(this.input.dataDirectory, target.target.scopeKey);
+    let scope: ReturnType<typeof beginScopeChange>;
+    try {
+      scope = beginScopeChange(this.input.dataDirectory, target.target.scopeKey);
+    } catch (error) {
+      if (!(error instanceof AccountScopeFolderError)) throw error;
+      return { kind: "refused", refusal: "not_available", detail: error.message };
+    }
     if (scope.kind === "busy") {
       return { kind: "refused", refusal: "busy", detail: scope.by === "turn" ? "A DMW turn uses this agent's login now." : "Another account operation runs for this login." };
     }

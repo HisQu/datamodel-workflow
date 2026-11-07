@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { ExclusiveLock, LockBusyError } from "../../../storage/exclusiveLock.js";
 import { readJsonFile, writeJsonFileAtomically } from "../../../storage/atomicJsonFile.js";
+import { ExclusiveLock, LockBusyError } from "../../../storage/exclusiveLock.js";
+import { linkedFolderAbove } from "../../../storage/folderRemoval.js";
 
 /**
  * Who uses an agent's account scope (one login in one configuration folder, `AgentTarget.scope`)
@@ -19,8 +20,9 @@ import { readJsonFile, writeJsonFileAtomically } from "../../../storage/atomicJs
  * The locks are `storage/exclusiveLock.ts`'s, which the operating system releases with their
  * holder, so a process that ended holds nothing. Everything lives below the installation's own
  * data folder, never in a person's agent profile: `account-scopes/<key>/operation.lock`,
- * `generation` and `turns/<id>.lock`. Only turn locks are ever removed, by their holder or once
- * nobody holds them.
+ * `generation` and `turns/<id>.lock`, each of those folders a real one: a link anywhere below the
+ * data folder is refused before anything is written (`AccountScopeFolderError`, P5's Sol round 3,
+ * S7). Only turn locks are ever removed, by their holder or once nobody holds them.
  */
 
 /** A turn lock nobody holds and older than this was left by a process that ended. */
@@ -32,9 +34,19 @@ export function accountScopesFolder(dataDirectory: string): string {
   return path.join(dataDirectory, "account-scopes");
 }
 
+/** A folder of the account scopes is a link: nothing is read, written or removed through it. */
+export class AccountScopeFolderError extends Error {}
+
+/** The scope's folder, made below the data folder; refused when a folder on the way is a link. */
 function scopeFolder(dataDirectory: string, scopeKey: string): string {
   if (!scopeKeyPattern.test(scopeKey)) throw new Error("An account scope key is 32 lowercase hex digits.");
-  return path.join(accountScopesFolder(dataDirectory), scopeKey);
+  const root = accountScopesFolder(dataDirectory);
+  const folder = path.join(root, scopeKey);
+  const turns = path.join(folder, "turns");
+  const linked = linkedFolderAbove(turns, [root, folder, turns]);
+  if (linked !== null) throw new AccountScopeFolderError(`${linked} is a link; DMW keeps its agents' account scopes only in its own data folder.`);
+  fs.mkdirSync(turns, { recursive: true });
+  return folder;
 }
 
 /** A change of the scope's login may go ahead; `changed` bumps its generation, `release` gives the scope back. */
@@ -58,7 +70,6 @@ export type ScopeTurnStart = { readonly kind: "entered"; readonly turn: ScopeTur
 /** Takes the scope for a change of its login, unless an account operation or a DMW turn holds it. */
 export function beginScopeChange(dataDirectory: string, scopeKey: string): ScopeChangeStart {
   const folder = scopeFolder(dataDirectory, scopeKey);
-  fs.mkdirSync(path.join(folder, "turns"), { recursive: true });
   const operation = tryLock(path.join(folder, "operation.lock"));
   if (operation === null) return { kind: "busy", by: "account_operation" };
   if (anyTurnRunning(path.join(folder, "turns"))) {
@@ -79,25 +90,55 @@ export function beginScopeChange(dataDirectory: string, scopeKey: string): Scope
   };
 }
 
+/**
+ * Every account scope of the data folder, held as a change of its login holds it (P5's erasure,
+ * which removes them): all, or none, with the busy ones named. Only real folders count; a linked
+ * `account-scopes` folder or scope folder is never followed. It bumps no generation.
+ */
+export function holdAccountScopes(dataDirectory: string): { readonly kind: "held"; release(): void } | { readonly kind: "busy"; readonly scopeKeys: readonly string[] } {
+  const held: ScopeChange[] = [];
+  const busy: string[] = [];
+  for (const scopeKey of scopeKeysIn(dataDirectory)) {
+    let start: ScopeChangeStart;
+    try {
+      start = beginScopeChange(dataDirectory, scopeKey);
+    } catch (error) {
+      // A scope reached through a link is never taken: it stays, as one in use does.
+      if (!(error instanceof AccountScopeFolderError)) throw error;
+      busy.push(scopeKey);
+      continue;
+    }
+    if (start.kind === "held") held.push(start.change);
+    else busy.push(scopeKey);
+  }
+  const releaseAll = () => { for (const change of held) change.release(); };
+  if (busy.length > 0) {
+    releaseAll();
+    return { kind: "busy", scopeKeys: busy };
+  }
+  return { kind: "held", release: releaseAll };
+}
+
+function scopeKeysIn(dataDirectory: string): string[] {
+  const folder = accountScopesFolder(dataDirectory);
+  if (linkedFolderAbove(folder, [folder]) !== null || fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory() !== true) return [];
+  return fs.readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory() && scopeKeyPattern.test(entry.name)).map((entry) => entry.name).sort();
+}
+
 /** Enters a DMW turn on the scope, unless an account operation is changing its login. */
 export function enterScopeTurn(dataDirectory: string, scopeKey: string): ScopeTurnStart {
   const folder = scopeFolder(dataDirectory, scopeKey);
-  const turns = path.join(folder, "turns");
-  fs.mkdirSync(turns, { recursive: true });
-  const file = path.join(turns, `${randomUUID()}.lock`);
+  const file = path.join(folder, "turns", `${randomUUID()}.lock`);
   const own = tryLock(file);
-  // An account operation looking at every turn lock had this new one for a moment: it is changing the login.
-  if (own === null) return { kind: "busy" };
+  if (own === null) throw new Error("A new turn lock was held already.");
   const leave = () => {
     own.release();
     fs.rmSync(file, { force: true });
   };
-  const operation = tryLock(path.join(folder, "operation.lock"));
-  if (operation === null) {
+  if (ExclusiveLock.isHeld(path.join(folder, "operation.lock"))) {
     leave();
     return { kind: "busy" };
   }
-  operation.release();
   let left = false;
   return {
     kind: "entered",
@@ -143,12 +184,10 @@ function anyTurnRunning(turns: string): boolean {
   for (const name of fs.readdirSync(turns)) {
     if (!name.endsWith(".lock")) continue;
     const file = path.join(turns, name);
-    const probe = tryLock(file);
-    if (probe === null) {
+    if (ExclusiveLock.isHeld(file)) {
       running = true;
       continue;
     }
-    probe.release();
     const changedAt = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs;
     if (changedAt !== undefined && Date.now() - changedAt > leftoverAfterMilliseconds) fs.rmSync(file, { force: true });
   }

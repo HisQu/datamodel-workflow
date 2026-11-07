@@ -10,7 +10,7 @@ import { agentProfileDirectory } from "../../../src/routes/acp/adapterLaunch.js"
 import type { AccountChallenge, AccountPresentation } from "../../../src/routes/acp/agentAccount/accountPresentation.js";
 import { AccountOperations } from "../../../src/routes/acp/agentAccount/accountOperations.js";
 import type { AccountOperationRequest, RunningAccountOperation } from "../../../src/routes/acp/agentAccount/accountOperation.js";
-import { accountScopesFolder, enterScopeTurn } from "../../../src/routes/acp/agentAccount/accountScopes.js";
+import { accountScopesFolder, enterScopeTurn, scopeGeneration } from "../../../src/routes/acp/agentAccount/accountScopes.js";
 import { readAccountStatus } from "../../../src/routes/acp/agentAccount/accountStatusRead.js";
 import { signOutAgentProfile } from "../../../src/routes/acp/agentAccount/profileSignOut.js";
 import { resolveAgentTarget } from "../../../src/routes/acp/agentTarget.js";
@@ -26,7 +26,7 @@ const signedInEmail = "person@example.invalid";
  * `login.json` in the folder FAKE_AGENT_HOME names, the person's own folder in `extend`, DMW's
  * dedicated one in `dmw_only`. The person is already signed in to their own, beside a settings file.
  */
-function setUp(scenario: "program" | "device" | "browser" | "no_logout", name: string, profile: "user" | "dedicated" = "user") {
+function setUp(scenario: "program" | "device" | "browser" | "no_logout" | "init_hangs", name: string, profile: "user" | "dedicated" = "user") {
   const directory = temporaryDirectory(`account-${name}`);
   const personal = path.join(directory, "personal");
   fs.mkdirSync(personal);
@@ -68,14 +68,15 @@ ${builtInAgentsOffToml}`, "test.toml");
   };
   const loginIn = (folder: string): unknown => (fs.existsSync(path.join(folder, "login.json")) ? JSON.parse(fs.readFileSync(path.join(folder, "login.json"), "utf8")) : null);
   const agent = required(configuration.agents["fake"]);
-  const status = (setup: "extend" | "dmw_only") => readAccountStatus({ agentId: "fake", agent, setup, dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 10_000, deadlineMilliseconds: 20_000 });
+  const status = (setup: "extend" | "dmw_only", holdLogin = false) =>
+    readAccountStatus({ agentId: "fake", agent, setup, dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 10_000, deadlineMilliseconds: 20_000, ...(holdLogin ? { holdLogin: true as const } : {}) });
   const scopeKey = (setup: "extend" | "dmw_only") => {
     const resolved = resolveAgentTarget("fake", agent, setup, dataDirectory);
     if (resolved.kind !== "resolved") throw new Error(resolved.reason);
     return resolved.target.scopeKey;
   };
-  const readRecord = (): { loginGrandchildPid?: number; initialize?: { clientCapabilities?: Record<string, unknown> } } =>
-    (fs.existsSync(recordFile) ? JSON.parse(fs.readFileSync(recordFile, "utf8")) as { loginGrandchildPid?: number } : {});
+  const readRecord = (): { loginGrandchildPid?: number; agentPid?: number; initialize?: { clientCapabilities?: Record<string, unknown> } } =>
+    (fs.existsSync(recordFile) ? JSON.parse(fs.readFileSync(recordFile, "utf8")) as { loginGrandchildPid?: number; agentPid?: number } : {});
   return { operations, start, running, shown, presentation, personal, dedicated, dataDirectory, loginIn, status, scopeKey, agent, closedIdle, readRecord };
 }
 
@@ -89,6 +90,10 @@ describe("signing an agent in and out in a chosen setup, without a console (C1-I
     const signIn = test.running({ setup: "dmw_only", action: "sign_in" });
     await eventually(() => { const challenge = signIn.challenge(); return challenge?.kind === "provider_page" && challenge.codeEntry; }, 15_000);
     expect(signIn.challenge()).toEqual({ kind: "provider_page", address: "https://login.fake.example/authorize?state=fictional", code: null, instructions: null, codeEntry: true });
+    // Spec (design note I-2; Sol round 1, S2): the login's generation moves before the agent's own
+    // step can change it, so even a connector process that dies mid-login leaves no session of
+    // the old login to continue.
+    expect(scopeGeneration(test.dataDirectory, test.scopeKey("dmw_only"))).toBe(1);
     expect(signIn.enterCode("FAKE-CODE-42")).toBe(true);
     expect(await signIn.ended).toMatchObject({ state: "succeeded", failure: null, account: { kind: "reported", email: signedInEmail } });
     expect(test.loginIn(test.dedicated)).toEqual({ email: signedInEmail });
@@ -175,6 +180,18 @@ describe("signing an agent in and out in a chosen setup, without a console (C1-I
     expect(test.loginIn(test.dedicated)).toBeNull();
   });
 
+  // Spec (design note I-4; Sol round 1, S3): an operation ends with every process it started, also
+  // one it is still starting when the person cancels.
+  it("ends an adapter that is still starting when the operation is cancelled", async () => {
+    const test = setUp("init_hangs", "cancel-starting");
+    const signOut = test.running({ setup: "dmw_only", action: "sign_out" });
+    await eventually(() => test.readRecord().agentPid !== undefined, 15_000);
+    const adapter = required(test.readRecord().agentPid);
+    signOut.cancel();
+    expect(await signOut.ended).toMatchObject({ state: "cancelled", failure: null });
+    expect(isProcessAlive(adapter)).toBe(false);
+  });
+
   it("fails as no_method when the agent offers no sign-out, and keeps its login", async () => {
     const test = setUp("no_logout", "no-logout");
     fs.mkdirSync(test.dedicated, { recursive: true });
@@ -205,6 +222,19 @@ describe("one account operation at a time per login, and none during a DMW turn 
     const after = enterScopeTurn(test.dataDirectory, test.scopeKey("extend"));
     expect(after.kind).toBe("entered");
     if (after.kind === "entered") after.turn.leave();
+  });
+
+  // Spec (P9, 7 Nov 09:42): a status read that holds the login never reads an operation half done,
+  // such as a change_account between its sign-out and its sign-in; without holding it, it waits for nothing.
+  it("answers busy to a status read that holds the login while an operation changes it", async () => {
+    const test = setUp("program", "status-hold");
+    const signOut = test.running({ setup: "extend", action: "sign_out" });
+    await eventually(() => signOut.challenge()?.kind === "confirm");
+    expect(await test.status("extend", true)).toEqual({ kind: "unknown", reason: "busy" });
+    expect(await test.status("extend")).toMatchObject({ kind: "signed_in", account: { email: personEmail } });
+    signOut.cancel();
+    await signOut.ended;
+    expect(await test.status("extend", true)).toMatchObject({ kind: "signed_in", account: { email: personEmail } });
   });
 
   it("reports busy while a DMW turn in another connector process uses the login, and goes ahead once it ended", async () => {

@@ -24,7 +24,7 @@ import {
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
 import { effectiveAgentSetup } from "./adapterLaunch.js";
-import { enterScopeTurn } from "./agentAccount/accountScopes.js";
+import { AccountScopeFolderError, enterScopeTurn } from "./agentAccount/accountScopes.js";
 import { resolveAgentTarget, type AgentTarget } from "./agentTarget.js";
 import { describeAgentFailure } from "./agentFailure.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
@@ -49,7 +49,15 @@ export class AcpTurnRoute implements TurnRoute {
     const scoped = this.scopeOf(execution, route);
     if (scoped === null) return;
     // A turn holds its agent's login for as long as it runs: no account operation changes it meanwhile (C1-P1).
-    const entered = enterScopeTurn(this.dependencies.dataDirectory, scoped.scopeKey);
+    let entered: ReturnType<typeof enterScopeTurn>;
+    try {
+      entered = enterScopeTurn(this.dependencies.dataDirectory, scoped.scopeKey);
+    } catch (error) {
+      if (!(error instanceof AccountScopeFolderError)) throw error;
+      this.fail(execution, "agent_failed", "DMW's folder for the agent's login is a link; it is not used.");
+      execution.result.raiseProviderContact("none");
+      return;
+    }
     if (entered.kind === "busy") {
       this.fail(execution, "agent_unavailable", "The agent's login is being changed on this PC.");
       execution.result.raiseProviderContact("none");
