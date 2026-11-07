@@ -348,16 +348,38 @@ class PersonalSkill(ProtocolModel):
     """Of the skill's `SKILL.md`."""
 
 
-class PersonalServer(ProtocolModel):
+class _PersonalPart(ProtocolModel):
+    """One of the person's MCP servers or plugins in an `extend` turn (AP-3, AP-5). A server the
+    person switched off themselves is not listed."""
+
     name: ShortText
     loaded: bool
-    """`false` when it was not ticked (or the user switched it off) and so did not load."""
+    """Whether it loaded; kept for servers that don't read `switched_off` yet."""
+    switched_off: bool
+    """`true` when DMW switched it off, because the person did not tick it."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _switched_off_from_loaded(cls, data: object) -> object:
+        """A connector before 0.1.10's record, or a stored entry, says only `loaded`."""
+        if isinstance(data, dict) and "switched_off" not in data:
+            loaded = data.get("loaded")
+            if isinstance(loaded, bool):
+                return {**data, "switched_off": not loaded}
+        return data
 
 
-class PersonalPlugin(ProtocolModel):
-    name: ShortText
+class PersonalServer(_PersonalPart):
+    pass
+
+
+class PersonalPlugin(_PersonalPart):
     version: ShortText | None
-    loaded: bool
+
+
+PERSONAL_MEMORY_WRITE_FEATURE: Final = "personal_memory_write/1"
+"""The connector may record `memory_write: on`: Claude Code can't read its own memory without
+saving notes, so a turn the person opted in for says it may save (AP-4)."""
 
 
 class PersonalLayerRecord(ProtocolModel):
@@ -371,8 +393,9 @@ class PersonalLayerRecord(ProtocolModel):
     hooks: dict[ShortText, Annotated[int, Field(ge=0)]]
     """Hooks per event."""
     memory_read: MemoryUse
-    memory_write: Literal["off"]
-    """Always off in DMW turns (AP-4)."""
+    memory_write: MemoryUse
+    """`on` only for a turn the person let their own Claude Code memory into, sent where the
+    server agreed `PERSONAL_MEMORY_WRITE_FEATURE`; otherwise off (AP-4)."""
 
 
 class DmwSkillRecord(ProtocolModel):

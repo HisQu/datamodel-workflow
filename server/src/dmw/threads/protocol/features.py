@@ -15,7 +15,7 @@ from dmw.threads.protocol.tool_turns import (
     TOOL_MODEL_PROVISIONING_FEATURE,
     TOOL_RUNS_IN_TURN_FEATURE,
 )
-from dmw.threads.protocol.turns import STEP_INSTRUCTIONS_FEATURE
+from dmw.threads.protocol.turns import PERSONAL_MEMORY_WRITE_FEATURE, STEP_INSTRUCTIONS_FEATURE
 from dmw.threads.protocol.update_messages import UPDATES_FEATURE
 from dmw.threads.protocol.workspace_messages import WORKSPACES_FEATURE
 
@@ -31,6 +31,7 @@ SERVER_FEATURES: Final = frozenset(
         AGENT_SESSION_EVICTION_FEATURE,
         TOOL_MODEL_PROVISIONING_FEATURE,
         STEP_INSTRUCTIONS_FEATURE,
+        PERSONAL_MEMORY_WRITE_FEATURE,
         UPDATES_FEATURE,
     }
 )

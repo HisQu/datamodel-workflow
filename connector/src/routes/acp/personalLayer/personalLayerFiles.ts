@@ -36,6 +36,14 @@ export type PersonalSetupRefusal =
   /** DMW's own profile holds servers, in `file` (relative to the connector's data folder). */
   | { readonly kind: "dedicated_profile_servers"; readonly servers: readonly string[]; readonly file: string };
 
+/**
+ * One of the person's servers or plugins as the record names it (AP-3, AP-5): `switched_off` is what
+ * DMW did, since the person did not tick it; `loaded` stays for servers that don't read `switched_off` yet.
+ */
+export function personalPart(name: string, ticked: boolean): { readonly name: string; readonly loaded: boolean; readonly switched_off: boolean } {
+  return { name, loaded: ticked, switched_off: !ticked };
+}
+
 /** What a harness's inspector reads from: the agent's configuration folder and the user's home. */
 export interface PersonalLayerSource {
   readonly configurationFolder: string;

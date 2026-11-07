@@ -26,7 +26,7 @@ export function AgentSetupSummary({ setup }: { setup: AgentSetupRecord }) {
           ? null
           : ` · ${t("threads.turn.agentSetup.counts", {
               skills: t("threads.turn.agentSetup.skills", { count: personal.skills.length }),
-              servers: t("threads.turn.agentSetup.servers", { count: personal.mcp_servers.filter((server) => server.loaded).length }),
+              servers: t("threads.turn.agentSetup.servers", { count: personal.mcp_servers.filter((server) => !server.switched_off).length }),
               files: t("threads.turn.agentSetup.files", { count: personal.instruction_files.length }),
             })}`}
       </DefinitionListItem>
@@ -38,14 +38,14 @@ export function AgentSetupSummary({ setup }: { setup: AgentSetupRecord }) {
           {personal.mcp_servers.length === 0 ? null : (
             <DefinitionListItem term={t("threads.turn.agentSetup.servers")}>
               {personal.mcp_servers
-                .map((server) => t(server.loaded ? "threads.turn.agentSetup.serverLoaded" : "threads.turn.agentSetup.serverOff", { name: server.name }))
+                .map((server) => t(server.switched_off ? "threads.turn.agentSetup.serverOff" : "threads.turn.agentSetup.serverLoaded", { name: server.name }))
                 .join(", ")}
             </DefinitionListItem>
           )}
           {personal.plugins.length === 0 ? null : (
             <DefinitionListItem term={t("threads.turn.agentSetup.plugins")}>
               {personal.plugins
-                .map((plugin) => t(plugin.loaded ? "threads.turn.agentSetup.serverLoaded" : "threads.turn.agentSetup.serverOff", { name: plugin.name }))
+                .map((plugin) => t(plugin.switched_off ? "threads.turn.agentSetup.serverOff" : "threads.turn.agentSetup.serverLoaded", { name: plugin.name }))
                 .join(", ")}
             </DefinitionListItem>
           )}
@@ -55,7 +55,10 @@ export function AgentSetupSummary({ setup }: { setup: AgentSetupRecord }) {
             </DefinitionListItem>
           )}
           <DefinitionListItem term={t("threads.turn.agentSetup.memory")}>
-            {t("threads.turn.agentSetup.memoryRead", { read: t(`threads.turn.agentSetup.memoryStates.${personal.memory_read}`) })}
+            {t("threads.turn.agentSetup.memoryRead", {
+              read: t(`threads.turn.agentSetup.memoryStates.${personal.memory_read}`),
+              save: t(`threads.turn.agentSetup.memoryStates.${personal.memory_write}`),
+            })}
           </DefinitionListItem>
         </>
       )}

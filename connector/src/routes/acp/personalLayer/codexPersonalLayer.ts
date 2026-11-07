@@ -6,6 +6,7 @@ import {
   hookCounts,
   instructionFile,
   isRecord,
+  personalPart,
   readTomlFile,
   skillsIn,
   sortedByName,
@@ -32,7 +33,7 @@ export function inspectCodexPersonalLayer(source: PersonalLayerSource): Personal
       instruction_files: instructions === null ? [] : [instructions],
       skills: sortedByName([...skillsIn(path.join(folder, "skills")), ...skillsIn(path.join(source.homeFolder, ".agents", "skills"))]),
       // A server the person switched off themselves is not part of their setup.
-      mcp_servers: sortedByName(enabledByUser.map((name) => ({ name, loaded: ticked.has(name) }))),
+      mcp_servers: sortedByName(enabledByUser.map((name) => personalPart(name, ticked.has(name)))),
       plugins: [],
       hooks: hookCounts(config["hooks"]),
       memory_read: "off",

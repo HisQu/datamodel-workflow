@@ -29,8 +29,8 @@
           }
         ],
         "mcp_servers": [
-          {"loaded": false, "name": "fictional-mail"},
-          {"loaded": true, "name": "fictional-notes"}
+          {"loaded": false, "name": "fictional-mail", "switched_off": true},
+          {"loaded": true, "name": "fictional-notes", "switched_off": false}
         ],
         "memory_read": "off",
         "memory_write": "off",

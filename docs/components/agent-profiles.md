@@ -278,7 +278,10 @@ on request; the rest is listed below.
 - **AP-3:** `turn_finished.agent_setup` holds names, counts and digests only
   (`personalLayer/`, with Claude Code and Codex inspectors). The server keeps it on the
   `turn_finished` entry. The web shows a setup chip and, under Details, the names, counts
-  and `setup_digest`.
+  and `setup_digest`. Each personal server and plugin says `switched_off` (what DMW did; a
+  server the person switched off themselves is not listed), and `memory_write` is `on` only
+  for a turn that let the person's own Claude Code memory in (connector-protocol.md,
+  Versioning). The web names what DMW switched off and says whether saving is on.
 - **AP-4:** Claude Code: `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and
   `settings.autoMemoryEnabled = false` in every DMW turn, unless the agent sets
   `use_personal_memory = true` for `extend`; while it stays off,

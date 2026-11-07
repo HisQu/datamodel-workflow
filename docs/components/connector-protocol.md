@@ -72,6 +72,13 @@ too.
   input block of purpose `step_instructions` only to a connector that agreed to
   `step_instructions/1`; a turn carrying one fails before any contact elsewhere, with
   `agent_unavailable` (WD-1+3 D-2).
+- **The agent setup record** (agent-profiles.md AP-3, AP-4; C1-P2 and C1-P9, 7 Nov 2026). Each
+  personal server and plugin in `turn.finished`'s `agent_setup` gains `switched_off`: what DMW
+  did. The connector still sends `loaded`, which stays required, so a server before this change
+  reads the record as before. This server reads a record or stored entry that has only `loaded`
+  as `switched_off = not loaded`, rewriting nothing. `memory_write` gains the value `on`, sent
+  only where the server agreed `personal_memory_write/1`; without it the connector keeps Claude
+  Code's own memory off for the turn.
 - A feature is retired when a side stops listing it; its messages are then never sent to that
   side, and the other side refuses the turn with the feature's update remedy (decision O-2,
   3 Nov; first used for `tool_runs/1`, below).

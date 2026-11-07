@@ -5,6 +5,7 @@ import {
   hookCounts,
   instructionFile,
   isRecord,
+  personalPart,
   readJsonObject,
   skillsIn,
   sortedByName,
@@ -34,13 +35,13 @@ export function inspectClaudePersonalLayer(source: PersonalLayerSource, defaultF
     record: {
       instruction_files: instructions === null ? [] : [instructions],
       skills: sortedByName(skillsIn(path.join(folder, "skills"))),
-      mcp_servers: sortedByName(serverNames.map((name) => ({ name, loaded: tickedServers.has(name) }))),
-      plugins: sortedByName(pluginNames.map((name) => ({ name, version: null, loaded: tickedPlugins.has(name) }))),
+      mcp_servers: sortedByName(serverNames.map((name) => personalPart(name, tickedServers.has(name)))),
+      plugins: sortedByName(pluginNames.map((name) => ({ ...personalPart(name, tickedPlugins.has(name)), version: null }))),
       hooks: hookCounts(settings["hooks"]),
-      // Saving can't be on yet: only a server that agreed `personal_memory_write/1` can record it, and
-      // `claudeMemoryUse` lets the memory in only for such a server.
+      // Claude Code can't read its memory without saving notes; `claudeMemoryUse` lets it in only where
+      // the server agreed `personal_memory_write/1`, so the record can say saving is on.
       memory_read: memory === "on" ? "on" : "off",
-      memory_write: "off",
+      memory_write: memory === "on" ? "on" : "off",
     },
     unticked_servers: serverNames.filter((name) => !tickedServers.has(name)).sort(),
     unticked_plugins: pluginNames.filter((name) => !tickedPlugins.has(name)).sort(),
