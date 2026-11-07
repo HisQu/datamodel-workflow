@@ -1,11 +1,9 @@
 import os from "node:os";
-import path from "node:path";
 
 import type { AgentConfiguration } from "../../../config/generated/connectorConfiguration.js";
 import { jcsDigest } from "../../../protocol/canonicalJson.js";
 import type { AgentSetupKind, AgentSetupRecord, PersonalLayerRecord } from "../../../protocol/messages.js";
-import { claudeAdapter, codexAdapter, profileVariableOf } from "../adapterLaunch.js";
-import { environmentValue } from "../../../childProcess/environment.js";
+import { agentConfigurationFolder, claudeAdapter, codexAdapter } from "../adapterLaunch.js";
 import { inspectClaudePersonalLayer } from "./claudePersonalLayer.js";
 import { inspectCodexPersonalLayer } from "./codexPersonalLayer.js";
 import type { PersonalLayerFacts } from "./personalLayerFiles.js";
@@ -17,14 +15,10 @@ import type { PersonalLayerFacts } from "./personalLayerFiles.js";
  * `null` for an agent DMW cannot inspect (an adapter the user installed).
  */
 export function inspectPersonalLayer(agent: AgentConfiguration, environment: NodeJS.ProcessEnv, homeFolder: string = os.homedir()): PersonalLayerFacts | null {
-  const variable = profileVariableOf(agent);
-  const configured = variable === undefined ? undefined : environmentValue(environment, variable);
-  if (agent.adapter === claudeAdapter) {
-    return inspectClaudePersonalLayer({ configurationFolder: configured ?? path.join(homeFolder, ".claude"), homeFolder, agent }, configured === undefined);
-  }
-  if (agent.adapter === codexAdapter) {
-    return inspectCodexPersonalLayer({ configurationFolder: configured ?? path.join(homeFolder, ".codex"), homeFolder, agent });
-  }
+  const folder = agentConfigurationFolder(agent, environment, homeFolder);
+  if (folder === null) return null;
+  if (agent.adapter === claudeAdapter) return inspectClaudePersonalLayer({ configurationFolder: folder.path, homeFolder, agent }, folder.isDefault);
+  if (agent.adapter === codexAdapter) return inspectCodexPersonalLayer({ configurationFolder: folder.path, homeFolder, agent });
   return null;
 }
 

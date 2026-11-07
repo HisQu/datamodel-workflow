@@ -22,6 +22,7 @@ export type ApiKind = "openai" | "anthropic" | "gemini" | "openai_compatible";
  * connector.toml (connector.md CN-3). Nothing in it is secret: keys are named, never written. Every default lives here (NFR-13).
  */
 export interface ConnectorConfiguration {
+  agent_logins: AgentLoginsConfiguration;
   agents: {
     [k: string]: AgentConfiguration | undefined;
   };
@@ -49,6 +50,15 @@ export interface ConnectorConfiguration {
   workspaces: {
     [k: string]: WorkspaceConfiguration | undefined;
   };
+}
+/**
+ * Where the agents DMW signs in keep their logins (connector.md, as built: agent accounts; C1-D1, settled as a setting on 7 Nov). DMW never holds, copies or reads an agent's credentials, and changes no agent's own storage setting.
+ */
+export interface AgentLoginsConfiguration {
+  /**
+   * keyring_or_file: each agent keeps its login as it does by itself, in the operating system's credential store where it uses one, otherwise in an access-controlled file in its own folder (Claude Code on Windows and Linux, Codex's default `file`), which the PC's page names as such. keyring_only: only logins an agent keeps in the operating system's credential store are offered; the others show as unavailable. A login kept only in memory (Codex `ephemeral`) is refused under both.
+   */
+  storage: "keyring_or_file" | "keyring_only";
 }
 /**
  * Exactly one of adapter and command (checked by the loader).
@@ -383,6 +393,18 @@ export interface PythonRuntimeConfiguration {
  */
 export interface WorkspaceConfiguration {
   path: string;
+}
+/**
+ * Where the agents DMW signs in keep their logins (connector.md, as built: agent accounts; C1-D1, settled as a setting on 7 Nov). DMW never holds, copies or reads an agent's credentials, and changes no agent's own storage setting.
+ *
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "AgentLoginsConfiguration".
+ */
+export interface AgentLoginsConfiguration1 {
+  /**
+   * keyring_or_file: each agent keeps its login as it does by itself, in the operating system's credential store where it uses one, otherwise in an access-controlled file in its own folder (Claude Code on Windows and Linux, Codex's default `file`), which the PC's page names as such. keyring_only: only logins an agent keeps in the operating system's credential store are offered; the others show as unavailable. A login kept only in memory (Codex `ephemeral`) is refused under both.
+   */
+  storage: "keyring_or_file" | "keyring_only";
 }
 /**
  * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.

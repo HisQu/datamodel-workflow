@@ -42,6 +42,8 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
                                                       and OpenCode are on unless turned off
   dmw-connector agents login <agent> [--dmw-only]     the agent's own login, in the browser; --dmw-only
                                                       signs a user-profile agent in to DMW's own folder
+  dmw-connector agents logout|status <agent> [--dmw-only]
+                                                      sign it out, or show whether it is signed in
   dmw-connector agents offer                          the bundled programs the setup offers, as JSON
   dmw-connector agents setup                          the setup's questions about them, in a terminal
   dmw-connector tools list | approve | page | forget <ref>

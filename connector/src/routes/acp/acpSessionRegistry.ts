@@ -13,6 +13,8 @@ import { currentModeOf } from "./acpSessionOpener.js";
 export interface AcpLiveSession {
   readonly key: string;
   readonly agentId: string;
+  /** The agent's login the session runs on, and that login's generation when it opened (C1-P1): once it moved, the session is not continued. */
+  readonly accountScope: { readonly key: string; readonly generation: number };
   readonly profileName: string;
   /** What the session runs with, fixed when it opens (agent-profiles.md AP-3). */
   readonly agentSetup: AgentSetupRecord;
@@ -173,6 +175,16 @@ export class AcpSessionRegistry implements SessionDirectory, AgentSlots {
     if (session === undefined || this.closing.has(sessionKey)) return;
     await this.end(session, { askToClose: false });
     this.onSessionLost(sessionKey, "agent_exited");
+  }
+
+  /**
+   * Ends every idle session on an agent login before an account operation changes it (C1-P1); one
+   * a turn runs in keeps running, and the operation is refused busy for it.
+   */
+  async closeIdle(scopeKey: string): Promise<void> {
+    const idle = [...this.sessions.values()].filter((session) => session.accountScope.key === scopeKey && !session.busy && !this.closing.has(session.key));
+    for (const session of idle) this.onSessionLost(session.key, "evicted");
+    await Promise.all(idle.map((session) => this.end(session, { askToClose: true })));
   }
 
   async closeAll(): Promise<void> {

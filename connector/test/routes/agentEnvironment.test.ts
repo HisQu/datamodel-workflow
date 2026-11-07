@@ -125,6 +125,30 @@ env = { claude_config_dir = "/fictional/shared" }
     });
   }
 
+  // Spec (C1-P1 qualification F27/F46: Claude Code 2.1.300 keeps its login where
+  // CLAUDE_SECURESTORAGE_CONFIG_DIR names, an empty value meaning the person's own ~/.claude, on
+  // every platform): a DMW-only profile keeps its login in its own folder whatever is configured,
+  // so signing it out never signs the person out; the person's own setup reaches the login their
+  // shell names, as their own Claude Code does.
+  it("keeps a DMW-only Claude login in its own folder, and the person's own where their shell keeps it", () => {
+    const configuration = parseConfiguration(`[agents.claude]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "user"
+env = { CLAUDE_SECURESTORAGE_CONFIG_DIR = "" }
+
+[agents.claude-own]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "user"
+`, "test.toml");
+    const data = temporaryDirectory("claude-login-folder");
+    const dmwOnly = adapterEnvironment("claude", required(configuration.agents["claude"]), data, "dmw_only", connector);
+    expect(dmwOnly["CLAUDE_CONFIG_DIR"]).toBe(agentProfileDirectory(data, "claude"));
+    expect(dmwOnly["CLAUDE_SECURESTORAGE_CONFIG_DIR"]).toBe(agentProfileDirectory(data, "claude"));
+    const shell = { ...connector, CLAUDE_SECURESTORAGE_CONFIG_DIR: "/home/fictional/.claude-work" };
+    const own = adapterEnvironment("claude-own", required(configuration.agents["claude-own"]), data, "extend", shell);
+    expect(own["CLAUDE_SECURESTORAGE_CONFIG_DIR"]).toBe("/home/fictional/.claude-work");
+  });
+
   it("cannot bypass the credential filter through a profile variable", () => {
     expect(() => parseConfiguration(`[agents.test]\ncommand = ["example"]\nprofile = "user"\nprofile_environment_variable = "ANTHROPIC_API_KEY"`, "test.toml")).toThrow(/forbidden/);
   });

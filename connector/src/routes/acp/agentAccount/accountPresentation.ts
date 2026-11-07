@@ -29,3 +29,13 @@ export type AccountChallenge =
 export interface AccountPresentation {
   show(challenge: AccountChallenge | null): void;
 }
+
+/**
+ * `agents login` and `agents logout` in a terminal: the agent's own login shares the terminal, so
+ * its challenge goes to the person directly, and the command asked the person itself before a
+ * shared login changes (`confirmedSharedSignOut`), since nothing else can show a confirmation there.
+ */
+export interface TerminalPresentation {
+  readonly kind: "terminal";
+  readonly confirmedSharedSignOut: boolean;
+}
