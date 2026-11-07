@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
+from dmw.api.client_keys import ClientKey
 from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBody
 from dmw.api.routes.threads.memory_bodies import KeepMemoryBody
 from dmw.content.public.reviews import ReviewDecisionKind
@@ -53,8 +54,6 @@ if TYPE_CHECKING:
     from dmw.api.routes.threads.dependencies import ThreadCaller
     from dmw.kernel.ids import ThreadId
 
-ClientKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.:-]{1,100}$")]
-"""The client's idempotency key: a retry with the same key returns the first result."""
 VersionRefText = Annotated[str, StringConstraints(min_length=3, max_length=200)]
 Title = Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]
 

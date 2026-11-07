@@ -14,8 +14,13 @@ from dmw.accounts import (
     PairingTicketState,
     ToolApprovalMode,
 )
+from dmw.api.client_keys import ClientKey
 from dmw.api.server_keys_ports import SERVER_HOST_PLATFORM
 from dmw.threads import (
+    AccountOperationState,
+    AgentAccountAction,
+    AgentAccountFailure,
+    AgentSetupKind,
     AgentSignInStart,
     CapabilityReport,
     ConnectorStatus,
@@ -29,6 +34,8 @@ from dmw.threads import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.accounts import (
         ConnectorDevice,
         DeviceAuthorization,
@@ -37,6 +44,7 @@ if TYPE_CHECKING:
         PairingTicket,
         UserCode,
     )
+    from dmw.threads import AccountOperation
 
 
 class _Body(BaseModel):
@@ -201,6 +209,50 @@ class RouteAvailabilityBody(_Body):
     )
 
 
+class AgentAccountOperationBody(_Body):
+    """One agent account operation the server follows on a PC (`agent_account/1`; C1-I1)."""
+
+    operation_id: str
+    agent_id: str
+    setup: AgentSetupKind
+    action: AgentAccountAction
+    state: AccountOperationState = Field(
+        description="The connector's state of it (`starting`, `awaiting_person`: a person "
+        "acts on that PC, `checking`; ends `succeeded`, `failed`, `cancelled`, `expired`) or "
+        "why none started (`busy`, `not_available`, `unsupported`); the server's own: "
+        "`requested` while the PC's answer is not in, `update_needed` for a connector without "
+        "`agent_account/1`, which is sent nothing, `no_answer` when no answer or no end came."
+    )
+    failure: AgentAccountFailure | None = Field(
+        description="Why it `failed`; `null` in every other state."
+    )
+
+    @classmethod
+    def of(cls, operation: AccountOperation) -> Self:
+        return cls(
+            operation_id=operation.operation_id,
+            agent_id=operation.request.agent_id,
+            setup=operation.request.setup,
+            action=operation.request.action,
+            state=operation.state,
+            failure=operation.failure,
+        )
+
+
+class AgentAccountRequestBody(_Body):
+    """What the person asks of one agent's own account on their PC."""
+
+    client_request_id: ClientKey = Field(
+        description="A new key per action; a retry of that request repeats it, gets the same "
+        "operation and sends nothing again."
+    )
+    setup: AgentSetupKind = Field(
+        description="Which of the agent's sign-ins: `extend`, the person's own setup; "
+        "`dmw_only`, DMW's own folder for it."
+    )
+    action: AgentAccountAction
+
+
 class ConnectorStatusBody(_Body):
     """Presence and the latest capability report (connector-protocol.md, Pairing)."""
 
@@ -215,15 +267,23 @@ class ConnectorStatusBody(_Body):
         "setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route "
         "has a refused key or no credit left (Q-93): a turn skips it."
     )
+    account_operations: list[AgentAccountOperationBody] = Field(
+        description="Your agent account operations on this PC the server follows, newest "
+        "first: running ones, and ended ones for ten minutes. A page that refreshes the list "
+        "while it follows a PC sees their states here."
+    )
 
     @classmethod
-    def of(cls, status: ConnectorStatus) -> Self:
+    def of(cls, status: ConnectorStatus, operations: Sequence[AccountOperation]) -> Self:
         report = status.report
         return cls(
             online=status.online,
             last_seen_at=status.last_seen_at,
             report_received_at=status.report_received_at,
             report=report,
+            account_operations=[
+                AgentAccountOperationBody.of(operation) for operation in operations
+            ],
             route_availability=[]
             if report is None
             else [
@@ -257,10 +317,15 @@ class ConnectorListItemBody(ConnectorBody):
     )
 
     @classmethod
-    def listed(cls, connector: ConnectorDevice, status: ConnectorStatus) -> Self:
+    def listed(
+        cls,
+        connector: ConnectorDevice,
+        status: ConnectorStatus,
+        operations: Sequence[AccountOperation],
+    ) -> Self:
         return cls(
             **ConnectorBody.of(connector).model_dump(),
-            status=ConnectorStatusBody.of(status),
+            status=ConnectorStatusBody.of(status, operations),
             hosted_by_server=(
                 (connector.device.platform_os, connector.device.platform_arch)
                 == SERVER_HOST_PLATFORM

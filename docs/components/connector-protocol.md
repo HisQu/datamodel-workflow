@@ -53,6 +53,16 @@ too.
 - Within a major version, fields are only ever **added, as optional**. Both sides ignore
   fields they do not know (Pydantic `extra="ignore"` on inbound models; generated types
   likewise). Required fields never change.
+- **Exception: strict `agent_account` payloads** (7 Nov 2026, accepted by the orchestrator).
+  The payloads of `agent_account.start`, `agent_account.started` and `agent_account.changed`
+  forbid fields they do not know (`extra="forbid"`; `additionalProperties: false` in the
+  schema). The reason is that nothing secret can cross the wire: signing an agent in or out
+  happens beside sign-in addresses, device codes and account names, none of which may reach
+  the server, and these payloads have no field to hold one. The server refuses an extra field
+  (`protocol_message_invalid`, naming the field and never its value), and the connector's
+  outbound check refuses to send one. Scope: these three payloads only, versioned by
+  `agent_account/N`: a new field is a new version of the feature. Their envelopes keep the
+  tolerance above.
 - New message types are sent only to a peer that listed the matching **feature** in the
   handshake (`keychain` after the MVP, for example). A message of an unknown type gets `error`
   with `message_type_unsupported`; it is not fatal.
@@ -131,6 +141,11 @@ sequenceDiagram
 | `keychain.put` (after the MVP) | `keychain.put.result` | `expected_revision` |
 
 - **Lossy messages** (`turn.progress`, `heartbeat`) are never repeated.
+- `agent_account.start` goes out at most once per operation, only to the connection current
+  when the person asked. It is never queued and never sent again, also not after a reconnect,
+  because signing out is destructive. Its answer and the reports after it count only on that
+  connection, while it is the connector's current one; an operation whose connection ended
+  before its end is `no_answer`.
 - A repeated `turn.start` for a turn the connector already accepted is answered with
   `turn.status` (its state there), never by starting it again ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journal)).
 - A turn `connector.hello` reports running whose result the server already decided, such
@@ -197,6 +212,7 @@ at transport level. State is rebuilt from the hello:
 | `workspace.source_moved` | feature `workspaces/1`: `workspace_id`, `source_id`, `old`, `new`, `policy` | a mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`); `workspace.changed` carries the new state |
 | `page.open` | feature `pages/1`: `section`: `agents`, `approvals` | the person asked in the web app to open this PC's own page there (F85); lossy, answered once with `page.opened` |
 | `agent_sign_in.start` | feature `agent_sign_in/1`: `agent_id` | the person asked in the web app to sign one of this PC's agents in (F122); the connector starts the agent's own login, the one its page and `agents login` start, and only the person at the PC completes it; lossy, answered once with `agent_sign_in.started` |
+| `agent_account.start` | feature `agent_account/1`: `operation_id` (the server's), `agent_id`, `setup`: `extend`, `dmw_only`; `action`: `sign_in`, `sign_out`, `change_account` | the person asked in the web app to sign one of this PC's agents in or out, or to change its account (C1-I1); the connector runs the agent's own login or logout in that setup, and only the person at the PC completes it; lossy, sent once, answered once with `agent_account.started`; a strict payload |
 | `tool_approval.answer` | feature `tool_approvals/1`: `request_id`, `turn_id`, `tool_ref`, `input_digest`, `answer`: `approved`, `denied`; `answered_by` (user ID) | the host answered a waiting tool version in the Thread ([connector.md TA-6](connector.md#ta-6--answering-in-the-thread-relayed-by-the-server-29-oct)); the connector decides; lossy, answered once with `tool_approval.answered` |
 | `update.install` | feature `updates/1`: `{}` | the PC's owner chose Update on the Connectors page (F159); the connector lists the feature only under a tray (`run --tray`) and passes it on there as `{"kind":"install_update"}`; the tray asks the release channel, checks the newer release's signature against the key it was built with and installs it once the turns end. It names no release and no moment, so the server chooses neither; lossy and never answered: the report after the restart names the new version ([connector-release.md](../connector-release.md) RE-4) |
 | `heartbeat.ack` | `server_time` | |
@@ -239,6 +255,8 @@ at transport level. State is rebuilt from the hello:
 | `agent_session.closed` | `session_key`, `reason`: `closed_by_server`, `agent_exited`, `connector_restarted`; with feature `agent_session_eviction/1`, `evicted` | `evicted`: the session was idle and gave its agent process slot to a new session, the least recently used first ([connector.md CN-14](connector.md#cn-14--agent-process-slots-an-idle-session-gives-way-x-2-29-oct)); the server closes its record, so the Thread's next turn is `fresh` |
 | `page.opened` | feature `pages/1`: `outcome`: `opened`, `too_soon`, `browser_never`, `no_browser`, `no_page` | `in_reply_to` the `page.open`; the connector makes the one-time sign-in link itself, so it never reaches the server; it is also printed in the connector's window |
 | `agent_sign_in.started` | feature `agent_sign_in/1`: `outcome`: `started`, `already_open`, `not_available` | `in_reply_to` the `agent_sign_in.start`; `not_available`: no such agent is on, or the connector is starting or stopping, so the web app opens the page instead; no credential reaches the server |
+| `agent_account.started` | feature `agent_account/1`: `operation_id`; `outcome`: the operation's state (`starting` when new) or why none started: `busy`, `not_available`, `unsupported`; `failure` with `failed` only | `in_reply_to` the `agent_account.start`; a repeated operation ID is answered with its state and starts nothing; a strict payload |
+| `agent_account.changed` | feature `agent_account/1`: `operation_id`, `state`: `starting`, `awaiting_person`, `checking`, `succeeded`, `failed`, `cancelled`, `expired`; `failure` with `failed` only: `no_method`, `login_failed`, `not_verified`, `still_signed_in`, `agent_failed` | lossy, one per change, the last one an end; the connector owns the transitions, and the server applies each report on the operation's connection in the order it came and keeps an end; no address, code, text or account name; a strict payload |
 | `tool_approval.answered` | feature `tool_approvals/1`: `outcome`: `recorded`, `not_pending`, `expired`, `not_owner` | `in_reply_to` the `tool_approval.answer`; `recorded` only for the paired account, for that exact waiting request, once, before it expires |
 | `heartbeat` | `running_turn_ids`, `free_turn_slots` (`null`: unlimited) | lossy |
 | `error` | `problem` | |
@@ -476,7 +494,8 @@ sequenceDiagram
   and digests against them.
 - The exported schema has no OpenAPI `discriminator` keywords; every union member names its
   `type` (or `kind`) with `const`, so plain `oneOf` selects it. Pydantic models accept fields they do
-  not know, and the schema does not forbid them. Keychain messages (after the MVP) are not in it yet;
+  not know, and the schema does not forbid them, except in the three `agent_account` payloads
+  ([Versioning and features](#versioning-and-features)). Keychain messages (after the MVP) are not in it yet;
   they join behind the `keychain` feature.
 - In `connector/`: `npm run protocol:generate` runs `protocol:export` (`uv run
   --directory ../server dmw-export-schemas ../schema`) and `protocol:types`
@@ -597,3 +616,29 @@ kind, value kind or SDK function. Protocol major version 1 stays.
 - Schemas and examples: `turn.start.tool_run.json`, `turn.finished.tool_run.json`,
   `file-set-page`, `file-contents-page`, `run-file` and `staged-file` in
   `schema/connector-protocol/` ([README-tool-runs.md](../../schema/README-tool-runs.md)).
+
+## As built: agent account operations (`agent_account/1`, 7 Nov 2026)
+
+Code: `server/src/dmw/threads/protocol/agent_account_messages.py`,
+`server/src/dmw/threads/connector_hub/account_operations.py`, and the route in
+`server/src/dmw/api/routes/connectors/pairing.py`. Built provisionally, awaiting acceptance;
+the connector's side and the web app's follow (C1-P3, C1-P4).
+
+- `POST /connectors/{connector_id}/agents/{agent_id}/account` takes `{client_request_id,
+  setup, action}`. Only the PC's owner may ask (`owned`; 404 otherwise; 409
+  `connector_offline`). It answers the operation `{operation_id, agent_id, setup, action,
+  state, failure}`: the connector's state or refusal; `requested` while its answer is not in
+  yet; `update_needed` for a connector without the feature, which is sent nothing; `no_answer`
+  when no answer came in 10 s, its connection ended, or no end came within 15 minutes. A
+  repeat of the same key returns the same operation and sends nothing; the same key for
+  another request is 409 `idempotency_key_conflict`. 422 `request_validation_failed` for an
+  unknown field or an agent ID that is not a configuration name.
+- `GET /connectors` carries each PC's followed operations in `status.account_operations`,
+  newest first. The web app's existing follow refresh reads them; there is no other route
+  to poll.
+- The hub keeps them in memory only: at most 8 per PC, ended ones for 10 minutes. At 8, the
+  oldest ended one goes for a new one; with 8 live ones, the server answers `busy` itself and
+  sends nothing. A second request for an agent and setup with a live operation is sent, and the
+  connector answers `busy`: only it knows what holds that sign-in. A restart forgets them and
+  sends nothing again. Several hub processes are not supported, as for `page.open`.
+- `agent_sign_in/1` and `POST …/agents/{agent_id}/sign-in` stay for older connectors.

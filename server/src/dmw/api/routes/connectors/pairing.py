@@ -30,6 +30,8 @@ from dmw.api.routes.accounts.dependencies import (
     client_address,
 )
 from dmw.api.routes.connectors.bodies import (
+    AgentAccountOperationBody,
+    AgentAccountRequestBody,
     CapabilitiesRefreshRequestBody,
     ConnectorAgentSignInBody,
     ConnectorBody,
@@ -51,7 +53,7 @@ from dmw.api.routes.connectors.bodies import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
-from dmw.threads import LocalName
+from dmw.threads import AccountRequest, LocalName
 
 VERIFICATION_PATH: Final = "/connectors/pair"
 """The web app's page where a user approves a code, under the server's public origin."""
@@ -263,7 +265,10 @@ async def list_connectors(
     items: list[ConnectorListItemBody] = []
     for connector in await accounts.connector_pairing.list_connectors(principal):
         status = await threads.reads.connector_status(connector.id)
-        items.append(ConnectorListItemBody.listed(connector, status))
+        operations = threads.connector_hub.account_operations.of_connector(
+            connector.id, principal.user_id
+        )
+        items.append(ConnectorListItemBody.listed(connector, status, operations))
     return items
 
 
@@ -369,6 +374,49 @@ async def start_connector_agent_sign_in(
     connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
     hub = application_resources(request).threads.connector_hub
     return ConnectorAgentSignInBody(outcome=await hub.start_agent_sign_in(connector.id, agent_id))
+
+
+@connectors_router.post(
+    "/{connector_id}/agents/{agent_id}/account",
+    summary="Ask your connected connector to sign one of its agents in or out, or change its "
+    "account",
+    description=(
+        "The connector runs the agent's own login or logout on its PC in the setup named, and "
+        "only the person there completes it (C1-I1, `agent_account/1`). The answer is the "
+        "operation's state; `GET /connectors` carries it in `status.account_operations` while "
+        "the server follows it. No sign-in address, code or account name reaches the server. "
+        "A retry with the same `client_request_id` returns the same operation and sends nothing."
+    ),
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: no connector of yours."),
+        409: problem_response_documentation(
+            "`connector_offline`: it is not connected now; `idempotency_key_conflict`: the "
+            "key was used for another request."
+        ),
+        422: problem_response_documentation(
+            "`request_validation_failed`: not an agent ID, or a field the body does not have."
+        ),
+    },
+)
+async def request_connector_agent_account(  # noqa: PLR0913, PLR0917 - the route and its body
+    connector_id: str,
+    agent_id: Annotated[LocalName, Path(description="The agent, as the connector names it.")],
+    body: AgentAccountRequestBody,
+    request: Request,
+    accounts: Accounts,
+    principal: CurrentPrincipal,
+) -> AgentAccountOperationBody:
+    connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
+    operations = application_resources(request).threads.connector_hub.account_operations
+    asked = AccountRequest(
+        client_request_id=body.client_request_id,
+        agent_id=agent_id,
+        setup=body.setup,
+        action=body.action,
+    )
+    operation = await operations.request(connector.id, principal.user_id, asked)
+    return AgentAccountOperationBody.of(operation)
 
 
 @connectors_router.patch(

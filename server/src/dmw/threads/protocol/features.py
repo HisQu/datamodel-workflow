@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from dmw.threads.protocol.agent_account_messages import AGENT_ACCOUNT_FEATURE
 from dmw.threads.protocol.agent_sign_in_messages import AGENT_SIGN_IN_FEATURE
 from dmw.threads.protocol.connector_messages import AGENT_SESSION_EVICTION_FEATURE
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
@@ -25,6 +26,7 @@ SERVER_FEATURES: Final = frozenset(
         WORKSPACES_FEATURE,
         PAGES_FEATURE,
         AGENT_SIGN_IN_FEATURE,
+        AGENT_ACCOUNT_FEATURE,
         TOOL_APPROVALS_FEATURE,
         AGENT_SESSION_EVICTION_FEATURE,
         TOOL_MODEL_PROVISIONING_FEATURE,

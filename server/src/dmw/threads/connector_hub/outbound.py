@@ -13,6 +13,7 @@ from dmw.threads.protocol.codec import (
 from dmw.threads.protocol.envelope import ErrorMessage, ProblemPayload
 from dmw.threads.protocol.page_messages import PageOpen
 from dmw.threads.protocol.server_messages import (
+    AgentAccountStartMessage,
     AgentSessionClose,
     AgentSessionCloseMessage,
     AgentSessionCloseReason,
@@ -55,6 +56,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.errors import DmwError
+    from dmw.threads.protocol.agent_account_messages import AgentAccountStart
     from dmw.threads.protocol.page_messages import PageSection
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalAnswer
     from dmw.threads.protocol.tool_runs import ToolRunStart
@@ -277,6 +279,17 @@ def agent_sign_in_start(now: datetime, agent_id: str) -> tuple[str, str]:
                 "type": "agent_sign_in.start",
                 "payload": AgentSignInRequest(agent_id=agent_id),
             }
+        )
+    )
+    return frame, str(envelope["message_id"])
+
+
+def agent_account_start(now: datetime, start: AgentAccountStart) -> tuple[str, str]:
+    """The frame and its message ID, which the connector's `agent_account.started` names."""
+    envelope = _envelope(now, None)
+    frame = encode_server_message(
+        AgentAccountStartMessage.model_validate(
+            {**envelope, "type": "agent_account.start", "payload": start}
         )
     )
     return frame, str(envelope["message_id"])

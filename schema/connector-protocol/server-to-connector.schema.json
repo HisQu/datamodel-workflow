@@ -1,5 +1,70 @@
 {
   "$defs": {
+    "AgentAccountAction": {
+      "description": "What the person asks of an agent's own account on the PC.",
+      "enum": ["sign_in", "sign_out", "change_account"],
+      "title": "AgentAccountAction",
+      "type": "string"
+    },
+    "AgentAccountStart": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {"$ref": "#/$defs/AgentAccountAction"},
+        "agent_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "operation_id": {
+          "description": "Made by the server; the connector answers a repeat with the operation's state and\nstarts nothing again.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "setup": {
+          "$ref": "#/$defs/AgentSetupKind",
+          "description": "Which of the agent's sign-ins: the person's own setup, or DMW's own folder."
+        }
+      },
+      "required": ["operation_id", "agent_id", "setup", "action"],
+      "title": "AgentAccountStart",
+      "type": "object"
+    },
+    "AgentAccountStartMessage": {
+      "description": "Feature `agent_account/1`. Lossy and sent once, only to the connection current when the\nperson asked; never again, also not after a reconnect. Answered once with\n`agent_account.started`.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/AgentAccountStart"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "agent_account.start", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "AgentAccountStartMessage",
+      "type": "object"
+    },
     "AgentRoute": {
       "description": "Run through an agent the user is logged into (ACP).",
       "properties": {
@@ -1982,6 +2047,7 @@
     {"$ref": "#/$defs/WorkspaceSourceMovedMessage"},
     {"$ref": "#/$defs/PageOpenMessage"},
     {"$ref": "#/$defs/AgentSignInStartMessage"},
+    {"$ref": "#/$defs/AgentAccountStartMessage"},
     {"$ref": "#/$defs/ToolApprovalAnswerMessage"},
     {"$ref": "#/$defs/UpdateInstallMessage"},
     {"$ref": "#/$defs/HeartbeatAckMessage"},

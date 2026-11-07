@@ -11,7 +11,8 @@ from typing import Annotated, Final, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, model_validator
 
-from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
+from dmw.api.client_keys import ClientKey
+from dmw.api.routes.threads.bodies import Title, VersionRefText
 from dmw.content.public.corpus import ResolvedScope, SourceScope
 from dmw.content.public.process import AboxBatchContent, BatchUnit
 from dmw.threads import (

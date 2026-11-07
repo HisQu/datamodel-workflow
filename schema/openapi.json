@@ -476,6 +476,14 @@
         "title": "AccountBody",
         "type": "object"
       },
+      "AccountOperationState": {
+        "anyOf": [
+          {"const": "requested", "type": "string"},
+          {"$ref": "#/components/schemas/AgentAccountState"},
+          {"$ref": "#/components/schemas/AgentAccountRefusal"},
+          {"$ref": "#/components/schemas/PcRequestUnanswered"}
+        ]
+      },
       "AccountPermissionEvent": {
         "additionalProperties": false,
         "description": "An installation permission transition in the same append-only history.",
@@ -641,6 +649,82 @@
         "required": ["package", "version"],
         "title": "AdapterInfo",
         "type": "object"
+      },
+      "AgentAccountAction": {
+        "description": "What the person asks of an agent's own account on the PC.",
+        "enum": ["sign_in", "sign_out", "change_account"],
+        "title": "AgentAccountAction",
+        "type": "string"
+      },
+      "AgentAccountFailure": {
+        "description": "Why an operation `failed`, as the connector names it: a reason, never its text.",
+        "enum": ["no_method", "login_failed", "not_verified", "still_signed_in", "agent_failed"],
+        "title": "AgentAccountFailure",
+        "type": "string"
+      },
+      "AgentAccountOperationBody": {
+        "additionalProperties": false,
+        "description": "One agent account operation the server follows on a PC (`agent_account/1`; C1-I1).",
+        "properties": {
+          "action": {"$ref": "#/components/schemas/AgentAccountAction"},
+          "agent_id": {"title": "Agent Id", "type": "string"},
+          "failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AgentAccountFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why it `failed`; `null` in every other state."
+          },
+          "operation_id": {"title": "Operation Id", "type": "string"},
+          "setup": {"$ref": "#/components/schemas/AgentSetupKind"},
+          "state": {
+            "$ref": "#/components/schemas/AccountOperationState",
+            "description": "The connector's state of it (`starting`, `awaiting_person`: a person acts on that PC, `checking`; ends `succeeded`, `failed`, `cancelled`, `expired`) or why none started (`busy`, `not_available`, `unsupported`); the server's own: `requested` while the PC's answer is not in, `update_needed` for a connector without `agent_account/1`, which is sent nothing, `no_answer` when no answer or no end came."
+          }
+        },
+        "required": ["operation_id", "agent_id", "setup", "action", "state", "failure"],
+        "title": "AgentAccountOperationBody",
+        "type": "object"
+      },
+      "AgentAccountRefusal": {
+        "description": "Why no operation started, as the connector answers.",
+        "enum": ["busy", "not_available", "unsupported"],
+        "title": "AgentAccountRefusal",
+        "type": "string"
+      },
+      "AgentAccountRequestBody": {
+        "additionalProperties": false,
+        "description": "What the person asks of one agent's own account on their PC.",
+        "properties": {
+          "action": {"$ref": "#/components/schemas/AgentAccountAction"},
+          "client_request_id": {
+            "description": "A new key per action; a retry of that request repeats it, gets the same operation and sends nothing again.",
+            "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
+            "title": "Client Request Id",
+            "type": "string"
+          },
+          "setup": {
+            "$ref": "#/components/schemas/AgentSetupKind",
+            "description": "Which of the agent's sign-ins: `extend`, the person's own setup; `dmw_only`, DMW's own folder for it."
+          }
+        },
+        "required": ["client_request_id", "setup", "action"],
+        "title": "AgentAccountRequestBody",
+        "type": "object"
+      },
+      "AgentAccountState": {
+        "description": "Where an operation is on the PC, as the connector reports it; the connector owns the\ntransitions. The last four are ends, and an end never changes.",
+        "enum": [
+          "starting",
+          "awaiting_person",
+          "checking",
+          "succeeded",
+          "failed",
+          "cancelled",
+          "expired"
+        ],
+        "title": "AgentAccountState",
+        "type": "string"
       },
       "AgentAuthor": {
         "additionalProperties": false,
@@ -4680,6 +4764,12 @@
         "additionalProperties": false,
         "description": "Presence and the latest capability report (connector-protocol.md, Pairing).",
         "properties": {
+          "account_operations": {
+            "description": "Your agent account operations on this PC the server follows, newest first: running ones, and ended ones for ten minutes. A page that refreshes the list while it follows a PC sees their states here.",
+            "items": {"$ref": "#/components/schemas/AgentAccountOperationBody"},
+            "title": "Account Operations",
+            "type": "array"
+          },
           "last_seen_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -4714,7 +4804,8 @@
           "last_seen_at",
           "report_received_at",
           "report",
-          "route_availability"
+          "route_availability",
+          "account_operations"
         ],
         "title": "ConnectorStatusBody",
         "type": "object"
@@ -31508,6 +31599,106 @@
           }
         },
         "summary": "Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/{connector_id}/agents/{agent_id}/account": {
+      "post": {
+        "description": "The connector runs the agent's own login or logout on its PC in the setup named, and only the person there completes it (C1-I1, `agent_account/1`). The answer is the operation's state; `GET /connectors` carries it in `status.account_operations` while the server follows it. No sign-in address, code or account name reaches the server. A retry with the same `client_request_id` returns the same operation and sends nothing.",
+        "operationId": "request_connector_agent_account_api_connectors__connector_id__agents__agent_id__account_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          },
+          {
+            "description": "The agent, as the connector names it.",
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "description": "The agent, as the connector names it.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/AgentAccountRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AgentAccountOperationBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now; `idempotency_key_conflict`: the key was used for another request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`: not an agent ID, or a field the body does not have."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector to sign one of its agents in or out, or change its account",
         "tags": ["connectors"]
       }
     },

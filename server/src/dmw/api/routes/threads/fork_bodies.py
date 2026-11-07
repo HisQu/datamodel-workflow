@@ -7,7 +7,8 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict
 
-from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
+from dmw.api.client_keys import ClientKey
+from dmw.api.routes.threads.bodies import Title, VersionRefText
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import (
     ForkPreview,

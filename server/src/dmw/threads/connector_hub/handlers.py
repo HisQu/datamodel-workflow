@@ -25,6 +25,8 @@ from dmw.threads.domain.entries import HostingReason
 from dmw.threads.domain.lifecycles import ThreadState, TurnState
 from dmw.threads.events import publish_state_changed
 from dmw.threads.protocol.connector_messages import (
+    AgentAccountChangedMessage,
+    AgentAccountStartedMessage,
     AgentSessionClosedMessage,
     AuthResponseMessage,
     CapabilitiesChangedMessage,
@@ -86,7 +88,7 @@ class MessageHandlers:
         self._parts = parts
         self._turns = TurnMessages(parts)
 
-    async def handle(
+    async def handle(  # noqa: PLR0912 - one case per message type
         self, connection: ConnectorConnection, message: ConnectorToServerMessage
     ) -> None:
         await self._check_ownership(connection, message)
@@ -126,6 +128,14 @@ class MessageHandlers:
                 )
             case HeartbeatMessage():
                 await self._heartbeat(connection, message)
+            case AgentAccountStartedMessage():
+                # Applied here, in the order the frames came; only an answer that counted wakes
+                # the waiting request, so any other leaves it to its time.
+                operations = self._parts.hub.account_operations
+                if operations.answered(connection, message.in_reply_to, message.payload):
+                    connection.answered(message)
+            case AgentAccountChangedMessage():
+                self._parts.hub.account_operations.changed(connection, message.payload)
             case ErrorMessage():
                 _logger.info(
                     "A connector reported a problem",

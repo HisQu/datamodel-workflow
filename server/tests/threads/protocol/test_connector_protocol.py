@@ -29,6 +29,8 @@ from dmw.threads.protocol.codec import (
 from dmw.threads.protocol.connector_messages import Heartbeat, TurnFinishedMessage
 from dmw.threads.protocol.schema_export import (
     CONNECTOR_PROTOCOL_DIRECTORY_NAME,
+    CONNECTOR_TO_SERVER_SCHEMA_FILE_NAME,
+    SERVER_TO_CONNECTOR_SCHEMA_FILE_NAME,
     connector_protocol_schemas,
     schema_file_text,
     write_connector_protocol_schemas,
@@ -265,3 +267,82 @@ def test_a_heartbeat_says_the_free_agent_slots_or_null_for_no_limit() -> None:
         assert heartbeat.free_turn_slots == value
     with pytest.raises(ValidationError):
         Heartbeat.model_validate({"running_turn_ids": [], "free_turn_slots": -1})
+
+
+SMUGGLED_ADDRESS: Final = "https://provider.example.invalid/device?user_code=FICT-IONAL"
+
+
+@pytest.mark.parametrize("message_type", ["agent_account.started", "agent_account.changed"])
+def test_an_account_report_with_a_field_it_does_not_carry_is_invalid_without_its_value(
+    message_type: str,
+) -> None:
+    """The strict-payload exception (connector-protocol.md, Versioning and features, 7 Nov
+    2026), server end: a connector's account report that tries to carry a sign-in address is
+    `protocol_message_invalid`; the problem names the field and never its value."""
+    example = _example(EXAMPLES_DIRECTORY / f"{message_type}.json")
+    payload = example["payload"]
+    assert isinstance(payload, dict)
+    payload["sign_in_address"] = SMUGGLED_ADDRESS
+
+    decoded = decode_connector_frame(compact_json_text(example))
+
+    assert isinstance(decoded, RejectedMessage)
+    assert decoded.error.code is ErrorCode.PROTOCOL_MESSAGE_INVALID
+    details = compact_json_text(dict(decoded.error.details))
+    assert "sign_in_address" in details
+    assert SMUGGLED_ADDRESS not in details
+
+
+def test_an_account_start_with_a_field_it_does_not_carry_is_invalid() -> None:
+    """The same exception, server to connector: no local path rides along with a start."""
+    example = _example(EXAMPLES_DIRECTORY / "agent_account.start.json")
+    SERVER_TO_CONNECTOR_ADAPTER.validate_python(example)
+    payload = example["payload"]
+    assert isinstance(payload, dict)
+    payload["executable"] = "C:/fictional/agent.exe"
+
+    with pytest.raises(ValidationError):
+        SERVER_TO_CONNECTOR_ADAPTER.validate_python(example)
+
+
+def test_the_account_payloads_carry_exactly_their_fields_and_the_schema_forbids_others() -> None:
+    """C1-P2 I6: an ID, the agent's configuration name and closed enums only, so the exported
+    schema the connector validates its outbound messages with forbids any other field."""
+    schemas = connector_protocol_schemas()
+    definitions: dict[str, dict[str, object]] = {}
+    for file_name in (SERVER_TO_CONNECTOR_SCHEMA_FILE_NAME, CONNECTOR_TO_SERVER_SCHEMA_FILE_NAME):
+        found = schemas[file_name]["$defs"]
+        assert isinstance(found, dict)
+        definitions.update(found)
+    fields = {
+        "AgentAccountStart": {"operation_id", "agent_id", "setup", "action"},
+        "AgentAccountStarted": {"operation_id", "outcome", "failure"},
+        "AgentAccountChanged": {"operation_id", "state", "failure"},
+    }
+    for name, expected in fields.items():
+        definition = definitions[name]
+        properties = definition["properties"]
+        assert isinstance(properties, dict)
+        assert definition["additionalProperties"] is False, name
+        assert set(properties) == expected, name
+
+
+@pytest.mark.parametrize(("state", "failure"), [("failed", None), ("checking", "login_failed")])
+def test_an_account_failure_comes_with_failed_and_only_with_it(
+    state: str, failure: str | None
+) -> None:
+    """P1's reasons (lead, 7 Nov 08:15 and 08:17): `failed` always names one, no other state
+    has one."""
+    example = _example(EXAMPLES_DIRECTORY / "agent_account.changed.json")
+    payload = example["payload"]
+    assert isinstance(payload, dict)
+    example["payload"] = {
+        "operation_id": payload["operation_id"],
+        "state": state,
+        **({} if failure is None else {"failure": failure}),
+    }
+
+    decoded = decode_connector_frame(compact_json_text(example))
+
+    assert isinstance(decoded, RejectedMessage)
+    assert decoded.error.code is ErrorCode.PROTOCOL_MESSAGE_INVALID

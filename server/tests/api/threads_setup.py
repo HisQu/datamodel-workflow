@@ -24,7 +24,7 @@ from tests.threads.fictional_threads import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Sequence
 
     from fastapi.testclient import TestClient
     from httpx2 import Response
@@ -82,61 +82,71 @@ def _new(view: dict[str, JsonValue], kind: str) -> str:
     return str(reference)
 
 
-def message(message_type: str, payload: dict[str, JsonValue]) -> str:
+def message(
+    message_type: str, payload: dict[str, JsonValue], in_reply_to: str | None = None
+) -> str:
     return compact_json_text(
         {
             "protocol": "dmw-connector/1",
             "message_id": str(generate_uuid7()),
             "type": message_type,
             "sent_at": "2026-10-19T12:00:00.000Z",
-            "in_reply_to": None,
+            "in_reply_to": in_reply_to,
             "payload": payload,
         }
     )
 
 
 @contextmanager
-def connected_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
-    """The connector socket, authenticated and after its hello, until the block ends."""
-    with world.client.websocket_connect(
-        "/api/connectors/live", subprotocols=[SUBPROTOCOL]
-    ) as session:
-        _authenticate(world, session)
+def connector_session(
+    client: TestClient,
+    connector_id: str,
+    private_key: Ed25519PrivateKey,
+    features: Sequence[str] = (),
+) -> Iterator[WebSocketTestSession]:
+    """A paired connector's socket, signed in with its device key and speaking `features`,
+    after its hello, until the block ends."""
+    with client.websocket_connect("/api/connectors/live", subprotocols=[SUBPROTOCOL]) as session:
+        challenge = session.receive_json()
+        assert challenge["type"] == "auth.challenge"
+        nonce = challenge["payload"]["nonce"]
+        signed = private_key.sign(
+            f"dmw-connector-auth/1\n{SERVER_ORIGIN}\n{connector_id}\n{nonce}".encode()
+        )
+        session.send_text(
+            message(
+                "auth.response",
+                {
+                    "connector_id": connector_id,
+                    "signature": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(),
+                    "connector_version": "0.0.1-fictional",
+                    "protocol_versions": [1],
+                    "features": list(features),
+                },
+            )
+        )
+        assert session.receive_json()["type"] == "connection.welcome"
+        session.send_text(
+            message(
+                "connector.hello",
+                {
+                    "report": capability_report(),
+                    "running_turns": [],
+                    "live_agent_sessions": [],
+                    "pending_result_turn_ids": [],
+                },
+            )
+        )
+        # With `workspaces/1`, the server tells it of the host's workspaces first.
+        receive_until(session, "connector.hello.ack")
         yield session
 
 
-def _authenticate(world: ApiWorld, session: WebSocketTestSession) -> None:
-    challenge = session.receive_json()
-    assert challenge["type"] == "auth.challenge"
-    nonce = challenge["payload"]["nonce"]
-    signed = world.private_key.sign(
-        f"dmw-connector-auth/1\n{SERVER_ORIGIN}\n{world.connector_id}\n{nonce}".encode()
-    )
-    session.send_text(
-        message(
-            "auth.response",
-            {
-                "connector_id": world.connector_id,
-                "signature": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(),
-                "connector_version": "0.0.1-fictional",
-                "protocol_versions": [1],
-                "features": [],
-            },
-        )
-    )
-    assert session.receive_json()["type"] == "connection.welcome"
-    session.send_text(
-        message(
-            "connector.hello",
-            {
-                "report": capability_report(),
-                "running_turns": [],
-                "live_agent_sessions": [],
-                "pending_result_turn_ids": [],
-            },
-        )
-    )
-    assert session.receive_json()["type"] == "connector.hello.ack"
+@contextmanager
+def connected_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
+    """The world's connector socket, speaking no feature, until the block ends."""
+    with connector_session(world.client, world.connector_id, world.private_key) as session:
+        yield session
 
 
 def receive_until(session: WebSocketTestSession, message_type: str) -> dict[str, JsonValue]:

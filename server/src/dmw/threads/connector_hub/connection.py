@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub.pc_requests import AnswerWaits
 from dmw.threads.protocol.connector_messages import (
+    AgentAccountStartedMessage,
     AgentSignInStartedMessage,
     PageOpenedMessage,
     ToolApprovalAnsweredMessage,
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.ids import ConnectorId, UserId
     from dmw.threads.connector_hub.transport import CloseCode, ConnectorSocket
+    from dmw.threads.protocol.agent_account_messages import AgentAccountStarted
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
     from dmw.threads.protocol.page_messages import PageOpening
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalOutcome
@@ -58,13 +60,20 @@ class ConnectorConnection:
     """The web requests waiting for a `page.opened`."""
     sign_in_starts: AnswerWaits[AgentSignInStart] = field(default_factory=AnswerWaits)
     """The web requests waiting for an `agent_sign_in.started`."""
+    account_starts: AnswerWaits[AgentAccountStarted] = field(default_factory=AnswerWaits)
+    """The web requests waiting for an `agent_account.started`; the message handlers apply it
+    to its operation before they wake them (`account_operations`)."""
     tool_approval_answers: AnswerWaits[ToolApprovalOutcome] = field(default_factory=AnswerWaits)
     """The web requests waiting for a `tool_approval.answered`."""
     closed: bool = False
     _send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     def answered(
-        self, message: PageOpenedMessage | AgentSignInStartedMessage | ToolApprovalAnsweredMessage
+        self,
+        message: PageOpenedMessage
+        | AgentSignInStartedMessage
+        | AgentAccountStartedMessage
+        | ToolApprovalAnsweredMessage,
     ) -> None:
         """Hand the connector's answer to the web request waiting for it (`pc_requests`)."""
         match message:
@@ -72,6 +81,8 @@ class ConnectorConnection:
                 self.page_openings.answered(message.in_reply_to, message.payload.outcome)
             case AgentSignInStartedMessage():
                 self.sign_in_starts.answered(message.in_reply_to, message.payload.outcome)
+            case AgentAccountStartedMessage():
+                self.account_starts.answered(message.in_reply_to, message.payload)
             case ToolApprovalAnsweredMessage():
                 self.tool_approval_answers.answered(message.in_reply_to, message.payload.outcome)
 

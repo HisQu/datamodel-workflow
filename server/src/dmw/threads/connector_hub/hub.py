@@ -23,6 +23,7 @@ from dmw.kernel.ids import AgentSessionKey, ConnectorId, generate_uuid7
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub import outbound
+from dmw.threads.connector_hub.account_operations import AccountOperations
 from dmw.threads.connector_hub.connection import ConnectorConnection, SentCancel
 from dmw.threads.connector_hub.pc_requests import send_update_install
 from dmw.threads.connector_hub.transport import (
@@ -110,6 +111,7 @@ class ConnectorHub:
         "_sender",
         "_storage",
         "_tokens",
+        "account_operations",
     )
 
     def __init__(  # noqa: PLR0913 - every collaborator is injected by keyword
@@ -133,6 +135,10 @@ class ConnectorHub:
         self._connected_listeners: list[Callable[[ConnectorConnection], Awaitable[None]]] = []
         self._handlers: MessageHandlers | None = None
         self._sender: TurnSender | None = None
+        self.account_operations: Final = AccountOperations(
+            now=now, current_connection=self.connection
+        )
+        """Agent account operations on its connections' PCs (`agent_account/1`)."""
 
     def connect(self, handlers: MessageHandlers, sender: TurnSender) -> None:
         self._handlers = handlers
