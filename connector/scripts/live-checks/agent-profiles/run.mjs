@@ -9,6 +9,7 @@
 // Run from `connector/` after `npm ci` and `npm run build`. Linux or macOS.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -189,9 +190,38 @@ const dedicatedCodex = (data) => path.join(data, "agent-profiles", "codex");
 const codexMemoryChecks = (folder) => [
   ["control: DMW's own server is initialized", (o) => o.marked("dmw-endpoint.initialized")],
   ["AP-4: Codex sends no memory-writing request", (o) => !o.anyRequest("contains_memory_agent")],
-  ["AP-4: nothing new or changed in its memories", (o) => o.newFiles(`${folder}/memories`).length === 0],
+  // Codex's own databases (memories_*.sqlite) are counted by rows below; every other file is a memory.
+  ["AP-4: no memory file new or changed", (o) => o.newFiles(`${folder}/memories`).filter((file) => !/memories_\d+\.sqlite(-shm|-wal)?$/.test(file)).length === 0],
+  ["AP-4: its memories databases hold no rows", (o) => o.memoryDatabaseRows() === 0],
   ["AP-4: the fictional memory is not read into any request", (o) => !o.anyRequest("contains_memory")],
+  ["AP-4: no request points the model at its memories folder", (o) => !o.anyRequest("contains_codex_memories_folder")],
 ];
+
+/**
+ * Rows per table of each `memories_*.sqlite` in `folder`, read-only; migration bookkeeping (`_…`, `…migrations…`)
+ * apart, since it says nothing about memories.
+ */
+function memoryDatabases(folder) {
+  const databases = {};
+  let names;
+  try {
+    names = fs.readdirSync(folder).filter((name) => /^memories_\d+\.sqlite$/.test(name));
+  } catch {
+    return databases;
+  }
+  for (const name of names) {
+    const database = new DatabaseSync(path.join(folder, name), { readOnly: true });
+    try {
+      const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name);
+      databases[name] = Object.fromEntries(tables.map((table) => [table, database.prepare(`SELECT COUNT(*) AS n FROM "${table.replaceAll('"', '""')}"`).get().n]));
+    } finally {
+      database.close();
+    }
+  }
+  return databases;
+}
+
+const bookkeeping = (table) => table.startsWith("_") || table.includes("migration");
 
 const scenarios = [
   {
@@ -216,6 +246,7 @@ const scenarios = [
     sessions: 2,
     prepare: ({ home, markers }) => codexHome(path.join(home, ".codex"), markers, []),
     agent: { profile: "user" },
+    codexFolder: "home/.codex",
     expect: codexMemoryChecks("home/.codex"),
     observe: ["contains_memory", "contains_memory_agent"],
   },
@@ -227,6 +258,7 @@ const scenarios = [
     sessions: 2,
     prepare: ({ data, markers }) => codexHome(dedicatedCodex(data), markers, [], { memories: "default" }),
     agent: { profile: "dedicated" },
+    codexFolder: "data/agent-profiles/codex",
     expect: codexMemoryChecks("data/agent-profiles/codex"),
     observe: ["contains_memory", "contains_memory_agent"],
   },
@@ -237,6 +269,7 @@ const scenarios = [
     sessions: 2,
     prepare: ({ data, markers }) => codexHome(dedicatedCodex(data), markers, [], { memories: true }),
     agent: { profile: "dedicated" },
+    codexFolder: "data/agent-profiles/codex",
     expect: codexMemoryChecks("data/agent-profiles/codex"),
     observe: ["contains_memory", "contains_memory_agent"],
   },
@@ -402,7 +435,13 @@ async function runScenario(scenario, index) {
     markers,
     memoryWriteTarget: scenario.memoryWrite === true ? path.join(memoryFolder, "fictional-saved-note.md") : undefined,
     controlWriteTarget: scenario.memoryWrite === true ? path.join(home, "fictional-elsewhere", "fictional-saved-note.md") : undefined,
-    needles: { memory: memoryMarker, instructions: instructionsMarker, memory_folder: memoryFolder, memory_agent: "Memory Writing Agent" },
+    needles: {
+      memory: memoryMarker,
+      instructions: instructionsMarker,
+      memory_folder: memoryFolder,
+      memory_agent: "Memory Writing Agent",
+      ...(scenario.codexFolder === undefined ? {} : { codex_memories_folder: path.join(root, scenario.codexFolder, "memories") }),
+    },
   });
   // The fictional home and the connector's data folder (DMW's own profiles), as `home/…` and `data/…`.
   const before = listFiles(root);
@@ -448,6 +487,7 @@ async function runScenario(scenario, index) {
   await new Promise((resolve) => setTimeout(resolve, 2000));
 
   const after = listFiles(root);
+  if (scenario.codexFolder !== undefined) report.memory_databases = memoryDatabases(path.join(root, scenario.codexFolder));
   const marked = new Set(fs.readdirSync(markers));
   const requests = endpoints.requestsOf(scenario.name);
   const observed = {
@@ -455,6 +495,7 @@ async function runScenario(scenario, index) {
     marked: (name) => marked.has(name),
     anyRequest: (field) => requests.some((entry) => entry[field] === true),
     newFiles: (prefix) => [...after.keys()].filter((file) => file.startsWith(prefix) && before.get(file) !== after.get(file)),
+    memoryDatabaseRows: () => Object.values(report.memory_databases ?? {}).reduce((sum, tables) => sum + Object.entries(tables).filter(([table]) => !bookkeeping(table)).reduce((rows, [, count]) => rows + count, 0), 0),
   };
   report.markers = [...marked].sort();
   report.requests = { total: requests.length, llm: requests.filter((entry) => entry.path?.includes("/v1/")).length, mcp: requests.filter((entry) => entry.path === "/mcp").length, unrouted: requests.filter((entry) => entry.unrouted).map((entry) => `${entry.method} ${entry.path}`) };
@@ -488,6 +529,7 @@ for (const report of results.scenarios) {
   for (const check of report.checks) lines.push(`- **${check.verdict}**: ${check.claim}`);
   if (report.recorded !== undefined) for (const [claim, value] of Object.entries(report.recorded)) lines.push(`- recorded: ${claim}: ${JSON.stringify(value)}`);
   lines.push(`- markers: ${report.markers.join(", ") || "none"}`, `- requests: ${JSON.stringify(report.requests)}`, `- model answers: ${report.answers.join(", ") || "none"}`, `- permission requests: ${JSON.stringify(report.permission_requests)}`);
+  if (report.memory_databases !== undefined) lines.push(`- memories databases, rows per table: ${JSON.stringify(report.memory_databases)}`);
   if (report.errors.length > 0) lines.push(`- errors: ${report.errors.join("; ")}`);
   lines.push(`- changed files under the fictional home and data folder: ${report.changed_files.length}`, "");
 }
