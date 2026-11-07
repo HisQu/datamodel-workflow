@@ -127,11 +127,11 @@ def test_a_builders_fleet_gate_checks_before_it_submits(
 
     monkeypatch.setattr(cli, "quick_checks", quick_checks)
 
-    def run_set(*_args: object) -> int:
+    def run_set(*_args: object, **_options: object) -> int:
         events.append("submitted")
         return 0
 
-    monkeypatch.setattr(cli.fleet, "run_set", run_set)
+    monkeypatch.setattr(cli.fleet_set, "run_set", run_set)
 
     refused = checked and fails
     assert cli.main(argv) == (1 if refused else 0)

@@ -300,13 +300,17 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
     assert spec["priority"] == 540
     assert spec["priority_reason"] == (decides if purpose == "merge" else fleet.PRIORITY_REASON)
     assert spec.get("priority_class") == ("merge-gate" if purpose == "merge" else None)
-    # The job runs in its first git input; a host that can't read GTA gets the pinned one too.
+    # The job runs in its first git input, pinned to the gated commit and tracking the worktree's
+    # gate ref (the gate-reattach brief, 7 Nov 2026); a host that can't read GTA gets the pinned
+    # one too.
     ships_gta = fleet.LANES[lane].ships_gta
-    checkout = {"name": "checkout", "source": {"git": "C:/checkout", "rev": FICTIONAL_COMMIT}}
+    source = {"git": "C:/checkout", "rev": FICTIONAL_COMMIT, "tracks": fleet.GATE_REF}
+    checkout = {"name": "checkout", "source": source}
     assert spec["inputs"] == ([checkout, gta] if ships_gta else [checkout])
     # Sol r1: the pinned GTA is the gated commit's, not this checkout's.
     assert pinned_at == ([FICTIONAL_COMMIT] if ships_gta else [])
-    assert spec["id"].startswith(f"dmw-gate-{lane}-{FICTIONAL_COMMIT[:8]}-")
+    # Its lane and commit; the set it joins adds its own suffix (test_gate_reattach.py).
+    assert spec["id"] == f"dmw-gate-{lane}-{FICTIONAL_COMMIT[:8]}"
     # No option travels as text: the step names the gate, the unit is in the environment.
     assert step[step.index("scripts/gate.py") :] == ["scripts/gate.py", "--fleet-job"]
     sent = plan.GateUnit.from_json(spec["env"][fleet.UNIT_VARIABLE])

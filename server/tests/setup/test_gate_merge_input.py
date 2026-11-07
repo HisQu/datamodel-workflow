@@ -28,6 +28,12 @@ REFUSALS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def fictional_owner(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fleet gate's set names its owner, its dry run's too (fleet_set.py)."""
+    monkeypatch.setenv("FLEET_OWNER", "t3:fictional-builder")
+
+
 # Spec: F2 (F2 Sol r1 S1) and S8 slice 2: the tray runs only on Windows. On the fleet its lane
 # asks for a Windows host; a gate run here on another platform refuses, before any lane runs, a
 # change whose units include the tray, and runs those without it.
@@ -149,9 +155,9 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     monkeypatch.setattr(fleet, "fleet_cli", lambda: None if state.endswith("here") else "fleet")
     inputs: list[str] = []
 
-    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+    def job(unit: SimpleNamespace, _checkout: Path, **_options: object) -> dict[str, object]:
         inputs.append(unit.revision)
-        return {}
+        return {"id": "dmw-gate-fictional"}
 
     def local_gate(_unit: object, **_kwargs: object) -> int:
         inputs.append("the local fallback")
@@ -210,9 +216,9 @@ def test_a_gate_whose_own_code_is_behind_origin_is_refused_before_any_job(
     tip = git(shared, "rev-parse", "HEAD").strip()
     inputs: list[str] = []
 
-    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+    def job(unit: SimpleNamespace, _checkout: Path, **_options: object) -> dict[str, object]:
         inputs.append(unit.revision)
-        return {}
+        return {"id": "dmw-gate-fictional"}
 
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
@@ -263,9 +269,9 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
         git(shared, "update-ref", "refs/remotes/origin/v2", moved)
         return no_stage
 
-    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+    def job(unit: SimpleNamespace, _checkout: Path, **_options: object) -> dict[str, object]:
         inputs.append(unit.revision)
-        return {}
+        return {"id": "dmw-gate-fictional"}
 
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
@@ -295,9 +301,9 @@ def test_the_commit_classified_is_the_commit_gated(
         classified_at.append(tip)
         return SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
 
-    def job(unit: SimpleNamespace, _checkout: Path) -> dict[str, object]:
+    def job(unit: SimpleNamespace, _checkout: Path, **_options: object) -> dict[str, object]:
         gated.append(unit.revision)
-        return {}
+        return {"id": "dmw-gate-fictional"}
 
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: next(heads))

@@ -308,9 +308,10 @@ def test_the_report_names_what_the_checks_left_to_apply(
     assert f"Check outputs: {tmp_path / fleet.CHECK_OUTPUTS_RESULT}" in capsys.readouterr().out
 
 
-# Spec: S8 slice 2 (31 Oct 2026): a gate's lanes are fleet jobs waited for together; each job's
-# summary is read back, a failed lane included, then one last line names the lanes that failed and
-# those the set cancelled once one had (JobSet); the gate passes only when every lane passed.
+# Spec: S8 slice 2 (31 Oct 2026): a gate's lanes are fleet jobs waited for together (since 7 Nov
+# 2026 one of the fleet's own sets); each job's summary is read back, a failed lane included, then
+# one last line names the lanes that failed and those the set cancelled once one had; the gate
+# passes only when every lane passed.
 @pytest.mark.parametrize(
     ("failing", "cancelled", "verdict"),
     [
@@ -332,6 +333,8 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
     cancelled: tuple[str, ...],
     verdict: str,
 ) -> None:
+    fleet_set = importlib.import_module("gate_runner.fleet_set")
+
     def lane(job_id: str) -> str:
         return job_id.split("-")[2]
 
@@ -349,14 +352,21 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
         reported.append(lane(job_id))
         return 1 if lane(job_id) in failing + cancelled else 0
 
+    def submitted(_cli: str, payload: dict[str, object]) -> object:
+        members = tuple(str(job["id"]) for job in payload["job"])  # type: ignore[attr-defined]
+        return fleet_set.SubmittedSet("dmw-gate-set", members, replayed=False)
+
+    monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
-    monkeypatch.setattr(fleet, "submit", lambda _cli, spec: spec["id"])
+    monkeypatch.setattr(fleet_set, "move_gate_ref", lambda _checkout, _revision: None)
+    monkeypatch.setattr(fleet_set, "submit_set", submitted)
+    monkeypatch.setattr(fleet_set.supersede, "cancel_superseded", lambda *_args: [])
     monkeypatch.setattr(fleet, "wait", wait)
-    monkeypatch.setattr(fleet, "capture", lambda _argv, **_kwargs: completed(0))
     monkeypatch.setattr(fleet, "report", report)
     units = [gate_unit("static"), gate_unit("server"), gate_unit("packaged")]
+    deadlines = fleet.Deadlines(run_minutes=60, start_minutes=60)
 
-    code = fleet.run_set("fleet", units, Path("/c"), 60)
+    code = fleet_set.run_set("fleet", units, Path("/c"), deadlines)
 
     assert reported == ["static", "server", "packaged"]
     assert code == (1 if failing else 0)
@@ -366,26 +376,22 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
 
 
 # Spec: the orchestrator, 31 Oct 2026: the gate decides once, by purpose, whether a failed
-# lane cancels the rest: a merge gate does, freeing the fleet; a builder's gate doesn't.
+# lane cancels the rest: a merge gate does, freeing the fleet; a builder's gate doesn't. Since 7 Nov
+# 2026 the fleet's set does it (`fail = "stop-rest"`), not the waiter.
 @pytest.mark.parametrize(("purpose", "cancels"), [("merge", True), ("build", False), (None, False)])
 def test_only_a_merge_gate_cancels_its_lanes_on_the_first_failure(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, purpose: str | None, *, cancels: bool
 ) -> None:
-    made: list[bool] = []
-    job_set = fleet.JobSet
-
-    def recorded(cli: str, *, cancel_on_failure: bool) -> object:
-        made.append(cancel_on_failure)
-        return job_set(cli, cancel_on_failure=cancel_on_failure)
-
-    monkeypatch.setattr(fleet, "JobSet", recorded)
+    fleet_set = importlib.import_module("gate_runner.fleet_set")
+    monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
-    monkeypatch.setattr(fleet, "submit", lambda _cli, _spec: None)  # nothing queued
     decides = "batch C at e8fc21ae7" if purpose == "merge" else None
     units = [gate_unit("static", purpose=purpose, decides=decides)]
+    deadlines = fleet.Deadlines(run_minutes=60, start_minutes=60)
 
-    assert fleet.run_set("fleet", units, Path("/c"), 60) is None
-    assert made == [cancels]
+    payload = fleet_set.gate_set(units, Path("/c"), deadlines)
+
+    assert payload["set"]["fail"] == ("stop-rest" if cancels else "continue")
 
 
 def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(

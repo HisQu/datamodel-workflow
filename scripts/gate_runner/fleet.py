@@ -1,13 +1,14 @@
 # ruff: noqa: T201
 """The gate as a job on the fleet (OWL-RS's fleet-scheduler), through its CLI.
 
-`just gate` submits one commit as one job, built here from its gate unit (plan.py), never from a
-hand-written job file: the committed HEAD, or, when HEAD lacks origin/v2, HEAD merged onto it
-(`cli.gated_commit`, as a pull request's merge ref). The job runs that unit on its host
+`just gate` submits each unit of one commit as one job, built here from its gate unit (plan.py),
+never from a hand-written job file: the committed HEAD, or, when HEAD lacks origin/v2, HEAD merged
+onto it (`cli.gated_commit`, as a pull request's merge ref). The job runs that unit on its host
 (`--fleet-job`, the unit in its environment) and writes its output to the job's results; this
-side waits, reads them back and ends with the gate's own summary line. Without a fleet CLI, or
-when its coordinator can't be reached, the caller runs the same unit here instead and says so; a
-job the fleet holds back (a host's RAM guard, a busy queue) is waited for, never run around."""
+side waits, reads them back and ends with the gate's own summary line. A gate's jobs go to the
+fleet as one set (fleet_set.py). Without a fleet CLI, or when its coordinator can't be reached,
+the caller runs the same unit here instead and says so; a job the fleet holds back (a host's RAM
+guard, a busy queue) is waited for, never run around."""
 
 from __future__ import annotations
 
@@ -16,7 +17,6 @@ import io
 import json
 import math
 import os
-import secrets
 import shutil
 import subprocess
 import sys
@@ -59,6 +59,14 @@ SUMMARY_PREFIX: Final = "GATE "
 # How often the waiting side says why the job still waits.
 WAIT_SLICE_SECONDS: Final = 300
 RETRY_SECONDS: Final = 15
+# A set's address on the fleet CLI (`fleet wait|cancel|status|results set:ID`).
+SET_PREFIX: Final = "set:"
+# The ref each gate job's checkout input tracks beside the commit it pins: the gate moves it to
+# the commit it gates, so the fleet marks this worktree's older gates stale (`fleet list --mine`)
+# while each job still runs exactly its own commit. Per worktree, never pushed.
+GATE_REF: Final = "refs/worktree/dmw-gate"
+# Beyond a lane's two bounds, how long the waiter keeps waiting for the fleet to say it ended.
+WAIT_MARGIN_MINUTES: Final = 15
 LINUX_STEP: Final = 'eval "$(sh scripts/fleet/install-toolchain.sh env)" && exec python "$@"'
 
 
@@ -112,6 +120,33 @@ def owner() -> str | None:
     return None
 
 
+def owned_argv(cli: str, *arguments: str) -> list[str]:
+    """A fleet CLI call that says whose it is: a cancel's `by`, a wait's claim and `list --mine`
+    name the owner, not this PC's user (the orchestrator, 7 Nov 2026)."""
+    named = owner()
+    return [cli, *arguments, *(["--owner", named] if named else [])]
+
+
+def call(cli: str, *arguments: str) -> subprocess.CompletedProcess[str]:
+    """One fleet CLI call, naming its owner, and its outcome whatever its exit code."""
+    return capture(owned_argv(cli, *arguments))
+
+
+@dataclass(frozen=True, slots=True)
+class Deadlines:
+    """A lane's two bounds, both the fleet's to keep: how long it may wait to start
+    (`start_deadline_min`, the queue) and how long it may run once started (`step_deadline_min`).
+    The waiter's own bound is their sum and a margin; past it the waiter stops waiting and cancels
+    nothing (the orchestrator, 7 Nov 2026: a waiter's deadline cancelled queued lanes)."""
+
+    run_minutes: int
+    start_minutes: int
+
+    def waiter_deadline(self, now: float) -> float:
+        minutes = self.start_minutes + self.run_minutes + WAIT_MARGIN_MINUTES
+        return now + minutes * 60
+
+
 def holding(ram_gb: int, containers: Sequence[Mapping[str, str | float]]) -> int:
     """A job's ram_gb with its declared containers' memory in it. The fleet takes declared
     containers off the step's limit (ask plus a tenth, at least 1 GB), so the ask holds them too
@@ -119,10 +154,18 @@ def holding(ram_gb: int, containers: Sequence[Mapping[str, str | float]]) -> int
     return ram_gb + math.ceil(sum(float(each["memory_gb"]) for each in containers))
 
 
-def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
-    """The fleet job that runs `unit` on its lane's host: the commit as its first git input, the
-    unit in its environment (plan.py), and what the lane asks. Without a worker count, the gate
-    uses as many workers as the job asks cores."""
+def job(
+    unit: GateUnit,
+    checkout: Path,
+    *,
+    tracks: str = GATE_REF,
+    deadlines: Deadlines | None = None,
+) -> dict[str, object]:
+    """The fleet job that runs `unit` on its lane's host: the commit as its first git input,
+    pinned, with the ref it `tracks` for the fleet's stale mark; the unit in its environment
+    (plan.py); what the lane asks; and its `deadlines`. Its id names its lane and commit; the set
+    it joins adds its own suffix (fleet_set.py). Without a worker count, the gate uses as many
+    workers as the job asks cores."""
     lane = LANES[unit.lane]
     needs, ask = lane.needs, lane.ask
     kind = KINDS[needs]
@@ -133,9 +176,8 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
         kind = DECLARED_KIND
         ram_gb = holding(ram_gb, containers)
     unit = replace(unit, workers=unit.workers or ask.cores)
-    inputs: list[dict[str, object]] = [
-        {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": unit.revision}}
-    ]
+    source = {"git": checkout.as_posix(), "rev": unit.revision, "tracks": tracks}
+    inputs: list[dict[str, object]] = [{"name": "checkout", "source": source}]
     if lane.ships_gta:
         # After the checkout: the fleet runs the job in its first git input.
         inputs.append(gta_input.fleet_input(unit.revision))
@@ -149,7 +191,7 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
         "ram_gb": ram_gb,
     }
     spec: dict[str, object] = {
-        "id": f"dmw-gate-{unit.label}-{unit.revision[:8]}-{secrets.token_hex(2)}",
+        "id": f"dmw-gate-{unit.label}-{unit.revision[:8]}",
         "group": GROUP,
         "kind": kind,
         "priority": PRIORITY,
@@ -167,6 +209,9 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
         spec["containers"] = containers
     if lane.stall_after_min is not None:
         spec["stall_after_min"] = lane.stall_after_min
+    if deadlines is not None:
+        spec["step_deadline_min"] = deadlines.run_minutes
+        spec["start_deadline_min"] = deadlines.start_minutes
     if (named := owner()) is not None:
         spec["owner"] = named
     return spec
@@ -181,44 +226,12 @@ def job_text(spec: dict[str, object]) -> str:
     return json.dumps({**spec, "notify": False}, indent=2)  # noqa: TID251
 
 
-def run_set(
-    cli: str, units: Sequence[GateUnit], checkout: Path, deadline_minutes: float
-) -> int | None:
-    """One job for each unit, waited for together within the deadline; each job's log line and
-    then one verdict naming the lanes that failed, and those cancelled once one had (JobSet).
-    A merge gate cancels the rest on its first failed lane, freeing the fleet; a builder's lets
-    every lane end, so one round reports each lane's verdict (PK-4+5, 31 Oct 2026: a focused
-    failure cancelled the static and server lanes). The gate's exit status, or None when the
-    coordinator can't be reached before any job was queued."""
-    merge = any(unit.purpose is Purpose.MERGE for unit in units)
-    jobs = JobSet(cli, cancel_on_failure=merge)
-    if jobs.submit([job(unit, checkout) for unit in units]) is None:
-        return None
-    lanes = dict(zip(jobs.ids, (unit.label for unit in units), strict=True))
-    for job_id, lane in lanes.items():
-        print(f"Gate lane {lane}: fleet job {job_id}; `fleet why {job_id}` says what it waits for.")
-    print(f"Waiting up to {deadline_minutes:g} min for {len(lanes)} jobs.", flush=True)
-    ended = jobs.wait_all(time.monotonic() + deadline_minutes * 60)
-    not_passed = [job_id for job_id in jobs.ids if report(job_id, ended[job_id]) != 0]
-    cancelled = [lanes[job] for job in not_passed if ended[job].get("state") == CANCELLED]
-    failed = [lanes[job] for job in not_passed if lanes[job] not in cancelled]
-    revision = units[0].revision[:9]
-    sys.stdout.flush()  # the verdict stays the last line, also when stderr is not stdout
-    if not_passed:
-        named = [f"lanes {', '.join(failed)} failed"] if failed else []
-        named += [f"lanes {', '.join(cancelled)} cancelled"] if cancelled else []
-        print(f"\nGATE FAILED at {revision}: {'; '.join(named)}.", file=sys.stderr)
-        return 1
-    print(f"\nGATE PASSED at {revision}: lanes {', '.join(lanes.values())} passed.")
-    return 0
-
-
 def submit(cli: str, spec: dict[str, object]) -> str | None:
     """The job's id, or None when the coordinator can't be reached."""
     with tempfile.TemporaryDirectory(prefix="dmw-gate-job-") as folder:
         path = Path(folder) / "job.json"
         path.write_text(job_text(spec), encoding="utf-8")
-        answer = capture([cli, "submit", str(path), "--json"])
+        answer = call(cli, "submit", str(path), "--json")
     if answer.returncode == COORDINATOR_UNREACHABLE:
         return None
     if answer.returncode != 0:
@@ -241,16 +254,18 @@ def submit(cli: str, spec: dict[str, object]) -> str | None:
 
 
 def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
-    """One `fleet wait` until the job ends: its answer (state, note, results path).
+    """One `fleet wait` until the job, or the set (`set:ID`), ends: its answer (state, note, and
+    a job's results path).
 
-    Every few minutes, say why the job still waits. A coordinator restart ends a wait with
+    Every few minutes, say why it still waits. A coordinator restart ends a wait with
     exit 4, or with an answer that isn't one (empty or not JSON, as after the restart of
     29 Oct 2026, 02:07): wait again. Past the deadline the wait fails, naming the last answer
-    it couldn't read; whoever waits decides the job's fate (JobSet cancels it)."""
+    it couldn't read; whoever waits decides what follows (the gate cancels nothing, JobSet
+    cancels its jobs)."""
     last_reason, unread = "", ""
     while time.monotonic() < deadline:
         with subprocess.Popen(  # noqa: S603 - argv built here, no shell
-            [cli, "wait", job_id, "--json"],
+            owned_argv(cli, "wait", job_id, "--json"),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             text=True,
@@ -283,9 +298,9 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
 
 @dataclass(slots=True)
 class JobSet:
-    """Fleet jobs submitted and waited for together: the gate's lanes, or `just sandbox`'s jobs.
-    The fleet has no wait or cancel for a set yet (its F63), so the set waits on each job as
-    `wait` does, side by side. Once the set can't pass, it cancels the jobs still open: on a
+    """Fleet jobs submitted and waited for together: `just sandbox`'s jobs (the gate's lanes are
+    one of the fleet's own sets, fleet_set.py). It waits on each job as `wait` does, side by side.
+    Once the set can't pass, it cancels the jobs still open: on a
     refusal, a wait that fails, or an interrupt (the signed-off shape, 31 Oct 2026; Sol r1 on
     slice 2); and, with `cancel_on_failure`, on a job that ends other than done. Without it the
     rest run on, so one round reports every job's end (a builder's gate)."""
@@ -357,7 +372,7 @@ class JobSet:
         """Each ended job's results copied to `to/<id>` (`fleet results <id> --to`)."""
         copied: dict[str, Path] = {}
         for job_id in self.ended:
-            answer = capture([self.cli, "results", job_id, "--to", str(to)])
+            answer = call(self.cli, "results", job_id, "--to", str(to))
             if answer.returncode != 0:
                 message = f"`fleet results {job_id}` failed: {answer.stderr.strip()}"
                 raise FleetError(message)
@@ -370,7 +385,7 @@ class JobSet:
         command to repeat, and tried again by the next call (Sol r3 on slice 2)."""
         now: list[str] = []
         for job_id in self.still_open():
-            answer = capture([self.cli, "cancel", job_id])
+            answer = call(self.cli, "cancel", job_id)
             if answer.returncode != 0:
                 detail = answer.stderr.strip() or f"exit {answer.returncode}"
                 print(
@@ -398,7 +413,9 @@ def ended_answer(stdout: str) -> dict[str, str] | None:
 
 
 def why(cli: str, job_id: str) -> str:
-    answer = capture([cli, "why", job_id])
+    """Why a job still waits (`fleet why`), or where a set stands (`fleet status set:ID`)."""
+    verb = "status" if job_id.startswith(SET_PREFIX) else "why"
+    answer = call(cli, verb, job_id)
     return " ".join((answer.stdout or answer.stderr).split()) or "no answer"
 
 

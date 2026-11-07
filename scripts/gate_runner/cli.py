@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import os
+import secrets
 import sys
 import tempfile
 import time
@@ -13,7 +15,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import fleet, levels, plan
+from . import fleet, fleet_set, levels, plan
 from .common import ROOT, GateError, capture, default_workers, head, run, tool
 from .local_run import local_gate, prepare_snapshot, tracked_at
 from .phases import PhaseLog, Scope
@@ -23,6 +25,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 DEFAULT_DEADLINE_MINUTES = 180
+# DMW's own bound on a lane's queue wait, declared to the fleet; a gate not started in two days
+# decides nothing any more.
+DEFAULT_START_DEADLINE_MINUTES = 2880
 
 
 def positive_integer(text: str) -> int:
@@ -97,7 +102,22 @@ def parser() -> argparse.ArgumentParser:
         type=positive_integer,
         default=DEFAULT_DEADLINE_MINUTES,
         metavar="MINUTES",
-        help="how long to wait for the fleet jobs, queue time included (default %(default)s)",
+        help="how long each lane may run once started, the fleet's step deadline "
+        "(default %(default)s)",
+    )
+    parser.add_argument(
+        "--start-deadline",
+        type=positive_integer,
+        default=DEFAULT_START_DEADLINE_MINUTES,
+        metavar="MINUTES",
+        help="how long each lane may wait in the fleet's queue before the fleet ends it, its "
+        "start deadline (default %(default)s)",
+    )
+    parser.add_argument(
+        "--again",
+        action="store_true",
+        help="ask the fleet anew what it answered already: by default the same commit and options "
+        "re-attach to the gate the fleet holds, or report its end",
     )
     # The step of a fleet job fleet.job builds: its unit is in the environment, not in options.
     parser.add_argument("--fleet-job", action="store_true", help=argparse.SUPPRESS)
@@ -169,14 +189,17 @@ def routed(arguments: argparse.Namespace) -> int:
         raise GateError(message)
     gated = gated_commit(request.purpose, tip, integration)
     units = tuple(replace(unit, revision=gated) for unit in units)
+    deadlines = fleet.Deadlines(arguments.deadline, arguments.start_deadline)
+    # A new question only when asked for: the same commit and options otherwise re-attach.
+    again = secrets.token_hex(4) if arguments.again else ""
     if arguments.dry_run:
-        for unit in units:
-            print(f"Fleet job ({unit.label}):\n{fleet.job_text(fleet.job(unit, ROOT))}")
+        payload = fleet_set.gate_set(units, ROOT, deadlines, again=again)
+        print(f"Fleet set (a dry run submits nothing):\n{fleet_set.set_text(payload)}")
         return 0
     if request.purpose is not plan.Purpose.MERGE:
         # A merge gate's branches passed these as builders' gates already.
         quick_checks(tip)
-    code = fleet.run_set(cli, units, ROOT, arguments.deadline)
+    code = fleet_set.run_set(cli, units, ROOT, deadlines, again=again)
     if code is None:
         # Said aloud to run here instead: the same units, at the same commit.
         print("The fleet's coordinator can't be reached: the gate runs on this PC.")
@@ -347,7 +370,9 @@ def gated_commit(purpose: plan.Purpose | None, tip: str, integration: str | None
     """The fleet input: `tip` for a merge gate, which was refused unless it holds the
     integration commit, and for a tip that holds it; else `tip` merged onto it, as a pull
     request's merge ref. Both parents are the ones resolved once by the caller, so a fetch
-    since can't swap in another commit (r4 R4-1)."""
+    since can't swap in another commit (r4 R4-1). The merge is the same commit on every run:
+    its author, committer and dates come from its parents, never from the clock or the
+    environment, so a rerun asks the fleet the same question (fleet_set.py)."""
     if integration is None:
         message = f"no {levels.INTEGRATION_REF} to merge HEAD onto: `git fetch origin`."
         raise GateError(message)
@@ -364,6 +389,19 @@ def gated_commit(purpose: plan.Purpose | None, tip: str, integration: str | None
     tree = merged.stdout.split("\n", 1)[0]
     message = f"gate: {tip[:8]} merged onto {levels.INTEGRATION_REF} {integration[:8]}"
     parents = ["-p", tip, "-p", integration]
-    commit = run([git, "commit-tree", tree, *parents, "-m", message], ROOT, quiet=True).strip()
+    argv = [git, "commit-tree", tree, *parents, "-m", message]
+    commit = run(argv, ROOT, merge_identity(tip, integration), quiet=True).strip()
     print(f"Gating {commit[:8]}: {message.removeprefix('gate: ')}.")
     return commit
+
+
+def merge_identity(tip: str, integration: str) -> dict[str, str]:
+    """The environment `commit-tree` makes the gate's merge in: the tip's committer as author
+    and committer, dated at the later of the two parents' commit times."""
+    git = tool("git")
+    name, email = run([git, "show", "-s", "--format=%cn%n%ce", tip], ROOT, quiet=True).splitlines()
+    times = run([git, "show", "-s", "--format=%ct", tip, integration], ROOT, quiet=True).split()
+    date = f"@{max(int(each) for each in times)} +0000"
+    fixed = {"NAME": name, "EMAIL": email, "DATE": date}
+    roles = ("AUTHOR", "COMMITTER")
+    return {**os.environ, **{f"GIT_{r}_{k}": v for r in roles for k, v in fixed.items()}}
