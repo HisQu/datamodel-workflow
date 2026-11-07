@@ -626,6 +626,19 @@ data folders on one origin, restart and deletion isolation, independent origins,
 filesystem aliases, and guarded legacy migration. No real keychain is used by these
 tests.
 
+## As built: the process lock (2026-11-07, C1-P1)
+
+One connector process per server (connector-protocol.md "Authentication" 5) is the
+operating system's lock on `connector-lock.sqlite` in the server's data folder
+(`runtime/processLock.ts`, through `storage/exclusiveLock.ts`). It goes with its holder
+however that ends, so a leftover file or a process ID given out again after a restart
+never reads as a running connector. The holder writes its process ID to `connector.lock`
+once it holds the lock, only so that a refused start and `status` can name it; `holder()`
+looks at the lock first. A start waits up to 2 s, so `status` or `forget` looking at that
+moment doesn't fail it. **Known limit:** a connector of a version before this lock held
+only `connector.lock`, so a new version doesn't see one still running; that only matters
+while two versions run at once, which the tray's stop before an update avoids.
+
 ## As built: ACP working folders (2026-10-25)
 
 `workspaces/workingFolders.ts` creates each temporary ACP session folder empty at a

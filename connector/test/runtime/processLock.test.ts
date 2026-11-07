@@ -4,8 +4,9 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ProcessLock } from "../../src/runtime/processLock.js";
+import { ConnectorAlreadyRunningError, ProcessLock } from "../../src/runtime/processLock.js";
 import { temporaryDirectory } from "../support/fixtures.js";
+import { holdLock } from "../support/heldLock.js";
 
 describe("one connector process per server (connector-protocol.md \"Authentication\" 5)", () => {
   // Spec (lead, 7 Nov, from P7's finding at processLock.ts:20-46): a lock left by a connector
@@ -26,4 +27,32 @@ describe("one connector process per server (connector-protocol.md \"Authenticati
       unrelated.kill();
     }
   });
+
+  // Spec (connector-protocol.md "Authentication" 5; lead, 7 Nov: keep the busy result): while
+  // another process holds the lock, a start is refused with that process's ID; once it is
+  // killed, without releasing anything, the next start goes ahead.
+  it("refuses a start while another process holds the lock, and frees it when that process is killed", async () => {
+    const directory = temporaryDirectory("process-lock-held");
+    const files = ProcessLock.filesOf(directory);
+    const other = await holdLock(files.lock);
+    try {
+      fs.writeFileSync(files.processId, String(other.processId));
+      expect(refusalOf(() => ProcessLock.acquire(directory)).processId).toBe(other.processId);
+      expect(ProcessLock.holder(directory)).toBe(other.processId);
+    } finally {
+      await other.kill();
+    }
+    expect(ProcessLock.holder(directory)).toBeNull();
+    ProcessLock.acquire(directory).release();
+  });
 });
+
+function refusalOf(start: () => unknown): ConnectorAlreadyRunningError {
+  try {
+    start();
+  } catch (error) {
+    if (error instanceof ConnectorAlreadyRunningError) return error;
+    throw error;
+  }
+  throw new Error("The start was not refused.");
+}
