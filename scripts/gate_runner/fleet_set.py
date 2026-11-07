@@ -152,7 +152,8 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two id
     """The gate's lanes as one set, waited for until the fleet ends it; then each lane's log and
     one verdict naming the lanes that failed, and those the set cancelled once one had. A gate
     (tracking the gate ref) moves the ref to its commit before it submits, and once submitted
-    cancels the older gates of this worktree it supersedes. The gate's exit status, or None when
+    cancels the older gates of this worktree it supersedes; a proof (tracking its own ref under
+    PROOF_REFS) deletes that ref once its set has ended. The gate's exit status, or None when
     the coordinator can't be reached before anything was queued."""
     payload = gate_set(units, checkout, deadlines, again=again, tracks=tracks)
     if tracks == fleet.GATE_REF:
@@ -186,6 +187,9 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two id
         message = f"\nInterrupted; nothing cancelled. {reattach(submitted)}"
         print(message, file=sys.stderr, flush=True)
         raise
+    if tracks.startswith(fleet.PROOF_REFS):
+        # Its job has ended: nothing stages the proof's commit any more (Johannes, 7 Nov 2026).
+        run([tool("git"), "update-ref", "-d", tracks], checkout, quiet=True)
     ended = {
         job_id: fleet.wait(cli, job_id, time.monotonic() + MEMBER_READ_SECONDS) for job_id in lanes
     }

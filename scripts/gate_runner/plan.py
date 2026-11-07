@@ -50,6 +50,7 @@ class Stage(StrEnum):
     PACKAGED = "packaged-install"
     VISIBLE_IDS = "check-visible-ids"
     TRAY = "check-tray"
+    PROOF = "proof"  # a package's named tests on the unchanged code, expected red (proof.py)
 
 
 class Need(StrEnum):
@@ -171,6 +172,23 @@ LANES: Final = {
         stages=frozenset({Stage.TRAY}),
         linux=False,
     ),
+    # A proof of the connector's or the web app's tests alone (proof.py): their Node packages and
+    # vitest on the named files, no database. Unmeasured first guess until its first runs.
+    "proof": Lane(
+        needs=frozenset(),
+        ask=Ask(cores=2, ram_gb=3, est_min=5),
+        stages=frozenset({Stage.PROOF}),
+        ships_gta=True,
+    ),
+    # A proof that names server tests: they run beside the focused MongoDB stack, as the focused
+    # lane's do, which may need it. Unmeasured first guess until its first runs.
+    "proof-db": Lane(
+        needs=frozenset({Need.DOCKER}),
+        ask=Ask(cores=2, ram_gb=3, est_min=5),
+        stages=frozenset({Stage.PROOF, Stage.SERVER_TESTS}),
+        profile="focused",
+        ships_gta=True,
+    ),
 }
 # Publicly selectable stage lanes; named static runs only STATIC, while the default
 # builder's static lane retains its database-free tests. Other lanes run every stage
@@ -217,10 +235,16 @@ def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
     lane = LANES[unit.lane]
     if unit.stages == {Stage.VISIBLE_IDS}:
         return mongo_search.PROFILES[lane.profile].declared()
-    if lane.needs != {Need.DOCKER} or unit.stages != {Stage.SERVER_TESTS}:
+    if lane.needs != {Need.DOCKER} or unit.stages - {Stage.PROOF} != {Stage.SERVER_TESTS}:
         return None
-    if unit.tests:
-        reached = any(reaches(test, area) for test in unit.tests for area in OWN_CONTAINER_TESTS)
+    # A proof names its tests from the repository root; the server's, as the others, under server/.
+    tests = (
+        tuple(test.removeprefix("server/") for test in unit.tests if test.startswith("server/"))
+        if Stage.PROOF in unit.stages
+        else unit.tests
+    )
+    if tests:
+        reached = any(reaches(test, area) for test in tests for area in OWN_CONTAINER_TESTS)
     else:
         reached = any(
             not any(reaches(ignored, area) for ignored in unit.ignores)
@@ -298,6 +322,8 @@ class GateUnit:
 
     @property
     def scope(self) -> Scope:
+        if Stage.PROOF in self.stages:
+            return Scope.PROOF
         if Stage.STATIC in self.stages:
             return Scope.STATIC_ONLY
         if self.shard:

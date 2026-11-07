@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import os
 import secrets
 import sys
 import tempfile
@@ -15,8 +14,17 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import fleet, fleet_set, levels, plan
-from .common import ROOT, GateError, capture, default_workers, head, run, tool
+from . import fleet, fleet_set, levels, plan, proof
+from .common import (
+    ROOT,
+    GateError,
+    capture,
+    commit_environment,
+    default_workers,
+    head,
+    run,
+    tool,
+)
 from .local_run import local_gate, prepare_snapshot, tracked_at
 from .phases import PhaseLog, Scope
 from .static_checks import QUICK_GROUP, check_recipes, leaf_table, run_static_checks
@@ -76,6 +84,19 @@ def parser() -> argparse.ArgumentParser:
         metavar="LANE",
         help=f"stage lanes ({', '.join(plan.STAGE_LANES)}), each a fleet job; no other lane "
         "but that of --tests; static runs static checks without database-free server tests",
+    )
+    parser.add_argument(
+        "--proof",
+        nargs="+",
+        metavar="PATH",
+        help="a red proof: these tests of HEAD (paths from the repository root under "
+        f"{', '.join(proof.TEST_ROOTS)}, `::test` allowed) on the unchanged code (--at, default "
+        "origin/v2), one small fleet job; it passes when each fails on its own",
+    )
+    parser.add_argument(
+        "--at",
+        metavar="COMMIT",
+        help="the commit to gate instead of HEAD; with --proof, the code its tests run on",
     )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
     parser.add_argument(
@@ -162,11 +183,14 @@ def verdict(gate: Callable[[], int]) -> int:
 def routed(arguments: argparse.Namespace) -> int:
     """Plan the units once, in this checkout, refused before anything is queued or claimed; then
     run them as fleet jobs or, without the fleet, here. HEAD and the integration commit are read
-    once: the commit classified is the one gated (Sol r1, 31 Oct 2026)."""
+    once: the commit classified is the one gated (Sol r1, 31 Oct 2026). `--at` names another
+    commit than HEAD; `--proof` takes its own route (proved)."""
     request = requested(arguments)
-    tip = head(short=False)
+    if arguments.proof:
+        return proved(arguments)
+    tip = commit_at(arguments.at) if arguments.at else head(short=False)
     if missing := unknown_tests(tip, request.tests):
-        message = f"--tests names nothing under server/ at HEAD: {'; '.join(missing)}"
+        message = f"--tests names nothing under server/ at {tip[:9]}: {'; '.join(missing)}"
         raise GateError(message)
     integration = levels.resolved(ROOT, levels.INTEGRATION_REF)
     # On the fleet or, without one, here: a merge gate's tip is what the push fast-forwards to.
@@ -189,9 +213,7 @@ def routed(arguments: argparse.Namespace) -> int:
         raise GateError(message)
     gated = gated_commit(request.purpose, tip, integration)
     units = tuple(replace(unit, revision=gated) for unit in units)
-    deadlines = fleet.Deadlines(arguments.deadline, arguments.start_deadline)
-    # A new question only when asked for: the same commit and options otherwise re-attach.
-    again = secrets.token_hex(4) if arguments.again else ""
+    deadlines, again = bounds(arguments), asked_again(arguments)
     if arguments.dry_run:
         payload = fleet_set.gate_set(units, ROOT, deadlines, again=again)
         print(f"Fleet set (a dry run submits nothing):\n{fleet_set.set_text(payload)}")
@@ -204,6 +226,59 @@ def routed(arguments: argparse.Namespace) -> int:
         # Said aloud to run here instead: the same units, at the same commit.
         print("The fleet's coordinator can't be reached: the gate runs on this PC.")
         return here(units)
+    return code
+
+
+def bounds(arguments: argparse.Namespace) -> fleet.Deadlines:
+    return fleet.Deadlines(arguments.deadline, arguments.start_deadline)
+
+
+def asked_again(arguments: argparse.Namespace) -> str:
+    """A new question only when asked for: the same commit and options otherwise re-attach."""
+    return secrets.token_hex(4) if arguments.again else ""
+
+
+def commit_at(name: str) -> str:
+    """The full commit `name` names here, or refused."""
+    found = capture(
+        [tool("git"), "rev-parse", "--verify", "--quiet", f"{name}^{{commit}}"], cwd=ROOT
+    )
+    if found.returncode != 0 or not found.stdout.strip():
+        message = f"--at {name!r} names no commit here"
+        raise GateError(message)
+    return found.stdout.strip()
+
+
+def proved(arguments: argparse.Namespace) -> int:
+    """`--proof`: HEAD's named tests laid on the base (--at, else origin/v2) as a proof commit
+    under its own ref, run as one fleet job (proof.py), the ref gone once the job has ended;
+    without the fleet, here."""
+    items = proof.proof_items(arguments.proof)
+    tip = head(short=False)
+    base = (
+        commit_at(arguments.at) if arguments.at else levels.resolved(ROOT, levels.INTEGRATION_REF)
+    )
+    if base is None:
+        message = f"no {levels.INTEGRATION_REF} to lay the proof on: `git fetch origin`, or --at"
+        raise GateError(message)
+    made = proof.proof_commit(ROOT, base, tip, items)
+    unit = proof.proof_unit(made, items, arguments.workers)
+    print(f"Proof {made[:9]}: {', '.join(items)} of HEAD {tip[:9]} on {base[:9]}.")
+    cli = fleet.fleet_cli()
+    if arguments.local or cli is None:
+        return here((unit,), dry_run=arguments.dry_run)
+    ref, deadlines, again = proof.proof_ref(ROOT, made), bounds(arguments), asked_again(arguments)
+    if arguments.dry_run:
+        payload = fleet_set.gate_set((unit,), ROOT, deadlines, again=again, tracks=ref)
+        print(f"Fleet set (a dry run submits nothing):\n{fleet_set.set_text(payload)}")
+        return 0
+    git = tool("git")
+    run([git, "update-ref", ref, made], ROOT, quiet=True)
+    code = fleet_set.run_set(cli, (unit,), ROOT, deadlines, again=again, tracks=ref)
+    if code is None:
+        print("The fleet's coordinator can't be reached: the proof runs on this PC.")
+        code = here((unit,))
+        run([git, "update-ref", "-d", ref], ROOT, quiet=True)
     return code
 
 
@@ -234,12 +309,13 @@ def quick_checks(tip: str) -> None:
     """The static leaves that take seconds and need no installed packages (QUICK_GROUP), on this
     PC against the committed tip, before a builder's gate submits anything: a failure costs no
     fleet round (four builders lost one each to check-file-size alone, 31 Oct 2026). In place
-    when the tree holds nothing uncommitted, else in an archive of the tip."""
+    when the tree holds nothing uncommitted and the tip is HEAD, else in an archive of the tip
+    (`--at`)."""
     started = time.monotonic()
     status = capture([tool("git"), "status", "--porcelain"], cwd=ROOT)
     with contextlib.ExitStack() as stack:
         tree = ROOT
-        if status.returncode != 0 or status.stdout.strip():
+        if status.returncode != 0 or status.stdout.strip() or tip != head(short=False):
             folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="dmw-quick-")))
             tree = folder / "tip"
             prepare_snapshot(tree, tip)
@@ -298,6 +374,14 @@ def requested(arguments: argparse.Namespace) -> plan.Request:
     """The options as a typed request; combinations no run can honour are refused here, the
     purpose first, then what no commit changes (plan.Request)."""
     purpose = None if arguments.purpose is None else plan.Purpose(arguments.purpose)
+    if arguments.proof and (arguments.tests or arguments.stages or purpose or arguments.decides):
+        message = (
+            "--proof runs only the tests it names: no --tests, --stages, --purpose or --decides."
+        )
+        raise GateError(message)
+    if arguments.plan and arguments.at:
+        message = "--plan reads HEAD; --at names another commit to gate."
+        raise GateError(message)
     if arguments.plan and (purpose or arguments.decides is not None):
         message = "--plan takes no --purpose or --decides: it prints what each one runs."
         raise GateError(message)
@@ -390,18 +474,6 @@ def gated_commit(purpose: plan.Purpose | None, tip: str, integration: str | None
     message = f"gate: {tip[:8]} merged onto {levels.INTEGRATION_REF} {integration[:8]}"
     parents = ["-p", tip, "-p", integration]
     argv = [git, "commit-tree", tree, *parents, "-m", message]
-    commit = run(argv, ROOT, merge_identity(tip, integration), quiet=True).strip()
+    commit = run(argv, ROOT, commit_environment(ROOT, tip, integration), quiet=True).strip()
     print(f"Gating {commit[:8]}: {message.removeprefix('gate: ')}.")
     return commit
-
-
-def merge_identity(tip: str, integration: str) -> dict[str, str]:
-    """The environment `commit-tree` makes the gate's merge in: the tip's committer as author
-    and committer, dated at the later of the two parents' commit times."""
-    git = tool("git")
-    name, email = run([git, "show", "-s", "--format=%cn%n%ce", tip], ROOT, quiet=True).splitlines()
-    times = run([git, "show", "-s", "--format=%ct", tip, integration], ROOT, quiet=True).split()
-    date = f"@{max(int(each) for each in times)} +0000"
-    fixed = {"NAME": name, "EMAIL": email, "DATE": date}
-    roles = ("AUTHOR", "COMMITTER")
-    return {**os.environ, **{f"GIT_{r}_{k}": v for r in roles for k, v in fixed.items()}}

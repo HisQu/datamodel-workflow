@@ -65,6 +65,9 @@ SET_PREFIX: Final = "set:"
 # the commit it gates, so the fleet marks this worktree's older gates stale (`fleet list --mine`)
 # while each job still runs exactly its own commit. Per worktree, never pushed.
 GATE_REF: Final = "refs/worktree/dmw-gate"
+# Where a proof's commit lives while its job runs, one ref each (proof.py); never the gate ref, so
+# no gate supersedes a proof.
+PROOF_REFS: Final = "refs/proofs/"
 # Beyond a lane's two bounds, how long the waiter keeps waiting for the fleet to say it ended.
 WAIT_MARGIN_MINUTES: Final = 15
 LINUX_STEP: Final = 'eval "$(sh scripts/fleet/install-toolchain.sh env)" && exec python "$@"'

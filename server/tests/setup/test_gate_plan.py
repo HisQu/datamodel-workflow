@@ -229,8 +229,9 @@ def test_named_stages_run_only_their_lanes(
 # Spec: the gate-reattach brief (e), 7 Nov 2026, replacing the 6 Nov "do not combine": named stages
 # take a purpose, so one lane can run as a merge gate (its class, what it decides) or a builder's
 # L3 proof; named server tests still take none.
-@pytest.mark.parametrize("purpose", list(plan.Purpose))
-def test_named_stages_carry_a_purpose_and_named_tests_take_none(purpose: plan.Purpose) -> None:
+@pytest.mark.parametrize("named", ["build", "merge"])
+def test_named_stages_carry_a_purpose_and_named_tests_take_none(named: str) -> None:
+    purpose = plan.Purpose(named)
     decides = "batch C at e8fc21ae7" if purpose is plan.Purpose.MERGE else None
     request = plan.Request(stages=("tray", "static"), purpose=purpose, decides=decides)
 

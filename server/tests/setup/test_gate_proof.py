@@ -65,7 +65,10 @@ def test_a_proof_commit_is_the_base_with_only_the_named_tests_of_head(
     proof = made[0]
     assert git(root, "show", "-s", "--format=%P", proof).split() == [base]
     assert git(root, "show", f"{proof}:server/src/code.py") == "BROKEN = True\n"
-    assert git(root, "show", f"{proof}:server/tests/test_fix.py") == "def test_fix():\n    assert True\n"
+    assert (
+        git(root, "show", f"{proof}:server/tests/test_fix.py")
+        == "def test_fix():\n    assert True\n"
+    )
     assert git(root, "show", f"{proof}:connector/test/fix.test.ts") == "it('fixes', () => {})\n"
     # The package's branch and index are untouched.
     assert git(root, "rev-parse", "HEAD").strip() == tip
@@ -119,20 +122,33 @@ def test_a_proof_is_one_job_whose_lane_its_tests_choose(
     assert spec["inputs"][0]["source"]["tracks"] == "refs/proofs/pkg/0123"
 
 
+# pytest's JUnit shapes: a failure in the test body, a pass, a skip, a collection error (no
+# classname, the module as its name) and a setup error.
 PYTEST_REPORT = """<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest">
-<testcase classname="tests.test_fix" name="test_fix"><failure message="assert False">tb</failure></testcase>
-<testcase classname="tests.test_fix" name="test_other[1]"><failure message="AssertionError: 2">tb</failure></testcase>
+<testcase classname="tests.test_fix" name="test_fix">
+  <failure message="assert False">tb</failure></testcase>
+<testcase classname="tests.test_fix" name="test_other[1]">
+  <failure message="AssertionError: 2">tb</failure></testcase>
 <testcase classname="tests.test_passes" name="test_old" />
-<testcase classname="tests.test_skips" name="test_db"><skipped message="needs MongoDB" /></testcase>
-<testcase classname="" name="tests.test_broken"><error message="collection failure">ImportError</error></testcase>
-<testcase classname="tests.test_setup.TestCase" name="test_a"><error message="fixture boom">tb</error></testcase>
+<testcase classname="tests.test_skips" name="test_db">
+  <skipped message="needs MongoDB" /></testcase>
+<testcase classname="" name="tests.test_broken">
+  <error message="collection failure">ImportError</error></testcase>
+<testcase classname="tests.test_setup.TestCase" name="test_a">
+  <error message="fixture boom">tb</error></testcase>
 </testsuite></testsuites>"""
 
+# vitest 5's JUnit shapes: a test named by its suites, and a file that failed to load, written as
+# a failure named after the file itself.
 VITEST_REPORT = """<?xml version="1.0" encoding="UTF-8" ?><testsuites>
-<testsuite name="test/fix.test.ts"><testcase classname="test/fix.test.ts" name="runner &gt; fixes">
-<failure message="expected 1 to be 2" type="AssertionError">tb</failure></testcase></testsuite>
-<testsuite name="test/broken.test.ts"><testcase classname="test/broken.test.ts" name="test/broken.test.ts">
-<failure message="Cannot find module './new'" type="Error">tb</failure></testcase></testsuite>
+<testsuite name="test/fix.test.ts">
+  <testcase classname="test/fix.test.ts" name="runner &gt; fixes">
+    <failure message="expected 1 to be 2" type="AssertionError">tb</failure></testcase>
+</testsuite>
+<testsuite name="test/broken.test.ts">
+  <testcase classname="test/broken.test.ts" name="test/broken.test.ts">
+    <failure message="Cannot find module './new'" type="Error">tb</failure></testcase>
+</testsuite>
 </testsuites>"""
 
 
@@ -237,7 +253,10 @@ def compact_json_text_of(path: Path) -> str:
     [["--tests", "tests/api"], ["--stages", "tray"], ["--purpose", "build"]],
 )
 def test_a_proof_runs_alone(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], extra: list[str]
+    fleet: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    extra: list[str],
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     monkeypatch.setattr(fleet, "fleet_cli", lambda: pytest.fail("must not access fleet"))

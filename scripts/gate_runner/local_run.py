@@ -19,7 +19,7 @@ import mongo_search
 import pinned_versions
 from local_setup import REPOSITORY_ROOT, RESEARCHSPACE_TOOL_DIRECTORY
 
-from . import fleet, gta_input, packaged_install
+from . import fleet, gta_input, packaged_install, proof_run
 from .common import (
     CHECK_OUTPUTS,
     CHECK_OUTPUTS_RESULT,
@@ -135,6 +135,13 @@ def gate(
     the tray, or the server tests against their databases."""
     phases = PhaseLog(gate_run.run_id, unit.revision[:9], unit.scope)
     workers, node = unit.workers or default_workers(), LANES[unit.lane].node
+    if Stage.PROOF in unit.stages:
+        proved = partial(proof_run.body, unit=unit, gate_run=gate_run)
+        steps, verdict = proof_run.steps(unit), proof_run.VERDICT
+        # It installs the Node packages it names itself.
+        return run_in_snapshot(
+            unit, snapshot, results, phases, steps, verdict, proved, node=False, dry_run=dry_run
+        )
     if Stage.STATIC in unit.stages:
         environment = {**os.environ, "CHECK_WORKERS": str(workers)}
         with_tests = Stage.DB_FREE_TESTS in unit.stages

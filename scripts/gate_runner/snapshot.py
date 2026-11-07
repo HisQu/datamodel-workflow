@@ -16,7 +16,7 @@ from .common import GateError, run, snapshot_slot, tool
 
 if TYPE_CHECKING:
     import subprocess
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Sequence
 
     from .phases import Phase
 
@@ -114,9 +114,13 @@ def remove_tree(path: Path) -> None:
         path.unlink()
 
 
-def install_node_packages(snapshot: Path, phase: Phase | None = None) -> None:
-    """`npm ci` only when the lock file changed since the last install."""
-    for package in ("connector", "frontend"):
+def install_node_packages(
+    snapshot: Path,
+    phase: Phase | None = None,
+    packages: Sequence[str] = ("connector", "frontend"),
+) -> None:
+    """`npm ci` of each of `packages`, only when its lock file changed since the last install."""
+    for package in packages:
         lock = snapshot / package / "package-lock.json"
         stamp = snapshot / package / "node_modules" / ".gate-lock"
         digest = hashlib.sha256(lock.read_bytes()).hexdigest()
