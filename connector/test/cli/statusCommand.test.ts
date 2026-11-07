@@ -52,9 +52,9 @@ it("shows a durable revocation without logs and ignores an old runtime's mark af
 
 // Spec: C1-F4: status answers as pair and run do: a pairing whose key this PC doesn't hold is not "paired"; status still answers without a keychain.
 it.each([
-  ["the key it holds is not the paired one", () => DeviceIdentity.generate(), false, "this PC's device key is not the paired one; pair again"],
-  ["it holds no key for the pairing", () => null, false, "no device key on this PC; pair again"],
-  ["the keychain can't be read", () => undefined, true, "paired, but no usable keychain to check its device key"],
+  ["the key it holds is not the paired one", (): DeviceIdentity | null | undefined => DeviceIdentity.generate(), false, "this PC's device key is not the paired one; pair again"],
+  ["it holds no key for the pairing", (): DeviceIdentity | null | undefined => null, false, "no device key on this PC; pair again"],
+  ["the keychain can't be read", (): DeviceIdentity | null | undefined => undefined, true, "paired, but no usable keychain to check its device key"],
 ] as const)("says so where %s", async (_case, heldKey, keychainUnavailable, expected) => {
   const dataDirectory = temporaryDirectory("status-key");
   const origin = "https://dmw.example.invalid";
