@@ -3147,3 +3147,12 @@ orchestrator to the release composition preparer on 6 November 2026.
 > Fix clipping before release (Recommended)
 
 This choice concerns the observed narrow-pane source-text clipping; it requires a fix before release.
+
+In the thread "Resolve DMW Opus Thread Loose Ends" (65f0ed7f), after the DMW/RG ownership audit, on a target for the
+codebase (6 Nov, 22:53):
+
+> Would be nice if we get that hill climbable as a target for reowning the codebase by human maintainability and readability with good documentation practices
+
+In the same thread, on finishing the left-over work overnight (6 Nov, 22:24):
+
+> Set a timer to send a message to the originsl opus thread at 1:01am (in abt 2:38 h from now) to pick back up your work, sort through the contributions and finish up the left over work, and deploy on its own (opus has permission by me, you can relay in the timed message)
