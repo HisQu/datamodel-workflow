@@ -64,7 +64,8 @@ describe("status --wait-connected (C1-F4)", () => {
   it("says connected, as this pairing's connector ID, once the running connector's hub is ready", async () => {
     connectorRuns();
     recorded("connecting");
-    setTimeout(() => { recorded("ready"); }, 300);
+    // Between the wait's first read (at once) and its next (a second later).
+    setTimeout(() => { recorded("ready"); }, 50);
     const { exitCode, said } = await waitConnected("10");
     expect(exitCode).toBe(0);
     expect(said).toEqual([`Connected to ${origin} as ${connectorId}.`]);
