@@ -19,6 +19,8 @@ const { context, run, publish } = vi.hoisted(() => ({ context: vi.fn(), run: vi.
 vi.mock("../../src/cli/commandContext.js", async (original) => ({ ...await original<object>(), createCommandContext: context }));
 vi.mock("../../src/runtime/connectorRuntime.js", async (original) => ({ ...await original<object>(), runConnector: run }));
 vi.mock("../../src/cli/trayChannel.js", () => ({ TrayChannel: class { publish = publish; close() {} } }));
+// The setup migration has its own tests (runCommandSetupMigration.test.ts); here it would write `fictional.toml`.
+vi.mock("../../src/cli/setupMigrationAtStart.js", () => ({ migrateAgentSetupsAtStart: (context: { configuration: unknown }) => Promise.resolve(context.configuration) }));
 vi.mock("../../src/cli/terminal.js", () => ({ printLine: vi.fn(), printError: vi.fn() }));
 
 // Spec: papercuts 1: a refused pairing keeps its explanation and one recovery action after restart.
