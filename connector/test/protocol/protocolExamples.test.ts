@@ -146,11 +146,13 @@ describe("the agent_account payloads forbid fields they do not carry", () => {
     ["checking", "login_failed"],
   ] as const)("the connector refuses to send agent_account.changed in %s with failure %s", (state, failure) => {
     const example = readExample("agent_account.changed") as { readonly payload: { readonly operation_id: string } };
+    const matching = buildConnectorMessage("agent_account.changed", { operation_id: example.payload.operation_id, state: "failed", failure: "login_failed" });
     const mismatched = buildConnectorMessage("agent_account.changed", {
       operation_id: example.payload.operation_id,
       state,
       ...(failure === undefined ? {} : { failure }),
     });
+    expect(() => { assertValidOutbound(matching); }).not.toThrow();
     expect(() => { assertValidOutbound(mismatched); }).toThrow(OutboundMessageInvalidError);
   });
 
