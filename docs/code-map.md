@@ -178,7 +178,7 @@ Owner: Connector.
 - **`pairing/`** The device-authorization flow (RFC 8628) that pairs this PC with a user account.
 - **`protocol/`** The connector protocol `dmw-connector/1`: generated wire types, the envelope, canonical JSON, identifiers, problems and frame checks.
 - **`routes/`** Runs one turn through a route: `acp/` for an agent the user is signed in to, `apiKey/` for an API key through GTA.
-- **`runtime/`** `runConnector`, which wires every part into the running process, and the single-instance lock.
+- **`runtime/`** `runConnector`, which wires every part into the running process, the single-instance lock, and the running connector's record of its own hub connection.
 - **`secrets/`** The OS keychain behind the `SecretStore` port, and finding the API key a route needs.
 - **`stateMachine/`** A small table-driven state machine that refuses illegal transitions.
 - **`storage/`** Atomic file writes, safe removal of the connector's own files and folders (never through a link), and the one lock between processes that the operating system releases when its holder ends (`exclusiveLock.ts`).

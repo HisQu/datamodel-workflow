@@ -148,6 +148,7 @@ line with a copy button, as Tailscale does (F47):
 
 ```sh
 curl -fsSL https://dmw.example.org/connector/install.sh | sh                     # install, upgrade
+curl -fsSL https://dmw.example.org/connector/install.sh | sh -s -- --re-pair     # pair this PC anew
 curl -fsSL https://dmw.example.org/connector/install.sh | sh -s -- --uninstall   # remove it all
 ```
 
@@ -174,13 +175,25 @@ curl -fsSL https://dmw.example.org/connector/install.sh | sh -s -- --uninstall  
   4. writes the service that starts the connector at sign-in: a systemd user unit
      (`dmw-connector.service`; not restarted after exit 1 or 2, revoked or not paired) or a
      launchd LaunchAgent (`de.hisqu.dmw.connector.agent`, log in `~/Library/Logs/DMW/`);
-  5. runs `dmw-connector pair <origin> --if-not-paired --no-run-hint`: the browser opens where
-     there is one, otherwise it shows the code to enter on the Connectors page;
+  5. runs `dmw-connector pair <origin> --if-not-paired --no-run-hint`: a pairing that counts
+     stays (CN-2); otherwise the browser opens where there is one, or it shows the code to enter
+     on the Connectors page. If `pair` answers busy (75) while the script's own service runs,
+     that service stops and `pair` is asked once more;
   6. runs `dmw-connector agents setup`, the setup's look-up and questions for Claude Code and
      Codex (CN-3, F117), in the terminal;
-  7. starts the service and checks that it keeps running.
-- **Again,** it upgrades in place: the new version beside the old, `current` switched, the
-  pairing kept, the service restarted. **`--uninstall`** stops and removes the service, has the
+  7. starts the service and waits up to 90 s for `dmw-connector status --wait-connected`, which
+     answers from the running connector's own record of its hub (C1-F4). Installed, paired,
+     started and connected are four lines; "Done." follows only a confirmed connection. A
+     refusal names the way back (run the same command again) and, under launchd, unloads the
+     agent until then; no connection in time names the log. Neither claims the PC is online.
+- **Again,** it upgrades in place: the new version beside the old, `current` switched, a
+  pairing that counts kept, the service restarted. One the server revoked or refused pairs anew.
+- **`--re-pair`** pairs the PC anew without an uninstall, for a revocation it hasn't seen yet,
+  another DMW account, or a replacement (Johannes, 5 Nov: "this really needs to be doable
+  without console"; the console is the backup): it stops only its own service, runs `pair`
+  without `--if-not-paired`, and starts the service with the new pairing once approved. Denied,
+  expired, unreachable, busy or interrupted, the pairing, the device key and `connector.toml`
+  stay as they were, and the service runs again with them. **`--uninstall`** stops and removes the service, has the
   connector delete what it keeps (`forget --all`: keys, pairings, API keys, configuration,
   data), and removes the program, the link and the `PATH` line. Revoke the PC in the web app.
 - **Without a desktop:** pairing needs a Secret Service on the session bus (GNOME Keyring,
@@ -190,6 +203,11 @@ curl -fsSL https://dmw.example.org/connector/install.sh | sh -s -- --uninstall  
   download as quarantined, so Gatekeeper is not expected to block the ad-hoc-signed executable
   (unproven until it runs on a Mac).
 - **Tested** end to end on Linux by `just test-connector-install-linux <release folder>`:
-  install, pairing, the service, an upgrade in a terminal and `--uninstall`, against a
-  fictional server built from the checkout, in disposable containers.
+  install, pairing, the service, an upgrade in a terminal, a denied `--re-pair` (pairing and
+  configuration byte for byte, the same connector connected again), a revocation the stopped
+  connector hadn't seen (reported, nothing claimed online), the run that then pairs anew, an
+  approved `--re-pair`, and `--uninstall`, each confirmed as the connector says, against a
+  fictional server built from the checkout, in disposable containers. First,
+  `connector/packaging/unix/test-install-script.sh` checks the script's own decisions against
+  stand-ins in seconds, systemd and launchd alike; it is launchd's only check until a Mac runs one.
 - **Not yet:** the tray on Linux and macOS (ADR-0036) and an Intel Mac package.

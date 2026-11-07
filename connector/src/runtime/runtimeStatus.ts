@@ -79,9 +79,13 @@ export function pairingProblemSummary(reason: PairingEndReason | null): StatusSu
   return { level: "needs_you", label: reason === "revoked" ? words.revoked : words.serverForgotPc, detail: null, action: "pair_again" };
 }
 
-function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusSummary {
-  const host = hostOf(facts.server);
-  switch (facts.hub) {
+/**
+ * What the hub connection says while it isn't ready, in the words of every surface that shows it:
+ * the tray's menu and `status --wait-connected` (C1-F4).
+ */
+export function connectionSummary(hub: Exclude<HubConnectionState, "ready">, server: string): StatusSummary {
+  const host = hostOf(server);
+  switch (hub) {
     case "idle":
     case "connecting":
     case "authenticating":
@@ -91,9 +95,12 @@ function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusS
       return { level: "error", label: `Can't reach ${host}`, detail: "The connector tries again by itself." };
     case "stopped":
       return { level: "error", label: `Disconnected from ${host}`, detail: null };
-    case "ready":
-      break;
   }
+}
+
+function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusSummary {
+  if (facts.hub !== "ready") return connectionSummary(facts.hub, facts.server);
+  const host = hostOf(facts.server);
   // A waiting tool approval is answered in the web app's Run, never on this PC (Johannes, 3 Nov 18:47).
   if (!agents.some((agent) => agent.state === "ready" && agent.compatibility !== "incompatible")) {
     const line = agents.find((agent) => agent.program_line !== null)?.program_line ?? agents.find((agent) => agent.compatibility === "incompatible")?.compatibility_detail ?? null;

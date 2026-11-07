@@ -11,20 +11,24 @@ import { TurnJournal } from "../../journal/turnJournal.js";
 import type { ApiRouteReport } from "../../protocol/messages.js";
 import { newMessageId } from "../../protocol/identifiers.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
+import { awaitConnection, type ConnectionPending } from "../../runtime/connectionFact.js";
 import { ProcessLock } from "../../runtime/processLock.js";
+import { connectionSummary } from "../../runtime/runtimeStatus.js";
 import { LocalFirstApiKeyResolver } from "../../secrets/apiKeyResolver.js";
 import { SecretStoreUnavailableError, type SecretStore } from "../../secrets/secretStore.js";
-import { createCommandContext, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";
+import { createCommandContext, selectServer, UsageError, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printLine } from "../terminal.js";
 
 /**
  * `dmw-connector status`: pairings, then every agent and API route as ready, not installed,
  * not logged in, missing a key or refused, each with the next step; no secrets, no
  * workspace paths. Agents get ACP `initialize` only; API routes get GTA's model listing and
- * route status (ADR-0020).
+ * route status (ADR-0020). With `--wait-connected <seconds>`, only whether this PC's running
+ * connector says it is connected, within that time (C1-F4): the install script's last step.
  */
-export async function statusCommand(flags: CommonFlags): Promise<number> {
+export async function statusCommand(flags: CommonFlags & { readonly waitConnected?: string | undefined }): Promise<number> {
   const context = createCommandContext(flags);
+  if (flags.waitConnected !== undefined) return await waitConnected(context, flags, flags.waitConnected);
   const { configuration, paths } = context;
   printLine(`dmw-connector ${connectorVersion}`);
   printLine(`Configuration: ${paths.configurationFile}`);
@@ -89,6 +93,11 @@ function pairingState(directory: string, origin: string, deviceKeys: SecretStore
     if (error instanceof SecretStoreUnavailableError) return "paired, but no usable keychain to check its device key";
     throw error;
   }
+  return pairingWords(pairing);
+}
+
+/** A pairing as `readLocalPairing` answers it, with the next step where it doesn't count. */
+function pairingWords(pairing: LocalPairing): string {
   switch (pairing.kind) {
     case "paired":
       return `paired as ${pairing.record.connector_id}`;
@@ -101,6 +110,42 @@ function pairingState(directory: string, origin: string, deviceKeys: SecretStore
     case "device_key_mismatch":
       return "this PC's device key is not the paired one; pair again";
   }
+}
+
+/**
+ * `status --wait-connected <seconds>`: one line, and exit 0 connected, 1 the pairing can't connect
+ * (pair again), 3 not confirmed within the time. Connected is only what the running connector
+ * recorded of its own hub (runtime/connectionFact.ts), never that a process or a service runs.
+ */
+async function waitConnected(context: CommandContext, flags: CommonFlags, value: string): Promise<number> {
+  const seconds = Number(value);
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 600) throw new UsageError("--wait-connected takes whole seconds from 1 to 600.");
+  const server = selectServer(context, flags);
+  const outcome = await awaitConnection({
+    serverDirectory: server.directory,
+    readPairing: () => readLocalPairing(server.directory, server.origin, context.deviceKeys),
+    deadlineMilliseconds: seconds * 1000,
+  });
+  switch (outcome.kind) {
+    case "connected":
+      printLine(`Connected to ${server.origin} as ${outcome.connectorId}.`);
+      return 0;
+    case "pairing_unusable":
+      printLine(`Not connected to ${server.origin}: ${pairingWords(outcome.pairing)}.`);
+      return 1;
+    case "not_confirmed":
+      printLine(`Not connected within ${String(seconds)} s: ${pendingWords(server.origin, outcome.pending)}`);
+      return 3;
+  }
+}
+
+function pendingWords(origin: string, pending: ConnectionPending): string {
+  if (pending === "not_running") return "the connector isn't running.";
+  if (pending === "starting") return "the connector is still starting.";
+  // The tray's words for the same hub state.
+  const summary = connectionSummary(pending, origin);
+  const label = summary.label.endsWith("…") ? summary.label : `${summary.label}.`;
+  return summary.detail === null ? label : `${label} ${summary.detail}`;
 }
 
 async function agentLine(context: CommandContext, agentId: string, agent: AgentConfiguration): Promise<string> {

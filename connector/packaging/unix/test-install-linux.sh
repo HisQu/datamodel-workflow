@@ -5,7 +5,13 @@
 #   1. installs the connector with the one command, without a terminal, and the server approves it;
 #      runs the library's Python merge_rankings tool, with no host uv or Python;
 #   2. runs it again in a terminal: an upgrade in place that keeps the pairing and asks the setup's questions;
-#   3. removes it all with --uninstall.
+#   3. pairs anew with --re-pair and denies it: the PC keeps its pairing, unchanged, and connects with it again;
+#   4. is revoked in the web app while its connector is stopped: a normal run says so and claims nothing online;
+#   5. runs it again: the revoked pairing pairs anew, approved, and the new connector ID connects;
+#   6. pairs anew with --re-pair and approves it: another connector ID connects, nothing uninstalled;
+#   7. removes it all with --uninstall.
+# Each run says it is connected only as the connector itself says (C1-F4). Before all that, the
+# script's own decisions run against stand-ins (test-install-script.sh), launchd's included.
 # It also checks that a connector path the server doesn't know is a 404, never the web app's page.
 #
 # Usage: bash connector/packaging/unix/test-install-linux.sh [release folder]
@@ -95,12 +101,38 @@ as_ada() {
 }
 api() { in_client curl -sS -H "Authorization: Bearer $token" "$@"; }
 online() { api -fsS "$origin/api/connectors" | grep -q '"online": *true'; }
+# Whether the server has this connector ID online: its part of the list, up to the next connector.
+connector_online() {
+    api -fsS "$origin/api/connectors" | sed 's/"connector_id"/\n&/g' | grep "^\"connector_id\": *\"$1\"" | grep -q '"online": *true'
+}
 
 wait_for() {
     local seconds=$1 description=$2; shift 2
     for _ in $(seq "$seconds"); do "$@" >/dev/null 2>&1 && return 0; sleep 1; done
     fail "$description within $seconds s"
 }
+
+# A run of the install script as ada, without a terminal, in the background: <log name> [options].
+start_install() {
+    local name=$1; shift
+    as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh -s -- $*" </dev/null >"$work/$name.log" 2>&1 &
+    installer=$!
+}
+# The code the run shows to approve, once it shows it.
+pairing_code() {
+    wait_for 180 "the pairing code" grep -q '^Code: ' "$work/$1.log"
+    sed -n 's/^Code: //p' "$work/$1.log"
+}
+# The run's exit code, once it ended; a run that doesn't end within <seconds> fails the test.
+run_ends_within() {
+    local seconds=$1 name=$2 code=0
+    wait_for "$seconds" "the $name run ends" eval "! kill -0 $installer"
+    wait "$installer" || code=$?
+    cat "$work/$name.log"
+    return "$code"
+}
+# The connector ID a run said it is connected as, from the connector's own line.
+connected_as() { sed -n "s|^Connected to $origin as \(.*\)\.$|\1|p" "$work/$1.log"; }
 
 # The committed tree as a tar, or the named paths of it. Git's archive gives canonical bytes on
 # Windows too (wheel hashes must not depend on core.autocrlf). The gate already runs a committed
@@ -120,6 +152,9 @@ build_stage() {
     committed_tar connector/packaging/unix/Dockerfile versions.toml scripts/fleet/install-toolchain.sh |
         docker build -q "${label[@]}" -f connector/packaging/unix/Dockerfile --target "$1" -t "$2" - >/dev/null
 }
+
+step "The install script's own decisions, against stand-ins (systemd and launchd)"
+bash "$repository/connector/packaging/unix/test-install-script.sh"
 
 if [ -z "$release_folder" ]; then
     step "Build this checkout's Linux release in a disposable limited container"
@@ -215,15 +250,17 @@ token=$(in_client curl -fsS -H 'Content-Type: application/json' "$origin/api/acc
 api -fsS -o /dev/null -X POST "$origin/api/connectors/device-authorizations/$code/approve"
 wait "$installer" || { cat "$work/install.log"; fail "the install script failed"; }
 cat "$work/install.log"
-grep -q '^The connector runs now' "$work/install.log" || fail "the service didn't start"
+connector_id=$(api -fsS "$origin/api/connectors" | grep -o '"connector_id": *"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
+# The run says it is connected from the connector's own record of its hub, not from the service.
+[ "$(connected_as install)" = "$connector_id" ] || fail "the run didn't say it is connected as $connector_id"
+grep -q "^Started the connector's service" "$work/install.log" || fail "the service didn't start"
 if grep -q 'Start it with' "$work/install.log"; then fail "pair told ada to start the connector the script starts"; fi
 as_ada systemctl --user is-active --quiet dmw-connector.service || fail "dmw-connector.service isn't active"
 as_ada test -L /home/ada/.local/bin/dmw-connector || fail "no dmw-connector in ada's .local/bin"
 as_ada grep -q 'added by the DMW Connector' /home/ada/.profile || fail "ada's .local/bin isn't added to PATH"
 [ -n "$(as_ada secret-tool search --all service dmw-connector-device 2>&1)" ] || fail "the device key isn't in ada's keyring"
-wait_for 60 "the connector online on the server" online
-connector_id=$(api -fsS "$origin/api/connectors" | grep -o '"connector_id": *"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
-pass "installed, paired as $connector_id, running as a systemd user service, online"
+wait_for 60 "the connector online on the server" connector_online "$connector_id"
+pass "installed, paired as $connector_id, running as a systemd user service, connected as it says"
 
 step "1b. The installed connector runs a real library Python tool without host uv or Python"
 as_ada sh -ec 'for program in uv python python3; do
@@ -259,12 +296,64 @@ cat "$work/upgrade.log"
 grep -q "Already paired with $origin as $connector_id" "$work/upgrade.log" || fail "the second run paired again"
 grep -q 'Download Claude Code with the connector' "$work/upgrade.log" || fail "the setup didn't ask about Claude Code"
 grep -q 'Claude Code: not downloaded' "$work/upgrade.log" || fail "the answer about Claude Code wasn't kept"
+[ "$(connected_as upgrade)" = "$connector_id" ] || fail "the upgrade didn't say it is connected as $connector_id"
 as_ada systemctl --user is-active --quiet dmw-connector.service || fail "dmw-connector.service isn't active after the upgrade"
-wait_for 60 "the connector online again" online
+wait_for 60 "the connector online again" connector_online "$connector_id"
 [ "$(api -fsS "$origin/api/connectors" | grep -o '"connector_id"' | wc -l)" = 1 ] || fail "a second connector was paired"
-pass "upgraded in place, the same pairing, asked about the agents, online again"
+pass "upgraded in place, the same pairing, asked about the agents, connected again as it says"
 
-step "3. Remove it all"
+step "3. --re-pair, denied in the browser: the pairing stays as it was and connects again"
+pairing_file=$(as_ada find /home/ada/.local/share/dmw -name pairing.json)
+[ "$(wc -l <<<"$pairing_file")" = 1 ] || fail "expected one pairing.json: $pairing_file"
+configuration_file=/home/ada/.config/dmw/connector/connector.toml
+kept_before=$(as_ada sha256sum "$pairing_file" "$configuration_file")
+start_install re-pair-denied --re-pair
+code=$(pairing_code re-pair-denied)
+api -fsS -o /dev/null -X POST "$origin/api/connectors/device-authorizations/$code/deny"
+if run_ends_within 60 re-pair-denied; then fail "a denied re-pair ended as if it paired"; fi
+grep -q 'This PC keeps the pairing it had' "$work/re-pair-denied.log" || fail "the denied re-pair didn't say the pairing stays"
+if grep -q '^Connected to' "$work/re-pair-denied.log"; then fail "a denied re-pair said it is connected"; fi
+[ "$(as_ada sha256sum "$pairing_file" "$configuration_file")" = "$kept_before" ] || fail "the denied re-pair changed the pairing or the configuration"
+as_ada systemctl --user is-active --quiet dmw-connector.service || fail "the connector didn't run again after the denied re-pair"
+wait_for 60 "the same connector online again" connector_online "$connector_id"
+pass "denied, ended within its deadline: pairing and configuration byte for byte, the same connector online again"
+
+step "4. Revoked in the web app while the connector was stopped: a normal run claims nothing online"
+as_ada systemctl --user stop dmw-connector.service
+api -fsS -o /dev/null -X DELETE "$origin/api/connectors/$connector_id"
+start_install revoked-unseen
+if run_ends_within 180 revoked-unseen; then fail "a run with a revoked pairing ended as if it were connected"; fi
+# This PC can't know a revocation it never saw: the pairing stays, the connector learns it on connecting.
+grep -q "Already paired with $origin as $connector_id" "$work/revoked-unseen.log" || fail "the run didn't keep the pairing it can't know is revoked"
+grep -q "^Not connected to $origin: " "$work/revoked-unseen.log" || fail "the run didn't say it isn't connected"
+grep -q 'Run the same command again to pair this PC anew' "$work/revoked-unseen.log" || fail "the run didn't name the way back"
+if grep -Eq '^Connected to|^Done\.' "$work/revoked-unseen.log"; then fail "the run claimed a connection"; fi
+if as_ada systemctl --user is-active --quiet dmw-connector.service; then fail "the refused connector still runs"; fi
+pass "the refusal reported, the way back named, nothing claimed online, the refused service stopped"
+
+step "5. Run it again: the revoked pairing pairs anew and connects"
+start_install known-ended
+code=$(pairing_code known-ended)
+api -fsS -o /dev/null -X POST "$origin/api/connectors/device-authorizations/$code/approve"
+run_ends_within 180 known-ended || fail "the run after the revocation failed"
+new_id=$(connected_as known-ended)
+[ -n "$new_id" ] && [ "$new_id" != "$connector_id" ] || fail "the run didn't connect a new connector ID ($new_id)"
+wait_for 60 "the new connector online" connector_online "$new_id"
+pass "paired anew as $new_id, connected as it says"
+
+step "6. --re-pair approved: another connector ID connects, nothing uninstalled"
+start_install re-pair-approved --re-pair
+code=$(pairing_code re-pair-approved)
+api -fsS -o /dev/null -X POST "$origin/api/connectors/device-authorizations/$code/approve"
+run_ends_within 180 re-pair-approved || fail "the approved re-pair failed"
+replacement_id=$(connected_as re-pair-approved)
+[ -n "$replacement_id" ] && [ "$replacement_id" != "$new_id" ] || fail "the re-pair didn't connect another connector ID ($replacement_id)"
+wait_for 60 "the replacement online" connector_online "$replacement_id"
+# The connector's data stays: the uv it downloaded in 1b is still there.
+as_ada sh -ec 'find /home/ada/.local/share/dmw -path "*/tool-programs/*/uv" -type f | grep -q .' || fail "the re-pair removed the connector's data"
+pass "paired anew as $replacement_id without an uninstall, connected as it says"
+
+step "7. Remove it all"
 as_ada sh -c "cd && curl -fsSL $origin/connector/install.sh | sh -s -- --uninstall" >"$work/uninstall.log" 2>&1 ||
     { cat "$work/uninstall.log"; fail "--uninstall failed"; }
 cat "$work/uninstall.log"

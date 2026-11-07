@@ -40,6 +40,7 @@ import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
 import { connectorVersion } from "../config/connectorVersion.js";
 import { selfCommand } from "../packaged/packagedRuntime.js";
 import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
+import { ConnectionFact } from "./connectionFact.js";
 import { ProcessLock } from "./processLock.js";
 import { runningStatus, type ConnectorStatus } from "./runtimeStatus.js";
 import { RuntimeAgentControl } from "./runtimeAgentControl.js";
@@ -109,6 +110,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
   const identity = DeviceIdentity.load(input.deviceKeyStore, input.origin);
   if (identity === null) throw new NoDeviceKeyError(input.origin);
   const lock = ProcessLock.acquire(input.serverDirectory);
+  // What `status --wait-connected` reads: this process's own hub state, never an earlier one's (C1-F4).
+  const connection = ConnectionFact.begin(input.serverDirectory, input.pairing.connector_id);
   let approvalPage: RunningApprovalPage | null = null;
   let agentControl: RuntimeAgentControl | null = null;
   // One installation per destination, for the agents' bundled programs and uv alike (BA10-04).
@@ -265,6 +268,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     hub.onStateChange((state) => {
       hubState = state;
       logger.log("info", "hub_state", { state });
+      if (!connection.record(state)) logger.log("warn", "connection_record_failed", { state });
       if (state === "ready" && !hub.agrees(toolRunsFeature)) logger.log("warn", "tool_runs_off", { server: input.origin, reason: "server_older_than_connector" });
     });
     hub.start({
@@ -376,6 +380,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     await gta.stop();
     return reason;
   } finally {
+    connection.end();
     await agentControl?.stop();
     await downloads.stop();
     await approvalPage?.stop();

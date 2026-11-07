@@ -35,6 +35,9 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector run [--server <url>] [--tray]         serve turns until Ctrl+C; --tray: started by the
                                                       DMW Connector app, status on stdout, requests on stdin
   dmw-connector status                                pairings, agents, routes, journal
+  dmw-connector status --wait-connected <seconds> [--server <url>]
+                                                      wait until this PC's running connector says it is
+                                                      connected: exit 0, 1 pair again, 3 not in time
   dmw-connector --version                             print the connector version
   dmw-connector keys set <name> | list | remove <name>
   dmw-connector agents list | enable <agent> | disable <agent>
@@ -92,6 +95,7 @@ async function main(argv: readonly string[]): Promise<number> {
       tray: { type: "boolean" },
       "if-not-paired": { type: "boolean" },
       "no-run-hint": { type: "boolean" },
+      "wait-connected": { type: "string" },
       all: { type: "boolean" },
       installation: { type: "boolean" },
       "even-if-signed-in": { type: "boolean" },
@@ -116,7 +120,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "run":
       return await runCommand({ ...flags, tray: values.tray });
     case "status":
-      return await statusCommand(flags);
+      return await statusCommand({ ...flags, waitConnected: values["wait-connected"] });
     case "keys":
       return await keysCommand(positionals[0], positionals[1], flags);
     case "agents":
