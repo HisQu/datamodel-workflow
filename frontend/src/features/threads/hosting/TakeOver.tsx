@@ -108,7 +108,7 @@ function AskTheHost({ overview, host, onAsked, onCancel }: { overview: ThreadOve
         {choosing ? (
           <HostingChoiceForm
             threadId={overview.threadId}
-            current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null }}
+            current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null, agentSetup: overview.settings.agent_setup }}
             submitLabel={t("threads.takeOver.ask", { host })}
             submitting={busy}
             onSubmit={(choice) => { submit(async () => { onAsked(await askToTakeOver(overview, choice)); }); }}
