@@ -32,6 +32,12 @@ if TYPE_CHECKING:
 # How long reading one ended member's answer may take once its set has ended.
 MEMBER_READ_SECONDS: Final = 300
 SUFFIX_LENGTH: Final = 8
+# In a ref a set tracks, the place of the set's own suffix: a proof's ref is its set's alone.
+SET_SLOT: Final = "{set}"
+
+
+class SetRefused(fleet.FleetError):
+    """The fleet refused the set: nothing of it is queued."""
 
 
 def required_owner() -> str:
@@ -56,12 +62,16 @@ def gate_set(
     """The set file for `units`: one member per unit, each tracking `tracks`, with the gate's
     `deadlines`. Its id and its members' share a suffix digested from the members themselves and
     `again`, so the same plan makes the same file and another plan, or `--again`, other ids (the
-    fleet refuses an id it knows). A merge gate's first failed lane stops the rest."""
+    fleet refuses an id it knows); SET_SLOT in `tracks` becomes that suffix. A merge gate's first
+    failed lane stops the rest."""
     owner = required_owner()
     jobs = [fleet.job(unit, checkout, tracks=tracks, deadlines=deadlines) for unit in units]
     # The gate runs on bare Python, without the server's dmw.kernel.json_forms (Q-133).
     text = json.dumps([jobs, again], sort_keys=True, separators=(",", ":"))  # noqa: TID251
     suffix = hashlib.sha256(text.encode("utf-8")).hexdigest()[:SUFFIX_LENGTH]
+    if SET_SLOT in tracks:
+        named = tracks.replace(SET_SLOT, suffix)
+        jobs = [fleet.job(unit, checkout, tracks=named, deadlines=deadlines) for unit in units]
     for spec in jobs:
         spec["id"] = f"{spec['id']}-{suffix}"
         spec["notify"] = False
@@ -108,7 +118,7 @@ def submit_set(cli: str, payload: dict[str, object]) -> SubmittedSet | None:
         message = f"the fleet refused the gate's set: {detail}"
         if "duplicate" in detail.lower():
             message += " (the same gate, ended longer ago than the fleet keeps requests: --again)"
-        raise fleet.FleetError(message)
+        raise SetRefused(message)
     try:
         held = json.loads(answer.stdout)
         members = tuple(str(member) for member in held["members"])
@@ -140,6 +150,11 @@ def move_gate_ref(checkout: Path, revision: str) -> None:
     run([tool("git"), "update-ref", fleet.GATE_REF, revision], checkout, quiet=True)
 
 
+def drop_ref(checkout: Path, ref: str) -> None:
+    """A proof's ref, once nothing stages its commit any more (Johannes, 7 Nov 2026)."""
+    run([tool("git"), "update-ref", "-d", ref], checkout, quiet=True)
+
+
 def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two identities
     cli: str,
     units: Sequence[GateUnit],
@@ -152,21 +167,36 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two id
     """The gate's lanes as one set, waited for until the fleet ends it; then each lane's log and
     one verdict naming the lanes that failed, and those the set cancelled once one had. A gate
     (tracking the gate ref) moves the ref to its commit before it submits, and once submitted
-    cancels the older gates of this worktree it supersedes; a proof (tracking its own ref under
-    PROOF_REFS) deletes that ref once its set has ended. The gate's exit status, or None when
-    the coordinator can't be reached before anything was queued."""
+    cancels the older gates of this worktree it supersedes. A proof (tracking a ref of its own
+    under PROOF_REFS, named by its set) makes that ref before it submits and deletes it when the
+    fleet refused the set or the set has ended; when the fleet may hold the set (no answer), the
+    ref stays. The gate's exit status, or None when the coordinator can't be reached before
+    anything was queued."""
     payload = gate_set(units, checkout, deadlines, again=again, tracks=tracks)
-    if tracks == fleet.GATE_REF:
+    header = payload["set"]
+    assert isinstance(header, dict)  # noqa: S101 - gate_set builds it
+    tracked = tracks.replace(SET_SLOT, str(header["id"]).rsplit("-", 1)[1])
+    proof = tracked.startswith(fleet.PROOF_REFS)
+    if tracked == fleet.GATE_REF:
         move_gate_ref(checkout, units[0].revision)
-    submitted = submit_set(cli, payload)
+    elif proof:
+        run([tool("git"), "update-ref", tracked, units[0].revision], checkout, quiet=True)
+    try:
+        submitted = submit_set(cli, payload)
+    except SetRefused:
+        if proof:
+            drop_ref(checkout, tracked)
+        raise
     if submitted is None:
+        if proof:
+            print(f"{tracked} stays: the fleet may hold its set; the same proof again re-attaches.")
         return None
     lanes = dict(zip(submitted.members, (unit.label for unit in units), strict=True))
     for job_id, lane in lanes.items():
         print(f"Gate lane {lane}: fleet job {job_id}; `fleet why {job_id}` says what it waits for.")
     if submitted.replayed:
         print(f"The fleet holds this gate already ({submitted.address}): nothing was submitted.")
-    if tracks == fleet.GATE_REF:
+    if tracked == fleet.GATE_REF:
         supersede.cancel_superseded(cli, checkout, units[0].revision)
     print(
         f"Waiting on {submitted.address}: each lane may wait {deadlines.start_minutes} min to "
@@ -187,9 +217,8 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two id
         message = f"\nInterrupted; nothing cancelled. {reattach(submitted)}"
         print(message, file=sys.stderr, flush=True)
         raise
-    if tracks.startswith(fleet.PROOF_REFS):
-        # Its job has ended: nothing stages the proof's commit any more (Johannes, 7 Nov 2026).
-        run([tool("git"), "update-ref", "-d", tracks], checkout, quiet=True)
+    if proof:
+        drop_ref(checkout, tracked)
     ended = {
         job_id: fleet.wait(cli, job_id, time.monotonic() + MEMBER_READ_SECONDS) for job_id in lanes
     }

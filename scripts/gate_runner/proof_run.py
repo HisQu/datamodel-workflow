@@ -8,6 +8,7 @@ report writes as a failure named after the file) or nothing found is not red (Jo
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +47,7 @@ class Case:
     name: str
     outcome: str  # passed, failed, error or skipped
     message: str
+    unhandled: bool = False  # vitest's error no test owns: it counts against each named test
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,15 +79,7 @@ def body(checkout: Path, phases: PhaseLog, *, unit: GateUnit, gate_run: GateRun)
     # vitest takes every CPU unless told the job's share, as the static lane tells it.
     environment = {**os.environ, "CHECK_WORKERS": str(unit.workers or default_workers())}
     for package in packages:
-        prefix = f"{package}/"
-        named = sorted(
-            {
-                item.split("::", 1)[0].removeprefix(prefix)
-                for item in items
-                if item.startswith(prefix)
-            }
-        )
-        vitest(checkout, package, named, phases, environment)
+        vitest(checkout, package, vitest_argv(tool("npm"), items, package), phases, environment)
     if server := [item.removeprefix("server/") for item in items if item.startswith("server/")]:
         server_tests(checkout, server, unit, gate_run, phases)
     outcomes = judged(items, checkout)
@@ -101,15 +95,28 @@ def any_in(items: Sequence[str], package: str) -> bool:
     return any(item.startswith(f"{package}/") for item in items)
 
 
+def vitest_argv(npm: str, items: Sequence[str], package: str) -> list[str]:
+    """vitest on the files `items` name in `package`, writing its JUnit report; when each of them
+    names its test (`::test`), only those run (`-t`, Sol r1 S7), so another test of the file
+    can't spend the proof's time."""
+    prefix = f"{package}/"
+    mine = [item.split("::", 1) for item in items if item.startswith(prefix)]
+    files = sorted({parts[0].removeprefix(prefix) for parts in mine})
+    reporters = ["--reporter=default", "--reporter=junit", f"--outputFile.junit={VITEST_REPORT}"]
+    argv = [npm, "exec", "--", "vitest", "run", *reporters]
+    if mine and all(len(parts) == 2 for parts in mine):  # each names its file and test
+        names = "|".join(re.sub(r"[\\^$.*+?()[\]{}|/]", r"\\\g<0>", parts[1]) for parts in mine)
+        argv += ["-t", names]
+    return [*argv, *files]
+
+
 def vitest(
-    checkout: Path, package: str, files: list[str], phases: PhaseLog, environment: dict[str, str]
+    checkout: Path, package: str, argv: list[str], phases: PhaseLog, environment: dict[str, str]
 ) -> None:
-    """vitest on `files` of `package`, writing its JUnit report; a failing run is what a proof
-    expects, so only its report says how it went."""
+    """vitest as `argv` says (vitest_argv), in `package`; a failing run is what a proof expects,
+    so only its report says how it went."""
     folder = checkout / package
     (folder / VITEST_REPORT).unlink(missing_ok=True)
-    reporters = ["--reporter=default", "--reporter=junit", f"--outputFile.junit={VITEST_REPORT}"]
-    argv = [tool("npm"), "exec", "--", "vitest", "run", *reporters, *files]
     with phases.phase(f"vitest-{package}") as phase:
         try:
             run(argv, folder, environment, phase=phase)
@@ -180,7 +187,7 @@ def cases_in(report: Path, package: str) -> list[Case]:
             loaded = package == "server" or not (unhandled or name == classname)
             if outcome == "failed" and not loaded:
                 outcome = "error"
-            cases.append(Case(package, classname, name, outcome, message))
+            cases.append(Case(package, classname, name, outcome, message, unhandled=unhandled))
     return cases
 
 
@@ -190,6 +197,8 @@ def belongs(item: str, case: Case) -> bool:
     package, _, inner = file.partition("/")
     if case.package != package:
         return False
+    if case.unhandled:
+        return True  # an error no test owns counts against each named test of its package
     if package == "server":
         return in_pytest(inner, test, case)
     if case.classname != inner and not case.classname.startswith(f"{inner.rstrip('/')}/"):

@@ -89,9 +89,9 @@ def parser() -> argparse.ArgumentParser:
         "--proof",
         nargs="+",
         metavar="PATH",
-        help="a red proof: these tests of HEAD (paths from the repository root under "
-        f"{', '.join(proof.TEST_ROOTS)}, `::test` allowed) on the unchanged code (--at, default "
-        "origin/v2), one small fleet job; it passes when each fails on its own",
+        help="a red proof: these test files of HEAD (from the repository root: "
+        f"{proof.TEST_FILES}; `::test` allowed) on the unchanged code (--at, default origin/v2), "
+        "one small fleet job; it passes when each fails on its own",
     )
     parser.add_argument(
         "--at",
@@ -250,9 +250,10 @@ def commit_at(name: str) -> str:
 
 
 def proved(arguments: argparse.Namespace) -> int:
-    """`--proof`: HEAD's named tests laid on the base (--at, else origin/v2) as a proof commit
-    under its own ref, run as one fleet job (proof.py), the ref gone once the job has ended;
-    without the fleet, here."""
+    """`--proof`: HEAD's named tests laid on the base (--at, else origin/v2) as a proof commit,
+    run as one fleet job (proof.py) whose own ref fleet_set.run_set makes and deletes; without
+    the fleet, here. The job runs the base's gate, so a base whose gate differs from the one this
+    checkout runs is refused first (Sol r1 S1), as a gate behind origin/v2 is."""
     items = proof.proof_items(arguments.proof)
     tip = head(short=False)
     base = (
@@ -261,24 +262,27 @@ def proved(arguments: argparse.Namespace) -> int:
     if base is None:
         message = f"no {levels.INTEGRATION_REF} to lay the proof on: `git fetch origin`, or --at"
         raise GateError(message)
+    if differing := gate_code_beside(base):
+        message = (
+            f"a proof runs the gate of its base {base[:9]}, which differs from this checkout's: "
+            f"{', '.join(differing)}; merge {levels.INTEGRATION_REF}, or --at a base with this gate"
+        )
+        raise GateError(message)
     made = proof.proof_commit(ROOT, base, tip, items)
     unit = proof.proof_unit(made, items, arguments.workers)
     print(f"Proof {made[:9]}: {', '.join(items)} of HEAD {tip[:9]} on {base[:9]}.")
     cli = fleet.fleet_cli()
     if arguments.local or cli is None:
         return here((unit,), dry_run=arguments.dry_run)
-    ref, deadlines, again = proof.proof_ref(ROOT, made), bounds(arguments), asked_again(arguments)
+    refs, deadlines, again = proof.proof_refs(ROOT), bounds(arguments), asked_again(arguments)
     if arguments.dry_run:
-        payload = fleet_set.gate_set((unit,), ROOT, deadlines, again=again, tracks=ref)
+        payload = fleet_set.gate_set((unit,), ROOT, deadlines, again=again, tracks=refs)
         print(f"Fleet set (a dry run submits nothing):\n{fleet_set.set_text(payload)}")
         return 0
-    git = tool("git")
-    run([git, "update-ref", ref, made], ROOT, quiet=True)
-    code = fleet_set.run_set(cli, (unit,), ROOT, deadlines, again=again, tracks=ref)
+    code = fleet_set.run_set(cli, (unit,), ROOT, deadlines, again=again, tracks=refs)
     if code is None:
         print("The fleet's coordinator can't be reached: the proof runs on this PC.")
-        code = here((unit,))
-        run([git, "update-ref", "-d", ref], ROOT, quiet=True)
+        return here((unit,))
     return code
 
 
@@ -336,11 +340,16 @@ def stale_gate_code(tip: str, integration: str | None) -> list[str]:
     lacks it: such a checkout would plan and submit with code the integration has replaced (S4's
     branch submitted a retired job shape, 31 Oct 2026). A branch's own changes to that code
     pass once it holds the integration commit."""
-    if integration is None or contains(tip, integration) or not (running := gate_code()):
+    if integration is None or contains(tip, integration):
         return []
-    differing = run(
-        [tool("git"), "diff", "--name-only", integration, "--", *running], ROOT, quiet=True
-    )
+    return gate_code_beside(integration)
+
+
+def gate_code_beside(commit: str) -> list[str]:
+    """The files of the gate's own code this process runs that differ from `commit`'s."""
+    if not (running := gate_code()):
+        return []
+    differing = run([tool("git"), "diff", "--name-only", commit, "--", *running], ROOT, quiet=True)
     return differing.split()
 
 

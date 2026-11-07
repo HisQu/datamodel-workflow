@@ -39,6 +39,8 @@ def owned(fleet: ModuleType, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     monkeypatch.setenv("FLEET_OWNER", OWNER)
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: GTA)
     monkeypatch.setattr(SETS, "move_gate_ref", lambda _checkout, _revision: None)
+    supersede = importlib.import_module("gate_runner.supersede")
+    monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: FICTIONAL_COMMIT)
     return fleet
 
 

@@ -88,7 +88,9 @@ def test_each_proof_set_tracks_a_ref_of_its_own(
 
     def tracked(run: int, again: str = "") -> str:
         bounds = fleet.Deadlines(run_minutes=run, start_minutes=600)
-        payload = SETS.gate_set([unit], checkout, bounds, again=again, tracks=PROOF.proof_refs(checkout))
+        payload = SETS.gate_set(
+            [unit], checkout, bounds, again=again, tracks=PROOF.proof_refs(checkout)
+        )
         return str(payload["job"][0]["inputs"][0]["source"]["tracks"])
 
     first, same, longer, anew = tracked(20), tracked(20), tracked(40), tracked(20, again="7f3a")

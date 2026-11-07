@@ -23,7 +23,12 @@ if TYPE_CHECKING:
 
 def cancel_superseded(cli: str, checkout: Path, gated: str) -> list[str]:
     """Cancel this worktree's older stale gates, now that it gates `gated`; the ids cancelled.
-    Anything it can't read (the owner file's proofs, the fleet's lists) cancels nothing."""
+    Only the newest gate does, the one the gate ref names: once another moved it past `gated`,
+    before the pass or during it, this cancels nothing more (Sol r1 S2). Anything it can't read
+    (the owner file's proofs, the fleet's lists) cancels nothing."""
+    if gate_ref_now(checkout) != gated:
+        print("A newer gate of this worktree moved its gate ref: it supersedes this one.")
+        return []
     try:
         proofs = recorded_proofs(checkout.parent / f"{checkout.name}.owner.toml")
     except Refused as error:
@@ -45,6 +50,9 @@ def cancel_superseded(cli: str, checkout: Path, gated: str) -> list[str]:
         source = checkout_source(cli, job_id)
         if source is None or not superseded(source, checkout, gated, proofs):
             continue
+        if gate_ref_now(checkout) != gated:
+            print("A newer gate of this worktree moved its gate ref: it supersedes this one.")
+            break
         answer = fleet.call(cli, "cancel", job_id)
         if answer.returncode != 0:
             detail = answer.stderr.strip() or f"exit {answer.returncode}"
@@ -85,6 +93,13 @@ def superseded(source: dict[str, str], checkout: Path, gated: str, proofs: froze
 
 def same_path(git: str, checkout: Path) -> bool:
     return git.replace("\\", "/").rstrip("/") == checkout.as_posix().rstrip("/")
+
+
+def gate_ref_now(checkout: Path) -> str | None:
+    """The commit this worktree's gate ref names now, or None."""
+    argv = [tool("git"), "rev-parse", "--verify", "--quiet", f"{fleet.GATE_REF}^{{commit}}"]
+    answer = capture(argv, cwd=checkout)
+    return answer.stdout.strip() or None if answer.returncode == 0 else None
 
 
 def first_parent(checkout: Path, commit: str) -> str | None:
