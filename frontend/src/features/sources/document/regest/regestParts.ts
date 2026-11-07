@@ -29,6 +29,8 @@ export interface PlacedStatement {
 }
 
 export interface RegestPlacement {
+  /** Rendering keys map back to source identity for summaries, references and mentions. */
+  readonly sourcePaths: ReadonlyMap<string, string>;
   /** By display piece key, in reading order within the part. */
   readonly parts: ReadonlyMap<string, readonly PlacedStatement[]>;
   /** Those with no words in this text: a review still shows them (W-15 anchors evidence in other documents too). */
@@ -68,6 +70,7 @@ export function regestParts(document: string, segments: readonly DocumentSegment
     }
   }
   return {
+    sourcePaths: new Map(parts.map((part) => [displayKeyOf(part), part.segmentPath])),
     parts: new Map(parts.flatMap((part) => {
       const key = displayKeyOf(part), statements = placed.get(key);
       return statements === undefined ? [] : [[key, [...statements].sort((a, b) => a.offset - b.offset).map((item) => item.statement)] as const];

@@ -154,7 +154,14 @@ export default function TextWithStatements({ document, project, results, annotat
     const terms = [...cards.values()].find((each) => each?.has(iri) === true) ?? null;
     return termName(iri, terms, language);
   }, [cards, language]);
-  const facts = useMemo(() => (profile === null ? new Map<string, TextFacts>() : partFacts(byPart, profile, (iri) => [...cards.values()].find((each) => each?.has(iri) === true)?.get(iri)?.parents ?? [], language)), [byPart, profile, cards, language]);
+  const facts = useMemo(() => {
+    const bySource = new Map<string, ShownStatement<PlacedStatement>[]>();
+    for (const [key, items] of byPart) {
+      const path = placement.sourcePaths.get(key) ?? key;
+      bySource.set(path, [...bySource.get(path) ?? [], ...items]);
+    }
+    return profile === null ? new Map<string, TextFacts>() : partFacts(bySource, profile, (iri) => [...cards.values()].find((each) => each?.has(iri) === true)?.get(iri)?.parents ?? [], language);
+  }, [byPart, placement, profile, cards, language]);
   const summary = useMemo(() => regestSummary(Math.max(new Set(document.segments.map((part) => part.segmentPath)).size, 1), lines, facts), [document.segments, lines, facts]);
   const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
   const references = { labelOf: aboutLabels, onChoose: (about: string) => { focus.onSelect(aboutKeys.get(about) ?? []); } };
