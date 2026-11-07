@@ -8,6 +8,7 @@ import { NoDeviceKeyError, runConnector } from "../../runtime/connectorRuntime.j
 import { ConnectorAlreadyRunningError } from "../../runtime/processLock.js";
 import { pairingProblemSummary, stoppedStatus, type StatusSummary } from "../../runtime/runtimeStatus.js";
 import { createCommandContext, selectServer, UsageError, type CommandContext, type CommonFlags } from "../commandContext.js";
+import { migrateAgentSetupsAtStart } from "../setupMigrationAtStart.js";
 import { printError, printLine } from "../terminal.js";
 import { TrayChannel } from "../trayChannel.js";
 
@@ -43,6 +44,8 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
     throw error;
   }
   const { context, server, pairing } = prepared;
+  // Once per installation, before the runtime starts any agent (agent-profiles.md AP-1).
+  const configuration = await migrateAgentSetupsAtStart(context);
 
   const onSignal = (): void => { stop.abort(); };
   process.once("SIGINT", onSignal);
@@ -50,7 +53,7 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
   say(`Connecting to ${server.origin} as ${pairing.connector_id}. Press Ctrl+C to stop.`);
   const reason = await runConnector(
     {
-      configuration: context.configuration,
+      configuration,
       configurationFile: context.paths.configurationFile,
       origin: server.origin,
       pairing,
