@@ -356,9 +356,9 @@ def test_an_account_failure_comes_with_failed_and_only_with_it(
     assert decoded.error.code is ErrorCode.PROTOCOL_MESSAGE_INVALID
 
 
-# Spec: agent-profiles.md AP-3 and C1-P2's shape (7 Nov 09:15-09:17, the lead 09:17): the record says
-# what DMW switched off, keeps `loaded` for servers that don't know `switched_off` yet, and reads a
-# frame or stored entry with only `loaded` as `switched_off = not loaded`, rewriting nothing.
+# Spec: agent-profiles.md AP-3 and C1-P2's shape (7 Nov 09:15-09:17, the lead 09:17): the record
+# says what DMW switched off, keeps `loaded` for servers that don't know `switched_off` yet, and
+# reads a frame or stored entry with only `loaded` as `switched_off = not loaded`, rewriting nothing.
 def test_a_record_with_only_loaded_reads_switched_off_from_it() -> None:
     server = PersonalServer.model_validate({"name": "fictional-mail", "loaded": False})
     plugin = PersonalPlugin.model_validate(
