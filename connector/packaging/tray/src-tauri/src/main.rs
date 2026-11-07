@@ -10,6 +10,7 @@ mod status;
 mod texts;
 mod tray;
 mod tray_state;
+mod uninstall;
 mod update_state;
 mod updates;
 
@@ -17,6 +18,13 @@ use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
 fn main() {
+    let context = tauri::generate_context!();
+    // The uninstaller's erase mode (C1-P6) comes before the tray's builder, so a running tray's
+    // single-instance plugin can never take it over.
+    let arguments: Vec<String> = std::env::args_os().map(|argument| argument.to_string_lossy().into_owned()).collect();
+    if let Some(mode) = uninstall::requested(&arguments) {
+        uninstall::run(context, mode);
+    }
     tauri::Builder::default()
         // First: a second start, or a link on Windows and Linux, reaches the running tray; a
         // second start from the Start menu runs a stopped connector (F153).
@@ -26,7 +34,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostarted"])))
+        .plugin(tray::start_at_sign_in_plugin())
         // The public key it trusts is the one in tauri.conf.json (docs/connector-release.md RE-1).
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(connector::Connector::new())
@@ -53,7 +61,7 @@ fn main() {
             }
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the DMW Connector tray could not start")
         .run(|_app, event| {
             // No window is the normal state: only Quit (an explicit exit code) ends the tray.

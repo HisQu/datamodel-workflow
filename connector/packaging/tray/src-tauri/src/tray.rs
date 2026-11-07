@@ -178,6 +178,12 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     }
 }
 
+/// The start at sign-in (F47), set up once: the tray and the uninstaller's erase mode
+/// (uninstall.rs) name the same entry.
+pub fn start_at_sign_in_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostarted"]))
+}
+
 /// F47: the connector starts at sign-in unless the person turned that off. The first run turns
 /// it on; from then on only the menu changes it.
 pub fn start_at_sign_in_on_first_run(app: &AppHandle) {
