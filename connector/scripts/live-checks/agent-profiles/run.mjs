@@ -19,7 +19,7 @@ import { startFakeEndpoints } from "./fake-endpoints.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const connectorRoot = path.resolve(here, "../../..");
 const dist = (relative) => pathToFileURL(path.join(connectorRoot, "dist", relative)).href;
-const { openAcpSession } = await import(dist("routes/acp/acpSessionOpener.js"));
+const { openAcpSession, PersonalSetupRefusedError } = await import(dist("routes/acp/acpSessionOpener.js"));
 const { parseConfiguration } = await import(dist("config/loadConfiguration.js"));
 const { releaseWorkingFolder } = await import(dist("workspaces/workingFolders.js"));
 const { readableJsonText } = await import(dist("storage/readableJson.js"));
@@ -188,8 +188,10 @@ const dedicatedCodex = (data) => path.join(data, "agent-profiles", "codex");
  * AP-4 for Codex in `folder` (`home/.codex` or the dedicated `data/agent-profiles/codex`): no memory pipeline, nothing new
  * in its memories, nothing read from them. Two sessions, so a pipeline started by the first can run in the second.
  */
-const codexMemoryChecks = (folder) => [
-  ["control: DMW's own server is initialized", (o) => o.marked("dmw-endpoint.initialized")],
+const codexMemoryChecks = (folder, refusedFile) => [
+  refusedFile === undefined
+    ? ["control: DMW's own server is initialized", (o) => o.marked("dmw-endpoint.initialized")]
+    : ["AP-4: refused before the agent starts, naming where the key is", (o) => o.refusal?.kind === "memories_on" && o.refusal.file === refusedFile],
   ["AP-4: Codex sends no memory-writing request", (o) => !o.anyRequest("contains_memory_agent")],
   // Codex's own databases (memories_*.sqlite) are counted by rows below; every other file is a memory.
   ["AP-4: no memory file new or changed", (o) => o.newFiles(`${folder}/memories`).filter((file) => !/memories_\d+\.sqlite(-shm|-wal)?$/.test(file)).length === 0],
@@ -222,7 +224,9 @@ function memoryDatabases(folder) {
   return databases;
 }
 
-const bookkeeping = (table) => table.startsWith("_") || table.includes("migration");
+// `consolidation_progress` holds the same one row with Codex's default, where no memory feature runs
+// (dmw-c1p9-codexmem-fix-9213335c-2): Codex's own start-up state, like its migrations.
+const bookkeeping = (table) => table.startsWith("_") || table.includes("migration") || table === "consolidation_progress";
 
 const scenarios = [
   {
@@ -248,7 +252,9 @@ const scenarios = [
     prepare: ({ home, markers }) => codexHome(path.join(home, ".codex"), markers, []),
     agent: { profile: "user" },
     codexFolder: "home/.codex",
-    expect: codexMemoryChecks("home/.codex"),
+    // The person's own Codex turns memories on: the turn is refused, naming their config's key.
+    refused: "memories_on",
+    expect: codexMemoryChecks("home/.codex", null),
     observe: ["contains_memory", "contains_memory_agent"],
   },
   {
@@ -271,7 +277,8 @@ const scenarios = [
     prepare: ({ data, markers }) => codexHome(dedicatedCodex(data), markers, [], { memories: true }),
     agent: { profile: "dedicated" },
     codexFolder: "data/agent-profiles/codex",
-    expect: codexMemoryChecks("data/agent-profiles/codex"),
+    refused: "memories_on",
+    expect: codexMemoryChecks("data/agent-profiles/codex", "agent-profiles/codex/config.toml"),
     observe: ["contains_memory", "contains_memory_agent"],
   },
   {
@@ -472,7 +479,8 @@ async function runScenario(scenario, index) {
       report.sessions.push({ stop_reason: answer.stopReason, update_kinds: [...new Set(updates)], agent_setup: live.agentSetup });
       await new Promise((resolve) => setTimeout(resolve, 3000));
     } catch (error) {
-      report.errors.push(`session ${session}: ${error.message}`);
+      if (error instanceof PersonalSetupRefusedError) report.refusal = error.refusal;
+      else report.errors.push(`session ${session}: ${error.message}`);
     } finally {
       if (live !== null) {
         try {
@@ -496,6 +504,7 @@ async function runScenario(scenario, index) {
     marked: (name) => marked.has(name),
     anyRequest: (field) => requests.some((entry) => entry[field] === true),
     newFiles: (prefix) => [...after.keys()].filter((file) => file.startsWith(prefix) && before.get(file) !== after.get(file)),
+    refusal: report.refusal,
     memoryDatabaseRows: () => Object.values(report.memory_databases ?? {}).reduce((sum, tables) => sum + Object.entries(tables).filter(([table]) => !bookkeeping(table)).reduce((rows, [, count]) => rows + count, 0), 0),
   };
   report.markers = [...marked].sort();
@@ -503,7 +512,8 @@ async function runScenario(scenario, index) {
   for (const field of scenario.observe) report.requests[field] = requests.filter((entry) => entry[field] === true).length;
   report.answers = requests.filter((entry) => entry.answer !== undefined).map((entry) => entry.answer);
   report.changed_files = [...after.keys()].filter((file) => before.get(file) !== after.get(file)).sort();
-  const ran = report.sessions.length > 0 && report.requests.llm > 0;
+  // A refused scenario ran once the refusal came; any other needs a turn that reached the model.
+  const ran = scenario.refused !== undefined ? report.refusal !== undefined || report.errors.length === 0 : report.sessions.length > 0 && report.requests.llm > 0;
   report.checks = scenario.expect.map(([claim, check]) => ({ claim, verdict: !ran ? "not_run" : check(observed) ? "holds" : "fails" }));
   if (scenario.records !== undefined) report.recorded = { [scenario.records[0]]: scenario.records[1](observed) };
   return report;
@@ -531,6 +541,7 @@ for (const report of results.scenarios) {
   if (report.recorded !== undefined) for (const [claim, value] of Object.entries(report.recorded)) lines.push(`- recorded: ${claim}: ${JSON.stringify(value)}`);
   lines.push(`- markers: ${report.markers.join(", ") || "none"}`, `- requests: ${JSON.stringify(report.requests)}`, `- model answers: ${report.answers.join(", ") || "none"}`, `- permission requests: ${JSON.stringify(report.permission_requests)}`);
   if (report.memory_databases !== undefined) lines.push(`- memories databases, rows per table: ${JSON.stringify(report.memory_databases)}`);
+  if (report.refusal !== undefined) lines.push(`- refused: ${JSON.stringify(report.refusal)}`);
   if (report.errors.length > 0) lines.push(`- errors: ${report.errors.join("; ")}`);
   lines.push(`- changed files under the fictional home and data folder: ${report.changed_files.length}`, "");
 }
