@@ -93,7 +93,7 @@ case "$1" in
         code=$(cat "$STUB_STATE/wait-code")
         case $code in
             0) echo "Connected to http://dmw.example.invalid as $(cat "$STUB_STATE/connector-id")." ;;
-            1) echo "Not connected: http://dmw.example.invalid revoked this PC." ;;
+            1) echo "Not connected to http://dmw.example.invalid: revoked; pair again." ;;
             3) echo "Not connected within $3 s: Can't reach dmw.example.invalid. The connector tries again by itself." ;;
         esac
         exit "$code" ;;
@@ -235,7 +235,7 @@ passed
 
 run_case refused-after-start Linux systemd active 0 1 healthy
 expect_exit 1
-expect_said "Not connected: $origin revoked this PC."
+expect_said "Not connected to $origin: revoked; pair again."
 expect_said "Run the same command again to pair this PC anew."
 expect_not_said "Done."
 passed

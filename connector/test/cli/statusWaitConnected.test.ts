@@ -75,7 +75,8 @@ describe("status --wait-connected (C1-F4)", () => {
     fs.writeFileSync(path.join(directory, `pairing-ended-${connectorId}.json`), JSON.stringify({ reason: "revoked", at: "2026-11-07T08:00:00Z" }));
     const { exitCode, said, milliseconds } = await waitConnected("30");
     expect(exitCode).toBe(1);
-    expect(said).toEqual([`Not connected: ${origin} revoked this PC.`]);
+    // In the words `status` gives every pairing that doesn't count.
+    expect(said).toEqual([`Not connected to ${origin}: revoked; pair again.`]);
     expect(milliseconds).toBeLessThan(5000);
   });
 

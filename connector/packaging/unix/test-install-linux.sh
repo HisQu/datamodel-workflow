@@ -325,7 +325,7 @@ start_install revoked-unseen
 if run_ends_within 180 revoked-unseen; then fail "a run with a revoked pairing ended as if it were connected"; fi
 # This PC can't know a revocation it never saw: the pairing stays, the connector learns it on connecting.
 grep -q "Already paired with $origin as $connector_id" "$work/revoked-unseen.log" || fail "the run didn't keep the pairing it can't know is revoked"
-grep -q '^Not connected: ' "$work/revoked-unseen.log" || fail "the run didn't say it isn't connected"
+grep -q "^Not connected to $origin: " "$work/revoked-unseen.log" || fail "the run didn't say it isn't connected"
 grep -q 'Run the same command again to pair this PC anew' "$work/revoked-unseen.log" || fail "the run didn't name the way back"
 if grep -Eq '^Connected to|^Done\.' "$work/revoked-unseen.log"; then fail "the run claimed a connection"; fi
 if as_ada systemctl --user is-active --quiet dmw-connector.service; then fail "the refused connector still runs"; fi
