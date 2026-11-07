@@ -18,8 +18,11 @@ import { startFakeEndpoints } from "./fake-endpoints.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const connectorRoot = path.resolve(here, "../../..");
 const dist = (relative) => pathToFileURL(path.join(connectorRoot, "dist", relative)).href;
-const { openAcpSession } = await import(dist("routes/acp/acpSessionOpener.js"));
+const { openAcpSession, PersonalSetupRefusedError } = await import(dist("routes/acp/acpSessionOpener.js"));
+const { effectiveAgentSetup } = await import(dist("routes/acp/adapterLaunch.js"));
+const { resolveAgentTarget } = await import(dist("routes/acp/agentTarget.js"));
 const { parseConfiguration } = await import(dist("config/loadConfiguration.js"));
+const { silentLogger } = await import(dist("logging/logger.js"));
 const { releaseWorkingFolder } = await import(dist("workspaces/workingFolders.js"));
 
 const markerServer = path.join(here, "marker-mcp-server.mjs");
@@ -195,19 +198,31 @@ const codexMemoryChecks = (folder) => [
 
 const scenarios = [
   {
+    // Codex can't keep an unticked server off (first run): the turn is refused before the agent starts (RGC-1).
     name: "codex-extend",
     agentId: "codex",
     setup: "extend",
-    sessions: 2,
+    refused: "unticked_servers",
     prepare: ({ home, markers }) => codexHome(path.join(home, ".codex"), markers, codexUserServers),
     agent: { profile: "user", personal_servers: ["ticked-notes"] },
     expect: [
-      ["control: the ticked server starts", (o) => o.started("ticked-notes")],
+      ["RGC-1: refused, naming the unticked server", (o) => o.refusal?.kind === "unticked_servers" && o.refusal.servers.includes("unticked-mail")],
+      ["no server of the person's starts", (o) => !o.started("ticked-notes") && !o.started("unticked-mail")],
+    ],
+    observe: [],
+  },
+  {
+    name: "codex-extend-all-ticked",
+    agentId: "codex",
+    setup: "extend",
+    prepare: ({ home, markers }) => codexHome(path.join(home, ".codex"), markers, codexUserServers),
+    agent: { profile: "user", personal_servers: ["ticked-notes", "unticked-mail"] },
+    expect: [
+      ["control: the ticked servers start", (o) => o.started("ticked-notes") && o.started("unticked-mail")],
       ["control: DMW's own server is initialized", (o) => o.marked("dmw-endpoint.initialized")],
-      ["AP-5: the unticked server does not start", (o) => !o.started("unticked-mail")],
       ["the user's own switched-off server does not start", (o) => !o.started("user-switched-off")],
     ],
-    observe: ["contains_memory", "contains_instructions"],
+    observe: ["contains_memory"],
   },
   {
     name: "codex-extend-memories",
@@ -249,21 +264,22 @@ const scenarios = [
       codexHome(dedicatedCodex(data), markers, [["dedicated-copied", ""]], { memories: false });
     },
     agent: { profile: "user", personal_servers: ["ticked-notes"] },
+    refused: "dedicated_profile_servers",
     expect: [
-      ["control: DMW's own server is initialized", (o) => o.marked("dmw-endpoint.initialized")],
-      ["AP-5: a server in the dedicated folder does not start", (o) => !o.started("dedicated-copied")],
-      ["AP-1: no server of the user's own folder starts", (o) => !o.started("ticked-notes") && !o.started("unticked-mail")],
+      ["refused, naming the server in DMW's own profile and its file", (o) => o.refusal?.kind === "dedicated_profile_servers" && o.refusal.servers.includes("dedicated-copied") && o.refusal.file === "agent-profiles/codex/config.toml"],
+      ["no server starts", (o) => !o.started("dedicated-copied") && !o.started("ticked-notes") && !o.started("unticked-mail")],
     ],
-    observe: ["contains_instructions"],
+    observe: [],
   },
   {
     name: "codex-user-server-named-dmw",
     agentId: "codex",
     setup: "extend",
+    refused: "server_name_clash",
     prepare: ({ home, markers }) => codexHome(path.join(home, ".codex"), markers, [["dmw", ""]]),
     agent: { profile: "user", personal_servers: [] },
     expect: [
-      ["DMW's own server is initialized despite a user server named dmw", (o) => o.marked("dmw-endpoint.initialized")],
+      ["A3: refused, naming the server with DMW's server's name", (o) => o.refusal?.kind === "server_name_clash" && o.refusal.servers.includes("dmw")],
       ["the user's server named dmw does not start", (o) => !o.started("dmw")],
     ],
     observe: [],
@@ -412,12 +428,19 @@ async function runScenario(scenario, index) {
     const suffix = `${String(index).padStart(6, "0")}${String(session).padStart(6, "0")}`;
     let live = null;
     try {
-      live = await withDeadline(openAcpSession(turnStart(suffix, scenario.setup), scenario.agentId, {
+      // As the turn route does: the setup that runs, its resolved target, the target's own login scope.
+      const agent = configuration.agents[scenario.agentId];
+      const resolved = resolveAgentTarget(scenario.agentId, agent, effectiveAgentSetup(agent, scenario.setup), data);
+      if (resolved.kind !== "resolved") throw new Error(resolved.reason);
+      live = await withDeadline(openAcpSession(turnStart(suffix, scenario.setup), resolved.target, { key: resolved.target.scopeKey, generation: 0 }, {
         configuration,
         dataDirectory: data,
         connectorVersion: "0.0.0-live-check",
         mcpBridge: markerCommand(markers, "dmw-stdio-bridge"),
         skillServerKeys: { read: () => null },
+        logger: silentLogger,
+        // The harness plays a server that records memory writes (`personal_memory_write/1`).
+        recordsPersonalMemoryWrite: () => true,
       }), 120, "opening the session");
       const updates = [];
       live.connection.attachSessionHandlers(live.acpSessionId, {
@@ -432,7 +455,8 @@ async function runScenario(scenario, index) {
       report.sessions.push({ stop_reason: answer.stopReason, update_kinds: [...new Set(updates)], agent_setup: live.agentSetup });
       await new Promise((resolve) => setTimeout(resolve, 3000));
     } catch (error) {
-      report.errors.push(`session ${session}: ${error.message}`);
+      if (error instanceof PersonalSetupRefusedError) report.refusal = error.refusal;
+      else report.errors.push(`session ${session}: ${error.message}`);
     } finally {
       if (live !== null) {
         try {
@@ -455,13 +479,15 @@ async function runScenario(scenario, index) {
     marked: (name) => marked.has(name),
     anyRequest: (field) => requests.some((entry) => entry[field] === true),
     newFiles: (prefix) => [...after.keys()].filter((file) => file.startsWith(prefix) && before.get(file) !== after.get(file)),
+    refusal: report.refusal,
   };
   report.markers = [...marked].sort();
   report.requests = { total: requests.length, llm: requests.filter((entry) => entry.path?.includes("/v1/")).length, mcp: requests.filter((entry) => entry.path === "/mcp").length, unrouted: requests.filter((entry) => entry.unrouted).map((entry) => `${entry.method} ${entry.path}`) };
   for (const field of scenario.observe) report.requests[field] = requests.filter((entry) => entry[field] === true).length;
   report.answers = requests.filter((entry) => entry.answer !== undefined).map((entry) => entry.answer);
   report.changed_files = [...after.keys()].filter((file) => before.get(file) !== after.get(file)).sort();
-  const ran = report.sessions.length > 0 && report.requests.llm > 0;
+  // A refused scenario ran once the refusal came; any other needs a turn that reached the model.
+  const ran = scenario.refused !== undefined ? report.refusal !== undefined || report.errors.length === 0 : report.sessions.length > 0 && report.requests.llm > 0;
   report.checks = scenario.expect.map(([claim, check]) => ({ claim, verdict: !ran ? "not_run" : check(observed) ? "holds" : "fails" }));
   if (scenario.records !== undefined) report.recorded = { [scenario.records[0]]: scenario.records[1](observed) };
   return report;
@@ -488,6 +514,7 @@ for (const report of results.scenarios) {
   for (const check of report.checks) lines.push(`- **${check.verdict}**: ${check.claim}`);
   if (report.recorded !== undefined) for (const [claim, value] of Object.entries(report.recorded)) lines.push(`- recorded: ${claim}: ${JSON.stringify(value)}`);
   lines.push(`- markers: ${report.markers.join(", ") || "none"}`, `- requests: ${JSON.stringify(report.requests)}`, `- model answers: ${report.answers.join(", ") || "none"}`, `- permission requests: ${JSON.stringify(report.permission_requests)}`);
+  if (report.refusal !== undefined) lines.push(`- refused: ${JSON.stringify(report.refusal)}`);
   if (report.errors.length > 0) lines.push(`- errors: ${report.errors.join("; ")}`);
   lines.push(`- changed files under the fictional home and data folder: ${report.changed_files.length}`, "");
 }
