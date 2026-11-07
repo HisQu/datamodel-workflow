@@ -110,6 +110,8 @@ try {
     registry: new AcpSessionRegistry(() => undefined, configuration.limits, () => false),
     agentObservations: { observeSession: () => undefined, observeStatus: () => undefined, observeAgentVersion: () => undefined },
     logger: silentLogger,
+    // No server records the evaluation's turns, so Claude Code's own memory stays off (agent-profiles.md AP-4).
+    recordsPersonalMemoryWrite: () => false,
   });
   const prompts = JSON.parse(fs.readFileSync(promptsFile, "utf8"));
   for (const [index, item] of prompts.entries()) {

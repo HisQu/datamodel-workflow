@@ -204,6 +204,8 @@ try {
     agentSessions: { agentSessionOf: (key) => journaled.get(key) },
     agentObservations: { ...silentAgentObservations, observeSession: (_agent, options) => { offered = { default_model_id: currentModelIdOf(options), models: offeredModelsOf(options).map((model) => model.model_id), reasoning_efforts: offeredReasoningEffortsOf(options).map((effort) => effort.effort_id) }; } },
     logger: silentLogger,
+    // No server records this check's turns, so Claude Code's own memory stays off (agent-profiles.md AP-4).
+    recordsPersonalMemoryWrite: () => false,
   });
   const input = [
     { purpose: "step_prompt", text: "Call the tool read_source_text once with reference \"doc-1\". Then call propose_change_set once to propose a new prompt item named \"Sonstwo note\" whose text is the sentence you read. Then answer in one short sentence: where did the person in doc-1 live?" },
