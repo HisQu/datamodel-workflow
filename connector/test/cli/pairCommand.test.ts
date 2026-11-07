@@ -83,9 +83,10 @@ function deviceAuthorizationServer(poll: { readonly status: string; readonly con
   return approvalsAsked;
 }
 
-/** Every file of the server's folder and its keychain entry, byte for byte. */
+/** The pairing's own files (its record and ending facts) and its keychain entry, byte for byte; the connector lock's files are not the pairing's. */
 function pairingBytes(serverDirectory: string, deviceKeys: InMemorySecretStore) {
-  const files = Object.fromEntries(fs.readdirSync(serverDirectory).map((name) => [name, fs.readFileSync(path.join(serverDirectory, name), "utf8")]));
+  const names = fs.readdirSync(serverDirectory).filter((name) => name === "pairing.json" || name.startsWith("pairing-ended-"));
+  const files = Object.fromEntries(names.map((name) => [name, fs.readFileSync(path.join(serverDirectory, name), "utf8")]));
   return { files, key: deviceKeys.read(origin) };
 }
 

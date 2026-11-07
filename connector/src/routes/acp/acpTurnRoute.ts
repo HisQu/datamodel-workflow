@@ -18,6 +18,7 @@ import {
   modeConfigOption,
   modelConfigOption,
   openAcpSession,
+  PersonalSetupRefusedError,
   selectOptionsOf,
   SessionNotReopenedError,
   thoughtLevelConfigOption,
@@ -25,6 +26,7 @@ import {
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
 import { describeAgentFailure } from "./agentFailure.js";
+import { personalSetupRefusalDetail } from "./personalLayer/personalLayerInspector.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
 
 export interface AcpTurnRouteDependencies extends AcpSessionOpenerDependencies {
@@ -85,6 +87,11 @@ export class AcpTurnRoute implements TurnRoute {
       } else if (error instanceof AgentNotInstalledError) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
         this.fail(execution, "agent_unavailable", "The agent adapter is not installed.");
+      } else if (error instanceof PersonalSetupRefusedError) {
+        // What it would have run with, so the person sees the setup and, for their own one, can try DMW only.
+        result.setAgentSetup(error.agentSetup);
+        const { refusal } = error;
+        this.fail(execution, "configuration_invalid", personalSetupRefusalDetail(refusal), { refusal: refusal.kind, ...(refusal.file === null ? {} : { file: refusal.file }) });
       } else if (error instanceof WorkingFolderInUseError || error instanceof SessionNotReopenedError) {
         this.fail(execution, "agent_session_unavailable", error.message);
       } else {

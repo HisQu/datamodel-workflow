@@ -646,6 +646,19 @@ data folders on one origin, restart and deletion isolation, independent origins,
 filesystem aliases, and guarded legacy migration. No real keychain is used by these
 tests.
 
+## As built: the process lock (2026-11-07, C1-P1)
+
+One connector process per server (connector-protocol.md "Authentication" 5) is the
+operating system's lock on `connector-lock.sqlite` in the server's data folder
+(`runtime/processLock.ts`, through `storage/exclusiveLock.ts`). It goes with its holder
+however that ends, so a leftover file or a process ID given out again after a restart
+never reads as a running connector. The holder writes its process ID to `connector.lock`
+once it holds the lock, only so that a refused start and `status` can name it; `holder()`
+looks at the lock first. A start waits up to 2 s, so `status` or `forget` looking at that
+moment doesn't fail it. **Known limit:** a connector of a version before this lock held
+only `connector.lock`, so a new version doesn't see one still running; that only matters
+while two versions run at once, which the tray's stop before an update avoids.
+
 ## As built: the connection record (2026-11-07, C1-P8)
 
 `connection.json` in each server's data folder, beside `connector.lock`, is the running
@@ -678,6 +691,13 @@ therefore reserves the path through opening, the live session, and asynchronous
 deletion. A second session for that Thread and agent is refused with
 `agent_session_unavailable` and a message asking to close the existing session first.
 Startup cleanup skips reserved paths. Continued turns keep their existing session.
+
+Each opened session, temporary or in a named workspace, also gets a memory folder of its
+own beside the session folders: `session-folders/<session name>.<12 hex>.memory`. Claude
+Code's auto memory points there while a turn keeps memory off (agent-profiles.md AP-4).
+The name is per session, not per Thread and agent, because two live sessions of one
+Thread and agent can share a named workspace. Release deletes it, and startup removes
+leftovers with the session folders while keeping live sessions' folders.
 
 No harness profile state is deleted, including from the user's own home (`extend`).
 Dedicated DMW-profile transcript cleanup is not built. Fictional-home tests cover
@@ -800,8 +820,10 @@ apps, plugins (computer and browser use), sub-agents and own MCP servers into th
 The connector now sets `CODEX_CONFIG` for every Codex session from the turn's profile
 (`src/routes/acp/codexSessionConfig.ts`; codex-acp merges it into the session's
 configuration, nested tables only, dotted keys are ignored): `apps`, `plugins`,
-`computer_use`, `browser_use`, `in_app_browser`, `multi_agent`, `goals` and
-`image_generation` always off; `shell_tool`, `unified_exec` and `code_mode_host` off when
+`computer_use`, `browser_use`, `in_app_browser`, `multi_agent`, `goals`,
+`image_generation` and `memories` always off, with `memories = { generate_memories = false,
+use_memories = false }` (since 7 Nov 2026: neither alone stopped Codex from using or writing its
+memories in a DMW turn, agent-profiles.md AP-4); `shell_tool`, `unified_exec` and `code_mode_host` off when
 `execute` is denied; `web_search = "disabled"` when `fetch` is denied. Checked live: the
 shell, apps and plugins are gone. **Not closed:** the user's own `[mcp_servers]` stay,
 because codex-acp replaces the session's `mcp_servers` key with DMW's server and Codex
