@@ -246,6 +246,7 @@ export class HubClient {
       case "workspace.source_moved":
       case "page.open":
       case "agent_sign_in.start":
+      case "agent_account.start":
       case "tool_approval.answer":
       case "update.install":
         if (this.state === "greeting" || this.state === "ready") this.requireDelegate().handle(message);
