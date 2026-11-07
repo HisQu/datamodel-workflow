@@ -14,12 +14,20 @@ import type { AgentSetupKind } from "../../protocol/messages.js";
  *   in the SDK's settings tier, which wins over the user's settings.
  * - `settings.autoMemoryEnabled`: off unless the user opted in for `extend`;
  *   `CLAUDE_CODE_DISABLE_AUTO_MEMORY` in the environment says the same (adapterLaunch).
+ * - `settings.autoMemoryDirectory`: while memory is off, the session's own folder
+ *   (`WorkingFolder.memoryRedirect`). Claude Code lets writes into its auto-memory folder
+ *   through without asking, whatever its switch says, so the person's own memory folder
+ *   asks like any other write outside the session.
  */
 export interface ClaudeSessionMeta {
   readonly claudeCode: {
     readonly options: {
       readonly managedSettings: { readonly allowedMcpServers: readonly { readonly serverName: string }[] };
-      readonly settings: { readonly autoMemoryEnabled: boolean; readonly enabledPlugins?: Readonly<Record<string, false>> };
+      readonly settings: {
+        readonly autoMemoryEnabled: boolean;
+        readonly autoMemoryDirectory?: string;
+        readonly enabledPlugins?: Readonly<Record<string, false>>;
+      };
     };
   };
 }
@@ -30,15 +38,18 @@ export function claudeSessionMeta(
   setup: AgentSetupKind,
   pluginsOff: readonly string[],
   sessionServers: readonly string[],
+  memoryRedirect: string,
 ): ClaudeSessionMeta {
   const extend = setup === "extend";
   const allowed = [...new Set([...sessionServers, ...(extend ? (agent.personal_servers ?? []) : [])])];
+  const memoryOn = extend && agent.use_personal_memory === true;
   return {
     claudeCode: {
       options: {
         managedSettings: { allowedMcpServers: allowed.map((serverName) => ({ serverName })) },
         settings: {
-          autoMemoryEnabled: extend && agent.use_personal_memory === true,
+          autoMemoryEnabled: memoryOn,
+          ...(memoryOn ? {} : { autoMemoryDirectory: memoryRedirect }),
           ...(pluginsOff.length > 0 ? { enabledPlugins: Object.fromEntries(pluginsOff.map((name) => [name, false] as const)) } : {}),
         },
       },

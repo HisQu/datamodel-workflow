@@ -179,12 +179,24 @@ describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
   });
 
   it("Claude Code: allows only DMW's servers and the ticked ones, switches off plugins and keeps memory off", () => {
-    const meta = claudeSessionMeta(agent("claude"), "extend", ["fictional-browser@fictional-market"], ["dmw", "fictional-skill-server"]);
+    const meta = claudeSessionMeta(agent("claude"), "extend", ["fictional-browser@fictional-market"], ["dmw", "fictional-skill-server"], "/fictional/session.memory");
     expect(meta.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }, { serverName: "fictional-skill-server" }, { serverName: "fictional-notes" }]);
-    expect(meta.claudeCode.options.settings).toEqual({ autoMemoryEnabled: false, enabledPlugins: { "fictional-browser@fictional-market": false } });
-    const dmwOnly = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"]);
+    expect(meta.claudeCode.options.settings).toEqual({ autoMemoryEnabled: false, autoMemoryDirectory: "/fictional/session.memory", enabledPlugins: { "fictional-browser@fictional-market": false } });
+    const dmwOnly = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"], "/fictional/session.memory");
     expect(dmwOnly.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }]);
-    expect(claudeSessionMeta(agent("claude-memory"), "extend", [], ["dmw"]).claudeCode.options.settings.autoMemoryEnabled).toBe(true);
+    expect(claudeSessionMeta(agent("claude-memory"), "extend", [], ["dmw"], "/fictional/session.memory").claudeCode.options.settings.autoMemoryEnabled).toBe(true);
+  });
+
+  // Spec: agent-profiles.md AP-4; the C1 lead, 7 Nov 10:27: Claude Code lets writes into its auto-memory folder through
+  // without asking, whatever its switch says (live check dmw-c1p9-livecheck-d9e5a323-2). While a turn keeps the memory
+  // off, in either setup, it points the memory at the session's own folder (workingFolders.ts), so the person's real
+  // memory folder asks like any other write.
+  it("Claude Code: points its auto memory at the session's own folder whenever the turn keeps memory off", () => {
+    for (const setup of ["extend", "dmw_only"] as const) {
+      expect(claudeSessionMeta(agent("claude"), setup, [], ["dmw"], "/fictional/session.memory").claudeCode.options.settings.autoMemoryDirectory).toBe("/fictional/session.memory");
+    }
+    expect(claudeSessionMeta(agent("claude-memory"), "dmw_only", [], ["dmw"], "/fictional/session.memory").claudeCode.options.settings.autoMemoryDirectory).toBe("/fictional/session.memory");
+    expect(claudeSessionMeta(agent("claude-memory"), "extend", [], ["dmw"], "/fictional/session.memory").claudeCode.options.settings).not.toHaveProperty("autoMemoryDirectory");
   });
 });
 
@@ -238,11 +250,11 @@ describe("a Codex turn whose starting folder turns its memories on", () => {
 describe("DMW's instructions in the session folder (AP-2)", () => {
   it("writes them into a temporary session folder and never into a named workspace", () => {
     const session = temporaryDirectory("session-folder");
-    const digest = writeSessionInstructions("@agentclientprotocol/codex-acp", { path: session, temporary: true });
+    const digest = writeSessionInstructions("@agentclientprotocol/codex-acp", { path: session, temporary: true, memoryRedirect: `${session}.memory` });
     expect(fs.readFileSync(path.join(session, "AGENTS.md"), "utf8")).toBe(dmwSessionInstructions);
     expect(digest).toMatch(/^sha256:[0-9a-f]{64}$/);
     const workspace = temporaryDirectory("named-workspace");
-    expect(writeSessionInstructions("@agentclientprotocol/claude-agent-acp", { path: workspace, temporary: false })).toBeNull();
+    expect(writeSessionInstructions("@agentclientprotocol/claude-agent-acp", { path: workspace, temporary: false, memoryRedirect: `${session}-named.memory` })).toBeNull();
     expect(fs.readdirSync(workspace)).toEqual([]);
   });
 });

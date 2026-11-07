@@ -99,7 +99,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
       dmwMcpServer(turn.mcp, connection.supportsHttpMcp, dependencies.mcpBridge),
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
-    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name)) } } : {};
+    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name), workingFolder.memoryRedirect) } } : {};
     const created = reopen === null ? await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta }) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta });
     const opened = connection;
     return {
