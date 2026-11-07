@@ -328,7 +328,7 @@ fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>, tick
         let (mut events, child) = match spawned {
             Ok(spawned) => spawned,
             Err(reason) => {
-                crate::tray::notify(app, "This PC was not connected", &reason);
+                crate::tray::notify(app, NOT_PAIRED, &reason);
                 return start(app);
             }
         };
@@ -345,11 +345,8 @@ fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>, tick
                         }
                     }
                     CommandEvent::Terminated(payload) => {
-                        if payload.code == Some(0) {
-                            crate::tray::notify(&app, "This PC is connected", &format!("DMW turns from {server_origin} can now run here."));
-                        } else {
-                            crate::tray::notify(&app, "This PC was not connected", last_line.as_deref().unwrap_or("The pairing did not finish."));
-                        }
+                        let (title, body) = pairing_ended_words(payload.code, last_line.as_deref(), &server_origin);
+                        crate::tray::notify(&app, title, &body);
                         apply(&app, TrayEvent::PairingEnded);
                         start(&app);
                         return;
@@ -359,6 +356,17 @@ fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>, tick
             }
         });
     });
+}
+
+const NOT_PAIRED: &str = "This PC was not connected";
+
+/// What the person is told when `pair` ended.
+fn pairing_ended_words(code: Option<i32>, last_line: Option<&str>, server_origin: &str) -> (&'static str, String) {
+    if code == Some(0) {
+        ("This PC is connected", format!("DMW turns from {server_origin} can now run here."))
+    } else {
+        (NOT_PAIRED, last_line.unwrap_or("The pairing did not finish.").to_string())
+    }
 }
 
 #[cfg(test)]
@@ -376,6 +384,20 @@ mod tests {
         for outcome in outcomes {
             assert_ne!(reply_message(outcome.as_str().unwrap()), Some(UNKNOWN_REQUEST), "{outcome}");
         }
+    }
+
+    /// C1-F4: `pair` ending well means paired; the connector that starts again reports in the
+    /// menu when it is connected. A pairing that didn't finish says why, in pair's own words.
+    #[test]
+    fn a_finished_pairing_says_paired_and_claims_no_connection() {
+        let (title, body) = pairing_ended_words(Some(0), Some("Paired. Connector ID fictional-id."), "https://dmw.example.invalid");
+        assert_eq!(title, "This PC is paired");
+        for words in [title, body.as_str()] {
+            assert!(!words.contains("connected") && !words.contains("can now run"), "{words}");
+        }
+        let (title, body) = pairing_ended_words(Some(1), Some("The pairing was denied in the browser."), "https://dmw.example.invalid");
+        assert_eq!((title, body.as_str()), ("This PC was not paired", "The pairing was denied in the browser."));
+        assert_eq!(pairing_ended_words(None, None, "https://dmw.example.invalid").1, "The pairing did not finish.");
     }
 
     #[test]
