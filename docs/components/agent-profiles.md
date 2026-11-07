@@ -166,12 +166,27 @@ agent_setup {
 
 ### AP-4 · What the personal layer may not do
 
-- **Write memory:** off in every DMW turn. Codex: `memories.generate_memories = false` in
-  `CODEX_CONFIG` (nested table, as [codexSessionConfig.ts](../../connector/src/routes/acp/codexSessionConfig.ts)
-  already does for features). Claude Code cannot split reading from writing, so
+- **Write memory:** off in every DMW turn, in both setups: DMW's own profile is one folder for
+  every project on the PC, so its memories would carry one project into another. Codex: its
+  `memories` feature is off in `CODEX_CONFIG`'s `features` table, and its `memories` table says
+  `generate_memories = false, use_memories = false`
+  ([codexSessionConfig.ts](../../connector/src/routes/acp/codexSessionConfig.ts)), so it neither reads
+  nor writes them. Neither alone was enough (live checks, 7 Nov 2026, Codex 0.160.1): with only
+  `generate_memories = false` it ran its memory consolidation and wrote into the folder's memories
+  (`dmw-c1p9-livecheck-b77fa6d2-1`); with the feature off too it still put the memory summary into
+  the turn and pointed the model at its memories folder (`dmw-c1p9-codexmem-fix-e049a141-1`). Codex
+  uses memories as the folder it starts with says, whatever the turn's configuration says
+  (`dmw-c1p9-codexmem-fix-9213335c-2`), so a Codex turn whose folder turns them on (`[features]
+  memories = true`) is refused before the agent starts, naming that key: in the person's own
+  config, or DMW only; in DMW's own profile, its `agent-profiles/codex/config.toml`. Claude Code cannot split reading from writing, so
   `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` is set and reading is off too, unless the user
   turns on **Use my Claude memory in DMW (it may also save notes)** per agent. Proposed
-  default: off.
+  default: off. While memory is off, in both setups, Claude Code's `autoMemoryDirectory`
+  points at a folder of the session's own, under DMW's data folder and deleted with the
+  session ([workingFolders.ts](../../connector/src/workspaces/workingFolders.ts)). Claude
+  Code lets writes into its auto-memory folder through without asking, whatever its switch
+  says (live check `dmw-c1p9-livecheck-d9e5a323-2`, Claude Code 2.1.300), so the person's
+  own memory folder then asks like any other write outside the session.
 - **Read secrets from the shell:** unchanged allow-list (M-6).
 - **Run unticked servers:** AP-5.
 - **Codex apps, computer and browser use, sub-agents:** stay off (RGC-1's always-off
@@ -262,7 +277,9 @@ on request; the rest is listed below.
   and `setup_digest`.
 - **AP-4:** Claude Code: `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and
   `settings.autoMemoryEnabled = false` in every DMW turn, unless the agent sets
-  `use_personal_memory = true` for `extend`. Codex: `memories.generate_memories = false`.
+  `use_personal_memory = true` for `extend`; while it stays off,
+  `settings.autoMemoryDirectory` is the session's own folder (`WorkingFolder.memoryRedirect`).
+  Codex: its `memories` feature off, in both setups.
 - **AP-5:** the tick lists are per agent in connector.toml: `personal_servers` and
   `personal_plugins` (Claude Code), both empty by default. Claude Code gets
   `_meta.claudeCode.options.managedSettings.allowedMcpServers` (DMW's servers plus the
