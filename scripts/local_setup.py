@@ -24,7 +24,7 @@ import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final, Literal
+from typing import TYPE_CHECKING, Final, Literal
 
 import pinned_versions
 from compose_mongo_secrets import (
@@ -208,10 +208,8 @@ def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | N
     )
     _write(MONGO_ENVIRONMENT_FILE, mongo_environment(credentials))
     _write(MONGOT_ENVIRONMENT_FILE, mongot_environment(credentials))
-    claude_code: dict[str, Any] = {}
-    if CONNECTOR_CONFIGURATION_FILE.is_file():
-        existing = tomllib.loads(CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
-        claude_code = existing.get("agents", {}).get("claude-code", {})
+    existing = tomllib.loads(_read_text(CONNECTOR_CONFIGURATION_FILE))
+    claude_code = existing.get("agents", {}).get("claude-code", {})
     # A folder named here opts in to the person's own setup; else the file's choice stays (A18).
     profile = "user" if claude_config_dir is not None else claude_code.get("profile")
     claude_config_dir = claude_config_dir or claude_code.get("env", {}).get("CLAUDE_CONFIG_DIR")
