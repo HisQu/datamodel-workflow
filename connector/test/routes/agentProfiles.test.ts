@@ -125,7 +125,7 @@ describe("the personal layer by names and digests only (AP-3)", () => {
     for (const forbidden of [secretValue, folder, "fictional prompt", "/fictional/project", "command", "Bash"]) expect(recorded).not.toContain(forbidden);
   });
 
-  it("lists Codex's instructions, skills and servers, and its own memory switch", () => {
+  it("lists Codex's instructions, skills and servers, and records its memory off whatever its own switch says", () => {
     const home = temporaryDirectory("fictional-home");
     write(home, ".agents/skills/fictional-shared/SKILL.md", "---\nname: fictional-shared\n---\n");
     const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }, home));
@@ -135,7 +135,9 @@ describe("the personal layer by names and digests only (AP-3)", () => {
       { name: "fictional-notes", loaded: true },
       { name: "fictional-old", loaded: false },
     ]);
-    expect(facts.record.memory_read).toBe("on");
+    // DMW switches Codex's memories off in every turn (AP-4), though this fictional user turned them on.
+    expect(facts.record.memory_read).toBe("off");
+    expect(facts.record.memory_write).toBe("off");
     expect(facts.record.plugins).toEqual([]);
     expect(facts.unticked_servers).toEqual(["fictional-mail"]);
     expect(JSON.stringify(facts.record)).not.toContain(secretValue);
@@ -166,9 +168,9 @@ describe("the personal layer by names and digests only (AP-3)", () => {
 });
 
 describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
-  it("Codex: never generates memories, and each unticked server is off by a dotted key that survives codex-acp's own mcp_servers", () => {
+  it("Codex: switches its memories off, and each unticked server is off by a dotted key that survives codex-acp's own mcp_servers", () => {
     const config = codexSessionConfig(defaultPermissionProfile, ["fictional-mail"]);
-    expect(config.memories).toEqual({ generate_memories: false });
+    expect(config.features["memories"]).toBe(false);
     expect(config["mcp_servers.fictional-mail.enabled"]).toBe(false);
     expect(Object.keys(config)).not.toContain("mcp_servers");
   });
