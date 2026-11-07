@@ -1,0 +1,13 @@
+{
+  "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-0000000000a1",
+  "payload": {
+    "action": "sign_out",
+    "agent_id": "claude-code",
+    "operation_id": "0192f0d0-0000-7000-8000-0000000000a0",
+    "setup": "dmw_only"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-11-07T08:00:00.000Z",
+  "type": "agent_account.start"
+}

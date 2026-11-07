@@ -7,9 +7,16 @@ import { connectorToServerSchema } from "../../src/protocol/generated/connectorT
 import { serverToConnectorSchema } from "../../src/protocol/generated/serverToConnectorSchema.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
-import { higherProviderContact, isToolRunStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
+import { higherProviderContact, isToolRunStart, type ConnectorToServerMessage, type ServerMessageOfType } from "../../src/protocol/messages.js";
 import { createProblem } from "../../src/protocol/problems.js";
-import { checkInbound, checkOutbound, messageTypesOf, parseInboundFrame } from "../../src/protocol/validation.js";
+import {
+  assertValidOutbound,
+  checkInbound,
+  checkOutbound,
+  messageTypesOf,
+  OutboundMessageInvalidError,
+  parseInboundFrame,
+} from "../../src/protocol/validation.js";
 import { matchesGitBlobId } from "../../src/tools/gitBlobId.js";
 import { sdkDigestOf } from "../../src/tools/sdkIdentity.js";
 import { admitToolTurn } from "../../src/turns/toolTurnAdmission.js";
@@ -116,6 +123,26 @@ describe("outbound messages", () => {
     }, aboutId);
     expect(checkOutbound(rejected)).toEqual([]);
     expect(rejected.payload.problem).toMatchObject({ status: 503, code: "connector_busy", request_id: aboutId });
+  });
+});
+
+// Spec: connector-protocol.md, Versioning and features: the strict agent_account payloads (7 Nov 2026). Nothing but
+// their fields can travel, so no sign-in address, code or path leaves this PC with them, and none arrives.
+describe("the agent_account payloads forbid fields they do not carry", () => {
+  const address = "https://provider.example.invalid/device?user_code=FICT-IONAL";
+
+  it.each(["agent_account.started", "agent_account.changed"])("the connector refuses to send %s with a sign-in address", (type) => {
+    const example = readExample(type) as ConnectorToServerMessage & { readonly payload: Record<string, unknown> };
+    const smuggled = { ...example, payload: { ...example.payload, sign_in_address: address } } as ConnectorToServerMessage;
+    expect(() => { assertValidOutbound(example); }).not.toThrow();
+    expect(() => { assertValidOutbound(smuggled); }).toThrow(OutboundMessageInvalidError);
+    expect(() => { assertValidOutbound(smuggled); }).not.toThrow(address);
+  });
+
+  it("a start that carries a local path is invalid on arrival", () => {
+    const example = readExample("agent_account.start") as { readonly payload: Record<string, unknown> };
+    const frame = parseInboundFrame(JSON.stringify({ ...example, payload: { ...example.payload, executable: "C:/fictional/agent.exe" } }));
+    expect(frame.kind).toBe("invalid");
   });
 });
 

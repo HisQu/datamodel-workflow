@@ -1,9 +1,11 @@
-"""HTTP routes added in M3: pairing a connector by device authorization, managing it, and
-searching a corpus within project permissions. Fictional people, devices and texts only."""
+"""HTTP routes added in M3: pairing a connector by device authorization, managing it, signing
+its agents in and out, and searching a corpus within project permissions. Fictional people,
+devices and texts only."""
 
 from __future__ import annotations
 
 import base64
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -12,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.api.account_signup import verify_and_approve
+from tests.api.threads_setup import connector_session, message, receive_until
 from tests.content.mongo_support import (
     SETUP_TOKEN,
     mongo_test_settings,
@@ -21,6 +24,8 @@ from tests.content.mongo_support import (
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
+
+    from starlette.testclient import WebSocketTestSession
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -180,6 +185,101 @@ def test_a_pcs_owner_sets_its_tool_approval_and_name_apart_in_one_patch_route(
     assert (asking.json()["given_name"], asking.json()["tool_approval"]) == ("Desk", "ask_in_app")
     assert (foreign.status_code, foreign.json()["code"]) == (404, "resource_not_found")
     assert [entry["tool_approval"] for entry in listed.json()] == ["ask_in_app"]
+
+
+def _paired(client: TestClient, administrator: dict[str, str], key: Ed25519PrivateKey) -> str:
+    """A PC paired with `key` and approved by `administrator`: its connector ID."""
+    public_key = key.public_key().public_bytes_raw()
+    started = client.post(
+        "/api/connectors/device-authorizations",
+        json={
+            "public_key": base64.urlsafe_b64encode(public_key).rstrip(b"=").decode(),
+            "label": "Fictional laptop",
+            "platform": {"os": "linux", "arch": "x64"},
+            "connector_version": "0.1.0",
+        },
+    )
+    approved = client.post(
+        f"/api/connectors/device-authorizations/{started.json()['user_code']}/approve",
+        headers=administrator,
+    )
+    assert approved.status_code == 201, approved.text
+    return str(approved.json()["connector_id"])
+
+
+def _types_until(session: WebSocketTestSession, message_type: str) -> list[str]:
+    """The types of the frames the PC receives up to and including `message_type`."""
+    received: list[str] = []
+    while not received or received[-1] != message_type:
+        received.append(str(session.receive_json()["type"]))
+    return received
+
+
+def test_only_a_pcs_owner_signs_its_agents_in_or_out_and_the_pc_list_follows_it(
+    client: TestClient,
+) -> None:
+    """C1-I1 and the connector ownership contract (C1-P2 design note A1, A8, A12, A15): another
+    person's request for this PC is refused and never reaches it. The owner's reaches it once,
+    naming exactly the agent, setup and action, and the PC list carries the operation the
+    server follows. A field the body does not have, an agent ID that is not a configuration
+    name, and a request to an offline PC are refused."""
+    administrator = _administrator(client)
+    key = Ed25519PrivateKey.generate()
+    connector_id = _paired(client, administrator, key)
+    outsider = _outsider(client, administrator)
+    path = f"/api/connectors/{connector_id}/agents/fake-agent/account"
+    sign_out = {"client_request_id": "click-1", "setup": "dmw_only", "action": "sign_out"}
+    address = "https://provider.example.invalid/device?user_code=FICT-IONAL"
+
+    offline = client.post(path, json=sign_out, headers=administrator)
+    smuggled = client.post(path, json={**sign_out, "sign_in_address": address}, headers=administrator)
+    not_a_name = client.post(
+        f"/api/connectors/{connector_id}/agents/fake:agent/account",
+        json=sign_out,
+        headers=administrator,
+    )
+    with connector_session(client, connector_id, key, ["agent_account/1"]) as pc:
+        foreign = client.post(path, json=sign_out, headers=outsider)
+        pc.send_text(message("heartbeat", {"running_turn_ids": [], "free_turn_slots": None}))
+        reached_the_pc = _types_until(pc, "heartbeat.ack")
+        with ThreadPoolExecutor(max_workers=1) as owner:
+            asked = owner.submit(client.post, path, json=sign_out, headers=administrator)
+            start = receive_until(pc, "agent_account.start")
+            started = start["payload"]
+            assert isinstance(started, dict)
+            pc.send_text(
+                message(
+                    "agent_account.started",
+                    {"operation_id": started["operation_id"], "outcome": "awaiting_person"},
+                    in_reply_to=str(start["message_id"]),
+                )
+            )
+            answered = asked.result(timeout=30)
+        listed = client.get("/api/connectors", headers=administrator)
+
+    assert (offline.status_code, offline.json()["code"]) == (409, "connector_offline")
+    assert (smuggled.status_code, smuggled.json()["code"]) == (422, "request_validation_failed")
+    assert address not in smuggled.text
+    assert not_a_name.status_code == 422
+    assert (foreign.status_code, foreign.json()["code"]) == (404, "resource_not_found")
+    assert "agent_account.start" not in reached_the_pc
+    assert started == {
+        "operation_id": started["operation_id"],
+        "agent_id": "fake-agent",
+        "setup": "dmw_only",
+        "action": "sign_out",
+    }
+    assert answered.status_code == 200, answered.text
+    assert answered.json() == {
+        "operation_id": started["operation_id"],
+        "agent_id": "fake-agent",
+        "setup": "dmw_only",
+        "action": "sign_out",
+        "state": "awaiting_person",
+        "failure": None,
+    }
+    (pc_listed,) = listed.json()
+    assert pc_listed["status"]["account_operations"] == [answered.json()]
 
 
 def test_a_connect_this_pc_link_ticket_pairs_the_pc_its_account_confirmed(
