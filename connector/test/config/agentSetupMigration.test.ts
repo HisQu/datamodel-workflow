@@ -96,6 +96,19 @@ describe("moving installations to the person's own setup plus DMW (AP-1, decisio
     expect(existing.text()).toContain('origin = "https://dmw.example.invalid"');
   });
 
+  // Sol r1 S4 (design note A12, I-2): only a missing folder means "no login there". One DMW can't list (an access or
+  // I/O failure) is asked about, so a passing failure never writes the person's own setup over a dedicated login.
+  it("asks the agent when DMW's own profile folder can't be listed, and writes what it says", async () => {
+    const unreadable = installation(`[[servers]]\norigin = "https://dmw.example.invalid"\n`);
+    const folder = agentProfileDirectory(unreadable.data, "claude-code");
+    fs.mkdirSync(path.dirname(folder), { recursive: true });
+    // A file where the folder belongs: listing it fails, and not because it is missing.
+    fs.writeFileSync(folder, "fictional, not a folder");
+    await unreadable.migrate("signed_in");
+    expect(unreadable.asked).toEqual(["claude-code"]);
+    expect(profileOf(unreadable.file)).toBe("dedicated");
+  });
+
   it("keeps an installation with a dedicated login on DMW's own profile, written once", async () => {
     const signedIn = installation(`# my notes\n[agents.claude-code]\nprogram = "own"\n`);
     usedDedicatedFolder(signedIn.data);
