@@ -648,6 +648,9 @@ XDG are unchanged. `config/paths.ts` owns every place (`connectorLayout`).
 - `--config <file>` never moves; the data override moves only the data folder;
 - starts at once take turns on `configuration-move-lock.sqlite` beside the configuration.
 
+The move comes first: it runs at configuration load, for every command. The agents' setup
+migration (C1-P9) runs only in `run`, after that load, so it always edits the moved file.
+
 **The eraser.** `forget --installation` and `forget --all` (`forgetEverything`) are the one
 eraser for every uninstall. Neither needs a `connector.toml` that loads: pairings come from the
 keychain and `servers/*`. In order:
