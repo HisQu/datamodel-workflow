@@ -129,7 +129,7 @@ describe("the personal layer by names and digests only (AP-3)", () => {
     for (const forbidden of [secretValue, folder, "fictional prompt", "/fictional/project", "command", "Bash"]) expect(recorded).not.toContain(forbidden);
   });
 
-  it("lists Codex's instructions, skills and servers, and its own memory switch", () => {
+  it("lists Codex's instructions, skills and servers, and records its memory off whatever its own switch says", () => {
     const home = temporaryDirectory("fictional-home");
     write(home, ".agents/skills/fictional-shared/SKILL.md", "---\nname: fictional-shared\n---\n");
     const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }, home));
@@ -139,7 +139,7 @@ describe("the personal layer by names and digests only (AP-3)", () => {
       { name: "fictional-mail", loaded: false, switched_off: true },
       { name: "fictional-notes", loaded: true, switched_off: false },
     ]);
-    // DMW switches Codex's memories off in every turn, whatever the person's own switch says (AP-4).
+    // DMW switches Codex's memories off in every turn (AP-4), though this fictional user turned them on.
     expect(facts.record.memory_read).toBe("off");
     expect(facts.record.memory_write).toBe("off");
     expect(facts.record.plugins).toEqual([]);
