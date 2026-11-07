@@ -1,6 +1,6 @@
-"""Spec: knowledge-data.md K-3/Mapping: immutable results keep their original encoding;
-new results alone use changed configuration. Restart with the same fictional records and
-an empty store, through the real module-D composition and public read/rebuild services.
+"""Spec: K-3/Mapping and BND01's approved legacy contract: resolve only an exact
+GraphDigests match; otherwise configuration_invalid, without rewriting records. The
+original A→B preservation witness is retained at e602f24dc (four semantic failures).
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.data import CurationDecisionKind, PackageFormat, open_data_module
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.refs import VersionRef
@@ -23,22 +24,23 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 
-@pytest.mark.parametrize("path", ["graphs", "serialise", "accepted", "rebuild"])
+@pytest.mark.parametrize("change", ["none", "mapping", "iri_base", "version"])
+@pytest.mark.parametrize("path", ["graphs", "serialise", "accepted", "statement", "rebuild"])
 async def test_restart_preserves_encoding_of_old_results(
-    tmp_path: Path, path: str, request: pytest.FixtureRequest
+    tmp_path: Path, path: str, change: str, request: pytest.FixtureRequest
 ) -> None:
     mapping = tmp_path / "mapping.toml"
 
-    def configure(letter: str) -> None:
+    def configure(letter: str, version: str) -> None:
         mapping.write_text(
-            f'mapping_version = "fictional-{letter}@1"\n[terms]\n'
+            f'mapping_version = "fictional-{version}@1"\n[terms]\n'
             f'assertion_class = "https://example.invalid/{letter}#Assertion"\n'
             f'source_property = "https://example.invalid/{letter}#source"\n'
             f'fragment_class = "https://example.invalid/{letter}#Fragment"\n',
             encoding="utf-8",
         )
 
-    configure("a")
+    configure("a", "a")
     settings = mongo_test_settings(
         tmp_path,
         extra_configuration=(
@@ -77,11 +79,15 @@ async def test_restart_preserves_encoding_of_old_results(
         )
         stored = await knowledge.queries.select(project, query)
 
-    configure("b")
+    letter = "b" if change == "mapping" else "a"
+    version = "b" if change == "version" else "a"
+    configure(letter, version)
     changed = settings.data.model_copy(
         update={
             "identifiers": settings.data.identifiers.model_copy(
-                update={"iri_base": "https://example.invalid/b"}
+                update={
+                    "iri_base": f"https://example.invalid/{'b' if change == 'iri_base' else 'a'}"
+                }
             )
         }
     )
@@ -98,23 +104,36 @@ async def test_restart_preserves_encoding_of_old_results(
             await knowledge.extractions.record(_first().model_copy(update={"output_entry": 21}))
         ).record
         new_bytes = knowledge.extractions.serialise(new, PackageFormat.N_QUADS)
-        assert b"https://example.invalid/b#Assertion" in new_bytes
-        assert new.digests.mapping_version == "fictional-b@1"
+        assert f"https://example.invalid/{letter}#Assertion".encode() in new_bytes
+        assert new.digests.mapping_version == f"fictional-{version}@1"
         assert old.digests == original.digests
-        if path == "graphs":
-            assert knowledge.extractions.graphs(old) == graphs
-        elif path == "serialise":
-            assert knowledge.extractions.serialise(old, PackageFormat.N_QUADS) == package
-        elif path == "accepted":
-            assert (
-                await knowledge.accepted_data.accepted_instance_data(project, document) == accepted
-            )
-            for statement in accepted.statements:
-                assert (
-                    await knowledge.accepted_data.accepted_statement(statement.reference, document)
-                    == statement.n_triples
+        statement = accepted.statements[0]
+
+        async def read() -> object:
+            if path == "graphs":
+                return knowledge.extractions.graphs(old)
+            if path == "serialise":
+                return knowledge.extractions.serialise(old, PackageFormat.N_QUADS)
+            if path == "accepted":
+                return await knowledge.accepted_data.accepted_instance_data(project, document)
+            if path == "statement":
+                return await knowledge.accepted_data.accepted_statement(
+                    statement.reference, document
                 )
-        else:
+            return await knowledge.queries.select(project, query)
+
+        if change != "none":
+            with pytest.raises(DmwError) as refused:
+                await read()
+            assert refused.value.code is ErrorCode.CONFIGURATION_INVALID
+            assert (await knowledge.extractions.view(facts.key)) == old
             assert await knowledge.store.missing_graphs(names) == frozenset(names)
-            assert await knowledge.queries.select(project, query) == stored
-            assert not await knowledge.store.missing_graphs(names)
+        else:
+            expected = {
+                "graphs": graphs,
+                "serialise": package,
+                "accepted": accepted,
+                "statement": statement.n_triples,
+                "rebuild": stored,
+            }
+            assert await read() == expected[path]
