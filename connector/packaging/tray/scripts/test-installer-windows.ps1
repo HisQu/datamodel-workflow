@@ -260,9 +260,54 @@ function Start-Waiting-Connector-Program([string]$Folder) {
     $start.RedirectStandardOutput = $true
     $start.CreateNoWindow = $true
     $process = [System.Diagnostics.Process]::Start($start)
-    Start-Sleep -Seconds 2
+    # What it prints first, its question as forget words it, read rather than assumed (C1-P6 diagnosis).
+    $buffer = New-Object char[] 4096
+    $firstOutput = $process.StandardOutput.ReadAsync($buffer, 0, $buffer.Length)
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    [void]$firstOutput.Wait(30000)
+    if ($firstOutput.IsCompleted) {
+        Say "diagnosis waiting-helper: first output after $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s: $(([string]::new($buffer, 0, $firstOutput.Result)).Trim())"
+    } else {
+        Say 'diagnosis waiting-helper: no output within 30 s'
+    }
     if ($process.HasExited) { throw "the connector program meant to keep running exited $($process.ExitCode)" }
     return $process
+}
+
+# Runs one connector command alone, as the uninstall's erase does (stdin a pipe left open, stdout and
+# stderr read), with a 60 s limit, and logs how long it took, how it ended and every line it printed
+# (C1-P6 diagnosis, lead 7 Nov 17:33). It decides nothing; it only reports.
+function Diagnose([string]$Name, [string]$Folder, [string]$Arguments, [hashtable]$Environment) {
+    $start = New-Object System.Diagnostics.ProcessStartInfo
+    $start.FileName = Join-Path $Folder 'dmw-connector.exe'
+    $start.Arguments = $Arguments
+    $start.UseShellExecute = $false
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $start.CreateNoWindow = $true
+    foreach ($key in $Environment.Keys) { $start.EnvironmentVariables[$key] = $Environment[$key] }
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $process = [System.Diagnostics.Process]::Start($start)
+    $stdout = $process.StandardOutput.ReadToEndAsync()
+    $stderr = $process.StandardError.ReadToEndAsync()
+    if ($process.WaitForExit(60000)) {
+        $end = "ended after $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s, exit $($process.ExitCode)"
+    } else {
+        $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)" | ForEach-Object { "$($_.Name) $($_.ProcessId)" })
+        $end = "still running at 60 s, its children: $(if ($children) { $children -join ', ' } else { 'none' }); stopped"
+        Stop-Tree $process.Id
+    }
+    [void]$stdout.Wait(5000)
+    [void]$stderr.Wait(5000)
+    Say "diagnosis ${Name}: $end"
+    foreach ($stream in @(@('stdout', $stdout), @('stderr', $stderr))) {
+        if ($stream[1].IsCompleted) {
+            foreach ($line in ($stream[1].Result -split "`r?`n" | Where-Object { $_ -ne '' })) { Say "diagnosis ${Name} $($stream[0]): $line" }
+        } else {
+            Say "diagnosis ${Name} $($stream[0]): not closed"
+        }
+    }
 }
 
 function Uninstall-In-Place([string]$Folder, [string]$Options) {
@@ -290,6 +335,23 @@ function Case([string]$Name, [scriptblock]$Body) {
         $failures.Add($Name)
     }
 }
+
+# --- Diagnosis (C1-P6, lead 7 Nov 17:33) ---
+# Which step can hang on this runner, each run alone: a start that touches neither data nor keychain,
+# a keychain read (names only), and forget itself outside the tray and its job object, against a
+# throwaway installation of its own (its data folder and configuration file in a temp folder, so the
+# eraser touches only those and keeps the account's API keys). Logged, never a failure of the witness.
+$diagnosisFolder = Ensure-Installed
+$throwaway = Join-Path $env:RUNNER_TEMP 'c1p6-diagnosis'
+New-Item -ItemType Directory -Force -Path (Join-Path $throwaway 'data\logs') | Out-Null
+Set-Content -LiteralPath (Join-Path $throwaway 'data\logs\fictional.log') -Value 'fictional' -Encoding UTF8
+Set-Content -LiteralPath (Join-Path $throwaway 'connector.toml') -Value '# A throwaway installation (C1-P6 diagnosis).' -Encoding UTF8
+$throwawayEnvironment = @{ DMW_CONNECTOR_DATA_DIRECTORY = (Join-Path $throwaway 'data') }
+$throwawayConfig = "--config `"$(Join-Path $throwaway 'connector.toml')`""
+Diagnose 'start' $diagnosisFolder '--version' @{}
+Diagnose 'keychain' $diagnosisFolder "keys list $throwawayConfig" $throwawayEnvironment
+Diagnose 'forget' $diagnosisFolder "forget --installation --yes --json $throwawayConfig" $throwawayEnvironment
+Say "diagnosis forget: its data folder $(if (Test-Path -LiteralPath (Join-Path $throwaway 'data')) { 'stayed' } else { 'went' })"
 
 # --- The cases ---
 
