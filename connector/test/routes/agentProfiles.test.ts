@@ -7,11 +7,14 @@ import { defaultPermissionProfile } from "../../src/config/builtInProfiles.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { adapterEnvironment, agentProfileDirectory, claudeAutoMemoryOffVariable, effectiveAgentSetup } from "../../src/routes/acp/adapterLaunch.js";
-import { claudeSessionMeta } from "../../src/routes/acp/claudeSessionOptions.js";
+import { openAcpSession, PersonalServerClashError } from "../../src/routes/acp/acpSessionOpener.js";
+import { resolveAgentTarget } from "../../src/routes/acp/agentTarget.js";
+import { claudeMemoryUse, claudeSessionMeta } from "../../src/routes/acp/claudeSessionOptions.js";
 import { codexSessionConfig } from "../../src/routes/acp/codexSessionConfig.js";
-import { agentSetupRecord, inspectPersonalLayer, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
+import { agentSetupRecord, inspectPersonalLayer, personalServerClash, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
 import { dmwSessionInstructions, writeSessionInstructions } from "../../src/routes/acp/sessionInstructions.js";
 import type { SessionDirectory } from "../../src/routes/sessionDirectory.js";
+import type { SecretStore } from "../../src/secrets/secretStore.js";
 import { admitTurn } from "../../src/turns/turnAdmission.js";
 import { required, temporaryDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
 
@@ -94,12 +97,12 @@ describe("which setup a turn runs with (agent-profiles.md AP-1, AP-6)", () => {
     expect(adapterEnvironment("codex", agent("codex"), data, "extend", { CODEX_HOME: "/fictional/home/.codex" })["CODEX_HOME"]).toBe("/fictional/home/.codex");
   });
 
-  it("switches Claude Code's auto memory off in every DMW turn unless the user opted in for their own setup (AP-4)", () => {
+  // The one decision to let it in is `claudeMemoryUse`, applied by the session opener; sign-in and status reads never use it.
+  it("starts Claude Code with its auto memory off wherever it starts, opted in or not (AP-4)", () => {
     const data = temporaryDirectory("claude-memory");
-    expect(adapterEnvironment("claude", agent("claude"), data, "extend", {})[claudeAutoMemoryOffVariable]).toBe("1");
-    expect(adapterEnvironment("claude-dedicated", agent("claude-dedicated"), data, "extend", {})[claudeAutoMemoryOffVariable]).toBe("1");
-    expect(adapterEnvironment("claude-memory", agent("claude-memory"), data, "extend", {})[claudeAutoMemoryOffVariable]).toBeUndefined();
-    expect(adapterEnvironment("claude-memory", agent("claude-memory"), data, "dmw_only", {})[claudeAutoMemoryOffVariable]).toBe("1");
+    for (const [agentId, setup] of [["claude", "extend"], ["claude-dedicated", "extend"], ["claude-memory", "extend"], ["claude-memory", "dmw_only"]] as const) {
+      expect(adapterEnvironment(agentId, agent(agentId), data, setup, {})[claudeAutoMemoryOffVariable]).toBe("1");
+    }
   });
 });
 
@@ -110,10 +113,11 @@ describe("the personal layer by names and digests only (AP-3)", () => {
     expect(facts.record).toEqual({
       instruction_files: [{ scope: "user", sha256: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) as string, bytes: 34 }],
       skills: [{ name: "fictional-skill", sha256: expect.stringMatching(/^sha256:/) as string }],
-      mcp_servers: [{ name: "fictional-mail", loaded: false }, { name: "fictional-notes", loaded: true }],
+      // `switched_off` is what DMW did; `loaded` stays for servers that don't know it yet (connector-protocol.md:53–55).
+      mcp_servers: [{ name: "fictional-mail", loaded: false, switched_off: true }, { name: "fictional-notes", loaded: true, switched_off: false }],
       plugins: [
-        { name: "fictional-browser@fictional-market", version: null, loaded: false },
-        { name: "fictional-format@fictional-market", version: null, loaded: true },
+        { name: "fictional-browser@fictional-market", version: null, loaded: false, switched_off: true },
+        { name: "fictional-format@fictional-market", version: null, loaded: true, switched_off: false },
       ],
       hooks: { PreToolUse: 2, Stop: 1 },
       memory_read: "off",
@@ -130,12 +134,14 @@ describe("the personal layer by names and digests only (AP-3)", () => {
     write(home, ".agents/skills/fictional-shared/SKILL.md", "---\nname: fictional-shared\n---\n");
     const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }, home));
     expect(facts.record.skills.map((skill) => skill.name)).toEqual(["fictional-shared", "fictional-skill"]);
+    // DMW records what it switched off; a server the user switched off is not part of their setup.
     expect(facts.record.mcp_servers).toEqual([
-      { name: "fictional-mail", loaded: false },
-      { name: "fictional-notes", loaded: true },
-      { name: "fictional-old", loaded: false },
+      { name: "fictional-mail", loaded: false, switched_off: true },
+      { name: "fictional-notes", loaded: true, switched_off: false },
     ]);
-    expect(facts.record.memory_read).toBe("on");
+    // DMW switches Codex's memories off in every turn, whatever the person's own switch says (AP-4).
+    expect(facts.record.memory_read).toBe("off");
+    expect(facts.record.memory_write).toBe("off");
     expect(facts.record.plugins).toEqual([]);
     expect(facts.unticked_servers).toEqual(["fictional-mail"]);
     expect(JSON.stringify(facts.record)).not.toContain(secretValue);
@@ -147,7 +153,24 @@ describe("the personal layer by names and digests only (AP-3)", () => {
     write(home, ".claude.json", JSON.stringify({ mcpServers: { "fictional-notes": {} } }));
     const facts = required(inspectPersonalLayer(agent("claude"), {}, home));
     expect(facts.record.instruction_files).toHaveLength(1);
-    expect(facts.record.mcp_servers).toEqual([{ name: "fictional-notes", loaded: true }]);
+    expect(facts.record.mcp_servers).toEqual([{ name: "fictional-notes", loaded: true, switched_off: false }]);
+  });
+
+  it("records Claude Code's memory as the turn's one decision has it: saving on only when it is let in", () => {
+    const folder = fictionalClaudeFolder();
+    const recorded = (use: "on" | "off" | "off_server_cannot_record") => required(inspectPersonalLayer(agent("claude-memory"), { CLAUDE_CONFIG_DIR: folder }, undefined, use)).record;
+    expect(recorded("on")).toMatchObject({ memory_read: "on", memory_write: "on" });
+    expect(recorded("off_server_cannot_record")).toMatchObject({ memory_read: "off", memory_write: "off" });
+    expect(recorded("off")).toMatchObject({ memory_read: "off", memory_write: "off" });
+  });
+
+  // Spec: AP-4 (Claude Code cannot read its memory without saving notes) and the lead, 7 Nov 09:16: `on` is
+  // sent only to a server that agreed `personal_memory_write/1`; elsewhere the memory stays off, never recorded `off` while it writes.
+  it("lets Claude Code's own memory in only for the person's own setup, opted in, and with a server that can record it", () => {
+    expect(claudeMemoryUse(agent("claude-memory"), "extend", true)).toBe("on");
+    expect(claudeMemoryUse(agent("claude-memory"), "extend", false)).toBe("off_server_cannot_record");
+    expect(claudeMemoryUse(agent("claude-memory"), "dmw_only", true)).toBe("off");
+    expect(claudeMemoryUse(agent("claude"), "extend", true)).toBe("off");
   });
 
   it("switches off the unticked for the user's setup and everything found for DMW only (AP-5)", () => {
@@ -166,20 +189,62 @@ describe("the personal layer by names and digests only (AP-3)", () => {
 });
 
 describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
-  it("Codex: never generates memories, and each unticked server is off by a dotted key that survives codex-acp's own mcp_servers", () => {
-    const config = codexSessionConfig(defaultPermissionProfile, ["fictional-mail"]);
-    expect(config.memories).toEqual({ generate_memories: false });
-    expect(config["mcp_servers.fictional-mail.enabled"]).toBe(false);
-    expect(Object.keys(config)).not.toContain("mcp_servers");
+  // Live check dmw-c1p9-livecheck-b77fa6d2-1 (7 Nov, codex-acp 2.2.2, Codex 0.160.1): a dotted `mcp_servers.<name>.enabled`
+  // is ignored and a nested one is replaced by codex-acp, so no per-server switch is sent; such turns are refused instead.
+  it("Codex: switches its memories off and sends no server switch it cannot keep", () => {
+    const config = codexSessionConfig(defaultPermissionProfile);
+    expect(config.features["memories"]).toBe(false);
+    expect(Object.keys(config).filter((key) => key.startsWith("mcp_servers"))).toEqual([]);
   });
 
-  it("Claude Code: allows only DMW's servers and the ticked ones, switches off plugins and keeps memory off", () => {
-    const meta = claudeSessionMeta(agent("claude"), "extend", ["fictional-browser@fictional-market"], ["dmw", "fictional-skill-server"]);
+  it("Claude Code: allows only DMW's servers and the ticked ones, denies each unticked one by name too, switches off plugins and keeps memory off", () => {
+    const off = { servers: ["fictional-mail"], plugins: ["fictional-browser@fictional-market"] };
+    const meta = claudeSessionMeta(agent("claude"), "extend", off, ["dmw", "fictional-skill-server"], "off");
     expect(meta.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }, { serverName: "fictional-skill-server" }, { serverName: "fictional-notes" }]);
-    expect(meta.claudeCode.options.settings).toEqual({ autoMemoryEnabled: false, enabledPlugins: { "fictional-browser@fictional-market": false } });
-    const dmwOnly = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"]);
+    // A PC with an administrator's managed settings drops `managedSettings`; a denylist holds from every tier (Agent SDK 0.3.300).
+    expect(meta.claudeCode.options.settings).toEqual({
+      autoMemoryEnabled: false,
+      deniedMcpServers: [{ serverName: "fictional-mail" }],
+      enabledPlugins: { "fictional-browser@fictional-market": false },
+    });
+    const dmwOnly = claudeSessionMeta(agent("claude"), "dmw_only", { servers: [], plugins: [] }, ["dmw"], "off");
     expect(dmwOnly.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }]);
-    expect(claudeSessionMeta(agent("claude-memory"), "extend", [], ["dmw"]).claudeCode.options.settings.autoMemoryEnabled).toBe(true);
+    expect(claudeSessionMeta(agent("claude-memory"), "extend", { servers: [], plugins: [] }, ["dmw"], "on").claudeCode.options.settings.autoMemoryEnabled).toBe(true);
+  });
+});
+
+// Spec: the lead, 7 Nov 09:11: a personal server named like one of DMW's session servers is refused explicitly
+// through the turn's failure path, naming it and offering DMW only; codex-acp 2.2.2 would otherwise skip DMW's own
+// server of that name (its `shouldDeduplicateMcpConflicts`).
+describe("a personal server with the name of one of DMW's own (design note A3, A6)", () => {
+  function codexHomeWithServerNamedDmw(): string {
+    const folder = temporaryDirectory("fictional-codex-clash");
+    write(folder, "config.toml", ["[mcp_servers.dmw]", 'command = "fictional-own-dmw"', ""].join("\n"));
+    return folder;
+  }
+
+  it("is found by name, whichever setup runs", () => {
+    const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: codexHomeWithServerNamedDmw() }));
+    expect(personalServerClash(facts, ["dmw", "fictional-skill-server"])).toBe("dmw");
+    expect(personalServerClash(facts, ["fictional-skill-server"])).toBeNull();
+    expect(personalServerClash(null, ["dmw"])).toBeNull();
+  });
+
+  it("refuses the turn before the agent starts, naming the server and keeping what the turn would have run with", async () => {
+    const owned = parseConfiguration(`[agents.codex]\nprofile = "user"\nprogram = "own"\n\n[agents.codex.env]\nCODEX_PATH = "/fictional/codex"\n`, "clash.toml");
+    const data = temporaryDirectory("clash-data");
+    const resolved = resolveAgentTarget("codex", required(owned.agents["codex"]), "extend", data, { CODEX_HOME: codexHomeWithServerNamedDmw() });
+    if (resolved.kind !== "resolved") throw new Error(resolved.reason);
+    const turn = turnStartMessage({ agent_setup: "extend" }).payload;
+    const opening = openAcpSession(turn, resolved.target, { key: resolved.target.scopeKey, generation: 0 }, {
+      configuration: owned,
+      dataDirectory: data,
+      connectorVersion: "0.0.0-test",
+      mcpBridge: { command: "fictional-bridge", args: [] },
+      skillServerKeys: { read: () => null } as unknown as SecretStore,
+    });
+    await expect(opening).rejects.toBeInstanceOf(PersonalServerClashError);
+    await expect(opening).rejects.toMatchObject({ serverName: "dmw", agentSetup: { setup: "extend" } });
   });
 });
 

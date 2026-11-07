@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.ids import ThreadId
+from dmw.threads import AgentSetupKind
 from dmw.threads.batches import (
     BatchItemKey,
     BatchItemState,
@@ -99,6 +100,22 @@ async def test_at_most_concurrency_items_run_and_a_finished_one_frees_a_slot(
         started_turn_ids(socket)
     )
     assert second in started_turn_ids(socket)
+
+
+async def test_every_child_turn_asks_for_dmw_only_though_the_host_extends(world: World) -> None:
+    """Batch runs compare across people and PCs (agent-profiles.md AP-6): each child's turn
+    asks the connector for DMW only, while the host's own Thread settings say `extend`."""
+    version = await with_entries(world, 1)
+    async with connected(world) as socket:
+        batch = await planned_batch(world, version, concurrency=2)
+        assert batch.thread_settings.agent_setup is AgentSetupKind.EXTEND
+        await world.threads.batches.controls.start(batch.batch_id, world.host)
+        await socket.wait_for("turn.start", count=2)
+        await settle(world, socket)
+        assert [turn["agent_setup"] for turn in started_turns(socket)] == ["dmw_only", "dmw_only"]
+        for turn_id in started_turn_ids(socket):
+            await finish(socket, turn_id)
+        await settle(world, socket)
 
 
 async def test_a_server_restart_mid_batch_repeats_no_turn(world: World) -> None:

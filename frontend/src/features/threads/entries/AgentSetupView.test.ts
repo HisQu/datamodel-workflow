@@ -28,8 +28,8 @@ const extended: AgentSetupRecord = {
     instruction_files: [{ scope: "user", sha256: digest("1"), bytes: 812 }],
     skills: [{ name: "fictional-notes-style", sha256: digest("2") }],
     mcp_servers: [
-      { name: "fictional-mail", loaded: false },
-      { name: "fictional-notes", loaded: true },
+      { name: "fictional-mail", loaded: false, switched_off: true },
+      { name: "fictional-notes", loaded: true, switched_off: false },
     ],
     plugins: [],
     hooks: { PreToolUse: 1 },
@@ -74,13 +74,22 @@ beforeEach(async () => {
 });
 
 describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
-  it("names the setup, counts what loaded, lists names and the digest, and says memory saving is off", () => {
+  it("names the setup, counts what DMW left on, names what it switched off, and says memory saving is off", () => {
     const shown = text(renderToStaticMarkup(createElement("dl", null, createElement(AgentSetupSummary, { setup: extended }))));
     expect(shown).toContain("Ran with your setup + DMW · 1 personal skill, 1 MCP server, 1 instruction file");
-    expect(shown).toContain("fictional-notes (loaded)");
-    expect(shown).toContain("fictional-mail (not ticked, off)");
+    expect(shown).toContain("fictional-mail (switched off)");
+    expect(shown).not.toContain("fictional-notes (switched off)");
+    expect(shown).not.toContain("loaded");
     expect(shown).toContain("saving: off");
     expect(shown).toContain(digest("4"));
+  });
+
+  it("says saving is on when the user let their own Claude Code memory in, which also saves notes (AP-4)", () => {
+    const personal = extended.personal_layer;
+    if (personal === null) throw new Error("the fixture has a personal layer");
+    const optedIn: AgentSetupRecord = { ...extended, personal_layer: { ...personal, memory_read: "on", memory_write: "on" } };
+    const shown = text(renderToStaticMarkup(createElement("dl", null, createElement(AgentSetupSummary, { setup: optedIn }))));
+    expect(shown).toContain("read: on, saving: on");
   });
 
   it("offers Try with DMW only on a failed turn that ran with the user's setup, and only there", () => {

@@ -105,6 +105,14 @@ describe("the fallback routes Go live… keeps (Q-93, Q-96)", () => {
       fallback_routes: [codex, kisski],
     });
   });
+
+  // Spec: agent-profiles.md AP-6: the host can choose DMW only for the Thread; AP-1: the default is the host's own setup + DMW.
+  it("changes the settings when the host chooses DMW only, and only then", () => {
+    const settings = { route: claude, permission_profile: "dmw_tools_only", fallback_routes: [], agent_setup: "extend" } as unknown as ThreadSettings;
+    const own = { connectorId: "c", route: claude, permissionProfile: "dmw_tools_only", fallbackRoutes: [], dropsDefaultReplyTools: false, agentSetup: "extend" } as const;
+    expect(settingsWithChoice(settings, own)).toBeNull();
+    expect(settingsWithChoice(settings, { ...own, agentSetup: "dmw_only" })).toMatchObject({ route: claude, agent_setup: "dmw_only" });
+  });
 });
 
 // Spec: CP-11: whether a route can run now is the server's answer, the one dispatch uses; the browser words it and decides nothing.

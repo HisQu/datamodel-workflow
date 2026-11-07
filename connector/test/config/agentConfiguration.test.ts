@@ -9,11 +9,17 @@ import { ConfigurationError, loadConfiguration, parseConfiguration } from "../..
 import { temporaryDirectory } from "../support/fixtures.js";
 
 describe("the agents a connector offers without configuration (F49)", () => {
-  it("are Claude Code, Codex and OpenCode, each with DMW's own profile", () => {
+  it("are Claude Code with the person's own setup plus DMW, and Codex and OpenCode with DMW's own profile (agent-profiles.md AP-1, RGC-1)", () => {
     const { agents } = parseConfiguration("", "empty.toml");
     expect(Object.keys(agents).sort()).toEqual(["claude-code", "codex", "opencode"]);
-    expect(Object.values(agents).map((agent) => agent?.profile)).toEqual(["dedicated", "dedicated", "dedicated"]);
+    expect(["claude-code", "codex", "opencode"].map((agentId) => agents[agentId]?.profile)).toEqual(["user", "dedicated", "dedicated"]);
     expect(agents["opencode"]?.command).toEqual(["opencode", "acp"]);
+  });
+
+  it("give a table that chooses only Claude Code's program the default setup, and keep a profile the owner wrote (AP-1)", () => {
+    const chosen = parseConfiguration(`[agents.claude-code]\nprogram = "own"\n`, "program.toml").agents["claude-code"];
+    expect(chosen).toMatchObject({ program: "own", profile: "user" });
+    expect(parseConfiguration(`[agents.claude-code]\nprofile = "dedicated"\n`, "kept.toml").agents["claude-code"]?.profile).toBe("dedicated");
   });
 
   it("take the owner's changes, are replaced by a table with its own program, and can be turned off", () => {
