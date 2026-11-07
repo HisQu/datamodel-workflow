@@ -174,7 +174,12 @@ describe("forget --all and --installation, the uninstall's half the connector ow
       outcome: "partial",
       leftovers: [{ kind: "sign_out_unconfirmed", agent_id: "claude-code", reason: "not_verified", remedy: "even_if_signed_in" }],
     });
-    expect(filesUnder(context.paths.dataDirectory)).toEqual(before);
+    // Holding a server's process lock leaves its two files, as every connector run does (C1-P1, 267ae324a);
+    // nothing else in the data folder changes.
+    const held = ProcessLock.filesOf(serverDataDirectory(context.paths.dataDirectory, origin));
+    const lockFiles = [held.lock, held.processId].map((file) => path.relative(context.paths.dataDirectory, file));
+    const after = Object.fromEntries(Object.entries(filesUnder(context.paths.dataDirectory)).filter(([file]) => !lockFiles.includes(file)));
+    expect(after).toEqual(before);
     expect(context.deviceKeys.listAccounts()).toEqual([]);
   });
 
@@ -398,7 +403,7 @@ describe("forget --all and --installation, the uninstall's half the connector ow
 
     const result = await forgetEverything(second, installationOnly, yes);
 
-    expect(result).toMatchObject({ outcome: "complete", kept: expect.arrayContaining([{ kind: "shared_configuration", path: first.context.paths.configurationFile }]) });
+    expect(result).toMatchObject({ outcome: "complete", kept: expect.arrayContaining([{ kind: "shared_configuration", path: first.context.paths.configurationFile }]) as unknown });
     expect(fs.existsSync(secondData)).toBe(false);
     expect(filesUnder(first.context.paths.dataDirectory)).toEqual(firstFiles);
     expect(first.context.deviceKeys.listAccounts()).toEqual([origin]);
