@@ -1,0 +1,247 @@
+"""`just gate --proof`: a package's new tests, laid on the unchanged code as a commit nobody lands,
+run as one small fleet job, red only when each named test fails on its own (Johannes, 7 Nov 2026,
+through the orchestrator: one proof job per package, no worktree, the ref deleted afterwards; the
+fleet-jobs skill's "A proof job instead of a local slot hold"). Fictional repositories only."""
+
+from __future__ import annotations
+
+import importlib
+import json
+import subprocess
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.kernel.json_forms import compact_json_text
+from tests.setup.gate_support import FICTIONAL_COMMIT
+from tests.setup.worktree_support import git
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+PROOF = importlib.import_module("gate_runner.proof")
+JUDGE = importlib.import_module("gate_runner.proof_run")
+SETS = importlib.import_module("gate_runner.fleet_set")
+
+
+def write(tree: Path, name: str, text: str) -> None:
+    (tree / name).parent.mkdir(parents=True, exist_ok=True)
+    (tree / name).write_text(text, encoding="utf-8")
+
+
+@pytest.fixture
+def package(shared: Path) -> tuple[Path, str, str]:
+    """A package branch over origin/v2: a fix in code and two new tests; the base is origin/v2."""
+    write(shared, "server/src/code.py", "BROKEN = True\n")
+    git(shared, "add", ".")
+    git(shared, "commit", "-q", "-m", "base code")
+    base = git(shared, "rev-parse", "HEAD").strip()
+    git(shared, "update-ref", "refs/remotes/origin/v2", base)
+    git(shared, "checkout", "-q", "-b", "package")
+    write(shared, "server/src/code.py", "BROKEN = False\n")
+    write(shared, "server/tests/test_fix.py", "def test_fix():\n    assert True\n")
+    write(shared, "connector/test/fix.test.ts", "it('fixes', () => {})\n")
+    git(shared, "add", ".")
+    git(shared, "commit", "-q", "-m", "fix and its tests")
+    return shared, base, git(shared, "rev-parse", "HEAD").strip()
+
+
+# Spec: Johannes, 7 Nov 2026: the proof commit is the base plus the test files, from the package's
+# HEAD, with `git commit-tree`; nothing else of the package. The same base and tests make the same
+# commit, so a rerun re-attaches to its job.
+def test_a_proof_commit_is_the_base_with_only_the_named_tests_of_head(
+    package: tuple[Path, str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, base, tip = package
+    items = ("server/tests/test_fix.py::test_fix", "connector/test/fix.test.ts")
+
+    made = []
+    for when in ("2026-11-07T10:00:00+01:00", "2026-11-07T12:00:00+01:00"):
+        monkeypatch.setenv("GIT_COMMITTER_DATE", when)
+        made.append(PROOF.proof_commit(root, base, tip, items))
+
+    assert made[0] == made[1]
+    proof = made[0]
+    assert git(root, "show", "-s", "--format=%P", proof).split() == [base]
+    assert git(root, "show", f"{proof}:server/src/code.py") == "BROKEN = True\n"
+    assert git(root, "show", f"{proof}:server/tests/test_fix.py") == "def test_fix():\n    assert True\n"
+    assert git(root, "show", f"{proof}:connector/test/fix.test.ts") == "it('fixes', () => {})\n"
+    # The package's branch and index are untouched.
+    assert git(root, "rev-parse", "HEAD").strip() == tip
+    assert git(root, "status", "--porcelain") == ""
+    assert PROOF.proof_ref(root, proof) == f"refs/proofs/{root.name}/{proof[:12]}"
+
+
+# Spec: a proof names the package's tests by their paths from the repository root, under the
+# server's, the connector's or the web app's tests; anything else is refused before a commit.
+@pytest.mark.parametrize(
+    "path",
+    [
+        "server/src/code.py",
+        "scripts/gate.py",
+        "../outside/test_x.py",
+        "/abs/test_x.py",
+        "server/tests/../src/code.py",
+        "",
+    ],
+)
+def test_a_proof_names_only_test_paths(path: str) -> None:
+    with pytest.raises(PROOF.GateError, match="--proof"):
+        PROOF.proof_items((path,))
+
+
+def test_proof_items_are_posix_and_keep_their_test_names() -> None:
+    items = PROOF.proof_items(("server\\tests\\test_fix.py::test_fix", "frontend/src/a.test.ts"))
+
+    assert items == ("server/tests/test_fix.py::test_fix", "frontend/src/a.test.ts")
+
+
+# Spec: the brief (c): one small job, its ask the lane's own; server tests may need the database,
+# so their proof runs beside a declared MongoDB stack; a proof of the connector's or the web app's
+# tests alone asks no Docker.
+@pytest.mark.parametrize(
+    ("items", "lane", "kind"),
+    [
+        (("server/tests/test_fix.py", "connector/test/fix.test.ts"), "proof-db", "dmw.gate-db"),
+        (("connector/test/fix.test.ts", "frontend/src/a.test.ts"), "proof", "dmw.gate"),
+    ],
+)
+def test_a_proof_is_one_job_whose_lane_its_tests_choose(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, items: tuple[str, ...], lane: str, kind: str
+) -> None:
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    unit = PROOF.proof_unit(FICTIONAL_COMMIT, items)
+
+    spec = fleet.job(unit, Path("C:/wt/pkg"), tracks="refs/proofs/pkg/0123")
+
+    assert (unit.lane, unit.tests, spec["kind"]) == (lane, items, kind)
+    assert spec["inputs"][0]["source"]["tracks"] == "refs/proofs/pkg/0123"
+
+
+PYTEST_REPORT = """<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest">
+<testcase classname="tests.test_fix" name="test_fix"><failure message="assert False">tb</failure></testcase>
+<testcase classname="tests.test_fix" name="test_other[1]"><failure message="AssertionError: 2">tb</failure></testcase>
+<testcase classname="tests.test_passes" name="test_old" />
+<testcase classname="tests.test_skips" name="test_db"><skipped message="needs MongoDB" /></testcase>
+<testcase classname="" name="tests.test_broken"><error message="collection failure">ImportError</error></testcase>
+<testcase classname="tests.test_setup.TestCase" name="test_a"><error message="fixture boom">tb</error></testcase>
+</testsuite></testsuites>"""
+
+VITEST_REPORT = """<?xml version="1.0" encoding="UTF-8" ?><testsuites>
+<testsuite name="test/fix.test.ts"><testcase classname="test/fix.test.ts" name="runner &gt; fixes">
+<failure message="expected 1 to be 2" type="AssertionError">tb</failure></testcase></testsuite>
+<testsuite name="test/broken.test.ts"><testcase classname="test/broken.test.ts" name="test/broken.test.ts">
+<failure message="Cannot find module './new'" type="Error">tb</failure></testcase></testsuite>
+</testsuites>"""
+
+
+@pytest.fixture
+def reports(tmp_path: Path) -> Path:
+    write(tmp_path, f"server/{JUDGE.OUTCOME_REPORT}", PYTEST_REPORT)
+    write(tmp_path, f"connector/{JUDGE.VITEST_REPORT}", VITEST_REPORT)
+    return tmp_path
+
+
+# Spec: the brief (c) and Johannes, 7 Nov 2026: each test is expected to fail with its own message,
+# not a build error. Red only when every named test was found, ran and failed; a pass, a skip, an
+# error (collection, import, setup, a vitest file that failed to load) or nothing found is not red.
+@pytest.mark.parametrize(
+    ("item", "red", "why"),
+    [
+        ("server/tests/test_fix.py", True, "2 failed"),
+        ("server/tests/test_fix.py::test_other", True, "1 failed"),
+        ("server/tests/test_passes.py", False, "passed on the base"),
+        ("server/tests/test_skips.py", False, "skipped"),
+        ("server/tests/test_broken.py", False, "collection failure"),
+        ("server/tests/test_setup.py::TestCase::test_a", False, "fixture boom"),
+        ("server/tests/test_missing.py", False, "no test"),
+        ("connector/test/fix.test.ts", True, "1 failed"),
+        ("connector/test/fix.test.ts::fixes", True, "1 failed"),
+        ("connector/test/fix.test.ts::other", False, "no test"),
+        ("connector/test/broken.test.ts", False, "Cannot find module"),
+    ],
+)
+def test_a_proof_is_red_only_when_each_named_test_fails_on_its_own(
+    reports: Path, item: str, *, red: bool, why: str
+) -> None:
+    (outcome,) = JUDGE.judged((item,), reports)
+
+    assert (outcome.item, outcome.red) == (item, red)
+    assert why in outcome.why
+
+
+def test_a_missing_report_is_never_red(tmp_path: Path) -> None:
+    (outcome,) = JUDGE.judged(("frontend/src/a.test.ts",), tmp_path)
+
+    assert not outcome.red
+    assert "no test" in outcome.why
+
+
+def completed(code: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.CompletedProcess([], code, stdout, "")
+
+
+# Spec: Johannes, 7 Nov 2026: the proof ref is deleted afterwards, once its job has ended; a waiter
+# that stops before the end keeps it, so the same proof again re-attaches to the job.
+@pytest.mark.parametrize("ends", [True, False])
+def test_the_proof_ref_goes_once_its_job_has_ended(
+    fleet: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch, *, ends: bool
+) -> None:
+    tip = git(shared, "rev-parse", "HEAD").strip()
+    ref = PROOF.proof_ref(shared, tip)
+    git(shared, "update-ref", ref, tip)
+    monkeypatch.setenv("FLEET_OWNER", "t3:fictional-builder")
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+
+    def capture(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "submit":
+            payload = compact_json_text_of(Path(argv[2]))
+            return completed(0, payload)
+        return completed(0, "[]")
+
+    def wait(_cli: str, target: str, _deadline: float) -> dict[str, str]:
+        if not ends:
+            message = f"fleet job {target} did not end before the deadline."
+            raise fleet.FleetError(message)
+        return {"id": target, "state": "done", "note": "", "results": ""}
+
+    monkeypatch.setattr(fleet, "capture", capture)
+    monkeypatch.setattr(fleet, "wait", wait)
+    monkeypatch.setattr(fleet, "report", lambda _job, _ended: 0)
+    unit = PROOF.proof_unit(tip, ("connector/test/fix.test.ts",))
+    deadlines = fleet.Deadlines(run_minutes=20, start_minutes=600)
+
+    code = SETS.run_set("fleet", [unit], shared, deadlines, tracks=ref)
+
+    assert code == (0 if ends else 1)
+    kept = subprocess.run(  # noqa: S603 - fixed git argv on a fictional repository
+        ["git", "-C", str(shared), "rev-parse", "--verify", "--quiet", ref],  # noqa: S607
+        capture_output=True,
+        check=False,
+    )
+    assert (kept.returncode == 0) is not ends
+
+
+def compact_json_text_of(path: Path) -> str:
+    """The fleet's answer to a set file: its set and its members, as submitted."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    members = [job["id"] for job in payload["job"]]
+    return compact_json_text({"set": payload["set"]["id"], "members": members, "replayed": False})
+
+
+# Spec: a proof runs only what it names: it takes no --tests, --stages or --purpose, and is refused
+# before the fleet is asked anything.
+@pytest.mark.parametrize(
+    "extra",
+    [["--tests", "tests/api"], ["--stages", "tray"], ["--purpose", "build"]],
+)
+def test_a_proof_runs_alone(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], extra: list[str]
+) -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    monkeypatch.setattr(fleet, "fleet_cli", lambda: pytest.fail("must not access fleet"))
+    monkeypatch.setattr(cli, "head", lambda **_: pytest.fail("must not read HEAD"))
+
+    assert cli.main(["--proof", "server/tests/test_fix.py", *extra]) == 1
+    assert "--proof" in capsys.readouterr().err
