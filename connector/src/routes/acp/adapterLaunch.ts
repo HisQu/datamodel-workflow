@@ -96,6 +96,18 @@ export function agentProfileDirectory(dataDirectory: string, agentId: string): s
   return path.join(agentProfilesFolder(dataDirectory), agentId);
 }
 
+/**
+ * Whether DMW's own profile folder of the agent was ever used: it holds anything. Only its listing
+ * is read, never a file in it; without it the agent can't have a login there.
+ */
+export function dedicatedProfileUsed(dataDirectory: string, agentId: string): boolean {
+  try {
+    return fs.readdirSync(agentProfileDirectory(dataDirectory, agentId)).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export class AgentProfileError extends Error {}
 
 /**

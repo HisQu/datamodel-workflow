@@ -85,6 +85,20 @@ export class ConfigurationWriter {
     return this.setAgentKey(agentId, "permission_mode", mode, (table) => table?.["permission_mode"]);
   }
 
+  /**
+   * Writes the agent's setup (`[agents.<id>] profile`, agent-profiles.md AP-1) only if the file, read
+   * inside the lock, has none for it yet: `unchanged` when another process wrote one first, whatever its
+   * value. The one-time setup migration writes it so (agentSetupMigration.ts).
+   */
+  setAgentProfileUnlessWritten(agentId: string, profile: "user" | "dedicated"): ConfigurationChange {
+    return this.mutate((text) => (this.ownAgentTable(text, agentId)?.["profile"] !== undefined ? text : this.withAgentKey(text, agentId, "profile", profile, (table) => table?.["profile"])));
+  }
+
+  /** The agent's own table as the file writes it, without the built-in agent's keys; `undefined` without one. */
+  agentTableAsWritten(agentId: string): Readonly<Record<string, unknown>> | undefined {
+    return agentTableOf(this.read(), this.configurationFile, agentId);
+  }
+
   private setAgentKey(agentId: string, key: string, value: boolean | string, current: (table: Record<string, unknown> | undefined) => unknown): ConfigurationChange {
     return this.mutate((text) => this.withAgentKey(text, agentId, key, value, current));
   }
