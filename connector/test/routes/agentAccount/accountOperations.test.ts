@@ -224,6 +224,18 @@ describe("one account operation at a time per login, and none during a DMW turn 
     if (after.kind === "entered") after.turn.leave();
   });
 
+  // Spec (P9's Sol round 2, N1; lead, 7 Nov 11:46): a file where DMW's own profile folder belongs
+  // makes a status read answer unknown, never throw, and the file stays as it is; P9's start-time
+  // migration then defers, so the connector starts. An operation there is refused, not an error.
+  it("answers unknown, not an error, when a file sits where DMW's own profile folder belongs", async () => {
+    const test = setUp("program", "profile-folder-file");
+    fs.mkdirSync(path.dirname(test.dedicated), { recursive: true });
+    fs.writeFileSync(test.dedicated, "not a folder");
+    expect(await test.status("dmw_only")).toEqual({ kind: "unknown", reason: "unsupported" });
+    expect(test.start({ setup: "dmw_only", action: "sign_in" })).toMatchObject({ kind: "refused", refusal: "unsupported" });
+    expect(fs.readFileSync(test.dedicated, "utf8")).toBe("not a folder");
+  });
+
   // Spec (P9, 7 Nov 09:42): a status read that holds the login never reads an operation half done,
   // such as a change_account between its sign-out and its sign-in; without holding it, it waits for nothing.
   it("answers busy to a status read that holds the login while an operation changes it", async () => {

@@ -2,7 +2,7 @@ import type { LoadSessionRequest, McpServer, SessionConfigOption, SessionConfigS
 
 import { neverAskingModeOf } from "../../config/agentCatalogue.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
-import type { AgentReport, McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
+import type { AgentReport, AgentSetupRecord, McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
 import type { SecretStore } from "../../secrets/secretStore.js";
 import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/workingFolders.js";
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
@@ -12,7 +12,8 @@ import { adapterLaunch, claudeAdapter } from "./adapterLaunch.js";
 import type { AgentTarget } from "./agentTarget.js";
 import { claudeSessionMeta } from "./claudeSessionOptions.js";
 import { codexAdapter, codexConfigVariable, codexSessionConfig } from "./codexSessionConfig.js";
-import { agentSetupRecord, inspectPersonalLayer, switchedOff } from "./personalLayer/personalLayerInspector.js";
+import type { PersonalSetupRefusal } from "./personalLayer/personalLayerFiles.js";
+import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, switchedOff } from "./personalLayer/personalLayerInspector.js";
 import { writeSessionInstructions } from "./sessionInstructions.js";
 
 /** How the agent reaches the stdio bridge to DMW's MCP endpoint (CN-7). */
@@ -27,6 +28,20 @@ export interface AcpSessionOpenerDependencies {
   readonly connectorVersion: string;
   readonly mcpBridge: McpBridgeCommand;
   readonly skillServerKeys: SecretStore;
+}
+
+/**
+ * The turn is not started with the personal setup DMW found, because the harness can't hold it to
+ * the turn (`PersonalSetupRefusal`); `agentSetup` is what the turn would have run with, so its record
+ * offers the person what to change, or DMW only.
+ */
+export class PersonalSetupRefusedError extends Error {
+  constructor(
+    readonly refusal: PersonalSetupRefusal,
+    readonly agentSetup: AgentSetupRecord,
+  ) {
+    super(`The agent's own setup can't be held to this turn (${refusal.kind}).`);
+  }
 }
 
 /** The agent offers no way to reopen its session, or refused to reopen this one. */
@@ -77,6 +92,8 @@ export async function openAcpSession(
     // The dedicated folder can hold servers too (OB-3a copied them there), so it is read
     // for switching them off; only `extend` records the personal layer.
     const personal = inspectPersonalLayer(agent, environment);
+    const refusal = personalSetupRefusal(agentId, agent, personal, setup);
+    if (refusal !== null) throw new PersonalSetupRefusedError(refusal, agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, null));
     const off = switchedOff(personal, setup);
     if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile, off.servers));
     const instructionsDigest = writeSessionInstructions(agent.adapter, workingFolder);
@@ -89,7 +106,7 @@ export async function openAcpSession(
       dmwMcpServer(turn.mcp, connection.supportsHttpMcp, dependencies.mcpBridge),
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
-    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name)) } } : {};
+    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name), workingFolder.memoryRedirect) } } : {};
     const created = reopen === null ? await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta }) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta });
     const opened = connection;
     return {
