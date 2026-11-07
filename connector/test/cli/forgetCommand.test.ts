@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { UsageError, type ErasureContext } from "../../src/cli/commandContext.js";
-import { erasureReport, forgetEverything, type ErasureRequest, type ErasureResult } from "../../src/cli/commands/forgetCommand.js";
+import { erasureLines, erasureReport, forgetEverything, type ErasureRequest, type ErasureResult } from "../../src/cli/commands/forgetCommand.js";
 import { connectorLayout, dataDirectoryVariable, defaultConnectorPaths, serverDataDirectory } from "../../src/config/paths.js";
 import { InstallationDeviceKeyStore } from "../../src/identity/installationDeviceKeyStore.js";
 import { writePairingRecord } from "../../src/identity/pairingRecord.js";
@@ -106,6 +106,22 @@ describe("forget --all and --installation, the uninstall's half the connector ow
     expect(apiKeys.listAccounts()).toEqual(["anthropic"]);
     expect(context.deviceKeys.listAccounts()).toEqual([]);
     expect(fs.existsSync(context.paths.dataDirectory)).toBe(false);
+  });
+
+  // Spec: C1-P6 (lead, 7 Nov 15:52): `--installation` is the installers' scope, and the installer removes the
+  // program next. So its line about the kept API keys says that they stay and where, and names no command of
+  // the program; the installer says how to delete them without it.
+  it("says the kept API keys stay in the OS keychain for --installation, naming no command the uninstall removes", async () => {
+    const { context } = windowsInstallation();
+    const result = await forgetEverything(context, installationOnly, yes);
+    if (result === "declined") throw new Error("not asked");
+
+    const kept = erasureLines(result).filter((line) => line.includes("API key"));
+
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toContain("Kept 1 API key(s)");
+    expect(kept[0]).toContain("OS keychain");
+    expect(kept[0]).not.toContain("dmw-connector");
   });
 
   // Spec: the brief: erasure works with malformed configuration, in both roots.
