@@ -30,6 +30,12 @@ type ServerSwitch = `mcp_servers.${string}.enabled`;
 
 export interface CodexSessionConfig {
   readonly features: Readonly<Record<string, boolean>>;
+  /**
+   * Codex neither uses nor generates memories in a DMW turn (AP-4). The feature alone is not enough:
+   * with `features.memories = false`, Codex 0.160.1 still put the memory summary into the turn and pointed
+   * the model at its memories folder (live check dmw-c1p9-codexmem-fix-e049a141-1, 7 Nov).
+   */
+  readonly memories: { readonly generate_memories: false; readonly use_memories: false };
   readonly web_search?: "disabled";
   readonly [serverSwitch: ServerSwitch]: false;
 }
@@ -44,6 +50,6 @@ export function codexSessionConfig(profile: PermissionProfileConfiguration, unti
   const off = profile.execute === "deny" ? [...alwaysOff, ...executing] : alwaysOff;
   const features = Object.fromEntries(off.map((feature) => [feature, false]));
   const switches = Object.fromEntries(untickedServers.map((name): [ServerSwitch, false] => [`mcp_servers.${name}.enabled`, false]));
-  const config: CodexSessionConfig = { features, ...switches };
+  const config: CodexSessionConfig = { features, memories: { generate_memories: false, use_memories: false }, ...switches };
   return profile.fetch === "deny" ? { ...config, web_search: "disabled" } : config;
 }

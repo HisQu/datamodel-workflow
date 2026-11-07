@@ -168,11 +168,13 @@ agent_setup {
 
 - **Write memory:** off in every DMW turn, in both setups: DMW's own profile is one folder for
   every project on the PC, so its memories would carry one project into another. Codex: its
-  `memories` feature is off in `CODEX_CONFIG`'s `features` table
+  `memories` feature is off in `CODEX_CONFIG`'s `features` table, and its `memories` table says
+  `generate_memories = false, use_memories = false`
   ([codexSessionConfig.ts](../../connector/src/routes/acp/codexSessionConfig.ts)), so it neither reads
-  nor writes them. `memories.generate_memories = false` alone was not enough: Codex 0.160.1 still
-  ran its memory consolidation during a DMW turn and wrote into the folder's memories (live check
-  `dmw-c1p9-livecheck-b77fa6d2-1`, 7 Nov 2026). Claude Code cannot split reading from writing, so
+  nor writes them. Neither alone was enough (live checks, 7 Nov 2026, Codex 0.160.1): with only
+  `generate_memories = false` it ran its memory consolidation and wrote into the folder's memories
+  (`dmw-c1p9-livecheck-b77fa6d2-1`); with the feature off too it still put the memory summary into
+  the turn and pointed the model at its memories folder (`dmw-c1p9-codexmem-fix-e049a141-1`). Claude Code cannot split reading from writing, so
   `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` is set and reading is off too, unless the user
   turns on **Use my Claude memory in DMW (it may also save notes)** per agent. Proposed
   default: off.

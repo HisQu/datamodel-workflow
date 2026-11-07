@@ -765,9 +765,9 @@ The connector now sets `CODEX_CONFIG` for every Codex session from the turn's pr
 (`src/routes/acp/codexSessionConfig.ts`; codex-acp merges it into the session's
 configuration, nested tables only, dotted keys are ignored): `apps`, `plugins`,
 `computer_use`, `browser_use`, `in_app_browser`, `multi_agent`, `goals`,
-`image_generation` and `memories` always off (memories since 7 Nov 2026: with only
-`memories.generate_memories = false` Codex still consolidated memories during a DMW turn,
-agent-profiles.md AP-4); `shell_tool`, `unified_exec` and `code_mode_host` off when
+`image_generation` and `memories` always off, with `memories = { generate_memories = false,
+use_memories = false }` (since 7 Nov 2026: neither alone stopped Codex from using or writing its
+memories in a DMW turn, agent-profiles.md AP-4); `shell_tool`, `unified_exec` and `code_mode_host` off when
 `execute` is denied; `web_search = "disabled"` when `fetch` is denied. Checked live: the
 shell, apps and plugins are gone. **Not closed:** the user's own `[mcp_servers]` stay,
 because codex-acp replaces the session's `mcp_servers` key with DMW's server and Codex
