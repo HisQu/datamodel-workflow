@@ -226,19 +226,27 @@ describe("a Codex turn whose personal setup DMW can't hold to the turn (RGC-1, d
 
   it("is refused for servers the person did not tick, and for a server with a DMW server's name in either setup", () => {
     const unticked = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }));
-    expect(personalSetupRefusal(agent("codex"), unticked, "extend", ["dmw"])).toEqual({ kind: "unticked_servers", servers: ["fictional-mail"] });
+    expect(personalSetupRefusal("codex", agent("codex"),unticked, "extend", ["dmw"])).toEqual({ kind: "unticked_servers", servers: ["fictional-mail"] });
     const clash = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: codexHomeWithServerNamedDmw() }));
-    expect(personalSetupRefusal(agent("codex"), clash, "extend", ["dmw", "fictional-skill-server"])).toEqual({ kind: "server_name_clash", servers: ["dmw"] });
-    expect(personalSetupRefusal(agent("codex"), clash, "dmw_only", ["dmw"])).toEqual({ kind: "server_name_clash", servers: ["dmw"] });
+    expect(personalSetupRefusal("codex", agent("codex"),clash, "extend", ["dmw", "fictional-skill-server"])).toEqual({ kind: "server_name_clash", servers: ["dmw"] });
+  });
+
+  // Spec: the lead, 7 Nov 10:01: DMW only has no other fallback, so the refusal says exactly what to remove, and where.
+  it("is refused for DMW only while DMW's own Codex profile holds MCP servers, naming each and the file they are in", () => {
+    const dedicated = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }));
+    expect(personalSetupRefusal("codex", agent("codex"),dedicated, "dmw_only", ["dmw"])).toEqual({ kind: "dedicated_profile_servers", servers: ["fictional-mail", "fictional-notes"], file: "agent-profiles/codex/config.toml" });
+    const empty = temporaryDirectory("fictional-codex-empty");
+    write(empty, "config.toml", "");
+    expect(personalSetupRefusal("codex", agent("codex"),required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: empty })), "dmw_only", ["dmw"])).toBeNull();
   });
 
   it("is not refused when every personal server is ticked, nor for Claude Code, which keeps both", () => {
     const ticked = parseConfiguration(`[agents.codex]\nadapter = "@agentclientprotocol/codex-acp"\nprofile = "user"\npersonal_servers = ["fictional-notes", "fictional-mail"]\n`, "ticked.toml");
     const facts = required(inspectPersonalLayer(required(ticked.agents["codex"]), { CODEX_HOME: fictionalCodexHome() }));
-    expect(personalSetupRefusal(required(ticked.agents["codex"]), facts, "extend", ["dmw"])).toBeNull();
+    expect(personalSetupRefusal("codex", required(ticked.agents["codex"]), facts, "extend", ["dmw"])).toBeNull();
     const claude = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: fictionalClaudeFolder() }));
-    expect(personalSetupRefusal(agent("claude"), claude, "extend", ["fictional-notes"])).toBeNull();
-    expect(personalSetupRefusal(agent("codex"), null, "extend", ["dmw"])).toBeNull();
+    expect(personalSetupRefusal("claude", agent("claude"), claude, "extend", ["fictional-notes"])).toBeNull();
+    expect(personalSetupRefusal("codex", agent("codex"),null, "extend", ["dmw"])).toBeNull();
   });
 
   it("refuses the turn before the agent starts, naming the servers and keeping what the turn would have run with", async () => {
