@@ -6,7 +6,13 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from dmw.content.public.process import ArtifactContent, BatchPlanContent, ValueKind
+from dmw.content.public.corpus import DocumentsScope
+from dmw.content.public.process import (
+    ArtifactContent,
+    BatchPlanContent,
+    SourceScopeSelector,
+    ValueKind,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentPath, SegmentRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
@@ -17,15 +23,36 @@ from dmw.threads.preparation.selector_values import segments_of_type
 if TYPE_CHECKING:
     from dmw.threads.batches.domain.source import PlanBatchSource
     from dmw.threads.batches.services.planning import BatchRequest
+    from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 
 
 async def reviewed_plan(
-    context: ServiceContext, starts: ThreadStarts, request: BatchRequest, source: PlanBatchSource
+    context: ServiceContext,
+    starts: ThreadStarts,
+    request: BatchRequest,
+    source: PlanBatchSource,
+    source_inputs: SourceInputs,
 ) -> BatchPlanContent:
+    """Admit only complete plans over the independently rebound frozen selection."""
     try:
-        return await _reviewed_plan(context, starts, request, source)
+        plan = await _reviewed_plan(context, starts, request, source)
+        frozen = await source_inputs.freeze(
+            SourceScopeSelector(
+                kind="source_scope",
+                version=1,
+                scope=DocumentsScope(documents=tuple(s.vita for s in plan.sources)),
+            ),
+            ThreadBindings(
+                content_version=plan.model,
+                corpus_version=plan.corpus_version or str(request.corpus_version),
+                subject=None,
+            ),
+        )
+        if frozen.scope_digest != plan.scope_digest:
+            message = "Plan sources must match the original frozen selection."
+            raise _invalid(message)
     except ValidationError as error:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
@@ -33,6 +60,7 @@ async def reviewed_plan(
             details={"field": "source"},
             cause=error,
         ) from error
+    return plan
 
 
 async def _reviewed_plan(
@@ -132,8 +160,7 @@ async def _check_sources(
                 plan.parameters.regest_segment_type,
             )
         ]
-        ordered_regests = tuple(ref for ref in expected[1] if ref in source.regests)
-        if expected[0] != (source.head,) or ordered_regests != source.regests:
+        if expected[0] != (source.head,) or expected[1] != source.regests:
             message = "Plan sources must retain their original head and ordered regest boundaries."
             raise _invalid(message)
 

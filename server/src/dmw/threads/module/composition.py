@@ -397,6 +397,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         settings.batches,
         context=context,
         starts=starts,
+        source_inputs=source_inputs,
         hosting=hosting,
         conversation=conversation,
     )

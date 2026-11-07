@@ -659,6 +659,15 @@ supersedes the earlier assumption that every execution group contains only whole
   and digest. Vet representative whole/grouped/split units before the large run
   (FR-DATA-1). No paid extraction unit starts without its reviewed plan (FR-WF-6).
   Plan revisions are explicit; running work is never silently repartitioned.
+  Admission lives in C's `threads/batches/services/plan_sources.py::reviewed_plan`,
+  called by `BatchPlanning.create` for merged artifacts and confirmed review entries.
+  It re-freezes B's document scope through the existing `SourceInputs` at the plan's
+  pinned content/corpus versions and requires the original `scope_digest`. Each source
+  must retain every configured regest boundary; matching sources and units alone is
+  insufficient. To select fewer documents, explicitly freeze that smaller selection
+  and plan it anew. Dropping a segment inside a selected document is not narrowing.
+  Admission rejects mismatches before batch items or child Runs are created. Existing
+  admitted batches retain their stored plan on resume; no stored-data format changes.
 - **Earlier-part context:** the plan fixes which predecessor units/step outputs a later
   part reads and the versioned renderer/budget for their reference material. Parts of one
   vita wait for these outputs; independent units can run concurrently. Future result
