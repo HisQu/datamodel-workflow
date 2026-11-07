@@ -9,6 +9,8 @@ import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
 import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
 import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
+import { beginScopeChange } from "../../src/routes/acp/agentAccount/accountScopes.js";
+import { resolveAgentTarget } from "../../src/routes/acp/agentTarget.js";
 import type { JournaledAgentSession } from "../../src/journal/turnJournal.js";
 import { TurnResultBuilder } from "../../src/routes/turnResultBuilder.js";
 import { eventually, isProcessAlive, required, temporaryDirectory, testConfiguration, turnStartMessage, useFakeAgent } from "../support/fixtures.js";
@@ -126,7 +128,14 @@ fetch = "deny"
     return nextResult;
   };
   const readRecord = (): FakeAgentRecord => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as FakeAgentRecord) : {});
-  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace };
+  const dataDirectory = path.join(directory, "data");
+  /** The account scope the fake agent's turns run in: its user profile, as the turn resolves it. */
+  const scopeKey = () => {
+    const resolved = resolveAgentTarget("fake", required(configuration.agents["fake"]), "extend", dataDirectory);
+    if (resolved.kind !== "resolved") throw new Error(resolved.reason);
+    return resolved.target.scopeKey;
+  };
+  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace, dataDirectory, scopeKey };
 }
 
 describe("the ACP route against a scripted fake agent", () => {
@@ -380,6 +389,42 @@ describe("the ACP route against a scripted fake agent", () => {
     test.stop.abort("timeout");
     await running;
     expect(test.result.build()).toMatchObject({ outcome: "failed", problem: { code: "turn_timed_out" } });
+  });
+
+  // Spec (plan C1-P1 "Connector: one scope-aware native account operation"; lead, 7 Nov, point 2):
+  // a session opened before the agent's login changed, by this connector process or another one
+  // sharing the login, never runs another turn: the next turn starts a fresh session instead.
+  it("doesn't continue a session opened before the agent's login changed", async () => {
+    const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de7" };
+    const test = setUp("complete", { agent_session: session });
+    await test.run();
+    expect(test.result.build().outcome).toBe("completed");
+    // Another process signs the same login out, holding the scope while it does.
+    const change = beginScopeChange(test.dataDirectory, test.scopeKey());
+    if (change.kind !== "held") throw new Error("The scope should be free between turns.");
+    change.change.changed();
+    change.change.release();
+    const continued = (await test.runNext({ agent_session: { mode: "continue", key: session.key } })).build();
+    expect(continued).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_session_unavailable" } });
+    expect(test.lostSessions).toEqual([`${session.key}:agent_exited`]);
+    expect(test.registry.get(session.key)).toBeUndefined();
+  });
+
+  // Spec (plan C1-P1: "Logout uses the same serialization and blocks new turns for that target
+  // while it runs"; lead, 7 Nov, point 3: through the turn's own explicit outcome, no retry).
+  it("starts no turn while an account operation changes the agent's login", async () => {
+    const test = setUp("complete");
+    const change = beginScopeChange(test.dataDirectory, test.scopeKey());
+    if (change.kind !== "held") throw new Error("The scope should be free.");
+    try {
+      await test.run();
+      expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
+      expect(test.readRecord().initialize).toBeUndefined();
+    } finally {
+      change.change.release();
+    }
+    // Once it has ended, turns run again.
+    expect((await test.runNext({})).build().outcome).toBe("completed");
   });
 
   it("reports a missing login without contacting a provider", async () => {
