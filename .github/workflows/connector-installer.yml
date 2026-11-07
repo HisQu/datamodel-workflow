@@ -1,0 +1,107 @@
+name: connector-installer
+
+# The installers' way out, end to end (C1-I2, C1-P6; docs/connector-release.md RE-4 and RE-7):
+# - Windows: the release's installer (`just connector-release`), installed on a disposable
+#   GitHub-hosted runner, where connector/packaging/tray/scripts/test-installer-windows.ps1
+#   uninstalls with and without the data, updates and reinstalls in that runner's own Windows
+#   profile. It never runs on a person's PC: the script refuses anywhere else, which the job checks
+#   first.
+# - Linux and macOS: the install script's own decisions against stand-ins
+#   (connector/packaging/unix/test-install-script.sh); the fleet's packaged lane runs the real thing.
+#
+# Cloud CI runs only when someone needs it (Johannes, 2026-10-20): label a pull request
+# `ci-installer`. The label is named once, in the `asked` job; the others need it.
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+    paths:
+      - "connector/**"
+      - ".github/workflows/connector-installer.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connector-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  asked:
+    if: contains(github.event.pull_request.labels.*.name, 'ci-installer')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "This pull request carries the ci-installer label."
+
+  install-script:
+    needs: asked
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash connector/packaging/unix/test-install-script.sh
+
+  windows:
+    needs: asked
+    runs-on: windows-latest
+    timeout-minutes: 75
+    env:
+      WITNESS: connector/packaging/tray/scripts/test-installer-windows.ps1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b
+        with: # setup-just v3
+          just-version: "1.43.0"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24.22.1"
+          cache: npm
+          cache-dependency-path: |
+            connector/package-lock.json
+            connector/packaging/tray/package-lock.json
+      # Builds the reviewed first-party wheels the connector carries (scripts/tool_wheels.py).
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.9.17"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Build the release's Windows installer
+        shell: bash
+        run: just connector-release "$RUNNER_TEMP/release"
+      - name: The witness refuses where it must not run
+        shell: powershell
+        run: |
+          $installer = (Get-ChildItem "$env:RUNNER_TEMP\release" -Recurse -Filter '*-windows-x86_64-setup.exe' | Select-Object -First 1).FullName
+          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DMW Connector'
+          # Not a GitHub-hosted runner.
+          $hosted = $env:RUNNER_ENVIRONMENT
+          $env:RUNNER_ENVIRONMENT = 'self-hosted'
+          powershell -NoProfile -ExecutionPolicy Bypass -File $env:WITNESS -Installer $installer -Evidence "$env:RUNNER_TEMP\refusal-1"
+          $code = $LASTEXITCODE
+          $env:RUNNER_ENVIRONMENT = $hosted
+          if ($code -ne 2) { throw "Off a GitHub-hosted runner the witness exited $code, not 2." }
+          # DMW data already here.
+          $marker = Join-Path $env:APPDATA 'DMW\a-person''s-data.txt'
+          New-Item -ItemType Directory -Force -Path (Split-Path -Parent $marker) | Out-Null
+          Set-Content -LiteralPath $marker -Value 'fictional'
+          powershell -NoProfile -ExecutionPolicy Bypass -File $env:WITNESS -Installer $installer -Evidence "$env:RUNNER_TEMP\refusal-2"
+          $code = $LASTEXITCODE
+          $kept = Test-Path -LiteralPath $marker
+          $installed = Test-Path -LiteralPath $uninstallKey
+          Remove-Item -LiteralPath (Join-Path $env:APPDATA 'DMW') -Recurse -Force
+          if ($code -ne 2) { throw "With DMW data present the witness exited $code, not 2." }
+          if (-not $kept -or $installed) { throw 'The refused witness touched something.' }
+      - name: Install, uninstall, update and reinstall
+        shell: powershell
+        run: |
+          $installer = (Get-ChildItem "$env:RUNNER_TEMP\release" -Recurse -Filter '*-windows-x86_64-setup.exe' | Select-Object -First 1).FullName
+          powershell -NoProfile -ExecutionPolicy Bypass -File $env:WITNESS -Installer $installer -Evidence "$env:RUNNER_TEMP\evidence"
+          if ($LASTEXITCODE -ne 0) { throw "The witness exited $LASTEXITCODE." }
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: installer-witness
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: warn
+          retention-days: 14

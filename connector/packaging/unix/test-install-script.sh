@@ -359,6 +359,55 @@ expect_exit 0
 expect_said "sh -s -- --re-pair"
 passed
 
+# --- uninstall (C1-I2, C1-P6) ---
+# The service stops first. The connector then erases what this installation keeps (`forget
+# --installation`, connector.md "As built: one Windows root and one eraser"); the API keys every
+# connector of this user shares stay, and the script's last words say where and how to delete them
+# without the program. Only a complete erase removes the program: a partial one (3) shows forget's
+# own lines, keeps the program for the next --uninstall and says so.
+
+run_case uninstall-erased Linux systemd active 0 0 installed forget=0 -- --uninstall
+expect_exit 0
+expect_calls "systemctl disable dmw-connector.service
+connector forget --installation --yes (service inactive)"
+expect_installed no
+expect_said "Removed the DMW Connector."
+expect_said "secret-tool clear service dmw-connector"
+expect_not_said "forget --all"
+passed
+
+run_case uninstall-partly-erased Linux systemd active 0 0 installed forget=3 -- --uninstall
+expect_exit 3
+expect_calls "systemctl disable dmw-connector.service
+connector forget --installation --yes (service inactive)"
+expect_installed yes
+expect_said "Deleted what it could; some things stay."
+expect_said "Run this with --uninstall again"
+expect_not_said "Removed the DMW Connector."
+passed
+
+run_case launchd-uninstall-partly-erased Darwin launchd active 0 0 installed forget=3 -- --uninstall
+expect_exit 3
+expect_calls "launchctl bootout
+connector forget --installation --yes (service inactive)"
+expect_installed yes
+expect_said "Run this with --uninstall again"
+passed
+
+run_case launchd-uninstall-erased Darwin launchd active 0 0 installed forget=0 -- --uninstall
+expect_exit 0
+expect_installed no
+expect_said "Keychain Access"
+expect_not_said "forget --all"
+passed
+
+# A connector that runs (2) or a declined question (1): nothing of the connector's goes.
+run_case uninstall-refused Linux systemd active 0 0 installed forget=2 -- --uninstall
+expect_exit 1
+expect_installed yes
+expect_said "Stopped: the connector and what it keeps stay"
+passed
+
 if [ "$failures" -gt 0 ]; then
     printf '\n%s case(s) failed.\n' "$failures" >&2
     exit 1
