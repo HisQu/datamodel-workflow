@@ -380,23 +380,28 @@ Case 'uninstalling with the data again finishes it, and nothing comes back' {
     # a generic credential): every connector of this user shares it, so it stays, and the message says
     # how to delete it without the program.
     & cmdkey.exe "/generic:$apiKeyTarget" /user:witness-key /pass:fictional-witness-key | Out-Null
-    # A connector program that runs into the uninstall and ends by itself within its wait, as the tray's
-    # connector does once its tray is gone: its input ends 20 s in. Had the uninstall gone on while it
-    # ran, its running file couldn't be deleted, and the uninstall would have ended before it did.
+    # A connector program that runs into the uninstall's wait and then ends by itself, as the tray's
+    # connector does once its tray is gone. The witness releases it only once the uninstall has stopped
+    # the tray (Tauri's Restart Manager may take up to 30 s) and has then had 5 s in which an uninstall
+    # that didn't wait would have started the erase.
+    $trays = @($recorded | Where-Object { $_.Path -like '*\dmw-connector-tray.exe' })
     $waiting = Start-Waiting-Connector-Program $folder
     $recorded = @($recorded) + @(Installation-Processes $folder | Where-Object { $recorded.Id -notcontains $_.Id })
     $mark = Trace-Mark
     $uninstall = Start-Process -FilePath (Join-Path $folder 'uninstall.exe') -ArgumentList "/S /DELETEAPPDATA _?=$folder" -PassThru -WindowStyle Hidden
     $null = $uninstall.Handle
-    Start-Sleep -Seconds 20
-    $waitedForIt = -not $uninstall.HasExited
-    $waiting.StandardInput.Close()
-    if (-not $waiting.WaitForExit(3000)) { Stop-Tree $waiting.Id }
-    if (-not $uninstall.WaitForExit(300000)) {
-        Stop-Tree $uninstall.Id
-        throw 'the uninstall did not end within 300 s'
+    try {
+        Wait-Until { @(Still-Alive $trays).Count -eq 0 } 60 'the uninstall stops the tray'
+        Start-Sleep -Seconds 5
+        Expect (-not $waiting.HasExited) 'the connector program meant to keep running ended by itself'
+        Expect (-not $uninstall.HasExited) 'the uninstall ended while a connector program still ran'
+        Expect (-not (Traced-Since $mark '^erase: ')) 'the erase began while a connector program still ran'
+    } finally {
+        $waiting.StandardInput.Close()
+        if (-not $waiting.WaitForExit(3000)) { Stop-Tree $waiting.Id }
+        if (-not $uninstall.WaitForExit(300000)) { Stop-Tree $uninstall.Id }
     }
-    Expect $waitedForIt 'the uninstall ended while a connector program still ran'
+    Expect $uninstall.HasExited 'the uninstall did not end within 300 s'
     Expect ($uninstall.ExitCode -eq 0) "the uninstall exited $($uninstall.ExitCode)"
     $survivors = @(Still-Alive $recorded | Where-Object { $_.Path -notlike '*\conhost.exe' })
     Expect ($survivors.Count -eq 0) "processes of the installation survived: $(($survivors | ForEach-Object { $_.Path }) -join ', ')"
