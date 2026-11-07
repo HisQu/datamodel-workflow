@@ -12,7 +12,7 @@ import { termName, useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import { conclusionsOf } from "./conclusions/regestConclusions";
 import PartStatements from "./PartStatements";
-import { partFacts, regestSummary, type TextFacts } from "./regestFacts";
+import { partFacts, regestSummary, sourceTextCount, type TextFacts } from "./regestFacts";
 import RegestHeader, { TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
 import { useRegestReadability } from "./useRegestReadability";
@@ -162,7 +162,7 @@ export default function TextWithStatements({ document, project, results, annotat
     }
     return profile === null ? new Map<string, TextFacts>() : partFacts(bySource, profile, (iri) => [...cards.values()].find((each) => each?.has(iri) === true)?.get(iri)?.parents ?? [], language);
   }, [byPart, placement, profile, cards, language]);
-  const summary = useMemo(() => regestSummary(Math.max(new Set(document.segments.map((part) => part.segmentPath)).size, 1), lines, facts), [document.segments, lines, facts]);
+  const summary = useMemo(() => regestSummary(Math.max(sourceTextCount(document.segments), 1), lines, facts), [document.segments, lines, facts]);
   const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
   const references = { labelOf: aboutLabels, onChoose: (about: string) => { focus.onSelect(aboutKeys.get(about) ?? []); } };
   const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} />;
