@@ -31,7 +31,30 @@ export function loadConfiguration(configurationFile: string): ConnectorConfigura
   return parseConfiguration(text, configurationFile);
 }
 
-export function parseConfiguration(tomlText: string, configurationFile: string): ConnectorConfiguration {
+/**
+ * Every agent the first of `configurationFiles` that loads names, turned-off ones too, with the built-in
+ * ones; only the built-in ones where none loads. For `forget`, which erases with a broken file as well and
+ * signs a turned-off agent's DMW-only profile out too (C1-I2).
+ */
+export function configuredAgents(configurationFiles: readonly string[]): ConnectorConfiguration["agents"] {
+  for (const file of configurationFiles) {
+    let text: string;
+    try {
+      text = fs.readFileSync(file, "utf8");
+    } catch {
+      continue;
+    }
+    try {
+      return parseConfiguration(text, file, "all").agents;
+    } catch (error) {
+      if (!(error instanceof ConfigurationError)) throw error;
+    }
+  }
+  return parseConfiguration("", "the built-in agents", "all").agents;
+}
+
+/** Parses connector.toml's text; `agents: "all"` keeps the agents turned off, which nothing but `forget` wants. */
+export function parseConfiguration(tomlText: string, configurationFile: string, agents: "enabled" | "all" = "enabled"): ConnectorConfiguration {
   let raw: unknown;
   try {
     raw = parseToml(tomlText);
@@ -48,7 +71,7 @@ export function parseConfiguration(tomlText: string, configurationFile: string):
   const configuration = checked.value;
   configuration.permission_profiles[defaultPermissionProfileName] ??= { ...defaultPermissionProfile };
   // An agent turned off is not there for anything else in the connector.
-  configuration.agents = Object.fromEntries(Object.entries(configuration.agents).filter(([, agent]) => agent?.enabled !== false));
+  if (agents === "enabled") configuration.agents = Object.fromEntries(Object.entries(configuration.agents).filter(([, agent]) => agent?.enabled !== false));
   const problems = crossReferenceProblems(configuration);
   if (problems.length > 0) throw new ConfigurationError(configurationFile, problems);
   return configuration;

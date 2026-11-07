@@ -50,8 +50,12 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector capabilities probe <route> [model]    test one route; an API model costs one small request
   dmw-connector forget [--server <url>]               delete this PC's key, pairing and [[servers]] entry
                                                       for a server
-  dmw-connector forget --all [--yes]                  delete every pairing and key, the API keys, and
-                                                      the connector's configuration and data
+  dmw-connector forget --installation | --all [--yes] [--even-if-signed-in] [--json]
+                                                      delete this installation's pairings and keys, its
+                                                      agents' sign-ins for DMW, configuration and data;
+                                                      --all deletes the API keys too; --even-if-signed-in
+                                                      deletes a DMW sign-in that can't be signed out;
+                                                      --json prints the outcome; exit 3: some things stay
 
   --config <file>   another connector.toml`;
 
@@ -87,6 +91,9 @@ async function main(argv: readonly string[]): Promise<number> {
       "if-not-paired": { type: "boolean" },
       "no-run-hint": { type: "boolean" },
       all: { type: "boolean" },
+      installation: { type: "boolean" },
+      "even-if-signed-in": { type: "boolean" },
+      json: { type: "boolean" },
       yes: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
@@ -117,7 +124,14 @@ async function main(argv: readonly string[]): Promise<number> {
     case "capabilities":
       return await capabilitiesCommand(positionals, flags);
     case "forget":
-      return await forgetCommand({ ...flags, all: values.all === true, yes: values.yes === true });
+      return await forgetCommand({
+        ...flags,
+        all: values.all === true,
+        installation: values.installation === true,
+        yes: values.yes === true,
+        evenIfSignedIn: values["even-if-signed-in"] === true,
+        json: values.json === true,
+      });
     case "--version":
     case "-v":
       printLine(`dmw-connector ${connectorVersion}`);

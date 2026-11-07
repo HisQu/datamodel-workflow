@@ -44,3 +44,91 @@ export function removeLeftoverFolders(parent: string, inUse: ReadonlySet<string>
     }
   });
 }
+
+/** What removing one of the connector's own files or folders did (`forget`, C1-I2). */
+export type OwnedRemoval =
+  | { readonly kind: "removed" }
+  | { readonly kind: "absent" }
+  | { readonly kind: "kept"; readonly reason: "link" | "protected" | "unexpected_entry" | "in_use"; readonly code?: string };
+
+/**
+ * Removes a folder the connector owns with everything in it, and never follows a link: a link
+ * inside goes as the link and its target stays (Node's `rm` removes a Windows junction as a link
+ * too). A root that is itself a link, that is or holds one of `protectedFolders`, or that is a
+ * filesystem root stays whole. Never rejects; waits out Windows' short locks.
+ */
+export async function removeOwnedTree(root: string, protectedFolders: readonly string[]): Promise<OwnedRemoval> {
+  const stats = statsOf(root);
+  if (!(stats instanceof fs.Stats)) return stats;
+  if (stats.isSymbolicLink()) return { kind: "kept", reason: "link" };
+  if (!stats.isDirectory()) return { kind: "kept", reason: "unexpected_entry" };
+  if (holdsProtectedFolder(root, protectedFolders)) return { kind: "kept", reason: "protected" };
+  return await removed(root, true);
+}
+
+/** Removes one file the connector owns; a link goes as the link. A folder in its place stays. Never rejects. */
+export async function removeOwnedFile(file: string): Promise<OwnedRemoval> {
+  const stats = statsOf(file);
+  if (!(stats instanceof fs.Stats)) return stats;
+  if (stats.isDirectory()) return { kind: "kept", reason: "unexpected_entry" };
+  return await removed(file, false);
+}
+
+/** Removes a folder only when it is empty and a folder, not a link to one. Never throws. */
+export function removeEmptyFolder(folder: string): void {
+  try {
+    if (fs.lstatSync(folder).isDirectory()) fs.rmdirSync(folder);
+  } catch {
+    // Not empty, or gone already: either way nothing of the connector's is left in it.
+  }
+}
+
+/** Whether `entry` is `folder` or inside it; Windows paths compare case-folded. */
+export function isSameOrInside(entry: string, folder: string): boolean {
+  const relative = path.relative(comparablePath(folder), comparablePath(entry));
+  return relative === "" || (relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative));
+}
+
+export function isSamePath(first: string, second: string): boolean {
+  return comparablePath(first) === comparablePath(second);
+}
+
+function comparablePath(entry: string): string {
+  const resolved = path.resolve(entry);
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+}
+
+/** Whether `root`, as written or as it resolves, is a filesystem root or is or holds a protected folder. */
+function holdsProtectedFolder(root: string, protectedFolders: readonly string[]): boolean {
+  const roots = [path.resolve(root), realPathOf(root)];
+  if (roots.some((candidate) => path.parse(candidate).root === candidate)) return true;
+  const guarded = protectedFolders.flatMap((folder) => [path.resolve(folder), realPathOf(folder)]);
+  return guarded.some((folder) => roots.some((candidate) => isSameOrInside(folder, candidate)));
+}
+
+function realPathOf(entry: string): string {
+  try {
+    return fs.realpathSync.native(entry);
+  } catch {
+    return path.resolve(entry);
+  }
+}
+
+function statsOf(entry: string): fs.Stats | OwnedRemoval {
+  try {
+    return fs.lstatSync(entry);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === "ENOENT" ? { kind: "absent" } : { kind: "kept", reason: "in_use", ...(code === undefined ? {} : { code }) };
+  }
+}
+
+async function removed(entry: string, recursive: boolean): Promise<OwnedRemoval> {
+  try {
+    await fs.promises.rm(entry, { recursive, force: true, ...removalRetries });
+    return { kind: "removed" };
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return { kind: "kept", reason: "in_use", ...(code === undefined ? {} : { code }) };
+  }
+}
