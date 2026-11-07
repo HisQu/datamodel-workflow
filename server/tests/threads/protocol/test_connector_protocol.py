@@ -27,6 +27,7 @@ from dmw.threads.protocol.codec import (
     turn_input_digest,
 )
 from dmw.threads.protocol.connector_messages import Heartbeat, TurnFinishedMessage
+from dmw.threads.protocol.features import SERVER_FEATURES
 from dmw.threads.protocol.schema_export import (
     CONNECTOR_PROTOCOL_DIRECTORY_NAME,
     CONNECTOR_TO_SERVER_SCHEMA_FILE_NAME,
@@ -42,7 +43,14 @@ from dmw.threads.protocol.tool_runs import (
     sdk_digest,
     tool_run_input_digest,
 )
-from dmw.threads.protocol.turns import TurnStart
+from dmw.threads.protocol.turns import (
+    PERSONAL_MEMORY_WRITE_FEATURE,
+    MemoryUse,
+    PersonalLayerRecord,
+    PersonalPlugin,
+    PersonalServer,
+    TurnStart,
+)
 from dmw.threads.protocol.values import format_timestamp, parse_timestamp
 
 if TYPE_CHECKING:
@@ -346,3 +354,41 @@ def test_an_account_failure_comes_with_failed_and_only_with_it(
 
     assert isinstance(decoded, RejectedMessage)
     assert decoded.error.code is ErrorCode.PROTOCOL_MESSAGE_INVALID
+
+
+# Spec: agent-profiles.md AP-3 and C1-P2's shape (7 Nov 09:15-09:17, the lead 09:17): the record says
+# what DMW switched off, keeps `loaded` for servers that don't know `switched_off` yet, and reads a
+# frame or stored entry with only `loaded` as `switched_off = not loaded`, rewriting nothing.
+def test_a_record_with_only_loaded_reads_switched_off_from_it() -> None:
+    server = PersonalServer.model_validate({"name": "fictional-mail", "loaded": False})
+    plugin = PersonalPlugin.model_validate(
+        {"name": "fictional-format@fictional-market", "version": None, "loaded": True}
+    )
+
+    assert (server.switched_off, plugin.switched_off) == (True, False)
+    assert server.model_dump(mode="json") == {
+        "name": "fictional-mail",
+        "loaded": False,
+        "switched_off": True,
+    }
+
+
+# Spec: AP-4 and the lead (7 Nov 09:16): Claude Code can't read its own memory without saving
+# notes, so an opted-in turn records `memory_write: on`; the connector sends it only to a server
+# that agreed `personal_memory_write/1`, which this server lists.
+def test_a_record_may_say_the_agent_saved_to_its_own_memory_where_the_feature_is_agreed() -> None:
+    record = PersonalLayerRecord.model_validate(
+        {
+            "instruction_files": [],
+            "skills": [],
+            "mcp_servers": [{"name": "fictional-notes", "loaded": True, "switched_off": False}],
+            "plugins": [],
+            "hooks": {},
+            "memory_read": "on",
+            "memory_write": "on",
+        }
+    )
+
+    assert record.memory_write is MemoryUse.ON
+    assert PERSONAL_MEMORY_WRITE_FEATURE == "personal_memory_write/1"
+    assert PERSONAL_MEMORY_WRITE_FEATURE in SERVER_FEATURES
