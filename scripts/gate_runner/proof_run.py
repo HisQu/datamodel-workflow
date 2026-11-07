@@ -7,6 +7,7 @@ report writes as a failure named after the file) or nothing found is not red (Jo
 
 from __future__ import annotations
 
+import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,7 +16,7 @@ from xml.etree import ElementTree
 
 import mongo_search
 
-from .common import OUTCOME_REPORT, TEST_TIMEOUT_SECONDS, GateError, run, tool
+from .common import OUTCOME_REPORT, TEST_TIMEOUT_SECONDS, GateError, default_workers, run, tool
 from .containers import Exchange, test_against_databases
 from .plan import LANES
 from .snapshot import install_node_packages, remove_tree
@@ -73,10 +74,18 @@ def body(checkout: Path, phases: PhaseLog, *, unit: GateUnit, gate_run: GateRun)
     if packages:
         with phases.phase("node-packages") as phase:
             install_node_packages(checkout, phase, packages=packages)
+    # vitest takes every CPU unless told the job's share, as the static lane tells it.
+    environment = {**os.environ, "CHECK_WORKERS": str(unit.workers or default_workers())}
     for package in packages:
         prefix = f"{package}/"
-        named = {item.split("::", 1)[0] for item in items if item.startswith(prefix)}
-        vitest(checkout, package, sorted(file.removeprefix(prefix) for file in named), phases)
+        named = sorted(
+            {
+                item.split("::", 1)[0].removeprefix(prefix)
+                for item in items
+                if item.startswith(prefix)
+            }
+        )
+        vitest(checkout, package, named, phases, environment)
     if server := [item.removeprefix("server/") for item in items if item.startswith("server/")]:
         server_tests(checkout, server, unit, gate_run, phases)
     outcomes = judged(items, checkout)
@@ -92,7 +101,9 @@ def any_in(items: Sequence[str], package: str) -> bool:
     return any(item.startswith(f"{package}/") for item in items)
 
 
-def vitest(checkout: Path, package: str, files: list[str], phases: PhaseLog) -> None:
+def vitest(
+    checkout: Path, package: str, files: list[str], phases: PhaseLog, environment: dict[str, str]
+) -> None:
     """vitest on `files` of `package`, writing its JUnit report; a failing run is what a proof
     expects, so only its report says how it went."""
     folder = checkout / package
@@ -101,7 +112,7 @@ def vitest(checkout: Path, package: str, files: list[str], phases: PhaseLog) -> 
     argv = [tool("npm"), "exec", "--", "vitest", "run", *reporters, *files]
     with phases.phase(f"vitest-{package}") as phase:
         try:
-            run(argv, folder, phase=phase)
+            run(argv, folder, environment, phase=phase)
         except GateError as ended:
             print(f"vitest in {package}: {ended}; its report judges.", flush=True)
 
