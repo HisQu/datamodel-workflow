@@ -119,13 +119,29 @@ export function profileVariableOf(agent: AgentConfiguration): string | undefined
   return agent.profile_environment_variable ?? knownProfileVariables[agent.adapter ?? ""];
 }
 
+/** The variable naming the folder the agent's program itself reads: a pinned adapter's own, else the configured one. */
+function programFolderVariableOf(agent: AgentConfiguration): string | undefined {
+  return (agent.command === undefined ? knownProfileVariables[agent.adapter ?? ""] : undefined) ?? agent.profile_environment_variable;
+}
+
+/**
+ * Every variable that selects where the agent keeps its settings or its login: its program's own
+ * folder variable, a configured profile variable of another name, and Claude Code's login folder
+ * (P5's Sol round 3, S6). In DMW only, each names the dedicated folder.
+ */
+function folderVariablesOf(agent: AgentConfiguration): string[] {
+  const loginFolder = agent.adapter === claudeAdapter && agent.command === undefined ? [claudeLoginFolderVariable] : [];
+  const names = [programFolderVariableOf(agent), agent.profile_environment_variable, ...loginFolder].filter((name): name is string => name !== undefined);
+  return names.filter((name, index) => names.findIndex((other) => other.toUpperCase() === name.toUpperCase()) === index);
+}
+
 /**
  * The configuration folder an agent starts with in `environment`: the folder its variable names,
  * otherwise, for a pinned adapter, its own default under the home folder (`isDefault`); `null` for
  * an agent DMW knows no folder of.
  */
 export function agentConfigurationFolder(agent: AgentConfiguration, environment: NodeJS.ProcessEnv, homeFolder: string): { readonly path: string; readonly isDefault: boolean } | null {
-  const variable = profileVariableOf(agent);
+  const variable = programFolderVariableOf(agent);
   const configured = variable === undefined ? undefined : environmentValue(environment, variable);
   if (configured !== undefined) return { path: configured, isDefault: false };
   const fallback = defaultConfigurationFolders[agent.adapter ?? ""];
@@ -176,10 +192,10 @@ export function adapterEnvironment(
     }
     const directory = agentProfileDirectory(dataDirectory, agentId);
     fs.mkdirSync(directory, { recursive: true });
-    setEnvironmentValue(added, variable, directory);
-    // Its login stays in that folder too, whatever is configured: signing DMW's setup out never
-    // signs the person's own login out.
-    if (agent.adapter === claudeAdapter) setEnvironmentValue(added, claudeLoginFolderVariable, directory);
+    // Every folder variable, its login's too, names that folder whatever is configured: set after
+    // `env`, replacing every spelling, so no configured value overrides it. Signing DMW's setup out
+    // never signs the person's own login out, and no DMW-only turn runs on it (S6).
+    for (const name of folderVariablesOf(agent)) setEnvironmentValue(added, name, directory);
   }
   // Exactly the program the owner chose, bundled or their own; `env` names their own only.
   const program = agentProgramOf(agent);

@@ -1127,9 +1127,11 @@ in `src/routes/acp/agentAccount/`.
 - **One resolution.** `agentTarget.ts` resolves an agent in a setup once: its adapter, the
   environment it starts with, its configuration folder, the folder that holds its login (Claude
   Code's `CLAUDE_SECURESTORAGE_CONFIG_DIR` when set), the store the agent keeps that login in, and
-  the login's scope key. Sign-in, status, sign-out, probe and turn all start the agent from it. A
-  DMW-only Claude Code keeps its login in its own folder whatever is configured; the person's own
-  setup reaches the login their shell names.
+  the login's scope key. Sign-in, status, sign-out, probe and turn all start the agent from it. In
+  DMW only, every variable that selects the agent's settings or login folder (its program's own,
+  such as `CODEX_HOME` or `CLAUDE_CONFIG_DIR`, a configured profile variable, and Claude Code's
+  login folder) names the dedicated folder, set after `env` so no configured value overrides it;
+  the person's own setup reaches the login their shell names.
 - **The agent's own steps, through its adapter.** Status is the adapter's `_auth/status_update`
   report (claude-agent-acp 0.93.0 runs `claude auth status --json`, codex-acp 2.2.2 reads its
   account); sign-out is ACP `logout`; sign-in is the agent's login program (Claude Code's
@@ -1155,7 +1157,9 @@ in `src/routes/acp/agentAccount/`.
   agent's own bumps the login's generation, and a session opened before is never continued: its
   next turn fails `agent_session_unavailable` and the server starts a fresh one. The locks are
   `storage/exclusiveLock.ts`'s, below `<data folder>/account-scopes/<scope key>/`
-  (`operation.lock`, `generation`, `turns/*.lock`), never in an agent's profile.
+  (`operation.lock`, `generation`, `turns/*.lock`), never in an agent's profile; a link among
+  those folders is refused before anything is written there. `holdAccountScopes` holds every one
+  of them for the uninstall, all or none.
 - **Where logins are kept: `[agent_logins] storage`** (C1-D1, settled as a setting by the
   orchestrator on 7 Nov 09:18, from Johannes's 7 Nov answer "If the answer is 'it depends', it is
   a setting"). `keyring_or_file`, the default: each agent keeps its login as it does by itself, in

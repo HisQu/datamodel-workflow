@@ -1,6 +1,6 @@
 import { AgentProfileError } from "../adapterLaunch.js";
 import { resolveAgentTarget, type AgentTarget } from "../agentTarget.js";
-import { beginScopeChange } from "./accountScopes.js";
+import { AccountScopeFolderError, beginScopeChange } from "./accountScopes.js";
 import type { AccountStatusAnswer, AccountStatusRequest } from "./accountStatus.js";
 import { readAuthStatus } from "./nativeAccount.js";
 
@@ -21,7 +21,14 @@ export async function readAccountStatus(request: AccountStatusRequest): Promise<
   }
   if (resolved.kind === "not_installed") return { kind: "unknown", reason: "not_installed" };
   if (request.holdLogin !== true) return await read(resolved.target, request);
-  const scope = beginScopeChange(request.dataDirectory, resolved.target.scopeKey);
+  let scope: ReturnType<typeof beginScopeChange>;
+  try {
+    scope = beginScopeChange(request.dataDirectory, resolved.target.scopeKey);
+  } catch (error) {
+    // A login whose folder can't be used safely can't be held either.
+    if (!(error instanceof AccountScopeFolderError)) throw error;
+    return { kind: "unknown", reason: "busy" };
+  }
   if (scope.kind === "busy") return { kind: "unknown", reason: "busy" };
   try {
     return await read(resolved.target, request);
