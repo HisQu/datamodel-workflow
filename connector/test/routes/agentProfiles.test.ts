@@ -6,12 +6,14 @@ import { describe, expect, it } from "vitest";
 import { defaultPermissionProfile } from "../../src/config/builtInProfiles.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
+import { openAcpSession, PersonalSetupRefusedError } from "../../src/routes/acp/acpSessionOpener.js";
 import { adapterEnvironment, agentProfileDirectory, claudeAutoMemoryOffVariable, effectiveAgentSetup } from "../../src/routes/acp/adapterLaunch.js";
 import { claudeSessionMeta } from "../../src/routes/acp/claudeSessionOptions.js";
 import { codexSessionConfig } from "../../src/routes/acp/codexSessionConfig.js";
-import { agentSetupRecord, inspectPersonalLayer, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
+import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, personalSetupRefusalDetail, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
 import { dmwSessionInstructions, writeSessionInstructions } from "../../src/routes/acp/sessionInstructions.js";
 import type { SessionDirectory } from "../../src/routes/sessionDirectory.js";
+import type { SecretStore } from "../../src/secrets/secretStore.js";
 import { admitTurn } from "../../src/turns/turnAdmission.js";
 import { required, temporaryDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
 
@@ -183,6 +185,53 @@ describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
     const dmwOnly = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"]);
     expect(dmwOnly.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }]);
     expect(claudeSessionMeta(agent("claude-memory"), "extend", [], ["dmw"]).claudeCode.options.settings.autoMemoryEnabled).toBe(true);
+  });
+});
+
+// Spec: agent-profiles.md AP-4; the orchestrator's choice A (7 Nov 10:34), on live check dmw-c1p9-codexmem-fix-9213335c-2
+// (Codex 0.160.1 in codex-acp 2.2.2): Codex uses memories as the folder it starts with says (its app-server reads that
+// config.toml), whatever the turn's own configuration says. So a Codex turn whose starting folder turns memories on is
+// refused before any agent starts, naming the file and the key.
+describe("a Codex turn whose starting folder turns its memories on", () => {
+  function codexHomeWith(features: string): string {
+    const folder = temporaryDirectory("fictional-codex-memories");
+    write(folder, "config.toml", features);
+    return folder;
+  }
+
+  it("is refused in either setup, naming where the key is", () => {
+    const on = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }));
+    expect(personalSetupRefusal("codex", agent("codex"), on, "extend")).toEqual({ kind: "memories_on", file: null });
+    expect(personalSetupRefusal("codex", agent("codex"), on, "dmw_only")).toEqual({ kind: "memories_on", file: "agent-profiles/codex/config.toml" });
+  });
+
+  it("is not refused with Codex's default or memories off, nor for Claude Code", () => {
+    for (const features of ["", "[features]\nmemories = false\n"]) {
+      const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: codexHomeWith(features) }));
+      expect(personalSetupRefusal("codex", agent("codex"), facts, "extend")).toBeNull();
+    }
+    const claude = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: fictionalClaudeFolder() }));
+    expect(personalSetupRefusal("claude", agent("claude"), claude, "extend")).toBeNull();
+    expect(personalSetupRefusal("codex", agent("codex"), null, "extend")).toBeNull();
+  });
+
+  it("tells the person the key to change, or to run DMW only", () => {
+    expect(personalSetupRefusalDetail({ kind: "memories_on", file: null })).toMatch(/memories = false.*\[features\].*DMW only/s);
+    expect(personalSetupRefusalDetail({ kind: "memories_on", file: "agent-profiles/codex/config.toml" })).toMatch(/memories = false.*\[features\].*agent-profiles\/codex\/config\.toml/s);
+  });
+
+  it("refuses the turn before the agent starts, keeping what it would have run with", async () => {
+    const home = fictionalCodexHome().replaceAll("\\", "/");
+    const owned = parseConfiguration(`[agents.codex]\nprofile = "user"\nprogram = "own"\n\n[agents.codex.env]\nCODEX_PATH = "/fictional/codex"\nCODEX_HOME = "${home}"\n`, "memories.toml");
+    const opening = openAcpSession(turnStartMessage({ agent_setup: "extend" }).payload, "codex", {
+      configuration: owned,
+      dataDirectory: temporaryDirectory("memories-data"),
+      connectorVersion: "0.0.0-test",
+      mcpBridge: { command: "fictional-bridge", args: [] },
+      skillServerKeys: { read: () => null } as unknown as SecretStore,
+    });
+    await expect(opening).rejects.toBeInstanceOf(PersonalSetupRefusedError);
+    await expect(opening).rejects.toMatchObject({ refusal: { kind: "memories_on", file: null }, agentSetup: { setup: "extend" } });
   });
 });
 
