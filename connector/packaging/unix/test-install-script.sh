@@ -53,7 +53,10 @@ case "$2" in
     show-environment | daemon-reload | enable) exit 0 ;;
     is-active) [ "$state" = active ] ;;
     restart | start) echo "systemctl $2 $last" >>"$STUB_STATE/calls"; echo active >"$STUB_STATE/service" ;;
-    stop) echo "systemctl stop $last" >>"$STUB_STATE/calls"; echo inactive >"$STUB_STATE/service" ;;
+    stop)
+        echo "systemctl stop $last" >>"$STUB_STATE/calls"; echo inactive >"$STUB_STATE/service"
+        # Ctrl+C while the stop waits: the shell gets it too, and systemd finishes the stop.
+        if [ -f "$STUB_STATE/interrupt-stop" ]; then kill -INT "$PPID"; exit 130; fi ;;
     *) exit 0 ;;
 esac
 EOF
@@ -102,12 +105,19 @@ EOF
 chmod 755 "$root"/stubs/* "$root/package/dmw-connector"
 
 # Each case: a fresh home, a release for its system, the service in its state, the connector's answers.
-#   run_case <name> <Linux|Darwin> <systemd|launchd|none> <service state> <pair codes> <wait code> [healthy] -- [script options]
+#   run_case <name> <Linux|Darwin> <systemd|launchd|none> <service state> <pair codes> <wait code> [healthy] [interrupt-stop] -- [script options]
 run_case() {
     name=$1 os=$2 manager=$3 service_state=$4 pair_codes=$5 wait_code=$6
     shift 6
-    healthy=no
-    if [ "${1:-}" = healthy ]; then healthy=yes; shift; fi
+    healthy=no interrupt_stop=no
+    while [ $# -gt 0 ] && [ "$1" != -- ]; do
+        case $1 in
+            healthy) healthy=yes ;;
+            interrupt-stop) interrupt_stop=yes ;;
+            *) echo "unknown case option $1" >&2; exit 2 ;;
+        esac
+        shift
+    done
     if [ "${1:-}" = -- ]; then shift; fi
     case_root="$root/cases/$name"
     mkdir -p "$case_root/home" "$case_root/state" "$case_root/release"
@@ -122,6 +132,7 @@ run_case() {
     echo "$wait_code" >"$case_root/state/wait-code"
     echo old-id >"$case_root/state/connector-id"
     [ "$healthy" = no ] || touch "$case_root/state/healthy"
+    [ "$interrupt_stop" = no ] || touch "$case_root/state/interrupt-stop"
     case_failed=no
     set +e
     env -i HOME="$case_root/home" PATH="$root/stubs:/usr/bin:/bin" STUB_OS="$os" STUB_SERVICE_MANAGER="$manager" \
@@ -149,7 +160,8 @@ expect_not_said() { if grep -qF -- "$1" <<<"$output"; then problem "said: $1"; f
 expect_service() { [ "$final_service" = "$1" ] || problem "service $final_service at the end, expected $1"; }
 passed() { if [ "$case_failed" = no ]; then printf 'PASS %s\n' "$name"; fi; }
 
-wait_call="connector status --wait-connected 90 (service active)"
+# Always this script's server: with several configured, the active one may be another (Sol r1 S2).
+wait_call="connector status --wait-connected 90 --server $origin (service active)"
 
 # --- systemd ---
 
@@ -209,6 +221,14 @@ run_case re-pair-interrupted Linux systemd active interrupt 0 -- --re-pair
 expect_exit 130
 expect_calls "systemctl stop dmw-connector.service
 connector pair $origin --no-run-hint (service inactive)
+systemctl start dmw-connector.service"
+expect_service active
+passed
+
+# Ctrl+C while the stop itself waits (Sol r1 S1): systemd still stops it, and it runs again.
+run_case re-pair-interrupted-while-stopping Linux systemd active 0 0 interrupt-stop -- --re-pair
+expect_exit 130
+expect_calls "systemctl stop dmw-connector.service
 systemctl start dmw-connector.service"
 expect_service active
 passed
