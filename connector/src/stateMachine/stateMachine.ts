@@ -31,4 +31,9 @@ export class StateMachine<State extends string> {
   isTerminal(state: State): boolean {
     return this.transitions[state].length === 0;
   }
+
+  /** Whether a value read back, from a file say, is one of this machine's states. */
+  isState(value: unknown): value is State {
+    return typeof value === "string" && Object.hasOwn(this.transitions, value);
+  }
 }
