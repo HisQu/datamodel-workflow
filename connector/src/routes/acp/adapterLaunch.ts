@@ -10,7 +10,7 @@ import type { AgentConfiguration } from "../../config/generated/connectorConfigu
 import { dataDirectoryVariable } from "../../config/paths.js";
 import type { AgentSetupKind } from "../../protocol/messages.js";
 import { resolveCommand } from "../../childProcess/commandResolution.js";
-import { childEnvironment, setEnvironmentValue } from "../../childProcess/environment.js";
+import { childEnvironment, environmentValue, setEnvironmentValue } from "../../childProcess/environment.js";
 import type { ProcessLaunch } from "../../childProcess/processTree.js";
 import { isCarriedAdapter } from "../../packaged/internalCommands.js";
 import { selfCommand } from "../../packaged/packagedRuntime.js";
@@ -23,14 +23,28 @@ const knownProfileVariables: Readonly<Record<string, string>> = {
   [codexAdapter]: "CODEX_HOME",
 };
 
+/** Each pinned adapter's configuration folder when its variable is not set, under the home folder. */
+const defaultConfigurationFolders: Readonly<Record<string, string>> = {
+  [claudeAdapter]: ".claude",
+  [codexAdapter]: ".codex",
+};
+
+/**
+ * Claude Code keeps its login where this names, when set, instead of its configuration folder:
+ * its `.credentials.json` and its macOS Keychain entry; empty names the person's own `~/.claude`
+ * (Claude Code 2.1.300, C1-P1 qualification F27, F46).
+ */
+const claudeLoginFolderVariable = "CLAUDE_SECURESTORAGE_CONFIG_DIR";
+
 /**
  * Each pinned adapter's own variables: its configuration folder and where its program is.
  * claude-agent-acp runs Claude Code (`CLAUDE_CODE_EXECUTABLE`), which keeps its login in
- * `CLAUDE_CONFIG_DIR` (on macOS in the keychain) and needs Git Bash on Windows;
- * codex-acp runs `codex` (`CODEX_PATH`), which keeps its login in `CODEX_HOME`.
+ * `CLAUDE_CONFIG_DIR` (on macOS in the keychain), or where `CLAUDE_SECURESTORAGE_CONFIG_DIR`
+ * names, and needs Git Bash on Windows; codex-acp runs `codex` (`CODEX_PATH`), which keeps its
+ * login in `CODEX_HOME`.
  */
 const passedToAdapter: Readonly<Record<string, readonly string[]>> = {
-  [claudeAdapter]: ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_GIT_BASH_PATH"],
+  [claudeAdapter]: ["CLAUDE_CONFIG_DIR", claudeLoginFolderVariable, "CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_GIT_BASH_PATH"],
   [codexAdapter]: ["CODEX_HOME", "CODEX_PATH", "CODEX_CA_CERTIFICATE"],
 };
 
@@ -85,16 +99,50 @@ export function agentProfileDirectory(dataDirectory: string, agentId: string): s
 export class AgentProfileError extends Error {}
 
 /**
+ * The setup an agent is configured with, in the one vocabulary of the wire and the page
+ * (agent-profiles.md AP-1): connector.toml's `profile = "user"` is `extend`, `"dedicated"` is `dmw_only`.
+ */
+export function configuredSetupOf(agent: Pick<AgentConfiguration, "profile">): AgentSetupKind {
+  return agent.profile === "user" ? "extend" : "dmw_only";
+}
+
+/**
  * The setup a turn runs with (agent-profiles.md AP-1, AP-6): `extend` only for an agent
  * configured with the user's profile and a turn that does not require DMW only.
  */
 export function effectiveAgentSetup(agent: AgentConfiguration, requested: AgentSetupKind = "extend"): AgentSetupKind {
-  return agent.profile === "user" && requested === "extend" ? "extend" : "dmw_only";
+  return configuredSetupOf(agent) === "extend" && requested === "extend" ? "extend" : "dmw_only";
 }
 
 /** The agent's configuration folder variable, if DMW knows it. */
 export function profileVariableOf(agent: AgentConfiguration): string | undefined {
   return agent.profile_environment_variable ?? knownProfileVariables[agent.adapter ?? ""];
+}
+
+/**
+ * The configuration folder an agent starts with in `environment`: the folder its variable names,
+ * otherwise, for a pinned adapter, its own default under the home folder (`isDefault`); `null` for
+ * an agent DMW knows no folder of.
+ */
+export function agentConfigurationFolder(agent: AgentConfiguration, environment: NodeJS.ProcessEnv, homeFolder: string): { readonly path: string; readonly isDefault: boolean } | null {
+  const variable = profileVariableOf(agent);
+  const configured = variable === undefined ? undefined : environmentValue(environment, variable);
+  if (configured !== undefined) return { path: configured, isDefault: false };
+  const fallback = defaultConfigurationFolders[agent.adapter ?? ""];
+  return agent.command === undefined && fallback !== undefined ? { path: path.join(homeFolder, fallback), isDefault: true } : null;
+}
+
+/**
+ * Where an agent keeps its login in `environment` when that is not its configuration folder:
+ * Claude Code's `CLAUDE_SECURESTORAGE_CONFIG_DIR`, set (empty: the person's own `~/.claude`);
+ * `null` where the login is in the configuration folder.
+ */
+export function agentCredentialFolder(agent: AgentConfiguration, environment: NodeJS.ProcessEnv, homeFolder: string): string | null {
+  if (agent.adapter !== claudeAdapter || agent.command !== undefined) return null;
+  const name = Object.keys(environment).find((candidate) => candidate.toUpperCase() === claudeLoginFolderVariable);
+  const value = name === undefined ? undefined : environment[name];
+  if (value === undefined) return null;
+  return value === "" ? path.join(homeFolder, ".claude") : value;
 }
 
 /**
@@ -129,6 +177,9 @@ export function adapterEnvironment(
     const directory = agentProfileDirectory(dataDirectory, agentId);
     fs.mkdirSync(directory, { recursive: true });
     setEnvironmentValue(added, variable, directory);
+    // Its login stays in that folder too, whatever is configured: signing DMW's setup out never
+    // signs the person's own login out.
+    if (agent.adapter === claudeAdapter) setEnvironmentValue(added, claudeLoginFolderVariable, directory);
   }
   // Exactly the program the owner chose, bundled or their own; `env` names their own only.
   const program = agentProgramOf(agent);

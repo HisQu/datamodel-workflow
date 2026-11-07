@@ -12,7 +12,6 @@ import { WorkingFolderInUseError } from "../../workspaces/workingFolders.js";
 import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.js";
 import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext } from "./permissionAnswers.js";
 import {
-  AgentNotInstalledError,
   currentModelIdOf,
   isAuthenticationRequired,
   modeConfigOption,
@@ -24,6 +23,9 @@ import {
   type AcpSessionOpenerDependencies,
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
+import { effectiveAgentSetup } from "./adapterLaunch.js";
+import { enterScopeTurn } from "./agentAccount/accountScopes.js";
+import { resolveAgentTarget, type AgentTarget } from "./agentTarget.js";
 import { describeAgentFailure } from "./agentFailure.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
 
@@ -44,28 +46,80 @@ export class AcpTurnRoute implements TurnRoute {
 
   async run(execution: TurnExecution): Promise<void> {
     const route = execution.turn.route as AgentRoute;
-    const prepared = await this.prepareSession(execution, route);
-    if (prepared.kind === "concluded") return;
-    const { session } = prepared;
-    execution.events.agentSessionOpened(session.acpSessionId);
-    this.dependencies.registry.startTurn(session);
+    const scoped = this.scopeOf(execution, route);
+    if (scoped === null) return;
+    // A turn holds its agent's login for as long as it runs: no account operation changes it meanwhile (C1-P1).
+    const entered = enterScopeTurn(this.dependencies.dataDirectory, scoped.scopeKey);
+    if (entered.kind === "busy") {
+      this.fail(execution, "agent_unavailable", "The agent's login is being changed on this PC.");
+      execution.result.raiseProviderContact("none");
+      return;
+    }
     try {
-      if (!(await this.selectModelAndMode(execution, session, route))) return;
-      await this.prompt(execution, session);
+      const prepared = await this.prepareSession(execution, route, scoped, entered.turn.generation);
+      if (prepared.kind === "concluded") return;
+      const { session } = prepared;
+      execution.events.agentSessionOpened(session.acpSessionId);
+      this.dependencies.registry.startTurn(session);
+      try {
+        if (!(await this.selectModelAndMode(execution, session, route))) return;
+        await this.prompt(execution, session);
+      } finally {
+        session.connection.detachSessionHandlers(session.acpSessionId);
+        this.dependencies.registry.endTurn(session);
+        const mode = execution.turn.agent_session.mode;
+        if (mode === "isolated" || mode === "resume") await this.dependencies.registry.close(session.key);
+      }
     } finally {
-      session.connection.detachSessionHandlers(session.acpSessionId);
-      this.dependencies.registry.endTurn(session);
-      const mode = execution.turn.agent_session.mode;
-      if (mode === "isolated" || mode === "resume") await this.dependencies.registry.close(session.key);
+      entered.turn.leave();
     }
   }
 
-  private async prepareSession(execution: TurnExecution, route: AgentRoute): Promise<SessionPreparation> {
+  /**
+   * The login the turn runs on: a `continue` turn's is its live session's; a new session's is its
+   * agent target's, in the setup the turn runs with. `null` once the turn has concluded.
+   */
+  private scopeOf(execution: TurnExecution, route: AgentRoute): { readonly scopeKey: string; readonly target: AgentTarget | null } | null {
+    const { turn } = execution;
+    if (turn.agent_session.mode === "continue") {
+      const existing = this.dependencies.registry.get(turn.agent_session.key);
+      if (existing !== undefined) return { scopeKey: existing.accountScope.key, target: null };
+      this.fail(execution, "agent_session_unavailable", "The agent session ended before the turn started.");
+      return null;
+    }
+    const agent = this.dependencies.configuration.agents[route.agent_id];
+    if (agent === undefined) throw new Error("Turn admission let through a turn without its agent.");
+    let resolved: ReturnType<typeof resolveAgentTarget>;
+    try {
+      resolved = resolveAgentTarget(route.agent_id, agent, effectiveAgentSetup(agent, turn.agent_setup), this.dependencies.dataDirectory);
+    } catch {
+      this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id });
+      this.fail(execution, "agent_failed", "The agent could not open a session.");
+      execution.result.raiseProviderContact("none");
+      return null;
+    }
+    if (resolved.kind === "not_installed") {
+      this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", resolved.reason);
+      this.fail(execution, "agent_unavailable", "The agent adapter is not installed.");
+      execution.result.raiseProviderContact("none");
+      return null;
+    }
+    return { scopeKey: resolved.target.scopeKey, target: resolved.target };
+  }
+
+  private async prepareSession(execution: TurnExecution, route: AgentRoute, scoped: { readonly target: AgentTarget | null }, generation: number): Promise<SessionPreparation> {
     const { turn, result } = execution;
     const existing = this.dependencies.registry.get(turn.agent_session.key);
-    if (turn.agent_session.mode === "continue") {
-      if (existing !== undefined) return { kind: "ready", session: existing };
-      this.fail(execution, "agent_session_unavailable", "The agent session ended before the turn started.");
+    if (turn.agent_session.mode === "continue" || scoped.target === null) {
+      if (existing === undefined) {
+        this.fail(execution, "agent_session_unavailable", "The agent session ended before the turn started.");
+        return { kind: "concluded" };
+      }
+      if (existing.accountScope.generation === generation) return { kind: "ready", session: existing };
+      // Its login changed since it opened, here or in another connector process: it isn't continued (C1-P1).
+      await this.dependencies.registry.discardLost(existing.key);
+      this.fail(execution, "agent_session_unavailable", "The agent's login changed since this session began.");
+      result.raiseProviderContact("none");
       return { kind: "concluded" };
     }
     const reopen = turn.agent_session.mode === "resume" ? this.journaledSession(turn.agent_session.resumes, route.agent_id) : null;
@@ -75,16 +129,13 @@ export class AcpTurnRoute implements TurnRoute {
       return { kind: "concluded" };
     }
     try {
-      const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen);
+      const session = await openAcpSession(turn, scoped.target, { key: scoped.target.scopeKey, generation }, this.dependencies, reopen);
       this.dependencies.registry.add(session);
       return { kind: "ready", session };
     } catch (error) {
       if (isAuthenticationRequired(error)) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_logged_in", "The agent asks for a login.");
         this.fail(execution, "agent_unavailable", "The agent is not logged in.");
-      } else if (error instanceof AgentNotInstalledError) {
-        this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
-        this.fail(execution, "agent_unavailable", "The agent adapter is not installed.");
       } else if (error instanceof WorkingFolderInUseError || error instanceof SessionNotReopenedError) {
         this.fail(execution, "agent_session_unavailable", error.message);
       } else {

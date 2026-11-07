@@ -8,6 +8,7 @@ import {
   PROTOCOL_VERSION,
   type ClientConnection,
   type ContentBlock,
+  type CreateElicitationResponse,
   type InitializeResponse,
   type LoadSessionRequest,
   type NewSessionRequest,
@@ -21,6 +22,7 @@ import {
 
 import { hasExited, killProcessTree, spawnProcessTree, waitForExit, type PipedChildProcess, type ProcessLaunch } from "../../childProcess/processTree.js";
 import { withTimeout } from "../../timing/timeouts.js";
+import { authStatusReportOf, type AuthStatusReport } from "./agentAccount/accountStatus.js";
 
 /**
  * How the agent reopens a session of its own, as its `initialize` says (ACP): `resume`
@@ -50,27 +52,32 @@ const clientInformation = { name: "dmw-connector", title: "DMW connector" } as c
  */
 const AUTH_STATUS_UPDATE = "_auth/status_update";
 
-function authStatusKindOf(params: unknown): string | null {
-  const status = typeof params === "object" && params !== null ? (params as Record<string, unknown>)["authStatus"] : null;
-  const kind = typeof status === "object" && status !== null ? (status as Record<string, unknown>)["kind"] : null;
-  return typeof kind === "string" ? kind : null;
+/**
+ * Where the agent's URL elicitations go (ACP `elicitation/create`, mode `url`), such as Codex's
+ * device-code sign-in: the address and the agent's message, until the person cancels it (`cancel`)
+ * or the agent says it is complete (`elicitation/complete`). Only a connection that is given one
+ * offers URL elicitation in `initialize`.
+ */
+export interface UrlElicitation {
+  open(request: { readonly elicitationId: string; readonly url: string; readonly message: string }, signal: AbortSignal): Promise<"accept" | "decline" | "cancel">;
+  complete(elicitationId: string): void;
 }
 
 /** The agent's latest login report, and who waits for the first one. */
 class AuthStatusReports {
-  kind: string | null = null;
+  report: AuthStatusReport | null = null;
   private readonly waiting = new Set<() => void>();
 
-  receive(kind: string | null): void {
-    if (kind === null) return;
-    this.kind = kind;
+  receive(report: AuthStatusReport | null): void {
+    if (report === null) return;
+    this.report = report;
     for (const wake of this.waiting) wake();
     this.waiting.clear();
   }
 
   /** Resolves once a report arrived, or after `milliseconds` without one. */
   async first(milliseconds: number): Promise<void> {
-    if (this.kind !== null) return;
+    if (this.report !== null) return;
     await new Promise<void>((resolve) => {
       const timer = setTimeout(() => { this.waiting.delete(wake); resolve(); }, milliseconds);
       const wake = () => { clearTimeout(timer); resolve(); };
@@ -110,13 +117,15 @@ export class AcpAgentConnection {
   /**
    * `signIn`: the connector can start the agent's own login program, so the agent may
    * announce `terminal` login methods (ACP `auth.terminal`); only signing in asks for that.
+   * `elicitation`: where the agent's URL elicitations go; only then is URL elicitation offered.
    */
   static async start(
     launch: ProcessLaunch,
     initializeTimeoutMilliseconds: number,
     connectorVersion: string,
-    options: { readonly signIn?: boolean } = {},
+    options: { readonly signIn?: boolean; readonly elicitation?: UrlElicitation } = {},
   ): Promise<AcpAgentConnection> {
+    const { elicitation } = options;
     const child = spawnProcessTree(launch);
     // Adapter diagnostics may echo prompts; they are drained, never logged.
     child.stderr.resume();
@@ -142,7 +151,13 @@ export class AcpAgentConnection {
         if (handlers === undefined) return { outcome: { outcome: "cancelled" } };
         return handlers.onPermissionRequest(context.params, context.signal);
       })
-      .onNotification(AUTH_STATUS_UPDATE, authStatusKindOf, (context) => { authStatus.receive(context.params); })
+      .onNotification(AUTH_STATUS_UPDATE, authStatusReportOf, (context) => { authStatus.receive(context.params); })
+      .onRequest(methods.client.elicitation.create, async (context): Promise<CreateElicitationResponse> => {
+        const request = context.params;
+        if (elicitation === undefined || request.mode !== "url" || typeof request.url !== "string" || typeof request.elicitationId !== "string") return { action: "decline" };
+        return { action: await elicitation.open({ elicitationId: request.elicitationId, url: request.url, message: request.message }, context.signal) };
+      })
+      .onNotification(methods.client.elicitation.complete, (context) => { elicitation?.complete(context.params.elicitationId); })
       .connect(stream);
     try {
       const initializeResponse = await withTimeout(
@@ -153,6 +168,7 @@ export class AcpAgentConnection {
               fs: { readTextFile: false, writeTextFile: false },
               terminal: false,
               ...(options.signIn === true ? { auth: { terminal: true } } : {}),
+              ...(elicitation === undefined ? {} : { elicitation: { url: {} } }),
             },
             clientInfo: { ...clientInformation, version: connectorVersion },
           }),
@@ -188,10 +204,32 @@ export class AcpAgentConnection {
    * or sent none within `milliseconds` (then nothing is claimed either way).
    */
   async reportsNoLogin(milliseconds: number): Promise<boolean | null> {
+    const report = await this.firstAuthStatus(milliseconds);
+    return report === null ? null : report.kind === "signed_out";
+  }
+
+  /** Whether the agent pushes its login reports (the `authStatus` extension). */
+  get announcesAuthStatus(): boolean {
     const announced = this.initializeResponse.agentCapabilities?._meta?.["authStatus"];
-    if (announced === undefined || announced === null) return null;
+    return announced !== undefined && announced !== null;
+  }
+
+  /** The agent's first login report, within `milliseconds`; `null` when it announced none or sent none in time. */
+  async firstAuthStatus(milliseconds: number): Promise<AuthStatusReport | null> {
+    if (!this.announcesAuthStatus) return null;
     await this.authStatus.first(milliseconds);
-    return this.authStatus.kind === null ? null : this.authStatus.kind === "none";
+    return this.authStatus.report;
+  }
+
+  /** Whether the agent signs out on ACP `logout` (`agentCapabilities.auth.logout`). */
+  get supportsLogout(): boolean {
+    const logout = this.initializeResponse.agentCapabilities?.auth?.logout;
+    return logout !== undefined && logout !== null;
+  }
+
+  /** ACP `logout`: the agent signs its own login out, in the environment it was started with. */
+  async logout(): Promise<void> {
+    await this.connection.agent.request(methods.agent.logout, {});
   }
 
   get sessionReopening(): SessionReopening {

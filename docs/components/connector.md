@@ -1020,6 +1020,7 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   takes the agent as the file now says, and the report follows. A session already open with
   an agent turned off ends with its Thread. `dmw-connector agents list | enable | disable |
   login` do the same in a terminal; a running connector applies those when it starts again.
+  Signing in and out is now one account operation (see "As built: agent accounts").
 - **The web app** shows one card per agent and API route across the person's PCs, with its
   best state as a summary. The repair belongs to each PC that needs it (OW-05): the card names
   every online PC where it needs a sign-in, a set-up or a key, also when another PC has it
@@ -1028,6 +1029,68 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   never has to know which PC it runs on; the connector's answer shows on the card, and the
   command is the backup. Agents turned off are not in the capability report, so the web shows
   no card for them; the PC's own page lists them, and turns them on.
+
+## As built: agent accounts (2026-11-07, C1-P1)
+
+Johannes, 5 Nov (C1-I1): "This is such a mess this really needs to be doable without console";
+Patrick asked to "disconnect an account" (C1-I3). An agent is signed in, signed out or changed
+to another account in a chosen setup (`extend` or `dmw_only`, AP-1) as one connector operation,
+in `src/routes/acp/agentAccount/`.
+
+- **One resolution.** `agentTarget.ts` resolves an agent in a setup once: its adapter, the
+  environment it starts with, its configuration folder, the folder that holds its login (Claude
+  Code's `CLAUDE_SECURESTORAGE_CONFIG_DIR` when set), the store the agent keeps that login in, and
+  the login's scope key. Sign-in, status, sign-out, probe and turn all start the agent from it. A
+  DMW-only Claude Code keeps its login in its own folder whatever is configured; the person's own
+  setup reaches the login their shell names.
+- **The agent's own steps, through its adapter.** Status is the adapter's `_auth/status_update`
+  report (claude-agent-acp 0.93.0 runs `claude auth status --json`, codex-acp 2.2.2 reads its
+  account); sign-out is ACP `logout`; sign-in is the agent's login program (Claude Code's
+  `auth login`, whose address and "Paste code here if prompted" are read from its output and
+  whose pasted code goes to its input) or a login the agent runs itself (Codex). With the `code`
+  route, Codex's device code comes as an ACP URL elicitation, with its address and code; the
+  person may first have to allow device-code login in ChatGPT's security settings. DMW never
+  reads, copies or moves an agent's credentials.
+- **The operation** (`accountOperation.ts`): `sign_in | sign_out | change_account`; states
+  `starting → awaiting_person → checking → succeeded | failed | cancelled | expired`, ends final,
+  `checking → awaiting_person` only between `change_account`'s halves; refusal `busy |
+  not_available | unsupported` (`update_needed` is the server's); every `failed` names one of
+  `no_method | login_failed | not_verified | still_signed_in | agent_failed`. It succeeds only once
+  the agent's own status, read from a fresh adapter in the same setup, confirms it. The account
+  label is what the agent reported (e-mail, organisation, plan), else unknown; it and the
+  challenge (address, code, pasted code) stay on this PC, never logged or sent. Signing out the
+  person's own login (`extend`) asks them first, on the PC's page or in the terminal. One
+  deadline of 10 minutes covers each operation, both halves of `change_account` included.
+- **One at a time per login, none during a turn** (`accountScopes.ts`). An operation holds its
+  login's lock; each running DMW turn on that login holds a turn lock of its own, so a sign-out is
+  refused `busy` while a turn runs, in this or another connector process, and no turn starts
+  while an operation runs (it fails `agent_unavailable`). Every operation that ran a step of the
+  agent's own bumps the login's generation, and a session opened before is never continued: its
+  next turn fails `agent_session_unavailable` and the server starts a fresh one. The locks are
+  `storage/exclusiveLock.ts`'s, below `<data folder>/account-scopes/<scope key>/`
+  (`operation.lock`, `generation`, `turns/*.lock`), never in an agent's profile.
+- **Where logins are kept: `[agent_logins] storage`** (C1-D1, settled as a setting by the
+  orchestrator on 7 Nov 09:18, from Johannes's 7 Nov answer "If the answer is 'it depends', it is
+  a setting"). `keyring_or_file`, the default: each agent keeps its login as it does by itself, in
+  the operating system's credential store where it uses one, otherwise, as a named exception, in
+  an access-controlled file in its own folder (Claude Code on Windows and Linux,
+  `.credentials.json`; Codex's default `cli_auth_credentials_store = "file"`, `auth.json`).
+  `keyring_only`: only logins an agent keeps in an OS credential store are offered (Claude Code on
+  macOS; Codex with `keyring`); the others are refused `unsupported`. A login kept only in memory
+  (Codex `ephemeral`) is refused under both, since no later turn could use it. DMW changes no
+  agent's own storage setting. Read only in `credentialStore.ts`.
+- **For the uninstall** (`profileSignOut.ts`): `signOutAgentProfile` signs a DMW-only profile out
+  (its setup is `dmw_only` by type, so an `extend` login is never signed out this way):
+  `signed_out`, `files_only` (no confirmed sign-out, but the login lives only in files in that
+  folder) or `not_signed_out` with a reason, after which the eraser keeps the folder.
+- **In a terminal**: `dmw-connector agents login | logout | status <agent> [--dmw-only]` run the
+  same operation and status read; without `--dmw-only` they act on the setup the agent's turns use.
+
+Normal example: on the PC's page the person signs Claude Code in for DMW only; the page shows
+**Open sign-in page** with the address Claude Code printed and a field for the code the
+provider's page shows; once Claude Code's own status says it is signed in, the operation ends
+`succeeded` with that account's e-mail address, shown only on this PC. Until the runtime and the
+page use the operation (C1-P3), the page's **Sign in** still starts the earlier background login.
 
 ## As built: consent to each tool version
 

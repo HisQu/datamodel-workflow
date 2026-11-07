@@ -6,7 +6,8 @@ import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import { AcpAgentConnection } from "../routes/acp/acpAgentConnection.js";
 import { isAuthenticationRequired } from "../routes/acp/acpSessionOpener.js";
-import { adapterEnvironment, adapterLaunch, resolveAdapter } from "../routes/acp/adapterLaunch.js";
+import { adapterLaunch, configuredSetupOf, resolveAdapter } from "../routes/acp/adapterLaunch.js";
+import { resolveAgentTarget } from "../routes/acp/agentTarget.js";
 import type { Logger } from "../logging/logger.js";
 import { removeFolder, removeLeftoverFolders } from "../storage/folderRemoval.js";
 import { withTimeout } from "../timing/timeouts.js";
@@ -41,7 +42,10 @@ export interface AgentProbeOptions {
   readonly logger?: Logger;
 }
 
-/** Starts the adapter, calls ACP `initialize` only, and stops it. */
+/**
+ * Starts the adapter, calls ACP `initialize` only, and stops it. Like a turn, it starts the agent
+ * from its target (`agentTarget.ts`), in the setup the agent is configured with.
+ */
 export async function probeAgent(agentId: string, agent: AgentConfiguration, options: AgentProbeOptions): Promise<AgentProbeResult> {
   const adapter = resolveAdapter(agent, options.dataDirectory);
   if (adapter.kind === "not_installed") return { kind: "not_installed", detail: adapter.reason, adapter: null };
@@ -49,7 +53,7 @@ export async function probeAgent(agentId: string, agent: AgentConfiguration, opt
     let connection: AcpAgentConnection | null = null;
     try {
       connection = await AcpAgentConnection.start(
-        adapterLaunch(adapter.launchCommand, folder, adapterEnvironment(agentId, agent, options.dataDirectory)),
+        adapterLaunch(adapter.launchCommand, folder, targetEnvironment(agentId, agent, options.dataDirectory)),
         options.initializeTimeoutMilliseconds,
         options.connectorVersion,
       );
@@ -103,7 +107,7 @@ export async function refreshAgentModels(agentId: string, agent: AgentConfigurat
     let connection: AcpAgentConnection | null = null;
     try {
       connection = await AcpAgentConnection.start(
-        adapterLaunch(adapter.launchCommand, folder, adapterEnvironment(agentId, agent, options.dataDirectory)),
+        adapterLaunch(adapter.launchCommand, folder, targetEnvironment(agentId, agent, options.dataDirectory)),
         options.initializeTimeoutMilliseconds,
         options.connectorVersion,
       );
@@ -122,6 +126,13 @@ export async function refreshAgentModels(agentId: string, agent: AgentConfigurat
       await connection?.terminate();
     }
   });
+}
+
+/** The environment the agent's target starts it with in its configured setup; throws as `adapterEnvironment` does. */
+function targetEnvironment(agentId: string, agent: AgentConfiguration, dataDirectory: string): NodeJS.ProcessEnv {
+  const resolved = resolveAgentTarget(agentId, agent, configuredSetupOf(agent), dataDirectory);
+  if (resolved.kind === "not_installed") throw Object.assign(new Error(resolved.reason), { code: "ENOENT" });
+  return resolved.target.environment;
 }
 
 /** Folders of probes still running, which a sweep for leftovers must not touch. */
