@@ -318,7 +318,7 @@ fn erase_once(app: &AppHandle, even_if_signed_in: bool) -> Erasure {
         arguments.push("--even-if-signed-in".into());
     }
     // Its own job object: at the deadline the sign-outs it started end with it.
-    match crate::connector::run_to_end(app, arguments, None, ERASE_DEADLINE, true) {
+    match crate::connector::run_to_end(app, arguments, None, ERASE_DEADLINE, true, Some("forget")) {
         Some(ended) => judge(ended.code, &ended.stdout),
         None => Erasure::Failed,
     }

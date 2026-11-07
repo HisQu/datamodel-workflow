@@ -5,6 +5,7 @@
 mod agent_offer;
 mod connector;
 mod links;
+mod process_tree;
 mod settings;
 mod status;
 mod texts;

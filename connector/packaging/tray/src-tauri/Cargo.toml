@@ -27,6 +27,11 @@ serde_json = "1"
 url = "2"
 sys-locale = "0.3"
 
+# The live processes of a connector command at its deadline, for the test trace (process_tree.rs).
+# The version tauri-plugin-shell already uses.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }
+
 [dev-dependencies]
 # The updater's own signature check, for the release-signing test (updates.rs).
 minisign-verify = "0.3"

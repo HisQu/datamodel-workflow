@@ -5,7 +5,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::async_runtime::Receiver;
 use tauri::{AppHandle, Manager};
@@ -272,7 +272,7 @@ pub fn ticket_account(app: &AppHandle, server_origin: &str, ticket: &str) -> Opt
 /// What a short connector command prints, given one line of input; `None` when it could not
 /// start, or did not end before `deadline` and was stopped.
 fn output_of(app: &AppHandle, arguments: Vec<String>, input: Option<&str>, deadline: Duration) -> Option<String> {
-    run_to_end(app, arguments, input, deadline, false).map(|ended| ended.stdout)
+    run_to_end(app, arguments, input, deadline, false, None).map(|ended| ended.stdout)
 }
 
 /// How a short connector command ended in time: its exit code, if it had one, and what it printed.
@@ -284,8 +284,11 @@ pub struct Ended {
 /// Runs a short connector command, given one line of input, until it ends; `None` when it could
 /// not start, or did not end before `deadline` and was stopped. With `whole_tree` it runs in a job
 /// object of its own (a process group elsewhere), so the stop at the deadline also ends the
-/// processes it started.
-pub fn run_to_end(app: &AppHandle, arguments: Vec<String>, input: Option<&str>, deadline: Duration, whole_tree: bool) -> Option<Ended> {
+/// processes it started. With `trace_as`, the test trace (`DMW_TRAY_TRACE`) gets each line it
+/// prints with the seconds since its start, how it ended, and at the deadline the live processes of
+/// its tree (C1-P6's diagnosis of the uninstall's erase).
+pub fn run_to_end(app: &AppHandle, arguments: Vec<String>, input: Option<&str>, deadline: Duration, whole_tree: bool, trace_as: Option<&'static str>) -> Option<Ended> {
+    let started = Instant::now();
     let (mut events, mut child) = command(app, arguments).ok()?.set_process_group(whole_tree).spawn().ok()?;
     if let Some(line) = input {
         if child.write(format!("{line}\n").as_bytes()).is_err() {
@@ -298,18 +301,32 @@ pub fn run_to_end(app: &AppHandle, arguments: Vec<String>, input: Option<&str>, 
     std::thread::spawn(move || {
         std::thread::sleep(deadline);
         if let Some(child) = at_deadline.lock().unwrap().take() {
+            if let Some(name) = trace_as {
+                let live = crate::process_tree::describe(&crate::process_tree::tree_of(child.pid()));
+                crate::trace(&format!("{name}: still running at its {} s deadline; live: {live}", deadline.as_secs()));
+            }
             let _ = child.kill();
         }
     });
+    let traced = |stream: &str, line: &[u8]| {
+        if let Some(name) = trace_as {
+            crate::trace(&format!("{name}: +{:.1} s {stream}: {}", started.elapsed().as_secs_f64(), String::from_utf8_lossy(line).trim_end()));
+        }
+    };
     let mut stdout = String::new();
     let mut code = None;
     while let Some(event) = events.blocking_recv() {
         match event {
             CommandEvent::Stdout(line) => {
+                traced("stdout", &line);
                 stdout.push_str(&String::from_utf8_lossy(&line));
                 stdout.push('\n');
             }
+            CommandEvent::Stderr(line) => traced("stderr", &line),
             CommandEvent::Terminated(payload) => {
+                if let Some(name) = trace_as {
+                    crate::trace(&format!("{name}: +{:.1} s ended, exit code {:?}", started.elapsed().as_secs_f64(), payload.code));
+                }
                 code = payload.code;
                 break;
             }
