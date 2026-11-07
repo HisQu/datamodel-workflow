@@ -32,7 +32,9 @@ it("shows a split parent's summary and aside exactly once, using its original na
   expect(html.match(/Parent summary/g)).toHaveLength(1);
   expect(html.match(/Parent aside/g)).toHaveLength(1);
   expect(html).toContain("Original parent");
-  expect(html).toContain(" Z");
+  const rendered = window.document.createElement("div");
+  rendered.innerHTML = html;
+  expect([...rendered.querySelectorAll("[data-annotation-source]")].map((span) => span.textContent).join("")).toBe("P😀 ab Z");
 });
 
 // Spec: Johannes, 5 Nov 17:51; S1 extraction witness: cross-page segment references follow

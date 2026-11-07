@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
+import { listDisplaySegments } from "../../../../api/content/documentSegments";
 import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
 
@@ -38,6 +39,10 @@ const statement = (number: number, triples: string[]): InstanceStatement => ({
 const named = statement(1, [triple("ada", TYPE, `<${MODEL}Person>`), triple("ada", LABEL, '"Ada Fictional"')]);
 const attested = statement(2, [triple("att", TYPE, `<${MODEL}Attestation>`), triple("att", `${MODEL}attests`, `<${ENTITY}ada>`)]);
 const source = { ref: { documentId: "document", version: "version" }, fullText: "Ada petitions.", segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }], metadata: {} };
+// BND06: a paragraph owns text on both sides of a contained child.
+const splitSource = { ...source, segments: listDisplaySegments(source.fullText, { path: "", segmentType: "document", start: 0, end: 14, children: [
+  { path: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, children: [{ path: "paragraph.1/word.1", segmentType: "word", start: 4, end: 13, children: [] }] },
+] }) };
 const outsideFolds = (container: HTMLElement) => {
   const copy = container.cloneNode(true) as HTMLElement;
   copy.querySelectorAll("details").forEach((fold) => { fold.remove(); });
@@ -142,7 +147,7 @@ it("reveals the evidence-only line when its words are selected", async () => {
   }
 });
 
-it("shows the regest's sections after its text: the entity cards the profile groups", async () => {
+it.each([false, true])("shows entity cards with original source names (split parent: %s, BND06 S2)", async (split) => {
   // Spec: Daniel's viewer, the bar (4 Nov): after a vita's texts, its conclusions and the cards of persons, places
   // and benefices (render_vita), built by the entities coder's RegestSections from the project's profile (AB-5).
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -154,7 +159,7 @@ it("shows the regest's sections after its text: the entity cards the profile gro
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-e", results: [{ source: "result-e", model: `model@${"e".repeat(40)}`, accepted: true, statements: [named, attested] }],
+        document: split ? splitSource : source, project: "project-e", results: [{ source: "result-e", model: `model@${"e".repeat(40)}`, accepted: true, statements: [named, attested] }],
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
@@ -163,12 +168,13 @@ it("shows the regest's sections after its text: the entity cards the profile gro
     const section = container.querySelector("#regest-entities");
     expect(section).not.toBeNull();
     expect(section?.textContent).toContain("Ada Fictional");
+    expect(section?.querySelector("dd button .app-text-muted")?.textContent?.trim()).toBe("Paragraph 1");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
 
-it("heads the regest with its counts and years, and each text with its date and archive reference", async () => {
+it.each([false, true])("heads each source once with its date and archive (split parent: %s, BND06 S1)", async (split) => {
   // Spec: Daniel's viewer, the bar (4 Nov): render_vita's header ("N source texts · dated Y1–Y2 · M statements", with
   // the review status) and render_source's meta (the text's date and archive reference); orchestrator 11:02: "those
   // are what a historian sees first". Which classes and properties give them is the project's profile (AB-5).
@@ -190,16 +196,17 @@ it("heads the regest with its counts and years, and each text with its date and 
   try {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
-        document: source, project: "project-h", results: [{ source: "result-h", model: `model@${"f".repeat(40)}`, accepted: true, statements: [regest] }],
+        document: split ? splitSource : source, project: "project-h", results: [{ source: "result-h", model: `model@${"f".repeat(40)}`, accepted: true, statements: [regest] }],
         annotations: null, askInProject: undefined, askWith: null,
       })));
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    expect(container.querySelector("p")?.textContent).toBe("1 text · dated 1455 · 1 statement · 1 accepted");
+    expect(container.querySelector("p")?.textContent).toBe(`${split ? "2 texts" : "1 text"} · dated 1455 · 1 statement · 1 accepted`);
     const head = container.querySelector('section[aria-label="Paragraph 1"] p');
     expect(head?.textContent).toContain("Aug 26, 1455");
     expect(head?.textContent).toContain("S 484 184vs.");
+    expect([...container.querySelectorAll('section[aria-label="Paragraph 1"] p')].filter((part) => part.textContent?.includes("S 484 184vs."))).toHaveLength(1);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
