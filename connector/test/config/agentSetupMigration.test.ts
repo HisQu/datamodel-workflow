@@ -7,7 +7,7 @@ import { migrateAgentSetups, type DedicatedLogin } from "../../src/config/agentS
 import { ConfigurationWriter } from "../../src/config/configurationWriter.js";
 import { loadConfiguration } from "../../src/config/loadConfiguration.js";
 import type { LogFields, Logger, LogLevel } from "../../src/logging/logger.js";
-import { agentProfileDirectory } from "../../src/routes/acp/adapterLaunch.js";
+import { agentProfileDirectory, dedicatedProfileUsed } from "../../src/routes/acp/adapterLaunch.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
 /**
@@ -54,13 +54,15 @@ function installation(text: string | null): Installation {
     migrate: (answer = "signed_out") =>
       migrateAgentSetups({
         configurationFile: file,
-        dataDirectory: data,
         logger,
-        // C1-P1's status read in DMW's own profile owns the deadline it is given (accountStatus.ts, at most 60 s).
-        dedicatedLogin: (agentId, deadlineMilliseconds) => {
-          asked.push(agentId);
-          deadlines.push(deadlineMilliseconds);
-          return Promise.resolve(answer);
+        dedicatedProfile: {
+          used: (agentId) => dedicatedProfileUsed(data, agentId),
+          // C1-P1's status read in DMW's own profile owns the deadline it is given (accountStatus.ts, at most 60 s).
+          login: (agentId, deadlineMilliseconds) => {
+            asked.push(agentId);
+            deadlines.push(deadlineMilliseconds);
+            return Promise.resolve(answer);
+          },
         },
       }),
     text: () => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null),
@@ -167,7 +169,7 @@ describe("moving installations to the person's own setup plus DMW (AP-1, decisio
     const firstAsked = new Promise<void>((resolve) => { firstAsks = resolve; });
     const quiet: Logger = { log: () => undefined, child: () => quiet };
     const migration = (dedicatedLogin: () => Promise<DedicatedLogin>) =>
-      migrateAgentSetups({ configurationFile: shared.file, dataDirectory: shared.data, logger: quiet, dedicatedLogin });
+      migrateAgentSetups({ configurationFile: shared.file, logger: quiet, dedicatedProfile: { used: (agentId) => dedicatedProfileUsed(shared.data, agentId), login: dedicatedLogin } });
     const first = migration(() => new Promise<DedicatedLogin>((resolve) => { answerFirst = resolve; firstAsks(); }));
     await firstAsked;
     expect(await migration(() => Promise.resolve("signed_in"))).toBe("changed");
