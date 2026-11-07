@@ -428,21 +428,27 @@ list, guideline, abbreviations and ontology history, and eight recorded example 
 
 The connector runs agent turns on your PC, with your own login or your own API keys. It
 is part of this clone: `just install` installed it, and every `connector-*` recipe builds
-it first. The generated configuration uses **dedicated profiles** for Claude Code and
-Codex, folders of their own under `.local/dmw/connector-data/agent-profiles/`; your
-ordinary CLI login is separate. Sign in once to each agent you want to use, with your
-own subscription:
+it first. The generated configuration runs **Claude Code with your own setup plus DMW**:
+your own login, instructions and skills, and only the MCP servers and plugins you tick;
+DMW keeps Claude Code's memory to the session ([agent-profiles.md](docs/components/agent-profiles.md)).
+A Run or step set to **DMW only**, and **Codex** and **OpenCode** always, use a
+**dedicated profile** instead: a folder of their own under
+`.local/dmw/connector-data/agent-profiles/`, separate from your ordinary CLI login. Sign
+in once to each agent you want to use, with your own subscription:
 
 ```sh
 just connector-login claude-code
 just connector-login codex
 ```
 
-Each starts the agent's own login in its dedicated profile (Claude: a browser sign-in;
-Codex: a device code, which you allow once in ChatGPT's security settings). In a remote
-terminal, use the paste-code commands of the
+Each starts the agent's own login for the setup it runs with: Claude Code your own login
+(a browser sign-in; already done if Claude Code is signed in on this PC), Codex its
+dedicated profile (a device code, which you allow once in ChatGPT's security settings).
+For Claude Code's DMW-only turns, sign in its dedicated profile once as well:
+`just connector-login "claude-code --dmw-only"`. In a remote terminal, use the
+paste-code commands of the
 [Khaleesi setup, step 6](docs/demo/2026-10-21/khaleesi-setup.md#6-log-in-to-the-dedicated-agent-profiles).
-To use your existing Claude Code login instead, see [Providers](#providers). Then check:
+For a Claude Code login in another folder, see [Providers](#providers). Then check:
 
 ```sh
 just connector-status
@@ -659,7 +665,7 @@ possible. Once everything works, raise it in `mongosh`, as the root user on Path
 | The server stops with `Unknown environment variables: DMW_…` | A `DMW_` variable in your terminal names no setting. Remove it (`Remove-Item Env:DMW_…` or `unset DMW_…`). |
 | "Set up the first administrator" says setup is closed | Path B without step B4, or the administrator exists already. Run `just configure-local docker` and `just up` again; or sign in. |
 | `just connector-pair` fails with an origin error | Pair with the app's address (5173 or 8080), never the server's port 8000. Run `just configure-local` (or `just configure-local docker`) so the recipes use the right one. |
-| `just connector-status` shows Claude Code not ready, or a turn says the agent is not logged in | The dedicated profile has no login yet. Run `just connector-login claude-code` (or `codex`), then restart `just connector-run`. |
+| `just connector-status` shows Claude Code not ready, or a turn says the agent is not logged in | The setup the agent runs with has no login yet: your own for Claude Code, the dedicated profile for Codex or a DMW-only turn. Run `just connector-login claude-code` (or `codex`; for Claude Code's DMW-only turns `"claude-code --dmw-only"`), then restart `just connector-run`. |
 | A step shows **Waiting for approval** | The tool version has not run on this PC before. Approve it on the connector's approval page (**Open the approvals on** your PC) or with `just connector-approve-tool`; the step then runs by itself ([step 5](#5-run-a-first-thread)). |
 | The approval page says the sign-in link was used or has expired | Each link works once. Choose **Sign in from this PC** on the page, or **Open the approvals on** your PC in the Thread, for a new one. |
 | **Put live** is disabled | No LLM is chosen, or the chosen one lacks what the Thread needs; the dialog says which. Choose a Claude Code LLM. |
