@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { parse as parseToml } from "smol-toml";
+
 import type { AgentConfiguration } from "../../../config/generated/connectorConfiguration.js";
 import type { PersonalLayerRecord } from "../../../protocol/messages.js";
 
@@ -74,6 +76,17 @@ export function readJsonObject(filePath: string): Record<string, unknown> | null
     return isRecord(parsed) ? parsed : null;
   } catch {
     return null;
+  }
+}
+
+/** A TOML file's top-level table, empty when it is missing or unreadable; the caller keeps only names and settings from it. */
+export function readTomlFile(filePath: string): Record<string, unknown> {
+  const content = readFileOrNull(filePath);
+  if (content === null) return {};
+  try {
+    return parseToml(content.toString("utf8"));
+  } catch {
+    return {};
   }
 }
 
