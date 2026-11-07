@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { signInAgent, type SignInOptions } from "../../src/routes/acp/agentSignIn.js";
+import { signInAgent, type SignInOptions } from "../../src/routes/acp/agentAccount/agentSignIn.js";
 import { eventually, isProcessAlive, required, temporaryDirectory, testConfiguration, useFakeAgent } from "../support/fixtures.js";
 
 function setUp(scenario: string) {

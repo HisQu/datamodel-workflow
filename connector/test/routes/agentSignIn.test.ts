@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { signInMethodOf } from "../../src/routes/acp/agentSignIn.js";
+import { signInMethodOf } from "../../src/routes/acp/agentAccount/agentSignIn.js";
 
 describe("how an agent signs in, as it announces in initialize (CN-3, F49)", () => {
   it("prefers the agent's own login program, in the order the agent lists them", () => {

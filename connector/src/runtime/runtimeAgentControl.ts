@@ -10,7 +10,7 @@ import { ConfigurationError, loadConfiguration, type ConnectorConfiguration } fr
 import type { Logger } from "../logging/logger.js";
 import type { PinnedDownload, PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import type { AgentSignInStart } from "../protocol/messages.js";
-import { signInAgent, type SignInOptions } from "../routes/acp/agentSignIn.js";
+import { signInAgent, type SignInOptions } from "../routes/acp/agentAccount/agentSignIn.js";
 
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
 

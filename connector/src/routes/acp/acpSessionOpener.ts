@@ -8,7 +8,8 @@ import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/wor
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 import { AcpAgentConnection, type ReopenedSession } from "./acpAgentConnection.js";
 import type { AcpLiveSession } from "./acpSessionRegistry.js";
-import { adapterEnvironment, adapterLaunch, claudeAdapter, effectiveAgentSetup, resolveAdapter } from "./adapterLaunch.js";
+import { adapterLaunch, claudeAdapter } from "./adapterLaunch.js";
+import type { AgentTarget } from "./agentTarget.js";
 import { claudeSessionMeta } from "./claudeSessionOptions.js";
 import { codexAdapter, codexConfigVariable, codexSessionConfig } from "./codexSessionConfig.js";
 import { agentSetupRecord, inspectPersonalLayer, switchedOff } from "./personalLayer/personalLayerInspector.js";
@@ -27,8 +28,6 @@ export interface AcpSessionOpenerDependencies {
   readonly mcpBridge: McpBridgeCommand;
   readonly skillServerKeys: SecretStore;
 }
-
-export class AgentNotInstalledError extends Error {}
 
 /** The agent offers no way to reopen its session, or refused to reopen this one. */
 export class SessionNotReopenedError extends Error {}
@@ -51,22 +50,30 @@ export function isAuthenticationRequired(error: unknown): boolean {
  * `reopen`: the agent's own ID of an earlier session to continue (a `resume` turn, F105),
  * in the same working folder, through `session/resume` or `session/load` as the agent
  * offers; `SessionNotReopenedError` when it offers neither or refuses.
+ *
+ * `target` is the agent in the turn's setup, as every start of the agent resolves it
+ * (`agentTarget.ts`); `accountScope` the login it runs on and that login's generation, which the
+ * session keeps, so it is not continued once that login changed (C1-P1).
  */
-export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies, reopen: string | null = null): Promise<AcpLiveSession> {
+export async function openAcpSession(
+  turn: TurnStart,
+  target: AgentTarget,
+  accountScope: AcpLiveSession["accountScope"],
+  dependencies: AcpSessionOpenerDependencies,
+  reopen: string | null = null,
+): Promise<AcpLiveSession> {
   const { configuration } = dependencies;
+  const { agentId, setup } = target;
   const agent = configuration.agents[agentId];
   const profile = configuration.permission_profiles[turn.permission_profile];
   if (agent === undefined || profile === undefined || turn.mcp === null) {
     throw new Error("Turn admission let through a turn without agent, profile or MCP access.");
   }
-  const adapter = resolveAdapter(agent, dependencies.dataDirectory);
-  if (adapter.kind === "not_installed") throw new AgentNotInstalledError(adapter.reason);
 
   const workingFolder = await prepareWorkingFolder(profile, configuration, dependencies.dataDirectory, turn.thread_id, agentId);
   let connection: AcpAgentConnection | null = null;
   try {
-    const setup = effectiveAgentSetup(agent, turn.agent_setup);
-    const environment = adapterEnvironment(agentId, agent, dependencies.dataDirectory, setup);
+    const environment = { ...target.environment };
     // The dedicated folder can hold servers too (OB-3a copied them there), so it is read
     // for switching them off; only `extend` records the personal layer.
     const personal = inspectPersonalLayer(agent, environment);
@@ -74,7 +81,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile, off.servers));
     const instructionsDigest = writeSessionInstructions(agent.adapter, workingFolder);
     connection = await AcpAgentConnection.start(
-      adapterLaunch(adapter.launchCommand, workingFolder.path, environment),
+      adapterLaunch(target.launchCommand, workingFolder.path, environment),
       configuration.limits.agent_initialize_timeout_seconds * 1000,
       dependencies.connectorVersion,
     );
@@ -88,6 +95,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     return {
       key: turn.agent_session.key,
       agentId,
+      accountScope,
       profileName: turn.permission_profile,
       agentSetup: agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, instructionsDigest),
       skillServers: [...turn.tools.skill_servers],

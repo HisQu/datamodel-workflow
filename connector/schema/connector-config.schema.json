@@ -90,6 +90,19 @@
       "required": ["profile", "capability_overrides"],
       "type": "object"
     },
+    "AgentLoginsConfiguration": {
+      "additionalProperties": false,
+      "description": "Where the agents DMW signs in keep their logins (connector.md, as built: agent accounts; C1-D1, settled as a setting on 7 Nov). DMW never holds, copies or reads an agent's credentials, and changes no agent's own storage setting.",
+      "properties": {
+        "storage": {
+          "default": "keyring_or_file",
+          "description": "keyring_or_file: each agent keeps its login as it does by itself, in the operating system's credential store where it uses one, otherwise in an access-controlled file in its own folder (Claude Code on Windows and Linux, Codex's default `file`), which the PC's page names as such. keyring_only: only logins an agent keeps in the operating system's credential store are offered; the others show as unavailable. A login kept only in memory (Codex `ephemeral`) is refused under both.",
+          "enum": ["keyring_or_file", "keyring_only"]
+        }
+      },
+      "required": ["storage"],
+      "type": "object"
+    },
     "ApiKind": {
       "description": "OpenAI (Responses API), Anthropic (Messages API), Gemini (generateContent) or an OpenAI-compatible server such as KISSKI (chat completions).",
       "enum": ["openai", "anthropic", "gemini", "openai_compatible"]
@@ -514,6 +527,10 @@
   "additionalProperties": false,
   "description": "connector.toml (connector.md CN-3). Nothing in it is secret: keys are named, never written. Every default lives here (NFR-13).",
   "properties": {
+    "agent_logins": {
+      "$ref": "#/$defs/AgentLoginsConfiguration",
+      "default": {}
+    },
     "agents": {
       "additionalProperties": {"$ref": "#/$defs/AgentConfiguration"},
       "default": {},
@@ -596,7 +613,8 @@
     "logging",
     "gta",
     "tool_runtimes",
-    "tool_consent"
+    "tool_consent",
+    "agent_logins"
   ],
   "title": "ConnectorConfiguration",
   "type": "object"

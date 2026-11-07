@@ -1,12 +1,10 @@
 import path from "node:path";
 
-import { parse as parseToml } from "smol-toml";
-
 import {
   hookCounts,
   instructionFile,
   isRecord,
-  readFileOrNull,
+  readTomlFile,
   skillsIn,
   sortedByName,
   type PersonalLayerFacts,
@@ -21,7 +19,7 @@ import {
  */
 export function inspectCodexPersonalLayer(source: PersonalLayerSource): PersonalLayerFacts {
   const folder = source.configurationFolder;
-  const config = readToml(path.join(folder, "config.toml"));
+  const config = readTomlFile(path.join(folder, "config.toml"));
   const ticked = new Set(source.agent.personal_servers ?? []);
   const servers = isRecord(config["mcp_servers"]) ? Object.entries(config["mcp_servers"]) : [];
   const enabledByUser = servers.filter(([, server]) => !(isRecord(server) && server["enabled"] === false)).map(([name]) => name);
@@ -41,14 +39,4 @@ export function inspectCodexPersonalLayer(source: PersonalLayerSource): Personal
     unticked_servers: enabledByUser.filter((name) => !ticked.has(name)).sort(),
     unticked_plugins: [],
   };
-}
-
-function readToml(filePath: string): Record<string, unknown> {
-  const content = readFileOrNull(filePath);
-  if (content === null) return {};
-  try {
-    return parseToml(content.toString("utf8"));
-  } catch {
-    return {};
-  }
 }
