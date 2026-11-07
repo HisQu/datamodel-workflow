@@ -66,6 +66,8 @@ export const signOutAgentProfile: SignOutAgentProfile = async (request) => {
   const scope = beginScopeChange(request.dataDirectory, target.scopeKey);
   if (scope.kind === "busy") return notSignedOut("busy");
   try {
+    // Before the agent's own sign-out, as every account operation does (I-2).
+    scope.change.changed();
     const options = { connectorVersion: request.connectorVersion, initializeTimeoutMilliseconds: request.initializeTimeoutMilliseconds, signal: AbortSignal.timeout(signOutDeadlineMilliseconds) };
     const step = await signOutTarget(target, options);
     let problem: ProfileSignOutProblem = step.kind === "no_method" ? "no_sign_out" : "sign_out_failed";
@@ -76,7 +78,6 @@ export const signOutAgentProfile: SignOutAgentProfile = async (request) => {
     }
     return target.credentialStore.kind === "folder_files" ? { kind: "files_only" } : notSignedOut(problem);
   } finally {
-    scope.change.changed();
     scope.change.release();
   }
 };
