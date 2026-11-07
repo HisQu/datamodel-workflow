@@ -672,20 +672,24 @@ keychain and `servers/*`. In order:
    folders. If it isn't, nothing in it is listed, signed out or removed, and no device key named
    after it goes; the result names it;
 2. refuse while a connector runs for any server (its process lock is held, by `run` or by
-   `pair`); ask, unless `--yes`;
+   `pair`), or while an agent's sign-in for DMW is being changed or used (C1-P1's
+   `holdAccountScopes`); ask, unless `--yes`;
 3. after the answer, read the servers again and hold each one's process lock, refusing when one
    runs;
 4. sign out each DMW-only profile, `agent-profiles/<agent>`, through the native sign-out
    (C1-P1), with the `dmw_only` setup and that folder. Only real folders in a profiles folder
    that is not a link count, so a profile reached through a link is never signed out, and an
    `extend` agent's own profile never is;
-5. delete this installation's device keys; `--all` also deletes every API key;
-6. take the locks of servers that appeared meanwhile; one a connector holds keeps every file;
+5. take the locks of servers that appeared meanwhile, and hold every account scope
+   (`holdAccountScopes`, after the sign-outs, which take their own); a server a connector holds,
+   or a scope being changed or used, keeps every file;
+6. delete this installation's device keys, unless a connector started meanwhile runs; `--all`
+   also deletes every API key;
 7. release the locks (a held lock file can't be deleted on Windows) and delete the files below,
    unless a sign-out was not confirmed. Nothing below a link at DMW's own folders is listed or
    removed.
 
-Remaining window, a follow-up: a `pair` to a new server folder made after step 6 and before
+Remaining window, a follow-up: a `pair` to a new server folder made after step 5 and before
 step 7 finishes. A lock that `pair` and `run` hold shared and `forget` exclusive would close it;
 it belongs to the lock's owner, not to `forget`.
 
