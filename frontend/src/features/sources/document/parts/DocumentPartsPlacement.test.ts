@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import { listLeafSegments } from "../../../../api/content/documentSegments";
 import { createMemoryRouter, createPath, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import i18n from "../../../../i18n";
@@ -17,6 +19,21 @@ const document = {
   ref: { documentId: "fictional-letter", version: "v1" }, corpusId: "fictional", key: "Letter 1", metadata: {}, fullText: text,
   segments: [{ segmentPath: "head", segmentType: "head", text, start: 0, end: text.length }],
 };
+
+// Spec: approved BND06 contract: each source's summaries/asides appear on its first piece only.
+it("shows a split parent's summary and aside exactly once, using its original name", () => {
+  const segments = listLeafSegments("P😀 ab Z", { path: "", segmentType: "entry", start: 0, end: 7, children: [
+    { path: "line.1", segmentType: "line", start: 3, end: 5, children: [] },
+  ] });
+  const html = renderToStaticMarkup(createElement(DocumentParts, {
+    document: { ...document, fullText: "P😀 ab Z", segments }, annotations: null, evidence: null, askInProject: undefined, projected: true,
+    names: new Map([["", "Original parent"]]), heads: new Map([["", "Parent summary"]]), asides: new Map([["", "Parent aside"]]),
+  }));
+  expect(html.match(/Parent summary/g)).toHaveLength(1);
+  expect(html.match(/Parent aside/g)).toHaveLength(1);
+  expect(html).toContain("Original parent");
+  expect(html).toContain(" Z");
+});
 
 // Spec: Johannes, 5 Nov 17:51; S1 extraction witness: cross-page segment references follow
 // Content opens, while DocumentView explicitly keeps its own segment navigation local.

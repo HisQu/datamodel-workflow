@@ -30,6 +30,23 @@ it("preserves parent-owned source text and evidence geometry (BND06, content D-6
   expect([...shown.byPart.values()].flat().map((node) => node.key)).toEqual(["claim"]);
 });
 
+it("keeps nested parent gaps and suffix evidence separate without repeated bars (BND06)", () => {
+  const sources = [
+    { key: "root", text: "P😀 ab cd Z", start: 0, end: 10, parents: [] },
+    { key: "branch", text: "ab cd", start: 3, end: 8, parents: ["root"] },
+    { key: "word1", text: "ab", start: 3, end: 5, parents: ["branch"] },
+    { key: "word2", text: "cd", start: 6, end: 8, parents: ["branch"] },
+  ];
+  const shown = projected(sources, "root", 1, 10);
+  expect(shown.document.segments.map(({ text, start, end }) => [text, start, end])).toEqual([
+    ["P😀 ", 0, 3], ["ab", 3, 5], [" ", 5, 6], ["cd", 6, 8], [" Z", 8, 10],
+  ]);
+  expect([...placeEvidence(shown.document, shown.marks).values()].map((marks) => marks.map(({ start, end }) => [start, end]))).toEqual([[[1, 4]], [[0, 2]], [[0, 1]], [[0, 2]], [[0, 2]]]);
+  const suffix = projected(sources, "root", 8, 10);
+  expect([...suffix.byPart.keys()]).toEqual(['["root",8]']);
+  expect([...suffix.byPart.values()].flat()).toHaveLength(1);
+});
+
 it("keeps a statement and its bars on the named second leaf despite identical offsets", () => {
   const shown = projected([
     { key: "first", text: "Other", start: 10, end: 15, parents: [] },

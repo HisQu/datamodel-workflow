@@ -21,11 +21,12 @@ describe("listLeafSegments", () => {
     const root = node("entry", "", 0, 27, [node("head", "head", 0, 11), node("subentry", "subentry.1", 12, 27)]);
     expect(listLeafSegments(text, root)).toEqual([
       { segmentPath: "head", segmentType: "head", text: "𝔄bt Fiktiv.", start: 0, end: 11 },
+      { segmentPath: "", segmentType: "entry", text: " ", start: 11, end: 12, displayKey: '["",11]' },
       { segmentPath: "subentry.1", segmentType: "subentry", text: "1. Erste Zeile.", start: 12, end: 27 },
     ]);
   });
 
-  it("lists nested segments by their full path, not their parents", () => {
+  it("keeps nested paths and the whitespace owned by their parents (content D-6)", () => {
     const text = "Kopf. Satz eins. Satz zwei.";
     const root = node("entry", "", 0, 27, [
       node("head", "head", 0, 5),
@@ -36,8 +37,22 @@ describe("listLeafSegments", () => {
     ]);
     expect(listLeafSegments(text, root).map((segment) => [segment.segmentPath, segment.text])).toEqual([
       ["head", "Kopf."],
+      ["", " "],
       ["subentry.1/sentence.1", "Satz eins."],
+      ["subentry.1", " "],
       ["subentry.1/sentence.2", "Satz zwei."],
+    ]);
+  });
+
+  it("preserves nested prefixes, gaps and suffixes with stable piece keys (BND06)", () => {
+    const parts = () => listLeafSegments("P😀 ab cd Z", node("entry", "", 0, 10, [
+      node("branch", "branch.1", 3, 8, [node("word", "branch.1/word.1", 3, 5), node("word", "branch.1/word.2", 6, 8)]),
+    ]));
+    expect(parts().map(({ segmentPath, text, start, end }) => [segmentPath, text, start, end])).toEqual([
+      ["", "P😀 ", 0, 3], ["branch.1/word.1", "ab", 3, 5], ["branch.1", " ", 5, 6], ["branch.1/word.2", "cd", 6, 8], ["", " Z", 8, 10],
+    ]);
+    expect(parts().map(({ displayKey, continuation }) => [displayKey, continuation])).toEqual([
+      ['["",0]', undefined], [undefined, undefined], ['["branch.1",5]', undefined], [undefined, undefined], ['["",8]', true],
     ]);
   });
 
