@@ -1,4 +1,5 @@
 import type { DocumentSegment } from "../../../../api/content/sourcesApi";
+import { displayKeyOf } from "../../../../api/content/documentSegments";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
 import type { ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
@@ -62,13 +63,14 @@ export function regestParts(document: string, segments: readonly DocumentSegment
         continue;
       }
       const here = spans.filter((span) => parts[span.part] === part).map((span) => span.span.start);
-      placed.set(part.segmentPath, [...(placed.get(part.segmentPath) ?? []), { offset: Math.min(...here), statement: shown }]);
+      const key = displayKeyOf(part);
+      placed.set(key, [...(placed.get(key) ?? []), { offset: Math.min(...here), statement: shown }]);
     }
   }
   return {
-    parts: new Map(parts.flatMap(({ segmentPath }) => {
-      const statements = placed.get(segmentPath);
-      return statements === undefined ? [] : [[segmentPath, [...statements].sort((a, b) => a.offset - b.offset).map((item) => item.statement)] as const];
+    parts: new Map(parts.flatMap((part) => {
+      const key = displayKeyOf(part), statements = placed.get(key);
+      return statements === undefined ? [] : [[key, [...statements].sort((a, b) => a.offset - b.offset).map((item) => item.statement)] as const];
     })),
     unplaced,
   };

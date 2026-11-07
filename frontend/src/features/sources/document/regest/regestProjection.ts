@@ -1,4 +1,5 @@
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
+import { displayKeyOf, partitionDisplaySources } from "../../../../api/content/documentSegments";
 import type { RegestDocument } from "../../../../api/knowledgeData/regestApi";
 import { RDF_TYPE } from "../../../../shared/rdf/nTriples";
 import { iriLocalName } from "../../../../shared/references/shortReferences";
@@ -8,9 +9,7 @@ import { segmentDisplayName } from "../documentNames";
 /** Source ancestry limits display columns; global geometry places spans within them. */
 export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument, "ref" | "metadata">) {
   const view = { sources: [...new Map(input.views.flatMap(({ view }) => view.sources).map((source) => [source.key, source])).values()] };
-  const parents = new Set(view.sources.flatMap((source) => source.parents));
-  const leaves = view.sources.filter((source) => !parents.has(source.key));
-  const parts = (leaves.length === 0 ? view.sources : leaves).map((source) => ({ segmentPath: source.key, segmentType: "", text: source.text, start: source.start ?? 0, end: source.end ?? Array.from(source.text).length })).sort((a, b) => a.start - b.start);
+  const parts = partitionDisplaySources(view.sources.map((source) => ({ segmentPath: source.key, segmentType: "", text: source.text, start: source.start ?? 0, end: source.end ?? Array.from(source.text).length, parents: source.parents })));
   const metadata = new Map<string, Map<string, string>>();
   for (const { view } of input.views) for (const triple of view.triples) {
     if (!("lexical_form" in triple.object)) continue;
@@ -49,7 +48,7 @@ export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument
   const marks: EvidenceMark[] = nodes.flatMap((node) => node.anchors.flatMap((anchor) => {
     const { start, end } = anchor;
     if (typeof start !== "number" || typeof end !== "number") return [];
-    return partsFor(anchor).filter((part) => start < part.end && end > part.start).map((part) => ({ key: node.key, start, end, label: node.title, segmentPath: part.segmentPath }));
+    return [...new Set(partsFor(anchor).filter((part) => start < part.end && end > part.start).map((part) => part.segmentPath))].map((segmentPath) => ({ key: node.key, start, end, label: node.title, segmentPath }));
   }));
   const partOf = (node: (typeof nodes)[number]) => node.anchors.flatMap((anchor) => {
     const start = anchor.start;
@@ -58,7 +57,7 @@ export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument
   })[0];
   const byPart = new Map(parts.flatMap((part) => {
     const here = nodes.filter((node) => partOf(node) === part);
-    return here.length === 0 ? [] : [[part.segmentPath, here] as const];
+    return here.length === 0 ? [] : [[displayKeyOf(part), here] as const];
   }));
   const placed = new Set([...byPart.values()].flat().map((node) => node.key));
   return { document: { ...document, fullText: view.sources.find((source) => source.parents.length === 0)?.text ?? parts[0]?.text ?? "", segments: parts }, names, nodes, marks, byPart, unplaced: nodes.filter((node) => !placed.has(node.key)) };

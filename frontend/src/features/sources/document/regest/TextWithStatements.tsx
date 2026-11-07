@@ -155,7 +155,7 @@ export default function TextWithStatements({ document, project, results, annotat
     return termName(iri, terms, language);
   }, [cards, language]);
   const facts = useMemo(() => (profile === null ? new Map<string, TextFacts>() : partFacts(byPart, profile, (iri) => [...cards.values()].find((each) => each?.has(iri) === true)?.get(iri)?.parents ?? [], language)), [byPart, profile, cards, language]);
-  const summary = useMemo(() => regestSummary(Math.max(document.segments.length, 1), lines, facts), [document.segments.length, lines, facts]);
+  const summary = useMemo(() => regestSummary(Math.max(new Set(document.segments.map((part) => part.segmentPath)).size, 1), lines, facts), [document.segments, lines, facts]);
   const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
   const references = { labelOf: aboutLabels, onChoose: (about: string) => { focus.onSelect(aboutKeys.get(about) ?? []); } };
   const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} />;

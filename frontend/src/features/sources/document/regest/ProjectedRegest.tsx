@@ -35,7 +35,7 @@ export default function ProjectedRegest({ view, document, annotations, askInProj
   } };
   return <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") select([]); }}>
     <DetailLevelContext.Provider value={readability.level}>
-    <RegestHeader {...readability} summary={{ texts: shown.document.segments.length, statements: statements.length, accepted: statements.filter((node) => node.source !== null).length, proposed: 0, years: null }} />
+    <RegestHeader {...readability} summary={{ texts: new Set(shown.document.segments.map((part) => part.segmentPath)).size, statements: statements.length, accepted: statements.filter((node) => node.source !== null).length, proposed: 0, years: null }} />
     <DocumentParts document={shown.document} names={shown.names} annotations={annotations} showEntityAnnotations={readability.entities} evidence={{ marks: shown.marks, ...focus }} asides={new Map([...shown.byPart].map(([key, nodes]) => [key, <ProjectedDetails key={key} nodes={nodes} allNodes={shown.nodes} focus={focus} askInProject={askInProject} />]))} projected askInProject={askInProject} askWith={askWith} />
     {shown.unplaced.length === 0 ? null : <section><h4>{t("sources.document.regest.unplaced")}</h4><ProjectedDetails nodes={shown.unplaced} allNodes={shown.nodes} focus={focus} askInProject={askInProject} /></section>}
     </DetailLevelContext.Provider>
