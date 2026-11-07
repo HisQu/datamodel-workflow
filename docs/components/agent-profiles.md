@@ -174,7 +174,11 @@ agent_setup {
   nor writes them. Neither alone was enough (live checks, 7 Nov 2026, Codex 0.160.1): with only
   `generate_memories = false` it ran its memory consolidation and wrote into the folder's memories
   (`dmw-c1p9-livecheck-b77fa6d2-1`); with the feature off too it still put the memory summary into
-  the turn and pointed the model at its memories folder (`dmw-c1p9-codexmem-fix-e049a141-1`). Claude Code cannot split reading from writing, so
+  the turn and pointed the model at its memories folder (`dmw-c1p9-codexmem-fix-e049a141-1`). Codex
+  uses memories as the folder it starts with says, whatever the turn's configuration says
+  (`dmw-c1p9-codexmem-fix-9213335c-2`), so a Codex turn whose folder turns them on (`[features]
+  memories = true`) is refused before the agent starts, naming that key: in the person's own
+  config, or DMW only; in DMW's own profile, its `agent-profiles/codex/config.toml`. Claude Code cannot split reading from writing, so
   `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` is set and reading is off too, unless the user
   turns on **Use my Claude memory in DMW (it may also save notes)** per agent. Proposed
   default: off.

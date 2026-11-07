@@ -2,6 +2,8 @@ import path from "node:path";
 
 import { parse as parseToml } from "smol-toml";
 
+import type { AgentSetupKind } from "../../../protocol/messages.js";
+import { agentProfileDirectory } from "../adapterLaunch.js";
 import {
   hookCounts,
   instructionFile,
@@ -11,6 +13,7 @@ import {
   sortedByName,
   type PersonalLayerFacts,
   type PersonalLayerSource,
+  type PersonalSetupRefusal,
 } from "./personalLayerFiles.js";
 
 /**
@@ -38,7 +41,20 @@ export function inspectCodexPersonalLayer(source: PersonalLayerSource): Personal
     },
     unticked_servers: enabledByUser.filter((name) => !ticked.has(name)).sort(),
     unticked_plugins: [],
+    // Codex uses memories as this folder's config.toml says, whatever the turn's own configuration
+    // says (live check dmw-c1p9-codexmem-fix-9213335c-2): its default is off.
+    memories_on: isRecord(config["features"]) && config["features"]["memories"] === true,
   };
+}
+
+/**
+ * Why a Codex turn can't start with the folder it would use (agent-profiles.md AP-4), or `null`: the folder
+ * turns Codex's memories on, which no turn's configuration keeps out of the turn. For DMW's own profile the
+ * file is named relative to the connector's data folder (no local path leaves the PC).
+ */
+export function codexSetupRefusal(agentId: string, personal: PersonalLayerFacts, setup: AgentSetupKind): PersonalSetupRefusal | null {
+  if (!personal.memories_on) return null;
+  return { kind: "memories_on", file: setup === "dmw_only" ? [...agentProfileDirectory("", agentId).split(path.sep), "config.toml"].join("/") : null };
 }
 
 function readToml(filePath: string): Record<string, unknown> {
