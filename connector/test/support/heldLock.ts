@@ -2,6 +2,8 @@ import { spawn } from "node:child_process";
 
 /** Another process holding an `ExclusiveLock` (src/storage/exclusiveLock.ts), as a second connector or `tools` command would. */
 export interface HeldLock {
+  /** The holder's process ID. */
+  readonly processId: number;
   /** Resolves when the holder has ended. */
   readonly ended: Promise<void>;
   /** Ends the holder without releasing: its lock goes with it. */
@@ -27,7 +29,9 @@ export async function holdLock(file: string, release?: { readonly afterMilliseco
     new Promise<void>((resolve) => { holder.stdout.once("data", () => { resolve(); }); }),
     ended.then(() => { throw new Error("The lock holder ended before it held the lock."); }),
   ]);
+  if (holder.pid === undefined) throw new Error("The lock holder has no process ID.");
   return {
+    processId: holder.pid,
     ended,
     kill: () => {
       holder.kill("SIGKILL");
