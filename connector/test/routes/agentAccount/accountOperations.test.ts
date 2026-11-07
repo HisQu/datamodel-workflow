@@ -68,7 +68,8 @@ ${builtInAgentsOffToml}`, "test.toml");
   };
   const loginIn = (folder: string): unknown => (fs.existsSync(path.join(folder, "login.json")) ? JSON.parse(fs.readFileSync(path.join(folder, "login.json"), "utf8")) : null);
   const agent = required(configuration.agents["fake"]);
-  const status = (setup: "extend" | "dmw_only") => readAccountStatus({ agentId: "fake", agent, setup, dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 10_000, deadlineMilliseconds: 20_000 });
+  const status = (setup: "extend" | "dmw_only", holdLogin = false) =>
+    readAccountStatus({ agentId: "fake", agent, setup, dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 10_000, deadlineMilliseconds: 20_000, ...(holdLogin ? { holdLogin: true as const } : {}) });
   const scopeKey = (setup: "extend" | "dmw_only") => {
     const resolved = resolveAgentTarget("fake", agent, setup, dataDirectory);
     if (resolved.kind !== "resolved") throw new Error(resolved.reason);
@@ -221,6 +222,19 @@ describe("one account operation at a time per login, and none during a DMW turn 
     const after = enterScopeTurn(test.dataDirectory, test.scopeKey("extend"));
     expect(after.kind).toBe("entered");
     if (after.kind === "entered") after.turn.leave();
+  });
+
+  // Spec (P9, 7 Nov 09:42): a status read that holds the login never reads an operation half done,
+  // such as a change_account between its sign-out and its sign-in; without holding it, it waits for nothing.
+  it("answers busy to a status read that holds the login while an operation changes it", async () => {
+    const test = setUp("program", "status-hold");
+    const signOut = test.running({ setup: "extend", action: "sign_out" });
+    await eventually(() => signOut.challenge()?.kind === "confirm");
+    expect(await test.status("extend", true)).toEqual({ kind: "unknown", reason: "busy" });
+    expect(await test.status("extend")).toMatchObject({ kind: "signed_in", account: { email: personEmail } });
+    signOut.cancel();
+    await signOut.ended;
+    expect(await test.status("extend", true)).toMatchObject({ kind: "signed_in", account: { email: personEmail } });
   });
 
   it("reports busy while a DMW turn in another connector process uses the login, and goes ahead once it ended", async () => {

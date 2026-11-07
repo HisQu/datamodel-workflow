@@ -1,5 +1,6 @@
 import { AgentProfileError } from "../adapterLaunch.js";
-import { resolveAgentTarget } from "../agentTarget.js";
+import { resolveAgentTarget, type AgentTarget } from "../agentTarget.js";
+import { beginScopeChange } from "./accountScopes.js";
 import type { AccountStatusAnswer, AccountStatusRequest } from "./accountStatus.js";
 import { readAuthStatus } from "./nativeAccount.js";
 
@@ -8,7 +9,7 @@ const longestDeadlineMilliseconds = 60_000;
 /**
  * Whether the agent is signed in in a setup, as its own status says (`ReadAccountStatus`): its
  * adapter started from that setup's target, its first login report within the deadline, the
- * adapter ended. It changes no login and takes no lock: a read never waits for an operation.
+ * adapter ended. It changes no login, and takes the login's lock only when asked (`holdLogin`).
  */
 export async function readAccountStatus(request: AccountStatusRequest): Promise<AccountStatusAnswer> {
   let resolved: ReturnType<typeof resolveAgentTarget>;
@@ -19,7 +20,19 @@ export async function readAccountStatus(request: AccountStatusRequest): Promise<
     throw error;
   }
   if (resolved.kind === "not_installed") return { kind: "unknown", reason: "not_installed" };
-  const status = await readAuthStatus(resolved.target, {
+  if (request.holdLogin !== true) return await read(resolved.target, request);
+  const scope = beginScopeChange(request.dataDirectory, resolved.target.scopeKey);
+  if (scope.kind === "busy") return { kind: "unknown", reason: "busy" };
+  try {
+    return await read(resolved.target, request);
+  } finally {
+    // A read changes no login: the generation stays.
+    scope.change.release();
+  }
+}
+
+async function read(target: AgentTarget, request: AccountStatusRequest): Promise<AccountStatusAnswer> {
+  const status = await readAuthStatus(target, {
     connectorVersion: request.connectorVersion,
     initializeTimeoutMilliseconds: request.initializeTimeoutMilliseconds,
     signal: AbortSignal.timeout(Math.min(request.deadlineMilliseconds, longestDeadlineMilliseconds)),

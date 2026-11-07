@@ -79,6 +79,34 @@ export function beginScopeChange(dataDirectory: string, scopeKey: string): Scope
   };
 }
 
+/**
+ * Every account scope of the data folder, held as a change of its login holds it (P5's erasure,
+ * which removes them): all, or none, with the busy ones named. Only real folders count; a linked
+ * `account-scopes` folder or scope folder is never followed. It bumps no generation.
+ */
+export function holdAccountScopes(dataDirectory: string): { readonly kind: "held"; release(): void } | { readonly kind: "busy"; readonly scopeKeys: readonly string[] } {
+  const held: ScopeChange[] = [];
+  const busy: string[] = [];
+  for (const scopeKey of scopeKeysIn(dataDirectory)) {
+    const start = beginScopeChange(dataDirectory, scopeKey);
+    if (start.kind === "held") held.push(start.change);
+    else busy.push(scopeKey);
+  }
+  const releaseAll = () => { for (const change of held) change.release(); };
+  if (busy.length > 0) {
+    releaseAll();
+    return { kind: "busy", scopeKeys: busy };
+  }
+  return { kind: "held", release: releaseAll };
+}
+
+function scopeKeysIn(dataDirectory: string): string[] {
+  const folder = accountScopesFolder(dataDirectory);
+  // A link is not a directory to lstat, whatever it points at.
+  if (fs.lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() !== true) return [];
+  return fs.readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory() && scopeKeyPattern.test(entry.name)).map((entry) => entry.name).sort();
+}
+
 /** Enters a DMW turn on the scope, unless an account operation is changing its login. */
 export function enterScopeTurn(dataDirectory: string, scopeKey: string): ScopeTurnStart {
   const folder = scopeFolder(dataDirectory, scopeKey);
