@@ -242,7 +242,8 @@ def reaches(test: str, area: str) -> bool:
 class Request:
     """The gate options as typed values, read from the command line once. No purpose: a
     builder's gate; build or merge: every lane the change selects. Named `tests` or `stages`
-    (lanes of STAGE_LANES): only those."""
+    (lanes of STAGE_LANES): only those; named stages with a purpose run as that purpose's gate
+    (the gate-reattach brief (e), 7 Nov 2026)."""
 
     purpose: Purpose | None = None
     decides: str | None = None
@@ -253,9 +254,10 @@ class Request:
 
     def __post_init__(self) -> None:
         """What no commit changes is refused here, before git or the fleet is asked anything."""
-        if (self.tests or self.stages) and self.purpose is not None:
+        if self.tests and self.purpose is not None:
             message = (
-                "--tests and --stages run only what they name; --purpose applies to full gates."
+                "--tests runs only the server tests it names; --purpose applies to full gates "
+                "and to named --stages."
             )
             raise GateError(message)
         if unknown := [name for name in self.stages if name not in STAGE_LANES]:
