@@ -242,7 +242,7 @@ it("offers the agent setup only where its caller passes the Thread's own", async
       root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Accept", submitting: false, onSubmit: () => undefined, onCancel: () => undefined }));
       await Promise.resolve();
     });
-    return container.textContent ?? "";
+    return container.textContent;
   };
 
   expect(await shown("dmw_only")).toContain("Agent setup");

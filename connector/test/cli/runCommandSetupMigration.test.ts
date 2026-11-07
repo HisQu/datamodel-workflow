@@ -40,7 +40,8 @@ it("migrates the agents' setup before the runtime starts, and runs with the conf
   run.mockResolvedValue("shutdown");
   expect(await runCommand({})).toBe(0);
   expect(migrate).toHaveBeenCalledTimes(1);
-  expect(run.mock.lastCall?.[0]?.configuration).toBe(migrated);
+  const runOptions = run.mock.lastCall?.[0] as { readonly configuration?: unknown } | undefined;
+  expect(runOptions?.configuration).toBe(migrated);
   expect(migrate.mock.invocationCallOrder[0]).toBeLessThan(run.mock.invocationCallOrder[0] ?? 0);
 });
 
