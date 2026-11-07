@@ -120,6 +120,17 @@ Q-6: "i just need the barebones functionality really"):
   pairing the PC holds with its key and exits 0: the install script runs `pair` every time,
   and a second run upgrades without pairing again. `--no-run-hint` leaves out "Start it with":
   the script starts the connector's service itself, as the tray starts its connector.
+- **A pairing that counts (7 Nov, C1-F4; built provisionally, awaiting acceptance):** a pairing
+  counts when its record names the server, no ending (revoked, or refused by the server) is
+  recorded for its connector ID, and the device key the PC holds for the server has the record's
+  public key (`identity/pairingRecord.ts`, `readLocalPairing`). `pair --if-not-paired`, `run` and
+  `status` answer from it alone: `--if-not-paired` keeps only a pairing that counts, so the install
+  script's rerun pairs again after a revocation; `run` doesn't start without one; `status` says
+  which is the case and to pair again. Replacing a pairing takes the lock the running connector
+  holds for its server, from before the code is asked for until the new pairing is saved or
+  failed: while that connector or another `pair` runs, `pair` changes nothing and exits 75
+  (EX_TEMPFAIL). Denial or expiry keep the old key and record. Exit codes of `pair`: 0 paired or
+  kept, 1 denied or expired, 2 an error the person acts on, 75 busy.
 - **Opening the browser (2026-10-26):** `pair` opens the verification page in the default
   browser only if it is on the server being paired. It only prints the link with
   `--no-browser`, or with `[tool_consent.page] open_browser = "never"`, the setting that

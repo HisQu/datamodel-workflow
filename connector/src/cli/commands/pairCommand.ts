@@ -7,14 +7,18 @@ import type { ToolApprovalPageConfiguration } from "../../config/generated/conne
 import { ConfigurationError } from "../../config/loadConfiguration.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { serverDataDirectory } from "../../config/paths.js";
-import { readPairingRecord, writeActiveServer } from "../../identity/pairingRecord.js";
+import { writeActiveServer } from "../../identity/pairingRecord.js";
 import { DeviceAuthorizationClient } from "../../pairing/deviceAuthorizationClient.js";
-import { pairDevice } from "../../pairing/pairDevice.js";
+import { pairDevice, type ConnectorLockAttempt } from "../../pairing/pairDevice.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
+import { ConnectorAlreadyRunningError, ProcessLock } from "../../runtime/processLock.js";
 import { createCommandContext, UsageError, type CommonFlags } from "../commandContext.js";
 import { printLine, readPipedLine } from "../terminal.js";
 
 const usage = "Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]... [--ticket-stdin [--look-up]] [--if-not-paired] [--no-run-hint]";
+
+/** EX_TEMPFAIL (sysexits.h): the connector for the server runs; pairing works once it stopped. */
+const pairBusyExitCode = 75;
 
 /**
  * `dmw-connector pair <server-url>` (connector.md CN-2). With `--program <agent>=bundled|own`,
@@ -22,9 +26,11 @@ const usage = "Usage: dmw-connector pair <server-url> [--label <name>] [--no-bro
  * bundled program downloads when the connector runs. With `--ticket-stdin`, the "Connect
  * this PC" link's ticket comes on the first line of input (F122): `--look-up` prints the
  * account it pairs with as JSON, for the tray to show before the person connects; without
- * it, the ticket approves the pairing. With `--if-not-paired`, a PC that holds a pairing and
- * its key for that server already stays as it is: the install script runs again to upgrade
- * (docs/connector-release.md RE-7). With `--no-run-hint`, it doesn't say how to start the
+ * it, the ticket approves the pairing. With `--if-not-paired`, a pairing that still counts
+ * (`readLocalPairing`) stays as it is and exits 0: the install script runs again to upgrade
+ * (docs/connector-release.md RE-7); a revoked or refused one, or one whose key isn't the
+ * record's, pairs again. While the connector for the server runs, a pairing that would change
+ * exits 75 and changes nothing. With `--no-run-hint`, it doesn't say how to start the
  * connector: its caller starts it, as the install script's service does.
  */
 export async function pairCommand(
@@ -49,20 +55,15 @@ export async function pairCommand(
     printLine(JSON.stringify({ account: await client.lookUpTicket(pairingTicket) }));
     return 0;
   }
-  // The keychain is read before a code is shown: a PC without one can't keep the key (Q-48),
-  // so it stops here, not after the person approved it.
-  const heldKey = context.deviceKeys.read(origin) !== null;
-  const pairing = readPairingRecord(serverDataDirectory(context.paths.dataDirectory, origin));
-  if (flags.ifNotPaired === true && heldKey && pairing?.server_origin === origin) {
-    printLine(`Already paired with ${origin} as ${pairing.connector_id}.`);
-    return 0;
-  }
   const programs = setupChoicesOf(context.configuration, flags.programs ?? []);
+  const serverDirectory = serverDataDirectory(context.paths.dataDirectory, origin);
   const outcome = await pairDevice({
     origin,
     client,
     deviceKeys: context.deviceKeys,
-    serverDirectory: serverDataDirectory(context.paths.dataDirectory, origin),
+    serverDirectory,
+    keepCurrentPairing: flags.ifNotPaired === true,
+    takeConnectorLock: () => connectorLockOf(serverDirectory),
     connectorVersion,
     // A PC is named after its computer (F78); the person may rename it with --label.
     label: flags.label ?? os.hostname().slice(0, 80),
@@ -84,6 +85,12 @@ export async function pairCommand(
     },
   });
   switch (outcome.kind) {
+    case "already_paired":
+      printLine(`Already paired with ${origin} as ${outcome.record.connector_id}.`);
+      return 0;
+    case "busy":
+      printLine(`The connector for ${origin} is running${outcome.processId === null ? "" : ` (process ${String(outcome.processId)})`}. Stop it, then pair again.`);
+      return pairBusyExitCode;
     case "paired":
       context.logger.log("info", "paired", { server: origin, connector_id: outcome.record.connector_id });
       printLine(`Paired. Connector ID ${outcome.record.connector_id}.`);
@@ -108,6 +115,17 @@ export async function pairCommand(
     case "expired":
       printLine("The code expired before it was approved. Run pair again.");
       return 1;
+  }
+}
+
+/** The running connector's lock for its server folder, as pairing takes it. */
+function connectorLockOf(serverDirectory: string): ConnectorLockAttempt {
+  try {
+    const lock = ProcessLock.acquire(serverDirectory);
+    return { kind: "taken", release: () => { lock.release(); } };
+  } catch (error) {
+    if (error instanceof ConnectorAlreadyRunningError) return { kind: "busy", processId: error.processId };
+    throw error;
   }
 }
 
