@@ -268,11 +268,12 @@ service_runs() {
 # finish_install starts it again unless a new pairing came.
 stop_service_for_pairing() {
     service_runs || return 0
+    # Noted before the stop: an interrupt while it waits still has the service started again.
+    stopped_for_pairing=yes
     case $service in
         systemd) systemctl --user stop "$systemd_unit" ;;
         launchd) launchctl bootout "gui/$(id -u)/$launch_agent_label" ;;
     esac || fail "couldn't stop the connector's service to pair this PC."
-    stopped_for_pairing=yes
 }
 
 # Connected only as the connector says: its hub's handshake with the server, which the running
@@ -280,7 +281,8 @@ stop_service_for_pairing() {
 confirm_connection() {
     [ "$service_started" = yes ] || return 0
     say ""
-    connector status --wait-connected "$connection_deadline_seconds"
+    # This script's server, by name: with several configured, the active one may be another.
+    connector status --wait-connected "$connection_deadline_seconds" --server "$server_origin"
     case $? in
         0)
             say ""
