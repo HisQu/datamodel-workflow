@@ -4,7 +4,7 @@ import { ConfigurationWriter } from "../../config/configurationWriter.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { ConnectorPaths } from "../../config/paths.js";
-import { signInAgent } from "../../routes/acp/agentSignIn.js";
+import { signInAgent } from "../../routes/acp/agentAccount/agentSignIn.js";
 import { createCommandContext, UsageError, type CommonFlags } from "../commandContext.js";
 import { confirm, printLine } from "../terminal.js";
 

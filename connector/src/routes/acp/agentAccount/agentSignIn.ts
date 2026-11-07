@@ -3,12 +3,12 @@ import os from "node:os";
 
 import type { AuthMethod, InitializeResponse } from "@agentclientprotocol/sdk";
 
-import { setEnvironmentValue } from "../../childProcess/environment.js";
-import { killProcessTree, spawnProcessTree, waitForExit, type ProcessLaunch } from "../../childProcess/processTree.js";
-import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
-import type { AgentSetupKind } from "../../protocol/messages.js";
-import { AcpAgentConnection } from "./acpAgentConnection.js";
-import { adapterEnvironment, adapterLaunch, effectiveAgentSetup, resolveAdapter } from "./adapterLaunch.js";
+import { setEnvironmentValue } from "../../../childProcess/environment.js";
+import { killProcessTree, spawnProcessTree, waitForExit, type ProcessLaunch } from "../../../childProcess/processTree.js";
+import type { AgentConfiguration } from "../../../config/generated/connectorConfiguration.js";
+import type { AgentSetupKind } from "../../../protocol/messages.js";
+import { AcpAgentConnection } from "../acpAgentConnection.js";
+import { adapterEnvironment, adapterLaunch, effectiveAgentSetup, resolveAdapter } from "../adapterLaunch.js";
 
 /**
  * How an agent signs in, as it announces in ACP `initialize` (CN-3): its own login program

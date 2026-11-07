@@ -999,7 +999,7 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   nothing that would not load: it checks that the edited file says what was asked, and leaves
   a table it cannot change safely (a matching line inside a multi-line string, an inline
   table) to the owner.
-- **Signing in** (`src/routes/acp/agentSignIn.ts`) uses what the agent announces in
+- **Signing in** (`src/routes/acp/agentAccount/agentSignIn.ts`) uses what the agent announces in
   `initialize` when the connector offers terminal login (ACP `auth.terminal`): the agent's own
   login program (Claude Code's `auth login`, which signs in through the browser) or a login the
   agent runs on `authenticate` (Codex's ChatGPT login). A method that takes a key is never
