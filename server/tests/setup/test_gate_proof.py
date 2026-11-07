@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import re
 import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -295,20 +296,34 @@ def test_vitest_errors_no_test_owns_are_never_red(reports: Path) -> None:
     assert "unhandled rejection" in outcome.why
 
 
-# Spec: Sol r1 S7: tests a proof names inside a file are the ones vitest runs, so another test of
-# that file can't spend the proof's time; a whole file named beside them runs whole.
-@pytest.mark.parametrize(
-    ("items", "pattern"),
-    [
-        (("connector/test/a.test.ts::fixes", "connector/test/b.test.ts::x (y)"), "fixes|x \\(y\\)"),
-        (("connector/test/a.test.ts::fixes", "connector/test/b.test.ts"), None),
-    ],
-)
-def test_vitest_runs_only_the_named_tests(items: tuple[str, ...], pattern: str | None) -> None:
-    argv = JUDGE.vitest_argv("npm", items, "connector")
+# Spec: Sol r1 S7 and r2: vitest runs exactly the tests a proof names, so no other test can spend
+# its time: a file named whole runs whole; a file whose tests are named runs only those, each by
+# its whole name (its suites joined by " > ", vitest 5's fullTestName), so `::fixes` never runs
+# `fixes slowly`. Each run writes a report of its own.
+def test_vitest_runs_exactly_the_named_tests() -> None:
+    items = (
+        "connector/test/a.test.ts::fixes",
+        "connector/test/a.test.ts::x (y)",
+        "connector/test/b.test.ts",
+        "frontend/src/c.test.ts::other package",
+    )
 
-    assert argv[argv.index("run") + 1 :][-2:] == ["test/a.test.ts", "test/b.test.ts"]
-    assert (argv[argv.index("-t") + 1] if "-t" in argv else None) == pattern
+    whole, named = JUDGE.vitest_runs("npm", items, "connector")
+
+    assert "-t" not in whole
+    assert whole[-1] == "test/b.test.ts"
+    assert named[-1] == "test/a.test.ts"
+    pattern = named[named.index("-t") + 1]
+    for name, runs in [
+        ("suite > fixes", True),
+        ("fixes", True),
+        ("suite > x (y)", True),
+        ("suite > fixes slowly", False),
+        ("suite > prefixes", False),
+    ]:
+        assert bool(re.search(pattern, name)) is runs, name
+    reports = {part for run in (whole, named) for part in run if part.startswith("--outputFile")}
+    assert len(reports) == 2
 
 
 def test_a_missing_report_is_never_red(tmp_path: Path) -> None:

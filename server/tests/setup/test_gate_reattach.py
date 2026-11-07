@@ -355,6 +355,34 @@ def test_a_gate_the_ref_has_moved_past_cancels_nothing(
     assert fake.verbs("cancel") == []
 
 
+# Spec: Sol r2 on r1-S2 (7 Nov 2026): a gate moves its worktree's ref, submits and cancels what it
+# supersedes while it alone submits in that worktree, so no other gate moves the ref between its
+# reading and its cancel. Another gate waits; one that can't get its turn in time submits nothing
+# and moves nothing.
+def test_a_worktree_submits_one_gate_at_a_time(
+    shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fleet = importlib.import_module("gate_runner.fleet")
+    snapshot = importlib.import_module("gate_runner.snapshot")
+    monkeypatch.setenv("FLEET_OWNER", OWNER)
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: GTA)
+    fake = FakeFleet()
+    monkeypatch.setattr(fleet, "capture", fake)
+    monkeypatch.setattr(SETS, "SUBMIT_LOCK_SECONDS", 0.5)
+    tip = git(shared, "rev-parse", "HEAD").strip()
+    unit = gate_unit("static")
+    unit = type(unit)(tip, unit.lane, unit.stages)
+    bounds_ = fleet.Deadlines(run_minutes=40, start_minutes=600)
+
+    held = snapshot.try_lock(SETS.submit_lock(shared))
+    assert held is not None
+    with held, pytest.raises(fleet.FleetError, match="another gate of this worktree"):
+        SETS.run_set("fleet", [unit], shared, bounds_)
+
+    assert fake.calls == []
+    assert gate_ref(shared) == ""
+
+
 # Spec: rule.remote-calls-have-deadlines' fail-closed reading: when the owner file's proofs can't be
 # read, the gate cancels nothing rather than risk a recorded proof.
 def test_unreadable_proofs_cancel_nothing(
