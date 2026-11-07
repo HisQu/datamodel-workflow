@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { defaultConnectorPaths } from "../../config/paths.js";
 import type { ServerOrigin } from "../../config/serverOrigin.js";
-import { readPairingEndReason, readPairingRecord, type PairingEndReason, type PairingRecord } from "../../identity/pairingRecord.js";
+import { readLocalPairing, type LocalPairing, type PairingEndReason, type PairingRecord } from "../../identity/pairingRecord.js";
 import type { HubStopReason } from "../../hubClient/connectionStates.js";
 import { NoDeviceKeyError, runConnector } from "../../runtime/connectorRuntime.js";
 import { ConnectorAlreadyRunningError } from "../../runtime/processLock.js";
@@ -71,10 +71,9 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
   if (tray !== null && reason !== "shutdown") {
     const currentContext = createCommandContext(flags);
     const currentServer = selectServer(currentContext, flags);
-    const currentPairing = readPairingRecord(currentServer.directory);
-    const endedReason = readPairingEndReason(currentServer.directory, currentPairing?.connector_id ?? null);
-    const samePairing = currentServer.origin === server.origin && currentPairing?.connector_id === pairing.connector_id;
-    const summary = pairingProblemSummary(endedReason) ?? { level: "error" as const, label: "Disconnected", detail: samePairing ? stopExplanations[reason] : null };
+    const current = readLocalPairing(currentServer.directory, currentServer.origin, currentContext.deviceKeys);
+    const samePairing = currentServer.origin === server.origin && current.kind !== "not_paired" && current.record.connector_id === pairing.connector_id;
+    const summary = pairingProblemSummary(current.kind === "ended" ? current.reason : null) ?? { level: "error" as const, label: "Disconnected", detail: samePairing ? stopExplanations[reason] : null };
     tray.publish(stoppedStatus(summary, path.join(currentContext.paths.dataDirectory, "logs"), currentServer.origin));
   }
   (reason === "shutdown" ? say : printError)(stopExplanations[reason]);
@@ -87,19 +86,34 @@ interface PreparedRun {
   readonly pairing: PairingRecord;
 }
 
+/** A pairing that doesn't count (`readLocalPairing`): `run` starts only with one that does. */
 class NotPairedError extends UsageError {
-  constructor(readonly origin: ServerOrigin, readonly endedReason: PairingEndReason | null) {
-    super(`This PC is not paired with ${origin}. Run: dmw-connector pair ${origin}`);
+  readonly endedReason: PairingEndReason | null;
+
+  constructor(readonly origin: ServerOrigin, pairing: Exclude<LocalPairing, { readonly kind: "paired" }>) {
+    super(`${notPairedReason(origin, pairing)} Run: dmw-connector pair ${origin}`);
+    this.endedReason = pairing.kind === "ended" ? pairing.reason : null;
+  }
+}
+
+function notPairedReason(origin: ServerOrigin, pairing: Exclude<LocalPairing, { readonly kind: "paired" }>): string {
+  switch (pairing.kind) {
+    case "not_paired":
+    case "ended":
+      return `This PC is not paired with ${origin}.`;
+    case "no_device_key":
+      return `This PC has no device key for ${origin}.`;
+    case "device_key_mismatch":
+      return `This PC's device key for ${origin} is not the one it paired with.`;
   }
 }
 
 function prepareRun(flags: CommonFlags): PreparedRun {
   const context = createCommandContext(flags);
   const server = selectServer(context, flags);
-  const pairing = readPairingRecord(server.directory);
-  const endedReason = readPairingEndReason(server.directory, pairing?.connector_id ?? null);
-  if (pairing === null || endedReason !== null) throw new NotPairedError(server.origin, endedReason);
-  return { context, server, pairing };
+  const pairing = readLocalPairing(server.directory, server.origin, context.deviceKeys);
+  if (pairing.kind !== "paired") throw new NotPairedError(server.origin, pairing);
+  return { context, server, pairing: pairing.record };
 }
 
 /** Why `run` could not start, worded for the tray's menu rather than for a terminal. */

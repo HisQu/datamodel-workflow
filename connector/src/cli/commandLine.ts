@@ -26,7 +26,7 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
                                                       pair this PC with a DMW server; --no-browser
                                                       only prints the consent page's link; --program
                                                       records the setup's choice of program;
-                                                      --if-not-paired keeps a pairing it holds;
+                                                      --if-not-paired keeps a pairing that counts;
                                                       --no-run-hint: the caller starts it
   dmw-connector pair <server-url> --ticket-stdin [--look-up]
                                                       the DMW Connector app's: pair with its link's
