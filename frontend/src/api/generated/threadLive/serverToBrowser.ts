@@ -564,18 +564,30 @@ export type Scope = "user";
 export type Sha2561 = string;
 export type InstructionFiles = PersonalInstructionFile[];
 /**
- * `false` when it was not ticked (or the user switched it off) and so did not load.
+ * Whether it loaded; kept for servers that don't read `switched_off` yet.
  */
 export type Loaded = boolean;
 export type Name3 = string;
+/**
+ * `true` when DMW switched it off, because the person did not tick it.
+ */
+export type SwitchedOff = boolean;
 export type McpServers = PersonalServer[];
 export type MemoryUse = "on" | "off";
 /**
- * Always off in DMW turns (AP-4).
+ * `on` only for a turn the person let their own Claude Code memory into, sent where the
+ * server agreed `PERSONAL_MEMORY_WRITE_FEATURE`; otherwise off (AP-4).
  */
-export type MemoryWrite = "off";
+export type MemoryUse1 = "on" | "off";
+/**
+ * Whether it loaded; kept for servers that don't read `switched_off` yet.
+ */
 export type Loaded1 = boolean;
 export type Name4 = string;
+/**
+ * `true` when DMW switched it off, because the person did not tick it.
+ */
+export type SwitchedOff1 = boolean;
 export type Version4 = string | null;
 export type Plugins = PersonalPlugin[];
 export type Name5 = string;
@@ -2023,7 +2035,7 @@ export interface PersonalLayerRecord {
   instruction_files: InstructionFiles;
   mcp_servers: McpServers;
   memory_read: MemoryUse;
-  memory_write: MemoryWrite;
+  memory_write: MemoryUse1;
   plugins: Plugins;
   skills: Skills2;
 }
@@ -2041,10 +2053,12 @@ export interface PersonalInstructionFile {
 export interface PersonalServer {
   loaded: Loaded;
   name: Name3;
+  switched_off: SwitchedOff;
 }
 export interface PersonalPlugin {
   loaded: Loaded1;
   name: Name4;
+  switched_off: SwitchedOff1;
   version: Version4;
 }
 export interface PersonalSkill {

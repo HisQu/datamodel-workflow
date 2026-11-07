@@ -1329,10 +1329,8 @@
         },
         "memory_read": {"$ref": "#/$defs/MemoryUse"},
         "memory_write": {
-          "const": "off",
-          "description": "Always off in DMW turns (AP-4).",
-          "title": "Memory Write",
-          "type": "string"
+          "$ref": "#/$defs/MemoryUse",
+          "description": "`on` only for a turn the person let their own Claude Code memory into, sent where the\nserver agreed `PERSONAL_MEMORY_WRITE_FEATURE`; otherwise off (AP-4)."
         },
         "plugins": {
           "items": {"$ref": "#/$defs/PersonalPlugin"},
@@ -1359,8 +1357,17 @@
     },
     "PersonalPlugin": {
       "properties": {
-        "loaded": {"title": "Loaded", "type": "boolean"},
+        "loaded": {
+          "description": "Whether it loaded; kept for servers that don't read `switched_off` yet.",
+          "title": "Loaded",
+          "type": "boolean"
+        },
         "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
+        "switched_off": {
+          "description": "`true` when DMW switched it off, because the person did not tick it.",
+          "title": "Switched Off",
+          "type": "boolean"
+        },
         "version": {
           "anyOf": [
             {"maxLength": 200, "minLength": 1, "type": "string"},
@@ -1369,20 +1376,25 @@
           "title": "Version"
         }
       },
-      "required": ["name", "version", "loaded"],
+      "required": ["name", "loaded", "switched_off", "version"],
       "title": "PersonalPlugin",
       "type": "object"
     },
     "PersonalServer": {
       "properties": {
         "loaded": {
-          "description": "`false` when it was not ticked (or the user switched it off) and so did not load.",
+          "description": "Whether it loaded; kept for servers that don't read `switched_off` yet.",
           "title": "Loaded",
           "type": "boolean"
         },
-        "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"}
+        "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
+        "switched_off": {
+          "description": "`true` when DMW switched it off, because the person did not tick it.",
+          "title": "Switched Off",
+          "type": "boolean"
+        }
       },
-      "required": ["name", "loaded"],
+      "required": ["name", "loaded", "switched_off"],
       "title": "PersonalServer",
       "type": "object"
     },

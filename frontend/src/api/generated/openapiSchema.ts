@@ -13522,11 +13522,10 @@ export interface components {
             mcp_servers: components["schemas"]["PersonalServer"][];
             memory_read: components["schemas"]["MemoryUse"];
             /**
-             * Memory Write
-             * @description Always off in DMW turns (AP-4).
-             * @constant
+             * @description `on` only for a turn the person let their own Claude Code memory into, sent where the
+             *     server agreed `PERSONAL_MEMORY_WRITE_FEATURE`; otherwise off (AP-4).
              */
-            memory_write: "off";
+            memory_write: components["schemas"]["MemoryUse"];
             /** Plugins */
             plugins: components["schemas"]["PersonalPlugin"][];
             /** Skills */
@@ -13541,10 +13540,18 @@ export interface components {
         PersonalMemoryPolicy: "keep" | "confirm" | "off";
         /** PersonalPlugin */
         PersonalPlugin: {
-            /** Loaded */
+            /**
+             * Loaded
+             * @description Whether it loaded; kept for servers that don't read `switched_off` yet.
+             */
             loaded: boolean;
             /** Name */
             name: string;
+            /**
+             * Switched Off
+             * @description `true` when DMW switched it off, because the person did not tick it.
+             */
+            switched_off: boolean;
             /** Version */
             version: string | null;
         };
@@ -13552,11 +13559,16 @@ export interface components {
         PersonalServer: {
             /**
              * Loaded
-             * @description `false` when it was not ticked (or the user switched it off) and so did not load.
+             * @description Whether it loaded; kept for servers that don't read `switched_off` yet.
              */
             loaded: boolean;
             /** Name */
             name: string;
+            /**
+             * Switched Off
+             * @description `true` when DMW switched it off, because the person did not tick it.
+             */
+            switched_off: boolean;
         };
         /** PersonalSkill */
         PersonalSkill: {
