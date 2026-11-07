@@ -61,16 +61,12 @@ export class ProcessLock {
     return new ProcessLock(lock);
   }
 
-  /**
-   * The process holding the lock, by the ID it wrote; `null` when nobody holds it. Looking
-   * takes the lock for a moment, without waiting, when it is free.
-   */
+  /** The process holding the lock, by the ID it wrote; `null` when nobody holds it. Looking never takes the lock. */
   static holder(directory: string): number | null {
     const files = ProcessLock.filesOf(directory);
-    if (!fs.existsSync(files.lock)) return null;
     const until = Date.now() + processIdWaitMilliseconds;
     for (;;) {
-      if (!isHeld(files.lock)) return null;
+      if (!ExclusiveLock.isHeld(files.lock)) return null;
       const processId = writtenProcessId(files.processId);
       if (processId !== null) return processId;
       if (Date.now() >= until) throw new Error(`The connector lock in ${directory} is held by a process that wrote no process ID.`);
@@ -80,16 +76,6 @@ export class ProcessLock {
 
   release(): void {
     this.lock.release();
-  }
-}
-
-function isHeld(lockFile: string): boolean {
-  try {
-    ExclusiveLock.acquire(lockFile, 0).release();
-    return false;
-  } catch (error) {
-    if (error instanceof LockBusyError) return true;
-    throw error;
   }
 }
 

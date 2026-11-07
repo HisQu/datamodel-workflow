@@ -3,7 +3,7 @@ import type { AgentConfiguration } from "../../../config/generated/connectorConf
 import { parseConfiguration } from "../../../config/loadConfiguration.js";
 import { agentProfileDirectory, profileVariableOf } from "../adapterLaunch.js";
 import { resolveAgentTarget } from "../agentTarget.js";
-import { beginScopeChange } from "./accountScopes.js";
+import { AccountScopeFolderError, beginScopeChange } from "./accountScopes.js";
 import { credentialStoreOf } from "./credentialStore.js";
 import { readAuthStatus, signOutTarget } from "./nativeAccount.js";
 
@@ -63,9 +63,18 @@ export const signOutAgentProfile: SignOutAgentProfile = async (request) => {
     return credentialStoreOf(agent, folder, folder).kind === "folder_files" ? { kind: "files_only" } : notSignedOut("no_sign_out");
   }
   const { target } = resolved;
-  const scope = beginScopeChange(request.dataDirectory, target.scopeKey);
+  let scope: ReturnType<typeof beginScopeChange>;
+  try {
+    scope = beginScopeChange(request.dataDirectory, target.scopeKey);
+  } catch (error) {
+    // Its account scope is reached through a link: it is kept for a retry, as one in use is.
+    if (!(error instanceof AccountScopeFolderError)) throw error;
+    return notSignedOut("busy");
+  }
   if (scope.kind === "busy") return notSignedOut("busy");
   try {
+    // Before the agent's own sign-out, as every account operation does (I-2).
+    scope.change.changed();
     const options = { connectorVersion: request.connectorVersion, initializeTimeoutMilliseconds: request.initializeTimeoutMilliseconds, signal: AbortSignal.timeout(signOutDeadlineMilliseconds) };
     const step = await signOutTarget(target, options);
     let problem: ProfileSignOutProblem = step.kind === "no_method" ? "no_sign_out" : "sign_out_failed";
@@ -76,7 +85,6 @@ export const signOutAgentProfile: SignOutAgentProfile = async (request) => {
     }
     return target.credentialStore.kind === "folder_files" ? { kind: "files_only" } : notSignedOut(problem);
   } finally {
-    scope.change.changed();
     scope.change.release();
   }
 };

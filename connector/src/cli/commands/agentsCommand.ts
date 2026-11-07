@@ -170,6 +170,7 @@ function statusText(answer: AccountStatusAnswer): string {
         unsupported: "unknown, DMW can't run it in this setup.",
         agent_failed: "unknown, it did not start.",
         no_report: "unknown, it reports no login.",
+        busy: "unknown, its login is in use.",
       }[answer.reason];
   }
 }

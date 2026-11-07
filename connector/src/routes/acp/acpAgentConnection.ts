@@ -118,19 +118,26 @@ export class AcpAgentConnection {
    * `signIn`: the connector can start the agent's own login program, so the agent may
    * announce `terminal` login methods (ACP `auth.terminal`); only signing in asks for that.
    * `elicitation`: where the agent's URL elicitations go; only then is URL elicitation offered.
+   * `signal`: gives the start up; it rejects once the adapter's process tree has ended.
    */
   static async start(
     launch: ProcessLaunch,
     initializeTimeoutMilliseconds: number,
     connectorVersion: string,
-    options: { readonly signIn?: boolean; readonly elicitation?: UrlElicitation } = {},
+    options: { readonly signIn?: boolean; readonly elicitation?: UrlElicitation; readonly signal?: AbortSignal } = {},
   ): Promise<AcpAgentConnection> {
-    const { elicitation } = options;
+    const { elicitation, signal } = options;
     const child = spawnProcessTree(launch);
     // Adapter diagnostics may echo prompts; they are drained, never logged.
     child.stderr.resume();
     const spawnFailure = new Promise<never>((_resolve, reject) => {
       child.once("error", (error) => { reject(error); });
+    });
+    let onAbort: (() => void) | undefined;
+    const givenUp = new Promise<never>((_resolve, reject) => {
+      onAbort = () => { reject(new Error("The agent's start was given up.")); };
+      if (signal?.aborted === true) onAbort();
+      else signal?.addEventListener("abort", onAbort, { once: true });
     });
     const handlersBySession = new Map<string, SessionHandlers>();
     const configBySession = new Map<string, readonly SessionConfigOption[]>();
@@ -173,6 +180,7 @@ export class AcpAgentConnection {
             clientInfo: { ...clientInformation, version: connectorVersion },
           }),
           spawnFailure,
+          givenUp,
         ]),
         initializeTimeoutMilliseconds,
         () => new Error("The agent did not answer initialize in time."),
@@ -182,6 +190,8 @@ export class AcpAgentConnection {
       connection.close(error);
       await killProcessTree(child);
       throw error;
+    } finally {
+      if (onAbort !== undefined) signal?.removeEventListener("abort", onAbort);
     }
   }
 

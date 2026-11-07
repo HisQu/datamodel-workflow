@@ -30,9 +30,9 @@ const enteredCodePattern = /^[\x21-\x7e]{1,512}$/;
 
 /**
  * One account operation from its start to its end (design note I-1 to I-4): it holds the scope
- * it was given for its whole life, closes the scope's idle sessions before the login changes,
- * bumps the scope's generation once a native step ran, and ends within its deadline with every
- * process it started. Its challenge is shown only through its presentation.
+ * it was given for its whole life, closes the scope's idle sessions and bumps the scope's
+ * generation before the agent's own step can change the login, and ends within its deadline with
+ * every process it started. Its challenge is shown only through its presentation.
  */
 export class AccountOperationRun implements RunningAccountOperation {
   readonly ended: Promise<AccountOperationSnapshot>;
@@ -122,45 +122,40 @@ export class AccountOperationRun implements RunningAccountOperation {
       if (this.isGivenUp()) return this.givenUp();
     }
     await this.settings.idleSessions.closeIdle(this.target.scopeKey);
-    let nativeStepRan = false;
-    try {
-      if (action !== "sign_in") {
-        this.move("checking");
-        nativeStepRan = true;
-        const signedOut = await signOutTarget(this.target, this.steps());
-        if (this.isGivenUp()) return this.givenUp();
-        if (signedOut.kind !== "signed_out") return failed(signedOut.kind === "no_method" ? "no_method" : signedOut.kind === "agent_failed" ? "agent_failed" : "login_failed");
-        const status = await readAuthStatus(this.target, this.steps());
-        if (this.isGivenUp()) return this.givenUp();
-        if (status.kind !== "reported") return failed("not_verified");
-        if (status.report.kind === "signed_in") return failed("still_signed_in");
-        if (action === "sign_out") return { state: "succeeded", failure: null };
-        this.move("awaiting_person");
-      } else {
-        this.move("awaiting_person");
-      }
-      nativeStepRan = true;
-      const signedIn = await signInTarget(this.target, {
-        ...this.steps(),
-        loginTimeoutMilliseconds: Math.max(0, this.startedAt + accountOperationDeadlineMilliseconds - Date.now()),
-        presentation: this.presentation === null ? null
-          : "kind" in this.presentation ? "terminal"
-          : { show: (challenge) => { this.show(challenge); }, onCode: (sink) => { this.codeSink = sink; } },
-      });
-      this.codeSink = null;
-      this.show(null);
-      if (this.isGivenUp()) return this.givenUp();
-      if (signedIn.kind !== "finished") return failed(signedIn.kind === "no_method" ? "no_method" : signedIn.kind === "agent_failed" ? "agent_failed" : "login_failed");
+    // Before the agent's own step can change the login, not after it: even if this process dies
+    // mid-login, no session opened before is continued (I-2). No session opens while the
+    // operation holds the login, so one bump is enough.
+    this.change.changed();
+    if (action !== "sign_in") {
       this.move("checking");
+      const signedOut = await signOutTarget(this.target, this.steps());
+      if (this.isGivenUp()) return this.givenUp();
+      if (signedOut.kind !== "signed_out") return failed(signedOut.kind === "no_method" ? "no_method" : signedOut.kind === "agent_failed" ? "agent_failed" : "login_failed");
       const status = await readAuthStatus(this.target, this.steps());
       if (this.isGivenUp()) return this.givenUp();
-      if (status.kind !== "reported" || status.report.kind !== "signed_in") return failed("not_verified");
-      this.account = status.report.account;
-      return { state: "succeeded", failure: null };
-    } finally {
-      // Whatever came of it, the login may have changed: no session opened before runs another turn.
-      if (nativeStepRan) this.change.changed();
+      if (status.kind !== "reported") return failed("not_verified");
+      if (status.report.kind === "signed_in") return failed("still_signed_in");
+      if (action === "sign_out") return { state: "succeeded", failure: null };
     }
+    this.move("awaiting_person");
+    const signedIn = await signInTarget(this.target, {
+      ...this.steps(),
+      loginTimeoutMilliseconds: Math.max(0, this.startedAt + accountOperationDeadlineMilliseconds - Date.now()),
+      presentation: this.presentation === null ? null
+        : "kind" in this.presentation ? "terminal"
+        : { show: (challenge) => { this.show(challenge); }, onCode: (sink) => { this.codeSink = sink; } },
+      ...(this.request.signInRoute === undefined ? {} : { route: this.request.signInRoute }),
+    });
+    this.codeSink = null;
+    this.show(null);
+    if (this.isGivenUp()) return this.givenUp();
+    if (signedIn.kind !== "finished") return failed(signedIn.kind === "no_method" ? "no_method" : signedIn.kind === "agent_failed" ? "agent_failed" : "login_failed");
+    this.move("checking");
+    const status = await readAuthStatus(this.target, this.steps());
+    if (this.isGivenUp()) return this.givenUp();
+    if (status.kind !== "reported" || status.report.kind !== "signed_in") return failed("not_verified");
+    this.account = status.report.account;
+    return { state: "succeeded", failure: null };
   }
 
   private steps(): { readonly connectorVersion: string; readonly initializeTimeoutMilliseconds: number; readonly signal: AbortSignal } {

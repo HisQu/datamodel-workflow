@@ -10,16 +10,44 @@ export function writeJsonFileAtomically(filePath: string, value: unknown): void 
 
 /** Replaces a text file atomically, the same way. */
 export function writeTextFileAtomically(filePath: string, text: string): void {
+  writeFileAtomically(filePath, Buffer.from(text, "utf8"));
+}
+
+/** Replaces a file atomically with exactly these bytes, the same way. */
+export function writeFileAtomically(filePath: string, bytes: Uint8Array): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const temporaryPath = `${filePath}.${process.pid}.tmp`;
+  const temporaryPath = `${filePath}.${process.pid}${temporarySuffix}`;
   const descriptor = fs.openSync(temporaryPath, "w");
   try {
-    fs.writeSync(descriptor, text, null, "utf8");
+    fs.writeSync(descriptor, bytes);
     fs.fsyncSync(descriptor);
   } finally {
     fs.closeSync(descriptor);
   }
   fs.renameSync(temporaryPath, filePath);
+}
+
+const temporarySuffix = ".tmp";
+
+/**
+ * The temporary files a write of `filePath` left when its process ended before the rename
+ * (`<name>.<process id>.tmp` beside it), plain files only: what `forget` removes with the file.
+ */
+export function atomicWriteLeftovers(filePath: string): string[] {
+  const folder = path.dirname(filePath);
+  const prefix = `${path.basename(filePath)}.`;
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(folder, { withFileTypes: true });
+  } catch (error) {
+    if (["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "")) return [];
+    throw error;
+  }
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.startsWith(prefix) && entry.name.endsWith(temporarySuffix)
+      && /^\d+$/.test(entry.name.slice(prefix.length, -temporarySuffix.length)))
+    .map((entry) => path.join(folder, entry.name))
+    .sort();
 }
 
 export function readJsonFile(filePath: string): unknown {

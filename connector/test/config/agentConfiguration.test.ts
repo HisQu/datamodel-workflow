@@ -7,6 +7,7 @@ import { claudeAdapter, neverAskingModeOf } from "../../src/config/agentCatalogu
 import { ConfigurationWriter } from "../../src/config/configurationWriter.js";
 import { ConfigurationError, loadConfiguration, parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { temporaryDirectory } from "../support/fixtures.js";
+import { holdLock } from "../support/heldLock.js";
 
 describe("the agents a connector offers without configuration (F49)", () => {
   it("are Claude Code with the person's own setup plus DMW, and Codex and OpenCode with DMW's own profile (agent-profiles.md AP-1, RGC-1)", () => {
@@ -197,5 +198,24 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     const broken = fileWith("[limits\n");
     expect(() => new ConfigurationWriter(broken).addServer("http://localhost:5173")).toThrow(ConfigurationError);
     expect(fs.readFileSync(broken, "utf8")).toBe("[limits\n");
+  });
+
+  // Spec: C1-P9's amendment, agreed 7 Nov 09:15: every change reads, edits and writes the file under one lock
+  // beside it, so a change another process makes at the same moment is never lost.
+  it("waits for another process's change to the file and keeps it", async () => {
+    const original = `[[servers]]\norigin = "https://dmw.example.invalid"\n`;
+    const file = fileWith(original);
+    // The other process read the file when it took the lock; it writes its change a moment later.
+    const other = await holdLock(`${file}.lock`, {
+      afterMilliseconds: 300,
+      script: `fs.writeFileSync(${JSON.stringify(file)}, ${JSON.stringify(`${original}\n[limits]\nagents_at_once = 3\n`)})`,
+    });
+
+    expect(new ConfigurationWriter(file).setAgentEnabled("codex", false)).toBe("changed");
+    await other.ended;
+
+    const written = loadConfiguration(file);
+    expect(written.limits.agents_at_once).toBe(3);
+    expect(Object.keys(written.agents)).not.toContain("codex");
   });
 });

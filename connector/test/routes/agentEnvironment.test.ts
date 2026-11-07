@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
-import { adapterEnvironment, agentProfileDirectory } from "../../src/routes/acp/adapterLaunch.js";
+import { adapterEnvironment, agentConfigurationFolder, agentProfileDirectory } from "../../src/routes/acp/adapterLaunch.js";
 import { required, temporaryDirectory } from "../support/fixtures.js";
 
 /** A user's shell, fictional: what an agent needs, and what it must never see. */
@@ -147,6 +147,27 @@ profile = "user"
     const shell = { ...connector, CLAUDE_SECURESTORAGE_CONFIG_DIR: "/home/fictional/.claude-work" };
     const own = adapterEnvironment("claude-own", required(configuration.agents["claude-own"]), data, "extend", shell);
     expect(own["CLAUDE_SECURESTORAGE_CONFIG_DIR"]).toBe("/home/fictional/.claude-work");
+  });
+
+  // Spec (P5's Sol round 3, S6; lead, 7 Nov 09:48): in DMW only, every variable that selects an
+  // agent's profile or login folder names the dedicated folder, so a configured profile variable of
+  // another name, or a configured CODEX_HOME, never lets a DMW-only sign-out or turn reach the
+  // person's own login; and the person's own setup is resolved to the folder Codex really reads.
+  it("keeps a DMW-only Codex in its own folder whatever profile variable or CODEX_HOME is configured", () => {
+    const configuration = parseConfiguration(`[agents.codex]
+adapter = "@agentclientprotocol/codex-acp"
+profile = "user"
+profile_environment_variable = "AGENT_HOME"
+env = { CODEX_HOME = "/fictional/personal/.codex" }
+`, "test.toml");
+    const agent = required(configuration.agents["codex"]);
+    const data = temporaryDirectory("codex-dmw-only");
+    const dmwOnly = adapterEnvironment("codex", agent, data, "dmw_only", connector);
+    expect(dmwOnly["CODEX_HOME"]).toBe(agentProfileDirectory(data, "codex"));
+    expect(dmwOnly["AGENT_HOME"]).toBe(agentProfileDirectory(data, "codex"));
+    const own = adapterEnvironment("codex", agent, data, "extend", connector);
+    expect(agentConfigurationFolder(agent, own, "/home/fictional")?.path).toBe("/fictional/personal/.codex");
+    expect(agentConfigurationFolder(agent, dmwOnly, "/home/fictional")?.path).toBe(agentProfileDirectory(data, "codex"));
   });
 
   it("cannot bypass the credential filter through a profile variable", () => {

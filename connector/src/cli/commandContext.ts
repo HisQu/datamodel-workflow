@@ -1,14 +1,16 @@
 import path from "node:path";
 
+import { moveLegacyConfiguration } from "../config/legacyConfigurationMove.js";
 import { loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { createConnectorGta } from "../gta/connectorGta.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
-import { defaultConnectorPaths, serverDataDirectory, type ConnectorPaths } from "../config/paths.js";
+import { connectorLayout, defaultConnectorPaths, serverDataDirectory, type ConnectorLayout, type ConnectorPaths } from "../config/paths.js";
 import { parseServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { InstallationDeviceKeyStore } from "../identity/installationDeviceKeyStore.js";
 import { readActiveServer, readPairingRecord } from "../identity/pairingRecord.js";
 import { RotatingFileSink, StructuredLogger, type Logger } from "../logging/logger.js";
 import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
+import { signOutAgentProfile, type SignOutAgentProfile } from "../routes/acp/agentAccount/profileSignOut.js";
 import { LocalFirstApiKeyResolver, type ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { OsKeychainSecretStore } from "../secrets/osKeychainSecretStore.js";
 import { secretServices, type SecretStore } from "../secrets/secretStore.js";
@@ -28,14 +30,28 @@ export interface CommandContext {
   readonly logger: Logger;
 }
 
+/**
+ * What `forget --installation` and `--all` work with: the files and keys, without a `connector.toml` that
+ * must load and without a logger, whose folder they delete (C1-I2), and C1-P1's native sign-out of a
+ * DMW-only profile.
+ */
+export interface ErasureContext {
+  readonly paths: ConnectorPaths;
+  readonly layout: ConnectorLayout;
+  readonly apiKeys: SecretStore;
+  readonly deviceKeys: SecretStore;
+  readonly signOutAgentProfile: SignOutAgentProfile;
+}
+
 export class UsageError extends Error {}
 
+/**
+ * A command's context. Before the configuration loads, an older connector's `connector.toml` moves beside
+ * the data (`moveLegacyConfiguration`, C1-I2); a file named with `--config` stays where it is.
+ */
 export function createCommandContext(flags: CommonFlags): CommandContext {
-  const defaults = defaultConnectorPaths();
-  const paths: ConnectorPaths = {
-    configurationFile: flags.config === undefined ? defaults.configurationFile : path.resolve(flags.config),
-    dataDirectory: defaults.dataDirectory,
-  };
+  const paths = commandPaths(flags);
+  moveLegacyConfiguration(connectorLayout(), paths.configurationFile);
   const configuration = loadConfiguration(paths.configurationFile);
   const logger = new StructuredLogger(
     new RotatingFileSink(
@@ -44,12 +60,28 @@ export function createCommandContext(flags: CommonFlags): CommandContext {
       configuration.logging.files_kept,
     ),
   );
+  return { paths, configuration, ...keyStores(paths), logger };
+}
+
+/** The erasure's context: every command's paths and keys, and C1-P1's native sign-out of DMW-only profiles. */
+export function createErasureContext(flags: CommonFlags): ErasureContext {
+  const paths = commandPaths(flags);
+  return { paths, layout: connectorLayout(), ...keyStores(paths), signOutAgentProfile };
+}
+
+/** The configuration file in use, `--config` or the platform's, and the data folder. */
+function commandPaths(flags: CommonFlags): ConnectorPaths {
+  const defaults = defaultConnectorPaths();
   return {
-    paths,
-    configuration,
+    configurationFile: flags.config === undefined ? defaults.configurationFile : path.resolve(flags.config),
+    dataDirectory: defaults.dataDirectory,
+  };
+}
+
+function keyStores(paths: ConnectorPaths): Pick<CommandContext, "apiKeys" | "deviceKeys"> {
+  return {
     apiKeys: new OsKeychainSecretStore(secretServices.apiKeys),
     deviceKeys: new InstallationDeviceKeyStore(new OsKeychainSecretStore(secretServices.deviceKeys), paths.dataDirectory),
-    logger,
   };
 }
 

@@ -26,18 +26,21 @@ const signOutMilliseconds = 60_000;
 
 export type SignOutStep = { readonly kind: "signed_out" } | { readonly kind: "no_method" } | { readonly kind: "agent_failed" } | { readonly kind: "failed" };
 
-/** The agent's adapter, started from the target in its home folder, or `null` when it did not start or `signal` aborted first. */
+/**
+ * The agent's adapter, started from the target in its home folder, or `null` when it did not
+ * start or `signal` aborted first; given up, its process tree has ended before this returns (I-4).
+ */
 export async function startTargetAdapter(
   target: AgentTarget,
   options: NativeStepOptions,
   connectionOptions: { readonly signIn?: boolean; readonly elicitation?: UrlElicitation } = {},
 ): Promise<AcpAgentConnection | null> {
   if (options.signal.aborted) return null;
-  const starting = AcpAgentConnection.start(adapterLaunch(target.launchCommand, os.homedir(), target.environment), options.initializeTimeoutMilliseconds, options.connectorVersion, connectionOptions);
-  const started = await untilAborted(starting.catch(() => null), options.signal);
-  // Given up while it started: it ends as soon as it has.
-  if (started === "aborted") void starting.then((connection) => connection.terminate(), () => undefined);
-  return started === "aborted" ? null : started;
+  try {
+    return await AcpAgentConnection.start(adapterLaunch(target.launchCommand, os.homedir(), target.environment), options.initializeTimeoutMilliseconds, options.connectorVersion, { ...connectionOptions, signal: options.signal });
+  } catch {
+    return null;
+  }
 }
 
 /** What the agent said of the target's login: its report, or that it did not start, or reported nothing in time. */
