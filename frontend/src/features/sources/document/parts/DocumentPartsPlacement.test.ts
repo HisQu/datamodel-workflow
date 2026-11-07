@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { listLeafSegments } from "../../../../api/content/documentSegments";
+import { listDisplaySegments } from "../../../../api/content/documentSegments";
 import { createMemoryRouter, createPath, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import i18n from "../../../../i18n";
@@ -22,7 +22,7 @@ const document = {
 
 // Spec: approved BND06 contract: each source's summaries/asides appear on its first piece only.
 it("shows a split parent's summary and aside exactly once, using its original name", () => {
-  const segments = listLeafSegments("P😀 ab Z", { path: "", segmentType: "entry", start: 0, end: 7, children: [
+  const segments = listDisplaySegments("P😀 ab Z", { path: "", segmentType: "entry", start: 0, end: 7, children: [
     { path: "line.1", segmentType: "line", start: 3, end: 5, children: [] },
   ] });
   const html = renderToStaticMarkup(createElement(DocumentParts, {

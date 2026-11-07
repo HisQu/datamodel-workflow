@@ -39,7 +39,7 @@ interface DocumentPartsProps {
   readonly annotations: DrawnAnnotations | null;
   /** Evidence on the text, anchored in code points of the whole document; `null` for none. */
   readonly evidence: EvidenceLayer | null;
-  /** What sits beside each part, by segment path (`""` for a document without segments). */
+  /** By display piece key, or source path for a source-level aside on its first piece. */
   readonly asides?: ReadonlyMap<string, ReactNode>;
   /** What each part's head also says, by segment path, such as its date and archive reference. */
   readonly heads?: ReadonlyMap<string, ReactNode>;

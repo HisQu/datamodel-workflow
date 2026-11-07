@@ -29,7 +29,7 @@ export interface PlacedStatement {
 }
 
 export interface RegestPlacement {
-  /** By segment path (`""` for a document without segments), in reading order within the part. */
+  /** By display piece key, in reading order within the part. */
   readonly parts: ReadonlyMap<string, readonly PlacedStatement[]>;
   /** Those with no words in this text: a review still shows them (W-15 anchors evidence in other documents too). */
   readonly unplaced: readonly PlacedStatement[];

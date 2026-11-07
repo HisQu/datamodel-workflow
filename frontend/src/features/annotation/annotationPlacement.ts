@@ -100,7 +100,8 @@ export function placeAnnotations(
 /**
  * Evidence anchored like annotations, in code points of the whole document, as each segment
  * draws it: by segment path, in that segment's UTF-16 offsets, clipped to the segment, so
- * evidence that runs over two parts shows in both (O-1).
+ * evidence that runs over two parts shows in both (O-1). The returned map uses display
+ * piece keys; a mark's segmentPath still identifies its original source.
  */
 export function placeEvidence(
   document: Pick<SourceDocument, "fullText" | "segments">,

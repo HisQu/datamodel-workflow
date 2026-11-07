@@ -60,7 +60,7 @@ export function partitionDisplaySources(sources: readonly (DocumentSegment & { r
 }
 
 /** Adapt the segment tree; an unsplit document still uses the full-text fallback. */
-export function listLeafSegments(text: string, root: SegmentNode): DocumentSegment[] {
+export function listDisplaySegments(text: string, root: SegmentNode): DocumentSegment[] {
   if (root.children.length === 0) return [];
   const codePoints = Array.from(text);
   const sources: (DocumentSegment & { parents: readonly string[] })[] = [];
