@@ -234,10 +234,12 @@ def test_a_waiter_that_stops_waiting_cancels_nothing(
     assert "fleet cancel set:dmw-gate-" in printed.out + printed.err
 
 
-# Spec: I2 and `--again` (found in the live run of 7 Nov 2026, extra runs 2 and 3): a waiter says how
-# to wait on its set again. The same options re-attach, but `--again` asks anew, so a waiter of such
-# a set names `fleet wait set:ID` instead.
-@pytest.mark.parametrize(("again", "told"), [("", "`just gate` again"), ("7f3a", "`fleet wait set:")])
+# Spec: I2 and `--again` (found in the live run of 7 Nov 2026, extra runs 2 and 3): a waiter says
+# how to wait on its set again. The same options re-attach, but `--again` asks anew, so a waiter of
+# such a set names `fleet wait set:ID` instead.
+@pytest.mark.parametrize(
+    ("again", "told"), [("", "`just gate` again"), ("7f3a", "`fleet wait set:")]
+)
 def test_a_waiter_says_how_to_wait_on_its_own_set_again(
     owned: ModuleType,
     monkeypatch: pytest.MonkeyPatch,

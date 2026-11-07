@@ -183,12 +183,13 @@ LANES: Final = {
         ships_gta=True,
     ),
     # A proof that names server tests: they run beside the focused MongoDB stack, as the focused
-    # lane's do, which may need it. Unmeasured first guess until dmw-gate-proof-db-527edf6c-6a316fa7
-    # runs: the proof lane's 2.4 GB peak (a Node install it may also hold) above the focused
-    # lane's 1.6 GB of server tests; the declared containers come on top (fleet.holding).
+    # lane's do, which may need it. Measured in dmw-gate-proof-db-527edf6c-6a316fa7 (7 Nov 2026,
+    # office-pc, a server and a connector test): the step's cgroup peak 2.3 GB (npm ci of the
+    # connector), mongod 0.54 and mongot 0.23 GB of their declared caps (fleet.holding adds
+    # those), 116 s started to ended; ram_gb and est_min that times 1.5.
     "proof-db": Lane(
         needs=frozenset({Need.DOCKER}),
-        ask=Ask(cores=2, ram_gb=4, est_min=5),
+        ask=Ask(cores=2, ram_gb=4, est_min=3),
         stages=frozenset({Stage.PROOF, Stage.SERVER_TESTS}),
         profile="focused",
         ships_gta=True,

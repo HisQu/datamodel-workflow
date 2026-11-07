@@ -143,11 +143,15 @@ def submit_set(cli: str, payload: dict[str, object]) -> SubmittedSet | None:
     return submitted
 
 
-def reattach(submitted: SubmittedSet) -> str:
-    return (
-        "`just gate` again with the same options waits on it again; "
-        f"`fleet cancel {submitted.address}` stops it."
+def reattach(submitted: SubmittedSet, *, asked_anew: bool) -> str:
+    """How to wait on the set again, and how to stop it. A set asked anew (`--again`) is no
+    rerun's answer: the same command would ask anew once more."""
+    again = (
+        f"`fleet wait {submitted.address}` waits on it again"
+        if asked_anew
+        else "`just gate` again with the same options waits on it again"
     )
+    return f"{again}; `fleet cancel {submitted.address}` stops it."
 
 
 def move_gate_ref(checkout: Path, revision: str) -> None:
@@ -228,9 +232,10 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two id
             print(f"The fleet holds this gate already ({submitted.address}): nothing submitted.")
         if tracked == fleet.GATE_REF:
             supersede.cancel_superseded(cli, checkout, units[0].revision)
+    told = reattach(submitted, asked_anew=bool(again))
     print(
         f"Waiting on {submitted.address}: each lane may wait {deadlines.start_minutes} min to "
-        f"start and run {deadlines.run_minutes} min. {reattach(submitted)}",
+        f"start and run {deadlines.run_minutes} min. {told}",
         flush=True,
     )
     try:
@@ -238,14 +243,12 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two id
     except fleet.FleetError as error:
         sys.stdout.flush()
         print(
-            f"\nGATE FAILED: not waited to its end, nothing cancelled ({error}). "
-            f"{reattach(submitted)}",
+            f"\nGATE FAILED: not waited to its end, nothing cancelled ({error}). {told}",
             file=sys.stderr,
         )
         return 1
     except KeyboardInterrupt:
-        message = f"\nInterrupted; nothing cancelled. {reattach(submitted)}"
-        print(message, file=sys.stderr, flush=True)
+        print(f"\nInterrupted; nothing cancelled. {told}", file=sys.stderr, flush=True)
         raise
     if proof:
         drop_ref(checkout, tracked)
