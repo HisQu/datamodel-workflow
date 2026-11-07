@@ -7,11 +7,11 @@ import { defaultPermissionProfile } from "../../src/config/builtInProfiles.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { adapterEnvironment, agentProfileDirectory, claudeAutoMemoryOffVariable, effectiveAgentSetup } from "../../src/routes/acp/adapterLaunch.js";
-import { openAcpSession, PersonalServerClashError } from "../../src/routes/acp/acpSessionOpener.js";
+import { openAcpSession, PersonalSetupRefusedError } from "../../src/routes/acp/acpSessionOpener.js";
 import { resolveAgentTarget } from "../../src/routes/acp/agentTarget.js";
 import { claudeMemoryUse, claudeSessionMeta } from "../../src/routes/acp/claudeSessionOptions.js";
 import { codexSessionConfig } from "../../src/routes/acp/codexSessionConfig.js";
-import { agentSetupRecord, inspectPersonalLayer, personalServerClash, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
+import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
 import { dmwSessionInstructions, writeSessionInstructions } from "../../src/routes/acp/sessionInstructions.js";
 import type { SessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { SecretStore } from "../../src/secrets/secretStore.js";
@@ -213,24 +213,35 @@ describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
   });
 });
 
-// Spec: the lead, 7 Nov 09:11: a personal server named like one of DMW's session servers is refused explicitly
-// through the turn's failure path, naming it and offering DMW only; codex-acp 2.2.2 would otherwise skip DMW's own
-// server of that name (its `shouldDeduplicateMcpConflicts`).
-describe("a personal server with the name of one of DMW's own (design note A3, A6)", () => {
+// Spec: the lead, 7 Nov 09:11 and 09:49, on live check dmw-c1p9-livecheck-b77fa6d2-1 (codex-acp 2.2.2, Codex 0.160.1):
+// Codex can't keep a personal server off (a dotted switch is ignored, a nested one replaced), and codex-acp skips DMW's own
+// server when the person's config has one of its name. Such a turn is refused before the agent starts, through the turn's
+// failure path, naming the servers; never run with a record that says "switched off". Claude Code keeps both (A6 holds).
+describe("a Codex turn whose personal setup DMW can't hold to the turn (RGC-1, design note A3)", () => {
   function codexHomeWithServerNamedDmw(): string {
     const folder = temporaryDirectory("fictional-codex-clash");
     write(folder, "config.toml", ["[mcp_servers.dmw]", 'command = "fictional-own-dmw"', ""].join("\n"));
     return folder;
   }
 
-  it("is found by name, whichever setup runs", () => {
-    const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: codexHomeWithServerNamedDmw() }));
-    expect(personalServerClash(facts, ["dmw", "fictional-skill-server"])).toBe("dmw");
-    expect(personalServerClash(facts, ["fictional-skill-server"])).toBeNull();
-    expect(personalServerClash(null, ["dmw"])).toBeNull();
+  it("is refused for servers the person did not tick, and for a server with a DMW server's name in either setup", () => {
+    const unticked = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }));
+    expect(personalSetupRefusal(agent("codex"), unticked, "extend", ["dmw"])).toEqual({ kind: "unticked_servers", servers: ["fictional-mail"] });
+    const clash = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: codexHomeWithServerNamedDmw() }));
+    expect(personalSetupRefusal(agent("codex"), clash, "extend", ["dmw", "fictional-skill-server"])).toEqual({ kind: "server_name_clash", servers: ["dmw"] });
+    expect(personalSetupRefusal(agent("codex"), clash, "dmw_only", ["dmw"])).toEqual({ kind: "server_name_clash", servers: ["dmw"] });
   });
 
-  it("refuses the turn before the agent starts, naming the server and keeping what the turn would have run with", async () => {
+  it("is not refused when every personal server is ticked, nor for Claude Code, which keeps both", () => {
+    const ticked = parseConfiguration(`[agents.codex]\nadapter = "@agentclientprotocol/codex-acp"\nprofile = "user"\npersonal_servers = ["fictional-notes", "fictional-mail"]\n`, "ticked.toml");
+    const facts = required(inspectPersonalLayer(required(ticked.agents["codex"]), { CODEX_HOME: fictionalCodexHome() }));
+    expect(personalSetupRefusal(required(ticked.agents["codex"]), facts, "extend", ["dmw"])).toBeNull();
+    const claude = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: fictionalClaudeFolder() }));
+    expect(personalSetupRefusal(agent("claude"), claude, "extend", ["fictional-notes"])).toBeNull();
+    expect(personalSetupRefusal(agent("codex"), null, "extend", ["dmw"])).toBeNull();
+  });
+
+  it("refuses the turn before the agent starts, naming the servers and keeping what the turn would have run with", async () => {
     const owned = parseConfiguration(`[agents.codex]\nprofile = "user"\nprogram = "own"\n\n[agents.codex.env]\nCODEX_PATH = "/fictional/codex"\n`, "clash.toml");
     const data = temporaryDirectory("clash-data");
     const resolved = resolveAgentTarget("codex", required(owned.agents["codex"]), "extend", data, { CODEX_HOME: codexHomeWithServerNamedDmw() });
@@ -242,9 +253,10 @@ describe("a personal server with the name of one of DMW's own (design note A3, A
       connectorVersion: "0.0.0-test",
       mcpBridge: { command: "fictional-bridge", args: [] },
       skillServerKeys: { read: () => null } as unknown as SecretStore,
+      recordsPersonalMemoryWrite: () => false,
     });
-    await expect(opening).rejects.toBeInstanceOf(PersonalServerClashError);
-    await expect(opening).rejects.toMatchObject({ serverName: "dmw", agentSetup: { setup: "extend" } });
+    await expect(opening).rejects.toBeInstanceOf(PersonalSetupRefusedError);
+    await expect(opening).rejects.toMatchObject({ refusal: { kind: "server_name_clash", servers: ["dmw"] }, agentSetup: { setup: "extend" } });
   });
 });
 
