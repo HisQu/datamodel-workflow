@@ -733,6 +733,17 @@ says what can be done (`remedy`):
 `shared_configuration`. Neither the eraser nor an uninstall revokes the pairing on the server
 or an agent's grant at its provider.
 
+**Installers** (C1-P6). `--installation` is the installers' scope.
+- The Windows uninstaller's "Delete the application data" (`/DELETEAPPDATA` unattended) stops the
+  tray, waits for its connector, and runs the tray's erase mode (`--erase-installation`). That mode
+  reads `--json` and removes the program only when the outcome is `complete`, or when every
+  leftover's remedy is `none`.
+- `install.sh --uninstall` treats exit 3 as partly removed and keeps the program.
+- Neither points to a command of the program it removes. forget's own line for the kept API keys
+  says only that they stay in the OS keychain; each installer says how to delete them there.
+
+docs/connector-release.md RE-4 and RE-7 describe what the person sees.
+
 Tests: `test/config/paths.test.ts`, `test/config/legacyConfigurationMove.test.ts` and
 `test/cli/forgetCommand.test.ts` run the platforms' real layouts in disposable folders named
 through the environment, with a fake keychain and a fake sign-out; no real folder or keychain.

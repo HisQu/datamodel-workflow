@@ -115,6 +115,21 @@ To withdraw a release, write the previous version into `current`. The release ch
 - **Going back:** if a new version's connector keeps failing before it ever ran, the menu
   offers **Go back to version …**, the last version that ran, from the same signed channel. The
   tray installs that version only, never another one the server offers in its place.
+- **Removing it on Windows** (C1-I2, built provisionally): Settings › Apps › DMW Connector ›
+  Uninstall. Without **Delete the application data**, only the program goes; pairing, settings
+  and data stay for a reinstall. With it:
+  1. the tray stops, its connector is waited for, and the start at sign-in goes;
+  2. the connector erases what this installation keeps (`forget --installation`;
+     docs/components/connector.md, "As built: one Windows root and one eraser");
+  3. the program goes only once that has finished. Otherwise a message names what stays and how
+     to finish, and the program stays so that uninstalling again can.
+
+  The API keys every DMW Connector of the Windows user shares stay in Windows Credential Manager,
+  and the message says how to delete them there. Unattended, `uninstall.exe /S /DELETEAPPDATA`
+  does the same; its exit code is 0 only once the erase finished. An update never removes data.
+  Revoke the PC on the Connectors page as well. The release's real installer is checked on a
+  disposable GitHub-hosted runner by `connector/packaging/tray/scripts/test-installer-windows.ps1`
+  (workflow `connector-installer`, pull request label `ci-installer`).
 
 ## RE-5 · Testing the signing without the real key
 
@@ -194,8 +209,12 @@ curl -fsSL https://dmw.example.org/connector/install.sh | sh -s -- --uninstall  
   without `--if-not-paired`, and starts the service with the new pairing once approved. Denied,
   expired, unreachable, busy or interrupted, the pairing, the device key and `connector.toml`
   stay as they were, and the service runs again with them. **`--uninstall`** stops and removes the service, has the
-  connector delete what it keeps (`forget --all`: keys, pairings, API keys, configuration,
-  data), and removes the program, the link and the `PATH` line. Revoke the PC in the web app.
+  connector delete what this installation keeps (`forget --installation`: its keys, pairings,
+  agents' sign-ins for DMW, configuration and data), and removes the program, the link and the
+  `PATH` line. The API keys every connector of the user shares stay in the keychain; the script's
+  last words say how to delete them there. If the connector deleted only part (exit 3, such as a
+  keychain it can't reach), its lines name what stays, and the program stays for the next
+  `--uninstall`. Revoke the PC in the web app.
 - **Without a desktop:** pairing needs a Secret Service on the session bus (GNOME Keyring,
   KWallet, KeePassXC); without one, `pair` stops before it shows a code (Q-48). Without a
   systemd user session, nothing starts at sign-in, and the script says to run `dmw-connector run`.

@@ -11,8 +11,8 @@ behaviour: the connector (`src/`) stays its one owner, and the tray only shows a
   `pack-unix-package.mjs` packs the executable built on this system as
   `dmw-connector-<version>-<os>-<arch>.tar.gz` and copies `install.sh` beside it, which the
   server serves at `/connector/install.sh` with its own address written in. The script only
-  installs files and the service; pairing, the agent setup and `forget --all` are the
-  connector's.
+  installs files and the service; pairing, the agent setup and the erase (`forget
+  --installation`) are the connector's.
   `just test-connector-install-linux <release folder>` runs it end to end in disposable
   containers: install, upgrade and removal against a fictional server.
 - `tray/`: the Tauri 2 tray and its per-user installer.
@@ -31,6 +31,12 @@ behaviour: the connector (`src/`) stays its one owner, and the tray only shows a
     the connector only with `DMW_TRAY_CONNECTOR_CONFIG` and `DMW_CONNECTOR_DATA_DIRECTORY` set,
     never with the person's own configuration. Install it only into a scratch folder
     (`setup.exe /S /D=<folder>`), never on someone's desktop.
+  - Uninstalling with the data (C1-P6): `windows/hooks.nsh` stops the tray, waits for its
+    connector and runs the tray's erase mode (`src-tauri/src/uninstall.rs`, `--erase-installation`),
+    which has the connector erase this installation and reads its outcome; the program goes only
+    once that finished (docs/connector-release.md RE-4).
+    `connector/packaging/tray/scripts/test-installer-windows.ps1` checks the real installer, only on
+    a disposable GitHub-hosted runner (workflow `connector-installer`, label `ci-installer`).
   - Settings of the tray: `tray-settings.json` in its configuration folder
     (`update_check_interval_seconds`, default 240; `install_when_idle`, off until Johannes
     approves it).
