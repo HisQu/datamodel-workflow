@@ -38,7 +38,8 @@ data folder (journal, logs, dedicated agent profiles), for example to try things
 
 ## Configuration
 
-`connector.toml` in `%APPDATA%\DMW\connector\`, `~/Library/Application Support/DMW/connector/`
+`connector.toml` in `%LOCALAPPDATA%\DMW\connector\` beside the data (an older connector's file in
+`%APPDATA%\DMW\connector\` moves there on start), `~/Library/Application Support/DMW/connector/`
 or `$XDG_CONFIG_HOME/dmw/connector/`, checked against
 [schema/connector-config.schema.json](schema/connector-config.schema.json), which also holds
 every default. Nothing in it is secret: keys are named, never written. Without a file, the
