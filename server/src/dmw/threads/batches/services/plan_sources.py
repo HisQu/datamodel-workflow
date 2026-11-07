@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from dmw.content.public.corpus import DocumentsScope
 from dmw.content.public.process import (
     ArtifactContent,
     BatchPlanContent,
@@ -39,10 +38,12 @@ async def reviewed_plan(
     try:
         plan = await _reviewed_plan(context, starts, request, source)
         frozen = await source_inputs.freeze(
-            SourceScopeSelector(
-                kind="source_scope",
-                version=1,
-                scope=DocumentsScope(documents=tuple(s.vita for s in plan.sources)),
+            SourceScopeSelector.model_validate(
+                {
+                    "kind": "source_scope",
+                    "version": 1,
+                    "scope": {"documents": [s.vita for s in plan.sources]},
+                }
             ),
             ThreadBindings(
                 content_version=plan.model,
