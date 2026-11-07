@@ -86,9 +86,13 @@ export function serverDataDirectory(dataDirectory: string, serverOrigin: string)
   return path.join(serversFolder(dataDirectory), folderName.replace(/[^A-Za-z0-9_.-]/g, "_"));
 }
 
-/** Every server's folder the data folder holds, paired or not: `forget` finds them without `connector.toml`. */
+/**
+ * Every server's folder the data folder holds, paired or not: `forget` finds them without `connector.toml`.
+ * Real folders only, and none through a `servers` folder that is a link: those are not this data folder's.
+ */
 export function serverDataDirectories(dataDirectory: string): string[] {
   try {
+    if (fs.lstatSync(serversFolder(dataDirectory)).isSymbolicLink()) return [];
     return fs.readdirSync(serversFolder(dataDirectory), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => path.join(serversFolder(dataDirectory), entry.name))

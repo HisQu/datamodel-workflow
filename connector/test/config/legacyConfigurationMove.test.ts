@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { configurationLockFile } from "../../src/config/configurationWriter.js";
 import { moveLegacyConfiguration } from "../../src/config/legacyConfigurationMove.js";
 import { ConfigurationError, loadConfiguration } from "../../src/config/loadConfiguration.js";
 import { connectorLayout, defaultConnectorPaths } from "../../src/config/paths.js";
@@ -117,11 +118,12 @@ describe("moving an older connector's configuration beside the data (C1-I2, buil
     expect(fs.existsSync(named)).toBe(false);
   });
 
-  // Spec: the brief's "concurrent starts serialise": a start that waits for another's move finds it done.
+  // Spec: the brief's "concurrent starts serialise": a start that waits for another's move finds it done. The
+  // lock is the one every change of the file holds (C1-P9, agreed 7 Nov).
   it("waits for a move another start holds, then finds nothing left to move", async () => {
     const { layout, legacyFile } = olderWindowsInstallation();
     fs.mkdirSync(layout.dataDirectory, { recursive: true });
-    const other = await holdLock(path.join(layout.dataDirectory, "configuration-move-lock.sqlite"), {
+    const other = await holdLock(configurationLockFile(layout.configurationFile), {
       afterMilliseconds: 300,
       script: `fs.copyFileSync(${JSON.stringify(legacyFile)}, ${JSON.stringify(layout.configurationFile)}); fs.rmSync(${JSON.stringify(legacyFile)})`,
     });

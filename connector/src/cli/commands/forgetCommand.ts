@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { ConfigurationWriter } from "../../config/configurationWriter.js";
+import { configurationLockFile, ConfigurationWriter } from "../../config/configurationWriter.js";
 import { ConfigurationError, configuredAgents } from "../../config/loadConfiguration.js";
 import { serverDataDirectories, type ConnectorLayout, type ConnectorPaths } from "../../config/paths.js";
 import { clearActiveServer, readPairingRecord, removePairingRecord } from "../../identity/pairingRecord.js";
@@ -9,7 +9,18 @@ import { agentProfileDirectory } from "../../routes/acp/adapterLaunch.js";
 import { ConnectorAlreadyRunningError, ProcessLock } from "../../runtime/processLock.js";
 import { secretServices, SecretStoreUnavailableError } from "../../secrets/secretStore.js";
 import { atomicWriteLeftovers } from "../../storage/atomicJsonFile.js";
-import { isSameOrInside, isSamePath, removeEmptyFolder, removeOwnedFile, removeOwnedTree, type OwnedRemoval } from "../../storage/folderRemoval.js";
+import {
+  isSameOrInside,
+  isSamePath,
+  linkedFolderAbove,
+  ownedFolder,
+  removeEmptyFolder,
+  removeOwnedFile,
+  removeOwnedTree,
+  type KeptEntry,
+  type OwnedRemoval,
+  type RemovalGuard,
+} from "../../storage/folderRemoval.js";
 import { createCommandContext, createErasureContext, selectServer, UsageError, type CommonFlags, type DedicatedSignOut, type ErasureContext } from "../commandContext.js";
 import { confirm, printLine } from "../terminal.js";
 
@@ -105,25 +116,87 @@ export async function forgetCommand(flags: CommonFlags & {
  */
 export async function forgetEverything(context: ErasureContext, request: ErasureRequest, ask: (question: string) => Promise<boolean>): Promise<ErasureResult | "declined"> {
   const { paths, layout } = context;
-  const servers = serverDataDirectories(paths.dataDirectory);
-  if (servers.some((directory) => ProcessLock.holder(directory) !== null)) throw new UsageError("Stop the running connector first.");
-  const keys = keysInKeychain(context);
-  const pairings = pairedOrigins(servers, keys?.devices ?? []);
+  const guard: RemovalGuard = { protectedFolders: layout.protectedFolders, ownFolders: layout.ownParentFolders };
   const files = installationFiles(paths, layout);
-  if (!(await ask(erasureQuestion(request.scope, pairings, keys, files)))) return "declined";
-  const locks = holdServers(servers);
+  // Nothing reached through a link, or in a folder that holds the person's own, counts as this
+  // installation's: no profile there is signed out, no key named after it removed, nothing listed.
+  const root = ownedFolder(files.dataDirectory, guard);
+  const rootProblem = root === "folder" || root === "absent" ? null : root;
+  const ownRoot = rootProblem === null;
+  if (ownRoot && serverDataDirectories(files.dataDirectory).some((directory) => ProcessLock.holder(directory) !== null)) throw runningConnector();
+  const preview = keysInKeychain(context);
+  if (!(await ask(erasureQuestion(request.scope, ownRoot ? pairedOrigins(serverDataDirectories(files.dataDirectory), preview?.devices ?? []) : [], preview, files)))) return "declined";
+  // What runs and what is paired is read again after the answer: a start meanwhile refuses it.
+  const servers = ownRoot ? HeldServers.of(files.dataDirectory) : null;
   try {
     const leftovers: Leftover[] = [];
     const kept: Kept[] = [];
-    const signOut = await signOutDedicatedProfiles(context, request.evenIfSignedIn);
+    if (rootProblem !== null) leftovers.push(notRemoved(rootProblem));
+    const keys = keysInKeychain(context);
+    const pairings = servers === null ? [] : pairedOrigins(servers.directories, keys?.devices ?? []);
+    const signOut = servers === null ? { leftovers: [], filesStay: false } : await signOutDedicatedProfiles(context, request.evenIfSignedIn);
     leftovers.push(...signOut.leftovers);
-    leftovers.push(...removeKeys(context, request.scope, keys, pairings, kept));
-    // An unconfirmed sign-out keeps every file: the agent's program and profile are what a second try needs.
-    if (!signOut.filesStay) leftovers.push(...await removeFiles(files, layout));
+    leftovers.push(...removeKeys(context, request.scope, keys, servers === null ? null : pairings, kept));
+    // A connector started for a server paired meanwhile keeps every file, as an unconfirmed sign-out
+    // does: the agent's program and profile are what a second try needs.
+    const startedMeanwhile = servers?.holdNew() ?? [];
+    for (const directory of startedMeanwhile) leftovers.push({ kind: "not_removed", path: directory, reason: "in_use", remedy: "retry" });
+    // A held lock file can't be deleted on Windows; no connector starts in the moment until the files go.
+    servers?.release();
+    if (!signOut.filesStay && startedMeanwhile.length === 0) leftovers.push(...await removeFiles(files, guard, ownRoot));
     if (files.sharedConfigurationFile !== null && fs.existsSync(files.sharedConfigurationFile)) kept.push({ kind: "shared_configuration", path: files.sharedConfigurationFile });
     return { scope: request.scope, outcome: leftovers.length === 0 ? "complete" : "partial", pairings, leftovers, kept };
   } finally {
-    for (const lock of locks) lock.release();
+    servers?.release();
+  }
+}
+
+function runningConnector(): UsageError {
+  return new UsageError("Stop the running connector first.");
+}
+
+function notRemoved(kept: KeptEntry): Leftover {
+  return { kind: "not_removed", path: kept.path, reason: kept.reason, ...(kept.code === undefined ? {} : { code: kept.code }), remedy: kept.reason === "in_use" ? "retry" : "by_hand" };
+}
+
+/** The process locks of the data folder's servers, held while the erasure runs, so no connector starts for them. */
+class HeldServers {
+  private readonly locks = new Map<string, ProcessLock>();
+
+  private constructor(private readonly dataDirectory: string) {}
+
+  /** Takes every server's lock; refuses, holding none, when a connector runs for one. */
+  static of(dataDirectory: string): HeldServers {
+    const held = new HeldServers(dataDirectory);
+    if (held.holdNew().length > 0) {
+      held.release();
+      throw runningConnector();
+    }
+    return held;
+  }
+
+  get directories(): string[] {
+    return [...this.locks.keys()];
+  }
+
+  /** Takes the locks of server folders that appeared since; returns those a running connector holds. */
+  holdNew(): string[] {
+    const running: string[] = [];
+    for (const directory of serverDataDirectories(this.dataDirectory)) {
+      if (this.locks.has(directory)) continue;
+      try {
+        this.locks.set(directory, ProcessLock.acquire(directory));
+      } catch (error) {
+        if (!(error instanceof ConnectorAlreadyRunningError)) throw error;
+        running.push(directory);
+      }
+    }
+    return running;
+  }
+
+  release(): void {
+    for (const lock of this.locks.values()) lock.release();
+    this.locks.clear();
   }
 }
 
@@ -190,19 +263,6 @@ function erasureQuestion(scope: ErasureScope, pairings: readonly string[], keys:
   return `Delete what this DMW Connector keeps on this PC: ${String(pairings.length)} pairing(s) and their keys, its agents' sign-ins for DMW, ${apiKeys}${fileList}?${kept}`;
 }
 
-/** Holds every server's lock while the erasure runs, so no connector starts in between. */
-function holdServers(servers: readonly string[]): ProcessLock[] {
-  const locks: ProcessLock[] = [];
-  try {
-    for (const directory of servers) locks.push(ProcessLock.acquire(directory));
-    return locks;
-  } catch (error) {
-    for (const lock of locks) lock.release();
-    if (error instanceof ConnectorAlreadyRunningError) throw new UsageError("Stop the running connector first.");
-    throw error;
-  }
-}
-
 /**
  * Signs out each DMW-only profile of the data folder in its own folder (agent-profiles.md AP-1): only
  * real folders there, never through a link and never an extend agent's own profile. A sign-out not
@@ -234,10 +294,14 @@ async function signOutDedicatedProfiles(context: ErasureContext, evenIfSignedIn:
   return { leftovers, filesStay };
 }
 
-/** The DMW-only profiles' folders: real folders only, so a profile reached through a link is never signed out. */
+/**
+ * The DMW-only profiles' folders: real folders only, in a profiles folder that is not a link, so a
+ * profile reached through a link is never signed out.
+ */
 function dedicatedProfileFolders(dataDirectory: string): string[] {
   // The profiles' folder as `agentProfileDirectory` names it (C1-P1 is asked to export it by name).
   const folder = path.dirname(agentProfileDirectory(dataDirectory, "agent"));
+  if (linkedFolderAbove(folder, [folder]) !== null) return [];
   try {
     return fs.readdirSync(folder, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
@@ -249,8 +313,11 @@ function dedicatedProfileFolders(dataDirectory: string): string[] {
   }
 }
 
-/** Deletes this installation's device keys, and with `--all` every API key; the keychain going away midway is a leftover. */
-function removeKeys(context: ErasureContext, scope: ErasureScope, keys: { readonly api: readonly string[] } | null, pairings: readonly string[], kept: Kept[]): Leftover[] {
+/**
+ * Deletes this installation's device keys of `pairings`, none for `null` (a data folder that isn't this
+ * installation's own), and with `--all` every API key; the keychain going away midway is a leftover.
+ */
+function removeKeys(context: ErasureContext, scope: ErasureScope, keys: { readonly api: readonly string[] } | null, pairings: readonly string[] | null, kept: Kept[]): Leftover[] {
   const unreachable = (service: string): Leftover => ({ kind: "keychain_unreachable", service, remedy: "retry" });
   const leftovers: Leftover[] = [];
   const removing = (service: string, remove: () => void): void => {
@@ -262,28 +329,36 @@ function removeKeys(context: ErasureContext, scope: ErasureScope, keys: { readon
     }
   };
   if (keys === null) {
-    leftovers.push(unreachable(secretServices.deviceKeys));
+    if (pairings !== null) leftovers.push(unreachable(secretServices.deviceKeys));
     if (scope === "everything") leftovers.push(unreachable(secretServices.apiKeys));
     return leftovers;
   }
-  removing(secretServices.deviceKeys, () => { for (const origin of pairings) context.deviceKeys.remove(origin); });
+  if (pairings !== null) removing(secretServices.deviceKeys, () => { for (const origin of pairings) context.deviceKeys.remove(origin); });
   if (scope === "everything") removing(secretServices.apiKeys, () => { for (const account of keys.api) context.apiKeys.remove(account); });
   else if (keys.api.length > 0) kept.push({ kind: "api_keys", count: keys.api.length });
   return leftovers;
 }
 
-/** Deletes the data folder, the configuration files and their unfinished writes, then DMW's empty folders above them. */
-async function removeFiles(files: InstallationFiles, layout: ConnectorLayout): Promise<Leftover[]> {
+/**
+ * Deletes the data folder when it is this installation's own, the configuration files outside it with
+ * their lock and unfinished writes, then DMW's empty folders above them. Nothing below a link at one of
+ * DMW's own folders is listed or removed.
+ */
+async function removeFiles(files: InstallationFiles, guard: RemovalGuard, ownRoot: boolean): Promise<Leftover[]> {
   const leftovers: Leftover[] = [];
-  const note = (target: string, removal: OwnedRemoval): void => {
-    if (removal.kind !== "kept") return;
-    leftovers.push({ kind: "not_removed", path: target, reason: removal.reason, ...(removal.code === undefined ? {} : { code: removal.code }), remedy: removal.reason === "in_use" ? "retry" : "by_hand" });
+  const note = (removal: OwnedRemoval): void => {
+    if (removal.kind === "kept") leftovers.push(notRemoved(removal));
   };
-  note(files.dataDirectory, await removeOwnedTree(files.dataDirectory, layout.protectedFolders));
+  if (ownRoot) note(await removeOwnedTree(files.dataDirectory, guard));
   for (const file of separateFiles(files)) {
-    for (const target of [file, ...atomicWriteLeftovers(file)]) note(target, await removeOwnedFile(target));
+    const linked = linkedFolderAbove(file, guard.ownFolders);
+    if (linked !== null) {
+      note({ kind: "kept", path: linked, reason: "link" });
+      continue;
+    }
+    for (const target of [file, configurationLockFile(file), ...atomicWriteLeftovers(file)]) note(await removeOwnedFile(target, guard));
   }
-  for (const folder of layout.ownParentFolders) removeEmptyFolder(folder);
+  for (const folder of guard.ownFolders) removeEmptyFolder(folder);
   return leftovers;
 }
 

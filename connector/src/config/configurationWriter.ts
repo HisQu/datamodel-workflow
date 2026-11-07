@@ -1,8 +1,10 @@
 import fs from "node:fs";
+import path from "node:path";
 
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 
 import { writeTextFileAtomically } from "../storage/atomicJsonFile.js";
+import { ExclusiveLock, LockBusyError } from "../storage/exclusiveLock.js";
 import { isBuiltInAgent } from "./agentCatalogue.js";
 import { ConfigurationError, parseConfiguration } from "./loadConfiguration.js";
 import { parseServerOrigin } from "./serverOrigin.js";
@@ -21,11 +23,11 @@ export class ConfigurationWriter {
   /** Adds `[[servers]] origin = …` unless the file names that server already. */
   addServer(serverUrl: string): ConfigurationChange {
     const origin = parseServerOrigin(serverUrl);
-    const text = this.read();
-    const current = parseConfiguration(text, this.configurationFile);
-    if (current.servers.some((server) => parseServerOrigin(server.origin) === origin)) return "unchanged";
-    this.write(appendBlock(text, ["[[servers]]", stringifyToml({ origin }).trim()]));
-    return "changed";
+    return this.mutate((text) => {
+      const current = parseConfiguration(text, this.configurationFile);
+      if (current.servers.some((server) => parseServerOrigin(server.origin) === origin)) return text;
+      return appendBlock(text, ["[[servers]]", stringifyToml({ origin }).trim()]);
+    });
   }
 
   /**
@@ -35,16 +37,16 @@ export class ConfigurationWriter {
    */
   removeServer(serverUrl: string): ConfigurationChange {
     const origin = parseServerOrigin(serverUrl);
-    const text = this.read();
-    const current = parseConfiguration(text, this.configurationFile).servers.map((server) => parseServerOrigin(server.origin));
-    if (!current.includes(origin)) return "unchanged";
-    const unsafe = new ConfigurationError(this.configurationFile, [`the server ${origin} is written in a way DMW cannot remove safely; remove its [[servers]] entry by hand`]);
-    const edited = withoutServerTable(text, origin);
-    if (edited === null) throw unsafe;
-    const remaining = parseConfiguration(edited, this.configurationFile).servers.map((server) => parseServerOrigin(server.origin));
-    if (remaining.length !== current.length - 1 || remaining.includes(origin)) throw unsafe;
-    this.write(edited);
-    return "changed";
+    return this.mutate((text) => {
+      const current = parseConfiguration(text, this.configurationFile).servers.map((server) => parseServerOrigin(server.origin));
+      if (!current.includes(origin)) return text;
+      const unsafe = new ConfigurationError(this.configurationFile, [`the server ${origin} is written in a way DMW cannot remove safely; remove its [[servers]] entry by hand`]);
+      const edited = withoutServerTable(text, origin);
+      if (edited === null) throw unsafe;
+      const remaining = parseConfiguration(edited, this.configurationFile).servers.map((server) => parseServerOrigin(server.origin));
+      if (remaining.length !== current.length - 1 || remaining.includes(origin)) throw unsafe;
+      return edited;
+    });
   }
 
   /**
@@ -72,12 +74,10 @@ export class ConfigurationWriter {
    * without the agent's own, stays theirs to change.
    */
   setAgentProgramPath(agentId: string, variable: string, programPath: string | null): ConfigurationChange {
-    const text = this.read();
-    const withPath = this.withAgentEnvironment(text, agentId, variable, programPath);
-    const edited = programPath === null ? withPath : this.withAgentKey(withPath, agentId, "program", "own", (table) => table?.["program"]);
-    if (edited === text) return "unchanged";
-    this.write(edited);
-    return "changed";
+    return this.mutate((text) => {
+      const withPath = this.withAgentEnvironment(text, agentId, variable, programPath);
+      return programPath === null ? withPath : this.withAgentKey(withPath, agentId, "program", "own", (table) => table?.["program"]);
+    });
   }
 
   /** Chooses the agent's permission mode (`[agents.<id>] permission_mode`, TA-3): one of the modes the agent offers. */
@@ -86,11 +86,7 @@ export class ConfigurationWriter {
   }
 
   private setAgentKey(agentId: string, key: string, value: boolean | string, current: (table: Record<string, unknown> | undefined) => unknown): ConfigurationChange {
-    const text = this.read();
-    const edited = this.withAgentKey(text, agentId, key, value, current);
-    if (edited === text) return "unchanged";
-    this.write(edited);
-    return "changed";
+    return this.mutate((text) => this.withAgentKey(text, agentId, key, value, current));
   }
 
   /**
@@ -141,17 +137,17 @@ export class ConfigurationWriter {
    * `"unlimited"`. The two limits it replaced, where the file still names them, stay as comments.
    */
   setAgentsAtOnce(value: number | "unlimited"): ConfigurationChange {
-    const text = this.read();
-    const limits = limitsTableOf(text, this.configurationFile);
-    const retired = limits !== undefined && retiredLimitKeys.some((key) => key in limits);
-    if (limits?.["agents_at_once"] === value && !retired) return "unchanged";
-    const setting = `agents_at_once = ${stringifyToml({ value }).replace(/^value = /, "").trim()}`;
-    const edited = withRetiredLimitsCommented(withTableLine(text, this.configurationFile, limitsTable, setting, limits !== undefined));
-    if (limitsTableOf(edited, this.configurationFile)?.["agents_at_once"] !== value) {
-      throw new ConfigurationError(this.configurationFile, ["[limits] is written in a way DMW cannot change safely; set agents_at_once there by hand"]);
-    }
-    this.write(edited);
-    return "changed";
+    return this.mutate((text) => {
+      const limits = limitsTableOf(text, this.configurationFile);
+      const retired = limits !== undefined && retiredLimitKeys.some((key) => key in limits);
+      if (limits?.["agents_at_once"] === value && !retired) return text;
+      const setting = `agents_at_once = ${stringifyToml({ value }).replace(/^value = /, "").trim()}`;
+      const edited = withRetiredLimitsCommented(withTableLine(text, this.configurationFile, limitsTable, setting, limits !== undefined));
+      if (limitsTableOf(edited, this.configurationFile)?.["agents_at_once"] !== value) {
+        throw new ConfigurationError(this.configurationFile, ["[limits] is written in a way DMW cannot change safely; set agents_at_once there by hand"]);
+      }
+      return edited;
+    });
   }
 
   /** Every agent the file has a table for, turned off or not. */
@@ -161,13 +157,52 @@ export class ConfigurationWriter {
     return Object.keys((parseToml(text) as { agents?: Record<string, unknown> }).agents ?? {});
   }
 
+  /**
+   * One change: under the file's lock (`withConfigurationLock`), the file as it is now, edited, and
+   * written only if `edit` changed it and the result loads. An `edit` that throws changes nothing.
+   */
+  private mutate(edit: (text: string) => string): ConfigurationChange {
+    return withConfigurationLock(this.configurationFile, () => {
+      const text = this.read();
+      const edited = edit(text);
+      if (edited === text) return "unchanged";
+      parseConfiguration(edited, this.configurationFile);
+      writeTextFileAtomically(this.configurationFile, edited);
+      return "changed";
+    });
+  }
+
   private read(): string {
     return fs.existsSync(this.configurationFile) ? fs.readFileSync(this.configurationFile, "utf8") : "";
   }
+}
 
-  private write(text: string): void {
-    parseConfiguration(text, this.configurationFile);
-    writeTextFileAtomically(this.configurationFile, text);
+/** How long a change waits for another's; another holds the lock only for one read, edit and write. */
+const lockWaitMilliseconds = 2000;
+
+/** The lock beside the file, `connector.toml.lock`, that every change of it holds: `forget` removes it with the file. */
+export function configurationLockFile(configurationFile: string): string {
+  return `${configurationFile}.lock`;
+}
+
+/**
+ * Runs `change` holding the configuration file's lock (`storage/exclusiveLock.ts`), so changes from
+ * several processes, the PC's page, `agents`, pairing and moving an older connector's file, never
+ * lose one another (C1-P9, agreed 7 Nov). A lock still taken after the wait is the person's to retry.
+ */
+export function withConfigurationLock<T>(configurationFile: string, change: () => T): T {
+  fs.mkdirSync(path.dirname(configurationFile), { recursive: true });
+  let lock: ExclusiveLock;
+  try {
+    lock = ExclusiveLock.acquire(configurationLockFile(configurationFile), lockWaitMilliseconds);
+  } catch (error) {
+    if (error instanceof LockBusyError) throw new ConfigurationError(configurationFile, ["another DMW Connector is changing this file; try again"]);
+    throw error;
+  }
+  try {
+    return change();
+  } finally {
+    lock.release();
   }
 }
 

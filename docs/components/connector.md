@@ -643,10 +643,12 @@ XDG are unchanged. `config/paths.ts` owns every place (`connectorLayout`).
 - only into an absent destination, byte for byte, once it loads; the old file goes after the
   new one reads back the same, then its folders if empty;
 - the same bytes in both: the old file goes;
-- different files, or an old file that does not load: neither changes, and the command stops
-  with a `ConfigurationError` naming both. No file wins by its age;
+- different files, or an old file that does not load (even two identical ones): neither changes,
+  and the command stops with a `ConfigurationError` naming both. No file wins by its age;
+- nothing moves out of `%APPDATA%\DMW\connector` or `%APPDATA%\DMW` when either is a link;
 - `--config <file>` never moves; the data override moves only the data folder;
-- starts at once take turns on `configuration-move-lock.sqlite` beside the configuration.
+- it holds the file's one lock, `connector.toml.lock` beside it, which every change of the file
+  holds too (`ConfigurationWriter`, agreed with C1-P9), so starts at once take turns.
 
 The move comes first: it runs at configuration load, for every command. The agents' setup
 migration (C1-P9) runs only in `run`, after that load, so it always edits the moved file.
@@ -654,18 +656,32 @@ migration (C1-P9) runs only in `run`, after that load, so it always edits the mo
 **The eraser.** `forget --installation` and `forget --all` (`forgetEverything`) are the one
 eraser for every uninstall. Neither needs a `connector.toml` that loads: pairings come from the
 keychain and `servers/*`. In order:
-1. refuse while a connector runs for any server, and hold every server's lock until done;
-2. ask, unless `--yes`;
-3. sign out each DMW-only profile, `agent-profiles/<agent>`, through the native sign-out
-   (C1-P1), with the `dmw_only` setup and that folder. Only real folders count, so a profile
-   reached through a link is never signed out, and an `extend` agent's own profile never is;
-4. delete this installation's device keys; `--all` also deletes every API key;
-5. delete the files below, unless a sign-out was not confirmed.
+1. establish the data folder as this installation's own: not a link, nor reached through one at
+   DMW's own folders above it, a folder, and not one that is or holds the person's or DMW's shared
+   folders. If it isn't, nothing in it is listed, signed out or removed, and no device key named
+   after it goes; the result names it;
+2. refuse while a connector runs for any server (its process lock is held, by `run` or by
+   `pair`); ask, unless `--yes`;
+3. after the answer, read the servers again and hold each one's process lock, refusing when one
+   runs;
+4. sign out each DMW-only profile, `agent-profiles/<agent>`, through the native sign-out
+   (C1-P1), with the `dmw_only` setup and that folder. Only real folders in a profiles folder
+   that is not a link count, so a profile reached through a link is never signed out, and an
+   `extend` agent's own profile never is;
+5. delete this installation's device keys; `--all` also deletes every API key;
+6. take the locks of servers that appeared meanwhile; one a connector holds keeps every file;
+7. release the locks (a held lock file can't be deleted on Windows) and delete the files below,
+   unless a sign-out was not confirmed. Nothing below a link at DMW's own folders is listed or
+   removed.
+
+Remaining window, a follow-up: a `pair` to a new server folder made after step 6 and before
+step 7 finishes. A lock that `pair` and `run` hold shared and `forget` exclusive would close it;
+it belongs to the lock's owner, not to `forget`.
 
 | Removed | Windows default | macOS default | XDG default |
 |---|---|---|---|
 | Data folder, whole, links removed and never followed | `%LOCALAPPDATA%\DMW\connector` | `…/Application Support/DMW/connector/data` | `$XDG_DATA_HOME/dmw/connector` |
-| `connector.toml` and its unfinished writes (`connector.toml.<pid>.tmp`) | inside the data folder | `…/DMW/connector/connector.toml` | `$XDG_CONFIG_HOME/dmw/connector/connector.toml` |
+| `connector.toml`, its lock `connector.toml.lock` and its unfinished writes (`connector.toml.<pid>.tmp`) | inside the data folder | `…/DMW/connector/connector.toml` | `$XDG_CONFIG_HOME/dmw/connector/connector.toml` |
 | An older connector's file and its unfinished writes | `%APPDATA%\DMW\connector\connector.toml` | — | — |
 | DMW's folders above, only when empty | `%LOCALAPPDATA%\DMW`, `%APPDATA%\DMW\connector`, `%APPDATA%\DMW` | `…/DMW/connector`, `…/DMW` | `$XDG_DATA_HOME/dmw`, `$XDG_CONFIG_HOME/dmw/connector`, `$XDG_CONFIG_HOME/dmw` |
 

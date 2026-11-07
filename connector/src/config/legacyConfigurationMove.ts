@@ -1,18 +1,13 @@
 import fs from "node:fs";
-import path from "node:path";
 
 import { writeFileAtomically } from "../storage/atomicJsonFile.js";
-import { ExclusiveLock, LockBusyError } from "../storage/exclusiveLock.js";
-import { isSameOrInside, isSamePath, removeEmptyFolder } from "../storage/folderRemoval.js";
+import { isSameOrInside, isSamePath, linkedFolderAbove, removeEmptyFolder } from "../storage/folderRemoval.js";
+import { withConfigurationLock } from "./configurationWriter.js";
 import { ConfigurationError, parseConfiguration } from "./loadConfiguration.js";
 import type { ConnectorLayout } from "./paths.js";
 
 /** What moving an older connector's configuration did: nothing to move, moved, or an identical copy removed. */
 export type LegacyConfigurationMove = "none" | "moved" | "duplicate_removed";
-
-/** Held while the configuration moves, by every command that starts at once (`ExclusiveLock`). */
-const lockFileName = "configuration-move-lock.sqlite";
-const lockWaitMilliseconds = 10_000;
 
 /**
  * Moves the `connector.toml` an older connector kept in the layout's legacy place (Windows' Roaming folder)
@@ -25,22 +20,23 @@ const lockWaitMilliseconds = 10_000;
 export function moveLegacyConfiguration(layout: ConnectorLayout, configurationFile: string): LegacyConfigurationMove {
   const legacyFile = layout.legacyConfigurationFile;
   if (legacyFile === null || !isSamePath(configurationFile, layout.configurationFile) || !fs.existsSync(legacyFile)) return "none";
-  fs.mkdirSync(path.dirname(configurationFile), { recursive: true });
-  const lock = takeLock(path.join(path.dirname(configurationFile), lockFileName), configurationFile);
-  try {
-    const moved = moveHeld(legacyFile, configurationFile);
-    // The old folder and DMW's above it, once nothing else is kept there.
-    if (moved !== "none") for (const folder of layout.ownParentFolders.filter((parent) => isSameOrInside(legacyFile, parent))) removeEmptyFolder(folder);
-    return moved;
-  } finally {
-    lock.release();
+  // A file reached through a link at DMW's own folder is not DMW's to move out of.
+  const linked = linkedFolderAbove(legacyFile, layout.ownParentFolders);
+  if (linked !== null) {
+    throw new ConfigurationError(legacyFile, [`${linked} is a link, so DMW doesn't move the configuration out of it; move this file to ${configurationFile} by hand`]);
   }
+  const moved = withConfigurationLock(configurationFile, () => moveHeld(legacyFile, configurationFile));
+  // The old folder and DMW's above it, once nothing else is kept there.
+  if (moved !== "none") for (const folder of layout.ownParentFolders.filter((parent) => isSameOrInside(legacyFile, parent))) removeEmptyFolder(folder);
+  return moved;
 }
 
 function moveHeld(legacyFile: string, configurationFile: string): LegacyConfigurationMove {
   // Read again under the lock: another start may have moved it meanwhile.
   const legacy = regularFileBytes(legacyFile);
   if (legacy === null) return "none";
+  // Reports a file that would not load under its own name, and leaves both where they are.
+  parseConfiguration(legacy.toString("utf8"), legacyFile);
   const current = regularFileBytes(configurationFile);
   if (current !== null) {
     if (!current.equals(legacy)) {
@@ -52,8 +48,6 @@ function moveHeld(legacyFile: string, configurationFile: string): LegacyConfigur
     removeLegacy(legacyFile, configurationFile);
     return "duplicate_removed";
   }
-  // Reports a file that would not load under its own name, and leaves it there.
-  parseConfiguration(legacy.toString("utf8"), legacyFile);
   writeFileAtomically(configurationFile, legacy);
   if (!(regularFileBytes(configurationFile)?.equals(legacy) ?? false)) {
     throw new ConfigurationError(configurationFile, [`the configuration moved from ${legacyFile} did not read back the same; ${legacyFile} is kept`]);
@@ -86,13 +80,4 @@ function regularFileBytes(file: string): Buffer | null {
   }
   if (!stats.isFile()) throw new ConfigurationError(file, ["is not a plain file, so DMW does not move it; move or remove it by hand"]);
   return fs.readFileSync(file);
-}
-
-function takeLock(lockFile: string, configurationFile: string): ExclusiveLock {
-  try {
-    return ExclusiveLock.acquire(lockFile, lockWaitMilliseconds);
-  } catch (error) {
-    if (error instanceof LockBusyError) throw new ConfigurationError(configurationFile, ["another DMW Connector is still moving its configuration here; try again"]);
-    throw error;
-  }
 }
