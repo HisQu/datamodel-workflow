@@ -34,6 +34,8 @@ launch_agent_label=de.hisqu.dmw.connector.agent
 connection_deadline_seconds=90
 # `pair`'s answer while a running connector holds this PC's identity (EX_TEMPFAIL).
 pair_busy=75
+# `forget`'s answer when it deleted only part of what it keeps (connector.md, the eraser's exit codes).
+forget_partial=3
 # The one line it adds to a shell's startup file where ~/.local/bin isn't on PATH yet; the
 # startup file expands it.
 # shellcheck disable=SC2016
@@ -328,8 +330,9 @@ put_on_path() {
 remove_from_path() {
     for startup_file in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.zshrc"; do
         if [ -f "$startup_file" ] && grep -qxF "$path_line" "$startup_file"; then
-            grep -vxF "$path_line" "$startup_file" >"$startup_file.dmw-connector" &&
-                cat "$startup_file.dmw-connector" >"$startup_file"
+            # grep -v answers 1 when no line is left, which is still the file to keep.
+            grep -vxF "$path_line" "$startup_file" >"$startup_file.dmw-connector"
+            [ $? -le 1 ] && cat "$startup_file.dmw-connector" >"$startup_file"
             rm -f "$startup_file.dmw-connector"
         fi
     done
@@ -429,17 +432,24 @@ uninstall_connector() {
         systemctl --user daemon-reload 2>/dev/null
     fi
     if [ -x "$installed_program" ]; then
-        # The connector deletes what it keeps: keys, pairings, configuration and data. It asks
-        # in a terminal; without one, --uninstall was the answer. If it keeps them, so does
-        # this, with the program that can delete them.
+        # The connector deletes what this installation keeps (`forget --installation`: its keys,
+        # pairings, agents' sign-ins for DMW, configuration and data; connector.md "As built: one
+        # Windows root and one eraser"). The API keys every connector of this user shares stay. It
+        # asks in a terminal; without one, --uninstall was the answer. What it can't delete yet it
+        # lists, and the program that can stays for the next --uninstall (C1-I2).
         if [ -n "$terminal" ]; then
-            connector forget --all
+            connector forget --installation
         else
-            connector forget --all --yes
-        fi || {
+            connector forget --installation --yes
+        fi
+        erased=$?
+        if [ "$erased" = "$forget_partial" ]; then
+            say "Partly removed: what the connector lists above stays, and so does the connector, which can still remove it. Run this with --uninstall again once that is sorted out."
+            exit "$forget_partial"
+        elif [ "$erased" != 0 ]; then
             say "Stopped: the connector and what it keeps stay; only its start at sign-in is gone. Run this with --uninstall again to remove it all, or without to set it up again."
             exit 1
-        }
+        fi
     fi
     rm -rf "${install_root:?}"
     if [ -L "$command_link" ]; then
@@ -447,6 +457,11 @@ uninstall_connector() {
     fi
     remove_from_path
     say "Removed the DMW Connector. Revoke this PC on the Connectors page of $server_origin as well."
+    if [ "$os" = darwin ]; then
+        say "API keys you stored stay in your keychain: every DMW Connector of this user shares them. To delete them too, delete the entries named dmw-connector in Keychain Access."
+    else
+        say "API keys you stored stay in your keychain: every DMW Connector of this user shares them. To delete them too: secret-tool clear service dmw-connector"
+    fi
 }
 
 main "$@"
