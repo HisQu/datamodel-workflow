@@ -388,8 +388,8 @@ async function removeFiles(files: InstallationFiles, guard: RemovalGuard, ownRoo
   return leftovers;
 }
 
-/** The outcome in the person's words. */
-function erasureLines(result: ErasureResult): string[] {
+/** The outcome in the person's words, as `forget --installation` and `--all` print it without `--json`. */
+export function erasureLines(result: ErasureResult): string[] {
   const revoke = `Revoke ${result.pairings.length === 1 ? "this PC" : "these pairings"} in the web app as well: ${result.pairings.join(", ") || "none"}.`;
   const lines = [result.outcome === "complete" ? `Deleted. ${revoke}` : `Deleted what it could; some things stay. ${revoke}`];
   for (const item of result.kept) {
