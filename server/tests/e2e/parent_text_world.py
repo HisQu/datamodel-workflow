@@ -21,7 +21,12 @@ def stage(client: TestClient) -> Seed:
                     "format": "dmw-segmentation/1",
                     "document_segment_type": "document",
                     "rules": {
-                        "document": {"boundary_pattern": "echo", "repeated_segment_type": "line"}
+                        "document": {
+                            "boundary_pattern": "echo",
+                            "repeated_segment_type": "line",
+                            "leading_segment_type": None,
+                            "trim_whitespace": False,
+                        }
                     },
                 },
             },
