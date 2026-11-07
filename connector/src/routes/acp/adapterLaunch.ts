@@ -73,8 +73,13 @@ export function resolveAdapter(agent: AgentConfiguration, dataDirectory: string)
   };
 }
 
+/** The folder of every agent's DMW-only profile in a data folder, one subfolder per agent ID. */
+export function agentProfilesFolder(dataDirectory: string): string {
+  return path.join(dataDirectory, "agent-profiles");
+}
+
 export function agentProfileDirectory(dataDirectory: string, agentId: string): string {
-  return path.join(dataDirectory, "agent-profiles", agentId);
+  return path.join(agentProfilesFolder(dataDirectory), agentId);
 }
 
 export class AgentProfileError extends Error {}
