@@ -14,8 +14,14 @@ import { codexAdapter } from "./adapterLaunch.js";
 export { codexAdapter };
 export const codexConfigVariable = "CODEX_CONFIG";
 
-/** Codex tools that act outside DMW's tools and the profile's rules, off in every DMW turn. */
-const alwaysOff = ["apps", "plugins", "computer_use", "browser_use", "in_app_browser", "multi_agent", "goals", "image_generation"] as const;
+/**
+ * Codex tools that act outside DMW's tools and the profile's rules, off in every DMW turn. `memories`
+ * too (agent-profiles.md AP-4): with only `memories.generate_memories = false`, Codex 0.160.1 still ran
+ * its memory consolidation during a DMW turn and wrote into the folder's memories (live check
+ * dmw-c1p9-livecheck-b77fa6d2-1, 7 Nov). DMW's own profile is one folder for every project on the PC,
+ * so its memories would carry one project into another; the person's own would keep project text.
+ */
+const alwaysOff = ["apps", "plugins", "computer_use", "browser_use", "in_app_browser", "multi_agent", "goals", "image_generation", "memories"] as const;
 /** Codex tools that run commands or code on the PC: off unless the profile allows `execute`. */
 const executing = ["shell_tool", "unified_exec", "code_mode_host"] as const;
 
@@ -24,9 +30,13 @@ type ServerSwitch = `mcp_servers.${string}.enabled`;
 
 export interface CodexSessionConfig {
   readonly features: Readonly<Record<string, boolean>>;
+  /**
+   * Codex neither uses nor generates memories in a DMW turn (AP-4). The feature alone is not enough:
+   * with `features.memories = false`, Codex 0.160.1 still put the memory summary into the turn and pointed
+   * the model at its memories folder (live check dmw-c1p9-codexmem-fix-e049a141-1, 7 Nov).
+   */
+  readonly memories: { readonly generate_memories: false; readonly use_memories: false };
   readonly web_search?: "disabled";
-  /** Codex never writes memories from a DMW turn (AP-4). */
-  readonly memories: { readonly generate_memories: false };
   readonly [serverSwitch: ServerSwitch]: false;
 }
 
@@ -40,6 +50,6 @@ export function codexSessionConfig(profile: PermissionProfileConfiguration, unti
   const off = profile.execute === "deny" ? [...alwaysOff, ...executing] : alwaysOff;
   const features = Object.fromEntries(off.map((feature) => [feature, false]));
   const switches = Object.fromEntries(untickedServers.map((name): [ServerSwitch, false] => [`mcp_servers.${name}.enabled`, false]));
-  const config: CodexSessionConfig = { features, memories: { generate_memories: false }, ...switches };
+  const config: CodexSessionConfig = { features, memories: { generate_memories: false, use_memories: false }, ...switches };
   return profile.fetch === "deny" ? { ...config, web_search: "disabled" } : config;
 }

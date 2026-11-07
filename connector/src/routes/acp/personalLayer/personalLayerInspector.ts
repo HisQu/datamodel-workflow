@@ -5,8 +5,8 @@ import { jcsDigest } from "../../../protocol/canonicalJson.js";
 import type { AgentSetupKind, AgentSetupRecord, PersonalLayerRecord } from "../../../protocol/messages.js";
 import { agentConfigurationFolder, claudeAdapter, codexAdapter } from "../adapterLaunch.js";
 import { inspectClaudePersonalLayer } from "./claudePersonalLayer.js";
-import { inspectCodexPersonalLayer } from "./codexPersonalLayer.js";
-import type { PersonalLayerFacts } from "./personalLayerFiles.js";
+import { codexSetupRefusal, inspectCodexPersonalLayer } from "./codexPersonalLayer.js";
+import type { PersonalLayerFacts, PersonalSetupRefusal } from "./personalLayerFiles.js";
 
 /**
  * The personal layer of an `extend` turn, by names and digests only (agent-profiles.md
@@ -30,6 +30,19 @@ export function switchedOff(personal: PersonalLayerFacts | null, setup: AgentSet
   if (personal === null) return { servers: [], plugins: [] };
   if (setup === "extend") return { servers: personal.unticked_servers, plugins: personal.unticked_plugins };
   return { servers: personal.record.mcp_servers.map((server) => server.name), plugins: personal.record.plugins.map((plugin) => plugin.name) };
+}
+
+/** Why the turn can't start with the folder it found (`PersonalSetupRefusal`), or `null`: only where a harness can't hold it to the turn. */
+export function personalSetupRefusal(agentId: string, agent: AgentConfiguration, personal: PersonalLayerFacts | null, setup: AgentSetupKind): PersonalSetupRefusal | null {
+  if (personal === null || agent.adapter !== codexAdapter) return null;
+  return codexSetupRefusal(agentId, personal, setup);
+}
+
+/** What the person reads on the refused turn: what to change, by name; no local path. */
+export function personalSetupRefusalDetail(refusal: PersonalSetupRefusal): string {
+  return refusal.file === null
+    ? "The agent's own setup has its memories on, which DMW can't keep out of the turn. Turn them off (memories = false under [features] in your Codex config.toml), or run this with DMW only."
+    : `DMW's own profile for this agent has its memories on. Set memories = false under [features] in ${refusal.file} in the connector's data folder.`;
 }
 
 

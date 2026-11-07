@@ -743,6 +743,13 @@ deletion. A second session for that Thread and agent is refused with
 `agent_session_unavailable` and a message asking to close the existing session first.
 Startup cleanup skips reserved paths. Continued turns keep their existing session.
 
+Each opened session, temporary or in a named workspace, also gets a memory folder of its
+own beside the session folders: `session-folders/<session name>.<12 hex>.memory`. Claude
+Code's auto memory points there while a turn keeps memory off (agent-profiles.md AP-4).
+The name is per session, not per Thread and agent, because two live sessions of one
+Thread and agent can share a named workspace. Release deletes it, and startup removes
+leftovers with the session folders while keeping live sessions' folders.
+
 No harness profile state is deleted, including from the user's own home (`extend`).
 Dedicated DMW-profile transcript cleanup is not built. Fictional-home tests cover
 empty starts despite leftovers, path reuse, Thread and agent isolation, concurrent
@@ -864,8 +871,10 @@ apps, plugins (computer and browser use), sub-agents and own MCP servers into th
 The connector now sets `CODEX_CONFIG` for every Codex session from the turn's profile
 (`src/routes/acp/codexSessionConfig.ts`; codex-acp merges it into the session's
 configuration, nested tables only, dotted keys are ignored): `apps`, `plugins`,
-`computer_use`, `browser_use`, `in_app_browser`, `multi_agent`, `goals` and
-`image_generation` always off; `shell_tool`, `unified_exec` and `code_mode_host` off when
+`computer_use`, `browser_use`, `in_app_browser`, `multi_agent`, `goals`,
+`image_generation` and `memories` always off, with `memories = { generate_memories = false,
+use_memories = false }` (since 7 Nov 2026: neither alone stopped Codex from using or writing its
+memories in a DMW turn, agent-profiles.md AP-4); `shell_tool`, `unified_exec` and `code_mode_host` off when
 `execute` is denied; `web_search = "disabled"` when `fetch` is denied. Checked live: the
 shell, apps and plugins are gone. **Not closed:** the user's own `[mcp_servers]` stay,
 because codex-acp replaces the session's `mcp_servers` key with DMW's server and Codex
