@@ -11,6 +11,7 @@ decides a lane's fate: the fleet ends it, by its start deadline (the queue), its
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import sys
@@ -23,9 +24,10 @@ from typing import TYPE_CHECKING, Final
 from . import fleet, supersede
 from .common import run, tool
 from .plan import Purpose
+from .snapshot import held_lock
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from .plan import GateUnit
 
@@ -34,6 +36,10 @@ MEMBER_READ_SECONDS: Final = 300
 SUFFIX_LENGTH: Final = 8
 # In a ref a set tracks, the place of the set's own suffix: a proof's ref is its set's alone.
 SET_SLOT: Final = "{set}"
+# One gate of a worktree submits at a time; a submission rides out an unreachable coordinator
+# for a few minutes, so another waits that long and a little more.
+SUBMIT_LOCK: Final = "dmw-gate-submit.lock"
+SUBMIT_LOCK_SECONDS: Final = 600.0
 
 
 class SetRefused(fleet.FleetError):
@@ -150,6 +156,27 @@ def move_gate_ref(checkout: Path, revision: str) -> None:
     run([tool("git"), "update-ref", fleet.GATE_REF, revision], checkout, quiet=True)
 
 
+def submit_lock(checkout: Path) -> Path:
+    """This worktree's own lock for submitting a gate, in its git directory, beside its other
+    per-worktree state (refs/worktree, HEAD); never in the tree."""
+    named = run([tool("git"), "rev-parse", "--git-path", SUBMIT_LOCK], checkout, quiet=True)
+    path = Path(named.strip())
+    return path if path.is_absolute() else checkout / path
+
+
+@contextlib.contextmanager
+def submitting(checkout: Path) -> Iterator[None]:
+    """Held while this gate moves the worktree's ref, submits and cancels what it supersedes;
+    another gate of the worktree waits for it, at most SUBMIT_LOCK_SECONDS."""
+    with contextlib.ExitStack() as stack:
+        try:
+            stack.enter_context(held_lock(submit_lock(checkout), SUBMIT_LOCK_SECONDS))
+        except TimeoutError as error:
+            message = f"another gate of this worktree is submitting ({error}); nothing submitted"
+            raise fleet.FleetError(message) from error
+        yield
+
+
 def drop_ref(checkout: Path, ref: str) -> None:
     """A proof's ref, once nothing stages its commit any more (Johannes, 7 Nov 2026)."""
     run([tool("git"), "update-ref", "-d", ref], checkout, quiet=True)
@@ -177,27 +204,30 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two id
     assert isinstance(header, dict)  # noqa: S101 - gate_set builds it
     tracked = tracks.replace(SET_SLOT, str(header["id"]).rsplit("-", 1)[1])
     proof = tracked.startswith(fleet.PROOF_REFS)
-    if tracked == fleet.GATE_REF:
-        move_gate_ref(checkout, units[0].revision)
-    elif proof:
-        run([tool("git"), "update-ref", tracked, units[0].revision], checkout, quiet=True)
-    try:
-        submitted = submit_set(cli, payload)
-    except SetRefused:
-        if proof:
-            drop_ref(checkout, tracked)
-        raise
-    if submitted is None:
-        if proof:
-            print(f"{tracked} stays: the fleet may hold its set; the same proof again re-attaches.")
-        return None
-    lanes = dict(zip(submitted.members, (unit.label for unit in units), strict=True))
-    for job_id, lane in lanes.items():
-        print(f"Gate lane {lane}: fleet job {job_id}; `fleet why {job_id}` says what it waits for.")
-    if submitted.replayed:
-        print(f"The fleet holds this gate already ({submitted.address}): nothing was submitted.")
-    if tracked == fleet.GATE_REF:
-        supersede.cancel_superseded(cli, checkout, units[0].revision)
+    # Moving the ref, submitting and cancelling what it supersedes, one gate of a worktree at a
+    # time: no other gate moves the ref between this one's reading and its cancel (Sol r2).
+    with submitting(checkout):
+        if tracked == fleet.GATE_REF:
+            move_gate_ref(checkout, units[0].revision)
+        elif proof:
+            run([tool("git"), "update-ref", tracked, units[0].revision], checkout, quiet=True)
+        try:
+            submitted = submit_set(cli, payload)
+        except SetRefused:
+            if proof:
+                drop_ref(checkout, tracked)
+            raise
+        if submitted is None:
+            if proof:
+                print(f"{tracked} stays: the fleet may hold its set; the same proof re-attaches.")
+            return None
+        lanes = dict(zip(submitted.members, (unit.label for unit in units), strict=True))
+        for job_id, lane in lanes.items():
+            print(f"Gate lane {lane}: fleet job {job_id}; `fleet why {job_id}` says what it waits.")
+        if submitted.replayed:
+            print(f"The fleet holds this gate already ({submitted.address}): nothing submitted.")
+        if tracked == fleet.GATE_REF:
+            supersede.cancel_superseded(cli, checkout, units[0].revision)
     print(
         f"Waiting on {submitted.address}: each lane may wait {deadlines.start_minutes} min to "
         f"start and run {deadlines.run_minutes} min. {reattach(submitted)}",

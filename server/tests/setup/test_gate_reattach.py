@@ -33,12 +33,14 @@ def completed(code: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
 
 
 @pytest.fixture
-def owned(fleet: ModuleType, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+def owned(fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ModuleType:
     """The fleet module with a named owner and the pinned GTA as a fixed input; the gate ref of
-    the fictional checkout is moved nowhere (test_the_gate_moves_its_ref... moves a real one)."""
+    the fictional checkout is moved nowhere (test_the_gate_moves_its_ref... moves a real one),
+    and its submission lock is a file of the test's own."""
     monkeypatch.setenv("FLEET_OWNER", OWNER)
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: GTA)
     monkeypatch.setattr(SETS, "move_gate_ref", lambda _checkout, _revision: None)
+    monkeypatch.setattr(SETS, "submit_lock", lambda _checkout: tmp_path / "submit.lock")
     supersede = importlib.import_module("gate_runner.supersede")
     monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: FICTIONAL_COMMIT)
     return fleet
@@ -370,8 +372,8 @@ def test_a_worktree_submits_one_gate_at_a_time(
     monkeypatch.setattr(fleet, "capture", fake)
     monkeypatch.setattr(SETS, "SUBMIT_LOCK_SECONDS", 0.5)
     tip = git(shared, "rev-parse", "HEAD").strip()
-    unit = gate_unit("static")
-    unit = type(unit)(tip, unit.lane, unit.stages)
+    plan = importlib.import_module("gate_runner.plan")
+    unit = plan.GateUnit(tip, "static", plan.LANES["static"].stages)
     bounds_ = fleet.Deadlines(run_minutes=40, start_minutes=600)
 
     held = snapshot.try_lock(SETS.submit_lock(shared))

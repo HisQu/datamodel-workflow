@@ -9,6 +9,7 @@ import itertools
 import shutil
 import sys
 import tarfile
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Final
 
@@ -53,6 +54,20 @@ def try_lock(path: Path) -> BinaryIO | None:
         handle.close()
         return None
     return handle
+
+
+@contextlib.contextmanager
+def held_lock(path: Path, seconds: float) -> Iterator[None]:
+    """try_lock until it holds, for at most `seconds` (TimeoutError); the system releases it
+    when its holder ends, also one that was killed."""
+    deadline = time.monotonic() + seconds
+    while (handle := try_lock(path)) is None:
+        if time.monotonic() > deadline:
+            message = f"{path} stayed locked for {seconds:g} s"
+            raise TimeoutError(message)
+        time.sleep(0.2)
+    with handle:
+        yield
 
 
 # Vitest's file-system module cache keys a module by its own text, so a module whose

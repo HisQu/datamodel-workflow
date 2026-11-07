@@ -32,6 +32,8 @@ if TYPE_CHECKING:
 __all__ = ["OUTCOME_REPORT", "VITEST_REPORT", "ItemOutcome", "body", "judged", "steps"]
 
 VITEST_REPORT: Final = ".gate-proof-vitest.xml"
+# Each vitest run's report: the first is VITEST_REPORT, the others numbered after it.
+VITEST_REPORTS: Final = ".gate-proof-vitest*.xml"
 NODE_PACKAGES: Final = ("connector", "frontend")
 # vitest's JUnit suite for errors no test owns.
 UNHANDLED_SUITE: Final = "vitest unhandled errors"
@@ -79,7 +81,7 @@ def body(checkout: Path, phases: PhaseLog, *, unit: GateUnit, gate_run: GateRun)
     # vitest takes every CPU unless told the job's share, as the static lane tells it.
     environment = {**os.environ, "CHECK_WORKERS": str(unit.workers or default_workers())}
     for package in packages:
-        vitest(checkout, package, vitest_argv(tool("npm"), items, package), phases, environment)
+        vitest(checkout, package, vitest_runs(tool("npm"), items, package), phases, environment)
     if server := [item.removeprefix("server/") for item in items if item.startswith("server/")]:
         server_tests(checkout, server, unit, gate_run, phases)
     outcomes = judged(items, checkout)
@@ -95,33 +97,50 @@ def any_in(items: Sequence[str], package: str) -> bool:
     return any(item.startswith(f"{package}/") for item in items)
 
 
-def vitest_argv(npm: str, items: Sequence[str], package: str) -> list[str]:
-    """vitest on the files `items` name in `package`, writing its JUnit report; when each of them
-    names its test (`::test`), only those run (`-t`, Sol r1 S7), so another test of the file
-    can't spend the proof's time."""
+def vitest_runs(npm: str, items: Sequence[str], package: str) -> list[list[str]]:
+    """The vitest runs that run exactly what `items` name in `package` (Sol r1 S7, r2): one for
+    the files named whole, and one for each file whose tests are named, matching each by its
+    whole name (`-t`, against vitest 5's fullTestName: its suites joined by " > "); each writes a
+    JUnit report of its own."""
     prefix = f"{package}/"
-    mine = [item.split("::", 1) for item in items if item.startswith(prefix)]
-    files = sorted({parts[0].removeprefix(prefix) for parts in mine})
-    reporters = ["--reporter=default", "--reporter=junit", f"--outputFile.junit={VITEST_REPORT}"]
-    argv = [npm, "exec", "--", "vitest", "run", *reporters]
-    if mine and all(len(parts) == 2 for parts in mine):  # each names its file and test
-        names = "|".join(re.sub(r"[\\^$.*+?()[\]{}|/]", r"\\\g<0>", parts[1]) for parts in mine)
-        argv += ["-t", names]
-    return [*argv, *files]
+    pairs = [item.removeprefix(prefix).partition("::") for item in items if item.startswith(prefix)]
+    whole = sorted({file for file, _, test in pairs if not test})
+    named: dict[str, list[str]] = {}
+    for file, _, test in pairs:
+        if test and file not in whole:
+            named.setdefault(file, []).append(test)
+    selections: list[tuple[list[str], list[str]]] = [([], whole)] if whole else []
+    selections += [(tests, [file]) for file, tests in sorted(named.items())]
+    runs: list[list[str]] = []
+    for number, (tests, files) in enumerate(selections):
+        report = VITEST_REPORT if number == 0 else f".gate-proof-vitest-{number}.xml"
+        argv = [npm, "exec", "--", "vitest", "run", "--reporter=default", "--reporter=junit"]
+        argv.append(f"--outputFile.junit={report}")
+        if tests:
+            names = "|".join(re.sub(r"[\\^$.*+?()[\]{}|/]", r"\\\g<0>", test) for test in tests)
+            argv += ["-t", f"(^| > )({names})$"]
+        runs.append([*argv, *files])
+    return runs
 
 
 def vitest(
-    checkout: Path, package: str, argv: list[str], phases: PhaseLog, environment: dict[str, str]
+    checkout: Path,
+    package: str,
+    runs: list[list[str]],
+    phases: PhaseLog,
+    environment: dict[str, str],
 ) -> None:
-    """vitest as `argv` says (vitest_argv), in `package`; a failing run is what a proof expects,
-    so only its report says how it went."""
+    """The vitest `runs` (vitest_runs) in `package`; a failing run is what a proof expects, so
+    only their reports say how they went."""
     folder = checkout / package
-    (folder / VITEST_REPORT).unlink(missing_ok=True)
+    for report in folder.glob(VITEST_REPORTS):
+        report.unlink()
     with phases.phase(f"vitest-{package}") as phase:
-        try:
-            run(argv, folder, environment, phase=phase)
-        except GateError as ended:
-            print(f"vitest in {package}: {ended}; its report judges.", flush=True)
+        for argv in runs:
+            try:
+                run(argv, folder, environment, phase=phase)
+            except GateError as ended:
+                print(f"vitest in {package}: {ended}; its report judges.", flush=True)
 
 
 def server_tests(
@@ -162,7 +181,8 @@ def judged(items: Sequence[str], checkout: Path) -> list[ItemOutcome]:
     """Each named test's verdict from the JUnit reports the run left in `checkout`."""
     cases = cases_in(checkout / "server" / OUTCOME_REPORT, "server")
     for package in NODE_PACKAGES:
-        cases += cases_in(checkout / package / VITEST_REPORT, package)
+        for report in sorted((checkout / package).glob(VITEST_REPORTS)):
+            cases += cases_in(report, package)
     return [judge(item, [case for case in cases if belongs(item, case)]) for item in items]
 
 

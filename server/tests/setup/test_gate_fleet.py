@@ -328,6 +328,7 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
     fleet: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
     *,
     failing: tuple[str, ...],
     cancelled: tuple[str, ...],
@@ -359,6 +360,7 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
     monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     monkeypatch.setattr(fleet_set, "move_gate_ref", lambda _checkout, _revision: None)
+    monkeypatch.setattr(fleet_set, "submit_lock", lambda _checkout: tmp_path / "submit.lock")
     monkeypatch.setattr(fleet_set, "submit_set", submitted)
     monkeypatch.setattr(fleet_set.supersede, "cancel_superseded", lambda *_args: [])
     monkeypatch.setattr(fleet, "wait", wait)
