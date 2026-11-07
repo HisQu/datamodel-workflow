@@ -7,6 +7,7 @@ import { ConfigurationError, firstLoadableConfiguration } from "../../config/loa
 import { serverDataDirectories, type ConnectorLayout, type ConnectorPaths } from "../../config/paths.js";
 import { clearActiveServer, readPairingRecord, removePairingRecord } from "../../identity/pairingRecord.js";
 import { agentProfilesFolder } from "../../routes/acp/adapterLaunch.js";
+import { accountScopesFolder, holdAccountScopes } from "../../routes/acp/agentAccount/accountScopes.js";
 import type { ProfileSignOutOutcome, ProfileSignOutProblem } from "../../routes/acp/agentAccount/profileSignOut.js";
 import { ConnectorAlreadyRunningError, ProcessLock } from "../../runtime/processLock.js";
 import { secretServices, SecretStoreUnavailableError } from "../../secrets/secretStore.js";
@@ -126,10 +127,17 @@ export async function forgetEverything(context: ErasureContext, request: Erasure
   const rootProblem = root === "folder" || root === "absent" ? null : root;
   const ownRoot = rootProblem === null;
   if (ownRoot && serverDataDirectories(files.dataDirectory).some((directory) => ProcessLock.holder(directory) !== null)) throw runningConnector();
+  // An agent's sign-in for DMW being changed, or used by a turn, refuses it too (C1-P1's account scopes).
+  if (ownRoot) {
+    const scopes = holdAccountScopes(files.dataDirectory);
+    if (scopes.kind === "busy") throw new UsageError("An agent's sign-in for DMW is being changed or used; let it finish first.");
+    scopes.release();
+  }
   const preview = keysInKeychain(context);
   if (!(await ask(erasureQuestion(request.scope, ownRoot ? pairedOrigins(serverDataDirectories(files.dataDirectory), preview?.devices ?? []) : [], preview, files)))) return "declined";
   // What runs and what is paired is read again after the answer: a start meanwhile refuses it.
   const servers = ownRoot ? HeldServers.of(files.dataDirectory) : null;
+  let scopes: ReturnType<typeof holdAccountScopes> | null = null;
   try {
     const leftovers: Leftover[] = [];
     const kept: Kept[] = [];
@@ -141,17 +149,24 @@ export async function forgetEverything(context: ErasureContext, request: Erasure
     // unconfirmed sign-out does: the agent's program and profile are what a second try needs.
     const startedMeanwhile = servers?.holdNew() ?? [];
     for (const directory of startedMeanwhile) leftovers.push({ kind: "not_removed", path: directory, reason: "in_use", remedy: "retry" });
+    // Every agent sign-in's scope is held from here until the files go, after the sign-outs, which take
+    // their own: one being changed or used meanwhile keeps every file too.
+    scopes = servers === null ? null : holdAccountScopes(files.dataDirectory);
+    const busyScopes = scopes?.kind === "busy" ? scopes.scopeKeys : [];
+    for (const scopeKey of busyScopes) leftovers.push({ kind: "not_removed", path: path.join(accountScopesFolder(files.dataDirectory), scopeKey), reason: "in_use", remedy: "retry" });
     const keys = keysInKeychain(context);
     const pairings = servers === null ? [] : pairedOrigins(servers.directories, keys?.devices ?? []);
     // While a connector runs, its installation's device keys stay with its files.
     leftovers.push(...removeKeys(context, request.scope, keys, servers === null || startedMeanwhile.length > 0 ? null : pairings, kept));
-    // A held lock file can't be deleted on Windows; no connector starts in the moment until the files go.
+    // A held lock file can't be deleted on Windows; nothing starts in the moment until the files go.
     servers?.release();
-    if (!signOut.filesStay && startedMeanwhile.length === 0) leftovers.push(...await removeFiles(files, guard, ownRoot));
+    if (scopes?.kind === "held") scopes.release();
+    if (!signOut.filesStay && startedMeanwhile.length === 0 && busyScopes.length === 0) leftovers.push(...await removeFiles(files, guard, ownRoot));
     if (files.sharedConfigurationFile !== null && fs.existsSync(files.sharedConfigurationFile)) kept.push({ kind: "shared_configuration", path: files.sharedConfigurationFile });
     return { scope: request.scope, outcome: leftovers.length === 0 ? "complete" : "partial", pairings, leftovers, kept };
   } finally {
     servers?.release();
+    if (scopes?.kind === "held") scopes.release();
   }
 }
 
