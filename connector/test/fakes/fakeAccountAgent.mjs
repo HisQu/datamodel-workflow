@@ -6,7 +6,8 @@
 // program, which prints an address and reads a pasted code (`--login-program`); a device code
 // shown through URL elicitation (`device`), and a login it completes itself once the person
 // approved (`browser`). The person's approval at the provider is the file `approved` in that folder.
-// The JSON file named by its first argument picks `scenario`, `email` and `recordFile`.
+// The JSON file named by its first argument picks `scenario`, `email` and `recordFile`; the record
+// gets the adapter's own process ID (`agentPid`).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -78,8 +79,11 @@ if (process.argv.includes("--login-program")) {
   });
   lines.once("close", () => { process.exit(1); });
 } else {
+  remember("agentPid", process.pid);
   agent({ name: "fake-account-agent" })
     .onRequest(methods.agent.initialize, (context) => {
+      // `init_hangs`: an adapter that never finishes starting.
+      if (scenario === "init_hangs") return new Promise(() => {});
       const capabilities = context.params.clientCapabilities ?? {};
       remember("initialize", context.params);
       setTimeout(() => { void context.client.notify("_auth/status_update", { authStatus: statusNow() }); }, 50);
