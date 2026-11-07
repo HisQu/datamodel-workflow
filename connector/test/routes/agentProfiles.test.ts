@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { defaultPermissionProfile } from "../../src/config/builtInProfiles.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
+import { silentLogger } from "../../src/logging/logger.js";
 import { adapterEnvironment, agentProfileDirectory, claudeAutoMemoryOffVariable, effectiveAgentSetup } from "../../src/routes/acp/adapterLaunch.js";
 import { openAcpSession, PersonalSetupRefusedError } from "../../src/routes/acp/acpSessionOpener.js";
 import { resolveAgentTarget } from "../../src/routes/acp/agentTarget.js";
@@ -268,6 +269,7 @@ describe("a Codex turn whose personal setup DMW can't hold to the turn (RGC-1, d
       connectorVersion: "0.0.0-test",
       mcpBridge: { command: "fictional-bridge", args: [] },
       skillServerKeys: { read: () => null } as unknown as SecretStore,
+      logger: silentLogger,
       recordsPersonalMemoryWrite: () => false,
     });
     await expect(opening).rejects.toBeInstanceOf(PersonalSetupRefusedError);

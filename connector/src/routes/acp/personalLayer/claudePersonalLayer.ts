@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import type { ClaudeMemoryUse } from "../claudeSessionOptions.js";
 import {
   hookCounts,
   instructionFile,
@@ -15,9 +16,9 @@ import {
  * Claude Code's personal layer (AP-3). With `CLAUDE_CONFIG_DIR` set, its user settings
  * live in that folder, including `.claude.json`; without it in `~/.claude/` and
  * `~/.claude.json`. Only names are kept from `.claude.json`, which also holds the user's
- * project history.
+ * project history. Its memory is as the turn's one decision has it (`claudeMemoryUse`).
  */
-export function inspectClaudePersonalLayer(source: PersonalLayerSource, defaultFolder: boolean): PersonalLayerFacts {
+export function inspectClaudePersonalLayer(source: PersonalLayerSource, defaultFolder: boolean, memory: ClaudeMemoryUse): PersonalLayerFacts {
   const folder = source.configurationFolder;
   const settings = readJsonObject(path.join(folder, "settings.json")) ?? {};
   const userState = readJsonObject(defaultFolder ? path.join(source.homeFolder, ".claude.json") : path.join(folder, ".claude.json")) ?? {};
@@ -36,7 +37,9 @@ export function inspectClaudePersonalLayer(source: PersonalLayerSource, defaultF
       mcp_servers: sortedByName(serverNames.map((name) => ({ name, loaded: tickedServers.has(name) }))),
       plugins: sortedByName(pluginNames.map((name) => ({ name, version: null, loaded: tickedPlugins.has(name) }))),
       hooks: hookCounts(settings["hooks"]),
-      memory_read: source.agent.use_personal_memory === true ? "on" : "off",
+      // Saving can't be on yet: only a server that agreed `personal_memory_write/1` can record it, and
+      // `claudeMemoryUse` lets the memory in only for such a server.
+      memory_read: memory === "on" ? "on" : "off",
       memory_write: "off",
     },
     unticked_servers: serverNames.filter((name) => !tickedServers.has(name)).sort(),

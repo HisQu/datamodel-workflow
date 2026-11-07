@@ -25,25 +25,20 @@ const alwaysOff = ["apps", "plugins", "computer_use", "browser_use", "in_app_bro
 /** Codex tools that run commands or code on the PC: off unless the profile allows `execute`. */
 const executing = ["shell_tool", "unified_exec", "code_mode_host"] as const;
 
-/** A user's MCP server switched off for the session (agent-profiles.md AP-5). */
-type ServerSwitch = `mcp_servers.${string}.enabled`;
-
 export interface CodexSessionConfig {
   readonly features: Readonly<Record<string, boolean>>;
   readonly web_search?: "disabled";
-  readonly [serverSwitch: ServerSwitch]: false;
 }
 
 /**
- * The Codex configuration for a session under `profile`, with the user's unticked MCP
- * servers switched off; pure. Each switch is a dotted key: codex-acp replaces the whole
- * `mcp_servers` table of `CODEX_CONFIG` with the session's servers (DMW's), and Codex
- * reads a dotted key as the path into the user's own table.
+ * The Codex configuration for a session under `profile`; pure. It switches no MCP server off:
+ * codex-acp replaces the whole `mcp_servers` table of `CODEX_CONFIG` with the session's servers,
+ * and Codex ignores a dotted `mcp_servers.<name>.enabled` (connector.md RGC-1; live check
+ * dmw-c1p9-livecheck-b77fa6d2-1, 7 Nov). A turn whose personal servers would run unasked is refused
+ * before the agent starts instead (`personalSetupRefusal`).
  */
-export function codexSessionConfig(profile: PermissionProfileConfiguration, untickedServers: readonly string[] = []): CodexSessionConfig {
+export function codexSessionConfig(profile: PermissionProfileConfiguration): CodexSessionConfig {
   const off = profile.execute === "deny" ? [...alwaysOff, ...executing] : alwaysOff;
-  const features = Object.fromEntries(off.map((feature) => [feature, false]));
-  const switches = Object.fromEntries(untickedServers.map((name): [ServerSwitch, false] => [`mcp_servers.${name}.enabled`, false]));
-  const config: CodexSessionConfig = { features, ...switches };
+  const config: CodexSessionConfig = { features: Object.fromEntries(off.map((feature) => [feature, false])) };
   return profile.fetch === "deny" ? { ...config, web_search: "disabled" } : config;
 }

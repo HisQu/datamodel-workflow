@@ -1,18 +1,21 @@
 import type { LoadSessionRequest, McpServer, SessionConfigOption, SessionConfigSelectOption } from "@agentclientprotocol/sdk";
 
+import { removeEnvironmentValue } from "../../childProcess/environment.js";
 import { neverAskingModeOf } from "../../config/agentCatalogue.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
-import type { AgentReport, McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
+import type { Logger } from "../../logging/logger.js";
+import type { AgentReport, AgentSetupRecord, McpAccess, OfferedModel, TurnStart } from "../../protocol/messages.js";
 import type { SecretStore } from "../../secrets/secretStore.js";
 import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/workingFolders.js";
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 import { AcpAgentConnection, type ReopenedSession } from "./acpAgentConnection.js";
 import type { AcpLiveSession } from "./acpSessionRegistry.js";
-import { adapterLaunch, claudeAdapter } from "./adapterLaunch.js";
+import { adapterLaunch, claudeAdapter, claudeAutoMemoryOffVariable } from "./adapterLaunch.js";
 import type { AgentTarget } from "./agentTarget.js";
-import { claudeSessionMeta } from "./claudeSessionOptions.js";
+import { claudeMemoryUse, claudeSessionMeta } from "./claudeSessionOptions.js";
 import { codexAdapter, codexConfigVariable, codexSessionConfig } from "./codexSessionConfig.js";
-import { agentSetupRecord, inspectPersonalLayer, switchedOff } from "./personalLayer/personalLayerInspector.js";
+import type { PersonalSetupRefusal } from "./personalLayer/personalLayerFiles.js";
+import { agentSetupRecord, inspectPersonalLayer, personalSetupRefusal, switchedOff } from "./personalLayer/personalLayerInspector.js";
 import { writeSessionInstructions } from "./sessionInstructions.js";
 
 /** How the agent reaches the stdio bridge to DMW's MCP endpoint (CN-7). */
@@ -27,6 +30,23 @@ export interface AcpSessionOpenerDependencies {
   readonly connectorVersion: string;
   readonly mcpBridge: McpBridgeCommand;
   readonly skillServerKeys: SecretStore;
+  readonly logger: Logger;
+  /** Whether the server can record that a turn may save to the agent's own memory (`personal_memory_write/1`). */
+  readonly recordsPersonalMemoryWrite: () => boolean;
+}
+
+/**
+ * The turn is not started with the personal setup DMW found, because the harness can't hold it to
+ * the turn (`PersonalSetupRefusal`); `agentSetup` is what the turn would have run with, so its record
+ * offers the person what to change, or DMW only.
+ */
+export class PersonalSetupRefusedError extends Error {
+  constructor(
+    readonly refusal: PersonalSetupRefusal,
+    readonly agentSetup: AgentSetupRecord,
+  ) {
+    super(`The agent's own setup can't be held to this turn (${refusal.kind}: ${refusal.servers.join(", ")}).`);
+  }
 }
 
 /** The agent offers no way to reopen its session, or refused to reopen this one. */
@@ -74,11 +94,20 @@ export async function openAcpSession(
   let connection: AcpAgentConnection | null = null;
   try {
     const environment = { ...target.environment };
+    // The one decision on Claude Code's own memory (AP-4): the environment starts with it off.
+    const claudeMemory = agent.adapter === claudeAdapter ? claudeMemoryUse(agent, setup, dependencies.recordsPersonalMemoryWrite()) : "off";
+    if (claudeMemory === "on") removeEnvironmentValue(environment, claudeAutoMemoryOffVariable);
+    if (claudeMemory === "off_server_cannot_record") {
+      dependencies.logger.log("info", "personal_memory_kept_off", { agent_id: agentId, reason: "server_cannot_record_memory_write" });
+    }
     // The dedicated folder can hold servers too (OB-3a copied them there), so it is read
     // for switching them off; only `extend` records the personal layer.
-    const personal = inspectPersonalLayer(agent, environment);
+    const personal = inspectPersonalLayer(agent, environment, undefined, claudeMemory);
+    const sessionServerNames = [dmwServerName, ...turn.tools.skill_servers];
+    const refusal = personalSetupRefusal(agentId, agent, personal, setup, sessionServerNames);
+    if (refusal !== null) throw new PersonalSetupRefusedError(refusal, agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, null));
     const off = switchedOff(personal, setup);
-    if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile, off.servers));
+    if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile));
     const instructionsDigest = writeSessionInstructions(agent.adapter, workingFolder);
     connection = await AcpAgentConnection.start(
       adapterLaunch(target.launchCommand, workingFolder.path, environment),
@@ -89,7 +118,7 @@ export async function openAcpSession(
       dmwMcpServer(turn.mcp, connection.supportsHttpMcp, dependencies.mcpBridge),
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
-    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name)) } } : {};
+    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off, mcpServers.map((server) => server.name), claudeMemory) } } : {};
     const created = reopen === null ? await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta }) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta });
     const opened = connection;
     return {
@@ -129,12 +158,15 @@ async function reopened(connection: AcpAgentConnection, request: LoadSessionRequ
   }
 }
 
+/** The name DMW's own MCP server has in every session (CN-7). */
+const dmwServerName = "dmw";
+
 export function dmwMcpServer(access: McpAccess, agentSupportsHttp: boolean, bridge: McpBridgeCommand): McpServer {
   if (agentSupportsHttp) {
-    return { type: "http", name: "dmw", url: access.url, headers: [{ name: "Authorization", value: `Bearer ${access.token}` }] };
+    return { type: "http", name: dmwServerName, url: access.url, headers: [{ name: "Authorization", value: `Bearer ${access.token}` }] };
   }
   return {
-    name: "dmw",
+    name: dmwServerName,
     command: bridge.command,
     args: [...bridge.args],
     env: [

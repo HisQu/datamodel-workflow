@@ -14,6 +14,7 @@ import {
   agentSessionEvictionFeature,
   toolModelProvisioningFeature,
   stepInstructionsFeature,
+  personalMemoryWriteFeature,
   updatesFeature,
   webSocketSubprotocol,
   type ConnectorPayloadOfType,
@@ -190,7 +191,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
+            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, personalMemoryWriteFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;

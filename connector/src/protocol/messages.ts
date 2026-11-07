@@ -40,6 +40,8 @@ export const agentSessionEvictionFeature = "agent_session_eviction/1";
 export const toolModelProvisioningFeature = "tool_model_provisioning/1";
 /** A step's own agent instructions arrive as a `step_instructions` input block; both routes pass it on as turn content, never as a system message (WD-1+3 D-2). */
 export const stepInstructionsFeature = "step_instructions/1";
+/** The server records `memory_write: on`, so a turn may let the agent's own memory in (agent-profiles.md AP-4). */
+export const personalMemoryWriteFeature = "personal_memory_write/1";
 /** The owner's Update on the Connectors page reaches this PC's tray, which installs the newer signed release itself (F159). Listed only under a tray (`run --tray`). */
 export const updatesFeature = "updates/1";
 

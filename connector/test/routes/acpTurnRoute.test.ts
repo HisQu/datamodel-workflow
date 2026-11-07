@@ -81,6 +81,7 @@ fetch = "deny"
     agentSessions: { agentSessionOf: (key) => journaled.get(key) },
     agentObservations: observations,
     logger: silentLogger,
+    recordsPersonalMemoryWrite: () => false,
   });
   const journal = (turn: TurnStart) => (agentSessionId: string) => {
     if (turn.route.kind === "agent") journaled.set(turn.agent_session.key, { agentId: turn.route.agent_id, agentSessionId });

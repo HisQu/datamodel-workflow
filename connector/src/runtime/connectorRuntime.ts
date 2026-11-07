@@ -17,7 +17,7 @@ import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
-import { agentSessionEvictionFeature, toolModelProvisioningFeature, toolRunsFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
+import { agentSessionEvictionFeature, personalMemoryWriteFeature, toolModelProvisioningFeature, toolRunsFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
 import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/apiKey/apiSessionStore.js";
@@ -233,6 +233,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
           agentSessions: journal,
           agentObservations: reporter,
           logger: logger.child({ component: "acp" }),
+          recordsPersonalMemoryWrite: () => hub.agrees(personalMemoryWriteFeature),
         }),
         apiKey: new ApiTurnRoute({
           configuration,

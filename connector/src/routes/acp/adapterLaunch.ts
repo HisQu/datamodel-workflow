@@ -167,8 +167,8 @@ export function agentCredentialFolder(agent: AgentConfiguration, environment: No
  * configured `env_passthrough`. `dmw_only` points the agent's own configuration folder at
  * the connector's data folder, so the user's MCP servers, hooks and settings are not loaded
  * (CN-3); `extend` keeps the user's folder and adds DMW's layer (AP-2). Claude Code's auto
- * memory is off in both unless the user opted in to it for `extend` (AP-4); it is set after
- * `env`, so configuration cannot turn it back on.
+ * memory is off in both (AP-4), set after `env`, so configuration cannot turn it back on; a
+ * turn's session opener alone lets it in, as `claudeMemoryUse` decides.
  */
 export function adapterEnvironment(
   agentId: string,
@@ -183,9 +183,9 @@ export function adapterEnvironment(
   for (const [name, value] of Object.entries(agent.env ?? {})) {
     if (value !== undefined) setEnvironmentValue(added, name, value);
   }
-  if (agent.adapter === claudeAdapter && !(setup === "extend" && agent.use_personal_memory === true)) {
-    setEnvironmentValue(added, claudeAutoMemoryOffVariable, "1");
-  }
+  // Wherever Claude Code starts, its auto memory is off; only a turn whose `claudeMemoryUse` is "on"
+  // lets it in (the session opener), never a sign-in or a status read.
+  if (agent.adapter === claudeAdapter) setEnvironmentValue(added, claudeAutoMemoryOffVariable, "1");
   if (setup === "dmw_only") {
     if (variable === undefined) {
       throw new AgentProfileError(`agents.${agentId}: DMW only needs profile_environment_variable`);

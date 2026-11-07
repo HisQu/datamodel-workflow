@@ -17,6 +17,7 @@ import {
   modeConfigOption,
   modelConfigOption,
   openAcpSession,
+  PersonalSetupRefusedError,
   selectOptionsOf,
   SessionNotReopenedError,
   thoughtLevelConfigOption,
@@ -27,6 +28,7 @@ import { effectiveAgentSetup } from "./adapterLaunch.js";
 import { AccountScopeFolderError, enterScopeTurn } from "./agentAccount/accountScopes.js";
 import { resolveAgentTarget, type AgentTarget } from "./agentTarget.js";
 import { describeAgentFailure } from "./agentFailure.js";
+import { personalSetupRefusalDetail } from "./personalLayer/personalLayerInspector.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
 
 export interface AcpTurnRouteDependencies extends AcpSessionOpenerDependencies {
@@ -144,6 +146,15 @@ export class AcpTurnRoute implements TurnRoute {
       if (isAuthenticationRequired(error)) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_logged_in", "The agent asks for a login.");
         this.fail(execution, "agent_unavailable", "The agent is not logged in.");
+      } else if (error instanceof PersonalSetupRefusedError) {
+        // What it would have run with, so the person sees the setup and, for their own one, can try DMW only.
+        result.setAgentSetup(error.agentSetup);
+        const { refusal } = error;
+        this.fail(execution, "configuration_invalid", personalSetupRefusalDetail(refusal), {
+          refusal: refusal.kind,
+          servers: [...refusal.servers],
+          ...(refusal.kind === "dedicated_profile_servers" ? { file: refusal.file } : {}),
+        });
       } else if (error instanceof WorkingFolderInUseError || error instanceof SessionNotReopenedError) {
         this.fail(execution, "agent_session_unavailable", error.message);
       } else {

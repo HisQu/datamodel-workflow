@@ -20,6 +20,18 @@ export interface PersonalLayerFacts {
   readonly unticked_plugins: readonly string[];
 }
 
+/**
+ * Why DMW does not start a turn with the configuration folder it found: what the harness can't hold
+ * to the turn, by name, so the person can tick it, rename it, remove it or run DMW only.
+ */
+export type PersonalSetupRefusal =
+  /** A personal server takes the name of one of DMW's session servers, which the adapter would skip. */
+  | { readonly kind: "server_name_clash"; readonly servers: readonly string[] }
+  /** Personal servers the person did not tick, which the harness can't keep off. */
+  | { readonly kind: "unticked_servers"; readonly servers: readonly string[] }
+  /** DMW's own profile holds servers, in `file` (relative to the connector's data folder). */
+  | { readonly kind: "dedicated_profile_servers"; readonly servers: readonly string[]; readonly file: string };
+
 /** What a harness's inspector reads from: the agent's configuration folder and the user's home. */
 export interface PersonalLayerSource {
   readonly configurationFolder: string;

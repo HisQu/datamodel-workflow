@@ -47,6 +47,7 @@ function setUp({ evictionAgreed = true, agentsAtOnce = "2", apiKeyRoute = null a
     agentSessions: journal,
     agentObservations: noObservations,
     logger: silentLogger,
+    recordsPersonalMemoryWrite: () => false,
   });
   runner = new TurnRunner({
     configuration,

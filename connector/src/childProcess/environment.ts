@@ -101,8 +101,13 @@ export function environmentValue(environment: NodeJS.ProcessEnv, name: string): 
 
 /** Set a variable, removing its other spellings first: Windows treats them as one variable. */
 export function setEnvironmentValue(environment: NodeJS.ProcessEnv, name: string, value: string): void {
+  removeEnvironmentValue(environment, name);
+  environment[name] = value;
+}
+
+/** Remove a variable in every spelling: Windows treats them as one variable. */
+export function removeEnvironmentValue(environment: NodeJS.ProcessEnv, name: string): void {
   for (const existing of Object.keys(environment)) {
     if (existing.toUpperCase() === name.toUpperCase()) Reflect.deleteProperty(environment, existing);
   }
-  environment[name] = value;
 }
