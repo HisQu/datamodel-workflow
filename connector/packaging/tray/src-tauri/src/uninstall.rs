@@ -324,11 +324,11 @@ fn erase_once(app: &AppHandle, even_if_signed_in: bool) -> Erasure {
     }
 }
 
+/// Removes the start at sign-in's `Run` value, also one Task Manager has switched off (which
+/// `is_enabled` doesn't count); removing an absent one is no error.
 fn turn_off_start_at_sign_in(app: &AppHandle) {
     let launcher = app.autolaunch();
-    if launcher.is_enabled().unwrap_or(true) {
-        let _ = launcher.disable();
-    }
+    let _ = launcher.disable();
     if launcher.is_enabled().unwrap_or(true) {
         crate::trace("start at sign-in: still on");
     }

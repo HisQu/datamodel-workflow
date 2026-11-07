@@ -125,8 +125,13 @@ To withdraw a release, write the previous version into `current`. The release ch
      to finish, and the program stays so that uninstalling again can.
 
   The API keys every DMW Connector of the Windows user shares stay in Windows Credential Manager,
-  and the message says how to delete them there. Unattended, `uninstall.exe /S /DELETEAPPDATA`
-  does the same; its exit code is 0 only once the erase finished. An update never removes data.
+  and the message says how to delete them there.
+
+  Unattended: `uninstall.exe /S /DELETEAPPDATA _?=<installation folder>` does the same and waits.
+  `_?=` must come last and unquoted, so that the uninstaller runs in place rather than as a copy
+  in the temporary folder that returns at once. Its exit code is then 0 only once the erase
+  finished. Running in place, it can't delete itself: `uninstall.exe` and its folder stay, to be
+  deleted after it. An update never removes data.
   Revoke the PC on the Connectors page as well. The release's real installer is checked on a
   disposable GitHub-hosted runner by `connector/packaging/tray/scripts/test-installer-windows.ps1`
   (workflow `connector-installer`, pull request label `ci-installer`).

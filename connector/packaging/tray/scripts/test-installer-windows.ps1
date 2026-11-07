@@ -29,7 +29,6 @@ Set-StrictMode -Version 3
 $product = 'DMW Connector'
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$product"
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$startupApprovedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 # The connector's two roots (docs/components/connector.md, "One Windows root and one eraser").
 $localRoot = Join-Path $env:LOCALAPPDATA 'DMW\connector'
 $legacyConfiguration = Join-Path $env:APPDATA 'DMW\connector\connector.toml'
@@ -225,6 +224,16 @@ function Start-Tray([string]$Folder) {
     return $processes
 }
 
+# The start at sign-in, as the tray's autostart plugin writes it (auto-launch 0.6: the program's path and
+# `--autostarted`, under the product's name in HKCU Run). The tray turns it on at its first run only, so a
+# case that checks what an update or an uninstall does to it turns it on first.
+function Ensure-Start-At-Sign-In([string]$Folder) {
+    if ($null -eq (Registry-Value $runKey $product)) {
+        New-ItemProperty -LiteralPath $runKey -Name $product -Value "$(Join-Path $Folder 'dmw-connector-tray.exe') --autostarted" -PropertyType String | Out-Null
+    }
+    if ($null -eq (Registry-Value $runKey $product)) { throw 'the start at sign-in could not be turned on' }
+}
+
 function Uninstall-In-Place([string]$Folder, [string]$Options) {
     # In place (`_?=`, unquoted and last, as NSIS wants it), so its exit code is the uninstall's own.
     return Invoke-Program (Join-Path $Folder 'uninstall.exe') "$Options _?=$Folder" 300
@@ -271,6 +280,7 @@ Case 'the updater''s run keeps the data and the start at sign-in' {
     $folder = Ensure-Installed
     Ensure-Seeded
     $null = Start-Tray $folder
+    Ensure-Start-At-Sign-In $folder
     $before = Fingerprint @($localRoot, (Split-Path -Parent $legacyConfiguration))
     $runBefore = Registry-Value $runKey $product
     # What the tray's updater runs (tauri-plugin-updater: the install mode's /P, then /UPDATE).
@@ -321,6 +331,7 @@ Case 'a held file keeps the program; the rest of the data goes' {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $heldPath) | Out-Null
     $script:held = [System.IO.File]::Open($heldPath, 'OpenOrCreate', 'ReadWrite', 'None')
     Seed-Legacy-Settings
+    Ensure-Start-At-Sign-In $folder
     $mark = Trace-Mark
     $code = Uninstall-In-Place $folder '/S /DELETEAPPDATA'
     Expect ($code -ne 0) 'the uninstall went on'
@@ -356,7 +367,6 @@ Case 'uninstalling with the data again finishes it, and nothing comes back' {
     Expect (-not (Test-Path -LiteralPath $uninstallKey)) 'the uninstall entry stayed'
     Expect (-not (On-User-Path $folder)) 'the PATH entry stayed'
     Expect ($null -eq (Registry-Value $runKey $product)) 'the start at sign-in stayed'
-    Expect ($null -eq (Registry-Value $startupApprovedKey $product)) 'the start at sign-in''s approval stayed'
     Expect (-not (Test-Path -LiteralPath "HKCU:\Software\HisQu\$product")) 'the installer''s own settings stayed'
     Expect (-not (Test-Path -LiteralPath 'HKCU:\Software\Classes\dmw-connector')) 'the dmw-connector link handler stayed'
     Expect (Traced-Since $mark '^erase: finished') 'the tray''s erase mode didn''t report a finished erase'

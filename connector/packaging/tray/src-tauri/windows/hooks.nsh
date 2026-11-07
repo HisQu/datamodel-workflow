@@ -34,18 +34,18 @@
   SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
 !macroend
 
-; Sets $R8 to 1 while a process runs $INSTDIR\dmw-connector.exe, else 0: Windows' Restart Manager,
-; asked about that exact file, as Tauri's CheckIfAppIsRunning asks about the tray's. A session that
-; can't start counts as none running: the connector's own lock check then refuses the erase while
-; one runs.
+; Sets $R8 to 0 only once Windows' Restart Manager, asked about the exact file
+; $INSTDIR\dmw-connector.exe as Tauri's CheckIfAppIsRunning asks about the tray's, answers that no
+; process runs it; else 1. A question that fails counts as running (fail closed): a connector
+; program that holds no lock, such as a `forget` waiting at its question, is still found no other way.
 !macro DMW_CONNECTOR_PROGRAM_RUNS
-  StrCpy $R8 0
+  StrCpy $R8 1
   !insertmacro RestartManager_StartSession $R7
   ${If} $R7 != ""
     !insertmacro RestartManager_RegisterFile $R7 "$INSTDIR\dmw-connector.exe"
     ${If} $0 = 0
       System::Call 'RSTRTMGR::RmGetList(p R7, *i .r1, *i .r2, p 0, *i .r3) i .r0'
-      ${IfThen} $0 = ${ERROR_MORE_DATA} ${|} StrCpy $R8 1 ${|}
+      ${IfThen} $0 = 0 ${|} StrCpy $R8 0 ${|}
     ${EndIf}
     !insertmacro RestartManager_EndSession $R7
   ${EndIf}
