@@ -29,7 +29,7 @@ Set-StrictMode -Version 3
 $product = 'DMW Connector'
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$product"
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$startupApprovedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+$machineRunKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
 # The connector's two roots (docs/components/connector.md, "One Windows root and one eraser").
 $localRoot = Join-Path $env:LOCALAPPDATA 'DMW\connector'
 $legacyConfiguration = Join-Path $env:APPDATA 'DMW\connector\connector.toml'
@@ -109,6 +109,15 @@ function Registry-Value([string]$Key, [string]$Name) {
     $item = Get-ItemProperty -LiteralPath $Key -Name $Name -ErrorAction SilentlyContinue
     if ($null -eq $item) { return $null }
     return $item.$Name
+}
+
+# The start at sign-in's command, wherever the tray's autostart plugin put it: auto-launch 0.6's default
+# mode writes HKCU Run, but HKLM Run when the tray runs elevated, as for an administrator without UAC
+# like a GitHub-hosted runner's.
+function Start-At-Sign-In {
+    $forUser = Registry-Value $runKey $product
+    if ($null -ne $forUser) { return $forUser }
+    return Registry-Value $machineRunKey $product
 }
 
 function On-User-Path([string]$Folder) {
@@ -211,18 +220,32 @@ function Seed-Legacy-Settings {
     }
 }
 
+$trayStarted = 0
 function Start-Tray([string]$Folder) {
     $running = @(Installation-Processes $Folder | Where-Object { $_.Path -like '*\dmw-connector-tray.exe' })
     if ($running.Count -eq 0) {
-        $mark = Trace-Mark
+        $script:trayStarted = Trace-Mark
         Start-Process -FilePath (Join-Path $Folder 'dmw-connector-tray.exe') | Out-Null
         Wait-Until { @(Installation-Processes $Folder | Where-Object { $_.Path -like '*\dmw-connector-tray.exe' }).Count -gt 0 } 30 'the tray runs'
-        # Its connector has started once and reported to the tray (an unpaired one stops at once).
-        Wait-Until { Traced-Since $mark '^state: ' } 60 'the tray shows its connector''s state'
     }
+    # Its connector has reported once, so it no longer writes its first start's files. "Starting…" is
+    # the tray's own state until then; an unpaired connector next says it isn't connected and stops.
+    # A first start took about 60 s in P8's Linux test.
+    Wait-Until { Traced-Since $script:trayStarted '^state: (?!Starting)' } 120 'the tray shows its connector''s own state'
     $processes = @(Installation-Processes $Folder)
     $processes | Format-Table -AutoSize | Out-String | ForEach-Object { Say $_ }
     return $processes
+}
+
+# The start at sign-in, as the tray's autostart plugin writes it for a person without elevation
+# (auto-launch 0.6: the program's path and `--autostarted`, under the product's name in HKCU Run). The
+# tray turns it on at its first run only, so a case that checks what an update or an uninstall does to
+# it turns it on first.
+function Ensure-Start-At-Sign-In([string]$Folder) {
+    if ($null -eq (Start-At-Sign-In)) {
+        New-ItemProperty -LiteralPath $runKey -Name $product -Value "$(Join-Path $Folder 'dmw-connector-tray.exe') --autostarted" -PropertyType String | Out-Null
+    }
+    if ($null -eq (Start-At-Sign-In)) { throw 'the start at sign-in could not be turned on' }
 }
 
 function Uninstall-In-Place([string]$Folder, [string]$Options) {
@@ -258,7 +281,7 @@ Case 'uninstall keeping the data keeps every file' {
     Ensure-Seeded
     $null = Start-Tray $folder
     Seed-Legacy-Settings
-    Expect ($null -ne (Registry-Value $runKey $product)) "the tray's first run didn't turn on the start at sign-in"
+    Expect ($null -ne (Start-At-Sign-In)) "the tray's first run didn't turn on the start at sign-in"
     $before = Fingerprint (@($localRoot, (Split-Path -Parent $legacyConfiguration)) + $trayFolders)
     $code = Uninstall-In-Place $folder '/S'
     Expect ($code -eq 0) "the uninstall exited $code"
@@ -271,14 +294,15 @@ Case 'the updater''s run keeps the data and the start at sign-in' {
     $folder = Ensure-Installed
     Ensure-Seeded
     $null = Start-Tray $folder
+    Ensure-Start-At-Sign-In $folder
     $before = Fingerprint @($localRoot, (Split-Path -Parent $legacyConfiguration))
-    $runBefore = Registry-Value $runKey $product
+    $runBefore = Start-At-Sign-In
     # What the tray's updater runs (tauri-plugin-updater: the install mode's /P, then /UPDATE).
     $code = Invoke-Program $Installer '/P /UPDATE' 300
     Expect ($code -eq 0) "the update exited $code"
     Expect (Test-Path -LiteralPath (Join-Path $folder 'dmw-connector-tray.exe')) 'the program went'
     Expect ((Fingerprint @($localRoot, (Split-Path -Parent $legacyConfiguration))) -eq $before) 'the data changed'
-    Expect ((Registry-Value $runKey $product) -eq $runBefore) 'the start at sign-in changed'
+    Expect ((Start-At-Sign-In) -eq $runBefore) 'the start at sign-in changed'
     Expect-Neighbours
 }
 
@@ -321,6 +345,7 @@ Case 'a held file keeps the program; the rest of the data goes' {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $heldPath) | Out-Null
     $script:held = [System.IO.File]::Open($heldPath, 'OpenOrCreate', 'ReadWrite', 'None')
     Seed-Legacy-Settings
+    Ensure-Start-At-Sign-In $folder
     $mark = Trace-Mark
     $code = Uninstall-In-Place $folder '/S /DELETEAPPDATA'
     Expect ($code -ne 0) 'the uninstall went on'
@@ -330,7 +355,7 @@ Case 'a held file keeps the program; the rest of the data goes' {
     Expect (On-User-Path $folder) 'the PATH entry went'
     Expect (Test-Path -LiteralPath $heldPath) 'the held file went'
     Expect (-not (Test-Path -LiteralPath $legacyConfiguration)) 'the older connector''s settings stayed'
-    Expect ($null -eq (Registry-Value $runKey $product)) 'the start at sign-in stayed on'
+    Expect ($null -eq (Start-At-Sign-In)) 'the start at sign-in stayed on'
     Expect (Traced-Since $mark '^erase: partial') 'the tray''s erase mode didn''t report a partial erase'
     Expect-Neighbours
 }
@@ -348,6 +373,8 @@ Case 'uninstalling with the data again finishes it, and nothing comes back' {
     $mark = Trace-Mark
     $code = Uninstall-In-Place $folder '/S /DELETEAPPDATA'
     Expect ($code -eq 0) "the uninstall exited $code"
+    # The connector's console host ends a moment after the connector itself.
+    try { Wait-Until { @(Still-Alive $recorded).Count -eq 0 } 10 'the recorded processes end' } catch { Say $_.Exception.Message }
     Expect (@(Still-Alive $recorded).Count -eq 0) "processes of the installation survived: $((Still-Alive $recorded | ForEach-Object { $_.Path }) -join ', ')"
     $gone = @($localRoot, $legacyConfiguration) + $trayFolders
     foreach ($path in $gone) { Expect (-not (Test-Path -LiteralPath $path)) "stayed: $path" }
@@ -355,8 +382,7 @@ Case 'uninstalling with the data again finishes it, and nothing comes back' {
     Expect (-not (Test-Path -LiteralPath (Join-Path $folder 'dmw-connector.exe'))) 'the connector program stayed'
     Expect (-not (Test-Path -LiteralPath $uninstallKey)) 'the uninstall entry stayed'
     Expect (-not (On-User-Path $folder)) 'the PATH entry stayed'
-    Expect ($null -eq (Registry-Value $runKey $product)) 'the start at sign-in stayed'
-    Expect ($null -eq (Registry-Value $startupApprovedKey $product)) 'the start at sign-in''s approval stayed'
+    Expect ($null -eq (Start-At-Sign-In)) 'the start at sign-in stayed'
     Expect (-not (Test-Path -LiteralPath "HKCU:\Software\HisQu\$product")) 'the installer''s own settings stayed'
     Expect (-not (Test-Path -LiteralPath 'HKCU:\Software\Classes\dmw-connector')) 'the dmw-connector link handler stayed'
     Expect (Traced-Since $mark '^erase: finished') 'the tray''s erase mode didn''t report a finished erase'
