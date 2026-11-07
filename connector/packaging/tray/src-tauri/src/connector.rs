@@ -358,12 +358,14 @@ fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>, tick
     });
 }
 
-const NOT_PAIRED: &str = "This PC was not connected";
+const NOT_PAIRED: &str = "This PC was not paired";
 
-/// What the person is told when `pair` ended.
+/// What the person is told when `pair` ended. Paired is not connected: the connector that starts
+/// again reports its connection in the menu as it is (C1-F4). A pairing that didn't finish leaves
+/// the one this PC had, which that connector runs again.
 fn pairing_ended_words(code: Option<i32>, last_line: Option<&str>, server_origin: &str) -> (&'static str, String) {
     if code == Some(0) {
-        ("This PC is connected", format!("DMW turns from {server_origin} can now run here."))
+        ("This PC is paired", format!("The connector connects to {server_origin} now."))
     } else {
         (NOT_PAIRED, last_line.unwrap_or("The pairing did not finish.").to_string())
     }
