@@ -38,7 +38,7 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector status --wait-connected <seconds> [--server <url>]
                                                       wait until this PC's running connector says it is
                                                       connected: exit 0, 1 pair again, 3 not in time
-  dmw-connector --version                            print the connector version
+  dmw-connector --version                             print the connector version
   dmw-connector keys set <name> | list | remove <name>
   dmw-connector agents list | enable <agent> | disable <agent>
                                                       the agents this PC offers; Claude Code, Codex
