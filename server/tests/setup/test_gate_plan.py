@@ -222,10 +222,24 @@ def test_named_stages_run_only_their_lanes(
     assert [unit for unit in named if unit.label in stages] == [
         in_full_gate[name] for name in stages
     ]
-    with pytest.raises(plan.GateError, match="--stages"):
-        plan.Request(stages=stages, purpose=plan.Purpose.MERGE, decides="batch C at e8fc21ae7")
     with pytest.raises(plan.GateError, match="--stages names unknown"):
         plan.Request(stages=("unknown",))
+
+
+# Spec: the gate-reattach brief (e), 7 Nov 2026, replacing the 6 Nov "do not combine": named stages
+# take a purpose, so one lane can run as a merge gate (its class, what it decides) or a builder's
+# L3 proof; named server tests still take none.
+@pytest.mark.parametrize("purpose", list(plan.Purpose))
+def test_named_stages_carry_a_purpose_and_named_tests_take_none(purpose: plan.Purpose) -> None:
+    decides = "batch C at e8fc21ae7" if purpose is plan.Purpose.MERGE else None
+    request = plan.Request(stages=("tray", "static"), purpose=purpose, decides=decides)
+
+    units = plan.units_for(request, FICTIONAL_COMMIT, found())
+
+    assert [unit.label for unit in units] == ["tray", "static"]
+    assert {(unit.purpose, unit.decides) for unit in units} == {(purpose, decides)}
+    with pytest.raises(plan.GateError, match="--tests"):
+        plan.Request(tests=("tests/api",), purpose=purpose, decides=decides)
 
 
 # Spec: parent 6 Nov: named static never repeats database-free/server tests or exchange;
