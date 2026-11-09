@@ -368,6 +368,22 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       return;
     }
 
+    if (parsedQuery.clear) {
+      onApplyFilters({ type: "all", sortBy: activeSortBy });
+      setScoringOption("constant");
+      setSearchOntologyBoxes(false);
+      setHeaderAnnotationLabels([]);
+      setSubentryAnnotationLabels([]);
+      onClearFulltextSearch?.();
+      setFulltextSearchQuery("");
+      setSearchResultEntries(null);
+      setSearchResultType(null);
+      setSearchRestoreFilter(null);
+      setSearchQuery("");
+      setSearchError(null);
+      return;
+    }
+
     setSearchError(null);
     const trimmedQuery = parsedQuery.query;
     const nextType = parsedQuery.regestType ?? activeType;

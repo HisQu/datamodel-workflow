@@ -5,6 +5,7 @@ import {
 
 export interface ParsedSearchQuery {
   query: string;
+  clear?: boolean;
   regestType?: RegestTypeFilter;
   scoringOption?: FulltextScoringOption;
   searchOntologyBoxes?: boolean;
@@ -45,6 +46,12 @@ export function parseSearchQueryDirectives(rawQuery: string): ParsedSearchQuery 
       DIRECTIVE_PATTERN,
       (_match, name: string, value?: string) => {
         switch (name) {
+          case "clear":
+            if (value !== undefined) {
+              throw new Error("The /clear directive does not accept a value.");
+            }
+            parsed.clear = true;
+            break;
           case "type": {
             const type = getDirectiveValue(value);
             parsed.regestType =

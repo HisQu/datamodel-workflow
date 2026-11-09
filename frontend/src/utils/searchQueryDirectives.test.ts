@@ -27,6 +27,19 @@ describe("parseSearchQueryDirectives", () => {
     });
   });
 
+  it("recognizes /clear and removes it from the search query", () => {
+    expect(parseSearchQueryDirectives(" /clear ")).toEqual({
+      query: "",
+      clear: true,
+    });
+  });
+
+  it("rejects a value supplied to /clear", () => {
+    expect(() => parseSearchQueryDirectives("/clear=true")).toThrow(
+      "The /clear directive does not accept a value."
+    );
+  });
+
   it("keeps short regest IDs containing a slash intact", () => {
     expect(parseSearchQueryDirectives("3/57").query).toBe("3/57");
   });
