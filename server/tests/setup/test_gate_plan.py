@@ -173,9 +173,8 @@ def test_every_shard_path_exists_and_none_holds_another() -> None:
 # Spec: the fleet owner, 31 Oct 2026: named MongoDB tests go to dmw.gate-docker on the focused
 # profile, about 3 GB from the proof's 1.2 GB peak; no exchange stack; no full gate takes them.
 def test_named_tests_are_one_focused_docker_job_without_the_exchange_stack(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+    fleet: ModuleType,
 ) -> None:
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     (unit,) = plan.units_for(plan.Request(tests=("tests/api/a.py",)), FICTIONAL_COMMIT, found())
     spec = fleet.job(unit, Path("/c"))
 
@@ -288,14 +287,6 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
     has: list[str] | None,
 ) -> None:
     monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
-    gta: dict[str, object] = {"name": "gta", "source": {"git": "C:/mirror", "rev": "a" * 40}}
-    pinned_at: list[str] = []
-
-    def fleet_input(revision: str) -> dict[str, object]:
-        pinned_at.append(revision)
-        return gta
-
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", fleet_input)
     decides = "batch C at e8fc21ae7" if purpose == "merge" else None
     tests = ("tests/api/a.py",) if lane == "focused" else ()
     unit = gate_unit(lane, tests=tests, purpose=purpose, decides=decides)
@@ -315,15 +306,13 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
     assert spec["priority"] == 540
     assert spec["priority_reason"] == (decides if purpose == "merge" else fleet.PRIORITY_REASON)
     assert spec.get("priority_class") == ("merge-gate" if purpose == "merge" else None)
-    # The job runs in its first git input, pinned to the gated commit and tracking the worktree's
-    # gate ref (the gate-reattach brief, 7 Nov 2026); a host that can't read GTA gets the pinned
-    # one too.
-    ships_gta = fleet.LANES[lane].ships_gta
+    # The job runs in its one git input (the fleet's F150), pinned to the gated commit, or to the
+    # commit its set ships for it (a carrier of GTA, test_gate_gta_input.py), and tracking the
+    # worktree's gate ref (the gate-reattach brief, 7 Nov 2026).
     source = {"git": "C:/checkout", "rev": FICTIONAL_COMMIT, "tracks": fleet.GATE_REF}
-    checkout = {"name": "checkout", "source": source}
-    assert spec["inputs"] == ([checkout, gta] if ships_gta else [checkout])
-    # Sol r1: the pinned GTA is the gated commit's, not this checkout's.
-    assert pinned_at == ([FICTIONAL_COMMIT] if ships_gta else [])
+    assert spec["inputs"] == [{"name": "checkout", "source": source}]
+    shipped = fleet.job(unit, Path("C:/checkout"), shipped="c" * 40)
+    assert shipped["inputs"] == [{"name": "checkout", "source": {**source, "rev": "c" * 40}}]
     # Its lane and commit; the set it joins adds its own suffix (test_gate_reattach.py).
     assert spec["id"] == f"dmw-gate-{lane}-{FICTIONAL_COMMIT[:8]}"
     # No option travels as text: the step names the gate, the unit is in the environment.
@@ -413,9 +402,8 @@ def test_a_unit_that_does_not_read_fails_the_job_closed(
     ],
 )
 def test_a_selection_that_starts_only_the_mongodb_stack_declares_its_containers(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, tests: tuple[str, ...], *, declared: bool
+    fleet: ModuleType, tests: tuple[str, ...], *, declared: bool
 ) -> None:
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     (unit,) = plan.units_for(plan.Request(tests=tests), FICTIONAL_COMMIT, found())
     spec = fleet.job(unit, Path("/c"))
 
@@ -440,9 +428,8 @@ def test_a_selection_that_starts_only_the_mongodb_stack_declares_its_containers(
 # 2 GB. The exchange and packaged lanes declare none: they build images, which run outside any
 # job's limits.
 def test_a_full_gates_lanes_declare_their_stacks_but_where_tests_start_their_own(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+    fleet: ModuleType,
 ) -> None:
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     request = plan.Request(purpose=plan.Purpose.BUILD)
     units = plan.units_for(request, FICTIONAL_COMMIT, found(packaged=True, tray=True))
     specs = {unit.label: fleet.job(unit, Path("/c")) for unit in units}

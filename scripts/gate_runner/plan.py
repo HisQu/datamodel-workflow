@@ -79,7 +79,7 @@ class Lane:
     stall_after_min: int | None = None  # minutes without progress before the fleet says stalled
     profile: str = "full-suite"  # its MongoDB stack, scripts/mongo_search.py PROFILES
     linux: bool = True
-    ships_gta: bool = False  # the pinned GTA as a second git input, for hosts that can't read it
+    ships_gta: bool = False  # the pinned GTA carried in its checkout, for hosts that can't read it
     node: bool = False  # its checks need the connector's and the web app's Node packages
 
 

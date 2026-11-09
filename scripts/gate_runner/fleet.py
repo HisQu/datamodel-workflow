@@ -27,7 +27,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, TextIO, override
 
-from . import gta_input
 from .common import CHECK_OUTPUTS_RESULT, GateError, capture
 from .memory import memory_sampled
 from .plan import LANES, UNIT_VARIABLE, Need, Purpose, declared_containers
@@ -62,8 +61,9 @@ RETRY_SECONDS: Final = 15
 # A set's address on the fleet CLI (`fleet wait|cancel|status|results set:ID`).
 SET_PREFIX: Final = "set:"
 # The ref each gate job's checkout input tracks beside the commit it pins: the gate moves it to
-# the commit it gates, so the fleet marks this worktree's older gates stale (`fleet list --mine`)
-# while each job still runs exactly its own commit. Per worktree, never pushed.
+# the commit its jobs check out (fleet_set.shipped_commit), so the fleet marks this worktree's
+# older gates stale (`fleet list --mine`) while each job still runs exactly its own commit. Per
+# worktree, never pushed.
 GATE_REF: Final = "refs/worktree/dmw-gate"
 # Where a proof's commit lives while its job runs, one ref each (proof.py); never the gate ref, so
 # no gate supersedes a proof.
@@ -161,14 +161,16 @@ def job(
     unit: GateUnit,
     checkout: Path,
     *,
+    shipped: str | None = None,
     tracks: str = GATE_REF,
     deadlines: Deadlines | None = None,
 ) -> dict[str, object]:
-    """The fleet job that runs `unit` on its lane's host: the commit as its first git input,
-    pinned, with the ref it `tracks` for the fleet's stale mark; the unit in its environment
-    (plan.py); what the lane asks; and its `deadlines`. Its id names its lane and commit; the set
-    it joins adds its own suffix (fleet_set.py). Without a worker count, the gate uses as many
-    workers as the job asks cores."""
+    """The fleet job that runs `unit` on its lane's host: its one git input (the fleet's F150)
+    pinned to the commit its set `shipped` (fleet_set.shipped_commit), else to the unit's own,
+    with the ref it `tracks` for the fleet's stale mark; the unit in its environment (plan.py);
+    what the lane asks; and its `deadlines`. Its id names its lane and commit; the set it joins
+    adds its own suffix (fleet_set.py). Without a worker count, the gate uses as many workers as
+    the job asks cores."""
     lane = LANES[unit.lane]
     needs, ask = lane.needs, lane.ask
     kind = KINDS[needs]
@@ -179,11 +181,7 @@ def job(
         kind = DECLARED_KIND
         ram_gb = holding(ram_gb, containers)
     unit = replace(unit, workers=unit.workers or ask.cores)
-    source = {"git": checkout.as_posix(), "rev": unit.revision, "tracks": tracks}
-    inputs: list[dict[str, object]] = [{"name": "checkout", "source": source}]
-    if lane.ships_gta:
-        # After the checkout: the fleet runs the job in its first git input.
-        inputs.append(gta_input.fleet_input(unit.revision))
+    source = {"git": checkout.as_posix(), "rev": shipped or unit.revision, "tracks": tracks}
     argv = ["scripts/gate.py", "--fleet-job"]
     step = ["sh", "-c", LINUX_STEP, "gate", *argv] if lane.linux else ["python", *argv]
     capabilities = sorted(CAPABILITIES[need] for need in needs if need in CAPABILITIES)
@@ -202,7 +200,7 @@ def job(
         "est_min": ask.est_min,
         "steps": [step],
         "requires": requirements,
-        "inputs": inputs,
+        "inputs": [{"name": "checkout", "source": source}],
         "env": {UNIT_VARIABLE: unit.to_json()},
     }
     if unit.purpose is Purpose.MERGE:

@@ -15,13 +15,13 @@ import pytest
 from dmw.kernel.json_forms import compact_json_text
 from tests.setup.fleet_support import (
     CHECKOUT,
-    GTA,
     OWNER,
     FakeFleet,
     bounds,
     ended,
     gate_ref,
     member_ids,
+    pinned_fictional_gta,
 )
 from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
 from tests.setup.worktree_support import commit, git
@@ -267,21 +267,24 @@ def test_head_merged_onto_integration_is_the_same_commit_on_every_run(
     assert git(shared, "show", "-s", "--format=%P", made[0]).split() == [tip, integration]
 
 
-# Spec: brief (b) and (d) end to end: `just gate --deadline 40` moves this worktree's gate ref to
-# the commit it gates, declares 40 minutes as each lane's run and the start deadline as its queue
-# wait; a dry run moves nothing (PI-5).
+# Spec: brief (b) and (d) end to end, and F150: `just gate --deadline 40` moves this worktree's gate
+# ref to the one commit its lanes check out, the carrier of the commit it gates with the GTA that
+# commit pins (test_gate_gta_input.py), so the fleet's stale mark compares the ref with what each
+# job runs; it declares 40 minutes as each lane's run and the start deadline as its queue wait; a
+# dry run moves nothing (PI-5).
 @pytest.mark.parametrize("dry_run", [True, False])
 def test_the_gate_moves_its_ref_and_declares_its_bounds(
     shared: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
     *,
     dry_run: bool,
 ) -> None:
     cli = importlib.import_module("gate_runner.cli")
     fleet = cli.fleet
     monkeypatch.setenv("FLEET_OWNER", OWNER)
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: GTA)
+    gta = pinned_fictional_gta(shared, tmp_path, monkeypatch)
     tip = git(shared, "rev-parse", "HEAD").strip()
     no_stage = SimpleNamespace(
         packaged_in_full_gate=False, tray_in_full_gate=False, stages_at_tip=(), focused_tests=()
@@ -313,6 +316,10 @@ def test_the_gate_moves_its_ref_and_declares_its_bounds(
         assert gate_ref(shared) == ""
     else:
         (printed,) = fake.payloads
-        assert ref_at_submit == [tip]
     (job,) = printed["job"]
+    (checkout,) = job["inputs"]
+    carried = checkout["source"]["rev"]
+    assert git(shared, "rev-parse", f"{carried}^1", f"{carried}^2").split() == [tip, gta]
+    if not dry_run:
+        assert ref_at_submit == [carried]
     assert (job["step_deadline_min"], job["start_deadline_min"]) == (40, 600)

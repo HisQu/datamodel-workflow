@@ -6,8 +6,6 @@ from __future__ import annotations
 
 import dataclasses
 import importlib
-import json
-import subprocess
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -30,8 +28,12 @@ REFUSALS = {
 
 @pytest.fixture(autouse=True)
 def fictional_owner(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A fleet gate's set names its owner, its dry run's too (fleet_set.py)."""
+    """A fleet gate's set names its owner, its dry run's too (fleet_set.py); its jobs check out
+    the commit they gate, these fictional repositories pinning no GTA to carry
+    (test_gate_gta_input.py)."""
     monkeypatch.setenv("FLEET_OWNER", "t3:fictional-builder")
+    gta_input = importlib.import_module("gate_runner.gta_input")
+    monkeypatch.setattr(gta_input, "carrier", lambda _checkout, revision: revision)
 
 
 # Spec: F2 (F2 Sol r1 S1) and S8 slice 2: the tray runs only on Windows. On the fleet its lane
@@ -78,7 +80,6 @@ def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     cli = importlib.import_module("gate_runner.cli")
     fleet = importlib.import_module("gate_runner.fleet")
     plan = importlib.import_module("gate_runner.plan")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {"name": "gta"})
     found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
     units = plan.units_for(plan.Request(purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found)
     (submitted,) = (unit for unit in units if unit.label == "server-rest")
@@ -316,44 +317,8 @@ def test_the_commit_classified_is_the_commit_gated(
     assert set(gated) == {first}
 
 
-# Spec: Sol r1 and r2 on slice 1 (31 Oct 2026): the GTA a fleet job is given is the one the
-# commit it gates pins, fetched from the repository that pin names, not from this checkout's.
-def test_the_pinned_gta_is_read_at_the_gated_commit(
-    shared: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    gta_input = importlib.import_module("gate_runner.gta_input")
-
-    def pin(gta_commit: str, repository: str = "HisQu/GTA") -> None:
-        requirement = f"gta @ git+ssh://git@example.invalid/{repository}.git@{gta_commit}"
-        schema = {
-            "$defs": {"GtaConfiguration": {"properties": {"requirement": {"default": requirement}}}}
-        }
-        (shared / gta_input.SCHEMA_PATH).parent.mkdir(parents=True, exist_ok=True)
-        commit(shared, gta_input.SCHEMA_PATH, json.dumps(schema))  # noqa: TID251 - a fictional schema
-
-    pin("a" * 40, "HisQu/GTA-committed")
-    gated = git(shared, "rev-parse", "HEAD").strip()
-    pin("b" * 40, "HisQu/GTA-later")
-    monkeypatch.setattr(gta_input, "ROOT", shared)
-    monkeypatch.setattr(gta_input, "MIRROR", tmp_path / "gta.git")
-    fetched: list[list[str]] = []
-    capture = gta_input.capture
-
-    def fetch(argv: list[str], **kwargs: object) -> object:
-        if "fetch" in argv:
-            fetched.append(argv[argv.index("fetch") + 2 :])
-            return subprocess.CompletedProcess(argv, 0, "", "")
-        return capture(argv, **kwargs)
-
-    monkeypatch.setattr(gta_input, "capture", fetch)
-
-    assert gta_input.pinned_commit(gated) == "a" * 40
-    assert gta_input.pinned_commit(git(shared, "rev-parse", "HEAD").strip()) == "b" * 40
-    assert gta_input.fleet_input(gated)["source"] == {
-        "git": (tmp_path / "gta.git").as_posix(),
-        "rev": "a" * 40,
-    }
-    assert fetched == [["git@example.invalid:HisQu/GTA-committed.git", "a" * 40]]
+# The GTA a fleet job is given, the one the commit it gates pins (Sol r1 and r2 on slice 1), is
+# checked where the job gets it, in the commit it checks out: test_gate_gta_input.py.
 
 
 # Spec: Sol r3 on slice 1 (31 Oct 2026): a gated commit whose schema is empty is refused; its

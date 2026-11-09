@@ -4,29 +4,42 @@
 moves the ref, and the fleet marks the older ones stale (`fleet list --mine`). Of those, this
 cancels exactly the jobs whose own spec says they gate an older commit of this worktree, and
 never a commit its owner file records as a proof. The fleet's stale mark selects; the job's spec
-decides; its prose is never parsed (it also says "asks the same" of jobs that differ only in their
-environment, where DMW's unit lives)."""
+decides: its checkout input says whose it is, its unit which commit it gates (its checkout may
+be a carrier of that commit, gta_input.carrier); its prose is never parsed (it also says "asks
+the same" of jobs that differ only in their environment, where DMW's unit lives)."""
 
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from worktree_guards import Refused, recorded_proofs
 
 from . import fleet
-from .common import capture, tool
+from .common import GateError, capture, tool
+from .plan import UNIT_VARIABLE, GateUnit
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
-def cancel_superseded(cli: str, checkout: Path, gated: str) -> list[str]:
-    """Cancel this worktree's older stale gates, now that it gates `gated`; the ids cancelled.
-    Only the newest gate does, the one the gate ref names: once another moved it past `gated`,
-    before the pass or during it, this cancels nothing more (Sol r1 S2). Anything it can't read
-    (the owner file's proofs, the fleet's lists) cancels nothing."""
-    if gate_ref_now(checkout) != gated:
+@dataclass(frozen=True, slots=True)
+class ShownGate:
+    """What a job's spec says of it as a gate: its checkout input's source, and the commit its
+    unit gates."""
+
+    source: dict[str, str]
+    gated: str
+
+
+def cancel_superseded(cli: str, checkout: Path, gated: str, shipped: str) -> list[str]:
+    """Cancel this worktree's older stale gates, now that it gates `gated` with jobs that check
+    out `shipped`; the ids cancelled. Only the newest gate does, the one the gate ref names: once
+    another moved it past `shipped`, before the pass or during it, this cancels nothing more (Sol
+    r1 S2). Anything it can't read (the owner file's proofs, the fleet's lists, a job's unit)
+    cancels nothing."""
+    if gate_ref_now(checkout) != shipped:
         print("A newer gate of this worktree moved its gate ref: it supersedes this one.")
         return []
     try:
@@ -47,10 +60,10 @@ def cancel_superseded(cli: str, checkout: Path, gated: str) -> list[str]:
         if not isinstance(entry, dict) or not entry.get("stale"):
             continue
         job_id = str(entry.get("id", ""))
-        source = checkout_source(cli, job_id)
-        if source is None or not superseded(source, checkout, gated, proofs):
+        shown = shown_gate(cli, job_id)
+        if shown is None or not superseded(shown, checkout, gated, proofs):
             continue
-        if gate_ref_now(checkout) != gated:
+        if gate_ref_now(checkout) != shipped:
             print("A newer gate of this worktree moved its gate ref: it supersedes this one.")
             break
         answer = fleet.call(cli, "cancel", job_id)
@@ -59,35 +72,38 @@ def cancel_superseded(cli: str, checkout: Path, gated: str) -> list[str]:
             print(f"  `fleet cancel {job_id}` failed ({detail}): it may still run.", flush=True)
             continue
         cancelled.append(job_id)
-        print(f"Superseded by this gate, cancelled: {job_id} (it gates {source['rev'][:9]}).")
+        print(f"Superseded by this gate, cancelled: {job_id} (it gates {shown.gated[:9]}).")
     return cancelled
 
 
-def checkout_source(cli: str, job_id: str) -> dict[str, str] | None:
-    """The job's first input's source as the fleet holds it (`fleet show`), or None."""
+def shown_gate(cli: str, job_id: str) -> ShownGate | None:
+    """The job's checkout source and gated commit as the fleet holds its spec (`fleet show`),
+    or None when either can't be read."""
     shown = fleet.call(cli, "show", job_id, "--json")
     if shown.returncode != 0:
         return None
     try:
-        source = json.loads(shown.stdout)["spec"]["inputs"][0]["source"]
-    except (ValueError, KeyError, IndexError, TypeError):
+        spec = json.loads(shown.stdout)["spec"]
+        source = spec["inputs"][0]["source"]
+        gated = GateUnit.from_json(spec["env"][UNIT_VARIABLE]).revision
+    except (ValueError, KeyError, IndexError, TypeError, GateError):
         return None
     if not isinstance(source, dict):
         return None
-    return {str(key): str(value) for key, value in source.items()}
+    return ShownGate({str(key): str(value) for key, value in source.items()}, gated)
 
 
-def superseded(source: dict[str, str], checkout: Path, gated: str, proofs: frozenset[str]) -> bool:
-    """Whether a stale job's checkout `source` is an older gate of this worktree: it tracks the
-    gate ref in this checkout and pins another commit than `gated`, neither a recorded proof nor
-    a merge of one onto origin/v2 (its first parent)."""
-    revision = source.get("rev", "")
+def superseded(shown: ShownGate, checkout: Path, gated: str, proofs: frozenset[str]) -> bool:
+    """Whether a stale job is an older gate of this worktree: its checkout tracks the gate ref
+    in this checkout, and it gates another commit than `gated`, neither a recorded proof nor a
+    merge of one onto origin/v2 (its first parent)."""
+    source = shown.source
     return (
         same_path(source.get("git", ""), checkout)
         and source.get("tracks") == fleet.GATE_REF
-        and revision != gated
-        and revision not in proofs
-        and first_parent(checkout, revision) not in proofs
+        and shown.gated != gated
+        and shown.gated not in proofs
+        and first_parent(checkout, shown.gated) not in proofs
     )
 
 

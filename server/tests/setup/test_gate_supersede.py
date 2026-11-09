@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.setup.fleet_support import (
-    GTA,
     OLDER_COMMIT,
     OWNER,
     FakeFleet,
@@ -27,12 +26,16 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 SETS = importlib.import_module("gate_runner.fleet_set")
+# The commit this gate's lanes check out, a carrier of FICTIONAL_COMMIT (gta_input.carrier).
+SHIPPED = "c" * 40
 
 
 # Spec: brief (b): gating a newer commit from a worktree makes that worktree's older pending gates
 # stale, and they are cancelled, except the commits a builder recorded as proofs (owner.toml
-# [[proofs]]). Only the fleet's stale mark selects; the job's own spec says whose and which commit
-# it is; nothing of another worktree, an untracked job or this gate's own set is touched.
+# [[proofs]]). Only the fleet's stale mark selects; the job's own spec says whose it is (its
+# checkout) and which commit it gates (its unit; its checkout may be a carrier of that commit,
+# F150); nothing of another worktree, an untracked job, this gate's own set or a job whose unit
+# can't be read is touched.
 def test_a_newer_gate_cancels_only_its_worktrees_older_stale_gates(
     owned: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -47,25 +50,31 @@ def test_a_newer_gate_cancels_only_its_worktrees_older_stale_gates(
     ref, here = fleet.GATE_REF, checkout.as_posix()
     jobs = {
         "older": gate_job(OLDER_COMMIT, here, ref),
+        "older-carried": gate_job("4" * 40, here, ref, gated=OLDER_COMMIT),
         "older-backslashes": gate_job(OLDER_COMMIT, here.replace("/", "\\"), ref),
         "proof": gate_job(proof, here, ref),
+        "proof-carried": gate_job("5" * 40, here, ref, gated=proof),
         "merged-proof": gate_job(proof_child, here, ref),
-        "this-gate": gate_job(FICTIONAL_COMMIT, here, ref),
+        "merged-proof-carried": gate_job("6" * 40, here, ref, gated=proof_child),
+        "this-gate": gate_job(SHIPPED, here, ref, gated=FICTIONAL_COMMIT),
         "other-worktree": gate_job(OLDER_COMMIT, "C:/wt/other", ref),
         "proof-ref": gate_job(OLDER_COMMIT, here, "refs/proofs/pkg/1111"),
         "untracked": gate_job(OLDER_COMMIT, here),
+        "unit-unread": gate_job(OLDER_COMMIT, here, ref, unit=False),
         "not-stale": gate_job(OLDER_COMMIT, here, ref),
     }
     fake = FakeFleet([mine(name, stale=name != "not-stale") for name in jobs])
     fake.specs = jobs
     monkeypatch.setattr(fleet, "capture", fake)
+    monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: SHIPPED)
     parents = {proof_child: proof}
     monkeypatch.setattr(supersede, "first_parent", lambda _checkout, commit: parents.get(commit))
 
-    cancelled = supersede.cancel_superseded("fleet", checkout, FICTIONAL_COMMIT)
+    cancelled = supersede.cancel_superseded("fleet", checkout, FICTIONAL_COMMIT, SHIPPED)
 
-    assert sorted(cancelled) == ["older", "older-backslashes"]
-    assert sorted(call[2] for call in fake.verbs("cancel")) == ["older", "older-backslashes"]
+    superseded = ["older", "older-backslashes", "older-carried"]
+    assert sorted(cancelled) == superseded
+    assert sorted(call[2] for call in fake.verbs("cancel")) == superseded
     assert all(call[-2:] == ["--owner", OWNER] for call in fake.calls)
 
 
@@ -89,7 +98,7 @@ def test_a_gate_the_ref_has_moved_past_cancels_nothing(
     reads = iter([OLDER_COMMIT] if moved == "before" else [OLDER_COMMIT, newer, newer])
     monkeypatch.setattr(supersede, "gate_ref_now", lambda _checkout: next(reads, newer))
 
-    assert supersede.cancel_superseded("fleet", checkout, OLDER_COMMIT) == []
+    assert supersede.cancel_superseded("fleet", checkout, OLDER_COMMIT, OLDER_COMMIT) == []
     assert fake.verbs("cancel") == []
 
 
@@ -103,7 +112,7 @@ def test_a_worktree_submits_one_gate_at_a_time(
     fleet = importlib.import_module("gate_runner.fleet")
     snapshot = importlib.import_module("gate_runner.snapshot")
     monkeypatch.setenv("FLEET_OWNER", OWNER)
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: GTA)
+    monkeypatch.setattr(SETS.gta_input, "carrier", lambda _checkout, revision: revision)
     fake = FakeFleet()
     monkeypatch.setattr(fleet, "capture", fake)
     monkeypatch.setattr(SETS, "SUBMIT_LOCK_SECONDS", 0.5)
@@ -135,5 +144,5 @@ def test_unreadable_proofs_cancel_nothing(
     fake.specs = {"older": gate_job(OLDER_COMMIT, checkout.as_posix(), fleet.GATE_REF)}
     monkeypatch.setattr(fleet, "capture", fake)
 
-    assert supersede.cancel_superseded("fleet", checkout, FICTIONAL_COMMIT) == []
+    assert supersede.cancel_superseded("fleet", checkout, FICTIONAL_COMMIT, FICTIONAL_COMMIT) == []
     assert fake.verbs("cancel") == []

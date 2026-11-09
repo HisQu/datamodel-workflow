@@ -6,7 +6,6 @@ the job is, from its unit and lane: test_gate_plan.py."""
 from __future__ import annotations
 
 import importlib
-import shutil
 import subprocess
 import threading
 from pathlib import Path
@@ -51,7 +50,6 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
             monkeypatch.delenv(name, raising=False)
         else:
             monkeypatch.setenv(name, value)
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
 
     spec = fleet.job(gate_unit("static"), Path("/checkout"))
 
@@ -358,8 +356,8 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
         return fleet_set.SubmittedSet("dmw-gate-set", members, replayed=False)
 
     monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
-    monkeypatch.setattr(fleet_set, "move_gate_ref", lambda _checkout, _revision: None)
+    monkeypatch.setattr(fleet_set.gta_input, "carrier", lambda _checkout, revision: revision)
+    monkeypatch.setattr(fleet_set, "move_gate_ref", lambda _checkout, _shipped: None)
     monkeypatch.setattr(fleet_set, "submit_lock", lambda _checkout: tmp_path / "submit.lock")
     monkeypatch.setattr(fleet_set, "submit_set", submitted)
     monkeypatch.setattr(fleet_set.supersede, "cancel_superseded", lambda *_args: [])
@@ -386,7 +384,7 @@ def test_only_a_merge_gate_cancels_its_lanes_on_the_first_failure(
 ) -> None:
     fleet_set = importlib.import_module("gate_runner.fleet_set")
     monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    monkeypatch.setattr(fleet_set.gta_input, "carrier", lambda _checkout, revision: revision)
     decides = "batch C at e8fc21ae7" if purpose == "merge" else None
     units = [gate_unit("static", purpose=purpose, decides=decides)]
     deadlines = fleet.Deadlines(run_minutes=60, start_minutes=60)
@@ -448,48 +446,3 @@ def test_a_fleet_gate_reports_its_jobs_own_memory_peak_against_its_limit(
     last = capsys.readouterr().out.strip().splitlines()[-1]
     assert "6.5 GB peak of a 11.0 GB limit" in last
     assert "at most 5.2 GB anonymous and 0.5 GB shared (tmpfs)" in last
-
-
-def test_a_job_serves_the_pinned_gta_alone_from_the_fleets_shared_repository(
-    fleet: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    gta_input = fleet.gta_input
-    git = [
-        shutil.which("git") or "git",
-        "-c",
-        "user.name=Fictional",
-        "-c",
-        "user.email=f@example.org",
-    ]
-
-    def run(*argv: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([*git, *argv], capture_output=True, text=True, check=check)  # noqa: S603 - fixed git argv
-
-    # The fleet's layout on a host: a shared bare repository holding the staged commits, and
-    # the job's checkout a worktree of it.
-    source, shared = tmp_path / "source", tmp_path / "repo.git"
-    run("init", "-q", str(source))
-    run("-C", str(source), "commit", "-q", "--allow-empty", "-m", "fictional pinned GTA")
-    commit = run("-C", str(source), "rev-parse", "HEAD").stdout.strip()
-    run("init", "-q", "--bare", str(shared))
-    run("--git-dir", str(shared), "fetch", "-q", str(source), f"{commit}:refs/heads/fleet/{commit}")
-    run(
-        "--git-dir",
-        str(shared),
-        "worktree",
-        "add",
-        "-q",
-        "--detach",
-        str(tmp_path / "work"),
-        commit,
-    )
-    monkeypatch.setattr(gta_input, "pinned_commit", lambda: commit)
-    monkeypatch.delenv("GIT_SSH_COMMAND", raising=False)
-
-    gta_input.serve_from_checkout(tmp_path / "work", tmp_path)
-
-    served = run("ls-remote", "ssh://git@github.com/HisQu/GTA.git").stdout
-    assert served.split() == [commit, "HEAD", commit, "refs/heads/pinned"]
-    other = run("ls-remote", "ssh://git@github.com/HisQu/Other.git", check=False)
-    assert other.returncode != 0
-    assert "only HisQu/GTA.git is served" in other.stderr

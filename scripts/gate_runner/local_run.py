@@ -89,7 +89,7 @@ def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int
     if sys.platform == "win32":
         windows_leftovers(remove=not dry_run)
     if fleet_job and LANES[unit.lane].ships_gta:
-        gta_input.serve_from_checkout(ROOT, ROOT.parent)
+        gta_input.serve_from_checkout(ROOT, ROOT.parent, unit.revision)
     snapshots = fleet.HOST_SNAPSHOTS.expanduser() if fleet_job else ROOT / LOCAL_FOLDER
     with claimed_snapshot(snapshots) as snapshot:
         # A fleet job's results go back to whoever waits; here, beside the snapshot slot.

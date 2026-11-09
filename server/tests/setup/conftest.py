@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.fleet_support import GTA, OWNER
+from tests.setup.fleet_support import OWNER
 from tests.setup.gate_support import FICTIONAL_COMMIT
 from tests.setup.mongo_support import SCRIPTS
 from tests.setup.worktree_support import FakeLords, git
@@ -41,11 +41,12 @@ def fleet() -> ModuleType:
 @pytest.fixture
 def owned(fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ModuleType:
     """The fleet module for a gate's set (fleet_set.py) at the fictional CHECKOUT (fleet_support):
-    a named owner, the pinned GTA as a fixed input, a gate ref moved nowhere and naming the
-    fictional commit, and a submission lock of the test's own."""
+    a named owner, jobs that check out the commit they gate (test_gate_gta_input.py makes real
+    carriers), a gate ref moved nowhere and naming the fictional commit, and a submission lock of
+    the test's own."""
     monkeypatch.setenv("FLEET_OWNER", OWNER)
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: GTA)
     sets = importlib.import_module("gate_runner.fleet_set")
+    monkeypatch.setattr(sets.gta_input, "carrier", lambda _checkout, revision: revision)
     monkeypatch.setattr(sets, "move_gate_ref", lambda _checkout, _revision: None)
     monkeypatch.setattr(sets, "submit_lock", lambda _checkout: tmp_path / "submit.lock")
     supersede = importlib.import_module("gate_runner.supersede")

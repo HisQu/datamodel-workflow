@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.json_forms import compact_json_text
+from tests.setup.fleet_support import pinned_fictional_gta
 from tests.setup.gate_support import FICTIONAL_COMMIT
 from tests.setup.worktree_support import git
 
@@ -83,7 +84,7 @@ def test_each_proof_set_tracks_a_ref_of_its_own(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("FLEET_OWNER", "t3:fictional-builder")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    monkeypatch.setattr(SETS.gta_input, "carrier", lambda _checkout, revision: revision)
     checkout = Path("C:/wt/pkg")
     unit = PROOF.proof_unit(FICTIONAL_COMMIT, ("connector/test/fix.test.ts",))
 
@@ -140,7 +141,7 @@ def test_a_proof_on_a_base_with_another_gate_is_refused(
     monkeypatch.setattr(cli, "gate_code", lambda: [code])
     monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: "fleet")
     monkeypatch.setenv("FLEET_OWNER", "t3:fictional-builder")
-    monkeypatch.setattr(cli.fleet.gta_input, "fleet_input", lambda _revision: {})
+    monkeypatch.setattr(SETS.gta_input, "carrier", lambda _checkout, revision: revision)
 
     returned = cli.main(["--proof", "server/tests/test_fix.py", "--dry-run", "--at", base])
 
@@ -203,9 +204,8 @@ def test_proof_items_are_posix_and_keep_their_test_names() -> None:
     ],
 )
 def test_a_proof_is_one_job_whose_lane_its_tests_choose(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, items: tuple[str, ...], lane: str, kind: str
+    fleet: ModuleType, items: tuple[str, ...], lane: str, kind: str
 ) -> None:
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
     unit = PROOF.proof_unit(FICTIONAL_COMMIT, items)
 
     spec = fleet.job(unit, Path("C:/wt/pkg"), tracks="refs/proofs/pkg/0123")
@@ -338,19 +338,30 @@ def completed(code: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
 
 
 # Spec: Johannes, 7 Nov 2026: the proof ref is deleted afterwards, once its job has ended; a waiter
-# that stops before the end keeps it, so the same proof again re-attaches to the job.
+# that stops before the end keeps it, so the same proof again re-attaches to the job. While the
+# job may be staged, the ref holds the commit it checks out: the proof's carrier with the GTA it
+# pins (F150, test_gate_gta_input.py).
 @pytest.mark.parametrize("ends", [True, False])
 def test_the_proof_ref_goes_once_its_job_has_ended(
-    fleet: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch, *, ends: bool
+    fleet: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    *,
+    ends: bool,
 ) -> None:
+    gta = pinned_fictional_gta(shared, tmp_path, monkeypatch)
     tip = git(shared, "rev-parse", "HEAD").strip()
     ref = f"refs/proofs/{shared.name}/fictional"
     git(shared, "update-ref", ref, tip)
     monkeypatch.setenv("FLEET_OWNER", "t3:fictional-builder")
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
+    staged: list[list[str]] = []
 
     def capture(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         if argv[1] == "submit":
+            (job,) = json.loads(Path(argv[2]).read_text(encoding="utf-8"))["job"]
+            held = git(shared, "rev-parse", ref).strip()
+            staged.append([job["inputs"][0]["source"]["rev"], held, *parents(shared, held)])
             payload = compact_json_text_of(Path(argv[2]))
             return completed(0, payload)
         return completed(0, "[]")
@@ -370,12 +381,19 @@ def test_the_proof_ref_goes_once_its_job_has_ended(
     code = SETS.run_set("fleet", [unit], shared, deadlines, tracks=ref)
 
     assert code == (0 if ends else 1)
+    ((checked_out, held, *its_parents),) = staged
+    assert checked_out == held
+    assert its_parents == [tip, gta]
     kept = subprocess.run(  # noqa: S603 - fixed git argv on a fictional repository
         ["git", "-C", str(shared), "rev-parse", "--verify", "--quiet", ref],  # noqa: S607
         capture_output=True,
         check=False,
     )
     assert (kept.returncode == 0) is not ends
+
+
+def parents(repository: Path, commit: str) -> list[str]:
+    return git(repository, "rev-list", "--parents", "-n", "1", commit).split()[1:]
 
 
 def compact_json_text_of(path: Path) -> str:

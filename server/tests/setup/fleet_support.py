@@ -1,23 +1,27 @@
-"""Shared by the gate's fleet-set tests (test_gate_reattach.py, test_gate_supersede.py): a fake
-fleet CLI, fictional jobs as `fleet list --mine` and `fleet show` give them, and the gate ref of a
-fictional checkout. The `owned` fixture is in this folder's conftest.py."""
+"""Shared by the gate's fleet-set tests (test_gate_reattach.py, test_gate_supersede.py,
+test_gate_gta_input.py): a fake fleet CLI, fictional jobs as `fleet list --mine` and `fleet show`
+give them, the gate ref of a fictional checkout, and a fictional GTA it pins. The `owned` fixture
+is in this folder's conftest.py."""
 
 from __future__ import annotations
 
+import importlib
 import json
 import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.json_forms import compact_json_text
+from tests.setup.worktree_support import commit, git
 
 if TYPE_CHECKING:
     from types import ModuleType
 
+    import pytest
+
 OWNER: Final = "t3:fictional-builder"
 CHECKOUT: Final = Path("C:/wt/pkg")
 OLDER_COMMIT: Final = "1" * 40
-GTA: Final = {"name": "gta", "source": {"git": "C:/mirror", "rev": "a" * 40}}
 
 
 def completed(code: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
@@ -81,12 +85,60 @@ def mine(job_id: str, *, stale: bool = True, state: str = "pending") -> dict[str
     return {"id": job_id, "state": state, "stale": ["moved on"] if stale else []}
 
 
-def gate_job(rev: str, git_path: str = "C:/wt/pkg", tracks: str | None = None) -> dict[str, object]:
-    """A job's spec as `fleet show --json` gives it: its checkout input."""
+def gate_job(
+    rev: str,
+    git_path: str = "C:/wt/pkg",
+    tracks: str | None = None,
+    *,
+    gated: str | None = None,
+    unit: bool = True,
+) -> dict[str, object]:
+    """A job's spec as `fleet show --json` gives it: its checkout input at `rev`, and in its
+    environment, unless `unit` is False, the unit of the commit it gates: `gated`, else `rev`."""
     source: dict[str, object] = {"git": git_path, "rev": rev}
     if tracks is not None:
         source["tracks"] = tracks
-    return {"inputs": [{"name": "checkout", "source": source}]}
+    spec: dict[str, object] = {"inputs": [{"name": "checkout", "source": source}]}
+    if unit:
+        plan = importlib.import_module("gate_runner.plan")
+        gates = plan.GateUnit(gated or rev, "static", plan.LANES["static"].stages)
+        spec["env"] = {plan.UNIT_VARIABLE: gates.to_json()}
+    return spec
+
+
+def fictional_gta(folder: Path, count: int = 1) -> list[str]:
+    """A fictional GTA repository at `folder` with `count` commits, oldest first."""
+    folder.mkdir(parents=True)
+    git(folder, "init", "--quiet")
+    git(folder, "config", "user.email", "ada@example.org")
+    git(folder, "config", "user.name", "Ada Fictional")
+    made: list[str] = []
+    for number in range(count):
+        commit(folder, "gta.txt", f"fictional GTA {number}\n")
+        made.append(git(folder, "rev-parse", "HEAD").strip())
+    return made
+
+
+def pin_gta(checkout: Path, gta_commit: str, repository: str = "HisQu/GTA") -> None:
+    """A commit in `checkout` whose connector schema pins `gta_commit` of `repository`."""
+    gta_input = importlib.import_module("gate_runner.gta_input")
+    requirement = f"gta @ git+ssh://git@example.invalid/{repository}.git@{gta_commit}"
+    default = {"requirement": {"default": requirement}}
+    schema = {"$defs": {"GtaConfiguration": {"properties": default}}}
+    (checkout / gta_input.SCHEMA_PATH).parent.mkdir(parents=True, exist_ok=True)
+    commit(checkout, gta_input.SCHEMA_PATH, compact_json_text(schema))
+
+
+def pinned_fictional_gta(checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    """`checkout`'s HEAD made to pin a fictional GTA commit, which this PC's GTA mirror (in
+    `tmp_path`) holds under no ref, as the gate's own fetch by commit leaves it; that commit."""
+    source, mirror = tmp_path / "gta-source", tmp_path / "gta.git"
+    (gta,) = fictional_gta(source)
+    git(tmp_path, "init", "--quiet", "--bare", str(mirror))
+    git(mirror, "fetch", "--quiet", str(source), gta)
+    monkeypatch.setattr(importlib.import_module("gate_runner.gta_input"), "MIRROR", mirror)
+    pin_gta(checkout, gta)
+    return gta
 
 
 def gate_ref(checkout: Path) -> str:
