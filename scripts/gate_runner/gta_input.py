@@ -25,7 +25,7 @@ from local_setup import (
     gta_requirement,
 )
 
-from .common import ROOT, GateError, capture, commit_environment, run, tool
+from .common import GateError, capture, commit_environment, run, tool
 
 # This PC's mirror of the pinned commits, beside the gate's other fleet caches.
 MIRROR: Final = Path("~/fleet/cache/dmw-gate/gta.git")
@@ -43,11 +43,11 @@ OBJECTS_ONLY: Final = (
 )
 
 
-def pinned_requirement(revision: str, repository: Path = ROOT) -> str:
-    """The GTA requirement, repository and commit, that `revision` pins, never the checkout's
-    (Sol r1, 31 Oct 2026: a builder's checkout and the commit it gates may pin different ones).
-    An empty schema at that commit is refused, never read as "no text" (Sol r3: gta_requirement
-    would then take this checkout's file)."""
+def pinned_requirement(revision: str, repository: Path) -> str:
+    """The GTA requirement, repository and commit, that `revision` pins in `repository`, never
+    the checkout's (Sol r1, 31 Oct 2026: a builder's checkout and the commit it gates may pin
+    different ones). An empty schema at that commit is refused, never read as "no text" (Sol r3:
+    gta_requirement would then take this checkout's file)."""
     shown = capture([tool("git"), "show", f"{revision}:{SCHEMA_PATH}"], cwd=repository)
     if shown.returncode != 0 or not shown.stdout.strip():
         message = f"{revision[:9]} has no {SCHEMA_PATH} to read the pinned GTA from"
