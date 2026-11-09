@@ -134,7 +134,7 @@ def test_a_job_serves_the_pinned_gta_alone_from_its_carrier(
     assert other.returncode != 0
     assert "only HisQu/GTA.git is served" in other.stderr
     log = capsys.readouterr().out
-    assert f"the tree of {gated[:9]}, the commit it gates, carrying {pinned[:9]}" in log
+    assert f"the tree of {gated[:9]}, carrying {pinned[:9]}." in log
     assert f"GTA {pinned[:9]}, which {gated[:9]} pins, served" in log
 
 

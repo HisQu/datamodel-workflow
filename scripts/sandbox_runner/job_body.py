@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from browser_namespace import NamespaceError, isolated
-from gate_runner import fleet
+from gate_runner import checkout_commit, fleet
 from gate_runner.common import ROOT, GateError, head, run, tool
 from gate_runner.local_run import prepare_snapshot
 from gate_runner.snapshot import claimed_snapshot, install_node_packages
@@ -59,11 +59,12 @@ SUCCEEDED: Final = frozenset({"passed", "up", "held"})
 @dataclass(frozen=True, slots=True)
 class WalkJob:
     """What a walk job's step was given: its walks, run in turn on one stack with one seed,
-    and the app's commit."""
+    the app's commit, and the tool's, which it runs from."""
 
     walks: tuple[Walk, ...]
     recipe: seeds.SeedRecipe
     app_commit: str
+    tool_commit: str
 
 
 class JobStopped(BaseException):
@@ -135,10 +136,12 @@ def run_step(
 
 
 @contextlib.contextmanager
-def prepared_app(app_commit: str, *, browser: bool) -> Iterator[Path]:
+def prepared_app(app_commit: str, tool_commit: str, *, browser: bool) -> Iterator[Path]:
     """A snapshot slot holding the app's files at its commit, its packages installed (and the
     headless browser, for a walk), and this tool's walk driver among them (DRIVER_FILES), so the
-    driver loads the app's own playwright-core."""
+    driver loads the app's own playwright-core. First the job's log names its checkout, refused
+    unless it holds the tool's tree and carries the app's commit (checkout_commit.identity)."""
+    print(checkout_commit.identity(ROOT, tool_commit, [app_commit]), flush=True)
     with claimed_snapshot(fleet.HOST_SNAPSHOTS.expanduser()) as files:
         prepare_snapshot(files, app_commit)
         for name in DRIVER_FILES:
@@ -235,7 +238,7 @@ def run_walk_job(job: WalkJob, deadline_minutes: int) -> int:
 
     def body() -> str:
         started = time.monotonic()
-        with prepared_app(job.app_commit, browser=True) as files:
+        with prepared_app(job.app_commit, job.tool_commit, browser=True) as files:
             summary["setup_seconds"] = round(time.monotonic() - started)
             failed = walks_on_stack(files, results, job, summary)
         return "passed" if not failed else f"walks failed: {', '.join(failed)}"
@@ -361,7 +364,7 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walk) -> dict
 
 
 def git_objects() -> Path:
-    """The repository the fleet staged the job's git inputs into, RG_data's commit included:
+    """The repository the fleet staged the job's checkout into, RG_data's commit carried along:
     an object source for `just seed-rg` (gta_input.py reads GTA's pin from it the same way)."""
     common = [tool("git"), "rev-parse", "--path-format=absolute", "--git-common-dir"]
     return Path(run(common, ROOT, quiet=True).strip())
