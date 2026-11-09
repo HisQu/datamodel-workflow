@@ -203,7 +203,8 @@ const AppInner: React.FC = () => {
       searchOntologyBoxes: boolean = false,
       headerAnnotationLabels: string[] = [],
       subentryAnnotationLabels: string[] = [],
-      scoringOption: FulltextScoringOption = "constant"
+      scoringOption: FulltextScoringOption = "constant",
+      regestType: RegestTypeFilter = activeType
     ) => {
       const requestSeq = ++fulltextSearchRequestSeqRef.current;
       const isFirstPage = page === 1 && !append;
@@ -241,8 +242,8 @@ const AppInner: React.FC = () => {
             url.searchParams.append("subentry_annotation_labels", label)
           );
         }
-        if (!searchOntologyBoxes && activeType !== "all") {
-          url.searchParams.set("regest_type", activeType);
+        if (!searchOntologyBoxes && regestType !== "all") {
+          url.searchParams.set("regest_type", regestType);
         }
         if (page > 1 && fulltextSearchTotal > 0) {
           url.searchParams.set("known_total", String(fulltextSearchTotal));
@@ -331,7 +332,8 @@ const AppInner: React.FC = () => {
       searchOntologyBoxes: boolean = false,
       headerAnnotationLabels: string[] = [],
       subentryAnnotationLabels: string[] = [],
-      scoringOption: FulltextScoringOption = "constant"
+      scoringOption: FulltextScoringOption = "constant",
+      regestType: RegestTypeFilter = activeType
     ) => {
       clearFulltextSearch();
       setFulltextSearchOntologyBoxes(searchOntologyBoxes);
@@ -345,10 +347,11 @@ const AppInner: React.FC = () => {
         searchOntologyBoxes,
         headerAnnotationLabels,
         subentryAnnotationLabels,
-        scoringOption
+        scoringOption,
+        regestType
       );
     },
-    [clearFulltextSearch, loadFulltextSearchResults]
+    [activeType, clearFulltextSearch, loadFulltextSearchResults]
   );
 
   const loadMoreFulltextSearchResults = useCallback(

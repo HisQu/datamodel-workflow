@@ -20,6 +20,10 @@ import ConfirmDialog from "./ConfirmDialog";
 import { AppButton } from "./ui";
 import ModalShell from "./ui/ModalShell";
 import { normalizeRegestIdInput } from "../utils/regestIdFormatter";
+import {
+  parseSearchQueryDirectives,
+  resolveAnnotationLabels,
+} from "../utils/searchQueryDirectives";
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
@@ -47,7 +51,8 @@ interface NavigationDrawerProps {
     searchOntologyBoxes?: boolean,
     headerAnnotationLabels?: string[],
     subentryAnnotationLabels?: string[],
-    scoringOption?: FulltextScoringOption
+    scoringOption?: FulltextScoringOption,
+    regestType?: RegestTypeFilter
   ) => Promise<void>;
   onLoadMoreFulltextSearchResults?: (query: string) => void;
   onClearFulltextSearch?: () => void;
@@ -355,18 +360,83 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
   const handleSearch = async (event: React.FormEvent) => {
     event.preventDefault();
-    const trimmedQuery = searchQuery.trim();
+    let parsedQuery: ReturnType<typeof parseSearchQueryDirectives>;
+    try {
+      parsedQuery = parseSearchQueryDirectives(searchQuery.trim());
+    } catch {
+      setSearchError(t("drawer.unknownSearchDirective"));
+      return;
+    }
+
+    setSearchError(null);
+    const trimmedQuery = parsedQuery.query;
+    const nextType = parsedQuery.regestType ?? activeType;
+    const nextScoringOption = parsedQuery.scoringOption ?? scoringOption;
+    const nextSearchOntologyBoxes =
+      parsedQuery.searchOntologyBoxes ?? searchOntologyBoxes;
+    let nextHeaderAnnotationLabels =
+      parsedQuery.headerAnnotationLabels ?? headerAnnotationLabels;
+    let nextSubentryAnnotationLabels =
+      parsedQuery.subentryAnnotationLabels ?? subentryAnnotationLabels;
+
+    if (
+      parsedQuery.headerAnnotationLabels !== undefined ||
+      parsedQuery.subentryAnnotationLabels !== undefined
+    ) {
+      try {
+        const annotationTypes = await fetchJSON<{
+          success: boolean;
+          header_entities: string[];
+          subentry_entities: string[];
+        }>(
+          apiUrl(
+            withBranchQuery("/api/regests/annotation-types", activeBranch)
+          )
+        );
+        if (!annotationTypes?.success) {
+          throw new Error(t("drawer.annotationLabelsLoadFailed"));
+        }
+        nextHeaderAnnotationLabels = resolveAnnotationLabels(
+          nextHeaderAnnotationLabels,
+          annotationTypes.header_entities
+        );
+        nextSubentryAnnotationLabels = resolveAnnotationLabels(
+          nextSubentryAnnotationLabels,
+          annotationTypes.subentry_entities
+        );
+      } catch {
+        setSearchError(t("drawer.annotationLabelsLoadFailed"));
+        return;
+      }
+    }
+
+    if (parsedQuery.regestType !== undefined) {
+      onApplyFilters({ type: nextType, sortBy: activeSortBy });
+    }
+    if (parsedQuery.scoringOption !== undefined) {
+      setScoringOption(nextScoringOption);
+    }
+    if (parsedQuery.searchOntologyBoxes !== undefined) {
+      setSearchOntologyBoxes(nextSearchOntologyBoxes);
+    }
+    if (parsedQuery.headerAnnotationLabels !== undefined) {
+      setHeaderAnnotationLabels(nextHeaderAnnotationLabels);
+    }
+    if (parsedQuery.subentryAnnotationLabels !== undefined) {
+      setSubentryAnnotationLabels(nextSubentryAnnotationLabels);
+    }
+
     const hasAnnotationLabels =
-      headerAnnotationLabels.length > 0 || subentryAnnotationLabels.length > 0;
+      nextHeaderAnnotationLabels.length > 0 ||
+      nextSubentryAnnotationLabels.length > 0;
     if (
       !trimmedQuery &&
-      (!hasAnnotationLabels || searchOntologyBoxes)
+      (!hasAnnotationLabels || nextSearchOntologyBoxes)
     ) {
       return;
     }
 
     setSearchLoading(true);
-    setSearchError(null);
 
     const normalizedRegestId = normalizeRegestIdInput(trimmedQuery);
 
@@ -382,10 +452,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         setFulltextSearchQuery(trimmedQuery);
         await onFulltextSearch(
           trimmedQuery,
-          searchOntologyBoxes,
-          headerAnnotationLabels,
-          subentryAnnotationLabels,
-          scoringOption
+          nextSearchOntologyBoxes,
+          nextHeaderAnnotationLabels,
+          nextSubentryAnnotationLabels,
+          nextScoringOption,
+          nextType
         );
         setSearchQuery("");
       } catch {
@@ -460,7 +531,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
         setSearchResultEntries(nextSearchResultEntries);
         setSearchResultType(resolvedType);
-        setSearchRestoreFilter((previous) => previous ?? { type: activeType, sortBy: activeSortBy });
+        setSearchRestoreFilter((previous) => previous ?? { type: nextType, sortBy: activeSortBy });
         setExpandedRegests((previous) => {
           const next = new Set(previous);
           if (nextSearchResultEntries.length > 1) {

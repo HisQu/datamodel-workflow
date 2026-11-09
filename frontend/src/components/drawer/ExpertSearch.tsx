@@ -276,6 +276,9 @@ export default function ExpertSearch({
                       {t("drawer.searchHelp.querySyntax")}
                     </p>
                     <p className="mt-2 app-text-muted">
+                      {t("drawer.searchHelp.queryDirectives")}
+                    </p>
+                    <p className="mt-2 app-text-muted">
                       {t("drawer.searchHelp.fuzzySyntax")}
                     </p>
                   </section>
