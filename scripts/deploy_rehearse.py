@@ -189,11 +189,14 @@ def _rehearse(
     results: Path,
     summary: dict[str, object],
 ) -> str:
-    """The rehearsal's phases on its installation; its outcome. First the log names the job's
-    checkout, refused unless it holds this tool's tree and carries the commits it rehearses
-    (checkout_commit.identity), which it takes by their commits."""
+    """The rehearsal's phases on its installation; its outcome. First its summary names the
+    job's checkout, refused unless it holds this tool's tree and carries the commits it
+    rehearses (checkout_commit.identity), which it takes by their commits."""
     rehearsed = [arguments.commit, *([arguments.from_commit] if arguments.from_commit else [])]
-    _say(checkout_commit.identity(REPOSITORY_ROOT, arguments.tool_commit, rehearsed))
+    summary["checkout"] = checkout_commit.identity(
+        REPOSITORY_ROOT, arguments.tool_commit, rehearsed
+    )
+    _say(str(summary["checkout"]))
     installation = stack.installation
     new = tree(arguments.commit, folder / "new")
     old = tree(arguments.from_commit, folder / "old") if arguments.from_commit else None
