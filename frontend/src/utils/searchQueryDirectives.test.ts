@@ -7,7 +7,7 @@ describe("parseSearchQueryDirectives", () => {
   it("extracts directives and leaves the full-text query", () => {
     expect(
       parseSearchQueryDirectives(
-        'Henricus /type=annotated /scoring=Bm_25 /search_ontology /header_label=[Person, Place] /subentry_label=Date'
+        'Henricus /type:annotated /scoring:Bm_25 /search_ontology /header_label:[Person, Place] /subentry_label:Date'
       )
     ).toEqual({
       query: "Henricus",
@@ -20,7 +20,7 @@ describe("parseSearchQueryDirectives", () => {
   });
 
   it("uses the default for unsupported values", () => {
-    expect(parseSearchQueryDirectives("/type=unknown /scoring=unknown")).toEqual({
+    expect(parseSearchQueryDirectives("/type:unknown /scoring:unknown")).toEqual({
       query: "",
       regestType: "all",
       scoringOption: "constant",
@@ -35,8 +35,14 @@ describe("parseSearchQueryDirectives", () => {
   });
 
   it("rejects a value supplied to /clear", () => {
-    expect(() => parseSearchQueryDirectives("/clear=true")).toThrow(
+    expect(() => parseSearchQueryDirectives("/clear:true")).toThrow(
       "The /clear directive does not accept a value."
+    );
+  });
+
+  it("rejects the previous equals syntax", () => {
+    expect(() => parseSearchQueryDirectives("/type=raw")).toThrow(
+      "Use ':' instead of '=' to assign search directive values."
     );
   });
 
@@ -45,7 +51,7 @@ describe("parseSearchQueryDirectives", () => {
   });
 
   it("rejects unknown directives", () => {
-    expect(() => parseSearchQueryDirectives("term /unknown=value")).toThrow(
+    expect(() => parseSearchQueryDirectives("term /unknown:value")).toThrow(
       "Unknown search directive: /unknown"
     );
   });

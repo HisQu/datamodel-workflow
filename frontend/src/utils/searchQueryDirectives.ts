@@ -14,7 +14,7 @@ export interface ParsedSearchQuery {
 }
 
 const DIRECTIVE_PATTERN =
-  /\/([A-Za-z_][A-Za-z0-9_]*)(?:=(\[[^/\]]*\]|[^\s/]*))?/g;
+  /\/([A-Za-z_][A-Za-z0-9_]*)(?::(\[[^/\]]*\]|[^\s/]*))?/g;
 
 function getDirectiveValue(value: string | undefined): string {
   const trimmed = value?.trim() ?? "";
@@ -39,6 +39,10 @@ function parseLabels(value: string | undefined): string[] {
 }
 
 export function parseSearchQueryDirectives(rawQuery: string): ParsedSearchQuery {
+  if (/\/[A-Za-z_][A-Za-z0-9_]*=/.test(rawQuery)) {
+    throw new Error("Use ':' instead of '=' to assign search directive values.");
+  }
+
   const parsed: ParsedSearchQuery = { query: rawQuery };
 
   parsed.query = rawQuery

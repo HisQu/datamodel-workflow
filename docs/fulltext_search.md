@@ -130,15 +130,15 @@ applies them before sending the remaining text to the API:
 
 | Directive | Effect |
 | --- | --- |
-| `/type=raw`, `/type=annotated`, `/type=ontology`, `/type=all` | Sets the regest type filter. An unsupported or empty value resets it to `all`. |
-| `/scoring=constant`, `/scoring=Bm_25` | Sets the full-text scoring option. An unsupported or empty value resets it to `constant`. |
+| `/type:raw`, `/type:annotated`, `/type:ontology`, `/type:all` | Sets the regest type filter. An unsupported or empty value resets it to `all`. |
+| `/scoring:constant`, `/scoring:Bm_25` | Sets the full-text scoring option. An unsupported or empty value resets it to `constant`. |
 | `/search_ontology` | Enables full-text search in the ontology T-/A-boxes. |
-| `/header_label=LABEL1,LABEL2` | Selects header annotation labels. |
-| `/subentry_label=LABEL1,LABEL2` | Selects subentry annotation labels. |
+| `/header_label:LABEL1,LABEL2` | Selects header annotation labels. |
+| `/subentry_label:LABEL1,LABEL2` | Selects subentry annotation labels. |
 | `/clear` | Resets the regest type to `all`, scoring to `constant`, ontology search to off, and both label selections to empty. It clears the current search results and does not issue a search request. |
 
 Label values may optionally be enclosed in square brackets, for example
-`/header_label=[Person, Place]`. The frontend checks label names against the
+`/header_label:[Person, Place]`. The frontend checks label names against the
 available annotation labels. If any requested name is unavailable, the
 selection for that directive is reset to empty.
 
@@ -147,8 +147,8 @@ sent to the API. `/search_ontology` and `/clear` are flags and do not accept a
 value. For example:
 
 ```text
-Henricus /type=annotated /scoring=Bm_25 /header_label=[Person, Place]
-/subentry_label=Date
+Henricus /type:annotated /scoring:Bm_25 /header_label:[Person, Place]
+/subentry_label:Date
 ```
 
 In this example, only `Henricus` is sent as the full-text query; the directives
