@@ -27,6 +27,35 @@ describe("parseSearchQueryDirectives", () => {
     });
   });
 
+  it("parses specific header and subentry label values", () => {
+    expect(
+      parseSearchQueryDirectives(
+        "Johannes /header_label:[Person=Johannes, Place=Bocholdia] /subentry_label:Event=Schlacht"
+      )
+    ).toEqual({
+      query: "Johannes",
+      headerAnnotationLabels: [],
+      specificHeaderAnnotationLabels: ["Person", "Place"],
+      specificHeaderAnnotationValues: ["Johannes", "Bocholdia"],
+      subentryAnnotationLabels: [],
+      specificSubentryAnnotationLabels: ["Event"],
+      specificSubentryAnnotationValues: ["Schlacht"],
+    });
+  });
+
+  it("preserves label-only filters alongside value-specific filters", () => {
+    expect(
+      parseSearchQueryDirectives(
+        "/header_label:[Person, Place=Bocholdia]"
+      )
+    ).toEqual({
+      query: "",
+      headerAnnotationLabels: ["Person"],
+      specificHeaderAnnotationLabels: ["Place"],
+      specificHeaderAnnotationValues: ["Bocholdia"],
+    });
+  });
+
   it("recognizes /clear and removes it from the search query", () => {
     expect(parseSearchQueryDirectives(" /clear ")).toEqual({
       query: "",

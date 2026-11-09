@@ -133,22 +133,32 @@ applies them before sending the remaining text to the API:
 | `/type:raw`, `/type:annotated`, `/type:ontology`, `/type:all` | Sets the regest type filter. An unsupported or empty value resets it to `all`. |
 | `/scoring:constant`, `/scoring:Bm_25` | Sets the full-text scoring option. An unsupported or empty value resets it to `constant`. |
 | `/search_ontology` | Enables full-text search in the ontology T-/A-boxes. |
-| `/header_label:LABEL1,LABEL2` | Selects header annotation labels. |
-| `/subentry_label:LABEL1,LABEL2` | Selects subentry annotation labels. |
+| `/header_label:Person=Johannes` | Selects a header label and requires its value to match exactly. Multiple criteria can be comma-separated. |
+| `/subentry_label:Event=Battle` | Selects a subentry label and requires its value to match exactly. Multiple criteria can be comma-separated. |
 | `/clear` | Resets the regest type to `all`, scoring to `constant`, ontology search to off, and both label selections to empty. It clears the current search results and does not issue a search request. |
 
-Label values may optionally be enclosed in square brackets, for example
-`/header_label:[Person, Place]`. The frontend checks label names against the
-available annotation labels. If any requested name is unavailable, the
-selection for that directive is reset to empty.
+Label entries without `=` continue to filter by label only, for example
+`/header_label:[Person, Place]`. To match a specific annotation value, separate
+the label and value with `=`, for example
+`/header_label:[Person=Johannes, Place=Bocholdia]`. Header and subentry filters
+are sent separately. The frontend checks label names against the available
+annotation labels. If any requested name is unavailable, the filters for that
+category are reset to empty.
+
+Value-specific filters are handled by
+`MongoDBAPI.ontologies.specific_annotation_search`, which receives separate
+header and subentry label/value lists, the parsed full-text query, pagination,
+and scoring option. Label-only entries included alongside a value-specific
+entry are passed with an empty value, which represents an unrestricted value
+for that label.
 
 An unrecognized directive is rejected with a search error instead of being
 sent to the API. `/search_ontology` and `/clear` are flags and do not accept a
 value. For example:
 
 ```text
-Henricus /type:annotated /scoring:Bm_25 /header_label:[Person, Place]
-/subentry_label:Date
+Henricus /type:annotated /scoring:Bm_25 /header_label:[Person=Johannes]
+/subentry_label:Date=Schlacht
 ```
 
 In this example, only `Henricus` is sent as the full-text query; the directives

@@ -51,6 +51,10 @@ interface NavigationDrawerProps {
     searchOntologyBoxes?: boolean,
     headerAnnotationLabels?: string[],
     subentryAnnotationLabels?: string[],
+    specificHeaderAnnotationLabels?: string[],
+    specificHeaderAnnotationValues?: string[],
+    specificSubentryAnnotationLabels?: string[],
+    specificSubentryAnnotationValues?: string[],
     scoringOption?: FulltextScoringOption,
     regestType?: RegestTypeFilter
   ) => Promise<void>;
@@ -394,10 +398,20 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       parsedQuery.headerAnnotationLabels ?? headerAnnotationLabels;
     let nextSubentryAnnotationLabels =
       parsedQuery.subentryAnnotationLabels ?? subentryAnnotationLabels;
+    let nextSpecificHeaderAnnotationLabels =
+      parsedQuery.specificHeaderAnnotationLabels ?? [];
+    let nextSpecificHeaderAnnotationValues =
+      parsedQuery.specificHeaderAnnotationValues ?? [];
+    let nextSpecificSubentryAnnotationLabels =
+      parsedQuery.specificSubentryAnnotationLabels ?? [];
+    let nextSpecificSubentryAnnotationValues =
+      parsedQuery.specificSubentryAnnotationValues ?? [];
 
     if (
       parsedQuery.headerAnnotationLabels !== undefined ||
-      parsedQuery.subentryAnnotationLabels !== undefined
+      parsedQuery.subentryAnnotationLabels !== undefined ||
+      parsedQuery.specificHeaderAnnotationLabels !== undefined ||
+      parsedQuery.specificSubentryAnnotationLabels !== undefined
     ) {
       try {
         const annotationTypes = await fetchJSON<{
@@ -420,6 +434,24 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           nextSubentryAnnotationLabels,
           annotationTypes.subentry_entities
         );
+        if (
+          resolveAnnotationLabels(
+            nextSpecificHeaderAnnotationLabels,
+            annotationTypes.header_entities
+          ).length !== nextSpecificHeaderAnnotationLabels.length
+        ) {
+          nextSpecificHeaderAnnotationLabels = [];
+          nextSpecificHeaderAnnotationValues = [];
+        }
+        if (
+          resolveAnnotationLabels(
+            nextSpecificSubentryAnnotationLabels,
+            annotationTypes.subentry_entities
+          ).length !== nextSpecificSubentryAnnotationLabels.length
+        ) {
+          nextSpecificSubentryAnnotationLabels = [];
+          nextSpecificSubentryAnnotationValues = [];
+        }
       } catch {
         setSearchError(t("drawer.annotationLabelsLoadFailed"));
         return;
@@ -444,7 +476,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
     const hasAnnotationLabels =
       nextHeaderAnnotationLabels.length > 0 ||
-      nextSubentryAnnotationLabels.length > 0;
+      nextSubentryAnnotationLabels.length > 0 ||
+      nextSpecificHeaderAnnotationLabels.length > 0 ||
+      nextSpecificSubentryAnnotationLabels.length > 0;
     if (
       !trimmedQuery &&
       (!hasAnnotationLabels || nextSearchOntologyBoxes)
@@ -471,6 +505,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           nextSearchOntologyBoxes,
           nextHeaderAnnotationLabels,
           nextSubentryAnnotationLabels,
+          nextSpecificHeaderAnnotationLabels,
+          nextSpecificHeaderAnnotationValues,
+          nextSpecificSubentryAnnotationLabels,
+          nextSpecificSubentryAnnotationValues,
           nextScoringOption,
           nextType
         );

@@ -11,6 +11,10 @@ export interface ParsedSearchQuery {
   searchOntologyBoxes?: boolean;
   headerAnnotationLabels?: string[];
   subentryAnnotationLabels?: string[];
+  specificHeaderAnnotationLabels?: string[];
+  specificHeaderAnnotationValues?: string[];
+  specificSubentryAnnotationLabels?: string[];
+  specificSubentryAnnotationValues?: string[];
 }
 
 const DIRECTIVE_PATTERN =
@@ -23,19 +27,37 @@ function getDirectiveValue(value: string | undefined): string {
     : trimmed;
 }
 
-function parseLabels(value: string | undefined): string[] {
-  const labelValue = getDirectiveValue(value);
-  if (!labelValue) {
-    return [];
-  }
-  return Array.from(
-    new Set(
-      labelValue
-        .split(",")
-        .map((label) => label.trim())
-        .filter(Boolean)
-    )
-  );
+function parseAnnotationFilters(
+  value: string | undefined
+): { labels: string[]; specificLabels: string[]; specificValues: string[] } {
+  const entries = getDirectiveValue(value)
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const result = {
+    labels: [] as string[],
+    specificLabels: [] as string[],
+    specificValues: [] as string[],
+  };
+
+  entries.forEach((entry) => {
+    const equalsIndex = entry.indexOf("=");
+    if (equalsIndex < 0) {
+      result.labels.push(entry);
+      return;
+    }
+
+    const label = entry.slice(0, equalsIndex).trim();
+    const annotationValue = entry.slice(equalsIndex + 1).trim();
+    if (!label || !annotationValue) {
+      result.labels.push(label || entry);
+      return;
+    }
+    result.specificLabels.push(label);
+    result.specificValues.push(annotationValue);
+  });
+
+  return result;
 }
 
 export function parseSearchQueryDirectives(rawQuery: string): ParsedSearchQuery {
@@ -83,12 +105,24 @@ export function parseSearchQueryDirectives(rawQuery: string): ParsedSearchQuery 
             }
             parsed.searchOntologyBoxes = true;
             break;
-          case "header_label":
-            parsed.headerAnnotationLabels = parseLabels(value);
+          case "header_label": {
+            const filters = parseAnnotationFilters(value);
+            parsed.headerAnnotationLabels = filters.labels;
+            if (filters.specificLabels.length > 0) {
+              parsed.specificHeaderAnnotationLabels = filters.specificLabels;
+              parsed.specificHeaderAnnotationValues = filters.specificValues;
+            }
             break;
-          case "subentry_label":
-            parsed.subentryAnnotationLabels = parseLabels(value);
+          }
+          case "subentry_label": {
+            const filters = parseAnnotationFilters(value);
+            parsed.subentryAnnotationLabels = filters.labels;
+            if (filters.specificLabels.length > 0) {
+              parsed.specificSubentryAnnotationLabels = filters.specificLabels;
+              parsed.specificSubentryAnnotationValues = filters.specificValues;
+            }
             break;
+          }
           default:
             throw new Error(`Unknown search directive: /${name}`);
         }

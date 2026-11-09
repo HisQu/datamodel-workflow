@@ -265,15 +265,28 @@ def create_regests_router(
         regest_type: Optional[str] = None,
         header_annotation_labels: list[str] = Query(default=[]),
         subentry_annotation_labels: list[str] = Query(default=[]),
+        specific_header_labels: list[str] = Query(default=[]),
+        specific_header_values: list[str] = Query(default=[]),
+        specific_subentry_labels: list[str] = Query(default=[]),
+        specific_subentry_values: list[str] = Query(default=[]),
         scoring_option: Literal["constant", "Bm_25"] = "constant",
         branch: str = branch_storage.MAIN_BRANCH,
     ):
         """Search regests by full-text query, optionally filtering annotation labels."""
         try:
+            if len(specific_header_labels) != len(specific_header_values) or len(
+                specific_subentry_labels
+            ) != len(specific_subentry_values):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Specific annotation labels and values must have matching lengths.",
+                )
             if (
                 not query.strip()
                 and not header_annotation_labels
                 and not subentry_annotation_labels
+                and not specific_header_labels
+                and not specific_subentry_labels
             ):
                 raise HTTPException(
                     status_code=400,
@@ -301,7 +314,22 @@ def create_regests_router(
 
             total = 0
 
-            if not header_annotation_labels and not subentry_annotation_labels:
+            has_specific_annotation_filters = bool(
+                specific_header_labels or specific_subentry_labels
+            )
+            if has_specific_annotation_filters:
+                data, total = await branch_storage.get_regests_with_specific_annotations(
+                    branch_context,
+                    parsed_query,
+                    header_annotation_labels + specific_header_labels,
+                    [""] * len(header_annotation_labels) + specific_header_values,
+                    subentry_annotation_labels + specific_subentry_labels,
+                    [""] * len(subentry_annotation_labels) + specific_subentry_values,
+                    page,
+                    page_size,
+                    scoring_option,
+                )
+            elif not header_annotation_labels and not subentry_annotation_labels:
                 if normalized_regest_type is not None and normalized_regest_type in (
                     "annotated",
                     "raw",
@@ -449,6 +477,10 @@ def create_regests_router(
         known_total: Optional[int] = None,
         header_annotation_labels: list[str] = Query(default=[]),
         subentry_annotation_labels: list[str] = Query(default=[]),
+        specific_header_labels: list[str] = Query(default=[]),
+        specific_header_values: list[str] = Query(default=[]),
+        specific_subentry_labels: list[str] = Query(default=[]),
+        specific_subentry_values: list[str] = Query(default=[]),
         scoring_option: Literal["constant", "Bm_25"] = "constant",
         branch: str = branch_storage.MAIN_BRANCH,
     ):
@@ -466,7 +498,29 @@ def create_regests_router(
 
             parsed_query = regest_search_parser.parse_regest_search_query(query)
             branch_context = await branch_storage.resolve_branch_context(branch)
-            if header_annotation_labels or subentry_annotation_labels:
+            if len(specific_header_labels) != len(specific_header_values) or len(
+                specific_subentry_labels
+            ) != len(specific_subentry_values):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Specific annotation labels and values must have matching lengths.",
+                )
+            has_specific_annotation_filters = bool(
+                specific_header_labels or specific_subentry_labels
+            )
+            if has_specific_annotation_filters:
+                data, total = await branch_storage.get_regests_with_specific_annotations(
+                    branch_context,
+                    parsed_query,
+                    header_annotation_labels + specific_header_labels,
+                    [""] * len(header_annotation_labels) + specific_header_values,
+                    subentry_annotation_labels + specific_subentry_labels,
+                    [""] * len(subentry_annotation_labels) + specific_subentry_values,
+                    page,
+                    page_size,
+                    scoring_option,
+                )
+            elif header_annotation_labels or subentry_annotation_labels:
                 data, total = await branch_storage.get_ontologies_with_annotations(
                     branch_context,
                     parsed_query,

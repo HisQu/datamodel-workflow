@@ -271,6 +271,109 @@ def test_fulltext_search_with_annotation_uses_selected_label_endpoint(monkeypatc
     }
 
 
+def test_fulltext_search_with_specific_annotation_values(monkeypatch):
+    _configure_branch_collections(monkeypatch)
+    calls = {}
+
+    async def _fake_get_regests_with_specific_annotations(
+        context,
+        parsed_query,
+        header_labels,
+        header_values,
+        subentry_labels,
+        subentry_values,
+        page,
+        page_size,
+        scoring_option,
+    ):
+        calls["args"] = (
+            context.branch_slug,
+            parsed_query,
+            header_labels,
+            header_values,
+            subentry_labels,
+            subentry_values,
+            page,
+            page_size,
+            scoring_option,
+        )
+        return [{"id": "5555", "score": 7.5}], 1
+
+    monkeypatch.setattr(
+        branch_storage,
+        "get_regests_with_specific_annotations",
+        _fake_get_regests_with_specific_annotations,
+    )
+
+    response = _build_test_client().get(
+        "/api/regests/fulltext-with-annotation/johannes"
+        "?specific_header_labels=Person"
+        "&specific_header_values=Johannes"
+        "&specific_subentry_labels=Event"
+        "&specific_subentry_values=Battle"
+        "&page=1&page_size=5&scoring_option=Bm_25"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["results"] == [
+        {"id": "5555", "type": "raw", "score": 7.5}
+    ]
+    assert calls["args"][0] == "main"
+    assert calls["args"][2:] == (
+        ["Person"],
+        ["Johannes"],
+        ["Event"],
+        ["Battle"],
+        1,
+        5,
+        "Bm_25",
+    )
+
+
+def test_branch_storage_calls_mongo_specific_annotation_search(monkeypatch):
+    calls = {}
+
+    async def _fake_specific_annotation_search(*args):
+        calls["args"] = args
+        return [{"id": "5555", "score": 7.5}], 1
+
+    monkeypatch.setattr(
+        branch_storage.mongo_ontologies,
+        "specific_annotation_search",
+        _fake_specific_annotation_search,
+        raising=False,
+    )
+    context = branch_storage.build_branch_context("main")
+    query = {"text": "Johannes"}
+
+    result = asyncio.run(
+        branch_storage.get_regests_with_specific_annotations(
+            context,
+            query,
+            ["Person"],
+            ["Johannes"],
+            ["Event"],
+            ["Battle"],
+            2,
+            10,
+            "Bm_25",
+        )
+    )
+
+    assert result == ([{"id": "5555", "score": 7.5}], 1)
+    assert calls["args"] == (
+        context,
+        query,
+        ["Person"],
+        ["Johannes"],
+        ["Event"],
+        ["Battle"],
+        2,
+        10,
+        "Bm_25",
+    )
+
+
 def test_fulltext_search_with_annotation_accepts_empty_query(monkeypatch):
     _configure_branch_collections(monkeypatch)
     calls = {}

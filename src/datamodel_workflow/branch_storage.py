@@ -672,3 +672,27 @@ async def get_regests_with_annotations(
         page_size=page_size,
         scoring_option=scoring_option,
     )
+
+
+async def get_regests_with_specific_annotations(
+    context: BranchContext,
+    query: dict | None,
+    header_labels: list[str],
+    header_values: list[str],
+    subentry_labels: list[str],
+    subentry_values: list[str],
+    page: int,
+    page_size: int,
+    scoring_option: str = "constant",
+) -> tuple[list[dict[str, Any]], int]:
+    return await mongo_ontologies.specific_annotation_search(
+        context,
+        query,
+        header_labels,
+        header_values,
+        subentry_labels,
+        subentry_values,
+        page,
+        page_size,
+        scoring_option,
+    )

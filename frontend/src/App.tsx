@@ -133,6 +133,14 @@ const AppInner: React.FC = () => {
     fulltextSearchSubentryAnnotationLabels,
     setFulltextSearchSubentryAnnotationLabels,
   ] = useState<string[]>([]);
+  const [fulltextSearchSpecificHeaderLabels, setFulltextSearchSpecificHeaderLabels] =
+    useState<string[]>([]);
+  const [fulltextSearchSpecificHeaderValues, setFulltextSearchSpecificHeaderValues] =
+    useState<string[]>([]);
+  const [fulltextSearchSpecificSubentryLabels, setFulltextSearchSpecificSubentryLabels] =
+    useState<string[]>([]);
+  const [fulltextSearchSpecificSubentryValues, setFulltextSearchSpecificSubentryValues] =
+    useState<string[]>([]);
   const [fulltextSearchScoringOption, setFulltextSearchScoringOption] =
     useState<FulltextScoringOption>("constant");
   const fulltextSearchRequestSeqRef = useRef(0);
@@ -203,6 +211,10 @@ const AppInner: React.FC = () => {
       searchOntologyBoxes: boolean = false,
       headerAnnotationLabels: string[] = [],
       subentryAnnotationLabels: string[] = [],
+      specificHeaderLabels: string[] = [],
+      specificHeaderValues: string[] = [],
+      specificSubentryLabels: string[] = [],
+      specificSubentryValues: string[] = [],
       scoringOption: FulltextScoringOption = "constant",
       regestType: RegestTypeFilter = activeType
     ) => {
@@ -221,7 +233,9 @@ const AppInner: React.FC = () => {
 
         const hasAnnotationLabels =
           headerAnnotationLabels.length > 0 ||
-          subentryAnnotationLabels.length > 0;
+          subentryAnnotationLabels.length > 0 ||
+          specificHeaderLabels.length > 0 ||
+          specificSubentryLabels.length > 0;
         const endpoint = searchOntologyBoxes
           ? `/api/get/fulltextontology/${encodeURIComponent(query)}`
           : hasAnnotationLabels
@@ -240,6 +254,18 @@ const AppInner: React.FC = () => {
           );
           subentryAnnotationLabels.forEach((label) =>
             url.searchParams.append("subentry_annotation_labels", label)
+          );
+          specificHeaderLabels.forEach((label) =>
+            url.searchParams.append("specific_header_labels", label)
+          );
+          specificHeaderValues.forEach((value) =>
+            url.searchParams.append("specific_header_values", value)
+          );
+          specificSubentryLabels.forEach((label) =>
+            url.searchParams.append("specific_subentry_labels", label)
+          );
+          specificSubentryValues.forEach((value) =>
+            url.searchParams.append("specific_subentry_values", value)
           );
         }
         if (!searchOntologyBoxes && regestType !== "all") {
@@ -323,6 +349,10 @@ const AppInner: React.FC = () => {
     setFulltextSearchOntologyBoxes(false);
     setFulltextSearchHeaderAnnotationLabels([]);
     setFulltextSearchSubentryAnnotationLabels([]);
+    setFulltextSearchSpecificHeaderLabels([]);
+    setFulltextSearchSpecificHeaderValues([]);
+    setFulltextSearchSpecificSubentryLabels([]);
+    setFulltextSearchSpecificSubentryValues([]);
     setFulltextSearchScoringOption("constant");
   }, []);
 
@@ -332,6 +362,10 @@ const AppInner: React.FC = () => {
       searchOntologyBoxes: boolean = false,
       headerAnnotationLabels: string[] = [],
       subentryAnnotationLabels: string[] = [],
+      specificHeaderLabels: string[] = [],
+      specificHeaderValues: string[] = [],
+      specificSubentryLabels: string[] = [],
+      specificSubentryValues: string[] = [],
       scoringOption: FulltextScoringOption = "constant",
       regestType: RegestTypeFilter = activeType
     ) => {
@@ -339,6 +373,10 @@ const AppInner: React.FC = () => {
       setFulltextSearchOntologyBoxes(searchOntologyBoxes);
       setFulltextSearchHeaderAnnotationLabels(headerAnnotationLabels);
       setFulltextSearchSubentryAnnotationLabels(subentryAnnotationLabels);
+      setFulltextSearchSpecificHeaderLabels(specificHeaderLabels);
+      setFulltextSearchSpecificHeaderValues(specificHeaderValues);
+      setFulltextSearchSpecificSubentryLabels(specificSubentryLabels);
+      setFulltextSearchSpecificSubentryValues(specificSubentryValues);
       setFulltextSearchScoringOption(scoringOption);
       await loadFulltextSearchResults(
         query,
@@ -347,6 +385,10 @@ const AppInner: React.FC = () => {
         searchOntologyBoxes,
         headerAnnotationLabels,
         subentryAnnotationLabels,
+        specificHeaderLabels,
+        specificHeaderValues,
+        specificSubentryLabels,
+        specificSubentryValues,
         scoringOption,
         regestType
       );
@@ -364,6 +406,10 @@ const AppInner: React.FC = () => {
           fulltextSearchOntologyBoxes,
           fulltextSearchHeaderAnnotationLabels,
           fulltextSearchSubentryAnnotationLabels,
+          fulltextSearchSpecificHeaderLabels,
+          fulltextSearchSpecificHeaderValues,
+          fulltextSearchSpecificSubentryLabels,
+          fulltextSearchSpecificSubentryValues,
           fulltextSearchScoringOption
         );
       }
@@ -375,6 +421,10 @@ const AppInner: React.FC = () => {
       fulltextSearchOntologyBoxes,
       fulltextSearchHeaderAnnotationLabels,
       fulltextSearchSubentryAnnotationLabels,
+      fulltextSearchSpecificHeaderLabels,
+      fulltextSearchSpecificHeaderValues,
+      fulltextSearchSpecificSubentryLabels,
+      fulltextSearchSpecificSubentryValues,
       fulltextSearchScoringOption,
       loadFulltextSearchResults,
     ]
