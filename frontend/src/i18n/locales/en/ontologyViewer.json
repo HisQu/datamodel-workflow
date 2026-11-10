@@ -29,7 +29,6 @@
   "domain": "Applies to (domain)",
   "empty": {
     "body": "Start a run with “Modelling mode: annotate and model” to build the data model from your documents, or with “Import pinned ontology modules” to bring in an existing ontology.",
-    "inherits": "This project has no ontology module of its own yet.",
     "title": "No data model yet"
   },
   "entityTypeChoice": "Kind of entity",

@@ -65,15 +65,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />;
   const { whole } = state.value;
-  if (whole.modules.length === 0) {
-    return (
-      // Not a dead end (REV-07): a Run builds the data model from documents or imports one; Run preparation offers
-      // the Workflows and asks for what they need (the orchestrator, 10 Nov; built provisionally, awaiting acceptance).
-      <StatusMessage tone="info" title={t("ontologyViewer.empty.title")}>
-        <EmptyState action={<NewThreadButton projectId={projectId} />}>{t("ontologyViewer.empty.body")}</EmptyState>
-      </StatusMessage>
-    );
-  }
+  if (whole.modules.length === 0) return <NoDataModelYet projectId={projectId} />;
   const chosenModule = whole.modules.find((module) => module.itemId === moduleId) ?? null;
   const selectedCard = whole.terms.find((term) => term.iri === selection.termIri) ?? null;
   const turtleModule: OntologyModule | null =
@@ -113,9 +105,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
         />
       </div>
       {model === null ? (
-        <StatusMessage tone="info" title={t("ontologyViewer.empty.title")}>
-          {t("ontologyViewer.empty.inherits")}
-        </StatusMessage>
+        <NoDataModelYet projectId={projectId} />
       ) : (
       <OntologyViewer
         model={model}
@@ -150,5 +140,19 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
       />
       )}
     </div>
+  );
+}
+
+/**
+ * A version with no ontology module of the project's own, inherited ones aside, is no dead end (REV-07): a new
+ * Run builds the data model from the documents or imports an existing ontology, and Run preparation offers the
+ * Workflows and asks for what they need (the orchestrator, 10 Nov; built provisionally, awaiting acceptance).
+ */
+function NoDataModelYet({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
+  return (
+    <StatusMessage tone="info" title={t("ontologyViewer.empty.title")}>
+      <EmptyState action={<NewThreadButton projectId={projectId} />}>{t("ontologyViewer.empty.body")}</EmptyState>
+    </StatusMessage>
   );
 }

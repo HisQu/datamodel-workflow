@@ -29,7 +29,6 @@
   "domain": "Gilt für (Domain)",
   "empty": {
     "body": "Starten Sie einen Durchlauf mit „Modellierungsmodus: annotieren und modellieren“, um das Datenmodell aus Ihren Dokumenten zu entwickeln, oder mit „Gepinnte Ontologiemodule importieren“, um eine bestehende Ontologie zu übernehmen.",
-    "inherits": "Dieses Projekt hat noch kein eigenes Ontologiemodul.",
     "title": "Noch kein Datenmodell"
   },
   "entityTypeChoice": "Art der Entität",

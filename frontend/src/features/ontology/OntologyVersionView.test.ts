@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { listOntologyTerms } from "../../api/content/ontologyApi";
+import { listOntologyTerms, type OntologyModule } from "../../api/content/ontologyApi";
 import OntologyVersionView from "./OntologyVersionView";
 import { readOntologyView } from "./ontologySelection";
 
@@ -14,7 +14,7 @@ import { readOntologyView } from "./ontologySelection";
  */
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
-vi.mock("../../api/content/ontologyApi", () => ({ listOntologyTerms: vi.fn() }));
+vi.mock("../../api/content/ontologyApi", () => ({ listOntologyTerms: vi.fn(), searchOntologyTerms: vi.fn() }));
 vi.mock("../threads", () => ({
   NewThreadButton: ({ projectId }: { projectId: string }) => createElement("button", { type: "button", "data-project": projectId }, "new run"),
 }));
@@ -37,8 +37,11 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-it("offers a new Run where a project has no data model yet", async () => {
-  vi.mocked(listOntologyTerms).mockResolvedValue({ version: `fictional@${"a".repeat(40)}`, modules: [], terms: [], namespaces: [] });
+/** The DMW basis a new project inherits: a library's module, none of the project's own. */
+const INHERITED: OntologyModule = { reference: `fictional-basis@${"b".repeat(40)}`, itemId: "fictional-basis", name: "DMW basis", graph: "model", core: true, library: { projectId: "fictional-library", version: "1" } };
+
+it.each([["no module at all", []], ["only inherited modules", [INHERITED]]] as const)("offers a new Run where a project has no data model yet: %s", async (_case, modules) => {
+  vi.mocked(listOntologyTerms).mockResolvedValue({ version: `fictional@${"a".repeat(40)}`, modules, terms: [], namespaces: [] });
   await act(async () => {
     root.render(createElement(OntologyVersionView, {
       projectId: PROJECT, commit: "a".repeat(40), isLatest: true, failingTerms: null, slice: null, onSelectionChange: () => undefined,

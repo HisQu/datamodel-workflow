@@ -46,9 +46,11 @@ def extract_instance_data(
     start: dict[str, JsonValue],
     *,
     extracted: tuple[tuple[str, str, str], ...] = EXTRACTED,
+    interpretive: frozenset[int] = frozenset(),
 ) -> set[str]:
     """The extraction agent tries to declare a term of its own, which is refused, then states
-    the entry's facts (`EXTRACTED`) and finishes; the tools its turn was offered."""
+    the entry's facts (`EXTRACTED`) and finishes; the tools its turn was offered. The statements
+    at `interpretive` claim more than their passage states (R6): recorded, refused at acceptance."""
     assert at(start, "step_key") == "extract"
     accept_turn(connector, start)
     listed = _rpc(demo.world, demo.token(start), "tools/list")
@@ -62,7 +64,11 @@ def extract_instance_data(
     )
     assert "never data model terms" in _problems(refused)
     statements: list[JsonValue] = [
-        _statement(turtle, path, quote) for path, quote, turtle in extracted
+        {
+            **_statement(turtle, path, quote),
+            **({"claim": "interpretive"} if index in interpretive else {}),
+        }
+        for index, (path, quote, turtle) in enumerate(extracted)
     ]
     call(demo, start, "submit_instance_data", {"prefixes": PREFIXES, "statements": statements})
     finish_agent(connector, start, "Stated Ortwin, his benefice and its diocese.")
