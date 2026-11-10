@@ -22,6 +22,7 @@
   },
   "curation": {
     "accept": "In die Wissensdaten aufnehmen",
+    "blockedStatements": "Was die Annahme verhindert",
     "by": "von {{name}}, {{time}}",
     "by_you": "von Ihnen, {{time}}",
     "comment": "Kommentar (zum Ablehnen nötig)",

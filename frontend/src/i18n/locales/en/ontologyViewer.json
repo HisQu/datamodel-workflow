@@ -28,7 +28,7 @@
   "displayMode": "View",
   "domain": "Applies to (domain)",
   "empty": {
-    "body": "This version has no ontology module. Its terms appear here once a change set adds one.",
+    "body": "Start a run with “Modelling mode: annotate and model” to build the data model from your documents, or with “Import pinned ontology modules” to bring in an existing ontology.",
     "inherits": "This project has no ontology module of its own yet.",
     "title": "No data model yet"
   },

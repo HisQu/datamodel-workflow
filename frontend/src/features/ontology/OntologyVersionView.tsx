@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { listOntologyTerms, type OntologyModule, type OntologyTermListing } from "../../api/content/ontologyApi";
 import { useLoad } from "../../shared/loading/useLoad";
+import { NewThreadButton } from "../threads";
 import ModuleList from "./browse/ModuleList";
 import { moduleShowing } from "./browse/moduleGroups";
 import ModuleTurtle from "./browse/ModuleTurtle";
@@ -12,6 +13,7 @@ import SliceBar from "./slice/SliceBar";
 import type { SliceLens } from "./slice/sliceLens";
 import { buildOntologyViewerModel, entityTypeOfKind } from "./viewer/ontologyModel";
 import OntologyViewer from "./viewer/OntologyViewer";
+import EmptyState from "../../ui/feedback/EmptyState";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 
@@ -47,7 +49,7 @@ async function readVersionTerms(projectId: string, commit: string, moduleId: str
 /** One model version: its modules, term search, the term trees and one term's details. The
  * project's own modules show first; what it inherits, such as the DMW basis, is a group of
  * modules to choose (H-09). A version without an ontology module of its own says so, rather
- * than showing OWL's empty roots (F77). Terms a failing check names carry a marker. */
+ * than showing OWL's empty roots (F77), and offers a new Run to make one. Terms a failing check names carry a marker. */
 export default function OntologyVersionView({ projectId, commit, isLatest, selection, onSelectionChange, failingTerms, slice }: OntologyVersionViewProps) {
   const { t, i18n } = useTranslation();
   const moduleId = selection.module;
@@ -65,8 +67,10 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
   const { whole } = state.value;
   if (whole.modules.length === 0) {
     return (
+      // Not a dead end (REV-07): a Run builds the data model from documents or imports one; Run preparation offers
+      // the Workflows and asks for what they need (the orchestrator, 10 Nov; built provisionally, awaiting acceptance).
       <StatusMessage tone="info" title={t("ontologyViewer.empty.title")}>
-        {t("ontologyViewer.empty.body")}
+        <EmptyState action={<NewThreadButton projectId={projectId} />}>{t("ontologyViewer.empty.body")}</EmptyState>
       </StatusMessage>
     );
   }

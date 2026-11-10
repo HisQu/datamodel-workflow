@@ -1,17 +1,15 @@
-import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "react-router";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { useProjects } from "../../../projects/projectContext";
-import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
-import { useNewThread } from "../prepare";
-import NewThreadBlocked, { CoreReadOnlyReason } from "./NewThreadBlocked";
+import NewThreadButton from "./NewThreadButton";
 import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
 import { runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
 import WaitingItemRow from "./WaitingItemRow";
@@ -39,7 +37,6 @@ export default function ThreadsSidebar() {
   const people = useMemberNames(projectId);
   const [queryText, setQueryText] = useState("");
   const [query, setQuery] = useState("");
-  const newThread = useNewThread(projectId);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -56,23 +53,7 @@ export default function ThreadsSidebar() {
   const searching = query.length >= MINIMUM_QUERY_LENGTH;
   return (
     <div className="space-y-3 px-3 py-4">
-      {newThread.status === "checking" ? null : newThread.status === "failed" ? (
-        <NewThreadBlocked status="failed" decision={newThread.decision} />
-      ) : (
-        // Never hidden without saying why (F107, P-B): where it can't start, it stays and says so;
-        // a missing permission locks it and opens what would open it (GS-8).
-        <AppButton
-          variant="primary"
-          size="sm"
-          fullWidth={true}
-          onClick={newThread.start}
-          requires={newThread.status === "notPermitted" ? newThread.decision : undefined}
-          unavailable={newThread.status === "coreReadOnly" ? <CoreReadOnlyReason /> : undefined}
-        >
-          <PlusIcon className="h-4 w-4" aria-hidden="true" />
-          {t("threads.prepare.run.newThread")}
-        </AppButton>
-      )}
+      <NewThreadButton projectId={projectId} fullWidth={true} />
       <Field labelHidden label={t("threads.search.label")}>
         {(control) => (
           <div className="relative">

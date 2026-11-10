@@ -53,6 +53,9 @@ export const DESCRIBED_PROBLEM_CODES = [
   "review_acknowledgement_required",
   "merge_blocked_by_shape_violations",
   "merge_blocked_by_maintained_items",
+  "merge_blocked_by_inconsistency",
+  "change_set_merge_conflict",
+  "rdf_syntax_invalid",
   "maintained_item_edited",
   "acceptance_blocked_by_checks",
   "dataset_version_conflict",
@@ -128,9 +131,6 @@ export const UNDESCRIBED_PROBLEM_CODES = [
   "capture_conflict",
   "companion_edit_unsupported",
   "companion_publication_unknown",
-  "change_set_merge_conflict",
-  "rdf_syntax_invalid",
-  "merge_blocked_by_inconsistency",
   "item_retired",
   "item_withdrawn",
   // Releases, exports and ResearchSpace: administrators' pages, still to word.
@@ -184,6 +184,9 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   // The server names the conflict and its remedy, such as revoking an existing server key (F124).
   "resource_already_exists",
   "invalid_value",
+  // The server names the items changed on both sides, or where the Turtle fails to parse (REV-02).
+  "change_set_merge_conflict",
+  "rdf_syntax_invalid",
   "request_validation_failed",
   "corpus_import_invalid",
   "segmentation_configuration_invalid",
