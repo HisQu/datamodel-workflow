@@ -77,8 +77,6 @@
   "noProjectBody": "The ontology belongs to a project. Choose one in the top bar.",
   "noProjectTitle": "Choose a project first",
   "noRange": "Not restricted.",
-  "noVersionBody": "Nothing here yet. The ontology arrives with the project's first merged change set.",
-  "noVersionTitle": "No ontology version yet",
   "olderVersion": "Older version, read only",
   "openEntity": "Open {{name}}",
   "outgoingRelations": "Outgoing relations",

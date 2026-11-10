@@ -7,6 +7,7 @@ import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { resolveModelVersion } from "../modelVersions";
 import { ONTOLOGY_SLICE_PARAMETER, parseSliceAddress, readSliceLens } from "../slice/sliceLens";
+import NoDataModelYet from "../NoDataModelYet";
 import OntologyVersionView from "../OntologyVersionView";
 import { readOntologyView, withOntologyView, type OntologySelection } from "../ontologySelection";
 import { useDataModel } from "./dataModelContext";
@@ -42,11 +43,7 @@ export default function TermsPage() {
   }
   const resolved = resolveModelVersion(versions.value, chosenVersion);
   if (resolved === null) {
-    return (
-      <StatusMessage tone="info" title={t("ontologyViewer.noVersionTitle")}>
-        {t("ontologyViewer.noVersionBody")}
-      </StatusMessage>
-    );
+    return <NoDataModelYet projectId={projectId} />;
   }
   const selection: OntologySelection = { version: chosenVersion, termIri: termIri ?? null, ...readOntologyView(query) };
   // Every choice pins the version shown, so the address names an exact version (NFR-16).

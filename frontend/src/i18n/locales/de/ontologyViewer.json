@@ -77,8 +77,6 @@
   "noProjectBody": "Die Ontologie gehört zu einem Projekt. Wählen Sie eines in der oberen Leiste.",
   "noProjectTitle": "Zuerst ein Projekt wählen",
   "noRange": "Nicht eingeschränkt.",
-  "noVersionBody": "Dieses Projekt hat noch keine Ontologie-Version.",
-  "noVersionTitle": "Noch keine Ontologie-Version",
   "olderVersion": "Ältere Version, nur lesbar",
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",
