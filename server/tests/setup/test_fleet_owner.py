@@ -149,6 +149,7 @@ def test_a_rehearsal_names_its_owner_as_a_gate_job_does_and_needs_one(
         http_port=18080,
         https_port=18443,
         decides=None,
+        clean_clone=False,
     )
 
     code = rehearse.submit(arguments)
