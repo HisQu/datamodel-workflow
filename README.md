@@ -18,30 +18,40 @@ This branch (`v2`) is a clean-room redesign. The MVP is being built; the design 
 
 ## Try it out
 
-The shortest path from a fresh Windows PC to MVP 1, MVP 2 and the RG project, on Path A
-with MongoDB in Docker. Each line links to its step below. Times were measured on
-26 October 2026 on a Windows 11 PC with a fast connection; a first download takes longer.
+The shortest path from a fresh PC to MVP 1, MVP 2 and the RG project, on Path B (Docker
+Compose). Each line links to its step below. `just deploy-rehearse --clean-clone` runs the
+lines from Start to MVP 1 on a clean copy of a commit and times each; the times marked
+"measured 10 Nov" come from its run on a Linux host with Docker's build cache and uv's
+download cache already filled. The others were measured on 26 October 2026 on a Windows 11
+PC with a fast connection. A first download takes longer.
 
 On a hosted server such as datamodel.hisqu.de you need none of this: sign in, and install the
 connector from the app's **Connect this PC** page (account menu; Windows only, step 4).
 
 | Step | What you do | Time |
 |---|---|---|
-| Tools | `winget install` Git, uv, Node.js LTS, just and Docker Desktop ([A1](#a1-install-the-tools), [B1](#b1-install-the-tools)); start Docker Desktop; open a **new** PowerShell | 10–20 min, once |
-| Code | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, `cd dmw-v2`, `just check-prerequisites` ([A2](#a2-get-the-code-just-check-prerequisites)) | 1 min |
-| Install | `just install` ([A3](#a3-install-the-dependencies-just-install)) | 1 min with warm caches, 3–5 min the first time |
-| Configure | `just configure-local`, then `just db-start` ([A4](#a4-write-the-local-configuration-just-configure-local), [A5](#a5-start-mongodb-just-db-start)) | 10 s; the first `db-start` downloads MongoDB and MongoDB Search's mongot (about 1.9 GB) and waits up to a minute for mongot |
-| Run | `just server` in a second PowerShell, `just web` in a third, both in `dmw-v2` ([A6](#a6-start-the-server-just-server), [A7](#a7-start-the-web-app-just-web)) | 15 s |
+| Tools | `winget install` Git, uv, Node.js LTS, just and Docker Desktop ([B1](#b1-install-the-tools)); start Docker Desktop; open a **new** PowerShell | 10–20 min, once |
+| Code | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, `cd dmw-v2`, `just check-prerequisites docker` ([B2](#b2-get-the-code-just-check-prerequisites-docker)) | 1 min |
+| Start | `just configure-local docker`, then `just up` ([B4](#b4-write-the-local-configuration-just-configure-local-docker), [B5](#b5-start-the-containers-just-up)) | under 1 s and 28 s (measured 10 Nov, images cached); the first `up` builds the images and downloads MongoDB and mongot, a few minutes |
 | Administrator | `just setup-token`, `just open`, **Sign in → Set up the first administrator** ([1](#1-create-the-first-administrator-just-setup-token-just-open)) | 1 min |
-| MVP 1 | `just seed-mvp1 <your email>` ([2](#2-load-the-mvp-1-example-just-seed-mvp1)) | 5 s |
+| MVP 1 | `just seed-mvp1 <your email>` ([2](#2-load-the-mvp-1-example-just-seed-mvp1)) | 8 s (measured 10 Nov); the first run also installs the server's Python packages |
 | MVP 2 | `just mvp2-prepare`, `just seed-mvp2 <your email>` ([3](#3-load-the-mvp-2-example-just-mvp2-prepare-just-seed-mvp2)) | 15 s, plus about 60 MB of PDFs |
-| Agents | `just connector-login claude-code` (or `codex`), `just connector-status`, `just connector-pair`, then `just connector-run` in a fourth PowerShell ([4](#4-pair-and-run-the-connector-just-connector-status-just-connector-pair-just-connector-run)) | 3–5 min, mostly the logins |
+| Agents | `just install` ([B3](#b3-install-the-dependencies-just-install)), then `just connector-login claude-code` (or `codex`), `just connector-status`, `just connector-pair`, then `just connector-run` in a second PowerShell ([4](#4-pair-and-run-the-connector-just-connector-status-just-connector-pair-just-connector-run)) | 1–5 min for the install, 3–5 min for the rest, mostly the logins |
 | See MVP 1 work | project **demo**: a Thread on **Build the annotation guideline**, approve its tool once and the step runs by itself; then a Thread without a Workflow and a message to the agent ([5](#5-run-a-first-thread)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
 | See MVP 2 work | project **reports**: a Thread on **Ingest a report** for `annual-reports/bayer-2025-de.pdf`, approve the converter once, merge the import from **Input** in the Threads sidebar ([walkthrough, part 1](docs/demo/mvp2/README.md#1-ingest-the-reports-5-before-1-live-10-min)) | 3 min; the conversion itself about 45 s |
 | RG (optional) | clone RG_data (needs SSH access to `HisQu/RG_data`), regenerate its JSON, `just seed-rg <your email>` ([RG](#load-the-rg-project-just-seed-rg-just-seed-rg-full)) | 2 min for RG_data (850 MB), 5–10 min for the seed |
 
 Each seed asks for the password of the administrator. Every tool version asks once on
 your PC before it first runs there; that is on purpose (step 5).
+
+**Without an agent**, MVP 1's project **demo** holds six Workflows, the fictional register of
+Valdoria as its corpus, and one merged change set, the seed's own. It has no Threads, no
+extraction results and no datasets yet: those come from an agent running a Workflow (from
+**Agents** on).
+
+**Path A** runs the server and the web app on your PC instead of in containers:
+`just install`, `just configure-local`, `just db-start`, then `just server` and `just web` in
+two more terminals ([A1](#a1-install-the-tools) to [A7](#a7-start-the-web-app-just-web)).
 
 **MVP 3** (ResearchSpace and source connections) cannot yet be set up from a fresh clone:
 its walkthrough runs on a prepared instance on Johannes's main PC
