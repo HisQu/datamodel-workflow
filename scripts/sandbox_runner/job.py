@@ -1,10 +1,11 @@
-"""The sandbox's fleet job: its kind, its asks and its git inputs; nothing about where it runs.
+"""The sandbox's fleet job: its kind, its asks and its git input; nothing about where it runs.
 
 Its step starts its own containers, so the kind sends it only where the fleet sweeps Docker
 (the fleet owner's config); a walk job declares them, MongoDB and mongot with their caps (F61). The
-job runs this tool from the tool's commit, its first input and checkout, and tests the app at the
-walk's commit, staged beside it as a second input when it differs; RG_data's commit comes along
-when the seed needs it. The walk travels in the step's own arguments."""
+job runs this tool from the tool's commit and tests the app at the walk's commit. Its one git
+input (the fleet's F150) is the tool's commit, carrying the app's commit when it differs and
+RG_data's when the seed needs it (gate_runner.checkout_commit). The walk travels in the step's
+own arguments."""
 
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ import secrets
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from gate_runner import fleet
+from gate_runner import checkout_commit, fleet
 
 from . import SandboxError
 from .stack import STACK_PROFILE
@@ -58,8 +59,6 @@ PIN_REASON: Final = (
 )
 # A held stack's longest hold: the fleet's checkpoint policy allows two hours between pauses.
 MOST_HELD_MINUTES: Final = 120
-APP_INPUT: Final = "app"
-RG_DATA_INPUT: Final = "rg_data"
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +92,7 @@ def spec(
         "scripts/sandbox.py", "job",
         "--seed", walks[0].seed,
         "--app-commit", sources.app_commit,
+        "--tool-commit", sources.tool_commit,
         "--deadline", str(deadline),
     ]  # fmt: skip
     for walk in walks:
@@ -131,7 +131,7 @@ def held_spec(  # noqa: PLR0913 - each is one of the held job's own facts
     own containers when a step ends, and this one keeps its databases from `up` to `hold` (asked
     of the fleet owner, 31 Oct)."""
     shared = [
-        "--seed", seed, "--app-commit", sources.app_commit,
+        "--seed", seed, "--app-commit", sources.app_commit, "--tool-commit", sources.tool_commit,
         "--port", str(port), "--control-port", str(control_port),
     ]  # fmt: skip
     up = ["scripts/sandbox.py", "job-up", *shared, "--deadline", str(JOB_DEADLINE_MINUTES)]
@@ -166,21 +166,9 @@ def common(
     sources: Sources, decides: str | None, *, declare: bool, on: str | None = None
 ) -> dict[str, object]:
     """What every sandbox job declares: its kind and rank (ranked), priority, asks, the host
-    it is pinned `on` if any, and git inputs. With `declare`, it declares its stack's containers
-    too."""
-    inputs: list[dict[str, object]] = [
-        {
-            "name": "checkout",
-            "source": {"git": sources.checkout.as_posix(), "rev": sources.tool_commit},
-        }
-    ]
-    if sources.app_commit != sources.tool_commit:
-        source = {"git": sources.checkout.as_posix(), "rev": sources.app_commit}
-        inputs.append({"name": APP_INPUT, "source": source})
-    if sources.rg_data is not None:
-        repository, rg_commit = sources.rg_data
-        source = {"git": repository.as_posix(), "rev": rg_commit}
-        inputs.append({"name": RG_DATA_INPUT, "source": source})
+    it is pinned `on` if any, and its git input (shipped). With `declare`, it declares its stack's
+    containers too."""
+    source = {"git": sources.checkout.as_posix(), "rev": shipped(sources)}
     # The containers the stack starts, declared to the fleet (its F61) with their caps.
     containers = STACK_PROFILE.declared() if declare else []
     declared = (
@@ -199,5 +187,16 @@ def common(
             "ram_gb": fleet.holding(RAM_GB, containers),
             **({"hosts": [on]} if on is not None else {}),
         },
-        "inputs": inputs,
+        "inputs": [{"name": "checkout", "source": source}],
     }
+
+
+def shipped(sources: Sources) -> str:
+    """The one commit the job checks out: the tool's, carrying the app's commit and RG_data's,
+    whose objects come from its repository on this PC first (checkout_commit)."""
+    carried = [sources.app_commit]
+    if sources.rg_data is not None:
+        repository, rg_commit = sources.rg_data
+        checkout_commit.borrowed(sources.checkout, repository, rg_commit)
+        carried.append(rg_commit)
+    return checkout_commit.carrier(sources.checkout, sources.tool_commit, carried)

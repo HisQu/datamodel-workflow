@@ -42,6 +42,8 @@ class Scope(StrEnum):
     """The installed connector, built, paired and running a library tool."""
     VISIBLE_IDS = "visible-ids"
     """The main pages, headless, without raw IDs beyond their baseline."""
+    PROOF = "proof"
+    """A package's named tests on the unchanged code: red as expected, each on its own."""
     TRAY = "tray"
     """The connector's tray, its Rust tests and lints."""
 

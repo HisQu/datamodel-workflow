@@ -184,7 +184,8 @@ class RehearsalStack:
 
 def tree(commit: str, folder: Path) -> Path:
     """`commit`'s files, as git archives them (the gate's snapshot does the same), from the job's
-    checkout, whose repository the fleet staged every git input into."""
+    checkout, whose repository the fleet staged it into with the commits it carries
+    (gate_runner.checkout_commit)."""
     folder.mkdir(parents=True)
     git_archive = [tool("git"), "archive", "--format=tar", commit]
     with subprocess.Popen(git_archive, cwd=REPOSITORY_ROOT, stdout=subprocess.PIPE) as archive:

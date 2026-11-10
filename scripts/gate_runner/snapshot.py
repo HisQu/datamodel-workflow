@@ -9,6 +9,7 @@ import itertools
 import shutil
 import sys
 import tarfile
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Final
 
@@ -16,7 +17,7 @@ from .common import GateError, run, snapshot_slot, tool
 
 if TYPE_CHECKING:
     import subprocess
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Sequence
 
     from .phases import Phase
 
@@ -53,6 +54,20 @@ def try_lock(path: Path) -> BinaryIO | None:
         handle.close()
         return None
     return handle
+
+
+@contextlib.contextmanager
+def held_lock(path: Path, seconds: float) -> Iterator[None]:
+    """try_lock until it holds, for at most `seconds` (TimeoutError); the system releases it
+    when its holder ends, also one that was killed."""
+    deadline = time.monotonic() + seconds
+    while (handle := try_lock(path)) is None:
+        if time.monotonic() > deadline:
+            message = f"{path} stayed locked for {seconds:g} s"
+            raise TimeoutError(message)
+        time.sleep(0.2)
+    with handle:
+        yield
 
 
 # Vitest's file-system module cache keys a module by its own text, so a module whose
@@ -114,9 +129,13 @@ def remove_tree(path: Path) -> None:
         path.unlink()
 
 
-def install_node_packages(snapshot: Path, phase: Phase | None = None) -> None:
-    """`npm ci` only when the lock file changed since the last install."""
-    for package in ("connector", "frontend"):
+def install_node_packages(
+    snapshot: Path,
+    phase: Phase | None = None,
+    packages: Sequence[str] = ("connector", "frontend"),
+) -> None:
+    """`npm ci` of each of `packages`, only when its lock file changed since the last install."""
+    for package in packages:
         lock = snapshot / package / "package-lock.json"
         stamp = snapshot / package / "node_modules" / ".gate-lock"
         digest = hashlib.sha256(lock.read_bytes()).hexdigest()
