@@ -28,7 +28,7 @@
   "displayMode": "Ansicht",
   "domain": "Gilt für (Domain)",
   "empty": {
-    "body": "Starten Sie einen Durchlauf mit „Modellierungsmodus: annotieren und modellieren“, um das Datenmodell aus Ihren Dokumenten zu entwickeln, oder mit „Gepinnte Ontologiemodule importieren“, um eine bestehende Ontologie zu übernehmen.",
+    "body": "Starten Sie einen Durchlauf, der das Datenmodell aus Ihren Dokumenten entwickelt, oder einen, der eine bestehende Ontologie übernimmt.",
     "title": "Noch kein Datenmodell"
   },
   "entityTypeChoice": "Art der Entität",
