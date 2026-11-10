@@ -184,7 +184,7 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   // The server names the conflict and its remedy, such as revoking an existing server key (F124).
   "resource_already_exists",
   "invalid_value",
-  // The server names the items changed on both sides, or where the Turtle fails to parse (REV-02).
+  // The server names what clashes, such as the items changed on both sides, or where the Turtle fails (REV-02).
   "change_set_merge_conflict",
   "rdf_syntax_invalid",
   "request_validation_failed",

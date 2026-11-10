@@ -56,8 +56,8 @@
       "title": "Das LLM kann diesen Schritt nicht"
     },
     "change_set_merge_conflict": {
-      "message": "Nichts wurde übernommen: Seit diese Änderung begonnen hat, wurden einige ihrer Elemente auch in der Version geändert, in die sie einfließt. Senden Sie die Änderung zurück, damit sie auf der neuesten Version neu erstellt wird, und übernehmen Sie sie dann.",
-      "title": "Auf beiden Seiten geändert"
+      "message": "Nichts wurde übernommen: Seit diese Änderung begonnen hat, hat sich die Version, in die sie einfließt, so geändert, dass sie mit ihr kollidiert, etwa weil dasselbe Element auf beiden Seiten geändert wurde. Senden Sie die Änderung zurück, damit sie auf der neuesten Version neu erstellt wird, und übernehmen Sie sie dann.",
+      "title": "Inzwischen geändert"
     },
     "configuration_invalid": {
       "message": "Seine Konfiguration enthält einen Fehler. Bitte informieren Sie die Person, die diese DMW-Installation betreut.",

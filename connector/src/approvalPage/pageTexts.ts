@@ -22,7 +22,7 @@ const en = {
   title: "DMW on this PC",
   // True with Automatic as the default (REV-01; Johannes, 10 Nov: "Yes automatic is default thats fine").
   lockLead: "New tool versions follow this PC's tool approval.",
-  lockRest: " With Automatic, the default, they run without asking; with Ask in the app, a Run asks you first. You set it in the DMW web app. The DMW server and the web app cannot connect an agent by themselves.",
+  lockRest: " With Automatic, the default, they run without asking. With Ask in the app, a Run asks you first, unless the agent's permission mode never asks. You set tool approval in the DMW web app. The DMW server and the web app cannot connect an agent by themselves.",
   backToStep: "Back to the step",
   details: "Details",
   approve: "Approve",
@@ -148,7 +148,7 @@ const de: PageTexts = {
   lockedBody: "Nur wer an diesem PC sitzt, kann sie öffnen. Der Connector schickt einen einmaligen Anmeldelink an den Browser dieses PCs; sonst erhält ihn niemand.",
   title: "DMW auf diesem PC",
   lockLead: "Neue Werkzeugversionen folgen der Werkzeugfreigabe dieses PCs.",
-  lockRest: " Mit „Automatisch“, der Voreinstellung, laufen sie, ohne zu fragen; mit „In der App fragen“ fragt Sie zuerst ein Durchlauf. Sie legen das in der DMW-Web-App fest. Der DMW-Server und die Web-App können von sich aus keinen Agenten verbinden.",
+  lockRest: " Mit „Automatisch“, der Voreinstellung, laufen sie, ohne zu fragen. Mit „In der App fragen“ fragt Sie zuerst ein Durchlauf, außer der Freigabemodus des Agenten fragt nie. Die Werkzeugfreigabe legen Sie in der DMW-Web-App fest. Der DMW-Server und die Web-App können von sich aus keinen Agenten verbinden.",
   backToStep: "Zurück zum Schritt",
   details: "Details",
   approve: "Freigeben",

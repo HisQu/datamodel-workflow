@@ -56,8 +56,8 @@
       "title": "The LLM cannot do this step"
     },
     "change_set_merge_conflict": {
-      "message": "Nothing was merged: since this change began, some of its items were also changed in the version it merges into. Send the change back so it is made again on the latest version, then merge.",
-      "title": "Changed on both sides"
+      "message": "Nothing was merged: since this change began, the version it merges into changed in a way that clashes with it, such as the same item changed on both sides. Send the change back so it is made again on the latest version, then merge.",
+      "title": "Changed in the meantime"
     },
     "configuration_invalid": {
       "message": "Its configuration has an error. Please tell the person who runs this DMW installation.",
