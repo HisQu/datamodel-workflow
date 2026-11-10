@@ -58,20 +58,30 @@ def completed(stdout: str) -> subprocess.CompletedProcess[str]:
 
 # Spec: the orchestrator, 31 Oct 2026: the checks see the committed tip, in place when the tree
 # holds nothing uncommitted, else an archive of the tip (builders gate while still editing); a
-# failure refuses the gate before anything is submitted, naming each failed leaf.
-@pytest.mark.parametrize(("status", "archived"), [("", False), ("?? notes.txt\n", True)])
+# failure refuses the gate before anything is submitted, naming each failed leaf. The gate-reattach
+# brief, 7 Nov 2026: a tip that is not HEAD (`--at`) is checked in its archive too.
+@pytest.mark.parametrize(
+    ("status", "head", "archived"),
+    [
+        ("", FICTIONAL_COMMIT, False),
+        ("?? notes.txt\n", FICTIONAL_COMMIT, True),
+        ("", "f" * 40, True),
+    ],
+)
 @pytest.mark.parametrize("fails", [False, True])
 def test_quick_checks_run_on_the_committed_tip_and_refuse_on_a_failure(
     cli: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     status: str,
+    head: str,
     *,
     archived: bool,
     fails: bool,
 ) -> None:
     snapshots: list[tuple[Path, str]] = []
     ran_in: list[Path] = []
+    monkeypatch.setattr(cli, "head", lambda **_: head)
 
     def run_static_checks(tree: Path, _phases: object, **_kwargs: object) -> None:
         ran_in.append(tree)
@@ -127,11 +137,11 @@ def test_a_builders_fleet_gate_checks_before_it_submits(
 
     monkeypatch.setattr(cli, "quick_checks", quick_checks)
 
-    def run_set(*_args: object) -> int:
+    def run_set(*_args: object, **_options: object) -> int:
         events.append("submitted")
         return 0
 
-    monkeypatch.setattr(cli.fleet, "run_set", run_set)
+    monkeypatch.setattr(cli.fleet_set, "run_set", run_set)
 
     refused = checked and fails
     assert cli.main(argv) == (1 if refused else 0)

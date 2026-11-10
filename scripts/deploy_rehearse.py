@@ -37,7 +37,7 @@ import deploy_rehearsal_library as library
 import deploy_rehearsal_world as world
 import deploy_setup
 from deploy_rehearsal_stack import CERTIFICATE_FILE, RehearsalStack, declared, sample, tree
-from gate_runner import fleet
+from gate_runner import checkout_commit, fleet
 from gate_runner.common import run, tool
 from sandbox_runner import SandboxError, accounts, seeds
 from sandbox_runner import job as sandbox_job
@@ -103,6 +103,7 @@ def submit(arguments: argparse.Namespace) -> int:
         "scripts/deploy_rehearse.py", "hold",
         "--name", name,
         "--commit", commit,
+        "--tool-commit", tool_commit,
         "--hold-minutes", str(round(arguments.hours * 60)),
         "--http-port", str(arguments.http_port),
         "--https-port", str(arguments.https_port),
@@ -110,13 +111,10 @@ def submit(arguments: argparse.Namespace) -> int:
         *(["--stage", arguments.stage] if arguments.stage else []),
         *(["--clean-clone"] if arguments.clean_clone else []),
     ]  # fmt: skip
-    repository = REPOSITORY_ROOT.as_posix()
-    inputs: list[dict[str, object]] = [
-        {"name": "checkout", "source": {"git": repository, "rev": tool_commit}}
-    ]
-    for input_name, revision in ((sandbox_job.APP_INPUT, commit), ("old", old)):
-        if revision is not None and revision != tool_commit:
-            inputs.append({"name": input_name, "source": {"git": repository, "rev": revision}})
+    # Its one git input (the fleet's F150): this tool's commit, carrying the commits it rehearses.
+    carried = [commit, *([old] if old else [])]
+    shipped = checkout_commit.carrier(REPOSITORY_ROOT, tool_commit, carried)
+    source = {"git": REPOSITORY_ROOT.as_posix(), "rev": shipped}
     # README's Path B starts no Caddy.
     containers = declared(without=("caddy",) if arguments.clean_clone else ())
     reason = f"a production rehearsal of {commit[:12]} (`just deploy-rehearse`)"
@@ -135,7 +133,7 @@ def submit(arguments: argparse.Namespace) -> int:
             "cores": OWN_CORES + math.ceil(sum(float(each["cpus"]) for each in containers)),
             "ram_gb": fleet.holding(OWN_RAM_GB, containers),
         },
-        "inputs": inputs,
+        "inputs": [{"name": "checkout", "source": source}],
         "owner": owner,
     }
     job_id = fleet.submit(cli, spec)
@@ -172,7 +170,7 @@ def hold(arguments: argparse.Namespace) -> int:
     if arguments.clean_clone:
         return run_step(
             results / SUMMARY_FILE, summary, SETUP_MINUTES,
-            lambda: clone.body(arguments.commit, results, summary),
+            lambda: _clean_clone(arguments, results, summary),
         )  # fmt: skip
 
     def body() -> str:
@@ -191,6 +189,16 @@ def hold(arguments: argparse.Namespace) -> int:
     return run_step(results / SUMMARY_FILE, summary, SETUP_MINUTES, body)
 
 
+def _clean_clone(arguments: argparse.Namespace, results: Path, summary: dict[str, object]) -> str:
+    """README's Path B on the commit (deploy_rehearsal_clone), its checkout named first as the
+    rehearsal's is."""
+    summary["checkout"] = checkout_commit.identity(
+        REPOSITORY_ROOT, arguments.tool_commit, [arguments.commit]
+    )
+    _say(str(summary["checkout"]))
+    return clone.body(arguments.commit, results, summary)
+
+
 def _rehearse(
     stack: RehearsalStack,
     arguments: argparse.Namespace,
@@ -198,7 +206,14 @@ def _rehearse(
     results: Path,
     summary: dict[str, object],
 ) -> str:
-    """The rehearsal's phases on its installation; its outcome."""
+    """The rehearsal's phases on its installation; its outcome. First its summary names the
+    job's checkout, refused unless it holds this tool's tree and carries the commits it
+    rehearses (checkout_commit.identity), which it takes by their commits."""
+    rehearsed = [arguments.commit, *([arguments.from_commit] if arguments.from_commit else [])]
+    summary["checkout"] = checkout_commit.identity(
+        REPOSITORY_ROOT, arguments.tool_commit, rehearsed
+    )
+    _say(str(summary["checkout"]))
     installation = stack.installation
     new = tree(arguments.commit, folder / "new")
     old = tree(arguments.from_commit, folder / "old") if arguments.from_commit else None
@@ -411,6 +426,7 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument("--decides", type=_decision, metavar="TEXT", help=decides)
         else:
             sub.add_argument("--commit", required=True)
+            sub.add_argument("--tool-commit", required=True, help="the commit the job runs from")
             sub.add_argument("--name", required=True)
             sub.add_argument("--hold-minutes", type=int, required=True)
     return parser

@@ -59,11 +59,12 @@ REQUEST_SECONDS: Final = 5
 
 @dataclass(frozen=True, slots=True)
 class HeldJob:
-    """What both steps were given: the seed, the app's commit, the forwarded web port, and the
-    forwarded port the session asks the hold to end on."""
+    """What both steps were given: the seed, the app's commit, the tool's (which they run from),
+    the forwarded web port, and the forwarded port the session asks the hold to end on."""
 
     recipe: seeds.SeedRecipe
     app_commit: str
+    tool_commit: str
     port: int
     control_port: int
 
@@ -86,7 +87,7 @@ def run_up(job: HeldJob, deadline_minutes: int) -> int:
         name = f"dmw-sandbox-held-{os.getpid()}"
         try:
             with (
-                prepared_app(job.app_commit, browser=False) as files,
+                prepared_app(job.app_commit, job.tool_commit, browser=False) as files,
                 Stack(files, folder, results / "logs", name, labels(), web_port=job.port) as stack,
             ):
                 summary["seed"] = seed_stack(stack, job.recipe, job.app_commit, seed_files)
@@ -120,7 +121,7 @@ def run_hold(job: HeldJob, deadline_minutes: int) -> int:
             raise SandboxError(message) from error
         try:
             with (
-                prepared_app(job.app_commit, browser=False) as files,
+                prepared_app(job.app_commit, job.tool_commit, browser=False) as files,
                 Stack(
                     files,
                     folder,

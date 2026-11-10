@@ -349,7 +349,8 @@ def test_hold_ends_the_stack_on_every_way_out(
 
     monkeypatch.setattr(rehearse, "run_step", run_step)
 
-    rehearse.main(["hold", "--commit", "0" * 40, "--name", "fictional", "--hold-minutes", "0"])
+    commits = ["--commit", "0" * 40, "--tool-commit", "1" * 40]
+    rehearse.main(["hold", *commits, "--name", "fictional", "--hold-minutes", "0"])
 
     assert FakeStack.events == ["stops ignored", "end"]
     if left:
