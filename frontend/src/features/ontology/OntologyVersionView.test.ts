@@ -1,0 +1,53 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { listOntologyTerms } from "../../api/content/ontologyApi";
+import OntologyVersionView from "./OntologyVersionView";
+import { readOntologyView } from "./ontologySelection";
+
+/**
+ * Spec: REV-07 (review of 10 Nov); IM-DATA-MODEL, F77 "a real empty state when a project has no data model";
+ * IM-THREAD O5, a person who meets a dead end has a way on. A version without an ontology module of its own
+ * offers the project's New Run, where the Workflow that builds or imports one is chosen (the orchestrator,
+ * 10 Nov, built provisionally). Fictional data only.
+ */
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
+vi.mock("../../api/content/ontologyApi", () => ({ listOntologyTerms: vi.fn() }));
+vi.mock("../threads", () => ({
+  NewThreadButton: ({ projectId }: { projectId: string }) => createElement("button", { type: "button", "data-project": projectId }, "new run"),
+}));
+
+const PROJECT = "fictional-project";
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => { root.unmount(); });
+  container.remove();
+  vi.unstubAllGlobals();
+  vi.resetAllMocks();
+});
+
+it("offers a new Run where a project has no data model yet", async () => {
+  vi.mocked(listOntologyTerms).mockResolvedValue({ version: `fictional@${"a".repeat(40)}`, modules: [], terms: [], namespaces: [] });
+  await act(async () => {
+    root.render(createElement(OntologyVersionView, {
+      projectId: PROJECT, commit: "a".repeat(40), isLatest: true, failingTerms: null, slice: null, onSelectionChange: () => undefined,
+      selection: { version: null, termIri: null, ...readOntologyView(new URLSearchParams()) },
+    }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+
+  expect(container.textContent).toContain("ontologyViewer.empty.title");
+  expect(container.querySelector(`button[data-project="${PROJECT}"]`)).not.toBeNull();
+});

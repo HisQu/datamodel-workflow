@@ -6,6 +6,7 @@ import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep } from "../../../api/threads/threadsApi";
+import { UiErrorException } from "../../../errors/uiError";
 import AcceptResultStep from "./AcceptResultStep";
 
 /**
@@ -130,6 +131,25 @@ it("offers no accept for a vita assembled from only some of its parts", async ()
   expect(container.textContent).toContain("batches.partial");
   expect(container.textContent).toContain("u2");
   expect(button("data.lineage.merge")?.disabled).toBe(true);
+  expect(button("data.curation.reject")).toBeDefined();
+});
+
+it("names each statement the checks block on, by its words in the text, with the reason", async () => {
+  // Spec: REV-05 (review of 10 Nov); `acceptance_checks.py` puts the blocked statements in `details.problems`, each
+  // with its result, its index (counting from 0) and the checker's reason; the error text promises they are named.
+  vi.mocked(getExtraction).mockResolvedValue(part(true));
+  const reason = "Shapes violation at <urn:dmw:entity:ortwin>: A person needs a birth date.";
+  vi.mocked(answerHumanStep).mockRejectedValue(new UiErrorException({ kind: "problem", problem: {
+    type: "urn:dmw:error:acceptance_blocked_by_checks", title: "", status: 409, detail: "", instance: "/", requestId: "", code: "acceptance_blocked_by_checks",
+    details: { status: "fail", extractions: [PART], problems: [{ extraction: PART, index: 0, reason }, { extraction: null, index: null, reason: "The reasoning did not run on this result." }] },
+  } }));
+  await render(request(true));
+  await act(async () => { button("data.lineage.merge")?.click(); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); });
+
+  const items = [...container.querySelectorAll('ul[aria-label="data.curation.blockedStatements"] li')].map((item) => item.textContent);
+  expect(items).toEqual([`Ortwin — ${reason}`, "The reasoning did not run on this result."]);
+  // The decision stays: the person may still reject.
   expect(button("data.curation.reject")).toBeDefined();
 });
 
