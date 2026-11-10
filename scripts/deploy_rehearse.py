@@ -145,7 +145,8 @@ def submit(arguments: argparse.Namespace) -> int:
     proof = f", on the stored data of {old[:12]}" if old else ""
     _say(f"Submitted {job_id}: {commit[:12]}{proof}, held {arguments.hours:g} h once it is up.")
     port = arguments.https_port
-    _say(f"Reach it at https://localhost:{port} after `{_forward(job_id, port)}`.")
+    if not arguments.clean_clone:
+        _say(f"Reach it at https://localhost:{port} after `{_forward(job_id, port)}`.")
     _say(f"End it early: `fleet cancel {job_id}`. Its results: `fleet results {job_id} --to DIR`.")
     return 0
 

@@ -4,7 +4,7 @@
 In a folder beside the job's checkout, the commit's files as a clone holds them, then README's
 commands as they are, each timed: `just configure-local docker`, `just up`, the first
 administrator with `just setup-token`'s token (what the app's setup page sends), and
-`just seed-mvp1 <email> --password-stdin`. Then the server's readiness, the web app's page, and
+`just seed-mvp1 <email> demo --password-stdin`. Then the server's readiness, the web app's page, and
 what the seeded project holds (results/seen/). The commands get the job's own compose project,
 the rehearsal's labels and caps (COMPOSE_FILE) and a free loopback port through the environment
 alone. The stack goes on every way out (RehearsalStack.finish); no secret reaches a log.
@@ -55,7 +55,7 @@ def try_it(commit: str, folder: Path, results: Path, summary: dict[str, object])
     project = re.sub(r"[^a-z0-9-]", "-", f"dmw-clone-{os.environ['FLEET_JOB']}".lower())
     environment = {**own_environment(), "LOCAL_DOCKER_WEB_PORT": str(port)}
     seconds: dict[str, int] = {}
-    summary["seconds"] = seconds
+    summary["command_seconds"] = seconds
 
     def just(step: str, *argv: str, stdin: str | None = None) -> None:
         started = time.monotonic()
@@ -83,7 +83,8 @@ def try_it(commit: str, folder: Path, results: Path, summary: dict[str, object])
         origin = f"http://127.0.0.1:{port}"
         administrator = _first_administrator(origin, checkout, environment, seconds)
         password = f"{administrator.password}\n"
-        just("seed", "seed-mvp1", administrator.email, "--password-stdin", stdin=password)
+        seed = ("seed-mvp1", administrator.email, MVP1_PROJECT, "--password-stdin")
+        just("seed", *seed, stdin=password)
         summary["seen"] = _seen(origin, administrator, results / "seen")
     finally:
         stack.finish(summary)
@@ -150,11 +151,7 @@ def _seen(origin: str, administrator: accounts.Account, folder: Path) -> dict[st
         raise SandboxError(message)
     counts: dict[str, object] = {}
     for name, path in SEEN.items():
-        try:
-            answer = accounts.api(origin, "GET", path.format(id=ids[0]), token=token)
-        except SandboxError as error:
-            counts[name] = f"unread: {error}"
-            continue
+        answer = accounts.api(origin, "GET", path.format(id=ids[0]), token=token)
         (folder / f"{name}.json").write_text(json.dumps(answer, indent=2), encoding="utf-8")  # noqa: TID251
         counts[name] = len(_items(answer))
     app = "<html" in page_text.lower()
@@ -162,12 +159,17 @@ def _seen(origin: str, administrator: accounts.Account, folder: Path) -> dict[st
 
 
 def _items(answer: object) -> list[dict[str, object]]:
-    """The listed objects of an API answer: the answer itself, or its `items`."""
-    listed = answer.get("items") if isinstance(answer, dict) else answer
+    """The listed objects of an API answer: the answer itself, or its one list field (`items`,
+    `workflows`, ...); none when it has no single one."""
+    listed: object = answer
+    if isinstance(answer, dict):
+        lists = [value for value in answer.values() if isinstance(value, list)]
+        listed = lists[0] if len(lists) == 1 else None
     return [item for item in listed if isinstance(item, dict)] if isinstance(listed, list) else []
 
 
 def body(commit: str, results: Path, summary: dict[str, object]) -> str:
-    """The step's body: `try_it` in a folder the step removes on its way out."""
-    with tempfile.TemporaryDirectory(dir=REPOSITORY_ROOT.parent, prefix="clean-clone-") as work:
+    """The step's body: `try_it` in a folder the step removes on its way out, inside the job's
+    checkout, which the fleet removes too when a kill skips that."""
+    with tempfile.TemporaryDirectory(dir=REPOSITORY_ROOT, prefix=".clean-clone-") as work:
         return try_it(commit, Path(work), results, summary)
