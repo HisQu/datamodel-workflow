@@ -135,7 +135,7 @@ def test_a_rehearsal_checks_out_the_tool_carrying_the_new_and_the_old_commit(
     monkeypatch.setattr(rehearse.fleet, "submit", lambda _cli, spec: submitted.append(spec))
     arguments = argparse.Namespace(
         commit=new, from_commit=old, stage=None, name=None, hours=0.0, decides=None,
-        http_port=18080, https_port=18443,
+        http_port=18080, https_port=18443, clean_clone=False,
     )  # fmt: skip
 
     rehearse.submit(arguments)
