@@ -29,6 +29,7 @@ from docker_labels import owned
 from gate_runner.common import capture, tool
 from gate_runner.runs import labelled, remove_labelled
 from sandbox_runner import SandboxError
+from sandbox_runner.job_body import ignore_stops
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -72,11 +73,12 @@ REHEARSAL_CAPS: Final[Mapping[str, Caps]] = {
 }
 
 
-def declared() -> list[dict[str, str | float]]:
-    """The containers a rehearsal declares to the fleet (its F61)."""
+def declared(*, without: tuple[str, ...] = ()) -> list[dict[str, str | float]]:
+    """The containers a rehearsal declares to the fleet (its F61), but those it doesn't start."""
     return [
         {"name": name, "memory_gb": caps.memory_mib / 1024, "cpus": caps.cpus}
         for name, caps in REHEARSAL_CAPS.items()
+        if name not in without
     ]
 
 
@@ -129,7 +131,10 @@ class RehearsalStack:
         """`tree`'s production stack on the installation's volumes, built, healthy, and every
         container labelled with the job and capped as it declares."""
         compose = self.installation.compose(tree)
-        self.compose = [*compose, "--file", str(_overrides(compose, tree, self.ports))]
+        http_port, https_port = self.ports
+        caddy = [f"127.0.0.1:{http_port}:80", f"127.0.0.1:{https_port}:443"]
+        published = {"caddy": [*caddy, f"127.0.0.1:{https_port}:443/udp"]}
+        self.compose = [*compose, "--file", str(overrides(compose, tree, published))]
         started = time.monotonic()
         command = [*self.compose, "up", "--build", "--detach", "--wait"]
         if (up := logged(command, self.logs, f"{tree.name}-up")) != 0:
@@ -168,6 +173,17 @@ class RehearsalStack:
                 log.write("".join(f"{error}\n" for error in errors))
         return Ended(down_exit, labelled("docker", owned_labels))
 
+    def finish(self, summary: dict[str, object]) -> None:
+        """The step's end, whatever ended it: from here a cancel cuts nothing; the stack goes
+        (`end`), its down's exit code goes into `summary`, and a stack left up is the failure."""
+        ignore_stops()
+        ended = self.end()
+        summary["down_exit"] = ended.down_exit
+        if ended.left:
+            left = ", ".join(f"{kind} {identifier}" for kind, identifier in ended.left)
+            message = f"the stack didn't go down: {left}"
+            raise SandboxError(message)
+
     def trust_caddy(self, results: Path) -> Path:
         """Caddy's root certificate in the results, and trusted by this step's requests."""
         certificate = results / CERTIFICATE_FILE
@@ -197,13 +213,14 @@ def tree(commit: str, folder: Path) -> Path:
     return folder
 
 
-def _overrides(compose: list[str], tree: Path, ports: tuple[int, int]) -> Path:
+def overrides(compose: list[str], tree: Path, published: Mapping[str, list[str]]) -> Path:
     """A compose file over the tree's own that labels every service, volume and network it makes
     with the rehearsal's labels, so the fleet can prove the containers are its job's and the end
     and the fleet's sweep find them all, and every image it builds with the owner alone
     (image_labels); caps each service as the job declares (REHEARSAL_CAPS),
     refusing a commit whose own limits differ, so the rehearsal never runs other limits than the
-    deploy; and publishes Caddy on the host's loopback alone: a rehearsal is no server."""
+    deploy; and publishes only the `published` ports, given per service on the host's loopback:
+    a rehearsal is no server."""
     configured = capture([*compose, "config", "--format", "json"])
     if configured.returncode != 0:
         message = f"compose can't read {tree.name}'s files: {configured.stderr.strip()[:600]}"
@@ -216,7 +233,6 @@ def _overrides(compose: list[str], tree: Path, ports: tuple[int, int]) -> Path:
     if problems:
         message = f"{tree.name}'s compose files and REHEARSAL_CAPS differ: {'; '.join(problems)}"
         raise SandboxError(message)
-    http_port, https_port = ports
     owned_labels = [f'{key}: "{value}"' for key, value in labels().items()]
     built_labels = [f'{key}: "{value}"' for key, value in image_labels().items()]
     lines = ["services:"]
@@ -229,13 +245,8 @@ def _overrides(compose: list[str], tree: Path, ports: tuple[int, int]) -> Path:
         # volumes a job no longer on the host left with its fleet.job. Images are never swept.
         if "build" in service:
             lines += ["    build:", "      labels:", *(f"        {label}" for label in built_labels)]
-        if name == "caddy":
-            lines += [
-                "    ports: !override",
-                f'      - "127.0.0.1:{http_port}:80"',
-                f'      - "127.0.0.1:{https_port}:443"',
-                f'      - "127.0.0.1:{https_port}:443/udp"',
-            ]
+        if name in published:
+            lines += ["    ports: !override", *(f'      - "{port}"' for port in published[name])]
     # The volumes and networks it makes, not one another stack made (external).
     for section in ("volumes", "networks"):
         made = [name for name, entry in files.get(section, {}).items() if not entry.get("external")]
