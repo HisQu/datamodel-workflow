@@ -6,7 +6,9 @@
 //
 //   node scripts/live-checks/agent-profiles/run.mjs <output folder> [scenario ...]
 //
-// Run from `connector/` after `npm ci` and `npm run build`. Linux or macOS.
+// Run from `connector/` after `npm ci` and `npm run build`. Linux or macOS. `DMW_LIVE_CODEX_PROGRAM`
+// names a person's own Codex to run in place of the bundled one (fleet-step.sh installs one).
+// Each Codex scenario also reads the LLM catalogue and opens a probe session, as the PC's page does.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -23,6 +25,8 @@ const { openAcpSession, PersonalSetupRefusedError } = await import(dist("routes/
 const { parseConfiguration } = await import(dist("config/loadConfiguration.js"));
 const { releaseWorkingFolder } = await import(dist("workspaces/workingFolders.js"));
 const { readableJsonText } = await import(dist("storage/readableJson.js"));
+const { readModelCatalogue } = await import(dist("capabilities/catalogues/modelCatalogue.js"));
+const { refreshAgentModels } = await import(dist("capabilities/agentProbe.js"));
 
 const markerServer = path.join(here, "marker-mcp-server.mjs");
 const output = path.resolve(process.argv[2] ?? "live-check-output");
@@ -76,6 +80,7 @@ function claudeProgram() {
 }
 
 function codexProgram() {
+  if (process.env.DMW_LIVE_CODEX_PROGRAM) return process.env.DMW_LIVE_CODEX_PROGRAM;
   const scope = path.join(connectorRoot, "node_modules", "@openai");
   for (const name of fs.readdirSync(scope)) {
     if (!name.startsWith(`codex-${process.platform}-${process.arch}`)) continue;
@@ -309,6 +314,17 @@ const scenarios = [
     observe: ["contains_instructions"],
   },
   {
+    // A dedicated folder nobody logged into, as on a PC whose owner skipped `agents login`: which answer the turn gets.
+    name: "codex-dedicated-no-login",
+    agentId: "codex",
+    setup: "dmw_only",
+    prepare: () => undefined,
+    agent: { profile: "dedicated" },
+    opensNoSession: true,
+    expect: [],
+    observe: [],
+  },
+  {
     name: "codex-user-server-named-dmw",
     agentId: "codex",
     setup: "extend",
@@ -412,6 +428,31 @@ function listFiles(root) {
   return files;
 }
 
+/** An error as the live check records it: the adapter's JSON-RPC code, message and data (fictional data only). */
+function errorRecord(error) {
+  return { name: error?.constructor?.name ?? typeof error, code: error?.code ?? null, message: String(error?.message ?? error), data: error?.data ?? null };
+}
+
+/** The LLM catalogue and the probe session the PC's page reports, with how long each took. */
+async function pageReading(agentId, configuration, data) {
+  const agent = configuration.agents[agentId];
+  const timeoutMilliseconds = configuration.limits.agent_initialize_timeout_seconds * 1000;
+  const timed = async (read) => {
+    const started = Date.now();
+    try {
+      return { ...(await read()), milliseconds: Date.now() - started };
+    } catch (error) {
+      return { kind: "threw", error: errorRecord(error), milliseconds: Date.now() - started };
+    }
+  };
+  const catalogue = await timed(() => readModelCatalogue(agentId, agent, { dataDirectory: data, timeoutMilliseconds }));
+  const probe = await timed(() => refreshAgentModels(agentId, agent, { dataDirectory: data, connectorVersion: "0.0.0-live-check", initializeTimeoutMilliseconds: timeoutMilliseconds }));
+  return {
+    catalogue: { kind: catalogue.kind, models: catalogue.models?.length ?? null, cause: catalogue.cause ?? null, milliseconds: catalogue.milliseconds },
+    probe: { kind: probe.kind, detail: probe.detail ?? null, models: probe.configOptions?.find((option) => option.category === "model")?.options?.length ?? null, milliseconds: probe.milliseconds },
+  };
+}
+
 function withDeadline(promise, seconds, what) {
   let timer;
   return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} took over ${seconds} s`)), seconds * 1000); })]).finally(() => clearTimeout(timer));
@@ -467,7 +508,7 @@ async function runScenario(scenario, index) {
   });
   // The fictional home and the connector's data folder (DMW's own profiles), as `home/…` and `data/…`.
   const before = listFiles(root);
-  const report = { name: scenario.name, agent: scenario.agentId, setup: scenario.setup, sessions: [], permission_requests: [], errors: [] };
+  const report = { name: scenario.name, agent: scenario.agentId, setup: scenario.setup, sessions: [], permission_requests: [], errors: [], open_failures: [] };
 
   for (let session = 0; session < (scenario.sessions ?? 1); session += 1) {
     const suffix = `${String(index).padStart(6, "0")}${String(session).padStart(6, "0")}`;
@@ -495,7 +536,8 @@ async function runScenario(scenario, index) {
     } catch (error) {
       // A build without the refusals (a branch apart from Codex's) has no PersonalSetupRefusedError.
       if (PersonalSetupRefusedError !== undefined && error instanceof PersonalSetupRefusedError) report.refusal = error.refusal;
-      else report.errors.push(`session ${session}: ${error.message}`);
+      else if (scenario.opensNoSession === true && live === null) report.open_failures.push(errorRecord(error));
+      else report.errors.push(`session ${session}: ${error.message}${live === null ? ` ${JSON.stringify(errorRecord(error))}` : ""}`);
     } finally {
       if (live !== null) {
         try {
@@ -534,6 +576,8 @@ async function runScenario(scenario, index) {
   const ran = scenario.refused !== undefined ? report.refusal !== undefined || report.errors.length === 0 : report.sessions.length > 0 && report.requests.llm > 0;
   report.checks = scenario.expect.map(([claim, check]) => ({ claim, verdict: !ran ? "not_run" : check(observed) ? "holds" : "fails" }));
   if (scenario.records !== undefined) report.recorded = { [scenario.records[0]]: scenario.records[1](observed) };
+  // What the PC's page shows of the agent; after the checks, so its probe session changes none of their files.
+  if (scenario.agentId === "codex") report.page = await pageReading(scenario.agentId, configuration, data);
   return report;
 }
 
@@ -562,6 +606,8 @@ for (const report of results.scenarios) {
   if (report.refusal !== undefined) lines.push(`- refused: ${JSON.stringify(report.refusal)}`);
   if (report.session_folders_left.length > 0) lines.push(`- left under data/session-folders: ${report.session_folders_left.join(", ")}`);
   if (report.errors.length > 0) lines.push(`- errors: ${report.errors.join("; ")}`);
+  if (report.open_failures.length > 0) lines.push(`- session not opened, as expected: ${JSON.stringify(report.open_failures)}`);
+  if (report.page !== undefined) lines.push(`- the PC's page: ${JSON.stringify(report.page)}`);
   lines.push(`- changed files under the fictional home and data folder: ${report.changed_files.length}`, "");
 }
 fs.writeFileSync(path.join(output, "summary.md"), lines.join("\n"));
