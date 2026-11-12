@@ -722,7 +722,7 @@ const AppInner: React.FC = () => {
     async (
       regestId: string,
       fallbackEntry?: IRegestaEntry,
-      options?: { forceRefresh?: boolean }
+      options?: { forceRefresh?: boolean; preserveActiveType?: boolean }
     ): Promise<IRegestaEntry | null> => {
       try {
         const resolvedEntry = await fetchLatestRegestEntryById(regestId, options);
@@ -734,9 +734,11 @@ const AppInner: React.FC = () => {
           return null;
         }
 
-        setActiveType((previous) =>
-          previous === resolvedEntry.type ? previous : resolvedEntry.type
-        );
+        if (!options?.preserveActiveType) {
+          setActiveType((previous) =>
+            previous === resolvedEntry.type ? previous : resolvedEntry.type
+          );
+        }
         setSelectedRegesta(resolvedEntry);
         return resolvedEntry;
       } catch (err) {
@@ -756,7 +758,8 @@ const AppInner: React.FC = () => {
       regestId: string,
       regestType: Extract<RegestType, "annotated" | "ontology">,
       version: string,
-      fallbackEntry?: IRegestaEntry
+      fallbackEntry?: IRegestaEntry,
+      options?: { preserveActiveType?: boolean }
     ): Promise<IRegestaEntry | null> => {
       try {
         const apiURL = apiUrl(
@@ -799,9 +802,11 @@ const AppInner: React.FC = () => {
           hasConflicts: !!mockConflicts[regestId],
         };
 
-        setActiveType((previous) =>
-          previous === resolvedEntry.type ? previous : resolvedEntry.type
-        );
+        if (!options?.preserveActiveType) {
+          setActiveType((previous) =>
+            previous === resolvedEntry.type ? previous : resolvedEntry.type
+          );
+        }
         setSelectedRegesta(resolvedEntry);
         return resolvedEntry;
       } catch (err) {
@@ -816,7 +821,11 @@ const AppInner: React.FC = () => {
     [activeBranch, fetchJSON]
   );
 
-  const handleSelectRegesta = useCallback(async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
+  const handleSelectRegesta = useCallback(async (
+    regestaEntry: IRegestaEntry,
+    fromSearch: boolean = false,
+    preserveActiveType: boolean = false
+  ) => {
     fulltextSearchAutoSelectIdRef.current = null;
     // Selecting a different regest should not keep an active workflow dialog from the previous one.
     updateUrlParams({
@@ -826,7 +835,11 @@ const AppInner: React.FC = () => {
     });
 
     if (fromSearch) {
-      setActiveType((previous) => (previous === regestaEntry.type ? previous : regestaEntry.type));
+      if (!preserveActiveType) {
+        setActiveType((previous) =>
+          previous === regestaEntry.type ? previous : regestaEntry.type
+        );
+      }
       setSelectedRegesta(regestaEntry);
       return;
     }
@@ -847,12 +860,13 @@ const AppInner: React.FC = () => {
         originalId,
         regestaEntry.type,
         selectedVersion,
-        regestaEntry
+        regestaEntry,
+        { preserveActiveType }
       );
       return;
     }
 
-    await loadLatestRegestById(originalId, regestaEntry);
+    await loadLatestRegestById(originalId, regestaEntry, { preserveActiveType });
   }, [loadLatestRegestById, loadVersionedRegestById, updateUrlParams]);
 
   useEffect(() => {
@@ -868,7 +882,7 @@ const AppInner: React.FC = () => {
     const firstResult = fulltextSearchResults?.find((entry) => entry.id === pendingId);
     fulltextSearchAutoSelectIdRef.current = null;
     if (firstResult) {
-      void handleSelectRegesta(firstResult);
+      void handleSelectRegesta(firstResult, false, true);
     }
   }, [fulltextSearchLoading, fulltextSearchPage, fulltextSearchResults, handleSelectRegesta]);
 

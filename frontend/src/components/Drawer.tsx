@@ -28,7 +28,11 @@ import {
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
   selectedRegestaId?: string | null;
-  onSelectRegesta: (regestaEntry: IRegestaEntry, fromSearch?: boolean) => void;
+  onSelectRegesta: (
+    regestaEntry: IRegestaEntry,
+    fromSearch?: boolean,
+    preserveActiveType?: boolean
+  ) => void;
   onSelectRandomRegest?: () => Promise<void>;
   hasPreviousRegest?: boolean;
   hasNextRegest?: boolean;
@@ -293,7 +297,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
   const handleRegestaClick = (regestaEntry: IRegestaEntry) => {
     setSelectedId(regestaEntry.id);
-    onSelectRegesta(regestaEntry);
+    onSelectRegesta(regestaEntry, false, isSearchResultMode);
   };
 
   const handleAnnotationClick = async (
@@ -339,10 +343,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         },
       };
       setSelectedId(annotationSelectionId);
-      onSelectRegesta(fullRegestaEntry, true);
+      onSelectRegesta(fullRegestaEntry, true, isSearchResultMode);
     } catch {
       setSelectedId(annotationSelectionId);
-      onSelectRegesta(tempEntry, true);
+      onSelectRegesta(tempEntry, true, isSearchResultMode);
     }
   };
 
@@ -594,7 +598,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           return next;
         });
         setSelectedId(searchResult.id);
-        onSelectRegesta(searchResult, true);
+        onSelectRegesta(searchResult, true, true);
         setSearchQuery("");
       } catch {
         setSearchError(t("drawer.searchFailed"));
