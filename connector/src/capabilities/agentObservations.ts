@@ -1,5 +1,6 @@
 import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
+import type { AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import type { AgentReport } from "../protocol/messages.js";
 import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
 
@@ -16,6 +17,8 @@ export interface AgentObservations {
   observeAgentVersion(agentId: string, version: string | null): void;
   /** The window a completed turn stated (ACP `usage_update.size`), for the model it ran, identified by its ID. */
   observeContextWindow(agentId: string, modelId: string, observation: ContextWindowObservation): void;
+  /** The agent's program as discovery last found it, for a turn that names it (#203); `null` when none is known. */
+  discoveredProgram(agentId: string): AgentProgramCheck | null;
 }
 
 export const silentAgentObservations: AgentObservations = {
@@ -23,4 +26,5 @@ export const silentAgentObservations: AgentObservations = {
   observeStatus: () => undefined,
   observeAgentVersion: () => undefined,
   observeContextWindow: () => undefined,
+  discoveredProgram: () => null,
 };

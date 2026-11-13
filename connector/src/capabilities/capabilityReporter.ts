@@ -14,7 +14,7 @@ import type { AgentObservations } from "./agentObservations.js";
 import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult, type ModelRefreshResult } from "./agentProbe.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { ApiRouteReports, type ApiCapabilitySource } from "./apiRouteReports.js";
-import { readModelCatalogue, type ModelCatalogueRead } from "./catalogues/modelCatalogue.js";
+import { catalogueFailureLines, readModelCatalogue, type ModelCatalogueRead } from "./catalogues/modelCatalogue.js";
 import { sessionConfigFacts } from "./facts/acpFacts.js";
 import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
 import { observedWindowFact } from "./facts/observedWindows.js";
@@ -140,7 +140,7 @@ export class CapabilityReporter implements AgentObservations {
     const read = await readModelCatalogue(agentId, agent, { dataDirectory: probeOptions.dataDirectory, timeoutMilliseconds: probeOptions.initializeTimeoutMilliseconds }).catch(
       (): ModelCatalogueRead => ({ kind: "failed", cause: "no_catalogue" }),
     );
-    if (read.kind === "failed") probeOptions.logger?.log("warn", "model_catalogue_failed", { agent_id: agentId, cause: read.cause });
+    if (read.kind === "failed") probeOptions.logger?.log("warn", "model_catalogue_failed", { agent_id: agentId, cause: read.cause, detail: catalogueFailureLines[read.cause] });
     return read;
   }
 
@@ -264,6 +264,10 @@ export class CapabilityReporter implements AgentObservations {
     if (state === undefined) return;
     state.observedStatus = { status, detail };
     this.notifyChange();
+  }
+
+  discoveredProgram(agentId: string): AgentProgramCheck | null {
+    return this.agents.get(agentId)?.program ?? null;
   }
 
   observeAgentVersion(agentId: string, version: string | null): void {

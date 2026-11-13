@@ -1,5 +1,5 @@
 import { refreshAgentModels } from "../../capabilities/agentProbe.js";
-import { readModelCatalogue, type CatalogueFailureCause } from "../../capabilities/catalogues/modelCatalogue.js";
+import { catalogueFailureLines, readModelCatalogue } from "../../capabilities/catalogues/modelCatalogue.js";
 import { CapabilityReporter } from "../../capabilities/capabilityReporter.js";
 import { sessionConfigFacts } from "../../capabilities/facts/acpFacts.js";
 import type { FoundFact } from "../../capabilities/facts/capabilityFacts.js";
@@ -72,12 +72,6 @@ async function listFacts(context: CommandContext, gta: GtaSidecar): Promise<numb
   return 0;
 }
 
-const catalogueFailureLines: Readonly<Record<CatalogueFailureCause, string>> = {
-  not_started: "its program did not start",
-  timed_out: "its program did not answer in time",
-  no_catalogue: "its program printed no catalogue",
-};
-
 async function probeAgentRoute(context: CommandContext, agentId: string): Promise<number> {
   const agent = context.configuration.agents[agentId];
   if (agent === undefined) return 1;
@@ -87,7 +81,7 @@ async function probeAgentRoute(context: CommandContext, agentId: string): Promis
     printLine(`The agent's model catalogue (${String(catalogue.facts.length)} fact(s)):`);
     printFound(catalogue.facts);
   } else if (catalogue.kind === "failed") {
-    printLine(`The agent's LLM catalogue could not be read: ${catalogueFailureLines[catalogue.cause]}.`);
+    printLine(`The agent's LLM catalogue could not be read. ${catalogueFailureLines[catalogue.cause]}`);
   }
   printLine(`Opening one session of ${agentId} without a prompt to see its models…`);
   const refreshed = await refreshAgentModels(agentId, agent, {

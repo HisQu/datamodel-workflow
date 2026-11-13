@@ -12,6 +12,13 @@ import { codexModelCatalogue, type CatalogueParse } from "./codexModels.js";
 /** Why a catalogue was not read, in the protocol's safe words: never its output, stderr or a path. */
 export type CatalogueFailureCause = NonNullable<ModelCatalogueReport["cause"]>;
 
+/** The English line for the connector's log and console: the cause, then what to do (#203). */
+export const catalogueFailureLines: Readonly<Record<CatalogueFailureCause, string>> = {
+  not_started: "Its program did not start. Check the agent's program on the PC's page.",
+  timed_out: "Its program did not answer in time. Its LLMs are listed once a session opens.",
+  no_catalogue: "Its program printed no catalogue. Its LLMs are listed once a session opens.",
+};
+
 /** What reading an agent's model catalogue gave (capabilities.md CAP-1, `reported`). */
 export type ModelCatalogueRead =
   | { readonly kind: "none" }

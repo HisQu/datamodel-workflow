@@ -1,6 +1,5 @@
 import type { PromptResponse, RequestPermissionRequest, RequestPermissionResponse } from "@agentclientprotocol/sdk";
 
-import { checkAgentProgram } from "../../agentPrograms/agentPrograms.js";
 import type { AgentObservations } from "../../capabilities/agentObservations.js";
 import type { JournaledAgentSession } from "../../journal/turnJournal.js";
 import type { TurnWindow } from "./contextWindows.js";
@@ -97,8 +96,8 @@ export class AcpTurnRoute implements TurnRoute {
       } else if (error instanceof WorkingFolderInUseError || error instanceof SessionNotReopenedError) {
         this.fail(execution, "agent_session_unavailable", error.message);
       } else if (error instanceof SessionOpenFailedError) {
-        const failure = describeSessionOpenFailure(error.stage, error.failure, await this.programThatRan(route.agent_id));
-        this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id, ...failure.details });
+        const failure = describeSessionOpenFailure(error.stage, error.failure, this.programThatRan(route.agent_id));
+        this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id, ...failure.details, detail: failure.detail });
         this.fail(execution, "agent_failed", failure.detail, failure.details);
       } else {
         // Not the agent's answer: the connector's own step before the program ran (its folder, its setup files).
@@ -110,10 +109,9 @@ export class AcpTurnRoute implements TurnRoute {
     }
   }
 
-  /** The program the agent's adapter ran, as the PC's page shows it; `null` for an agent DMW knows no program of. */
-  private async programThatRan(agentId: string): Promise<ProgramThatRan | null> {
-    const agent = this.dependencies.configuration.agents[agentId];
-    const check = agent === undefined ? null : await checkAgentProgram(agent, this.dependencies.dataDirectory).catch(() => null);
+  /** The program the agent's adapter ran, as discovery found it for the PC's page; `null` when none is known. */
+  private programThatRan(agentId: string): ProgramThatRan | null {
+    const check = this.dependencies.agentObservations.discoveredProgram(agentId);
     if (check?.kind !== "found") return null;
     return { name: check.program.name, choice: check.choice, version: check.version, testedVersion: check.bundled?.version ?? null };
   }

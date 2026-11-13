@@ -70,6 +70,7 @@ fetch = "deny"
     observeAgentVersion(_agentId, version) {
       this.versions.push(version);
     },
+    discoveredProgram: () => null,
     observeContextWindow(agentId, modelId, observation) {
       this.contextWindows.push(`${agentId} ${modelId} ${String(observation.tokens)}${observation.authoritative ? " authoritative" : ""}`);
     },
@@ -406,7 +407,7 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none" });
     expect(problem).toMatchObject({ code: "agent_failed", details: { stage: "session_new", agent_error_code: -32603 } });
     expect(problem?.details["agent_message"]).toContain("invalid configuration");
-    expect(problem?.detail).toContain("refused to open a session");
+    expect(problem?.detail).toContain("refused to open a session (ACP error -32603)");
     expect(problem?.detail).toContain("PC's page");
     const shown = JSON.stringify(problem);
     expect(shown).not.toContain("dmwm_fictional");
@@ -418,6 +419,7 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("exit_before_initialize");
     await test.run();
     expect(test.result.build().problem).toMatchObject({ code: "agent_failed", details: { stage: "initialize", reason: "exited" } });
+    expect(test.result.build().problem?.detail).toContain("exited when it was started");
     expect(test.logger.lines).toContainEqual({ event: "acp_session_open_failed", fields: expect.objectContaining({ stage: "initialize", reason: "exited" }) as LogFields });
   });
 

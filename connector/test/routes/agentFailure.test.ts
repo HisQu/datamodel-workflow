@@ -26,6 +26,11 @@ describe("an agent's failure reason (F-2)", () => {
     expect(message).toBe("failed: [redacted:bearer] at [path] and [path]");
   });
 
+  // Spec: package codex-session-open (#203): no part of a user name, also where the profile folder holds a space.
+  it("leaves no part of a Windows profile folder's name", () => {
+    expect(sanitizedAgentMessage("Cannot read C:\\Users\\Alice Smith\\.codex\\config.toml: invalid")).toBe("Cannot read [path] invalid");
+  });
+
   it("keeps a long message short", () => {
     expect(sanitizedAgentMessage("x".repeat(500))).toHaveLength(200);
   });
@@ -55,6 +60,7 @@ describe("why an agent's session did not open", () => {
   it("tells a program that did not answer in time from one that exited", () => {
     const failure = describeSessionOpenFailure("initialize", new AgentAnswerTimeoutError("The agent did not answer initialize in time."), null);
     expect(failure.details).toMatchObject({ stage: "initialize", reason: "timed_out" });
+    expect(failure.detail).toContain("did not answer in time");
   });
 
   it("names a program the system would not start by the system's reason, never its path", () => {
