@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as corporaApi from "../../../api/content/corporaApi";
 import * as hostingApi from "../../../api/content/hostingApi";
 import * as workflowsApi from "../../../api/content/workflowsApi";
+import * as projectsApi from "../../../api/projectsApi";
 import * as connectionsApi from "../connections/sourceConnectionsApi";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
@@ -38,6 +39,11 @@ vi.mock("../../../api/content/workflowsApi", () => ({
     { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false },
     { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true },
   ] })),
+}));
+// The server's DMW library, installed unless a test says otherwise (#215).
+vi.mock("../../../api/projectsApi", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../../api/projectsApi")>(),
+  readDmwLibraryState: vi.fn(() => Promise.resolve("installed")),
 }));
 vi.mock("../../workflows/data/processCatalogue", () => ({
   loadProcess: vi.fn((reference: string) => Promise.resolve({
@@ -137,6 +143,19 @@ afterEach(async () => {
   host.remove();
 });
 
+/** The reason beside the Local form's greyed-out button, in a project without content. */
+async function reasonWithoutContent(): Promise<string | undefined> {
+  vi.mocked(workflowsApi.listWorkflows).mockRejectedValueOnce(new UiErrorException({
+    kind: "problem",
+    problem: { type: "urn:dmw:error:resource_not_found", title: "Not found", status: 404, detail: "", instance: "", code: "resource_not_found", requestId: "r", details: { resource_kind: "project_content" } },
+  }));
+  await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+  await pick([file("a.txt", "a")], false);
+  const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === "Upload and run the import");
+  expect(button?.disabled).toBe(true);
+  return document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent ?? undefined;
+}
+
 describe("Lokal", () => {
   // Spec: web-app.md WA-9 and WA-12, content.md D-18.
   // Spec: F16: the form names the import Workflow and its tool, and the run is a Thread.
@@ -180,17 +199,19 @@ describe("Lokal", () => {
   // Spec: the 27 Oct defect: a project without content has no import Workflow, and the form says so beside the
   // button. The server gives every project the DMW library (ADR-0037 D2); nothing here adds it.
   it("says why it can't import documents into a project without content", async () => {
-    vi.mocked(workflowsApi.listWorkflows).mockRejectedValueOnce(new UiErrorException({
-      kind: "problem",
-      problem: { type: "urn:dmw:error:resource_not_found", title: "Not found", status: 404, detail: "", instance: "", code: "resource_not_found", requestId: "r", details: { resource_kind: "project_content" } },
-    }));
-    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
-    await pick([file("a.txt", "a")], false);
-
-    const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === "Upload and run the import");
-    expect(button?.disabled).toBe(true);
-    expect(document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent).toContain("This project has no content yet");
+    expect(await reasonWithoutContent()).toContain("This project has no content yet");
     expect(document.body.textContent).not.toContain("Add the DMW library");
+  });
+
+  // Spec: #215: while the server still installs the DMW library, the form says so, not that the
+  // project lacks content, and asks for no restart: it goes on by itself.
+  it("says the DMW library is still being installed, with nothing to restart", async () => {
+    vi.mocked(projectsApi.readDmwLibraryState).mockResolvedValueOnce("loading");
+
+    const reason = await reasonWithoutContent();
+
+    expect(reason).toContain("still installing the DMW library");
+    expect(reason).not.toMatch(/restart|next start/);
   });
 
   it("imports one JSON Lines file directly into the chosen corpus", async () => {
