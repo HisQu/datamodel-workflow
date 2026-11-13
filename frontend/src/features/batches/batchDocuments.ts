@@ -8,7 +8,7 @@ import type { Batch, BatchListing } from "../../api/threads/batchesApi";
  * on one document, which the batch runner runs as a batch of one unit, is not listed: that Run shows it.
  */
 export async function batchesOfSeveralDocuments(listed: readonly BatchListing[], read: (batchId: string) => Promise<Batch>): Promise<BatchListing[]> {
-  const records = await Promise.all(listed.map((batch) => (batch.unitCount > 1 ? null : read(batch.batchId))));
+  const records = await Promise.all(listed.map(async (batch) => (batch.unitCount > 1 ? null : read(batch.batchId))));
   return listed.filter((_, index) => {
     const record = records[index];
     return record == null || new Set(record.units.flatMap((unit) => unit.documents)).size > 1;
