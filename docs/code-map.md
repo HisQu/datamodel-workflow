@@ -67,7 +67,7 @@ Owner: DMW server.
     - **`public/`** The public surface of project content (module B), one module per area (Q-132).
     - **`rdf/`** RDF for project content: DMW's own terms and triples, canonical graphs and Turtle, the triple-level diff, and the `RdfSyntax` port on pyoxigraph (D-9, D-12).
     - **`reviews/`** Review decisions and the review rules (reviews.md R-1 to R-4, R-9).
-    - **`search/`** Full-text search over corpus versions, behind the `CorpusSearch` port.
+    - **`search/`** DMW's one search over corpus versions (D-16): its syntax, the `CorpusSearch` port, both engines, the ranking order and the hit locator. The operation that drives them is `services/corpus/corpus_search.py`; the guide is `docs/components/content-search.md`.
     - **`services/`** Use cases of project content (module B): corpora, change sets, reviews, checks, process items and ontology reads, assembled by `build_content_module`.
       - **`change_sets/`** Use cases of change sets of project content: their lifecycle, proposal retries, the checks of a model version and their cache, instance data checks, competency question imports and collection versions (D-5, D-13).
       - **`corpus/`** Use cases of corpora: create and import, corpus change sets and their paged reads, source scopes, and the impact report of a corpus change (D-3, D-4, Q-30, Q-115).
