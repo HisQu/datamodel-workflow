@@ -34,9 +34,11 @@ export function safeOneLine(message: string, maximumLength: number): string {
   const home = os.homedir();
   const homeFolders = home === "" ? null : new RegExp([home, home.replaceAll("\\", "/")].map((folder) => folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
   const quoted = message.replace(/([`'"])(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])[^`'"\r\n]*\1/g, "[path]");
+  // A path's closing punctuation is the sentence's: `uv (C:\…\uv.exe) does not start`.
+  const pathOf = (match: string): string => `[path]${/[).,;:]+$/.exec(match)?.[0] ?? ""}`;
   const withoutPaths = (homeFolders === null ? quoted : quoted.replace(homeFolders, "[path]"))
-    .replace(localPaths, "[path]")
-    .replace(new RegExp(String.raw`\[path\][\\/]${restOfPath}`, "g"), "[path]")
+    .replace(localPaths, pathOf)
+    .replace(new RegExp(String.raw`\[path\][\\/]${restOfPath}`, "g"), pathOf)
     .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1");
   const oneLine = redactText(withoutPaths).replace(/\s+/g, " ").trim();
   return oneLine.length > maximumLength ? `${oneLine.slice(0, maximumLength - 1)}…` : oneLine;
