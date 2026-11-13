@@ -77,7 +77,12 @@ export interface ReportedCatalogue {
   readonly invalid: number;
   /** Valid rows left out at the report's fact limit. */
   readonly overBudget: number;
+  /** Why a failed read failed; `null` for a read one, or from connectors that predate it. */
+  readonly cause: CatalogueFailureCause | null;
 }
+
+const CATALOGUE_FAILURE_CAUSES = ["not_started", "timed_out", "no_catalogue"] as const;
+export type CatalogueFailureCause = (typeof CATALOGUE_FAILURE_CAUSES)[number];
 
 export interface ReportedApiRoute {
   readonly routeId: string;
@@ -232,6 +237,7 @@ function decodeCatalogue(catalogue: unknown): ReportedCatalogue | null {
     reported: readInteger(read, "facts_reported"),
     invalid: readInteger(read, "facts_invalid"),
     overBudget: readInteger(read, "facts_over_budget"),
+    cause: read["cause"] === undefined || read["cause"] === null ? null : readOneOf(read, "cause", CATALOGUE_FAILURE_CAUSES),
   };
 }
 

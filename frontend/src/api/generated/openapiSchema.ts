@@ -12664,11 +12664,19 @@ export interface components {
          */
         MirrorStatus: "unchanged" | "fetched";
         /**
+         * ModelCatalogueFailureCause
+         * @description Why a catalogue was not read, in safe words only: never its output, stderr or a path.
+         * @enum {string}
+         */
+        ModelCatalogueFailureCause: "not_started" | "timed_out" | "no_catalogue";
+        /**
          * ModelCatalogueReport
          * @description What came of an agent's model catalogue, in counts only: never a row, an argument or
          *     a path (capabilities.md, R2-4).
          */
         ModelCatalogueReport: {
+            /** @description Why a `failed` read failed; `null` for a read one, or from connectors that predate it. */
+            cause?: components["schemas"]["ModelCatalogueFailureCause"] | null;
             /**
              * Facts Invalid
              * @description Rows the protocol would refuse, such as a model ID over 200 characters: left out.

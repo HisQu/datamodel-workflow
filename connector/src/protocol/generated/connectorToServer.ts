@@ -70,6 +70,10 @@ export type Http = boolean;
 export type Sse = boolean;
 export type Stdio = boolean;
 /**
+ * Why a catalogue was not read, in safe words only: never its output, stderr or a path.
+ */
+export type ModelCatalogueFailureCause = "not_started" | "timed_out" | "no_catalogue";
+/**
  * Rows the protocol would refuse, such as a model ID over 200 characters: left out.
  */
 export type FactsInvalid = number;
@@ -903,6 +907,10 @@ export interface McpTransports {
  * a path (capabilities.md, R2-4).
  */
 export interface ModelCatalogueReport {
+  /**
+   * Why a `failed` read failed; `null` for a read one, or from connectors that predate it.
+   */
+  cause?: ModelCatalogueFailureCause | null;
   facts_invalid: FactsInvalid;
   facts_over_budget: FactsOverBudget;
   facts_reported: FactsReported;

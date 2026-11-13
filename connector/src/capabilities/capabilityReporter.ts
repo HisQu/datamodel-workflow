@@ -134,11 +134,14 @@ export class CapabilityReporter implements AgentObservations {
     });
   }
 
-  private readCatalogue(agentId: string, agent: AgentConfiguration): Promise<ModelCatalogueRead> {
+  /** The catalogue, and in the PC's log why one was not read (#203). */
+  private async readCatalogue(agentId: string, agent: AgentConfiguration): Promise<ModelCatalogueRead> {
     const { probeOptions } = this.dependencies;
-    return readModelCatalogue(agentId, agent, { dataDirectory: probeOptions.dataDirectory, timeoutMilliseconds: probeOptions.initializeTimeoutMilliseconds }).catch(
-      (): ModelCatalogueRead => ({ kind: "failed" }),
+    const read = await readModelCatalogue(agentId, agent, { dataDirectory: probeOptions.dataDirectory, timeoutMilliseconds: probeOptions.initializeTimeoutMilliseconds }).catch(
+      (): ModelCatalogueRead => ({ kind: "failed", cause: "no_catalogue" }),
     );
+    if (read.kind === "failed") probeOptions.logger?.log("warn", "model_catalogue_failed", { agent_id: agentId, cause: read.cause });
+    return read;
   }
 
   /**

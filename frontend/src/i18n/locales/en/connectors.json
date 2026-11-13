@@ -177,6 +177,11 @@
       "openai_compatible": "OpenAI-compatible"
     },
     "catalogueFailed": "Its LLM catalogue could not be read.",
+    "catalogueFailedBecause": {
+      "no_catalogue": "Its LLM catalogue could not be read: the agent's program printed none. Its LLMs show once a session opens.",
+      "not_started": "Its LLM catalogue could not be read: the agent's program did not start on the PC. Check the agent on the PC's own page.",
+      "timed_out": "Its LLM catalogue could not be read: the agent's program did not answer in time. Its LLMs show once a session opens."
+    },
     "catalogueLeftOut": "LLM catalogue: {{reported}}; {{invalid}} invalid and {{overBudget}} over the report's limit left out.",
     "factCount_one": "{{count}} fact reported",
     "factCount_other": "{{count}} facts reported",

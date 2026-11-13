@@ -181,6 +181,17 @@ class ModelCatalogueState(StrEnum):
     """The command failed, ran past its time or printed more than allowed."""
 
 
+class ModelCatalogueFailureCause(StrEnum):
+    """Why a catalogue was not read, in safe words only: never its output, stderr or a path."""
+
+    NOT_STARTED = "not_started"
+    """Its program did not start."""
+    TIMED_OUT = "timed_out"
+    """Its program did not answer in time."""
+    NO_CATALOGUE = "no_catalogue"
+    """Its program ended without printing a catalogue: it failed, or printed something else."""
+
+
 class ModelCatalogueReport(ProtocolModel):
     """What came of an agent's model catalogue, in counts only: never a row, an argument or
     a path (capabilities.md, R2-4)."""
@@ -192,6 +203,8 @@ class ModelCatalogueReport(ProtocolModel):
     """Rows the protocol would refuse, such as a model ID over 200 characters: left out."""
     facts_over_budget: Annotated[int, Field(ge=0)]
     """Valid rows left out because the report's fact limit was reached."""
+    cause: ModelCatalogueFailureCause | None = None
+    """Why a `failed` read failed; `null` for a read one, or from connectors that predate it."""
 
 
 class AgentReport(ProtocolModel):
