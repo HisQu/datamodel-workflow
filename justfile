@@ -547,6 +547,10 @@ check-web:
 check-tab-frames thread beside project="" $DMW_CHECK_ORIGIN=origin:
     node frontend/scripts/check-tab-frames.mjs {{quote(thread)}} {{quote(beside)}} {{project}}
 
+# Check in a browser that the Run's log follows its end only while the reader is at the end, as T3 Code's chat does (#204, #209 4.2; frontend/scripts/check-run-follow.mjs); needs no app: the real log runs on fictional entries.
+check-run-follow: check-browser
+    node frontend/scripts/check-run-follow.mjs
+
 # The fleet owner installed playwright-core 1.64.1's Chromium system libraries on khaleesi-wsl, and no job runs `install-deps` (it needs root): tell the fleet owner before the pin moves past 1.64.x, since the list may change.
 # The headless Chromium the web app's pinned playwright-core installs (`chromium-headless-shell`), once per PC; the browser checks use it, CHECK_CHROMIUM names another.
 check-browser:
