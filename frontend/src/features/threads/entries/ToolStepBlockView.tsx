@@ -103,7 +103,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
         {detailsOpen ? (
           <ol className="mt-2 space-y-2">
             {entries.map((entry) => (
-              <ThreadEntryView key={entry.number} entry={entry} turnStep={turnStep} />
+              <ThreadEntryView key={entry.number} entry={entry} turnStep={turnStep} onItsStep={true} />
             ))}
           </ol>
         ) : null}
