@@ -7,13 +7,12 @@ import type { CheckRun, CheckStatus } from "../../../api/content/reviewDecoders"
 import type { ToolTurnFinishedPayload, ToolTurnRequestedPayload, ToolValueOutput } from "../../../api/threads/liveMessages";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import CheckResultList from "../../reviews/checks/CheckResultList";
 import { useThreadContext } from "../page/threadPageContext";
-import { recordedProblemError } from "./recordedProblems";
+import RecordedProblemNotice from "./RecordedProblemNotice";
 import { checkCounts, formatDuration, hasUsage, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
 import { CostLine, UsageLine } from "./VersionsUsedList";
 import Chip from "../../../ui/feedback/Chip";
@@ -91,7 +90,7 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
   const duration = runDurationMilliseconds(payload.started_at, payload.finished_at);
   return (
     <div className="space-y-2">
-      {payload.problem === null ? null : <ErrorNotice error={recordedProblemError(payload.problem)} />}
+      {payload.problem === null ? null : <RecordedProblemNotice problem={payload.problem} />}
       <ToolTurnOutcome payload={payload} />
       {payload.output_entries.length === 0 ? null : (
         <p className="text-xs">

@@ -232,10 +232,10 @@ function newestProblem(entries: readonly ThreadEntry[], after: number): number |
   return entries.findLast((entry) => entry.number > after && recordsProblem(entry))?.number ?? null;
 }
 
-/** Where the log explains the problem entry `number` records: its notice in the entry, or a tool step's block, or the entry. */
+/** Where the log explains the problem entry `number` records: its recorded-problem notice, or else its entry or tool step block. */
 function explanationOf(log: HTMLElement | null, number: number): HTMLElement | null {
   const block = log?.querySelector<HTMLElement>(`[id="${entryAnchor(number)}"], [data-entry="${String(number)}"]`) ?? null;
-  return block?.querySelector<HTMLElement>('[role="alert"]') ?? block;
+  return block?.querySelector<HTMLElement>("[data-recorded-problem]") ?? block;
 }
 
 /** The agent turn that wrote an answer or output, for who answered (F70). */

@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepDisplayState, StepOutputPayload } from "../../../api/threads/liveMessages";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import { useThreadContext } from "../page/threadPageContext";
 import { EntryTools } from "./EntryFrame";
 import { entriesOfBlock, type ToolStepBlock } from "./logBlocks";
-import { recordedProblemError } from "./recordedProblems";
+import RecordedProblemNotice from "./RecordedProblemNotice";
 import ToolApprovalNotice from "./ToolApprovalNotice";
 import { toolApprovalOf } from "./toolApproval";
 import ThreadEntryView from "./ThreadEntryView";
@@ -95,7 +94,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
           hostConnectorId={viewerIsHost ? overview.attachedConnector : null}
         />
       ) : finished?.problem == null ? null : (
-        <ErrorNotice error={recordedProblemError(finished.problem)} />
+        <RecordedProblemNotice problem={finished.problem} />
       )}
       {finished === null ? null : <ToolTurnOutcome payload={finished} />}
       <details open={detailsOpen} onToggle={(event) => { setDetailsOpen(event.currentTarget.open); }}>

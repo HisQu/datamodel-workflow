@@ -8,7 +8,6 @@ import type {
   TurnFinishedPayload,
   TurnRequestedPayload,
 } from "../../../api/threads/liveMessages";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
@@ -23,7 +22,7 @@ import { SelectionToChat } from "../../chatReferences";
 import { ReviewedChangeSet } from "../../reviews";
 import InstanceDataOutput from "./InstanceDataOutput";
 import type { TurnStep } from "./logBlocks";
-import { recordedProblemError } from "./recordedProblems";
+import RecordedProblemNotice from "./RecordedProblemNotice";
 import { ToolValueBody } from "./ToolTurnEntries";
 import { routeLabel } from "./routeLabels";
 import ToolCallDetails from "./ToolCallDetails";
@@ -103,7 +102,7 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
       {payload.agent_messages.map((text, index) => (
         <RunMarkdown key={`${entry.number.toString()}-${String(index)}`} content={text} className="app-markdown text-sm" />
       ))}
-      {payload.problem === null ? null : <ErrorNotice error={recordedProblemError(payload.problem)} />}
+      {payload.problem === null ? null : <RecordedProblemNotice problem={payload.problem} />}
       {payload.redacted_patterns.length === 0 ? null : (
         <p className="app-status-text-warning text-xs">{t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}</p>
       )}

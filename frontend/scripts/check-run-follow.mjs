@@ -53,7 +53,7 @@ const FIXTURES = {
   "react-i18next": `export const useTranslation = () => ({ t: (key) => key }); export const Trans = () => null;`,
   "./ThreadEntryView": `import React from "react"; import { entryAnchor } from "./src/features/threads/entries/entryAnchors";
     export default ({ entry }) => entry.payload.kind === "problem"
-      ? <li id={entryAnchor(entry.number)}><div style={{ height: 700 }}>Fictional output {entry.number}</div><div role="alert" id={"explanation-" + entry.number} style={{ height: 60 }}>Fictional problem {entry.number}</div></li>
+      ? <li id={entryAnchor(entry.number)}><div style={{ height: 700 }}>Fictional output {entry.number}</div><div data-recorded-problem="" id={"explanation-" + entry.number} style={{ height: 60 }}>Fictional problem {entry.number}</div></li>
       : <li id={entryAnchor(entry.number)} style={{ height: 40 }}>Entry {entry.number}</li>;`,
   "./ToolCallGroupView": `export default () => null;`,
   "./ToolStepBlockView": `export default () => null;`,
