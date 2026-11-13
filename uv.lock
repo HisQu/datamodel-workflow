@@ -2296,7 +2296,7 @@ wheels = [
 [[package]]
 name = "mongodbapi"
 version = "1.0.0"
-source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=feature%2Fregest_search#65a71f9eed88361104f981344574a1134282dca6" }
+source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=feature%2Fregest_search#51612295723bc5e367caa489ad731d43d4285415" }
 dependencies = [
     { name = "asyncio" },
     { name = "black" },

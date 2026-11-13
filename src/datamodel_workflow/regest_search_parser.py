@@ -94,18 +94,18 @@ def parse_regest_search_query(raw_query: str) -> dict:
 
                 cur_pos = minimum + 1 + cur_pos + (i - start)
             elif minimum == next_qoute or minimum == next_word:
-                phrase_dict = dict()
-                phrase_dict["type"] = "phrase"
-                phrase_dict["value"] = stripped_query[cur_pos:minimum+cur_pos]
-                or_dict["children"][-1]["children"].append(phrase_dict)
+                text_dict = dict()
+                text_dict["type"] = "text"
+                text_dict["value"] = stripped_query[cur_pos:minimum+cur_pos]
+                or_dict["children"][-1]["children"].append(text_dict)
 
                 cur_pos = minimum + 1 + cur_pos
             else:
-                phrase_dict = dict()
-                phrase_dict["type"] = "phrase"
-                phrase_dict["value"] = stripped_query[cur_pos:]
+                text_dict = dict()
+                text_dict["type"] = "text"
+                text_dict["value"] = stripped_query[cur_pos:]
 
-                or_dict["children"][-1]["children"].append(phrase_dict)
+                or_dict["children"][-1]["children"].append(text_dict)
 
                 cur_pos = len(stripped_query)
 

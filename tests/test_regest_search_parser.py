@@ -8,24 +8,24 @@ from src.datamodel_workflow.regest_search_parser import parse_regest_search_quer
     [
         (
             "Henricus",
-            {"type": "phrase", "value": "Henricus"},
+            {"type": "text", "value": "Henricus"},
         ),
         (
             "Andreas",
-            {"type": "phrase", "value": "Andreas"},
+            {"type": "text", "value": "Andreas"},
         ),
         (
             "Ortenburg",
-            {"type": "phrase", "value": "Ortenburg"},
+            {"type": "text", "value": "Ortenburg"},
         ),
         (
             "Henricus de Bocholdia",
             {
                 "type": "and",
                 "children": [
-                    {"type": "phrase", "value": "Henricus"},
-                    {"type": "phrase", "value": "de"},
-                    {"type": "phrase", "value": "Bocholdia"},
+                    {"type": "text", "value": "Henricus"},
+                    {"type": "text", "value": "de"},
+                    {"type": "text", "value": "Bocholdia"},
                 ],
             },
         ),
@@ -34,8 +34,8 @@ from src.datamodel_workflow.regest_search_parser import parse_regest_search_quer
             {
                 "type": "and",
                 "children": [
-                    {"type": "phrase", "value": "Henricus"},
-                    {"type": "phrase", "value": "Bocholdia"},
+                    {"type": "text", "value": "Henricus"},
+                    {"type": "text", "value": "Bocholdia"},
                 ],
             },
         ),
@@ -44,14 +44,24 @@ from src.datamodel_workflow.regest_search_parser import parse_regest_search_quer
             {
                 "type": "or",
                 "children": [
-                    {"type": "phrase", "value": "Henricus"},
-                    {"type": "phrase", "value": "Friderich"},
+                    {"type": "text", "value": "Henricus"},
+                    {"type": "text", "value": "Friderich"},
                 ],
             },
         ),
         (
             '"Henricus de Bocholdia"',
             {"type": "phrase", "value": "Henricus de Bocholdia"},
+        ),
+        (
+            'Johannes AND "Johannes"',
+            {
+                "type": "and",
+                "children": [
+                    {"type": "text", "value": "Johannes"},
+                    {"type": "phrase", "value": "Johannes"},
+                ],
+            },
         ),
         (
             '"Henricus de Bocholdia"~3',
@@ -92,7 +102,7 @@ from src.datamodel_workflow.regest_search_parser import parse_regest_search_quer
                 "type": "and",
                 "children": [
                     {"type": "fuzzy", "value": "Friderich", "distance": 2},
-                    {"type": "phrase", "value": "Henrich"},
+                    {"type": "text", "value": "Henrich"},
                 ],
             },
         ),
