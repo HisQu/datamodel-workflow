@@ -6,7 +6,11 @@ import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 
-/** The project's batch runs, newest first, each with how far it has come. Nothing while there are none. */
+/**
+ * The project's batch runs, newest first, each with how far it has come. Nothing while there are none. A run of one
+ * document is no batch (Johannes, 12 Nov: "stapel happens when more than one document is run and all autonomously at a
+ * time"), such as the one unit a Run's own plan step runs through the batch runner: that Run shows it.
+ */
 export default function ProjectBatches({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listBatches(projectId, signal), [projectId]);
@@ -14,14 +18,15 @@ export default function ProjectBatches({ projectId }: { projectId: string }) {
   if (state.status === "failed") {
     return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
   }
-  if (state.status === "loading" || state.value.length === 0) {
+  const batches = state.status === "loaded" ? state.value.filter((batch) => batch.unitCount > 1) : [];
+  if (batches.length === 0) {
     return null;
   }
   return (
     <section className="space-y-1">
       <h3 className="app-title text-sm font-semibold">{t("batches.list.title")}</h3>
       <ul className="space-y-1 text-sm">
-        {state.value.map((batch) => (
+        {batches.map((batch) => (
           <li key={batch.batchId}>
             <WorkspaceLink route={appPaths.batch(batch.batchId)} className="app-link underline">{batch.title}</WorkspaceLink>
             <span className="app-text-muted">
