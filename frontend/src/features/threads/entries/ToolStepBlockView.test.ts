@@ -196,6 +196,18 @@ describe("a tool step's block", () => {
     expect(text(render([toolRequested(44, "t1"), toolFinished(45, "t1", "failed")]))).toContain("Failed");
   });
 
+  // Spec: #209 2.3, IM-RULES no repetition (F104): the step says its failure once; the nested run keeps what is its own.
+  it("shows a failed run's problem once, with Details open, and the nested run keeps its outcome and duration", () => {
+    context.highlightedEntry = 45;
+    const failed = toolFinished(45, "t1", "failed");
+    const problem = { code: "tool_failed", title: "Fictional converter stopped", status: 500, detail: "The fictional converter stopped.", details: {} };
+    const markup = render([toolRequested(44, "t1"), { ...failed, payload: { ...failed.payload, problem } }]);
+    expect(markup).toContain("<details open");
+    expect(markup.match(/role="alert"/g)?.length).toBe(1);
+    expect(text(markup)).toContain(i18n.t("threads.turn.outcome"));
+    expect(text(markup)).toContain(i18n.t("threads.toolTurn.duration"));
+  });
+
   it("opens Details on a cited entry of the step, with each entry's number", () => {
     context.highlightedEntry = 46;
     const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass"]), toolFinished(46, "t1", "completed", [45])]);
