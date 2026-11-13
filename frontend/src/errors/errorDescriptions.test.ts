@@ -93,6 +93,13 @@ describe("a tool that failed (tool_failed, round-B release test)", () => {
     expect(description.technicalDetail).toBe("fictional_tool.py: line 12: KeyError 'regest'");
     expect(description.technicalDetailFolded).toBe(true);
   });
+
+  // Spec: #208: a tool stopped at its memory limit says so in the step, not only behind Details.
+  it("says a tool reached its memory limit, with the limit behind Details", () => {
+    const detail = "The tool reached its memory limit of 8192 MB and was stopped.";
+    const description = describeUiError({ kind: "problem", problem: { ...problem("tool_failed", 502), detail, details: { reason: "memory_exhausted", exit_code: 71 } } });
+    expect(description).toMatchObject({ titleKey: "errors.problem.tool_failed.reasons.memory_exhausted.title", technicalDetail: detail });
+  });
 });
 
 describe("the catalogue against the server's codes (ratchet, rule ratchet-baselines)", () => {

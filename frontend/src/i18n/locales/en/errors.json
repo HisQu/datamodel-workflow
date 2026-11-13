@@ -374,6 +374,12 @@
     },
     "tool_failed": {
       "message": "Run the step again once the cause is fixed.",
+      "reasons": {
+        "memory_exhausted": {
+          "message": "Give the step less input at once, or ask a curator to raise the tool's memory limit. Details name the limit.",
+          "title": "The tool reached its memory limit"
+        }
+      },
       "title": "The tool stopped with an error"
     },
     "tool_input_unavailable": {

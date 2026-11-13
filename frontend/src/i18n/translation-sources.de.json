@@ -1438,6 +1438,8 @@
   "errors.problem.tool_environment_failed.message": "4aad3572a3987bba",
   "errors.problem.tool_environment_failed.title": "60da995795d87f99",
   "errors.problem.tool_failed.message": "e9420c73fe8dab25",
+  "errors.problem.tool_failed.reasons.memory_exhausted.message": "5d7d48e92fd5fd84",
+  "errors.problem.tool_failed.reasons.memory_exhausted.title": "b2400f98e8ccd47d",
   "errors.problem.tool_failed.title": "2e501d07bc517e24",
   "errors.problem.tool_input_unavailable.message": "0694491c7d7867dc",
   "errors.problem.tool_input_unavailable.title": "6d79180a4bcf74f1",

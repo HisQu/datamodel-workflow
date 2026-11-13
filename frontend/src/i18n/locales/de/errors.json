@@ -374,6 +374,12 @@
     },
     "tool_failed": {
       "message": "Führen Sie den Schritt erneut aus, sobald die Ursache behoben ist.",
+      "reasons": {
+        "memory_exhausted": {
+          "message": "Geben Sie dem Schritt weniger Eingaben auf einmal, oder bitten Sie eine Kuratorin oder einen Kurator, das Speicherlimit des Werkzeugs zu erhöhen. Details nennen das Limit.",
+          "title": "Das Werkzeug hat sein Speicherlimit erreicht"
+        }
+      },
       "title": "Das Werkzeug hat mit einem Fehler aufgehört"
     },
     "tool_input_unavailable": {

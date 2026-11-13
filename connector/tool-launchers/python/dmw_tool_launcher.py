@@ -39,6 +39,7 @@ check (`_end_at_the_limit`); on Linux nothing at OS level stops a child process,
 from __future__ import annotations
 
 import asyncio  # noqa: F401 - types.coroutine sets __code__ on import, before the guard.
+import atexit
 import json
 import os
 import runpy
@@ -199,23 +200,31 @@ def _limit_memory(limit_bytes: int) -> None:
 
 def _end_at_the_limit(limit_bytes: int) -> None:
     """Linux and macOS: a thread reads the process's peak resident memory every
-    `MEMORY_CHECK_SECONDS` and ends the process once it passes the limit, with Python's word
-    for it on stderr, so the connector reports `memory_exhausted`. The peak keeps a burst
-    between two readings. A native call that holds the GIL delays the reading; past the
-    PC's own memory, the kernel's OOM killer is then what stops it. Where the peak cannot be
-    read, the tool does not start: it never runs without its limit."""
+    `MEMORY_CHECK_SECONDS`, and once more at exit, and ends the process once it passes the
+    limit, with Python's word for it on stderr, so the connector reports `memory_exhausted`.
+    The peak keeps a burst between two readings. A native call that holds the GIL delays the
+    reading until it returns; past the PC's own memory, the kernel's OOM killer is then what
+    stops it. Where the peak cannot be read, the tool does not start: it never runs without
+    its limit."""
     peak_bytes = _peak_resident_bytes()
     message = f"MemoryError: the tool used more than its memory limit of {limit_bytes >> 20} MB and was stopped.\n".encode()
     pause = threading.Event()
     write, end = os.write, os._exit
 
+    def end_if_over() -> None:
+        if peak_bytes() > limit_bytes:
+            write(2, message)
+            end(MEMORY_LIMIT_EXIT_CODE)
+
     def watch() -> None:
-        while peak_bytes() <= limit_bytes:
+        while True:
+            end_if_over()
             pause.wait(MEMORY_CHECK_SECONDS)
-        write(2, message)
-        end(MEMORY_LIMIT_EXIT_CODE)
 
     threading.Thread(target=watch, name="dmw-memory-watch", daemon=True).start()
+    # Once more at exit, after a result or an error: a tool past its limit between two
+    # readings does not finish as if within it.
+    atexit.register(end_if_over)
 
 
 def _peak_resident_bytes() -> Callable[[], int]:

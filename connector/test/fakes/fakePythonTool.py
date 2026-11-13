@@ -89,7 +89,8 @@ elif behaviour == "reserve_without_using":
     import mmap
     import threading
 
-    reserved = [] if sys.platform == "win32" else [mmap.mmap(-1, 4 << 30, flags=mmap.MAP_PRIVATE, prot=mmap.PROT_NONE)]
+    # prot 0 is PROT_NONE, which the mmap module does not name: reserved, never usable.
+    reserved = [] if sys.platform == "win32" else [mmap.mmap(-1, 4 << 30, flags=mmap.MAP_PRIVATE, prot=0)]
     release = threading.Event()
     pool = [threading.Thread(target=release.wait) for _ in range(64)]
     for thread in pool:
