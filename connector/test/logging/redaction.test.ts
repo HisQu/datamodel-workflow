@@ -28,6 +28,9 @@ describe("a message the server may show", () => {
     expect(safeOneLine("Failed to read `C:\\Users\\Ada Lovelace\\wheels\\x.whl`: denied", 200)).toBe("Failed to read [path]: denied");
     expect(safeOneLine(`EACCES: mkdir ${path.join(os.homedir(), "AppData", "Local", "DMW")}`, 200)).toBe("EACCES: mkdir [path]");
     expect(safeOneLine("\\\\fileserver\\ada\\wheels\\x.whl not found", 200)).toBe("[path] not found");
+    // A data folder outside the home folder, unquoted, its user name holding a space (Sol r2 S1).
+    expect(safeOneLine("uv 0.9.17 could not be downloaded: no uv.exe in D:\\Users\\Ada Lovelace\\DMW\\tool-programs\\uv-0.9.17 after unpacking", 200)).toBe("uv 0.9.17 could not be downloaded: no uv.exe in [path] after unpacking");
+    expect(safeOneLine("\\\\fileserver\\Ada Lovelace\\profile\\DMW missing", 200)).toBe("[path] missing");
     expect(safeOneLine("from /home/ada/.cache/uv and https://ada:secret@index.example/simple", 200)).toBe("from [path] and https://index.example/simple");
     expect(safeOneLine("uv  failed:\n  key sk-fictional0123456789abcdef", 18)).toBe("uv failed: key [r…");
   });

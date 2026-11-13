@@ -229,7 +229,7 @@ export class ToolRunner {
   }
 }
 
-function failed(reason: Extract<ToolRunOutcome, { kind: "failed" }>["reason"], exitCode: number | null = null, detail?: string): ToolRunOutcome {
+function failed(reason: Extract<ToolRunOutcome, { kind: "failed" }>["reason"], exitCode: number | null = null, detail?: string): Extract<ToolRunOutcome, { kind: "failed" }> {
   return detail === undefined ? { kind: "failed", reason, exitCode } : { kind: "failed", reason, exitCode, detail };
 }
 

@@ -20,20 +20,23 @@ export function redactText(text: string): string {
   return redacted;
 }
 
+/** The rest of a path: up to a space or quote, and on over a space where the next word goes on with a separator (`Ada Lovelace\DMW`). */
+const restOfPath = String.raw`[^\s"'${"`"}]*(?: [^\s"'${"`"}\\/]+[\\/][^\s"'${"`"}]*)*`;
+const localPaths = new RegExp(String.raw`(?:[A-Za-z]:\\|\\\\|(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt|srv|media)\/)${restOfPath}`, "g");
+
 /**
  * A message as the server and the web app may show it: keys and tokens redacted, local paths
  * and a URL's user and password removed, on one line of at most `maximumLength` characters.
- * A quoted path goes whole and the home folder by name, so a user name with a space goes too.
+ * A quoted path goes whole, an unquoted one with the words after a space that go on as a path,
+ * and the home folder by name, so a user name with a space goes too.
  */
 export function safeOneLine(message: string, maximumLength: number): string {
   const home = os.homedir();
   const homeFolders = home === "" ? null : new RegExp([home, home.replaceAll("\\", "/")].map((folder) => folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
   const quoted = message.replace(/([`'"])(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])[^`'"\r\n]*\1/g, "[path]");
   const withoutPaths = (homeFolders === null ? quoted : quoted.replace(homeFolders, "[path]"))
-    .replace(/[A-Za-z]:\\[^\s"'`]*/g, "[path]")
-    .replace(/\\\\[^\s"'`]+/g, "[path]")
-    .replace(/(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt)\/[^\s"'`]*/g, "[path]")
-    .replace(/\[path\][\\/][^\s"'`]*/g, "[path]")
+    .replace(localPaths, "[path]")
+    .replace(new RegExp(String.raw`\[path\][\\/]${restOfPath}`, "g"), "[path]")
     .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1");
   const oneLine = redactText(withoutPaths).replace(/\s+/g, " ").trim();
   return oneLine.length > maximumLength ? `${oneLine.slice(0, maximumLength - 1)}…` : oneLine;
