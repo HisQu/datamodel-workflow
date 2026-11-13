@@ -339,6 +339,7 @@
   },
   "humanStep": {
     "answerInCurrentStep": "Beantworte ihn im aktuellen Schritt, über dem Nachrichtenfeld.",
+    "asked": "Fragte eine beteiligte Person:",
     "answered": "Antwortet auf Eintrag {{entry}}",
     "choose": "Ihre Wahl",
     "chose": "hat {{choice}} gewählt",

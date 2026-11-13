@@ -68,7 +68,8 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
       {/* Shown in the current step, its instructions are said there, as its inputs are (F104; run-frame P1). */}
       {inStep ? null : (
         <>
-          <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
+          {/* Settled (answered, skipped or left), it reads as what happened, not as a request (#209 1.3); its text stays as recorded. */}
+          <p className="app-text-muted text-xs">{t(waiting === null ? "threads.humanStep.asked" : "threads.humanStep.requested")}</p>
           <RunMarkdown content={instructions} className="app-markdown text-sm" />
         </>
       )}
