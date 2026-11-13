@@ -20,6 +20,7 @@ from dmw.content.public.corpus import (
     LabelPlace,
     LabelRef,
     NothingAttached,
+    SearchTarget,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
@@ -309,7 +310,7 @@ async def test_a_search_in_attached_statements_finds_documents_by_what_their_sta
             segment_type=None,
             limit=10,
             attached=_with(accepted_only=accepted_only),
-            in_statements=True,
+            target=SearchTarget.STATEMENTS,
         )
         return [(hit.document_key, hit.snippet) for hit in result.hits]
 

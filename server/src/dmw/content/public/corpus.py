@@ -78,7 +78,12 @@ from dmw.content.search.attached import (
     LabelRef,
     NothingAttached,
 )
-from dmw.content.search.ports import EntryOrder, SearchEngineDescription, SearchFeature
+from dmw.content.search.ports import (
+    EntryOrder,
+    SearchEngineDescription,
+    SearchFeature,
+    SearchTarget,
+)
 
 __all__ = [
     "CORPUS_CURATION_KIND",
@@ -128,6 +133,7 @@ __all__ = [
     "ScopeUnit",
     "SearchEngineDescription",
     "SearchFeature",
+    "SearchTarget",
     "SeedSource",
     "Segment",
     "SegmentChangeKind",

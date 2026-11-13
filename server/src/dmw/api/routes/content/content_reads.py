@@ -18,7 +18,11 @@ from dmw.api.routes.content.attached_bodies import (
     attached_forms,
 )
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
-from dmw.content.public.corpus import CorpusSearchResult, SearchEngineDescription
+from dmw.content.public.corpus import (
+    CorpusSearchResult,
+    SearchEngineDescription,
+    SearchTarget,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef
@@ -136,7 +140,7 @@ async def search_corpora(
         segment_type=search.segment_type,
         limit=search.limit,
         attached=search.attached_filter(),
-        in_statements=search.search_in == "statements",
+        target=SearchTarget(search.search_in),
     )
     return CorpusSearchResultBody.of(result, search_service.engine)
 

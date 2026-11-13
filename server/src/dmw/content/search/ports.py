@@ -58,6 +58,14 @@ class SearchFeature(StrEnum):
     FUZZY = "fuzzy"
 
 
+class SearchTarget(StrEnum):
+    """Where a search matches its words: the documents' text, or what the statements
+    attached to them say (F141)."""
+
+    TEXT = "text"
+    STATEMENTS = "statements"
+
+
 @dataclass(frozen=True, slots=True)
 class SearchEngineDescription:
     engine: SearchEngine
