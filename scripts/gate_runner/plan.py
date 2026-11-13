@@ -50,6 +50,7 @@ class Stage(StrEnum):
     PACKAGED = "packaged-install"
     VISIBLE_IDS = "check-visible-ids"
     TRAY = "check-tray"
+    PROOF = "proof"  # a package's named tests on the unchanged code, expected red (proof.py)
 
 
 class Need(StrEnum):
@@ -78,7 +79,7 @@ class Lane:
     stall_after_min: int | None = None  # minutes without progress before the fleet says stalled
     profile: str = "full-suite"  # its MongoDB stack, scripts/mongo_search.py PROFILES
     linux: bool = True
-    ships_gta: bool = False  # the pinned GTA as a second git input, for hosts that can't read it
+    ships_gta: bool = False  # the pinned GTA carried in its checkout, for hosts that can't read it
     node: bool = False  # its checks need the connector's and the web app's Node packages
 
 
@@ -171,6 +172,28 @@ LANES: Final = {
         stages=frozenset({Stage.TRAY}),
         linux=False,
     ),
+    # A proof of the connector's or the web app's tests alone (proof.py): their Node packages and
+    # vitest on the named files, no database. Measured in dmw-gate-proof-0287fbde-7326e082 (7 Nov
+    # 2026, office-pc, two connector files): the step's cgroup peak 2.4 GB (npm ci of the
+    # connector), host rise 1.3 GB, 122 s started to ended; ram_gb and est_min that times 1.5.
+    "proof": Lane(
+        needs=frozenset(),
+        ask=Ask(cores=2, ram_gb=4, est_min=3),
+        stages=frozenset({Stage.PROOF}),
+        ships_gta=True,
+    ),
+    # A proof that names server tests: they run beside the focused MongoDB stack, as the focused
+    # lane's do, which may need it. Measured in dmw-gate-proof-db-527edf6c-6a316fa7 (7 Nov 2026,
+    # office-pc, a server and a connector test): the step's cgroup peak 2.3 GB (npm ci of the
+    # connector), mongod 0.54 and mongot 0.23 GB of their declared caps (fleet.holding adds
+    # those), 116 s started to ended; ram_gb and est_min that times 1.5.
+    "proof-db": Lane(
+        needs=frozenset({Need.DOCKER}),
+        ask=Ask(cores=2, ram_gb=4, est_min=3),
+        stages=frozenset({Stage.PROOF, Stage.SERVER_TESTS}),
+        profile="focused",
+        ships_gta=True,
+    ),
 }
 # Publicly selectable stage lanes; named static runs only STATIC, while the default
 # builder's static lane retains its database-free tests. Other lanes run every stage
@@ -217,10 +240,16 @@ def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
     lane = LANES[unit.lane]
     if unit.stages == {Stage.VISIBLE_IDS}:
         return mongo_search.PROFILES[lane.profile].declared()
-    if lane.needs != {Need.DOCKER} or unit.stages != {Stage.SERVER_TESTS}:
+    if lane.needs != {Need.DOCKER} or unit.stages - {Stage.PROOF} != {Stage.SERVER_TESTS}:
         return None
-    if unit.tests:
-        reached = any(reaches(test, area) for test in unit.tests for area in OWN_CONTAINER_TESTS)
+    # A proof names its tests from the repository root; the server's, as the others, under server/.
+    tests = (
+        tuple(test.removeprefix("server/") for test in unit.tests if test.startswith("server/"))
+        if Stage.PROOF in unit.stages
+        else unit.tests
+    )
+    if tests:
+        reached = any(reaches(test, area) for test in tests for area in OWN_CONTAINER_TESTS)
     else:
         reached = any(
             not any(reaches(ignored, area) for ignored in unit.ignores)
@@ -242,7 +271,8 @@ def reaches(test: str, area: str) -> bool:
 class Request:
     """The gate options as typed values, read from the command line once. No purpose: a
     builder's gate; build or merge: every lane the change selects. Named `tests` or `stages`
-    (lanes of STAGE_LANES): only those."""
+    (lanes of STAGE_LANES): only those; named stages with a purpose run as that purpose's gate
+    (the gate-reattach brief (e), 7 Nov 2026)."""
 
     purpose: Purpose | None = None
     decides: str | None = None
@@ -253,9 +283,10 @@ class Request:
 
     def __post_init__(self) -> None:
         """What no commit changes is refused here, before git or the fleet is asked anything."""
-        if (self.tests or self.stages) and self.purpose is not None:
+        if self.tests and self.purpose is not None:
             message = (
-                "--tests and --stages run only what they name; --purpose applies to full gates."
+                "--tests runs only the server tests it names; --purpose applies to full gates "
+                "and to named --stages."
             )
             raise GateError(message)
         if unknown := [name for name in self.stages if name not in STAGE_LANES]:
@@ -296,6 +327,8 @@ class GateUnit:
 
     @property
     def scope(self) -> Scope:
+        if Stage.PROOF in self.stages:
+            return Scope.PROOF
         if Stage.STATIC in self.stages:
             return Scope.STATIC_ONLY
         if self.shard:

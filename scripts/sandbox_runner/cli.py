@@ -133,6 +133,7 @@ def parser() -> argparse.ArgumentParser:
         steps = commands.choices[name]
         steps.add_argument("--seed", required=True, type=seed_recipe)
         steps.add_argument("--app-commit", required=True)
+        steps.add_argument("--tool-commit", required=True, help="the commit the job runs from")
         steps.add_argument("--deadline", type=int, required=True)
     return parser
 
@@ -162,9 +163,11 @@ def job_step(options: argparse.Namespace) -> int:
     with fleet.logged_to_job_results():
         if options.command == "job":
             walks = tuple(walk_of(name, text) for name, text in options.walk)
-            walk_job = job_body.WalkJob(walks, seed, options.app_commit)
+            walk_job = job_body.WalkJob(walks, seed, options.app_commit, options.tool_commit)
             return job_body.run_walk_job(walk_job, options.deadline)
-        held_job = held.HeldJob(seed, options.app_commit, options.port, options.control_port)
+        held_job = held.HeldJob(
+            seed, options.app_commit, options.tool_commit, options.port, options.control_port
+        )
         if options.command == "job-up":
             return held.run_up(held_job, options.deadline)
         return held.run_hold(held_job, options.deadline)
