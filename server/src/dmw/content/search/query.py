@@ -1,7 +1,9 @@
 """DMW's one search syntax, parsed into a typed query that no engine owns (content.md D-16).
 
-The syntax is Simeon's from v1 (`legacy/dmw/datamodel-workflow` at `7d072dff`,
-`regest_search_parser.py`, whose tests are the acceptance cases):
+The syntax is v1's regest search syntax (`legacy/dmw/datamodel-workflow` branch
+`feature/onboarding-documentation` at `4e80eb6b1`, `regest_search_parser.py`, whose tests are
+the acceptance cases in `test_search_query.py`; v1's newer partial bare words, inventory S-4,
+are not taken yet):
 
 - Words separated by spaces must all occur; `AND` between them says the same.
 - `OR` separates alternatives; `AND` binds tighter, so `a b OR c` is `(a AND b) OR c`.

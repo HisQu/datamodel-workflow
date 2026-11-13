@@ -1,6 +1,9 @@
-"""The one search syntax (content.md D-16). The parametrised cases are Simeon's v1 parser
-tests, verbatim: `legacy/dmw/datamodel-workflow` at `7d072dff`,
-`tests/test_regest_search_parser.py`. `_v1_tree` writes a parsed query in v1's shape."""
+"""The one search syntax (content.md D-16). The parametrised cases are v1's parser tests, by
+the colleague who built v1's regest search: `legacy/dmw/datamodel-workflow` branch
+`feature/onboarding-documentation` at `4e80eb6b1`, `tests/test_regest_search_parser.py`.
+`_v1_tree` writes a parsed query in v1's shape. v1 changed after `7d072dff`, where these
+cases were first taken: a bare word became `text`, a partial word (inventory S-4). v2 has not
+taken that yet (design RS-7), so those cases (`_v1_now_text`) keep `7d072dff`'s `phrase`."""
 
 from __future__ import annotations
 
@@ -40,13 +43,18 @@ def _v1_tree(query: SearchQuery | None) -> dict[str, object] | None:
     return {"type": "or", "children": [_v1_group(group) for group in query.alternatives]}
 
 
+def _v1_now_text(query: str, expected: dict[str, object]) -> object:
+    """A case whose bare words v1 now reads as partial `text`; v2 still reads a phrase."""
+    return pytest.param(query, expected, id=f"v1-now-text:{query}")
+
+
 @pytest.mark.parametrize(
     ("query", "expected"),
     [
-        ("Henricus", {"type": "phrase", "value": "Henricus"}),
-        ("Andreas", {"type": "phrase", "value": "Andreas"}),
-        ("Ortenburg", {"type": "phrase", "value": "Ortenburg"}),
-        (
+        _v1_now_text("Henricus", {"type": "phrase", "value": "Henricus"}),
+        _v1_now_text("Andreas", {"type": "phrase", "value": "Andreas"}),
+        _v1_now_text("Ortenburg", {"type": "phrase", "value": "Ortenburg"}),
+        _v1_now_text(
             "Henricus de Bocholdia",
             {
                 "type": "and",
@@ -57,7 +65,7 @@ def _v1_tree(query: SearchQuery | None) -> dict[str, object] | None:
                 ],
             },
         ),
-        (
+        _v1_now_text(
             "Henricus AND Bocholdia",
             {
                 "type": "and",
@@ -67,7 +75,7 @@ def _v1_tree(query: SearchQuery | None) -> dict[str, object] | None:
                 ],
             },
         ),
-        (
+        _v1_now_text(
             "Henricus OR Friderich",
             {
                 "type": "or",
@@ -78,6 +86,16 @@ def _v1_tree(query: SearchQuery | None) -> dict[str, object] | None:
             },
         ),
         ('"Henricus de Bocholdia"', {"type": "phrase", "value": "Henricus de Bocholdia"}),
+        _v1_now_text(
+            'Johannes AND "Johannes"',
+            {
+                "type": "and",
+                "children": [
+                    {"type": "phrase", "value": "Johannes"},
+                    {"type": "phrase", "value": "Johannes"},
+                ],
+            },
+        ),
         (
             '"Henricus de Bocholdia"~3',
             {
@@ -102,7 +120,7 @@ def _v1_tree(query: SearchQuery | None) -> dict[str, object] | None:
             },
         ),
         ("", None),
-        (
+        _v1_now_text(
             'Friderich~ and "Henrich',
             {
                 "type": "and",
@@ -114,7 +132,7 @@ def _v1_tree(query: SearchQuery | None) -> dict[str, object] | None:
         ),
     ],
 )
-def test_simeons_v1_parser_cases(query: str, expected: dict[str, object] | None) -> None:
+def test_v1s_parser_cases(query: str, expected: dict[str, object] | None) -> None:
     assert _v1_tree(parse_search_query(query)) == expected
 
 
