@@ -1,0 +1,30 @@
+// Spec: the Run's log follows its end as T3 Code's chat does (Johannes, 12 Nov 13:56-14:08: "same behaviour as t3
+// code!"; HisQu/datamodel-workflow#204): only the reader ends following, never the log's growth; coming back to the end
+// after leaving it, or asking for the end, resumes it (T3 Code timelineViewport.ts, timelineScrollTarget.ts).
+import { expect, it } from "vitest";
+import { FOLLOWING, nextLogFollow, readMove, type LogFollow, type LogFollowEvent } from "./logFollow";
+
+const after = (events: readonly LogFollowEvent[], from: LogFollow = FOLLOWING) => events.reduce(nextLogFollow, from);
+
+it("ends following only when the reader moves up, not when output leaves the end", () => {
+  expect(after(["leftEnd", "leftEnd"])).toEqual(FOLLOWING);
+  expect(after(["movedUp"]).mode).toBe("released");
+});
+
+it("follows again once the reader has left the end and comes back, or asks for the end", () => {
+  expect(after(["movedUp", "leftEnd", "reachedEnd"])).toEqual(FOLLOWING);
+  expect(after(["movedUp", "leftEnd", "followEnd"])).toEqual(FOLLOWING);
+});
+
+it("keeps a nudge up that stays at the end released until the view leaves the end and returns", () => {
+  expect(after(["movedUp", "reachedEnd"]).mode).toBe("released");
+  expect(after(["movedUp", "reachedEnd", "leftEnd", "reachedEnd"])).toEqual(FOLLOWING);
+});
+
+it("counts a move up, a slow one too, but not the pull of content that shrank", () => {
+  expect(readMove({ top: 500, height: 900 }, { top: 440, height: 960 }).up).toBe(true);
+  expect(readMove({ top: 500, height: 900 }, { top: 440, height: 840 }).up).toBe(false);
+  const slow = readMove({ top: 500, height: 900 }, { top: 499.5, height: 900 });
+  expect(slow.up).toBe(false);
+  expect(readMove(slow.spot, { top: 498.5, height: 900 }).up).toBe(true);
+});

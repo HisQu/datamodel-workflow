@@ -1,7 +1,12 @@
-import type { ProblemPayload } from "../../../api/threads/liveMessages";
+import type { ProblemPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import type { UiError } from "../../../errors/uiError";
 
 type RecordedProblem = ProblemPayload["problem"];
+
+/** Whether an entry records a problem: a `problem` entry, or a turn that ended with one. */
+export function recordsProblem(entry: ThreadEntry): boolean {
+  return "problem" in entry.payload && entry.payload.problem != null;
+}
 
 /**
  * A problem recorded in the log (a `problem` entry, or a failed turn's problem) as the one

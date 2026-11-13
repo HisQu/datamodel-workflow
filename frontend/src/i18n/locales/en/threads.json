@@ -434,6 +434,7 @@
     "label": "Entries",
     "loading": "Loading entries…",
     "newEntries": "New entries ↓",
+    "newProblem": "What went wrong",
     "noConnection": "Entries can't load: no live connection to the server.",
     "orderBrokenBody_one": "The server sent an entry out of order or twice. It is shown in its right place; please report this.",
     "orderBrokenBody_other": "The server sent {{count}} entries out of order or twice. They are shown in their right place; please report this.",
