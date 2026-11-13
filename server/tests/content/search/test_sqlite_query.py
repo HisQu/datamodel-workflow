@@ -1,0 +1,45 @@
+"""The FTS5 expression light mode runs for DMW's one syntax (content.md D-16), checked without a
+corpus: every term is a quoted string, so user input is never read as FTS5 syntax; words in
+one alternative are all required, alternatives are joined by `OR`."""
+
+from __future__ import annotations
+
+import pytest
+
+from dmw.content.search.query import (
+    AllTerms,
+    FuzzyTerm,
+    PhraseTerm,
+    SearchQuery,
+    parse_search_query,
+)
+from dmw.content.search.sqlite_corpus_search import _fts5_query
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("Henricus", '("Henricus")'),
+        ('"Henricus de Bocholdia"', '("Henricus de Bocholdia")'),
+        ("Henricus de Bocholdia", '("Henricus" "de" "Bocholdia")'),
+        ("Henricus OR Friderich", '("Henricus") OR ("Friderich")'),
+        ("Henricus Bocholdia OR Friderich", '("Henricus" "Bocholdia") OR ("Friderich")'),
+        # FTS5's own operators and prefix marks stay words.
+        ("NEAR NOT Henri*", '("NEAR" "NOT" "Henri*")'),
+    ],
+)
+def test_each_query_maps_to_quoted_fts5_strings(query: str, expected: str) -> None:
+    parsed = parse_search_query(query)
+    assert parsed is not None
+    assert _fts5_query(parsed) == expected
+
+
+def test_a_quote_inside_a_term_is_doubled_not_read_as_syntax() -> None:
+    query = SearchQuery((AllTerms((PhraseTerm('a "b" c'),)),))
+    assert _fts5_query(query) == '("a ""b"" c")'
+
+
+def test_a_fuzzy_word_never_reaches_light_mode() -> None:
+    """The operation refuses fuzzy words first (`SearchFeature.FUZZY`); the mapping fails loud."""
+    with pytest.raises(TypeError):
+        _fts5_query(SearchQuery((AllTerms((FuzzyTerm("Friderich", 1),)),)))

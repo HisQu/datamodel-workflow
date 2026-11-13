@@ -61,6 +61,25 @@ async def test_a_document_is_found_by_its_key_in_full_or_in_its_corpus_short_for
     assert await first("Letter~1") == ("Letter~1", True)
 
 
+async def test_the_document_a_key_names_comes_before_the_text_hits_and_only_once(
+    search_module: ContentModule,
+) -> None:
+    """The merged order (search guide, R-3): the document whose key the query is, then the
+    documents whose text matches, without the keyed one again."""
+    register = await make_corpus(search_module, _KEYED_RECORDS, _KEYED)
+
+    async def found(query: str) -> list[tuple[str, bool]]:
+        result = await search_module.corpus_search.search(
+            [register], query, segment_type=None, limit=10
+        )
+        return [(hit.document_key, hit.by_key) for hit in result.hits]
+
+    assert await found("10300058") == [("10300058", True), ("10300059", False)]
+    # MongoDB Search also finds "letter" in this document's text; light mode refuses the fuzzy
+    # word but keeps the key. Either way it is listed once.
+    assert await found("Letter~1") == [("Letter~1", True)]
+
+
 async def test_hits_and_lists_carry_each_key_in_its_corpus_short_form(
     search_module: ContentModule, register: CollectionVersionRef
 ) -> None:
