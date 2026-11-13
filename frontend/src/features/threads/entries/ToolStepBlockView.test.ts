@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { StepDisplayState, ThreadEntry, TurnFinishedPayload } from "../../../api/threads/liveMessages";
+import type { StepDisplayState, ThreadEntry, ToolTurnFinishedPayload, TurnFinishedPayload } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import type * as Reviews from "../../reviews";
 import { changeSetOutput, checkOutput, entry, NO_USAGE, toolFinished, toolRequested } from "./logFixtures";
@@ -203,7 +203,8 @@ describe("a tool step's block", () => {
     const problem = { code: "tool_failed", title: "Fictional converter stopped", status: 500, detail: "The fictional converter stopped.", details: {} };
     // A run's problem is checked for a tool approval, which reads the page's origin.
     vi.stubGlobal("window", { location: { origin: "https://dmw.example" } });
-    const markup = render([toolRequested(44, "t1"), { ...failed, payload: { ...failed.payload, problem } }]);
+    const payload: ToolTurnFinishedPayload = { ...(failed.payload as ToolTurnFinishedPayload), problem };
+    const markup = render([toolRequested(44, "t1"), { ...failed, payload }]);
     vi.unstubAllGlobals();
     expect(markup).toContain("<details open");
     expect(markup.match(/role="alert"/g)?.length).toBe(1);
