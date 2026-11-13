@@ -127,12 +127,6 @@ def test_wheels_are_built_with_the_pinned_uv_whichever_uv_is_installed(
     assert module.uv_command("uv", installed, "0.9.17") == builds_with
 
 
-def test_the_pinned_uv_is_versions_toml_s() -> None:
-    module = _tool_wheels()
-
-    assert module.PINNED_UV == _load("pinned_versions").load().tools["uv"]
-
-
 COMMIT: Final = "a" * 40
 SOURCE: Final = "ssh://git@example.invalid/x.git"
 

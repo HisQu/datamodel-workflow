@@ -58,13 +58,18 @@ export function useCorpusTarget(projectId: string, corpusId: string | null, temp
  */
 export function useImportWorkflow(projectId: string) {
   const load = useCallback(async (signal: AbortSignal): Promise<ImportWorkflows> => {
-    try {
+    const importCandidates = async () => {
       const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion && !workflow.abstract);
       // The ones the project runs first, such as a new project's "Ingest text documents"; then other library Workflows.
-      const candidates = [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)];
+      return [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)];
+    };
+    try {
+      const candidates = await importCandidates();
+      if (candidates.length > 0) return { empty: null, candidates };
       // Content without items, opened for a free Thread, starts like none.
-      const empty = candidates.length === 0 && (await listProjectItems(projectId, null, signal)).items.length === 0;
-      return { empty: empty ? emptyProjectBlocker(await readDmwLibraryState(signal)) : null, candidates };
+      if ((await listProjectItems(projectId, null, signal)).items.length === 0) return { empty: emptyProjectBlocker(await readDmwLibraryState(signal)), candidates };
+      // Items now: the project may have gained its content between the two reads.
+      return { empty: null, candidates: await importCandidates() };
     } catch (caught) {
       if (hasNoContentYet(toUiError(caught))) return { empty: emptyProjectBlocker(await readDmwLibraryState(signal)), candidates: [] };
       throw caught;

@@ -31,14 +31,14 @@ seed's Workflow reads a PDF by its path in a workspace on your PC that you opted
    label list *Corpus labels*. A second project: `just seed-text-corpus <email> letters`.
    A project you create in the app also gets "Ingest text documents" and its starter rules,
    but not "Annotate a document" or the label list.
-4. **Check the segmentation rules**: the **Process schemas** menu → **Artifacts** →
-   *Segmentation rules*. The defaults cut at Markdown headings (`#`, `##`, `###`, which HTML
+4. **Check the segmentation rules**: in the **Process schemas** menu, open "Ingest text
+   documents"; **Resources and context** lists the artifact *Segmentation rules*. The defaults cut at Markdown headings (`#`, `##`, `###`, which HTML
    and DOCX headings become) and then into paragraphs. If your documents mark their parts
    differently, choose **Edit**: it opens an editor Run, and a curator approves the new
    version in its review. See "Rules for other structures".
 5. **Import the folder**: **+** in the menu bar → **Documents** → **Import** (above the
-   document list) → **Local**. Drop the folder on the drop zone, or click it to choose the
-   folder. Choose the corpus *Text documents*, or name a new one, then **Upload and run the
+   document list) → **Local**. Drop the folder on the drop zone, or choose **Choose a
+   folder…**. Choose the corpus *Text documents*, or name a new one, then **Upload and run the
    import**. This starts an import Run: its tool step converts the files on your connector.
    Your PC asks once before this tool version first runs there.
    If the button stays grey, the reason stands beside it. Right after the server starts, it
@@ -48,11 +48,11 @@ seed's Workflow reads a PDF by its path in a workspace on your PC that you opted
    file it skipped or could not read. Look through them in the Run. Once the Run has
    finished, a curator of the corpus approves merging the documents in its review. The
    documents then appear on the **Documents** page, with their segment tree.
-7. **Make the label list yours.** *Corpus labels* starts with one label (`person`). Open the
-   **Process schemas** menu → **Label lists** → *Corpus labels* → **Edit**. Set each
-   label's key, display name, description and guidelines; add examples or ontology-term IRIs
-   if useful. Add, remove or reorder labels. A curator approves the change in its review.
-   **New label list…** in the same tab starts a list from scratch.
+7. **Make the label list yours.** *Corpus labels* starts with one label (`person`). In the
+   **Process schemas** menu, open "Annotate a document"; **Resources and context** lists the
+   label list *Corpus labels*. Open it and choose **Edit**. Set each label's key, display
+   name, description and guidelines; add examples or ontology-term IRIs if useful. Add,
+   remove or reorder labels. A curator approves the change in its review.
 8. **Annotate**: open a document on the **Documents** page, choose **Start a Run with this
    document**, choose "Annotate a document", and connect an agent (Claude Code or Codex).
    The agent marks the document; you look through the marks; the annotations are proposed
