@@ -1,5 +1,5 @@
 {
-  "actions": {"handOff": "Übergeben …", "remove": "Entfernen", "reopen": "Wieder öffnen"},
+  "actions": {"handOff": "Übergeben…", "remove": "Entfernen", "reopen": "Wieder öffnen"},
   "composer": {
     "add": "Einfügen…",
     "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
@@ -85,7 +85,7 @@
     "newStep": "Neuer Schritt…",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden…",
     "run": "Ausführen",
-    "runAgain": "Erneut ausführen ab …",
+    "runAgain": "Erneut ausführen ab…",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "runSavedNotHost": "Solange dieser Durchlauf nicht verbunden ist, kann nur die Person, auf deren PC er läuft, diesen Schritt ausführen. Führen Sie ihn auf Ihrem PC aus, um den Schritt selbst auszuführen.",
     "skip": "Überspringen",
@@ -215,7 +215,7 @@
     "askAgain": "Erneut fragen",
     "asked": "{{host}} wurde um die Übergabe gebeten.",
     "change": "Ändern",
-    "chooseWhere": "Wählen, wo er läuft …",
+    "chooseWhere": "Wählen, wo er läuft…",
     "decline": "Ablehnen",
     "forkAndRun": "Forken und selbst ausführen",
     "forkOf": "Fork von",
@@ -576,7 +576,7 @@
       "threadTitle": "Wissensdaten veröffentlichen"
     },
     "run": {
-      "chooseAnother": "Anderes Prozessschema wählen …",
+      "chooseAnother": "Anderes Prozessschema wählen…",
       "chooseEntry": "Wählen Sie das Dokument oder Segment, an dem gearbeitet wird.",
       "chosenMissingBody": "Wählen Sie unten ein Prozessschema oder unter „Versionen“ eine andere Inhaltsversion.",
       "chosenMissingTitle": "Dieser Inhaltsversion fehlt das gewählte Prozessschema",

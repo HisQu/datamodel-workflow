@@ -37,7 +37,7 @@ Standardmäßig ist die neueste gewählt.
 - **Forken**: Erstellt eine Kopie des Durchlaufes ab diesem Schritt. Die Kopie des Durchlaufes
   ab diesem Schritt läuft auf Ihrem PC.
 - **Prozessschema aus diesem Durchlauf erstellen**: Erstellt ein neues Prozessschema basierend auf diesem Durchlauf.
-- **Übergeben …**: Bietet anderen Nutzenden an, den Durchlauf auf ihrem PC laufen zu lassen
+- **Übergeben…**: Bietet anderen Nutzenden an, den Durchlauf auf ihrem PC laufen zu lassen
   oder einen Fork ab diesem Schritt auf ihrem PC auszuführen.
 
 ## Verbinden {#go-live}
@@ -96,6 +96,6 @@ entschieden.
   weitermachen: mit anderen Schritten oder auf den neuesten Inhalts- und Prozessschema-Versionen.
   Nichts läuft von selbst erneut; Sie wählen, welche Schritte noch einmal laufen. Das
   Original bleibt, wie es ist.
-- **Übergeben …** gibt den Durchlauf an eine Kollegin oder einen Kollegen: Wählen Sie
+- **Übergeben…** gibt den Durchlauf an eine Kollegin oder einen Kollegen: Wählen Sie
   **Auf ihrem PC laufen lassen**, dann läuft der Agent dort, oder bieten Sie einen eigenen Fork
   an.

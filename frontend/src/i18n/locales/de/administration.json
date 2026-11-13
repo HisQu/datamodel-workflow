@@ -1,7 +1,7 @@
 {
   "accounts": {
     "actions": "Aktionen",
-    "addToGroup": "In Gruppe aufnehmen …",
+    "addToGroup": "In Gruppe aufnehmen…",
     "disable": "Deaktivieren",
     "disableMessage": "{{name}} wird überall abgemeldet und kann sich erst wieder anmelden, wenn das Konto aktiviert ist.",
     "disableTitle": "{{name}} deaktivieren?",
