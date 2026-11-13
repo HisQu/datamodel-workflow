@@ -592,6 +592,29 @@ removes the sites, and the check fails on a row that is clean.
 - a focused segment stays the subject;
 - an import opens the existing update Thread.
 
+## WA-14 · The Run log follows its end only while you are at the end
+
+Status: built on 13 Nov to Johannes's reference, 12 Nov 13:56-14:08: "so what i meant by not scrolled to the end:
+same behaviour as t3 code!" (HisQu/datamodel-workflow#204). The reference is T3 Code's chat (pingdotgg/t3code
+9b5d9979, `apps/web/src/components/`); each behaviour below names its place there. Owner: the log
+(`frontend/src/features/threads/entries/EntryLog.tsx`, its state in `logFollow.ts`). Its browser check is
+`just check-run-follow`; the hand check is step AR2a of the [acceptance walk](../demo/acceptance-walk.md).
+
+| # | T3 Code | The Run view |
+|---|---|---|
+| T1 | Following or released; released remembers whether still at the end (`chat/timelineViewport.ts:243-283`). | Same. |
+| T2 | While following, new data and growing rows keep the end in view (`chat/MessagesTimeline.tsx:195-209, 1449-1458`). | Same: new entries and the running turn's output. The end is the scroll pane's, below the steps. |
+| T3 | Only the reader's gesture releases, heard as it happens: wheel or key up, a scrollbar press, a touch away from the end, a jump (`chat/timelineViewport.ts:86-126, 215-241`). | Same for wheel and Up, PageUp, Home. A scrollbar drag, a touch, a jump or a key the page hears elsewhere release when their move up shows, at the latest before new output follows. |
+| T4 | Growth never releases; a wheel inside a box that still scrolls doesn't count (`chat/timelineViewport.ts:215-220`, `chat/timelineScrollTarget.ts`). | Same. |
+| T5 | The app's own scrolling isn't read as the reader's (`chat/timelineViewport.ts:186-194`). | Same: content that shrinks or the log's own scroll is not a move up. |
+| T6 | Back within 40 px of the end after leaving it, "Scroll to end", or sending resumes (`chat/MessagesTimeline.logic.ts:325-337`). | Same 40 px and the jump button. Sending: not built (the message box is not the log's), noted. |
+| T7 | A nudge up that stays at the end stays released until it leaves and returns (`chat/timelineViewport.ts:270-277`). | Same. |
+| T8 | While released nothing moves; "Scroll to end" shows, naming what waits (`chat/TimelineOverlays.tsx:22-55`). | Nothing moves. The existing "New entries ↓" shows once output arrives while away: different on purpose, #204 names it. |
+| T9 | Your own new message re-arms and anchors near the top (`chat/useTimelineFollow.ts:525-531`). | Not built, as T6. |
+| T10 | Streamed output follows only while following (`chat/MessagesTimeline.tsx:1449-1458`). | Same. |
+| T11 | An error shows in a banner pinned above the timeline; nothing scrolls (`chat/ChatBannerLane.tsx:14-17`). | Provisional (#209 4.2): a following reader is brought to a recorded problem, not scrolled past it; a reader elsewhere is not moved, and the button reads "What went wrong" and leads to it. |
+| T12 | A thread opens at its end, or where it was left (`chat/useTimelineFollow.ts:181-192`). | Opens at its end, unless an address or a step waiting for you leads; no remembered spot. |
+
 ## As built: work in Threads, the web side (ADR-0031 D2, D4, D5; memories-threads, 2026-10-27)
 
 Johannes accepted ADR-0031 and WA-10 to WA-13 on 27 Oct. The top bar keeps F19's four pages:
