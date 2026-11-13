@@ -207,29 +207,35 @@ def _supervise(tool_file: str, limit_bytes: int) -> int:
     peak from `wait4` once it ended, so neither the tool nor a native call holding the
     child's GIL holds the check up. Past the limit it kills the child and writes Python's
     word for it on stderr, so the connector reports `memory_exhausted`. Where this PC cannot
-    report a process's memory, the tool does not run: it never runs without its limit.
-    Returns the exit code to end with."""
+    report a process's memory, or stops reporting a live child's, the tool is stopped: it never
+    runs without its limit. Returns the exit code to end with."""
+    unchecked = b"The memory limit cannot be checked on this PC, so the tool was stopped.\n"
     try:
         _resident_bytes_reader(os.getpid())()
     except (OSError, ValueError):
-        os.write(2, b"The memory limit cannot be checked on this PC, so the tool did not run.\n")
+        os.write(2, unchecked)
         return MEMORY_UNCHECKED_EXIT_CODE
     argv = [sys.executable, "-I", "-B", "-X", "utf8", os.path.abspath(__file__), TOOL_PROCESS_FLAG, tool_file]
     child = os.posix_spawn(sys.executable, argv, os.environ)
-    resident_bytes = _resident_bytes_reader(child)
-    over = False
+    resident_bytes: Callable[[], int] | None = None
     while True:
         ended, status, usage = os.wait4(child, os.WNOHANG)
         if ended:
             over = usage.ru_maxrss * _MAXRSS_BYTES > limit_bytes
             break
         try:
+            resident_bytes = resident_bytes or _resident_bytes_reader(child)
             over = resident_bytes() > limit_bytes
         except (OSError, ValueError):
-            over = False  # it is ending: `wait4` gives its peak next
+            ended, status, usage = os.wait4(child, os.WNOHANG)
+            if ended:  # it ended between the two readings: its peak comes from `wait4`
+                over = usage.ru_maxrss * _MAXRSS_BYTES > limit_bytes
+                break
+            _kill(child)
+            os.write(2, unchecked)
+            return MEMORY_UNCHECKED_EXIT_CODE
         if over:
-            os.kill(child, signal.SIGKILL)
-            os.wait4(child, 0)
+            _kill(child)
             break
         time.sleep(MEMORY_CHECK_SECONDS)
     if over:
@@ -237,6 +243,11 @@ def _supervise(tool_file: str, limit_bytes: int) -> int:
         return MEMORY_LIMIT_EXIT_CODE
     code = os.waitstatus_to_exitcode(status)
     return code if code >= 0 else 128 - code
+
+
+def _kill(child: int) -> None:
+    os.kill(child, signal.SIGKILL)
+    os.wait4(child, 0)
 
 
 def _resident_bytes_reader(process: int) -> Callable[[], int]:
