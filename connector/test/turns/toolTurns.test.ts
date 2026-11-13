@@ -85,7 +85,11 @@ describe("tool turns on the connector", () => {
 
   it.each([
     ["a timeout", { behaviour: "sleep", limits: { timeout_seconds: 1 } }, { code: "tool_timed_out" }],
-    ["memory exhaustion", { behaviour: "exhaust_heap", limits: { memory_megabytes: 32 } }, { code: "tool_failed", details: { reason: "memory_exhausted" } }],
+    [
+      "memory exhaustion, naming the limit",
+      { behaviour: "exhaust_heap", limits: { memory_megabytes: 32 } },
+      { code: "tool_failed", detail: expect.stringContaining("memory limit of 32 MB") as unknown, details: { reason: "memory_exhausted" } },
+    ],
     ["a denied read", { behaviour: "read_outside", parameters: { outside_file: path.resolve("package.json") } }, { code: "tool_failed", details: { reason: "access_denied" } }],
     ["too large output", { behaviour: "large_output" }, { code: "tool_output_too_large", details: { limit: "output_folder" } }],
     ["a non-zero exit", { behaviour: "exit_code" }, { code: "tool_failed", details: { reason: "exited_with_error", exit_code: 3 } }],

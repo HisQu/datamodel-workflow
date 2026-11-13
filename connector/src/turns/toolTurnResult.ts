@@ -3,7 +3,7 @@ import { turnInputDigest } from "../protocol/canonicalJson.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import type { Problem, ToolRunFinished, ToolRunOutput, ToolRunRuntimeIdentity, ToolRunStart, ToolRunUsage } from "../protocol/messages.js";
 import { createProblem } from "../protocol/problems.js";
-import type { JsonValue, RuntimeIdentity, ToolRunResult } from "../tools/toolRunTypes.js";
+import type { JsonValue, RuntimeIdentity, ToolFailureReason, ToolRunResult } from "../tools/toolRunTypes.js";
 
 const noUsage: ToolRunUsage = {
   records: [],
@@ -102,12 +102,19 @@ function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending 
         return failed(createProblem("tool_output_upload_failed", outcome.detail ?? "An output could not be uploaded.", startMessageId));
       }
       return failed(
-        createProblem("tool_failed", "The tool did not finish with a valid result.", startMessageId, {
+        createProblem("tool_failed", failureMessage(outcome.reason, turn), startMessageId, {
           reason: outcome.reason,
           exit_code: outcome.exitCode,
         }),
       );
   }
+}
+
+/** What the step says of a tool that failed; a run that reached its memory limit names it. */
+function failureMessage(reason: ToolFailureReason, turn: ToolRunStart): string {
+  if (reason !== "memory_exhausted") return "The tool did not finish with a valid result.";
+  const megabytes = String(turn.run.limits.memory_megabytes);
+  return `The tool reached its memory limit of ${megabytes} MB and was stopped. Give it less input at once, or raise the tool's memory limit in a reviewed change.`;
 }
 
 function completedEnding(turn: ToolRunStart, outputs: Readonly<Record<string, JsonValue>>, startMessageId: string): Ending {

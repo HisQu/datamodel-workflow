@@ -827,7 +827,7 @@ Node. A runtime now has a `prepare` step before the tool's time starts; Node's d
 | Writes | `out/`, a `read_write` workspace | the same; by audit hook |
 | Child processes | refused by the permission model | refused by the audit hook; on Windows also by a job object (one process), on macOS by `RLIMIT_NPROC` 0 |
 | Network | not governed (review is the boundary) | sockets and DNS lookups refused by the audit hook |
-| Memory | `--max-old-space-size` | Windows job object (committed memory); `RLIMIT_AS` elsewhere |
+| Memory | `--max-old-space-size` | the memory it really holds, never its address space (#208): a Windows job object (committed memory); elsewhere the launcher ends it once its peak resident memory passes the limit |
 | Time, output size, process-tree kill, stderr cap | the `ToolRunner`'s, the same for both | |
 
 **Honest limits.** Python has no permission model. The launcher's audit hook (PEP 578) is
@@ -843,7 +843,13 @@ stays allowed), crafted bytecode (`marshal`), links (not resolved), and checking
 path exists (no audit event). At OS level, Windows allows one process per job, macOS none
 (`RLIMIT_NPROC` 0); Linux counts threads against `RLIMIT_NPROC`, so it is not set there and
 only the hook refuses child processes (seccomp, Landlock or the WASM runtime of Q-82 would
-add an OS boundary). `RLIMIT_AS` is not enforced on macOS. Review stays the boundary
+add an OS boundary). On Linux and macOS the memory limit is the launcher's own check: a
+thread reads the peak resident memory (`VmHWM`, `ru_maxrss` on macOS) every 50 ms and ends the
+tool past it with a `MemoryError` line, so the step reports `memory_exhausted` and names the
+limit. A native call holding the GIL delays the reading; past the PC's own memory the kernel
+then stops it. Where the peak cannot be read, the tool does not start. An address-space
+limit (`RLIMIT_AS`, until 0.1.10) refused PyTorch's reservations long before its memory was
+in use (#208). Review stays the boundary
 (ADR-0015).
 
 **Environments.** `PythonEnvironments` keys an environment by the script block and the

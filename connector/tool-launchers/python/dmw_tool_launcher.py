@@ -6,8 +6,9 @@ Before the tool's first line runs, this file:
 
 1. ends the process when the connector's end of stdin closes (CN-12);
 2. caps memory and child processes: on Windows a job object limits the process's committed
-   memory and allows no child process; elsewhere `RLIMIT_AS` limits its address space, and
-   on macOS `RLIMIT_NPROC` allows no new process;
+   memory and allows no child process; elsewhere the launcher ends the process when its
+   peak resident memory passes the limit, and on macOS `RLIMIT_NPROC` allows no new
+   process. Address space is never limited (#208);
 3. installs an audit hook (PEP 578) that refuses, by declaration, what the run was not
    granted: reading outside the run folder, the tool's environment and an opted-in
    workspace; writing outside `out/` (and a workspace opted in for writing), SQLite files
@@ -25,8 +26,9 @@ depth for reviewed code, not a sandbox: native code (extension modules, `ctypes`
 common wheels such as pypdfium2 and torch need) and crafted bytecode can go around it,
 links are not resolved, and checking whether a path exists raises no event. Review, and the
 PC owner's consent to each tool version, stay the boundary (ADR-0015, connector.md). The
-job object is enforced by Windows; `RLIMIT_AS` is not enforced on macOS; on Linux nothing
-at OS level stops a child process, because `RLIMIT_NPROC` counts threads there too.
+job object is enforced by Windows; on Linux and macOS the memory limit is the launcher's own
+check (`_end_at_the_limit`); on Linux nothing at OS level stops a child process, because
+`RLIMIT_NPROC` counts threads there too.
 
     DMW_RUN_FOLDER               the run folder
     DMW_MEMORY_LIMIT_MEGABYTES   the run's memory limit
@@ -43,11 +45,14 @@ import runpy
 import sys
 import threading
 import types
+from collections.abc import Callable
 from typing import Final
 
 ACCESS_DENIED_MARKER: Final = "DMW_ACCESS_DENIED"
 """In every refusal's message, so the connector reports `access_denied`."""
 CONNECTOR_GONE_EXIT_CODE: Final = 70
+MEMORY_LIMIT_EXIT_CODE: Final = 71
+MEMORY_CHECK_SECONDS: Final = 0.05
 _WRITE_FLAGS: Final = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
 _DENIED_EVENTS: Final = {
     "starting a process": (
@@ -183,12 +188,59 @@ def _watch_windows_pipe(descriptor: int) -> None:
 
 
 def _limit_memory(limit_bytes: int) -> None:
+    """The limit is on memory the tool really holds, never on its address space: PyTorch, its
+    thread pools and the C allocator reserve many times what they use (#208). Windows limits
+    the committed memory in a job object; elsewhere the launcher ends the tool at its limit."""
     if sys.platform == "win32":
         _limit_with_a_job_object(limit_bytes)
     else:
-        import resource  # noqa: PLC0415 - POSIX only
+        _end_at_the_limit(limit_bytes)
 
-        resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+
+def _end_at_the_limit(limit_bytes: int) -> None:
+    """Linux and macOS: a thread reads the process's peak resident memory every
+    `MEMORY_CHECK_SECONDS` and ends the process once it passes the limit, with Python's word
+    for it on stderr, so the connector reports `memory_exhausted`. The peak keeps a burst
+    between two readings. A native call that holds the GIL delays the reading; past the
+    PC's own memory, the kernel's OOM killer is then what stops it. Where the peak cannot be
+    read, the tool does not start: it never runs without its limit."""
+    peak_bytes = _peak_resident_bytes()
+    message = f"MemoryError: the tool used more than its memory limit of {limit_bytes >> 20} MB and was stopped.\n".encode()
+    pause = threading.Event()
+    write, end = os.write, os._exit
+
+    def watch() -> None:
+        while peak_bytes() <= limit_bytes:
+            pause.wait(MEMORY_CHECK_SECONDS)
+        write(2, message)
+        end(MEMORY_LIMIT_EXIT_CODE)
+
+    threading.Thread(target=watch, name="dmw-memory-watch", daemon=True).start()
+
+
+def _peak_resident_bytes() -> Callable[[], int]:
+    """The process's peak resident memory in bytes, as a reader. macOS gives it in bytes in
+    `ru_maxrss`. Linux's `ru_maxrss` also counts the connector's memory from before `exec`,
+    so the reader takes `VmHWM` from /proc, opened now: the audit hook refuses it later."""
+    import resource  # noqa: PLC0415 - POSIX only
+
+    if sys.platform == "darwin":
+        usage, self_ = resource.getrusage, resource.RUSAGE_SELF
+        return lambda: usage(self_).ru_maxrss
+    try:
+        status = os.open("/proc/self/status", os.O_RDONLY)
+    except OSError as error:
+        message = "The memory limit cannot be checked on this PC: /proc/self/status is not readable."
+        raise OSError(message) from error
+    read = os.pread
+
+    def peak() -> int:
+        text = read(status, 8192, 0)
+        start = text.index(b"VmHWM:") + 6
+        return int(text[start : text.index(b"kB", start)]) * 1024
+
+    peak()  # fails here, before the tool, if this kernel does not report it
+    return peak
 
 
 def _refuse_new_processes() -> None:
