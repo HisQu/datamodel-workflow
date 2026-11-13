@@ -11,7 +11,7 @@
 - The `MATCH` expression is `sqlite_query.py`'s: quoted strings, never FTS5 syntax. Fuzzy
   terms are not available in light mode (`description`).
 - Several corpora are ranked each in its own file, then merged by reciprocal rank
-  (`rank_fusion.py`): BM25 scores of different files are not comparable.
+  (`ranking.py`, R-2): BM25 scores of different files are not comparable.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.search.ports import DocumentMatch, SearchEngineDescription
-from dmw.content.search.rank_fusion import fuse_by_reciprocal_rank
+from dmw.content.search.ranking import fuse_by_reciprocal_rank
 from dmw.content.search.segment_texts import indexed_texts
 from dmw.content.search.sqlite_files import (
     prepare_tables,

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from functools import partial
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from dmw.content.corpus.corpus_repository import (
     indexed_documents,
@@ -25,13 +25,14 @@ from dmw.content.search.attached import OnlyDocuments
 from dmw.content.search.matching import locate_hit, text_snippet
 from dmw.content.search.ports import DocumentMatch, SearchedCorpus, SearchFeature, SearchTarget
 from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery, parse_search_query
+from dmw.content.search.ranking import keys_first, most_matched_first
 from dmw.content.search.statement_search import statement_matches
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.content.domain.document_keys import KeyForm
     from dmw.content.search.attached import (
@@ -43,7 +44,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+    from dmw.kernel.refs import CollectionVersionRef
 
 
 class CorpusSearchService:
@@ -184,7 +185,7 @@ class CorpusSearchService:
                         short_key=short_key(entry.key, forms[corpus.version]),
                     )
                 )
-        return sorted(hits, key=lambda hit: (-hit.score, hit.document_key))
+        return most_matched_first(hits)
 
     def _key_forms(self, corpus: SearchedCorpus) -> tuple[KeyForm, ...]:
         """The other ways the corpus version writes its keys (`document_keys.py`)."""
@@ -304,17 +305,6 @@ def _result(
             if hit.document.item_id in attachments
         },
     )
-
-
-class _Located(Protocol):
-    @property
-    def document(self) -> VersionRef: ...
-
-
-def keys_first[Found: _Located](keyed: Sequence[Found], found: Iterable[Found]) -> list[Found]:
-    """R-3: the documents a key names first, then the strategy's own, without those again."""
-    named = {each.document for each in keyed}
-    return [*keyed, *(each for each in found if each.document not in named)]
 
 
 def _key_query(key: str) -> SearchQuery:
