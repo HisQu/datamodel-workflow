@@ -15,7 +15,7 @@
 //
 // It needs no app and no account. It runs Playwright's own headless Chromium (`just check-browser`), never a browser of
 // the user's; CHECK_CHROMIUM names another. Screenshots go to CHECK_SHOTS when it is set.
-/* global document, window, requestAnimationFrame, setTimeout -- the callbacks run in the browser. */
+/* global document, window, requestAnimationFrame -- the callbacks run in the browser. */
 import path from "node:path";
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
