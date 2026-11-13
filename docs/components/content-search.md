@@ -1,0 +1,157 @@
+# The search guide: DMW's one search, read as a contributor
+
+Module B's one search over corpus versions: its syntax, its two engines, its ranking and how to
+run and measure it. The decisions are [content.md D-16](content.md#d-16--corpus-search-m3) and
+[ADR-0034](../adr/0034-one-search-mongodb-search-by-default.md); this page says how they are built.
+Paths are under `server/src/dmw/` or `frontend/src/` unless written in full.
+
+The colleague who built v1's regest search owns later engine changes: D-16 records Johannes's
+decision that tuning, prefix syntax, highlighting by the engine and vector search wait for this
+colleague. Such a change usually starts at the syntax (`query.py`), at what each engine is
+asked (`mongo_query.py`, `sqlite_query.py`) or at the ranking rules (`ranking.py`). The design round of 13 Nov 2026 for regest search, a proposal awaiting
+Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../proposals/regest-search/):
+[the v1 inventory](../proposals/regest-search/inventory.md),
+[the audit this guide answers](../proposals/regest-search/v2-search-audit.md),
+[the design](../proposals/regest-search/design.md) and
+[the storage alternatives](../proposals/regest-search/storage-alternatives.md).
+
+## SG-1 · Where each part lives
+
+| Part | File | What it does |
+|---|---|---|
+| Search field | `features/search/query/SearchQueryField.tsx` | The field, its syntax help and Enter |
+| The view | `features/search/corpus/CorpusSearch.tsx` | Rows, filters, corpus choice, "Show more" |
+| State and request | `features/search/corpus/useCorpusSearch.ts` | Query, scope, filters, the request, Enter's wait for the answer |
+| Client | `api/content/searchApi.ts` (`searchCorpora`) | `GET /api/projects/{project}/search` and its decoding |
+| Route | `api/routes/content/content_reads.py` (`search_corpora`) | Permission, the versions searched, `SearchTarget` |
+| Operation | `content/services/corpus/corpus_search.py` (`CorpusSearchService.search`) | The three strategies and their merge |
+| Syntax | `content/search/query.py` | The one parser, to a typed query no engine owns |
+| Engine port | `content/search/ports.py` (`CorpusSearch`) | What an engine takes and returns |
+| MongoDB Search, what it is asked | `content/search/mongo_query.py` | Index definition, analyzer, `$search` operator |
+| MongoDB Search, the adapter | `content/search/mongo_corpus_search.py` | The projection kept current; the search run |
+| Light mode, what it is asked | `content/search/sqlite_query.py` | The FTS5 `MATCH` expression |
+| Light mode, the adapter | `content/search/sqlite_corpus_search.py` | One FTS5 file per corpus; the search run |
+| Indexed texts | `content/search/segment_texts.py` (`indexed_texts`) | What both engines store per document |
+| Ranking | `content/search/ranking.py` | Fusion, keys first, statements by matched terms |
+| Hit locator | `content/search/matching.py` (`locate_hit`) | The segment and snippet shown, matches in `[` `]` |
+| Statements | `content/search/statement_search.py` | Which documents' statements say the words (F141) |
+| Attached-data filter | `content/search/attached.py` | Which documents a filter leaves |
+| Snippet display | `features/search/query/HighlightedSnippet.tsx`, `snippetParts.ts` | Splits `[` `]` into marks |
+
+The agents' `search_corpus` tool (`api/mcp/tools/corpus.py`) calls the same operation. The
+package's front page, `content/search/__init__.py`, lists the same files.
+
+## SG-2 · The normal path
+
+```mermaid
+flowchart LR
+  F["SearchQueryField"] --> H["useCorpusSearch<br/>after a typing pause"]
+  H --> A["searchCorpora<br/>searchApi.ts"]
+  A --> R["GET /api/projects/{p}/search<br/>content_reads.py"]
+  R --> S["CorpusSearchService.search"]
+  S --> K["_by_key<br/>entry index"]
+  S --> T["_in_text<br/>CorpusSearch port"]
+  S --> St["_in_statements<br/>statement_search.py"]
+  T --> M["MongoCorpusSearch<br/>mongo_query.py"]
+  T --> Q["SqliteCorpusSearch<br/>sqlite_query.py"]
+  K --> G["keys_first<br/>ranking.py"]
+  T --> G
+  St --> G
+  G --> L["locate_hit<br/>matching.py"]
+  L --> V["HighlightedSnippet"]
+```
+
+1. The field's text is searched after a typing pause. Where results open, a key or reference
+   with a version or segment is looked up first and shown as the one result (F135).
+2. The route checks the project, resolves the corpora to exact versions and calls the
+   operation with `SearchTarget.TEXT` or `SearchTarget.STATEMENTS` (`search_in`).
+3. The operation refuses a query that is too long, parses it (a query that is no syntax may
+   still be a key, `Letter~1`), applies the attached-data filter, then runs `_by_key` and
+   either `_in_text` or `_in_statements`, and merges them (SG-3).
+4. Each text hit's document is read once to locate its segment and snippet (R-5).
+
+## SG-3 · The ranking order
+
+`content/search/ranking.py` holds the rules the search owns; this list is the order a result
+follows.
+
+1. **R-1 · The engine's BM25** orders the documents whose text matches.
+   - MongoDB Search: Lucene BM25 over `segments` (or `segments_by_type.<type>` with a segment
+     type). The analyzer is the standard tokenizer with lower case and ASCII folding
+     (`mongo_query.SEARCH_INDEX`). One index serves every corpus of the installation, so all
+     projects' texts shape the term statistics.
+   - Light mode: FTS5's `bm25` rank over one row per document (`document_texts`) or per
+     document and segment type (`typed_texts`, one table for all types, filtered by type). The
+     tokenizer is `unicode61 remove_diacritics 2`. A hit's score is the negated rank.
+2. **R-2 · Several corpora in light mode** are searched each in its own file and merged by
+   reciprocal rank, `1 / (60 + rank)` summed (`fuse_by_reciprocal_rank`): each corpus's first
+   before any corpus's second. Scores then are fusion scores. One corpus keeps its BM25 scores.
+   MongoDB Search ranks all corpora in one query, so it needs no fusion.
+3. **R-3 · A key first.** The documents whose key the whole query is, in full or in a short
+   form the corpus declares, come first (`keys_first`, score 0, `by_key`), then the strategy's
+   hits without them again. Then the list is cut to `limit`.
+4. **R-4 · Statements by matched terms.** A search in statements scores each document by the
+   distinct terms its best statement holds, most first, then by key (`most_matched_first`).
+   `segment_type` is not used there.
+5. **R-5 · The segment shown** for a text hit is the one holding most distinct terms over all
+   its pieces, the first on a tie; its snippet is cut around the piece holding most
+   (`matching.locate_hit`). It names the segment; it does not reorder hits.
+
+**How Boolean queries and filters change scores.**
+
+- Words in one alternative are all required (`compound.must` in MongoDB, adjacent quoted
+  strings in FTS5); each matching term adds to the score.
+- `OR` alternatives are `compound.should` with one match required in MongoDB, `OR` in FTS5. A
+  document matching several alternatives scores higher in both engines.
+- A phrase stays within one segment: one array element in MongoDB, between boundary tokens in
+  FTS5 (`sqlite_corpus_search._SEGMENT_BOUNDARY`). AND spans the whole document.
+- Fuzzy words (`word~1`, `word~2`) are `text` with `fuzzy.maxEdits` in MongoDB only.
+- The version scope and the attached-data filter never score: MongoDB puts them in
+  `compound.filter` and `mustNot`, light mode in SQL conditions. A filter only removes hits.
+
+## SG-4 · Light mode's differences
+
+- No fuzzy words: the operation refuses them with `invalid_value` naming the feature before
+  any engine runs; the web app says so ahead of time (`SearchFeature.FUZZY`).
+- Folding differs in detail: FTS5 removes diacritics, MongoDB's ASCII folding maps more
+  characters. A word may match in one engine and not the other at the edges.
+- Several corpora are fused by rank (R-2), not ranked together.
+- Entry keys and titles (`sqlite_entry_index.py`) are SQLite in both modes.
+
+## SG-5 · Run its tests
+
+From `server/`:
+
+- **Pure, no Docker, seconds:** the syntax with v1's acceptance cases
+  (`tests/content/search/test_search_query.py`), what each engine is asked
+  (`test_mongo_query.py`, `test_sqlite_query.py`), the ranking rules (`test_ranking.py`) and the
+  indexed texts (`test_segment_texts.py`):
+  `uv run pytest tests/content/search/test_search_query.py tests/content/search/test_mongo_query.py tests/content/search/test_sqlite_query.py tests/content/search/test_ranking.py`.
+- **Both engines, one suite:** `tests/content/search/` runs each case on light mode and on
+  MongoDB Search (`conftest.py`, fixture `search_module`). Without `DMW_TEST_MONGO_URL` the
+  MongoDB cases skip and light mode still runs: `uv run pytest tests/content/search`.
+- **With MongoDB Search** (Docker): from the repository root,
+  `python scripts/mongo_search.py run --owner <you> search-tests uv run --directory server pytest tests/content/search`
+  starts a disposable `mongod` and `mongot`, runs the tests with `DMW_TEST_MONGO_URL` set and
+  removes them on every exit. On a shared machine this belongs in a fleet job
+  (`just gate --tests tests/content/search`).
+- **Web app:** `npm --prefix frontend run test -- src/features/search`.
+
+A changed engine mapping changes the expectations in `test_mongo_query.py` or
+`test_sqlite_query.py` first; the both-engine suite then shows whether the hits still agree.
+`_v1_now_text` marks v1's newer partial-word cases v2 has not taken (design RS-7).
+
+## SG-6 · Measure it
+
+`scripts/search_bench.py` times the search over HTTP as the web app asks it, v1's way: warm-up
+requests, measured runs, p50, p95 and maximum per probe. It takes a running server, a project
+and a probe file (a JSON list of `{"id": …, "query": …}`), and reads a bearer token from
+`DMW_API_TOKEN`:
+
+```text
+python scripts/search_bench.py --server http://localhost:8000 --project <project id> --probes probes.json --runs 5
+```
+
+The repository holds no project's probes or corpus; a project keeps its own probe file. NFR-9
+asks for an answer within 1 s at the 95th percentile; D-16's as-built notes give the last
+measured numbers.
