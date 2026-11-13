@@ -21,10 +21,12 @@ it("keeps a nudge up that stays at the end released until the view leaves the en
   expect(after(["movedUp", "reachedEnd", "leftEnd", "reachedEnd"])).toEqual(FOLLOWING);
 });
 
-it("counts a move up, a slow one too, but not the pull of content that shrank", () => {
-  expect(readMove({ top: 500, height: 900 }, { top: 440, height: 960 }).up).toBe(true);
-  expect(readMove({ top: 500, height: 900 }, { top: 440, height: 840 }).up).toBe(false);
-  const slow = readMove({ top: 500, height: 900 }, { top: 499.5, height: 900 });
+it("counts a move up, a slow one too, and one while content shrank, but not the pull of content that shrank", () => {
+  const at = (top: number, height: number) => ({ top, height, view: 400 });
+  expect(readMove(at(500, 900), at(440, 960)).up).toBe(true);
+  expect(readMove(at(500, 900), at(440, 840)).up).toBe(false);
+  expect(readMove(at(500, 900), at(300, 840)).up).toBe(true);
+  const slow = readMove(at(500, 900), at(499.5, 900));
   expect(slow.up).toBe(false);
-  expect(readMove(slow.spot, { top: 498.5, height: 900 }).up).toBe(true);
+  expect(readMove(slow.spot, at(498.5, 900)).up).toBe(true);
 });

@@ -8,7 +8,7 @@
 //   2. a reader a few lines above the end is not moved by new entries, and "New entries" takes them to the end,
 //      where following resumes;
 //   3. a reader scrolling up while output streams is not pulled back, and scrolling back to the end resumes following;
-//   4. a following reader sees a recorded problem's explanation;
+//   4. a following reader sees a recorded problem's explanation, also below a failed turn's tall output;
 //   5. a reader elsewhere is not moved by a problem, and the button leads to it.
 //
 //   just check-run-follow
@@ -53,7 +53,7 @@ const FIXTURES = {
   "react-i18next": `export const useTranslation = () => ({ t: (key) => key }); export const Trans = () => null;`,
   "./ThreadEntryView": `import React from "react"; import { entryAnchor } from "./src/features/threads/entries/entryAnchors";
     export default ({ entry }) => entry.payload.kind === "problem"
-      ? <li id={entryAnchor(entry.number)} style={{ height: 160 }}>Fictional problem {entry.number}</li>
+      ? <li id={entryAnchor(entry.number)}><div style={{ height: 700 }}>Fictional output {entry.number}</div><div role="alert" id={"explanation-" + entry.number} style={{ height: 60 }}>Fictional problem {entry.number}</div></li>
       : <li id={entryAnchor(entry.number)} style={{ height: 40 }}>Entry {entry.number}</li>;`,
   "./ToolCallGroupView": `export default () => null;`,
   "./ToolStepBlockView": `export default () => null;`,
@@ -90,12 +90,12 @@ async function wheel(page, deltaY, settled = true) { await page.mouse.move(500, 
 const top = (page) => page.locator("#pane").evaluate((pane) => pane.scrollTop);
 const fromEnd = (page) => page.locator("#pane").evaluate((pane) => pane.scrollHeight - pane.clientHeight - pane.scrollTop);
 const offer = (page, key) => page.getByRole("button", { name: `threads.log.${key}` });
-/** Whether entry `number` is in sight: inside the pane and above the message box. */
+/** Whether the explanation of problem entry `number`, below its tall output, is in sight: inside the pane and above the message box. */
 const inSight = (page, number) => page.evaluate((anchor) => {
   const pane = document.getElementById("pane").getBoundingClientRect();
   const shown = document.getElementById(anchor)?.getBoundingClientRect();
   return shown !== undefined && shown.top >= pane.top - 1 && shown.bottom <= pane.bottom - 80 + 1;
-}, `entry-${String(number)}`);
+}, `explanation-${String(number)}`);
 function expect(holds, claim, seen) {
   if (!holds) throw new Error(`${claim} (saw ${JSON.stringify(seen)})`);
 }
@@ -153,7 +153,7 @@ const CASES = {
       const pane = document.getElementById("pane").getBoundingClientRect();
       const shown = document.getElementById(anchor)?.getBoundingClientRect();
       return shown !== undefined && shown.top >= pane.top - 1 && shown.bottom <= pane.bottom - 80 + 1;
-    }, "entry-31");
+    }, "explanation-31");
   },
 };
 

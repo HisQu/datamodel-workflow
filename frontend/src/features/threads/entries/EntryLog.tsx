@@ -51,7 +51,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
   const paneRef = useRef<HTMLElement | null>(null);
   const follow = useRef<LogFollow>(FOLLOWING);
   // The pane's spot after the last move it was compared at, to tell the reader's moves up from the log's growth.
-  const spot = useRef<PaneSpot>({ top: 0, height: 0 });
+  const spot = useRef<PaneSpot>({ top: 0, height: 0, view: 0 });
   // What arrived at the end while the reader was elsewhere: new output, or a recorded problem to jump to (#209 4.2).
   const [offer, setOffer] = useState<Offer | null>(null);
   // Each navigation to an entry jumps there once, also to the same address again; the address the Run opened at
@@ -115,11 +115,12 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       }
     }
     if (!prepended && follow.current.mode === "following" && followEnd && highlightedEntry === null) {
-      // A recorded problem is shown, not scrolled past to the steps below it; the reader then reads it (#209 4.2).
-      const shown = problem === null ? null : blockOf(logRef.current, problem);
+      // A recorded problem's explanation is shown, not scrolled past to the steps below it; the reader then reads it
+      // (#209 4.2). In the middle, so a tall entry or the message box can't hide it.
+      const shown = problem === null ? null : explanationOf(logRef.current, problem);
       if (shown !== null) {
         const from = pane?.scrollTop ?? 0;
-        shown.scrollIntoView({ block: "nearest" });
+        shown.scrollIntoView({ block: "center" });
         if (pane !== null && pane.scrollTop < from - 1) applyFollow(follow, "movedUp", setOffer);
       } else {
         endRef.current?.scrollIntoView({ block: "end" });
@@ -193,9 +194,9 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
         <div className="sticky bottom-[calc(var(--run-composer-height,0px)_+_0.5rem)] flex justify-center">
           <AppButton variant="secondary" size="xs" onClick={() => {
             setOffer(null);
-            const problem = offer.kind === "problem" ? blockOf(logRef.current, offer.entry) : null;
+            const problem = offer.kind === "problem" ? explanationOf(logRef.current, offer.entry) : null;
             if (problem !== null) {
-              jumpTo(problem, "start");
+              jumpTo(problem, "center");
               return;
             }
             applyFollow(follow, "followEnd", setOffer);
@@ -231,9 +232,10 @@ function newestProblem(entries: readonly ThreadEntry[], after: number): number |
   return entries.findLast((entry) => entry.number > after && recordsProblem(entry))?.number ?? null;
 }
 
-/** The log's block that shows entry `number`: its own, or the newest, which holds a tool step's last entry. */
-function blockOf(log: HTMLElement | null, number: number): HTMLElement | null {
-  return log?.querySelector<HTMLElement>(`[id="${entryAnchor(number)}"]`) ?? log?.querySelector<HTMLElement>("ol > li:last-child") ?? null;
+/** Where the log explains the problem entry `number` records: its notice in the entry, or a tool step's block, or the entry. */
+function explanationOf(log: HTMLElement | null, number: number): HTMLElement | null {
+  const block = log?.querySelector<HTMLElement>(`[id="${entryAnchor(number)}"], [data-entry="${String(number)}"]`) ?? null;
+  return block?.querySelector<HTMLElement>('[role="alert"]') ?? block;
 }
 
 /** The agent turn that wrote an answer or output, for who answered (F70). */

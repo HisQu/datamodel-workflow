@@ -71,7 +71,8 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin, turnStep.stepKey ?? null);
 
   return (
-    <li className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3">
+    // Its result's number, so the log finds the problem a failed run records (EntryLog, #209 4.2).
+    <li data-entry={block.finished?.number} className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3">
       <div className="flex items-center gap-2">
         <span className="app-title flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
           {shown === "running" ? <SpinnerIcon className="h-4 w-4 shrink-0" /> : null}

@@ -33,24 +33,27 @@ export function atEndOf(pane: HTMLElement): boolean {
   return pane.scrollHeight - pane.clientHeight - pane.scrollTop <= END_BAND_PX;
 }
 
-/** Where a pane is scrolled to, and how tall its content is. */
+/** Where a pane is scrolled to, how tall its content is, and how much of it shows. */
 export interface PaneSpot {
   readonly top: number;
   readonly height: number;
+  readonly view: number;
 }
 
 export function spotOf(pane: HTMLElement): PaneSpot {
-  return { top: pane.scrollTop, height: pane.scrollHeight };
+  return { top: pane.scrollTop, height: pane.scrollHeight, view: pane.clientHeight };
 }
 
 /**
  * Whether the view moved up since `before`, and the spot to compare the next one with. Content that shrinks pulls the
- * view up by itself, so only a move while it didn't shrink counts; a slow move under a pixel at a time adds up.
+ * view up to its new end by itself; a view above that end moved by someone's hand, also while content shrank. A slow
+ * move under a pixel at a time adds up.
  */
 export function readMove(before: PaneSpot, now: PaneSpot): { readonly up: boolean; readonly spot: PaneSpot } {
-  if (now.height < before.height || now.top >= before.top) return { up: false, spot: now };
+  const pulledToEnd = now.height < before.height && now.top >= now.height - now.view - 1;
+  if (pulledToEnd || now.top >= before.top) return { up: false, spot: now };
   if (now.top < before.top - 1) return { up: true, spot: now };
-  return { up: false, spot: { top: before.top, height: now.height } };
+  return { up: false, spot: { ...now, top: before.top } };
 }
 
 const UP_KEYS = new Set(["PageUp", "Home", "ArrowUp"]);

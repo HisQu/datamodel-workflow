@@ -612,7 +612,7 @@ same behaviour as t3 code!" (HisQu/datamodel-workflow#204). The reference is T3 
 | T8 | While released nothing moves; "Scroll to end" shows, naming what waits (`chat/TimelineOverlays.tsx:22-55`). | Nothing moves. The existing "New entries ↓" shows once output arrives while away: different on purpose, #204 names it. |
 | T9 | Your own new message re-arms and anchors near the top (`chat/useTimelineFollow.ts:525-531`). | Not built, as T6. |
 | T10 | Streamed output follows only while following (`chat/MessagesTimeline.tsx:1449-1458`). | Same. |
-| T11 | An error shows in a banner pinned above the timeline; nothing scrolls (`chat/ChatBannerLane.tsx:14-17`). | Provisional (#209 4.2): a following reader is brought to a recorded problem, not scrolled past it; a reader elsewhere is not moved, and the button reads "What went wrong" and leads to it. |
+| T11 | An error shows in a banner pinned above the timeline; nothing scrolls (`chat/ChatBannerLane.tsx:14-17`). | Provisional (#209 4.2): a following reader is brought to a recorded problem's explanation, not scrolled past it; a reader elsewhere is not moved, and the button reads "What went wrong" and leads to it. |
 | T12 | A thread opens at its end, or where it was left (`chat/useTimelineFollow.ts:181-192`). | Opens at its end, unless an address or a step waiting for you leads; no remembered spot. |
 
 ## As built: work in Threads, the web side (ADR-0031 D2, D4, D5; memories-threads, 2026-10-27)

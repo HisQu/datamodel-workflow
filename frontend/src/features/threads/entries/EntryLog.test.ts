@@ -156,7 +156,7 @@ it("shows a following reader a recorded problem and offers it to a reader elsewh
   scroll.mockClear();
   await show(live(1, 6, 6), null, "opened", true);
   expect(scroll.mock.contexts).toEqual([entryElement(6)]);
-  expect(scroll.mock.calls[0]?.[0]).toEqual({ block: "nearest" });
+  expect(scroll.mock.calls[0]?.[0]).toEqual({ block: "center" });
 
   await readerMovesUp(300, true);
   scroll.mockClear();
