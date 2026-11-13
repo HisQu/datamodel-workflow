@@ -369,7 +369,17 @@
       "title": "Werkzeug freigeben"
     },
     "tool_environment_failed": {
-      "message": "Prüfen Sie die Internetverbindung dieses PCs und führen Sie den Schritt erneut aus.",
+      "message": "Details nennen den Grund. Führen Sie den Schritt erneut aus, sobald er auf diesem PC behoben ist.",
+      "reasons": {
+        "network": {
+          "message": "Dieser PC konnte nicht herunterladen, was das Werkzeug braucht. Prüfen Sie seine Internetverbindung und führen Sie den Schritt erneut aus.",
+          "title": "Das Werkzeug ließ sich auf diesem PC nicht einrichten"
+        },
+        "package_not_carried": {
+          "message": "Dem DMW Connector dieses PCs fehlt ein Paket, das das Werkzeug braucht; Details nennen es. Aktualisieren Sie den DMW Connector auf diesem PC und führen Sie den Schritt erneut aus.",
+          "title": "Das Werkzeug braucht einen neueren DMW Connector"
+        }
+      },
       "title": "Das Werkzeug ließ sich auf diesem PC nicht einrichten"
     },
     "tool_failed": {

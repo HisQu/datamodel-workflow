@@ -90,7 +90,9 @@ function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending 
         return failed(createProblem("tool_runtime_unavailable", "This PC does not offer the tool's runtime.", startMessageId));
       }
       if (outcome.reason === "environment_failed") {
-        return failed(createProblem("tool_environment_failed", outcome.detail ?? "The tool's environment could not be installed on this PC; the connector's log says why.", startMessageId));
+        // The kind of cause picks the Run's text: only a network failure is told to check the internet.
+        const setupCause = outcome.setupCause === undefined ? {} : { reason: outcome.setupCause };
+        return failed(createProblem("tool_environment_failed", outcome.detail ?? "The tool's environment could not be installed on this PC; the connector's log says why.", startMessageId, setupCause));
       }
       if (outcome.reason === "model_unavailable") {
         return failed(createProblem("tool_model_unavailable", outcome.detail ?? "The embedding model the tool needs isn't on this PC yet.", startMessageId));

@@ -101,12 +101,19 @@ export type ToolFailureReason =
   | "result_invalid";
 
 /**
+ * The kind of cause a tool's environment could not be set up for, which the Run shows its own
+ * text for (`details.reason` of `tool_environment_failed`): a pin the tool's author fixes, a
+ * first-party package this connector carries no wheel of, or the network.
+ */
+export type ToolSetupCause = "tool_pin" | "package_not_carried" | "network";
+
+/**
  * How a tool run ended. `stopped` means the caller's stop signal ended it; the caller
  * knows whether that was a cancel or the turn's own timeout.
  */
 export type ToolRunOutcome =
   | { readonly kind: "completed"; readonly outputs: Readonly<Record<string, JsonValue>> }
-  | { readonly kind: "failed"; readonly reason: ToolFailureReason; readonly exitCode: number | null; readonly detail?: string }
+  | { readonly kind: "failed"; readonly reason: ToolFailureReason; readonly exitCode: number | null; readonly detail?: string; readonly setupCause?: ToolSetupCause }
   | { readonly kind: "timed_out" }
   | { readonly kind: "output_too_large"; readonly limit: "output_folder" | "result_file"; readonly maximumBytes: number }
   | { readonly kind: "stopped" };

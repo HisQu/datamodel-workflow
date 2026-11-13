@@ -18,6 +18,19 @@ export function redactText(text: string): string {
   return redacted;
 }
 
+/**
+ * A message as the server and the web app may show it: keys and tokens redacted, local paths
+ * and a URL's user and password removed, on one line of at most `maximumLength` characters.
+ */
+export function safeOneLine(message: string, maximumLength: number): string {
+  const withoutPaths = message
+    .replace(/[A-Za-z]:\\[^\s"'`]*/g, "[path]")
+    .replace(/(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt)\/[^\s"'`]*/g, "[path]")
+    .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1");
+  const oneLine = redactText(withoutPaths).replace(/\s+/g, " ").trim();
+  return oneLine.length > maximumLength ? `${oneLine.slice(0, maximumLength - 1)}…` : oneLine;
+}
+
 /** Redacts every string inside a JSON-like value, keys included. */
 export function redactValue(value: unknown): unknown {
   if (typeof value === "string") return redactText(value);

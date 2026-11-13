@@ -7,11 +7,14 @@ import type { RunFolder } from "../runFolder.js";
 import { toolEnvironment } from "../toolEnvironment.js";
 import type { FailureMarkers, PreparedRuntime, RunAccess, RunFolderSupportFile, RuntimePreparation, ToolRuntime } from "../toolRuntime.js";
 import type { RuntimeIdentity, ToolModelIdentity, ToolRunLimits, ToolRuntimeKind } from "../toolRunTypes.js";
-import { ToolEnvironmentRefused, type PythonEnvironment, type PythonEnvironments } from "./pythonEnvironments.js";
+import { safeOneLine } from "../../logging/redaction.js";
+import { ToolSetupFailure, type PythonEnvironment, type PythonEnvironments } from "./pythonEnvironments.js";
 import { readScriptMetadata } from "./scriptMetadata.js";
 import type { UvProgram } from "./uvProgram.js";
 
 const launcherName = "dmw_tool_launcher.py";
+/** A cause the Run shows under Details: uv's headline and its first reasons, not its whole output. */
+const maximumProblemLength = 400;
 /** The launcher is the sandbox's part of a Python run: the connector's own, never sent. */
 const pythonLauncherFiles: readonly RunFolderSupportFile[] = [
   { get sourcePath() { return bundledFilePath("tool-launchers/python/dmw_tool_launcher.py"); }, name: launcherName },
@@ -53,19 +56,21 @@ export class PythonToolRuntime implements ToolRuntime {
    * offers no Python. A pinned uv not downloaded yet comes when the first tool needs it,
    * before the tool's time starts (`environments` ask `uv` for it).
    */
-  static offer(uv: UvProgram, environments: PythonEnvironments): PythonToolRuntime | null {
+  static offer(uv: Pick<UvProgram, "runtimeVersion">, environments: PythonEnvironments): PythonToolRuntime | null {
     const version = uv.runtimeVersion;
     return version === null ? null : new PythonToolRuntime(environments, version);
   }
 
   async prepare(toolSource: string, stopSignal: AbortSignal): Promise<RuntimePreparation> {
     const reading = readScriptMetadata(toolSource);
-    if (reading.kind === "invalid") return { kind: "failed", detail: reading.problem };
+    if (reading.kind === "invalid") return { kind: "failed", detail: reading.problem, problem: safeOneLine(reading.problem, maximumProblemLength) };
     try {
       return { kind: "ready", prepared: preparedRuntime(await this.environments.ensure(reading.metadata, stopSignal)) };
     } catch (error) {
+      // The Run gets the cause in words without local paths (#207); the PC's log keeps uv's own.
+      if (error instanceof ToolSetupFailure) return { kind: "failed", detail: `${error.message} uv: ${error.uvMessage.trim().slice(-2000)}`, problem: error.message, setupCause: error.setupCause };
       const { message } = error as Error;
-      return error instanceof ToolEnvironmentRefused ? { kind: "failed", detail: message, problem: message } : { kind: "failed", detail: message };
+      return { kind: "failed", detail: message, problem: safeOneLine(message, maximumProblemLength) };
     }
   }
 }
