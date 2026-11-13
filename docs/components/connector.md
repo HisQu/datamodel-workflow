@@ -827,7 +827,7 @@ Node. A runtime now has a `prepare` step before the tool's time starts; Node's d
 | Writes | `out/`, a `read_write` workspace | the same; by audit hook |
 | Child processes | refused by the permission model | refused by the audit hook; on Windows also by a job object (one process), on macOS by `RLIMIT_NPROC` 0 |
 | Network | not governed (review is the boundary) | sockets and DNS lookups refused by the audit hook |
-| Memory | `--max-old-space-size` | the memory it really holds, never its address space (#208): a Windows job object (committed memory); elsewhere the launcher ends it once its peak resident memory passes the limit |
+| Memory | `--max-old-space-size` | the memory it really holds, never its address space (#208): a Windows job object (committed memory); elsewhere the launcher, as its supervising parent, ends it once its resident memory passes the limit |
 | Time, output size, process-tree kill, stderr cap | the `ToolRunner`'s, the same for both | |
 
 **Honest limits.** Python has no permission model. The launcher's audit hook (PEP 578) is
@@ -843,14 +843,14 @@ stays allowed), crafted bytecode (`marshal`), links (not resolved), and checking
 path exists (no audit event). At OS level, Windows allows one process per job, macOS none
 (`RLIMIT_NPROC` 0); Linux counts threads against `RLIMIT_NPROC`, so it is not set there and
 only the hook refuses child processes (seccomp, Landlock or the WASM runtime of Q-82 would
-add an OS boundary). On Linux and macOS the memory limit is the launcher's own check: a
-thread reads the peak resident memory (`VmHWM`, `ru_maxrss` on macOS) every 50 ms and ends the
-tool past it with a `MemoryError` line, so the step reports `memory_exhausted` and names the
-limit, and checks once more at exit. A native call holding the GIL delays the reading until
-it returns: a call that holds it past the tool's time limit ends as `tool_timed_out`, and one
-past the PC's own memory meets the kernel's OOM killer (a plain failure). An enforcement
-outside the tool's process (a cgroup scope, or the connector reading `/proc`) is a follow-up
-(#208). Where the peak cannot be read, the tool does not start. An address-space
+add an OS boundary). On Linux and macOS the launcher first runs as the tool's supervising
+parent: it starts the tool in a child interpreter, reads the child's resident memory from
+outside it every 50 ms (`VmHWM` in /proc; `proc_pid_rusage` on macOS) and its peak from
+`wait4` once it ended, and kills it past the limit with a `MemoryError` line, so the step
+reports `memory_exhausted` and names the limit. Neither the tool nor a native call holding
+the child's GIL can hold that check up. A burst faster than 50 ms past the PC's own memory
+still meets the kernel's OOM killer (a plain failure). Where the PC cannot report a
+process's memory, the tool does not run. An address-space
 limit (`RLIMIT_AS`, until 0.1.10) refused PyTorch's reservations long before its memory was
 in use (#208). Review stays the boundary
 (ADR-0015).
