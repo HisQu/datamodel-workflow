@@ -339,8 +339,8 @@
   },
   "humanStep": {
     "answerInCurrentStep": "Answer it in the current step, above the message box.",
-    "asked": "Asked a participant:",
     "answered": "Answers entry {{entry}}",
+    "asked": "Asked a participant:",
     "choose": "Your choice",
     "chose": "chose {{choice}}",
     "comment": "Comment (optional)",
