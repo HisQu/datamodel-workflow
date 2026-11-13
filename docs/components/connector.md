@@ -846,8 +846,11 @@ only the hook refuses child processes (seccomp, Landlock or the WASM runtime of 
 add an OS boundary). On Linux and macOS the memory limit is the launcher's own check: a
 thread reads the peak resident memory (`VmHWM`, `ru_maxrss` on macOS) every 50 ms and ends the
 tool past it with a `MemoryError` line, so the step reports `memory_exhausted` and names the
-limit. A native call holding the GIL delays the reading; past the PC's own memory the kernel
-then stops it. Where the peak cannot be read, the tool does not start. An address-space
+limit, and checks once more at exit. A native call holding the GIL delays the reading until
+it returns: a call that holds it past the tool's time limit ends as `tool_timed_out`, and one
+past the PC's own memory meets the kernel's OOM killer (a plain failure). An enforcement
+outside the tool's process (a cgroup scope, or the connector reading `/proc`) is a follow-up
+(#208). Where the peak cannot be read, the tool does not start. An address-space
 limit (`RLIMIT_AS`, until 0.1.10) refused PyTorch's reservations long before its memory was
 in use (#208). Review stays the boundary
 (ADR-0015).
