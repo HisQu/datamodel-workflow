@@ -57,7 +57,7 @@ flowchart LR
   K --> G["keys_first<br/>ranking.py"]
   T --> G
   St --> G
-  G --> L["locate_hit<br/>matching.py"]
+  G -- "key and text hits" --> L["locate_hit<br/>matching.py"]
   L --> V["HighlightedSnippet"]
 ```
 
@@ -68,7 +68,8 @@ flowchart LR
 3. The operation refuses a query that is too long, parses it (a query that is no syntax may
    still be a key, `Letter~1`), applies the attached-data filter, then runs `_by_key` and
    either `_in_text` or `_in_statements`, and merges them (SG-3).
-4. Each text hit's document is read once to locate its segment and snippet (R-5).
+4. Each key or text hit's document is read once to locate its segment and snippet (R-5). A
+   statement hit's snippet is its best statement (`text_snippet`); no document is read.
 
 ## SG-3 · The ranking order
 
@@ -135,7 +136,7 @@ From `server/`:
   starts a disposable `mongod` and `mongot`, runs the tests with `DMW_TEST_MONGO_URL` set and
   removes them on every exit. On a shared machine this belongs in a fleet job
   (`just gate --tests tests/content/search`).
-- **Web app:** `npm --prefix frontend run test -- src/features/search`.
+- **Web app**, from the repository root: `npm --prefix frontend run test -- src/features/search`.
 
 A changed engine mapping changes the expectations in `test_mongo_query.py` or
 `test_sqlite_query.py` first; the both-engine suite then shows whether the hits still agree.

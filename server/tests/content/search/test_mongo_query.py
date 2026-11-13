@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from dmw.content.search.mongo_query import SEARCH_INDEX, search_operator, text_path
+from dmw.content.search.mongo_query import SEARCH_INDEX_DEFINITION, search_operator, text_path
 from dmw.content.search.query import parse_search_query
 
 _PATH = "segments"
@@ -76,7 +76,7 @@ def test_a_search_in_one_kind_of_segment_reads_that_kinds_texts() -> None:
 
 def test_the_index_folds_words_as_light_mode_does() -> None:
     """D-16: standard tokenizer, lower case and ASCII folding, in the index and in queries."""
-    definition = SEARCH_INDEX.definition
+    definition = SEARCH_INDEX_DEFINITION
     analyzers = definition["analyzers"]
     assert isinstance(analyzers, list)
     (analyzer,) = analyzers

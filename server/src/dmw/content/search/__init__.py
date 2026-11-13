@@ -3,9 +3,10 @@ engines, the ranking order and the hit locator. The operation that drives them i
 `services/corpus/corpus_search.py`; the guide is `docs/components/content-search.md`.
 
 The guide follows a search from the field to the engine and back, lists the ranking order
-R-1 to R-5 and says how to run and measure it. The operation, `CorpusSearchService.search` in `content/services/corpus/corpus_search.py`,
-drives the parts below; `GET /api/projects/{project}/search` (`api/routes/content/
-content_reads.py`) and the agents' `search_corpus` tool call it.
+R-1 to R-5 and says how to run and measure it. The operation, `CorpusSearchService.search`
+in `content/services/corpus/corpus_search.py`, drives the parts below;
+`GET /api/projects/{project}/search` (`api/routes/content/content_reads.py`) and the
+agents' `search_corpus` tool call it.
 
 - `query.py`: the one search syntax, parsed into a typed query no engine owns.
 - `ports.py`: `CorpusSearch`, the engine port, with `DocumentMatch`, `SearchFeature` and

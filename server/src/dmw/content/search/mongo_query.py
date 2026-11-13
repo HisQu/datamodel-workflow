@@ -1,9 +1,10 @@
 """What MongoDB Search is asked: the index definition and the `$search` operator for a typed
 query (content.md D-16; the search guide, `docs/components/content-search.md`).
 
-Pure: no connection, so `tests/content/search/test_mongo_query.py` checks the produced JSON
-without a MongoDB. This is v1's regest search mapping (`HisQu/MongoDBAPI`
-`feature/regest_search`, `convert.py` `query_to_mongodb`): a phrase is `phrase`, a fuzzy
+Pure: no connection and no persistence import (`storage-behind-record-ports`), so
+`tests/content/search/test_mongo_query.py` checks the produced JSON without a MongoDB.
+This is v1's regest search mapping (`HisQu/MongoDBAPI` `feature/regest_search`,
+`convert.py` `query_to_mongodb`): a phrase is `phrase`, a fuzzy
 word is `text` with `fuzzy.maxEdits`, AND is `compound.must` and OR is `compound.should`
 with `minimumShouldMatch: 1`. The adapter, `mongo_corpus_search.py`, keeps the index
 up to date and runs what this module builds.
@@ -15,7 +16,6 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.search.attached import ExceptDocuments, OnlyDocuments
 from dmw.content.search.query import FuzzyTerm
-from dmw.kernel.persistence.documents import SearchIndexDefinition
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -23,36 +23,37 @@ if TYPE_CHECKING:
     from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.query import AllTerms, SearchQuery, SearchTerm
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.persistence.documents import Document
+
+type Document = dict[str, object]
+"""A MongoDB document or operator, as the kernel's `DocumentCollection` takes it."""
 
 _ANALYZER: Final = "dmw_folded"
-SEARCH_INDEX: Final = SearchIndexDefinition(
-    name="content_corpus_text",
-    definition={
-        "analyzer": _ANALYZER,
-        "searchAnalyzer": _ANALYZER,
-        "analyzers": [
-            {
-                "name": _ANALYZER,
-                "charFilters": [],
-                "tokenizer": {"type": "standard"},
-                "tokenFilters": [{"type": "lowercase"}, {"type": "asciiFolding"}],
-            }
-        ],
-        "mappings": {
-            "dynamic": False,
-            "fields": {
-                "segments": {"type": "string", "analyzer": _ANALYZER},
-                # One array of texts per segment type; types are each corpus's own.
-                "segments_by_type": {"type": "document", "dynamic": True},
-                "version_keys": {"type": "token"},
-                # The attached-data filters name documents (`attached.py`).
-                "item_id": {"type": "token"},
-            },
+SEARCH_INDEX_NAME: Final = "content_corpus_text"
+SEARCH_INDEX_DEFINITION: Final[Document] = {
+    "analyzer": _ANALYZER,
+    "searchAnalyzer": _ANALYZER,
+    "analyzers": [
+        {
+            "name": _ANALYZER,
+            "charFilters": [],
+            "tokenizer": {"type": "standard"},
+            "tokenFilters": [{"type": "lowercase"}, {"type": "asciiFolding"}],
+        }
+    ],
+    "mappings": {
+        "dynamic": False,
+        "fields": {
+            "segments": {"type": "string", "analyzer": _ANALYZER},
+            # One array of texts per segment type; types are each corpus's own.
+            "segments_by_type": {"type": "document", "dynamic": True},
+            "version_keys": {"type": "token"},
+            # The attached-data filters name documents (`attached.py`).
+            "item_id": {"type": "token"},
         },
     },
-)
-"""Words are folded like light mode's: standard tokenizer, lower case, ASCII folding."""
+}
+"""The index as MongoDB Search takes it; the adapter creates it. Words are folded like
+light mode's: standard tokenizer, lower case, ASCII folding."""
 
 
 def text_path(segment_type: str | None) -> str:

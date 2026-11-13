@@ -20,13 +20,17 @@ import asyncio
 import time
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.search.mongo_query import SEARCH_INDEX, corpus_operator
+from dmw.content.search.mongo_query import (
+    SEARCH_INDEX_DEFINITION,
+    SEARCH_INDEX_NAME,
+    corpus_operator,
+)
 from dmw.content.search.ports import DocumentMatch, SearchEngineDescription, SearchFeature
 from dmw.content.search.segment_texts import indexed_texts
 from dmw.kernel.config import SearchEngine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
-from dmw.kernel.persistence.documents import SEARCH_SCORE_FIELD
+from dmw.kernel.persistence.documents import SEARCH_SCORE_FIELD, SearchIndexDefinition
 from dmw.kernel.refs import GitObjectId, VersionRef
 
 if TYPE_CHECKING:
@@ -39,6 +43,9 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef
 
 DOCUMENTS_COLLECTION: Final = "content_search_documents"
+SEARCH_INDEX: Final = SearchIndexDefinition(
+    name=SEARCH_INDEX_NAME, definition=SEARCH_INDEX_DEFINITION
+)
 VERSIONS_COLLECTION: Final = "content_search_versions"
 _BATCH: Final = 500
 _POLL_SECONDS: Final = 0.2
