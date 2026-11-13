@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useSubmission } from "../../../../shared/state/useSubmission";
+import HoverHint from "../../../../ui/feedback/HoverHint";
 import ToggleSwitch from "../../../../ui/forms/ToggleSwitch";
 import { changeThreadSettings } from "../../data/settingsChanges";
 import { useThreadContext } from "../threadPageContext";
@@ -30,6 +31,8 @@ export default function StopBeforeAgentSteps() {
         }}
       />
       <span aria-hidden="true">{label}</span>
+      {/* How it differs from Run all beside it, which sets the target: it pauses on the way (#209 3.6). */}
+      <HoverHint name={label}>{t("threads.steps.stopBeforeAgentStepsHint")}</HoverHint>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
     </span>
   );
