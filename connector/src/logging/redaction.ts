@@ -1,6 +1,8 @@
 // The second line of defence (connector.md CN-13): values shaped like keys or DMW tokens
 // are replaced before anything is written. The first line is never passing them to a log.
 
+import os from "node:os";
+
 const redactionPatterns: readonly { readonly name: string; readonly pattern: RegExp }[] = [
   { name: "dmw_token", pattern: /\bdmw[smid]_[A-Za-z0-9_-]{8,}/g },
   { name: "bearer", pattern: /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi },
@@ -21,11 +23,17 @@ export function redactText(text: string): string {
 /**
  * A message as the server and the web app may show it: keys and tokens redacted, local paths
  * and a URL's user and password removed, on one line of at most `maximumLength` characters.
+ * A quoted path goes whole and the home folder by name, so a user name with a space goes too.
  */
 export function safeOneLine(message: string, maximumLength: number): string {
-  const withoutPaths = message
+  const home = os.homedir();
+  const homeFolders = home === "" ? null : new RegExp([home, home.replaceAll("\\", "/")].map((folder) => folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+  const quoted = message.replace(/([`'"])(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])[^`'"\r\n]*\1/g, "[path]");
+  const withoutPaths = (homeFolders === null ? quoted : quoted.replace(homeFolders, "[path]"))
     .replace(/[A-Za-z]:\\[^\s"'`]*/g, "[path]")
+    .replace(/\\\\[^\s"'`]+/g, "[path]")
     .replace(/(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt)\/[^\s"'`]*/g, "[path]")
+    .replace(/\[path\][\\/][^\s"'`]*/g, "[path]")
     .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1");
   const oneLine = redactText(withoutPaths).replace(/\s+/g, " ").trim();
   return oneLine.length > maximumLength ? `${oneLine.slice(0, maximumLength - 1)}…` : oneLine;

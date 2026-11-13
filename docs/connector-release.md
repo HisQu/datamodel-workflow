@@ -64,15 +64,16 @@ we certainly can do that for the proper way" (F159).
    in its pinned version (`connector/scripts/carried-wheels.mjs`, run by package-sea.mjs); only
    a build no tester gets passes `--without-git-wheels` to lack the Git packages' wheels. 0.1.9
    and 0.1.10 came from the `connector-release` workflow, whose runners get no reviewed wheel,
-   and nothing stopped a build without `--carry-wheels` then (#206). Since then the workflow's
-   Windows and Linux legs stop, so those systems come from the fleet.
+   and nothing stopped a build without `--carry-wheels` then (#206). Since then every leg of
+   the workflow stops, so Windows and Linux come from the fleet.
    **macOS Apple Silicon** comes from the `connector-release` workflow, started by hand once
    for the pushed release commit with only macOS: `gh workflow run connector-release.yml --ref
    <branch> -f tray=true -f macos_only=true`. Take its `connector-darwin-aarch64` and
    `connector-package-darwin-aarch64` artifacts' files into the version folder. Its runner
-   can't reach HisQu/Embedding either and gets no wheel input, so its leg builds with
-   `--without-git-wheels` and the macOS connector doesn't carry `embedding` yet; a tool that
-   pins it tells the Run so, and needs a `find_links` folder there.
+   can't reach HisQu/Embedding either and gets no wheel input, so the macOS leg stops too: no
+   macOS release until the reviewed wheel has a route to that runner (an open question for
+   Johannes). A macOS connector of 0.1.10 or older lacks `embedding`; a tool that pins it tells
+   the Run so, and needs a `find_links` folder there.
 3. **Sign** on the PC that holds the key: `just connector-release-sign <folder>/<version>`. It
    signs each update file (`*-setup.exe`, `*.app.tar.gz`) for that version and writes
    `latest.json`, `downloads.json` and `SHA256SUMS`. Before `latest.json` names a signature, it

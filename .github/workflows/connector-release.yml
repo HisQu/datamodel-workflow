@@ -83,13 +83,11 @@ jobs:
       - if: env.LEG == 'build' && runner.os == 'Windows'
         working-directory: connector
         run: npm ci && just package-connector
-      # A runner can't reach HisQu/Embedding and gets no reviewed wheel, so a build here stops
-      # where the connector would lack `embedding` (RE-2, #206): Windows and Linux releases come
-      # from the fleet with --carry-wheels. macOS has no other route yet, so its leg builds
-      # without the Git packages' wheels, as RE-2 records.
+      # A runner can't reach HisQu/Embedding and gets no reviewed wheel, so every build here stops
+      # where the connector would lack `embedding` (RE-2, #206) until the wheel has a route to it.
       - name: Pack this system's package and the install script
         if: env.LEG == 'build' && runner.os != 'Windows'
-        run: node connector/packaging/tray/scripts/build-release.mjs release ${{ matrix.platform == 'darwin-aarch64' && '--without-git-wheels' || '' }}
+        run: node connector/packaging/tray/scripts/build-release.mjs release
       - if: env.LEG == 'build'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

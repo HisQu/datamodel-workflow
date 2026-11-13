@@ -1,7 +1,10 @@
+import os from "node:os";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { StructuredLogger, type LogSink } from "../../src/logging/logger.js";
-import { redactText } from "../../src/logging/redaction.js";
+import { redactText, safeOneLine } from "../../src/logging/redaction.js";
 
 describe("log redaction (connector.md CN-13, second line of defence)", () => {
   it("replaces DMW tokens, bearer headers and provider-shaped keys", () => {
@@ -15,5 +18,17 @@ describe("log redaction (connector.md CN-13, second line of defence)", () => {
     new StructuredLogger(sink).log("info", "turn_started", { detail: "dmwd_ZmljdGlvbmFsLWRldmljZS1jb2Rl" });
     expect(lines[0]).toContain("[redacted:dmw_token]");
     expect(lines[0]).not.toContain("dmwd_Zml");
+  });
+});
+
+// Spec: #207 first box: a cause the Run shows names no local path and no user name, also where the
+// user name holds a space (Sol r1 S1), and no URL's password.
+describe("a message the server may show", () => {
+  it("drops quoted paths whole, the home folder, network shares and other local paths", () => {
+    expect(safeOneLine("Failed to read `C:\\Users\\Ada Lovelace\\wheels\\x.whl`: denied", 200)).toBe("Failed to read [path]: denied");
+    expect(safeOneLine(`EACCES: mkdir ${path.join(os.homedir(), "AppData", "Local", "DMW")}`, 200)).toBe("EACCES: mkdir [path]");
+    expect(safeOneLine("\\\\fileserver\\ada\\wheels\\x.whl not found", 200)).toBe("[path] not found");
+    expect(safeOneLine("from /home/ada/.cache/uv and https://ada:secret@index.example/simple", 200)).toBe("from [path] and https://index.example/simple");
+    expect(safeOneLine("uv  failed:\n  key sk-fictional0123456789abcdef", 18)).toBe("uv failed: key [r…");
   });
 });
