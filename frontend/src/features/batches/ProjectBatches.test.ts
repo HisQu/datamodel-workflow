@@ -22,7 +22,8 @@ beforeEach(async () => { await i18n.changeLanguage("en"); });
 // Spec: #200, #209 6.1 (Johannes, 12 Nov): "single runs are no batch processes hence no stapelverarbeitung,
 // stapel happens when more than one document is run and all autonomously at a time".
 describe("the Documents page's batches", () => {
-  it("lists a batch of several documents but not a single Run", () => {
+  // Built provisionally on the listing's unit count: a scope batch's units are its documents or segments.
+  it("lists a batch of several units but not a Run of one", () => {
     listed.value = [batch("Fictional vita of one", 1), batch("Fictional corpus sweep", 3)];
     const markup = render();
     expect(markup).toContain("Fictional corpus sweep");

@@ -773,7 +773,7 @@
     "skips": "Skips {{steps}}",
     "stop": "Stop",
     "stopBeforeAgentSteps": "Stop before agent steps",
-    "stopBeforeAgentStepsHint": "Pauses before each agent step, which calls an LLM, so you can check what it will send and then press Run. Run all sets how far the Run goes; with this on, it still pauses before each agent step on the way.",
+    "stopBeforeAgentStepsHint": "Agent steps call an LLM. While this is on, an agent step that would start by itself waits until you press Run, so you can check what it will send. Run all and Run to here run on to their step without pausing, even with this on.",
     "takes": "Takes {{inputs}}",
     "technical": "Prompt and wiring"
   },

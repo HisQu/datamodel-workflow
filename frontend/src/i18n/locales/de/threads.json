@@ -776,7 +776,7 @@
     "skips": "Überspringt {{steps}}",
     "stop": "Anhalten",
     "stopBeforeAgentSteps": "Vor Agentenschritten anhalten",
-    "stopBeforeAgentStepsHint": "Hält vor jedem Agentenschritt an, der ein LLM aufruft, damit Sie prüfen können, was er sendet, und dann auf Ausführen drücken. Alle ausführen legt fest, wie weit der Durchlauf geht; ist dies an, hält er unterwegs trotzdem vor jedem Agentenschritt an.",
+    "stopBeforeAgentStepsHint": "Agentenschritte rufen ein LLM auf. Ist dies an, wartet ein Agentenschritt, der von selbst starten würde, bis Sie auf Ausführen drücken, damit Sie prüfen können, was er sendet. Alle ausführen und Bis hier ausführen laufen ohne Anhalten bis zu ihrem Schritt, auch wenn dies an ist.",
     "takes": "Nimmt {{inputs}}",
     "technical": "Prompt und Verknüpfung"
   },
