@@ -158,6 +158,10 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
     expect((await run(specification("exit_code"))).outcome).toEqual({ kind: "failed", reason: "exited_with_error", exitCode: 3 });
   });
 
+  it("limits the memory a tool really uses, not the address space its threads and libraries reserve (#208)", async () => {
+    expect(outputsOf(await run(specification("reserve_without_using")))).toMatchObject({ threads: 64 });
+  }, 60_000);
+
   it("caps the tool's memory and kills a tool past its time", async () => {
     const limits = { timeoutMilliseconds: 30_000, memoryMegabytes: 128, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024 };
     expect((await run(specification("exhaust_memory", { limits }))).outcome).toMatchObject({ kind: "failed", reason: "memory_exhausted" });

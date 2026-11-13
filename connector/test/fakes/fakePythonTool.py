@@ -84,6 +84,20 @@ elif behaviour == "read_outside":
     write_result({"text": Path(parameters["outside_file"]).read_text(encoding="utf-8")})
 elif behaviour == "sleep":
     time.sleep(60)
+elif behaviour == "reserve_without_using":
+    # As PyTorch starts: a thread pool, and address space reserved far past the memory it uses.
+    import mmap
+    import threading
+
+    reserved = [] if sys.platform == "win32" else [mmap.mmap(-1, 4 << 30, flags=mmap.MAP_PRIVATE, prot=mmap.PROT_NONE)]
+    release = threading.Event()
+    pool = [threading.Thread(target=release.wait) for _ in range(64)]
+    for thread in pool:
+        thread.start()
+    release.set()
+    for thread in pool:
+        thread.join()
+    write_result({"threads": len(pool), "reserved_bytes": sum(len(mapping) for mapping in reserved)})
 elif behaviour == "exhaust_memory":
     kept = []
     while True:
