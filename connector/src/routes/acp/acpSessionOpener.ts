@@ -6,8 +6,9 @@ import type { AgentReport, AgentSetupRecord, McpAccess, OfferedModel, TurnStart 
 import type { SecretStore } from "../../secrets/secretStore.js";
 import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/workingFolders.js";
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
-import { AcpAgentConnection, type ReopenedSession } from "./acpAgentConnection.js";
+import { AcpAgentConnection, AgentProgramNotStartedError, type ReopenedSession } from "./acpAgentConnection.js";
 import type { AcpLiveSession } from "./acpSessionRegistry.js";
+import type { SessionOpenStage } from "./agentFailure.js";
 import { adapterEnvironment, adapterLaunch, claudeAdapter, effectiveAgentSetup, resolveAdapter } from "./adapterLaunch.js";
 import { claudeSessionMeta } from "./claudeSessionOptions.js";
 import { codexAdapter, codexConfigVariable, codexSessionConfig } from "./codexSessionConfig.js";
@@ -47,6 +48,16 @@ export class PersonalSetupRefusedError extends Error {
 
 /** The agent offers no way to reopen its session, or refused to reopen this one. */
 export class SessionNotReopenedError extends Error {}
+
+/** The agent's program stopped the session's opening at `stage`; `failure` is its error or the connection's. */
+export class SessionOpenFailedError extends Error {
+  constructor(
+    readonly stage: SessionOpenStage,
+    readonly failure: unknown,
+  ) {
+    super(`The agent's session did not open (${stage}).`);
+  }
+}
 
 /** ACP error code for "authentication required". */
 const authenticationRequiredCode = -32000;
@@ -90,17 +101,17 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     const off = switchedOff(personal, setup);
     if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile, off.servers));
     const instructionsDigest = writeSessionInstructions(agent.adapter, workingFolder);
-    connection = await AcpAgentConnection.start(
+    connection = await atStage("initialize", AcpAgentConnection.start(
       adapterLaunch(adapter.launchCommand, workingFolder.path, environment),
       configuration.limits.agent_initialize_timeout_seconds * 1000,
       dependencies.connectorVersion,
-    );
+    ));
     const mcpServers = [
       dmwMcpServer(turn.mcp, connection.supportsHttpMcp, dependencies.mcpBridge),
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
     const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name), workingFolder.memoryRedirect) } } : {};
-    const created = reopen === null ? await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta }) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta });
+    const created = reopen === null ? await atStage("session_new", connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta })) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta });
     const opened = connection;
     return {
       key: turn.agent_session.key,
@@ -124,6 +135,16 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     await connection?.terminate();
     await releaseWorkingFolder(workingFolder);
     throw error;
+  }
+}
+
+/** Marks where the opening stopped; a login request stays itself, for the route's own answer. */
+async function atStage<T>(stage: SessionOpenStage, step: Promise<T>): Promise<T> {
+  try {
+    return await step;
+  } catch (error) {
+    if (isAuthenticationRequired(error)) throw error;
+    throw new SessionOpenFailedError(error instanceof AgentProgramNotStartedError ? "program_start" : stage, error);
   }
 }
 

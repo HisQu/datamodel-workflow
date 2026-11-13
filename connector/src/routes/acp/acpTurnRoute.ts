@@ -1,5 +1,6 @@
 import type { PromptResponse, RequestPermissionRequest, RequestPermissionResponse } from "@agentclientprotocol/sdk";
 
+import { checkAgentProgram } from "../../agentPrograms/agentPrograms.js";
 import type { AgentObservations } from "../../capabilities/agentObservations.js";
 import type { JournaledAgentSession } from "../../journal/turnJournal.js";
 import type { TurnWindow } from "./contextWindows.js";
@@ -21,11 +22,12 @@ import {
   PersonalSetupRefusedError,
   selectOptionsOf,
   SessionNotReopenedError,
+  SessionOpenFailedError,
   thoughtLevelConfigOption,
   type AcpSessionOpenerDependencies,
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
-import { describeAgentFailure } from "./agentFailure.js";
+import { describeAgentFailure, describeSessionOpenFailure, type ProgramThatRan } from "./agentFailure.js";
 import { personalSetupRefusalDetail } from "./personalLayer/personalLayerInspector.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
 
@@ -94,13 +96,26 @@ export class AcpTurnRoute implements TurnRoute {
         this.fail(execution, "configuration_invalid", personalSetupRefusalDetail(refusal), { refusal: refusal.kind, ...(refusal.file === null ? {} : { file: refusal.file }) });
       } else if (error instanceof WorkingFolderInUseError || error instanceof SessionNotReopenedError) {
         this.fail(execution, "agent_session_unavailable", error.message);
+      } else if (error instanceof SessionOpenFailedError) {
+        const failure = describeSessionOpenFailure(error.stage, error.failure, await this.programThatRan(route.agent_id));
+        this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id, ...failure.details });
+        this.fail(execution, "agent_failed", failure.detail, failure.details);
       } else {
-        this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id });
-        this.fail(execution, "agent_failed", "The agent could not open a session.");
+        // Not the agent's answer: the connector's own step before the program ran (its folder, its setup files).
+        this.dependencies.logger.log("warn", "acp_session_prepare_failed", { turn_id: turn.turn_id, agent_id: route.agent_id, error: error instanceof Error ? error.name : typeof error });
+        this.fail(execution, "agent_failed", "The connector could not prepare the agent's session on this PC.");
       }
       result.raiseProviderContact("none");
       return { kind: "concluded" };
     }
+  }
+
+  /** The program the agent's adapter ran, as the PC's page shows it; `null` for an agent DMW knows no program of. */
+  private async programThatRan(agentId: string): Promise<ProgramThatRan | null> {
+    const agent = this.dependencies.configuration.agents[agentId];
+    const check = agent === undefined ? null : await checkAgentProgram(agent, this.dependencies.dataDirectory).catch(() => null);
+    if (check?.kind !== "found") return null;
+    return { name: check.program.name, choice: check.choice, version: check.version, testedVersion: check.bundled?.version ?? null };
   }
 
   /** The agent's own ID of the session a `resume` turn continues; `undefined` when this PC never ran it with this agent. */

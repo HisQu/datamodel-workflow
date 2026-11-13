@@ -465,6 +465,11 @@ flowchart TB
   server makes the next turn `fresh`.
 - **Agent crash** during a turn: `failed`, `agent_failed`, `provider_contact: possible`;
   `session.closed` is sent for the lost session.
+- **A session that does not open** (#203): `failed`, `agent_failed`, `provider_contact: none`.
+  The problem and the log line `acp_session_open_failed` name the stage (`program_start`,
+  `initialize` or `session_new`), the reason, the ACP error's code and its cleaned message,
+  and the program that ran (bundled or the PC owner's own, its version and the tested one).
+  The detail names the next action on the PC's page. No stderr, path or secret.
 
 ### CN-13 · What is logged where
 
