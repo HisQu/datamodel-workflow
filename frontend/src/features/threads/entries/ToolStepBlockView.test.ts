@@ -201,7 +201,10 @@ describe("a tool step's block", () => {
     context.highlightedEntry = 45;
     const failed = toolFinished(45, "t1", "failed");
     const problem = { code: "tool_failed", title: "Fictional converter stopped", status: 500, detail: "The fictional converter stopped.", details: {} };
+    // A run's problem is checked for a tool approval, which reads the page's origin.
+    vi.stubGlobal("window", { location: { origin: "https://dmw.example" } });
     const markup = render([toolRequested(44, "t1"), { ...failed, payload: { ...failed.payload, problem } }]);
+    vi.unstubAllGlobals();
     expect(markup).toContain("<details open");
     expect(markup.match(/role="alert"/g)?.length).toBe(1);
     expect(text(markup)).toContain(i18n.t("threads.turn.outcome"));
