@@ -99,6 +99,13 @@ elif behaviour == "reserve_without_using":
     for thread in pool:
         thread.join()
     write_result({"threads": len(pool), "reserved_bytes": sum(len(mapping) for mapping in reserved)})
+elif behaviour == "hold_memory_in_native_code":
+    # Past the limit, then a native call that keeps the GIL: nothing in this interpreter runs.
+    import ctypes
+
+    sys.setswitchinterval(1000)
+    kept = bytearray(512 * 1024 * 1024)
+    ctypes.PyDLL(None).sleep(60)
 elif behaviour == "exhaust_memory":
     kept = []
     while True:

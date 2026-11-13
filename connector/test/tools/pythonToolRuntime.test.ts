@@ -162,6 +162,12 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
     expect(outputsOf(await run(specification("reserve_without_using")))).toMatchObject({ threads: 64 });
   }, 60_000);
 
+  // Windows refuses the allocation itself (the job object); elsewhere a parent outside the tool's interpreter watches it.
+  it.skipIf(process.platform === "win32")("stops a tool past its memory limit while a native call holds its interpreter (#208)", async () => {
+    const limits = { timeoutMilliseconds: 20_000, memoryMegabytes: 256, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024 };
+    expect((await run(specification("hold_memory_in_native_code", { limits }))).outcome).toMatchObject({ kind: "failed", reason: "memory_exhausted" });
+  }, 60_000);
+
   it("caps the tool's memory and kills a tool past its time", async () => {
     const limits = { timeoutMilliseconds: 30_000, memoryMegabytes: 128, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024 };
     expect((await run(specification("exhaust_memory", { limits }))).outcome).toMatchObject({ kind: "failed", reason: "memory_exhausted" });
