@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.search.ports import DocumentMatch, SearchEngineDescription
 from dmw.content.search.rank_fusion import fuse_by_reciprocal_rank
-from dmw.content.search.segment_texts import own_segment_texts
+from dmw.content.search.segment_texts import indexed_texts
 from dmw.content.search.sqlite_files import (
     prepare_tables,
     restriction_condition,
@@ -244,13 +244,10 @@ def _index_document(connection: sqlite3.Connection, indexed: IndexedDocument) ->
         "INSERT INTO indexed_documents (blob, item_id, document_key) VALUES (?, ?, ?)",
         (blob, str(document.item_id), document.key),
     )
-    segments = list(own_segment_texts(document))
-    by_type: dict[str, list[str]] = {}
-    for segment in segments:
-        by_type.setdefault(segment.segment_type, []).append(segment.text)
-    rows: list[tuple[str | None, list[str]]] = [
-        (None, [segment.text for segment in segments]),
-        *by_type.items(),
+    indexed_text = indexed_texts(document)
+    rows: list[tuple[str | None, tuple[str, ...]]] = [
+        (None, indexed_text.texts),
+        *indexed_text.texts_by_type.items(),
     ]
     for segment_type, texts in rows:
         if not texts:

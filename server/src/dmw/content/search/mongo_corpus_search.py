@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.search.mongo_query import SEARCH_INDEX, corpus_operator
 from dmw.content.search.ports import DocumentMatch, SearchEngineDescription, SearchFeature
-from dmw.content.search.segment_texts import own_segment_texts
+from dmw.content.search.segment_texts import indexed_texts
 from dmw.kernel.config import SearchEngine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -157,10 +157,7 @@ def _records(collection_id: str, documents: Sequence[IndexedDocument]) -> list[D
     records: list[Document] = []
     for indexed in documents:
         document = indexed.read()
-        segments = list(own_segment_texts(document))
-        by_type: dict[str, list[str]] = {}
-        for segment in segments:
-            by_type.setdefault(segment.segment_type, []).append(segment.text)
+        texts = indexed_texts(document)
         records.append(
             {
                 "_id": _record_id(collection_id, indexed.blob),
@@ -168,8 +165,10 @@ def _records(collection_id: str, documents: Sequence[IndexedDocument]) -> list[D
                 "blob": str(indexed.blob),
                 "item_id": str(document.item_id),
                 "document_key": document.key,
-                "segments": [segment.text for segment in segments],
-                "segments_by_type": by_type,
+                "segments": list(texts.texts),
+                "segments_by_type": {
+                    segment_type: list(typed) for segment_type, typed in texts.texts_by_type.items()
+                },
                 "version_keys": [],
             }
         )

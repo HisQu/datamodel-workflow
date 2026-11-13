@@ -3,6 +3,7 @@
 Every engine indexes these pieces, so all of a document's text is searchable once, and a
 hit names the deepest segment that holds it (`None` for text only the document holds).
 A segment's text on either side of a child is two pieces, so no phrase joins across it.
+`indexed_texts` is what both engines store for one document.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from typing import TYPE_CHECKING
 from dmw.kernel.refs import SegmentPath
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Mapping
 
     from dmw.content.domain.documents import CorpusDocument, Segment
     from dmw.kernel.refs import SegmentStep
@@ -25,6 +26,26 @@ class SegmentText:
     segment_path: SegmentPath | None
     """`None`: the document's own text, outside every segment below it."""
     segment_type: str
+
+
+@dataclass(frozen=True, slots=True)
+class IndexedTexts:
+    """What an engine indexes for one document: every piece, and the pieces by segment type
+    (types in the order they first occur) for searches limited to one type."""
+
+    texts: tuple[str, ...]
+    texts_by_type: Mapping[str, tuple[str, ...]]
+
+
+def indexed_texts(document: CorpusDocument) -> IndexedTexts:
+    pieces = list(own_segment_texts(document))
+    by_type: dict[str, list[str]] = {}
+    for piece in pieces:
+        by_type.setdefault(piece.segment_type, []).append(piece.text)
+    return IndexedTexts(
+        texts=tuple(piece.text for piece in pieces),
+        texts_by_type={segment_type: tuple(texts) for segment_type, texts in by_type.items()},
+    )
 
 
 def own_segment_texts(document: CorpusDocument) -> Iterator[SegmentText]:
