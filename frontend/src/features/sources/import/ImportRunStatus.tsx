@@ -2,6 +2,7 @@ import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { connectionStatus, latestUpdateRequest } from "../connections/connectionState";
 import { listSourceConnections } from "../connections/sourceConnectionsApi";
@@ -23,11 +24,7 @@ export default function ImportRunStatus({ projectId, sourceId, commit, onStarted
   const request = view === null ? null : commit === null ? latestUpdateRequest(view.connection) : view.connection.requests.find((candidate) => candidate.newCommit === commit) ?? null;
   const thread = request?.thread ?? null;
   const settled = state.status === "failed" || thread !== null || request?.state === "failed";
-  useEffect(() => {
-    if (settled) return undefined;
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, POLL_MILLISECONDS);
-    return () => { window.clearInterval(timer); };
-  }, [refresh, settled]);
+  useRefreshWhileVisible(refresh, settled ? null : POLL_MILLISECONDS);
   // Once per Thread: the caller may pass a new handler with each render.
   const handedOver = useRef<string | null>(null);
   useEffect(() => {

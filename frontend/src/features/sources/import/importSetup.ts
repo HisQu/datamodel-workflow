@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { placementsAt, type BoundDefinitions, type ProcessCatalogue, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { readUploadWorkflow } from "../../../api/content/hostingApi";
 import { listProjectItems } from "../../../api/content/authoring/processAuthoringApi";
@@ -6,6 +6,7 @@ import { listWorkflows, type WorkflowSummary } from "../../../api/content/workfl
 import { readDmwLibraryState, type DmwLibraryState } from "../../../api/projectsApi";
 import { toUiError } from "../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { hasNoContentYet } from "../../ontology/modelVersions";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import { corpusTargetDraft, importTargetOf, type ImportTarget, type SegmentationTemplateName } from "./corpusImport";
@@ -76,13 +77,7 @@ export function useImportWorkflow(projectId: string) {
     }
   }, [projectId]);
   const loaded = useLoad(load);
-  const { state, refresh } = loaded;
-  const recheck = state.status === "loaded" ? recheckAfter(state.value) : null;
-  useEffect(() => {
-    if (recheck === null) return undefined;
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, recheck);
-    return () => { window.clearInterval(timer); };
-  }, [recheck, refresh]);
+  useRefreshWhileVisible(loaded.refresh, loaded.state.status === "loaded" ? recheckAfter(loaded.state.value) : null);
   const [choice, setChoice] = useState("");
   const candidates = loaded.state.status === "loaded" ? loaded.state.value.candidates : [];
   const workflow = candidates.find((candidate) => candidate.reference === choice) ?? candidates[0] ?? null;
