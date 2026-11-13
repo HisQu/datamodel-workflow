@@ -49,7 +49,10 @@ import threading
 import time
 import types
 from collections.abc import Callable
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    import resource  # POSIX only
 
 ACCESS_DENIED_MARKER: Final = "DMW_ACCESS_DENIED"
 """In every refusal's message, so the connector reports `access_denied`."""
@@ -228,10 +231,11 @@ def _supervise(tool_file: str, limit_bytes: int) -> int:
             over = resident_bytes() > limit_bytes
         except (OSError, ValueError):
             ended, status, usage = os.wait4(child, os.WNOHANG)
-            if ended:  # it ended between the two readings: its peak comes from `wait4`
-                over = usage.ru_maxrss * _MAXRSS_BYTES > limit_bytes
+            if not ended:  # alive and unreadable: stopped; its peak still says whether it was over
+                usage = _kill(child)
+            over = usage.ru_maxrss * _MAXRSS_BYTES > limit_bytes
+            if ended or over:
                 break
-            _kill(child)
             os.write(2, unchecked)
             return MEMORY_UNCHECKED_EXIT_CODE
         if over:
@@ -245,9 +249,10 @@ def _supervise(tool_file: str, limit_bytes: int) -> int:
     return code if code >= 0 else 128 - code
 
 
-def _kill(child: int) -> None:
+def _kill(child: int) -> resource.struct_rusage:
+    """Kills and reaps the tool's process; its resource use, peak memory included."""
     os.kill(child, signal.SIGKILL)
-    os.wait4(child, 0)
+    return os.wait4(child, 0)[2]
 
 
 def _resident_bytes_reader(process: int) -> Callable[[], int]:
