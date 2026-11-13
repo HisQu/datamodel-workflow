@@ -86,4 +86,4 @@ bringt Sie zurück. **/** springt in die Suche.
 
 > [!TIP/Problem melden]
 > Sieht eine Seite anders aus, als die Hilfe sagt, gilt die Seite. Sagen Sie es dem Team:
-> **?** → **Problem melden…**.
+> **?** → **Problem melden …**.

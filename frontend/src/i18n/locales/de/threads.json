@@ -1,7 +1,7 @@
 {
-  "actions": {"handOff": "Übergeben…", "remove": "Entfernen", "reopen": "Wieder öffnen"},
+  "actions": {"handOff": "Übergeben …", "remove": "Entfernen", "reopen": "Wieder öffnen"},
   "composer": {
-    "add": "Einfügen…",
+    "add": "Einfügen …",
     "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
     "cancelTurn": "Abbrechen",
     "cancelling": "Wird abgebrochen …",
@@ -37,7 +37,7 @@
     "toolRun": {
       "loading": "Das Werkzeug wird gelesen…",
       "notJson": "Geben Sie den Wert als JSON ein.",
-      "open": "{{tool}} selbst ausführen…",
+      "open": "{{tool}} selbst ausführen …",
       "run": "{{tool}} ausführen"
     }
   },
@@ -55,8 +55,8 @@
     "answerThere": "Im aktuellen Schritt beantworten",
     "cancelEdit": "Abbrechen",
     "change": "Schritt ändern",
-    "edit": "Diesen Schritt bearbeiten…",
-    "editAndTryAgain": "Bearbeiten und erneut versuchen…",
+    "edit": "Diesen Schritt bearbeiten …",
+    "editAndTryAgain": "Bearbeiten und erneut versuchen …",
     "editQuestion": "Ein geänderter Schritt ergibt eine neue Version des Prozessschemas. Dieses Prozessschema aktualisieren oder ein abgeleitetes Prozessschema speichern?",
     "entry": {
       "hostChooses": "Die Person, auf deren PC der Durchlauf läuft, wählt das Dokument oder Segment.",
@@ -69,7 +69,7 @@
     "goTo": "Zum aktuellen Schritt",
     "inputs": {
       "changed": "Für diesen Durchlauf geändert",
-      "choose": "Auswählen…",
+      "choose": "Auswählen …",
       "chooseFor": "Element für {{name}} auswählen",
       "chooseSearch": "Element in der Bibliothek finden",
       "optional": "optional",
@@ -82,14 +82,14 @@
       }
     },
     "label": "Aktueller Schritt",
-    "newStep": "Neuer Schritt…",
-    "recoveryStep": "Einen Wiederherstellungsschritt verwenden…",
+    "newStep": "Neuer Schritt …",
+    "recoveryStep": "Einen Wiederherstellungsschritt verwenden …",
     "run": "Ausführen",
-    "runAgain": "Erneut ausführen ab…",
+    "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "runSavedNotHost": "Solange dieser Durchlauf nicht verbunden ist, kann nur die Person, auf deren PC er läuft, diesen Schritt ausführen. Führen Sie ihn auf Ihrem PC aus, um den Schritt selbst auszuführen.",
     "skip": "Überspringen",
-    "swap": "Gegen einen anderen Schritt tauschen…",
+    "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"
   },
   "editStep": {"noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."},
@@ -215,7 +215,7 @@
     "askAgain": "Erneut fragen",
     "asked": "{{host}} wurde um die Übergabe gebeten.",
     "change": "Ändern",
-    "chooseWhere": "Wählen, wo er läuft…",
+    "chooseWhere": "Wählen, wo er läuft …",
     "decline": "Ablehnen",
     "forkAndRun": "Forken und selbst ausführen",
     "forkOf": "Fork von",
@@ -265,7 +265,7 @@
     "connector": "DMW Connector",
     "connectorsLink": "Ihre DMW Connectors",
     "facts": {
-      "assert": "{{capability}} für dieses Projekt festhalten…",
+      "assert": "{{capability}} für dieses Projekt festhalten …",
       "assertHint": "Halten Sie die Einschätzung Ihres Teams in einer Fähigkeitskorrektur zum Review fest.",
       "capability": "Fähigkeit",
       "conflict": "unbekannt: Korrekturen widersprechen sich",
@@ -294,7 +294,7 @@
     },
     "fallback": {
       "add": "Hinzufügen",
-      "chooseRoute": "Ausweichroute hinzufügen…",
+      "chooseRoute": "Ausweichroute hinzufügen …",
       "down": "Ausweichroute {{position}} nach unten",
       "help": "Wird der Schlüssel der eigenen LLM-Route eines Zuges abgelehnt oder ist ihr Guthaben aufgebraucht, läuft er auf der ersten dieser LLM-Routen, die funktioniert. Eine andere LLM-Route kann ein anderes Konto belasten.",
       "isOwn": "Das ist die eigene LLM-Route des Durchlaufs.",
@@ -546,7 +546,7 @@
       "subject": "Gegenstand"
     },
     "earlier": {
-      "branch": "Von einem Schritt aus forken…",
+      "branch": "Von einem Schritt aus forken …",
       "continue": "Fortsetzen",
       "hint": "Starten Sie unten neu, setzen Sie einen davon fort, oder forken Sie ab einem seiner Schritte. Ein Fork ist ein neuer Durchlauf; der frühere Durchlauf bleibt, wie er ist.",
       "open": "Öffnen",
@@ -576,7 +576,7 @@
       "threadTitle": "Wissensdaten veröffentlichen"
     },
     "run": {
-      "chooseAnother": "Anderes Prozessschema wählen…",
+      "chooseAnother": "Anderes Prozessschema wählen …",
       "chooseEntry": "Wählen Sie das Dokument oder Segment, an dem gearbeitet wird.",
       "chosenMissingBody": "Wählen Sie unten ein Prozessschema oder unter „Versionen“ eine andere Inhaltsversion.",
       "chosenMissingTitle": "Dieser Inhaltsversion fehlt das gewählte Prozessschema",
@@ -781,7 +781,7 @@
     "technical": "Prompt und Verknüpfung"
   },
   "switch": {
-    "attach": "Prozessschema wählen…",
+    "attach": "Prozessschema wählen …",
     "batchItem": "Dieser Durchlauf gehört zu einer Stapelverarbeitung und behält deren Prozessschema.",
     "busy": "Laufenden Schritt zuerst abschließen oder abbrechen.",
     "confirm": "Zu „{{workflow}}“ wechseln",
@@ -794,7 +794,7 @@
     "missingNow": "Jetzt fehlt: {{inputs}}",
     "neededLater": "Später benötigt: {{inputs}}",
     "none": "Kein Prozessschema verwendet diese Ergebnisse.",
-    "open": "Prozessschema wechseln…",
+    "open": "Prozessschema wechseln …",
     "outputFor": "Ergebnis für „{{input}}“",
     "someWorkflow": "ein anderes Prozessschema",
     "switching": "Wechselt…",

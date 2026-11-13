@@ -42,5 +42,5 @@ Erinnerungen im gewählten Projekt; siehe [Erinnerungen](/help/memories#manage).
 
 ## Ein Problem melden {#report}
 
-**?** → **Problem melden…** öffnet ein kurzes Formular neben der Seite. Zeigt ein Fehler eine
+**?** → **Problem melden …** öffnet ein kurzes Formular neben der Seite. Zeigt ein Fehler eine
 Anfragereferenz, ist sie ein Link auf dasselbe Formular, mit der Referenz schon eingetragen.

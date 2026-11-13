@@ -24,7 +24,7 @@ Durchlauf-Eintrag, das LLM und wer es im Review durchgesehen und darüber entsch
 
 ## Veröffentlichen und herunterladen {#export}
 
-**Neue Datenveröffentlichung…** auf der Seite Datenmodell friert angenommene Ergebnisse in drei Schritten
+**Neue Datenveröffentlichung …** auf der Seite Datenmodell friert angenommene Ergebnisse in drei Schritten
 ein:
 
 1. **Was:** die angenommenen Ergebnisse und die Inhaltsversion, gegen deren Datenmodell

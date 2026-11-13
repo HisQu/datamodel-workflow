@@ -164,12 +164,12 @@
     "before": "Vorher",
     "candidates": {
       "apply": "Anwenden",
-      "dismiss": "Keine Dublette…",
+      "dismiss": "Keine Dublette …",
       "dismissReason": "Warum es keine Dublette ist",
       "dismissSend": "Zurückweisen",
       "inModule": "in {{name}}",
       "none": "Keine möglichen Dubletten",
-      "propose": "Könnte einen anderen Begriff doppeln…",
+      "propose": "Könnte einen anderen Begriff doppeln …",
       "readOnly": "Nur wer Änderungen vorschlagen darf, kann das klären.",
       "reason": "Grund (optional)",
       "resolution": "Entscheidung",
@@ -321,7 +321,7 @@
     "rename": {
       "explain": "Schreibt die neue IRI in jedes Ontologiemodul und in die Beispiele, Fragen und Labellisten dieses Änderungssatzes, als eine neue Version.",
       "label": "Neue IRI",
-      "open": "IRI umbenennen…",
+      "open": "IRI umbenennen …",
       "send": "Umbenennen"
     },
     "resolutions": {
@@ -413,7 +413,7 @@
   "fold": {
     "fold": "Darin zusammenfassen",
     "keep": "Behalten",
-    "open": "Zusammenfassen…",
+    "open": "Zusammenfassen …",
     "question": "Wortlaut",
     "submit": "Zusammenfassen"
   },

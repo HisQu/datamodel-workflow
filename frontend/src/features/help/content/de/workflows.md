@@ -10,7 +10,7 @@ instanziieren.
 
 ## Ein Prozessschema instanziieren {#run}
 
-**Durchlauf starten…** öffnet die Durchlauf-Ansicht in Vorbereitung, mit diesem Prozessschema
+**Durchlauf starten …** öffnet die Durchlauf-Ansicht in Vorbereitung, mit diesem Prozessschema
 gewählt. Siehe [Einen Durchlauf starten](/help/threads#start).
 
 ## Prozessschemata bearbeiten {#edit}

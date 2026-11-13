@@ -14,9 +14,9 @@
     "submit": "Projekt anlegen",
     "title": "Neues Projekt"
   },
-  "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie das erste mit „Neues Projekt…“ an.",
+  "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie das erste mit „Neues Projekt …“ an.",
   "emptyForMember": "Sie sind noch in keinem Projekt Mitglied. Bitten Sie die Projektadministration, Sie aufzunehmen.",
-  "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie eines mit „Neues Projekt…“ an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
+  "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie eines mit „Neues Projekt …“ an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
   "invitation": {
     "copyLink": "Einladungslink kopieren",
     "groups": "Gruppen",
@@ -35,11 +35,11 @@
     }
   },
   "menu": {
-    "allProjects": "Alle Projekte…",
+    "allProjects": "Alle Projekte …",
     "choose": "Projekt wählen",
     "issues": "Issues",
     "label": "Projekt",
-    "newProject": "Neues Projekt…",
+    "newProject": "Neues Projekt …",
     "settings": "Einstellungen",
     "settingsOf": "Einstellungen von {{project}}",
     "switch": "Wechseln zu"

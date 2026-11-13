@@ -61,7 +61,7 @@
     "contextWindow_one": "Braucht einen Kontext von {{count}} Token.",
     "contextWindow_other": "Braucht einen Kontext von {{count}} Tokens.",
     "find": {
-      "button": "Artefakt finden…",
+      "button": "Artefakt finden …",
       "search": "Artefakte durchsuchen",
       "unused": "Kein Schritt dieses Prozessschemas liest oder schreibt es.",
       "usedBy_one": "Genutzt von Schritt {{steps}}.",
@@ -286,26 +286,26 @@
     "defaultValue": "Standardwert",
     "discard": "Verwerfen",
     "discarded": "Der Entwurf ist wieder auf der Ausgangsversion.",
-    "editStep": "Schritt bearbeiten…",
+    "editStep": "Schritt bearbeiten …",
     "exportName": "Name des Ergebnisses",
     "exportNameProblem": "Einen neuen Namen aus Kleinbuchstaben, Ziffern und _ wählen.",
     "exportPart": "Teil",
     "exports": "Ergebnisse des Prozessschemas",
     "graphLabel": "Prozessschema-Graph, Bearbeitung",
-    "inThread": "Im Durchlauf bearbeiten…",
+    "inThread": "Im Durchlauf bearbeiten …",
     "inputs": "Eingaben",
     "invalidBinding": "{{source}} (passt nicht)",
     "key": "Schlüssel {{key}}",
     "loading": "Editor wird geöffnet…",
     "moveEarlier": "Nach vorn",
     "moveLater": "Nach hinten",
-    "newStep": "Neuer Schritt…",
+    "newStep": "Neuer Schritt …",
     "noExports": "Keine Ergebnisse: Ein Prozessschema, das dieses als Teilprozessschema nutzt, erhält keine seiner Ausgaben.",
     "noOtherInputs": "keine in diesem Prozessschema",
     "noSources": "Keine frühere Ausgabe passt zu dieser Eingabe.",
     "notSaved": "nicht gespeichert",
     "nothingToAdd": "Der Entwurf hat noch keine Änderungen.",
-    "open": "Bearbeiten…",
+    "open": "Bearbeiten …",
     "openSubWorkflow": "Teilprozessschema öffnen",
     "paletteHint": "Auf den Hauptablauf oder die Eingabevorbereitung darüber ziehen, oder die Knöpfe nutzen. Ein Prozessschema wird zum Teilprozessschema.",
     "picker": {
@@ -565,6 +565,6 @@
     "displays": {"graph": "Graph", "list": "Liste"},
     "expandAll": "Alle Eingaben aufklappen",
     "loading": "Prozessschema wird geladen …",
-    "run": "Durchlauf starten…"
+    "run": "Durchlauf starten …"
   }
 }

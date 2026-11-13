@@ -18,7 +18,7 @@
     "title": "Prüfungen"
   },
   "children": "Untergeordnet",
-  "chooseVersion": "Version wählen…",
+  "chooseVersion": "Version wählen …",
   "collapseEntity": "{{name}} zuklappen",
   "copyModule": "Genaue Referenz dieses Ontologiemoduls kopieren",
   "cycleReference": "Zyklus",
