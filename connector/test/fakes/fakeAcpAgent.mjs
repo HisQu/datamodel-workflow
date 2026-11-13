@@ -168,6 +168,8 @@ function reopen(key, context) {
 agent({ name: "fake-acp-agent" })
   .onRequest(methods.agent.initialize, (context) => {
     remember("initialize", context.params);
+    // An adapter whose program can't run: it exits before it answers.
+    if (scenario === "exit_before_initialize") process.exit(4);
     remember("environmentNames", Object.keys(process.env).sort());
     // `auth_status_none` and `auth_status_signed_in`: like Claude's adapter, the agent announces
     // the `authStatus` extension, opens sessions either way, and pushes its login after
@@ -193,6 +195,10 @@ agent({ name: "fake-acp-agent" })
   .onRequest(methods.agent.session.new, (context) => {
     if (scenario === "auth_required") throw RequestError.authRequired();
     if (scenario === "session_new_hangs") return new Promise(() => {});
+    // A session refused as codex-acp passes on its program's refusal, with a fictional DMW token and a local path in it.
+    if (scenario === "session_new_refused") {
+      throw RequestError.internalError({ details: "thread/start failed: invalid configuration (mcp_servers.dmw: Bearer dmwm_fictionaltoken0123456789, /home/someone/.codex/config.toml)" });
+    }
     remember("newSession", context.params);
     const sessionId = `fake-session-${sessions.size + 1}`;
     sessions.set(sessionId, { cwd: context.params.cwd, onCancel: null });
