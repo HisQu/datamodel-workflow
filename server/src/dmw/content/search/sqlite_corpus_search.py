@@ -8,8 +8,8 @@
 - BM25 ranks documents. The rank is taken in the full-text table before anything else is
   read, so a common word costs one ranked pass, not a sort across joins (the bench's
   `USE TEMP B-TREE FOR ORDER BY`); keys and items are read for the page only.
-- Terms are quoted FTS5 strings, so user input is never read as FTS5 syntax. Fuzzy terms
-  are not available in light mode (`description`).
+- The `MATCH` expression is `sqlite_query.py`'s: quoted strings, never FTS5 syntax. Fuzzy
+  terms are not available in light mode (`description`).
 - Several corpora are ranked each in its own file, then merged by reciprocal rank
   (`rank_fusion.py`): BM25 scores of different files are not comparable.
 """
@@ -21,7 +21,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.search.ports import DocumentMatch, SearchEngineDescription
-from dmw.content.search.query import FuzzyTerm
 from dmw.content.search.rank_fusion import fuse_by_reciprocal_rank
 from dmw.content.search.segment_texts import own_segment_texts
 from dmw.content.search.sqlite_files import (
@@ -30,6 +29,7 @@ from dmw.content.search.sqlite_files import (
     table_names,
     write_transaction,
 )
+from dmw.content.search.sqlite_query import fts5_expression
 from dmw.kernel.config import SearchEngine
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
     from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.ports import IndexedDocument, SearchedCorpus
-    from dmw.content.search.query import AllTerms, SearchQuery
+    from dmw.content.search.query import SearchQuery
     from dmw.content.search.sqlite_files import CorpusIndexFiles
     from dmw.kernel.refs import CollectionVersionRef
 
@@ -49,7 +49,7 @@ _SCHEMA_KEY: Final = "text_schema_version"
 _TOKENIZER: Final = "tokenize = 'unicode61 remove_diacritics 2'"
 _SEGMENT_BOUNDARY: Final = " ꙮ "
 """A letter of its own, so a token: phrases can't run across it, and no query is quoted
-to match it (`_fts5_query` only quotes the user's words)."""
+to match it (`sqlite_query.py` only quotes the user's words)."""
 _TEXT_TABLES: Final = (
     "index_metadata",
     "indexed_documents",
@@ -119,7 +119,7 @@ class SqliteCorpusSearch:
         limit: int,
         restriction: DocumentRestriction | None = None,
     ) -> list[DocumentMatch]:
-        expression = _fts5_query(query)
+        expression = fts5_expression(query)
         searched = _Searched(expression, segment_type, restriction, limit)
 
         def search_each() -> list[list[DocumentMatch]]:
@@ -183,20 +183,6 @@ class _Searched:
     segment_type: str | None
     restriction: DocumentRestriction | None
     limit: int
-
-
-def _fts5_query(query: SearchQuery) -> str:
-    return " OR ".join(f"({_all_terms(alternative)})" for alternative in query.alternatives)
-
-
-def _all_terms(alternative: AllTerms) -> str:
-    quoted = []
-    for term in alternative.terms:
-        if isinstance(term, FuzzyTerm):
-            message = "Light mode has no fuzzy search; the caller checks the features first."
-            raise TypeError(message)
-        quoted.append('"' + term.text.replace('"', '""') + '"')
-    return " ".join(quoted)
 
 
 def _prepare_schema(connection: sqlite3.Connection) -> None:

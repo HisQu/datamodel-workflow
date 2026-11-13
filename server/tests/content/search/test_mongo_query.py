@@ -1,13 +1,13 @@
 """The `$search` operator MongoDB Search receives for DMW's one syntax (content.md D-16), checked
 without a MongoDB: the mapping of the colleague who built v1's regest search (a phrase is
 `phrase`, a fuzzy word is `text` with `fuzzy.maxEdits`, AND is `compound.must`, OR is
-`compound.should` with one match required), as his v1 tests checked it."""
+`compound.should` with one match required), as v1's tests checked it."""
 
 from __future__ import annotations
 
 import pytest
 
-from dmw.content.search.mongo_corpus_search import SEARCH_INDEX, _query_operator
+from dmw.content.search.mongo_query import SEARCH_INDEX, search_operator, text_path
 from dmw.content.search.query import parse_search_query
 
 _PATH = "segments"
@@ -63,13 +63,13 @@ def test_each_query_maps_to_the_search_operator_of_v1s_mapping(
 ) -> None:
     parsed = parse_search_query(query)
     assert parsed is not None
-    assert _query_operator(parsed, _PATH) == expected
+    assert search_operator(parsed, _PATH) == expected
 
 
 def test_a_search_in_one_kind_of_segment_reads_that_kinds_texts() -> None:
     parsed = parse_search_query("Henricus")
     assert parsed is not None
-    assert _query_operator(parsed, "segments_by_type.head") == {
+    assert search_operator(parsed, text_path("head")) == {
         "phrase": {"query": "Henricus", "path": "segments_by_type.head"}
     }
 
