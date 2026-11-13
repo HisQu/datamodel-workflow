@@ -78,13 +78,19 @@ beforeEach(async () => {
 });
 afterEach(async () => { await act(async () => { await Promise.resolve(); root.unmount(); }); host.remove(); vi.clearAllMocks(); vi.useRealTimers(); });
 
+// The syntax help is a hover hint at the search field (#191); its text is the mark's description.
+const syntaxHelp = () => {
+  const described = host.querySelector("button[aria-label*='How to search']")?.getAttribute("aria-describedby");
+  return described == null ? undefined : host.querySelector(`[id="${described}"]`)?.textContent;
+};
+
 it("says ahead of time that light mode has no fuzzy words, and only there", async () => {
   await render("sqlite_fts5", []);
-  expect(host.querySelector("details")?.textContent).toContain(LIGHT_MODE_HELP);
+  expect(syntaxHelp()).toContain(LIGHT_MODE_HELP);
   await act(async () => { await Promise.resolve(); root.render(createElement("div")); });
   await render("mongodb_search", ["fuzzy"]);
-  expect(host.querySelector("details")?.textContent).toContain("word~1");
-  expect(host.querySelector("details")?.textContent).not.toContain(LIGHT_MODE_HELP);
+  expect(syntaxHelp()).toContain("word~1");
+  expect(syntaxHelp()).not.toContain(LIGHT_MODE_HELP);
 });
 
 it("explains a refused fuzzy query plainly", async () => {
