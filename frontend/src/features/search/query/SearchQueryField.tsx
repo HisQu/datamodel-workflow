@@ -25,11 +25,11 @@ interface SearchQueryFieldProps {
   keyHelp?: KeyHelp;
 }
 
-/** A query in DMW's search syntax, with the syntax help beneath it. */
+/** A query in DMW's search syntax, with the syntax help at its end. */
 export default function SearchQueryField({ query, onQueryChange, fuzzy, label, combobox, onEnter, keyHelp = "none" }: SearchQueryFieldProps) {
   return (
-    <div className="space-y-1">
-      <Field labelHidden label={label}>
+    <div className="flex items-center gap-1.5">
+      <Field labelHidden label={label} className="min-w-0 flex-1">
         {(control) => (
           <input
             {...control}

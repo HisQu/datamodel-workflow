@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import HoverHint from "../../../ui/feedback/HoverHint";
 
 /** Whether the search behind a field takes fuzzy words; `unknown` until the engine is known. */
 export type FuzzySupport = "available" | "unavailable" | "unknown";
@@ -10,13 +11,13 @@ export type FuzzySupport = "available" | "unavailable" | "unknown";
  */
 export type KeyHelp = "none" | "findsDocument" | "opensAddress";
 
-/** The rules of DMW's search syntax, folded away until asked for. */
+/** The rules of DMW's search syntax, beside the search field on hover or focus of its mark (#191, #209 2.2; IM-RULES hints). */
 export default function SearchSyntaxHelp({ fuzzy, keyHelp }: { fuzzy: FuzzySupport; keyHelp: KeyHelp }) {
   const { t } = useTranslation();
   return (
-    <details className="app-help-text text-xs">
-      <summary className="cursor-pointer">{t("search.syntax.title")}</summary>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5">
+    <HoverHint name={t("search.syntax.title")}>
+      <span className="block text-xs font-semibold">{t("search.syntax.title")}</span>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
         {keyHelp === "none" ? null : <li>{t("search.syntax.key")}</li>}
         {keyHelp === "opensAddress" ? <li>{t("search.syntax.address")}</li> : null}
         <li>{t("search.syntax.words")}</li>
@@ -27,6 +28,6 @@ export default function SearchSyntaxHelp({ fuzzy, keyHelp }: { fuzzy: FuzzySuppo
           {fuzzy === "unavailable" ? <strong className="block">{t("search.syntax.fuzzyLightMode")}</strong> : null}
         </li>
       </ul>
-    </details>
+    </HoverHint>
   );
 }
