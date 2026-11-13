@@ -1,3 +1,4 @@
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { processTerm } from "../../../api/content/processTerms";
@@ -87,7 +88,11 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
           {note === null || route === null ? null : <span className={`${FORM_HELP_TEXT_CLASS} ml-2`}>{note}</span>}
         </span>
         {canPick && !open ? (
-          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" onClick={() => { setPicking(true); }}>{t(route === null ? "threads.llm.choose" : "threads.header.change")}</AppButton>
+          // A chosen LLM shows the app's edit mark on its Change (#209 3.4).
+          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" className="gap-1" onClick={() => { setPicking(true); }}>
+            {route === null ? null : <PencilSquareIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+            {t(route === null ? "threads.llm.choose" : "threads.header.change")}
+          </AppButton>
         ) : null}
       </div>
       {mayPick && read && choices.length === 0 ? noChoices : null}
