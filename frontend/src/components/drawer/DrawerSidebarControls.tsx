@@ -1,20 +1,25 @@
 import React from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import { FunnelIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import AppButton from "../ui/AppButton";
 import IconButton from "../ui/IconButton";
-import LoadingIndicator from "../ui/LoadingIndicator";
+import ExpertSearch from "./ExpertSearch";
 import {
-  FORM_CONTROL_CLASS,
   FORM_ERROR_TEXT_CLASS,
   FORM_SECTION_TITLE_CLASS,
 } from "../ui/formStyles";
-import { HoverTooltip } from "../ui";
-import { RegestType } from "../../types/regestTypes";
+import {
+  FulltextScoringOption,
+  RegestTypeFilter,
+} from "../../types/regestTypes";
 
 interface DrawerSidebarControlsProps {
-  activeType: RegestType;
+  activeType: RegestTypeFilter;
+  onTypeFilterChange: (type: RegestTypeFilter) => void;
+  activeSortBy: "id" | "created_at" | "version";
+  onSortByChange: (sortBy: "id" | "created_at" | "version") => void;
+  scoringOption: FulltextScoringOption;
+  onScoringOptionChange: (option: FulltextScoringOption) => void;
   randomEnabled: boolean;
   randomLoading: boolean;
   randomError: string | null;
@@ -29,10 +34,19 @@ interface DrawerSidebarControlsProps {
   onSelectNextRegest: () => void;
   useShortRegestIds: boolean;
   onToggleShortRegestIds: (value: boolean) => void;
+  searchOntologyBoxes: boolean;
+  onToggleSearchOntologyBoxes: (value: boolean) => void;
+  headerAnnotationLabels: string[];
+  onHeaderAnnotationLabelsChange: React.Dispatch<
+    React.SetStateAction<string[]>
+  >;
+  subentryAnnotationLabels: string[];
+  onSubentryAnnotationLabelsChange: React.Dispatch<
+    React.SetStateAction<string[]>
+  >;
   onCloseDrawer: () => void;
   onOpenBatchDialog: () => void;
   onOpenExportDialog: () => void;
-  onOpenFilterDialog: () => void;
   onSearchQueryChange: (value: string) => void;
   onSearchSubmit: (event: React.FormEvent) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -40,6 +54,11 @@ interface DrawerSidebarControlsProps {
 
 export default function DrawerSidebarControls({
   activeType,
+  onTypeFilterChange,
+  activeSortBy,
+  onSortByChange,
+  scoringOption,
+  onScoringOptionChange,
   randomEnabled,
   randomLoading,
   randomError,
@@ -54,10 +73,15 @@ export default function DrawerSidebarControls({
   onSelectNextRegest,
   useShortRegestIds,
   onToggleShortRegestIds,
+  searchOntologyBoxes,
+  onToggleSearchOntologyBoxes,
+  headerAnnotationLabels,
+  onHeaderAnnotationLabelsChange,
+  subentryAnnotationLabels,
+  onSubentryAnnotationLabelsChange,
   onCloseDrawer,
   onOpenBatchDialog,
   onOpenExportDialog,
-  onOpenFilterDialog,
   onSearchQueryChange,
   onSearchSubmit,
   t,
@@ -129,51 +153,28 @@ export default function DrawerSidebarControls({
           {t("drawer.navigation")}
         </p>
 
-        <AppButton
-          onClick={onOpenFilterDialog}
-          fullWidth={true}
-          variant="secondary"
-          className="mb-2 inline-flex items-center justify-center gap-2"
-        >
-          <FunnelIcon className="h-4 w-4" />
-          {t("drawer.filter")} {activeType === "annotated" ? "(ann.)" : `(${activeType})`}
-        </AppButton>
-
-        <form onSubmit={onSearchSubmit} className="relative">
-          <div className="relative">
-            <div className="absolute left-3 top-1/2 -translate-y-1/2">
-              <HoverTooltip width="md" tooltip={t("drawer.searchInputFormatHint")}>
-                <MagnifyingGlassIcon className="h-4 w-4 app-text-muted" />
-              </HoverTooltip>
-            </div>
-            
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(event) => onSearchQueryChange(event.target.value)}
-              placeholder={
-                useShortRegestIds
-                  ? t("drawer.searchPlaceholderShort")
-                  : t("drawer.searchPlaceholderFull")
-              }
-              className={`${FORM_CONTROL_CLASS} pl-9 pr-3`}
-              disabled={searchLoading}
-            />
-            {searchLoading ? <LoadingIndicator label="" className="absolute right-2 top-1/2 -translate-y-1/2 py-0 [&>span]:hidden" /> : null}
-          </div>
-        </form>
-        <div className="mt-2 px-2">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useShortRegestIds}
-              onChange={(e) => onToggleShortRegestIds(e.target.checked)}
-              className="app-checkbox"
-            />
-            <span className="text-xs app-text-muted">
-              {t("drawer.shortIdFormat")}
-            </span>
-          </label>
+        <div className="mt-2">
+          <ExpertSearch
+            activeType={activeType}
+            onTypeFilterChange={onTypeFilterChange}
+            activeSortBy={activeSortBy}
+            onSortByChange={onSortByChange}
+            scoringOption={scoringOption}
+            onScoringOptionChange={onScoringOptionChange}
+            useShortRegestIds={useShortRegestIds}
+            onToggleShortRegestIds={onToggleShortRegestIds}
+            searchOntologyBoxes={searchOntologyBoxes}
+            onToggleSearchOntologyBoxes={onToggleSearchOntologyBoxes}
+            headerAnnotationLabels={headerAnnotationLabels}
+            onHeaderAnnotationLabelsChange={onHeaderAnnotationLabelsChange}
+            subentryAnnotationLabels={subentryAnnotationLabels}
+            onSubentryAnnotationLabelsChange={onSubentryAnnotationLabelsChange}
+            searchQuery={searchQuery}
+            onSearchQueryChange={onSearchQueryChange}
+            searchLoading={searchLoading}
+            onSearchSubmit={onSearchSubmit}
+            t={t}
+          />
         </div>
         {searchError ? <p className={FORM_ERROR_TEXT_CLASS}>{searchError}</p> : null}
         {randomError ? <p className={FORM_ERROR_TEXT_CLASS}>{randomError}</p> : null}

@@ -28,7 +28,7 @@ dependencies = [
     "python-socketio>=5.0",
     "rdflib>=7.0,<8.0",
     "uv",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@9e5321a",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@d5b1e248f18f54896984c950cdc4d38eed405a4e",
     "gta @ git+https://github.com/HisQu/GTA.git@9c37a35531df3339e32492ff8b0593613f982376",
     "ner @ git+https://github.com/HisQu/NER.git@56bebf2",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@deb73e4",
@@ -56,4 +56,9 @@ include = ["*"]
 [dependency-groups]
 dev = [
     "httpx2>=2.5.0",
+]
+
+[tool.uv]
+override-dependencies = [
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@d5b1e248f18f54896984c950cdc4d38eed405a4e",
 ]

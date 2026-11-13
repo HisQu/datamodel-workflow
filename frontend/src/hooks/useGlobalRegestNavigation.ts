@@ -1,7 +1,7 @@
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useState } from "react";
 import { apiUrl } from "../config/api";
 import { withBranchQuery } from "../ontologyBranch/branchUrls";
-import { IRegestaEntry, RegestType } from "../types/regestTypes";
+import { IRegestaEntry, RegestType, RegestTypeFilter } from "../types/regestTypes";
 
 interface GlobalNeighborsResponse {
   success?: boolean;
@@ -11,13 +11,13 @@ interface GlobalNeighborsResponse {
 }
 
 interface UseGlobalRegestNavigationOptions {
-  activeType: RegestType;
+  activeType: RegestTypeFilter;
   selectedRegesta: IRegestaEntry | null;
   isAuthenticated: boolean;
   fetchJSON: <T = any>(url: string, init?: RequestInit) => Promise<T>;
   loadLatestRegestById: (regestId: string) => Promise<IRegestaEntry | null>;
   prefetchLatestRegestById: (regestId: string) => void;
-  setActiveType: Dispatch<SetStateAction<RegestType>>;
+  setActiveType: Dispatch<SetStateAction<RegestTypeFilter>>;
   setSelectedRegesta: Dispatch<SetStateAction<IRegestaEntry | null>>;
   clearSelectionRestore: () => void;
   updateUrlParams: (updates: Record<string, string | null | undefined>) => void;
@@ -76,7 +76,7 @@ export function useGlobalRegestNavigation({
         return;
       }
 
-      if (selected.type !== activeType) {
+      if (activeType !== "all" && selected.type !== activeType) {
         setActiveType(selected.type);
       }
       setSelectedRegesta(selected);

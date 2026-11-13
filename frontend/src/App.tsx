@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { IRegestaEntry, RegestType } from "./types/regestTypes";
+import {
+  FulltextScoringOption,
+  IRegestaEntry,
+  RegestType,
+  RegestTypeFilter,
+} from "./types/regestTypes";
 import { WorkflowDialogState } from "./types/workflowTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
@@ -57,6 +62,21 @@ interface MetadataResponse {
   has_next: boolean;
 }
 
+interface FulltextSearchResult {
+  id: string;
+  type: RegestType;
+  score: number;
+}
+
+interface FulltextSearchResponse {
+  success: boolean;
+  page: number;
+  page_size: number;
+  total: number;
+  has_next?: boolean;
+  results: FulltextSearchResult[];
+}
+
 interface CachedRegestDetails {
   entry: IRegestaEntry;
   cachedAt: number;
@@ -69,8 +89,8 @@ interface CachedRegestMetadata {
 }
 
 type SortBy = 'id' | 'created_at' | 'version';
-const isRegestType = (value: string | null): value is RegestType =>
-  value === "raw" || value === "annotated" || value === "ontology";
+const isRegestType = (value: string | null): value is RegestTypeFilter =>
+  value === "all" || value === "raw" || value === "annotated" || value === "ontology";
 
 type DataUpdateContext =
   | {
@@ -189,7 +209,7 @@ function AppSplitView({
 }
 
 const AppInner: React.FC = () => {
-  const {isAuthenticated, fetchJSON, logout} = useAuth();
+  const { isAuthenticated, fetchJSON, logout } = useAuth();
   const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -211,11 +231,36 @@ const AppInner: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  
-  const [activeType, setActiveType] = useState<RegestType>(() => {
+  const [fulltextSearchResults, setFulltextSearchResults] = useState<IRegestaEntry[] | null>(null);
+  const [fulltextSearchPage, setFulltextSearchPage] = useState(1);
+  const [fulltextSearchTotal, setFulltextSearchTotal] = useState(0);
+  const [fulltextSearchHasNext, setFulltextSearchHasNext] = useState(false);
+  const [fulltextSearchLoading, setFulltextSearchLoading] = useState(false);
+  const [fulltextSearchLoadingMore, setFulltextSearchLoadingMore] = useState(false);
+  const [fulltextSearchOntologyBoxes, setFulltextSearchOntologyBoxes] = useState(false);
+  const [fulltextSearchHeaderAnnotationLabels, setFulltextSearchHeaderAnnotationLabels] =
+    useState<string[]>([]);
+  const [
+    fulltextSearchSubentryAnnotationLabels,
+    setFulltextSearchSubentryAnnotationLabels,
+  ] = useState<string[]>([]);
+  const [fulltextSearchSpecificHeaderLabels, setFulltextSearchSpecificHeaderLabels] =
+    useState<string[]>([]);
+  const [fulltextSearchSpecificHeaderValues, setFulltextSearchSpecificHeaderValues] =
+    useState<string[]>([]);
+  const [fulltextSearchSpecificSubentryLabels, setFulltextSearchSpecificSubentryLabels] =
+    useState<string[]>([]);
+  const [fulltextSearchSpecificSubentryValues, setFulltextSearchSpecificSubentryValues] =
+    useState<string[]>([]);
+  const [fulltextSearchScoringOption, setFulltextSearchScoringOption] =
+    useState<FulltextScoringOption>("constant");
+  const fulltextSearchRequestSeqRef = useRef(0);
+  const fulltextSearchAutoSelectIdRef = useRef<string | null>(null);
+
+  const [activeType, setActiveType] = useState<RegestTypeFilter>(() => {
     const params = new URLSearchParams(window.location.search);
     const typeParam = params.get("type");
-    return isRegestType(typeParam) ? typeParam : "raw";
+    return isRegestType(typeParam) ? typeParam : "all";
   });
   const [activeSortBy, setActiveSortBy] = useState<SortBy>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -272,12 +317,237 @@ const AppInner: React.FC = () => {
   const showingProfileInApp = location.pathname === "/app/profile";
 
   const buildMetadataCacheKey = useCallback(
-    (type: RegestType, sortBy: SortBy): string =>
+    (type: RegestTypeFilter, sortBy: SortBy): string =>
       `${activeBranch}::${type}::${sortBy}`,
     [activeBranch]
   );
 
-  const loadRegestsMetadata = useCallback( async (page: number = 1, append: boolean = false) => {
+  const loadFulltextSearchResults = useCallback(
+    async (
+      query: string,
+      page: number = 1,
+      append: boolean = false,
+      searchOntologyBoxes: boolean = false,
+      headerAnnotationLabels: string[] = [],
+      subentryAnnotationLabels: string[] = [],
+      specificHeaderLabels: string[] = [],
+      specificHeaderValues: string[] = [],
+      specificSubentryLabels: string[] = [],
+      specificSubentryValues: string[] = [],
+      scoringOption: FulltextScoringOption = "constant",
+      regestType: RegestTypeFilter = activeType
+    ) => {
+      const requestSeq = ++fulltextSearchRequestSeqRef.current;
+      const isFirstPage = page === 1 && !append;
+      if (isFirstPage) {
+        fulltextSearchAutoSelectIdRef.current = null;
+      }
+
+      try {
+        if (isFirstPage) {
+          setFulltextSearchLoading(true);
+        } else {
+          setFulltextSearchLoadingMore(true);
+        }
+
+        const hasAnnotationLabels =
+          headerAnnotationLabels.length > 0 ||
+          subentryAnnotationLabels.length > 0 ||
+          specificHeaderLabels.length > 0 ||
+          specificSubentryLabels.length > 0;
+        const endpoint = searchOntologyBoxes
+          ? `/api/get/fulltextontology/${encodeURIComponent(query)}`
+          : hasAnnotationLabels
+            ? query.trim()
+              ? `/api/regests/fulltext-with-annotation/${encodeURIComponent(query)}`
+              : "/api/regests/fulltext-with-annotation"
+            : `/api/regests/fulltext/${encodeURIComponent(query)}`;
+        const baseUrl = apiUrl(withBranchQuery(endpoint, activeBranch));
+        const url = new URL(baseUrl);
+        url.searchParams.set("page", String(page));
+        url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
+        url.searchParams.set("scoring_option", scoringOption);
+        if (hasAnnotationLabels) {
+          headerAnnotationLabels.forEach((label) =>
+            url.searchParams.append("header_annotation_labels", label)
+          );
+          subentryAnnotationLabels.forEach((label) =>
+            url.searchParams.append("subentry_annotation_labels", label)
+          );
+          specificHeaderLabels.forEach((label) =>
+            url.searchParams.append("specific_header_labels", label)
+          );
+          specificHeaderValues.forEach((value) =>
+            url.searchParams.append("specific_header_values", value)
+          );
+          specificSubentryLabels.forEach((label) =>
+            url.searchParams.append("specific_subentry_labels", label)
+          );
+          specificSubentryValues.forEach((value) =>
+            url.searchParams.append("specific_subentry_values", value)
+          );
+        }
+        if (!searchOntologyBoxes && regestType !== "all") {
+          url.searchParams.set("regest_type", regestType);
+        }
+        if (page > 1 && fulltextSearchTotal > 0) {
+          url.searchParams.set("known_total", String(fulltextSearchTotal));
+        }
+
+        const data = await fetchJSON<FulltextSearchResponse>(url.toString());
+        if (requestSeq !== fulltextSearchRequestSeqRef.current) {
+          return;
+        }
+        if (
+          isFirstPage &&
+          hasAnnotationLabels &&
+          data.results.length === 0
+        ) {
+          throw new Error("No regests matched the selected annotation labels.");
+        }
+
+        const loadingLabel = t("common.loading");
+        const sortedResults = [...data.results].sort(
+          (left, right) => right.score - left.score
+        );
+        const nextEntries: IRegestaEntry[] = sortedResults.map((result) => ({
+          id: result.id,
+          type: result.type,
+          regesta: {
+            full_text: loadingLabel,
+            header: { text: loadingLabel, entities: [] },
+            subentries: {},
+            regest_type: result.type,
+            competency_questions: [],
+          },
+          hasConflicts: !!mockConflicts[result.id],
+        }));
+        const existingEntries = append ? (fulltextSearchResults || []) : [];
+        const combinedEntries = [...existingEntries, ...nextEntries];
+        const dedupedEntries = combinedEntries.filter(
+          (entry, index, entries) =>
+            entries.findIndex((candidate) => candidate.id === entry.id) === index
+        );
+
+        if (isFirstPage) {
+          fulltextSearchAutoSelectIdRef.current = nextEntries[0]?.id ?? null;
+        }
+        setFulltextSearchResults(dedupedEntries);
+        setFulltextSearchPage(data.page);
+        setFulltextSearchTotal(data.total);
+        setFulltextSearchHasNext(
+          data.has_next ?? data.page * data.page_size < data.total
+        );
+      } catch (err) {
+        if (requestSeq === fulltextSearchRequestSeqRef.current) {
+          console.error("Error fetching fulltext search results:", err);
+          if (isFirstPage) {
+            throw err;
+          }
+        }
+      } finally {
+        if (requestSeq === fulltextSearchRequestSeqRef.current) {
+          setFulltextSearchLoading(false);
+          setFulltextSearchLoadingMore(false);
+        }
+      }
+    },
+    [activeBranch, activeType, fetchJSON, fulltextSearchResults, fulltextSearchTotal, t]
+  );
+
+  const clearFulltextSearch = useCallback(() => {
+    fulltextSearchRequestSeqRef.current += 1;
+    setFulltextSearchResults(null);
+    setFulltextSearchPage(1);
+    setFulltextSearchTotal(0);
+    setFulltextSearchHasNext(false);
+    setFulltextSearchLoading(false);
+    setFulltextSearchLoadingMore(false);
+    setFulltextSearchOntologyBoxes(false);
+    setFulltextSearchHeaderAnnotationLabels([]);
+    setFulltextSearchSubentryAnnotationLabels([]);
+    setFulltextSearchSpecificHeaderLabels([]);
+    setFulltextSearchSpecificHeaderValues([]);
+    setFulltextSearchSpecificSubentryLabels([]);
+    setFulltextSearchSpecificSubentryValues([]);
+    setFulltextSearchScoringOption("constant");
+  }, []);
+
+  const handleFulltextSearch = useCallback(
+    async (
+      query: string,
+      searchOntologyBoxes: boolean = false,
+      headerAnnotationLabels: string[] = [],
+      subentryAnnotationLabels: string[] = [],
+      specificHeaderLabels: string[] = [],
+      specificHeaderValues: string[] = [],
+      specificSubentryLabels: string[] = [],
+      specificSubentryValues: string[] = [],
+      scoringOption: FulltextScoringOption = "constant",
+      regestType: RegestTypeFilter = activeType
+    ) => {
+      clearFulltextSearch();
+      setFulltextSearchOntologyBoxes(searchOntologyBoxes);
+      setFulltextSearchHeaderAnnotationLabels(headerAnnotationLabels);
+      setFulltextSearchSubentryAnnotationLabels(subentryAnnotationLabels);
+      setFulltextSearchSpecificHeaderLabels(specificHeaderLabels);
+      setFulltextSearchSpecificHeaderValues(specificHeaderValues);
+      setFulltextSearchSpecificSubentryLabels(specificSubentryLabels);
+      setFulltextSearchSpecificSubentryValues(specificSubentryValues);
+      setFulltextSearchScoringOption(scoringOption);
+      await loadFulltextSearchResults(
+        query,
+        1,
+        false,
+        searchOntologyBoxes,
+        headerAnnotationLabels,
+        subentryAnnotationLabels,
+        specificHeaderLabels,
+        specificHeaderValues,
+        specificSubentryLabels,
+        specificSubentryValues,
+        scoringOption,
+        regestType
+      );
+    },
+    [activeType, clearFulltextSearch, loadFulltextSearchResults]
+  );
+
+  const loadMoreFulltextSearchResults = useCallback(
+    (query: string) => {
+      if (fulltextSearchHasNext && !fulltextSearchLoadingMore) {
+        void loadFulltextSearchResults(
+          query,
+          fulltextSearchPage + 1,
+          true,
+          fulltextSearchOntologyBoxes,
+          fulltextSearchHeaderAnnotationLabels,
+          fulltextSearchSubentryAnnotationLabels,
+          fulltextSearchSpecificHeaderLabels,
+          fulltextSearchSpecificHeaderValues,
+          fulltextSearchSpecificSubentryLabels,
+          fulltextSearchSpecificSubentryValues,
+          fulltextSearchScoringOption
+        );
+      }
+    },
+    [
+      fulltextSearchHasNext,
+      fulltextSearchLoadingMore,
+      fulltextSearchPage,
+      fulltextSearchOntologyBoxes,
+      fulltextSearchHeaderAnnotationLabels,
+      fulltextSearchSubentryAnnotationLabels,
+      fulltextSearchSpecificHeaderLabels,
+      fulltextSearchSpecificHeaderValues,
+      fulltextSearchSpecificSubentryLabels,
+      fulltextSearchSpecificSubentryValues,
+      fulltextSearchScoringOption,
+      loadFulltextSearchResults,
+    ]
+  );
+
+  const loadRegestsMetadata = useCallback(async (page: number = 1, append: boolean = false) => {
     const requestSeq = ++regestMetadataRequestSeqRef.current;
     const isFirstPage = page === 1 && !append;
     const cacheKey = buildMetadataCacheKey(activeType, activeSortBy);
@@ -302,23 +572,28 @@ const AppInner: React.FC = () => {
         setLoadingMore(true);
       }
 
-      const url = apiUrl(
-        withBranchQuery(
-          `/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=${REGESTS_PAGE_SIZE}`,
-          activeBranch
-        )
+      const baseUrl = withBranchQuery(
+        "/api/regests/metadata",
+        activeBranch
       );
-      const data = await fetchJSON<MetadataResponse>(url);
+      const url = new URL(apiUrl(baseUrl));
+      url.searchParams.set("sort_by", activeSortBy);
+      url.searchParams.set("page", String(page));
+      url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
+      if (activeType !== "all") {
+        url.searchParams.set("regest_type", activeType);
+      }
+      const data = await fetchJSON<MetadataResponse>(url.toString());
       if (requestSeq !== regestMetadataRequestSeqRef.current) {
         return;
       }
-  
+
       // Transform metadata into IRegestaEntry format
       const transformedRegests: IRegestaEntry[] = data.items.map((item) => {
         // unique key for each version
         const entryId = item.version ? `${item.id}_v${item.version}` : `${item.id}`;
         const loadingLabel = t("common.loading");
-        
+
         return {
           id: entryId,
           type: item.type as RegestType,
@@ -402,6 +677,7 @@ const AppInner: React.FC = () => {
     regestDetailsInFlightRef.current.clear();
     regestMetadataCacheRef.current.clear();
     regestMetadataInitializedRef.current = false;
+    clearFulltextSearch();
     restoredSelectionKeyRef.current = "";
     setSelectedRegesta(null);
     setRegests([]);
@@ -422,7 +698,7 @@ const AppInner: React.FC = () => {
       ontology_entity_type: null,
       ontology_entity_iri: null,
     });
-  }, [activeBranch, updateUrlParams]);
+  }, [activeBranch, clearFulltextSearch, updateUrlParams]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -564,7 +840,7 @@ const AppInner: React.FC = () => {
     async (
       regestId: string,
       fallbackEntry?: IRegestaEntry,
-      options?: { forceRefresh?: boolean }
+      options?: { forceRefresh?: boolean; preserveActiveType?: boolean }
     ): Promise<IRegestaEntry | null> => {
       try {
         const resolvedEntry = await fetchLatestRegestEntryById(regestId, options);
@@ -576,9 +852,11 @@ const AppInner: React.FC = () => {
           return null;
         }
 
-        setActiveType((previous) =>
-          previous === resolvedEntry.type ? previous : resolvedEntry.type
-        );
+        if (!options?.preserveActiveType) {
+          setActiveType((previous) =>
+            previous === resolvedEntry.type ? previous : resolvedEntry.type
+          );
+        }
         setSelectedRegesta(resolvedEntry);
         return resolvedEntry;
       } catch (err) {
@@ -598,7 +876,8 @@ const AppInner: React.FC = () => {
       regestId: string,
       regestType: Extract<RegestType, "annotated" | "ontology">,
       version: string,
-      fallbackEntry?: IRegestaEntry
+      fallbackEntry?: IRegestaEntry,
+      options?: { preserveActiveType?: boolean }
     ): Promise<IRegestaEntry | null> => {
       try {
         const apiURL = apiUrl(
@@ -641,9 +920,11 @@ const AppInner: React.FC = () => {
           hasConflicts: !!mockConflicts[regestId],
         };
 
-        setActiveType((previous) =>
-          previous === resolvedEntry.type ? previous : resolvedEntry.type
-        );
+        if (!options?.preserveActiveType) {
+          setActiveType((previous) =>
+            previous === resolvedEntry.type ? previous : resolvedEntry.type
+          );
+        }
         setSelectedRegesta(resolvedEntry);
         return resolvedEntry;
       } catch (err) {
@@ -658,7 +939,12 @@ const AppInner: React.FC = () => {
     [activeBranch, fetchJSON]
   );
 
-  const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
+  const handleSelectRegesta = useCallback(async (
+    regestaEntry: IRegestaEntry,
+    fromSearch: boolean = false,
+    preserveActiveType: boolean = false
+  ) => {
+    fulltextSearchAutoSelectIdRef.current = null;
     const originalId = regestaEntry.id.split('_')[0];
     restoredSelectionKeyRef.current = `${activeBranch}::${originalId}`;
     const selectionUrlUpdates: Record<string, string | null> = {
@@ -676,7 +962,11 @@ const AppInner: React.FC = () => {
     updateUrlParams(selectionUrlUpdates);
 
     if (fromSearch) {
-      setActiveType((previous) => (previous === regestaEntry.type ? previous : regestaEntry.type));
+      if (!preserveActiveType) {
+        setActiveType((previous) =>
+          previous === regestaEntry.type ? previous : regestaEntry.type
+        );
+      }
       setSelectedRegesta(regestaEntry);
       return;
     }
@@ -696,13 +986,31 @@ const AppInner: React.FC = () => {
         originalId,
         regestaEntry.type,
         selectedVersion,
-        regestaEntry
+        regestaEntry,
+        { preserveActiveType }
       );
       return;
     }
 
-    await loadLatestRegestById(originalId, regestaEntry);
-  };
+    await loadLatestRegestById(originalId, regestaEntry, { preserveActiveType });
+  }, [activeBranch, appView, loadLatestRegestById, loadVersionedRegestById, updateUrlParams]);
+
+  useEffect(() => {
+    if (fulltextSearchLoading || fulltextSearchPage !== 1) {
+      return;
+    }
+
+    const pendingId = fulltextSearchAutoSelectIdRef.current;
+    if (!pendingId) {
+      return;
+    }
+
+    const firstResult = fulltextSearchResults?.find((entry) => entry.id === pendingId);
+    fulltextSearchAutoSelectIdRef.current = null;
+    if (firstResult) {
+      void handleSelectRegesta(firstResult, false, true);
+    }
+  }, [fulltextSearchLoading, fulltextSearchPage, fulltextSearchResults, handleSelectRegesta]);
 
   const {
     hasPreviousRegest,
@@ -780,7 +1088,11 @@ const AppInner: React.FC = () => {
   }, [activeBranch, selectedRegesta, hasRidInUrl, updateUrlParams]);
 
   useEffect(() => {
-    if (!selectedRegesta || selectedRegesta.type !== activeType || selectedRegesta.id.includes("_ont_")) {
+    if (
+      !selectedRegesta ||
+      (activeType !== "all" && selectedRegesta.type !== activeType) ||
+      selectedRegesta.id.includes("_ont_")
+    ) {
       return;
     }
 
@@ -803,7 +1115,7 @@ const AppInner: React.FC = () => {
 
   const refreshCurrentRegest = useCallback(async () => {
     if (!selectedRegesta) return;
-    
+
     const originalId = selectedRegesta.id.split('_')[0];
     await loadLatestRegestById(originalId, selectedRegesta, { forceRefresh: true });
   }, [selectedRegesta, loadLatestRegestById]);
@@ -830,7 +1142,7 @@ const AppInner: React.FC = () => {
         regestDetailsInFlightRef.current.delete(`${activeBranch}::${regestId}`);
       };
 
-      const invalidateMetadataCaches = (...types: RegestType[]) => {
+      const invalidateMetadataCaches = (...types: RegestTypeFilter[]) => {
         types.forEach((type) => {
           regestMetadataCacheRef.current.delete(buildMetadataCacheKey(type, activeSortBy));
         });
@@ -920,7 +1232,7 @@ const AppInner: React.FC = () => {
     ]
   );
 
-  const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
+  const applyFilter = (filters: { type: RegestTypeFilter; sortBy: 'id' | 'created_at' | 'version' }) => {
     setActiveType(filters.type);
     setActiveSortBy(filters.sortBy);
 
@@ -1024,7 +1336,7 @@ const AppInner: React.FC = () => {
   }
 
   return (
-    <NavigationDrawer 
+    <NavigationDrawer
       regestaList={regests}
       selectedRegestaId={selectedRegesta?.id || null}
       onSelectRegesta={handleSelectRegesta}
@@ -1038,6 +1350,13 @@ const AppInner: React.FC = () => {
       onLoadMore={loadMoreRegests}
       hasMore={hasNext}
       loadingMore={loadingMore}
+      fulltextSearchResults={fulltextSearchResults}
+      fulltextSearchLoading={fulltextSearchLoading}
+      fulltextSearchLoadingMore={fulltextSearchLoadingMore}
+      fulltextSearchHasNext={fulltextSearchHasNext}
+      onFulltextSearch={handleFulltextSearch}
+      onLoadMoreFulltextSearchResults={loadMoreFulltextSearchResults}
+      onClearFulltextSearch={clearFulltextSearch}
       activeType={activeType}
       activeSortBy={activeSortBy}
       onApplyFilters={applyFilter}
@@ -1079,7 +1398,7 @@ const AppInner: React.FC = () => {
           onViewerParamsChange={updateUrlParams}
         />
       ) : (
-        <MainContent 
+        <MainContent
           regestaEntry={selectedRegesta}
           onDataUpdate={handleDataUpdate}
           dialogState={dialogStateFromUrl}

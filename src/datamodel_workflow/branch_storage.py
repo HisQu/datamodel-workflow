@@ -9,8 +9,8 @@ from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
 
+from MongoDBAPI import collection_scopes, ontologies as mongo_ontologies
 from MongoDBAPI.annotated import AnnotatedRegestCreate, AnnotatedRegestInDB
-from MongoDBAPI import collection_scopes
 from MongoDBAPI.database_connector import get_collection
 from MongoDBAPI.ontologies import OntologyCreate, OntologyInDB
 
@@ -612,3 +612,87 @@ async def update_ontology(
 
 async def delete_ontology(context: BranchContext, mongo_id: str) -> bool:
     return await _repository(context).ontologies.delete(mongo_id)
+
+
+async def get_ontology_by_fulltext(
+    context: BranchContext,
+    query: dict,
+    page: int,
+    page_size: int,
+    scoring_option: str = "constant",
+) -> Optional[list[dict[str, Any]]]:
+    return await mongo_ontologies.get_ontology_by_fulltext(
+        context, query, page, page_size, scoring_option=scoring_option
+    )
+
+
+async def count_ontology_by_fulltext(
+    context: BranchContext, query: dict
+) -> Optional[int]:
+    return await mongo_ontologies.count_ontology_by_fulltext(
+        context, query,
+    )
+
+
+async def get_ontologies_with_annotations(
+    context: BranchContext,
+    query: dict,
+    header_annotation_labels: list[str],
+    subentry_annotation_labels: list[str],
+    page: int,
+    page_size: int,
+    scoring_option: str = "constant",
+) -> tuple[list[dict[str, Any]], int]:
+    return await mongo_ontologies.get_ontologies_with_annotations(
+        context,
+        query,
+        header_annotation_labels,
+        subentry_annotation_labels,
+        page=page,
+        page_size=page_size,
+        scoring_option=scoring_option,
+    )
+
+
+async def get_regests_with_annotations(
+    context: BranchContext,
+    query: dict | None,
+    header_annotation_labels: list[str],
+    subentry_annotation_labels: list[str],
+    page: int,
+    page_size: int,
+    scoring_option: str = "constant",
+) -> tuple[list[dict[str, Any]], int]:
+    return await mongo_ontologies.get_regests_with_annotations(
+        context,
+        query,
+        header_annotation_labels,
+        subentry_annotation_labels,
+        page=page,
+        page_size=page_size,
+        scoring_option=scoring_option,
+    )
+
+
+async def get_regests_with_specific_annotations(
+    context: BranchContext,
+    query: dict | None,
+    header_labels: list[str],
+    header_values: list[str],
+    subentry_labels: list[str],
+    subentry_values: list[str],
+    page: int,
+    page_size: int,
+    scoring_option: str = "constant",
+) -> tuple[list[dict[str, Any]], int]:
+    return await mongo_ontologies.specific_annotation_search(
+        context,
+        query,
+        header_labels,
+        header_values,
+        subentry_labels,
+        subentry_values,
+        page,
+        page_size,
+        scoring_option,
+    )
