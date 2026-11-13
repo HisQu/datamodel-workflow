@@ -19,7 +19,9 @@ Wie Dokumente in Segmente geteilt werden, folgt den **Segmentierungsregeln** des
 die das Prozessschema liest. Passen Sie sie über einen Änderungssatz an Ihre Dokumente an.
 
 Ist **Starten** grau, steht der Grund daneben: Dateien wählen, eine Adresse angeben, das
-Korpus benennen, oder das Projekt hat noch kein Import-Prozessschema.
+Korpus benennen, oder das Projekt hat noch kein Import-Prozessschema. Kurz nach dem Start
+des Servers installiert er womöglich noch die DMW-Bibliothek, die „Textdokumente einlesen“
+mitbringt: Das Formular sagt das und geht von selbst weiter, sobald sie installiert ist.
 
 > [!NOTE/Den Import ändern]
 > **Werkzeug öffnen** zeigt, wie das Werkzeug arbeitet. Ändern Sie es wie jedes andere

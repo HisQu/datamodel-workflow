@@ -96,7 +96,9 @@
       "enterRemote": "Give the repository's address first.",
       "installApp": "Install DMW's App on the repository first.",
       "nameCorpus": "Name the corpus first.",
-      "noContentYet": "This project has no content yet, so no import process schema. DMW gives every project the DMW library, with “Ingest text documents”; the server adds it at its next start.",
+      "libraryFailed": "The server could not install the DMW library, so this project has no import process schema. Its log says why; the server tries again at its next start.",
+      "libraryInstalling": "The server is still installing the DMW library, with “Ingest text documents”. On a first start this can take a few minutes; this form goes on by itself.",
+      "noContentYet": "This project has no content yet, so no import process schema. The server gives a new project the DMW library, with “Ingest text documents”, shortly after installing it; a project made for its own content gets one once that content is loaded. This form goes on by itself.",
       "noImportWorkflow": "Choose a JSON Lines file or ask a project administrator to set up an import process schema.",
       "workflowsFailed": "The import process schemas could not be read; see the message above.",
       "workflowsLoading": "Looking for the import process schema…"
