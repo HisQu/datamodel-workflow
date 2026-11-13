@@ -137,6 +137,20 @@ def tool(name: str) -> str:
     return found
 
 
+def commit_environment(repository: Path, *parents: str) -> dict[str, str]:
+    """The environment for a commit the gate makes itself (the merge it gates, a proof): the
+    first commit's committer as author and committer, dated at the latest commit time of
+    `parents`, so the same parents make the same commit on every run, whatever the clock or the
+    environment says; a rerun then asks the fleet the same question (fleet_set.py)."""
+    git = tool("git")
+    who = run([git, "show", "-s", "--format=%cn%n%ce", parents[0]], repository, quiet=True)
+    name, email = who.splitlines()
+    times = run([git, "show", "-s", "--format=%ct", *parents], repository, quiet=True).split()
+    fixed = {"NAME": name, "EMAIL": email, "DATE": f"@{max(int(each) for each in times)} +0000"}
+    roles = ("AUTHOR", "COMMITTER")
+    return {**os.environ, **{f"GIT_{r}_{k}": v for r in roles for k, v in fixed.items()}}
+
+
 def default_workers() -> int:
     """Half the CPUs this process may use: the rest serve MongoDB and whoever else is here."""
     return max(1, (os.process_cpu_count() or 2) // 2)
