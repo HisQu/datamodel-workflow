@@ -67,7 +67,8 @@
       "askInAppHint": "A Run asks you before a new tool version runs on this PC.",
       "automatic": "Automatic",
       "automaticHint": "New tool versions run on this PC without asking.",
-      "label": "Tool approval"
+      "label": "New tool versions",
+      "otherSetting": "What each agent may do without asking is its agent permission mode, set on the connector's page DMW on this PC. While this asks in the app, tools the agent runs follow that mode."
     },
     "update": "Update to {{version}}",
     "updating": "Updating…",

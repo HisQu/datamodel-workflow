@@ -82,13 +82,15 @@ a step. Each Run records the correction version it used.
 ## Tools on your PC {#tool-consent}
 
 Some steps run an approved program, a tool, on the PC the Run runs on. When
-a tool version runs on your PC for the first time, the DMW Connector asks your permission, on
-your PC's page or in a terminal. Nobody else can give it for you.
+a tool version runs on your PC for the first time, your PC's setting **New tool versions**
+decides whether you are asked. It sits on your PC's card under **Connect this PC**: with
+**Automatic** the version runs; with **Ask in the app** the Run asks you first. Nobody else can
+answer for you.
 
-Each agent's **Tool approval** on your PC's page is one of its own
-permission modes, as Claude Code and Codex name them. Its turns run in that
-mode, and tools it runs follow it: in a mode that never asks, they run
-without asking.
+Each agent's **Agent permission mode**, on the connector's page **DMW on this PC**, is a
+separate setting: one of the agent's own permission modes, as Claude Code and Codex name them.
+Its turns run in that mode. While New tool versions asks in the app, tools the agent runs
+follow that mode too: in a mode that never asks, they run without asking.
 
 When you connect a Run, keep the permission profile `dmw_tools_only` unless
 you are sure you need more: the agent may then use only DMW's tools and
