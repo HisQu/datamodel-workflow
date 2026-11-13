@@ -79,7 +79,7 @@ follows.
 1. **R-1 · The engine's BM25** orders the documents whose text matches.
    - MongoDB Search: Lucene BM25 over `segments` (or `segments_by_type.<type>` with a segment
      type). The analyzer is the standard tokenizer with lower case and ASCII folding
-     (`mongo_query.SEARCH_INDEX`). One index serves every corpus of the installation, so all
+     (`mongo_query.SEARCH_INDEX_DEFINITION`). One index serves every corpus of the installation, so all
      projects' texts shape the term statistics.
    - Light mode: FTS5's `bm25` rank over one row per document (`document_texts`) or per
      document and segment type (`typed_texts`, one table for all types, filtered by type). The
