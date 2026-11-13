@@ -29,6 +29,7 @@ describe("an agent's failure reason (F-2)", () => {
   // Spec: package codex-session-open (#203): no part of a user name, also where the profile folder holds a space.
   it("leaves no part of a Windows profile folder's name", () => {
     expect(sanitizedAgentMessage("Cannot read C:\\Users\\Alice Smith\\.codex\\config.toml: invalid")).toBe("Cannot read [path] invalid");
+    expect(sanitizedAgentMessage("Invalid cwd C:\\Users\\Alice O'Brien\\dmw-fictional-workspace")).toBe("Invalid cwd [path]");
   });
 
   it("keeps a long message short", () => {
@@ -51,6 +52,12 @@ describe("why an agent's session did not open", () => {
     const failure = describeSessionOpenFailure("session_new", refused, { name: "Codex", choice: "bundled", version: "0.160.1", testedVersion: "0.160.1" });
     expect(failure.detail).toContain("It ran the tested Codex 0.160.1");
     expect(failure.detail).not.toContain("own install");
+  });
+
+  it("says the program exited when it ends while it opens a session", () => {
+    const failure = describeSessionOpenFailure("session_new", new Error("The agent adapter exited."), null);
+    expect(failure.details).toMatchObject({ stage: "session_new", reason: "exited" });
+    expect(failure.detail).toContain("exited while it opened a session");
   });
 
   it("still names the stage for an agent without a known program", () => {

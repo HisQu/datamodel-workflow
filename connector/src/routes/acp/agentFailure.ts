@@ -40,8 +40,8 @@ const reasonPatterns: readonly (readonly [AgentFailureReason, RegExp])[] = [
 /** Removes what a Thread must not show: keys and tokens (redaction), local paths, line breaks. */
 export function sanitizedAgentMessage(message: string): string {
   const withoutPaths = message
-    // A Windows profile folder may hold a space ("C:\Users\Alice Smith\…"): its whole name goes.
-    .replace(/[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\\"'`\r\n]+(?:\\[^\s"'`]*)?/gi, "[path]")
+    // A Windows profile folder's name may hold a space or an apostrophe ("C:\Users\Alice O'Brien\…"): all of it goes.
+    .replace(/[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\\"`\r\n]+(?:\\[^\s"'`]*)?/gi, "[path]")
     .replace(/[A-Za-z]:\\[^\s"'`]*/g, "[path]")
     .replace(/(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt)\/[^\s"'`]*/g, "[path]");
   const oneLine = redactText(withoutPaths).replace(/\s+/g, " ").trim();
@@ -116,9 +116,10 @@ export function describeSessionOpenFailure(stage: SessionOpenStage, error: unkno
 /** What happened at the stage, in the reason's words: the safe cause a Run shows. */
 function stageSentence(stage: SessionOpenStage, reason: AgentFailureReason): string {
   if (stage === "program_start") return "The connector could not start the agent's program";
-  if (stage === "session_new") return "The agent's program refused to open a session";
-  if (reason === "timed_out") return "The agent's program did not answer in time when it was started";
-  return reason === "exited" ? "The agent's program exited when it was started" : "The agent's program refused to start";
+  const when = stage === "session_new" ? "while it opened a session" : "when it was started";
+  if (reason === "timed_out") return `The agent's program did not answer in time ${when}`;
+  if (reason === "exited") return `The agent's program exited ${when}`;
+  return stage === "session_new" ? "The agent's program refused to open a session" : "The agent's program refused to start";
 }
 
 function remedyFor(program: ProgramThatRan | null): string {
