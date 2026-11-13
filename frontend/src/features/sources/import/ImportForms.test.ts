@@ -42,7 +42,7 @@ vi.mock("../../../api/content/workflowsApi", () => ({
 }));
 // The server's DMW library, installed unless a test says otherwise (#215).
 vi.mock("../../../api/projectsApi", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../../api/projectsApi")>(),
+  ...await importOriginal<typeof projectsApi>(),
   readDmwLibraryState: vi.fn(() => Promise.resolve("installed")),
 }));
 vi.mock("../../workflows/data/processCatalogue", () => ({
