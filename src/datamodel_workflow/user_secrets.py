@@ -1,7 +1,7 @@
 """Vault-Transit-backed user-owned provider credentials.
 
-MongoDB contains Vault ciphertext and non-sensitive metadata only. The Vault
-Transit key never enters the DMW process, its environment, or browser storage.
+MongoDB contains Vault ciphertext and non-sensitive metadata only. Vault Transit
+key material never enters DMW or browser storage.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ import base64
 import logging
 import os
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import AsyncIterator, Literal
@@ -28,6 +29,17 @@ from gta.model_definitions import (
 
 ApiProvider = Literal["openai", "google", "kisski"]
 USER_SECRETS_COLLECTION = "user_secrets"
+
+
+@dataclass(frozen=True)
+class VaultSettings:
+    address: str
+    token: str
+    transit_key: str
+    verify: str | bool
+    timeout: float
+
+
 _PROVIDER_ENV = {
     "openai": OPENAI_API_KEY_ENV,
     "google": GOOGLE_API_KEY_ENV,
@@ -46,7 +58,7 @@ def _vault_context(*, user_id: str, provider: ApiProvider) -> str:
     return base64.b64encode(value).decode("ascii")
 
 
-def _vault_settings() -> tuple[str, str, str, str | bool, float]:
+def _vault_settings() -> VaultSettings:
     address = os.getenv("VAULT_ADDR", "").strip().rstrip("/")
     token_file = os.getenv("VAULT_TOKEN_FILE", "").strip()
     transit_key = os.getenv("VAULT_TRANSIT_KEY", "dmw-user-secrets").strip()
@@ -77,27 +89,39 @@ def _vault_settings() -> tuple[str, str, str, str | bool, float]:
         timeout = max(1.0, float(os.getenv("VAULT_TIMEOUT_SECONDS", "10")))
     except ValueError:
         timeout = 10.0
-    return address, token, transit_key, ca_cert or True, timeout
+    return VaultSettings(
+        address=address,
+        token=token,
+        transit_key=transit_key,
+        verify=ca_cert or True,
+        timeout=timeout,
+    )
 
 
-def _vault_request(path: str, payload: dict[str, str]) -> dict[str, object]:
-    address, token, _transit_key, verify, timeout = _vault_settings()
+def _vault_request(
+    path: str,
+    payload: dict[str, str],
+    *,
+    settings: VaultSettings | None = None,
+) -> dict[str, object]:
+    settings = settings or _vault_settings()
     try:
         response = requests.post(
-            f"{address}/v1/{path}",
+            f"{settings.address}/v1/{path}",
             json=payload,
-            headers={"X-Vault-Token": token},
-            timeout=timeout,
-            verify=verify,
+            headers={"X-Vault-Token": settings.token},
+            timeout=settings.timeout,
+            verify=settings.verify,
         )
         response.raise_for_status()
-        data = response.json().get("data")
+        response_data = response.json()
     except (requests.RequestException, ValueError):
         # Never log Vault response bodies or exceptions: both can contain
         # sensitive request metadata.
         raise HTTPException(
             status_code=503, detail="User API-key storage is temporarily unavailable."
         ) from None
+    data = response_data.get("data") if isinstance(response_data, dict) else None
     if not isinstance(data, dict):
         raise HTTPException(
             status_code=503, detail="User API-key storage is temporarily unavailable."
@@ -106,13 +130,14 @@ def _vault_request(path: str, payload: dict[str, str]) -> dict[str, object]:
 
 
 def _encrypt_with_vault(*, user_id: str, provider: ApiProvider, api_key: str) -> str:
-    _address, _token, transit_key, _verify, _timeout = _vault_settings()
+    settings = _vault_settings()
     data = _vault_request(
-        f"transit/encrypt/{transit_key}",
+        f"transit/encrypt/{settings.transit_key}",
         {
             "plaintext": base64.b64encode(api_key.encode("utf-8")).decode("ascii"),
             "context": _vault_context(user_id=user_id, provider=provider),
         },
+        settings=settings,
     )
     ciphertext = data.get("ciphertext")
     if not isinstance(ciphertext, str) or not ciphertext.startswith("vault:"):
@@ -123,13 +148,14 @@ def _encrypt_with_vault(*, user_id: str, provider: ApiProvider, api_key: str) ->
 
 
 def _decrypt_with_vault(*, user_id: str, provider: ApiProvider, ciphertext: str) -> str:
-    _address, _token, transit_key, _verify, _timeout = _vault_settings()
+    settings = _vault_settings()
     data = _vault_request(
-        f"transit/decrypt/{transit_key}",
+        f"transit/decrypt/{settings.transit_key}",
         {
             "ciphertext": ciphertext,
             "context": _vault_context(user_id=user_id, provider=provider),
         },
+        settings=settings,
     )
     plaintext = data.get("plaintext")
     if not isinstance(plaintext, str):
@@ -170,11 +196,12 @@ async def store_secret(
         _encrypt_with_vault, user_id=user_id, provider=provider, api_key=api_key
     )
     now = _now()
+    last_four = api_key[-4:]
     document = {
         "user_id": user_id,
         "provider": provider,
         "vault_ciphertext": ciphertext,
-        "last_four": api_key[-4:],
+        "last_four": last_four,
         "status": status,
         "updated_at": now,
     }
@@ -185,7 +212,7 @@ async def store_secret(
     )
     return {
         "provider": provider,
-        "last_four": api_key[-4:],
+        "last_four": last_four,
         "status": status,
         "updated_at": now,
     }
@@ -240,6 +267,18 @@ async def get_secret_for_model(
     except Exception:
         return None, None
     return provider, await get_secret_or_fallback(user_id=user_id, provider=provider)
+
+
+@asynccontextmanager
+async def provider_key_scope_for_model(
+    *, user_id: str, model_name: str
+) -> AsyncIterator[None]:
+    """Resolve a user's key immediately before the provider call."""
+    provider, api_key = await get_secret_for_model(
+        user_id=user_id, model_name=model_name
+    )
+    async with provider_key_scope(provider, api_key):
+        yield
 
 
 @asynccontextmanager

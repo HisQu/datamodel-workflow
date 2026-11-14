@@ -13,22 +13,37 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
+from byok_security import protect_local_secret
+
 ROOT = Path(__file__).resolve().parents[1]
 SECRETS = ROOT / ".secrets"
 VAULT_SECRETS = SECRETS / "vault"
+TLS_SECRET_PATHS = (
+    VAULT_SECRETS / "ca.key",
+    VAULT_SECRETS / "ca.crt",
+    VAULT_SECRETS / "server.key",
+    VAULT_SECRETS / "server.crt",
+)
 
 
 def write_secret(path: Path, value: str) -> None:
-    if path.exists():
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(value, encoding="utf-8")
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(value, encoding="utf-8")
+    protect_local_secret(path)
 
 
 def write_tls_material() -> None:
     ca_key_path = VAULT_SECRETS / "ca.key"
-    if ca_key_path.exists():
+    if all(path.is_file() for path in TLS_SECRET_PATHS):
+        for path in TLS_SECRET_PATHS:
+            protect_local_secret(path)
         return
+    if any(path.exists() for path in TLS_SECRET_PATHS):
+        raise RuntimeError(
+            "Vault TLS material is incomplete. Restore or remove the complete "
+            ".secrets/vault directory before retrying setup."
+        )
     now = datetime.now(UTC)
     ca_key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
     ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "DMW Vault Local CA")])
@@ -85,6 +100,8 @@ def write_tls_material() -> None:
     (VAULT_SECRETS / "server.crt").write_bytes(
         server_cert.public_bytes(serialization.Encoding.PEM)
     )
+    for path in TLS_SECRET_PATHS:
+        protect_local_secret(path)
 
 
 def main() -> None:

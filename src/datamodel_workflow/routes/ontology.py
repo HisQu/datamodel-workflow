@@ -80,7 +80,7 @@ from ..model_catalog import (
     build_model_catalog,
     get_model_context_window,
 )
-from ..user_secrets import get_secret_for_model, get_secret_or_fallback
+from ..user_secrets import get_secret_or_fallback
 from ..mock_ontology_generation import build_mock_ontology_generated_data
 from ..ontology_merge_review import (
     MergeReviewError,
@@ -1291,9 +1291,6 @@ def create_ontology_router(
                         stage1_prompt_assembly=stage1_prompt_assembly,
                     )
                     try:
-                        provider, provider_api_key = await get_secret_for_model(
-                            user_id=user_id, model_name=request.model_name
-                        )
                         worker_result = await asyncio.wait_for(
                             submit_ontology_generation(
                                 {
@@ -1301,8 +1298,6 @@ def create_ontology_router(
                                     "owner_user_id": user_id,
                                     "request_data": generation_request_data,
                                     "model_name": request.model_name,
-                                    "provider": provider,
-                                    "provider_api_key": provider_api_key,
                                     "locale": _request_locale(http_request),
                                 }
                             ),

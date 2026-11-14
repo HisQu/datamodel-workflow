@@ -14,7 +14,7 @@ def _parse_request_log_max_body_chars() -> int:
 
 
 REQUEST_LOG_MAX_BODY_CHARS = _parse_request_log_max_body_chars()
-SENSITIVE_PATH_PREFIXES = ("/auth",)
+SENSITIVE_PATH_PREFIXES = ("/auth", "/api/user-secrets")
 
 _REDACTED = "***REDACTED***"
 _SENSITIVE_KEY_MARKERS = (

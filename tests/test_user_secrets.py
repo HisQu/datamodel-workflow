@@ -18,16 +18,26 @@ def _client() -> TestClient:
 
 def test_vault_transit_payload_binds_ciphertext_to_user_and_provider(monkeypatch):
     captured = {}
-
-    monkeypatch.setattr(
-        user_secrets,
-        "_vault_settings",
-        lambda: ("https://vault", "token", "dmw-user-secrets", True, 10.0),
+    settings = user_secrets.VaultSettings(
+        address="https://vault",
+        token="token",
+        transit_key="dmw-user-secrets",
+        verify=True,
+        timeout=10.0,
     )
+    settings_calls = 0
 
-    def fake_request(path, payload):
+    def fake_settings():
+        nonlocal settings_calls
+        settings_calls += 1
+        return settings
+
+    monkeypatch.setattr(user_secrets, "_vault_settings", fake_settings)
+
+    def fake_request(path, payload, *, settings):
         captured["path"] = path
         captured["payload"] = payload
+        captured["settings"] = settings
         return {"ciphertext": "vault:v1:opaque-value"}
 
     monkeypatch.setattr(user_secrets, "_vault_request", fake_request)
@@ -37,6 +47,8 @@ def test_vault_transit_payload_binds_ciphertext_to_user_and_provider(monkeypatch
 
     assert ciphertext == "vault:v1:opaque-value"
     assert captured["path"] == "transit/encrypt/dmw-user-secrets"
+    assert captured["settings"] is settings
+    assert settings_calls == 1
     assert base64.b64decode(captured["payload"]["plaintext"]) == b"sk-sensitive"
     assert (
         base64.b64decode(captured["payload"]["context"])
@@ -46,15 +58,19 @@ def test_vault_transit_payload_binds_ciphertext_to_user_and_provider(monkeypatch
 
 def test_vault_transit_decrypts_only_matching_context(monkeypatch):
     captured = {}
-    monkeypatch.setattr(
-        user_secrets,
-        "_vault_settings",
-        lambda: ("https://vault", "token", "dmw-user-secrets", True, 10.0),
+    settings = user_secrets.VaultSettings(
+        address="https://vault",
+        token="token",
+        transit_key="dmw-user-secrets",
+        verify=True,
+        timeout=10.0,
     )
+    monkeypatch.setattr(user_secrets, "_vault_settings", lambda: settings)
 
-    def fake_request(path, payload):
+    def fake_request(path, payload, *, settings):
         captured["path"] = path
         captured["payload"] = payload
+        captured["settings"] = settings
         return {"plaintext": base64.b64encode(b"sk-sensitive").decode("ascii")}
 
     monkeypatch.setattr(user_secrets, "_vault_request", fake_request)
@@ -64,6 +80,7 @@ def test_vault_transit_decrypts_only_matching_context(monkeypatch):
 
     assert plaintext == "sk-sensitive"
     assert captured["path"] == "transit/decrypt/dmw-user-secrets"
+    assert captured["settings"] is settings
     assert (
         base64.b64decode(captured["payload"]["context"])
         == b"dmw-user-secrets:v1:user-a:openai"
@@ -141,3 +158,38 @@ async def test_unavailable_user_secret_uses_server_fallback(monkeypatch):
     assert await user_secrets.get_secret_or_fallback(
         user_id="user-a", provider="openai"
     ) is None
+
+
+@pytest.mark.asyncio
+async def test_provider_key_scope_for_model_restores_the_previous_environment(
+    monkeypatch,
+):
+    environment_name = user_secrets.OPENAI_API_KEY_ENV
+    monkeypatch.setenv(environment_name, "server-key")
+
+    async def fake_get_secret_for_model(**_kwargs):
+        return "openai", "user-key"
+
+    monkeypatch.setattr(
+        user_secrets, "get_secret_for_model", fake_get_secret_for_model
+    )
+
+    async with user_secrets.provider_key_scope_for_model(
+        user_id="user-a", model_name="gpt-test"
+    ):
+        assert user_secrets.os.environ[environment_name] == "user-key"
+
+    assert user_secrets.os.environ[environment_name] == "server-key"
+
+
+@pytest.mark.asyncio
+async def test_provider_key_scope_removes_a_temporary_key_after_an_error(monkeypatch):
+    environment_name = user_secrets.GOOGLE_API_KEY_ENV
+    monkeypatch.delenv(environment_name, raising=False)
+
+    with pytest.raises(RuntimeError, match="generation failed"):
+        async with user_secrets.provider_key_scope("google", "user-key"):
+            assert user_secrets.os.environ[environment_name] == "user-key"
+            raise RuntimeError("generation failed")
+
+    assert environment_name not in user_secrets.os.environ

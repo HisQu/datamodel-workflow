@@ -8,8 +8,9 @@ from src.datamodel_workflow.request_logging import (
 )
 
 
-def test_should_omit_request_body_for_auth_routes():
+def test_should_omit_request_body_for_sensitive_routes():
     assert should_omit_request_body_logging("/auth/login") is True
+    assert should_omit_request_body_logging("/api/user-secrets/openai") is True
     assert should_omit_request_body_logging("/api/ontology/generate") is False
 
 
@@ -22,6 +23,19 @@ def test_request_body_is_omitted_for_sensitive_auth_routes():
     )
 
     assert sanitized == "<omitted for sensitive route>"
+
+
+def test_user_secret_body_is_omitted_even_when_the_payload_is_malformed():
+    api_key = "sk-never-log-this-key"
+
+    sanitized = sanitize_request_body_for_logging(
+        f'{{"api_key":"{api_key}"'.encode("utf-8"),
+        path="/api/user-secrets/openai",
+        content_type="application/json",
+    )
+
+    assert sanitized == "<omitted for sensitive route>"
+    assert api_key not in sanitized
 
 
 def test_request_body_redacts_sensitive_json_fields():

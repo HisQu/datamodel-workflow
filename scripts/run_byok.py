@@ -15,6 +15,8 @@ import time
 import webbrowser
 from pathlib import Path
 
+from byok_security import protect_local_secret
+
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = [
@@ -54,22 +56,6 @@ def run(
     )
 
 
-def protect_local_secret(path: Path) -> None:
-    """Restrict a secret to the current local user on each supported OS."""
-    if os.name == "nt":
-        identity = subprocess.run(
-            ["whoami"], check=True, text=True, capture_output=True
-        ).stdout.strip()
-        subprocess.run(
-            ["icacls", str(path), "/inheritance:r", "/grant:r", f"{identity}:(R,W)"],
-            check=True,
-            text=True,
-            capture_output=True,
-        )
-    else:
-        path.chmod(0o600)
-
-
 def vault_command(
     command: str,
     *,
@@ -84,7 +70,7 @@ def vault_command(
         args.extend(["-e", f"VAULT_TOKEN={token}"])
     for name, value in (container_env or {}).items():
         args.extend(["-e", f"{name}={value}"])
-    args.extend(["vault", "sh", "-lc", command])
+    args.extend(["vault", "sh", "-lc", f"{VAULT_TLS_COMMAND}{command}"])
     return run(
         args,
         check=check,
@@ -96,7 +82,7 @@ def vault_command(
 def get_vault_status() -> dict[str, object] | None:
     """Return status once Vault listens; status code 2 only means sealed."""
     result = vault_command(
-        f"{VAULT_TLS_COMMAND}vault status -format=json",
+        "vault status -format=json",
         check=False,
         capture_output=True,
     )
@@ -123,6 +109,7 @@ def ensure_local_secrets() -> None:
         SECRETS_DIRECTORY / "mongo_uri",
         SECRETS_DIRECTORY / "mongo_root_username",
         SECRETS_DIRECTORY / "mongo_root_password",
+        SECRETS_DIRECTORY / "vault" / "ca.key",
         SECRETS_DIRECTORY / "vault" / "ca.crt",
         SECRETS_DIRECTORY / "vault" / "server.crt",
         SECRETS_DIRECTORY / "vault" / "server.key",
@@ -147,8 +134,7 @@ def ensure_vault_transit() -> None:
         if not status.get("initialized"):
             print("Setting up the local encryption service for the first time...")
             initialization = vault_command(
-                f"{VAULT_TLS_COMMAND}vault operator init "
-                "-key-shares=1 -key-threshold=1 -format=json",
+                "vault operator init -key-shares=1 -key-threshold=1 -format=json",
                 capture_output=True,
             )
             try:
@@ -168,14 +154,14 @@ def ensure_vault_transit() -> None:
                 )
             unseal_key = UNSEAL_KEY_PATH.read_text(encoding="utf-8").strip()
             vault_command(
-                f"{VAULT_TLS_COMMAND}vault operator unseal \"$VAULT_UNSEAL_KEY\"",
+                "vault operator unseal \"$VAULT_UNSEAL_KEY\"",
                 container_env={"VAULT_UNSEAL_KEY": unseal_key},
             )
             status = wait_for_vault()
 
         if root_token:
             vault_command(
-                f"{VAULT_TLS_COMMAND}vault secrets enable transit && "
+                "vault secrets enable transit && "
                 "vault write -f transit/keys/dmw-user-secrets",
                 token=root_token,
             )
@@ -184,12 +170,12 @@ def ensure_vault_transit() -> None:
                 'path "transit/decrypt/dmw-user-secrets" { capabilities = ["update"] }\n'
             )
             vault_command(
-                f"{VAULT_TLS_COMMAND}vault policy write dmw-user-secrets -",
+                "vault policy write dmw-user-secrets -",
                 token=root_token,
                 input_text=policy,
             )
             service_token = vault_command(
-                f"{VAULT_TLS_COMMAND}vault token create -policy=dmw-user-secrets "
+                "vault token create -policy=dmw-user-secrets "
                 "-orphan -format=json",
                 token=root_token,
                 capture_output=True,

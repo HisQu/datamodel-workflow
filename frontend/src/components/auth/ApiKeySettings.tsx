@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   CheckCircleIcon,
   ExclamationCircleIcon,
@@ -11,7 +11,6 @@ import { useUserSecrets } from "../../hooks/useUserSecrets";
 import {
   API_PROVIDERS,
   ApiProvider,
-  clearLegacyApiKeyStorage,
   notifyUserSecretsChanged,
   UserSecretMetadata,
 } from "../../utils/userSecrets";
@@ -39,10 +38,6 @@ export default function ApiKeySettings({ className }: ApiKeySettingsProps) {
   );
   const [message, setMessage] = useState<string | null>(null);
   const [messageTone, setMessageTone] = useState<"success" | "error">("success");
-
-  useEffect(() => {
-    clearLegacyApiKeyStorage();
-  }, []);
 
   const storedProviders = storedSecrets
     .map((secret) => ({
@@ -97,7 +92,6 @@ export default function ApiKeySettings({ className }: ApiKeySettingsProps) {
         ...previous.filter((secret) => secret.provider !== response.secret!.provider),
         response.secret!,
       ]);
-      clearLegacyApiKeyStorage();
       notifyUserSecretsChanged();
       setApiKeyInput("");
       setMessage(t("profile.apiKeys.validationValid"));

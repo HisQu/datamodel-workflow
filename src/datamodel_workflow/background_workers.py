@@ -137,7 +137,7 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
     ensure_stdlib_uuid_preload()
     from ner.scripts.ner_pipeline import run_ner_pipeline
     from .i18n import t as _t
-    from .user_secrets import provider_key_scope
+    from .user_secrets import provider_key_scope_for_model
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
@@ -153,9 +153,9 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
             pending_tasks=pending_progress_tasks,
         )
 
-    provider = payload.get("provider")
-    provider_api_key = payload.pop("provider_api_key", None)
-    async with provider_key_scope(provider, provider_api_key):
+    async with provider_key_scope_for_model(
+        user_id=owner_user_id, model_name=payload["model"]
+    ):
         result = await run_ner_pipeline(
             model=payload["model"],
             guideline_version=payload["guideline_version"],
@@ -210,7 +210,7 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
     install_all_upstream_compat_patches()
     from .generation_retry import run_generate_ontology_with_unavailable_retries
     from .i18n import t as _t
-    from .user_secrets import provider_key_scope
+    from .user_secrets import provider_key_scope_for_model
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
@@ -241,9 +241,9 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
             "ontology.generation_failed_after_retries", locale=locale
         ),
     }
-    provider = payload.get("provider")
-    provider_api_key = payload.pop("provider_api_key", None)
-    async with provider_key_scope(provider, provider_api_key):
+    async with provider_key_scope_for_model(
+        user_id=owner_user_id, model_name=payload["model_name"]
+    ):
         generated_data, pipeline_error = (
             await run_generate_ontology_with_unavailable_retries(**generation_kwargs)
         )

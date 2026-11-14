@@ -23,7 +23,6 @@ from ..api_models import (
 )
 from ..auth import get_authorized_user, get_authorized_root_user
 from ..background_workers import submit_ner_generation
-from ..user_secrets import get_secret_for_model
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
@@ -286,9 +285,6 @@ def create_ner_router() -> APIRouter:
             async def run_pipeline_background():
                 try:
                     worker_timeout_seconds = _get_ner_worker_timeout_seconds()
-                    provider, provider_api_key = await get_secret_for_model(
-                        user_id=owner_user_id, model_name=request.model
-                    )
                     result_payload = await asyncio.wait_for(
                         submit_ner_generation(
                             {
@@ -296,8 +292,6 @@ def create_ner_router() -> APIRouter:
                                 "owner_user_id": owner_user_id,
                                 "locale": _request_locale(http_request),
                                 "model": request.model,
-                                "provider": provider,
-                                "provider_api_key": provider_api_key,
                                 "guideline_version": request.guideline_version,
                                 "guideline_content": guideline_content,
                                 "regest_ids": request.regest_ids,

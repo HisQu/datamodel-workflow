@@ -13,7 +13,7 @@ DMW-Backend -- TLS + begrenzter Vault-Token --> Vault Transit
 ```
 
 MongoDB enthält nur Vault-Ciphertext, Nutzer-ID, Provider, Status, Zeitstempel
-und die letzten vier Zeichen. Die Backend-API kann keinen Klartext ausliefern.
+und die letzten vier Zeichen. Die Backend-API liefert nie Klartext aus.
 
 ## Lokaler Start für Anwender
 

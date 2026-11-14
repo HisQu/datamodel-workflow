@@ -18,6 +18,9 @@ export const API_PROVIDERS: { value: ApiProvider; label: string }[] = [
 ];
 
 export function clearLegacyApiKeyStorage(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
   API_PROVIDERS.forEach((provider) => {
     window.sessionStorage.removeItem(`${LEGACY_API_KEY_STORAGE_PREFIX}${provider.value}`);
     window.sessionStorage.removeItem(`${LEGACY_API_KEY_STATUS_STORAGE_PREFIX}${provider.value}`);
