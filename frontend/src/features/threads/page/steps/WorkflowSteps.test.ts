@@ -85,7 +85,7 @@ async function show(progress: Record<string, StepProgressState>, current: StepFo
   const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
   const focus: StepFocusView = { current, steps, plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value }, createElement(WorkflowSteps, { focus, progress, runTo, runner, listing: null, lastEntryNumber: 9 })));
+    root.render(createElement(ThreadContext.Provider, { value }, createElement(WorkflowSteps, { focus, progress, runTo, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
   });
 }

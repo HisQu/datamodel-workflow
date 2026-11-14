@@ -272,7 +272,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
             <div ref={setLeftMargin} className={withMargins ? "flex min-w-0 justify-end" : "hidden"} />
             <div className="min-w-0">
               {followsWorkflow ? (
-                <WorkflowSteps focus={focus} progress={workflowProgress} runTo={detail.run_to ?? null} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} />
+                <WorkflowSteps focus={focus} progress={workflowProgress} runTo={detail.run_to ?? null} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} addressKey={addressKey} />
               ) : (
                 <WorkflowAttach listing={listing} lastEntryNumber={lastEntryNumber} />
               )}

@@ -36,6 +36,8 @@ interface WorkflowStepsProps {
   readonly listing: WorkflowListing | null;
   /** The log's last entry, live: a switch appends on it. */
   readonly lastEntryNumber: number;
+  /** This visit of the address: each one that names a step opens it again (as the entry log's jump). */
+  readonly addressKey: string;
 }
 
 /**
@@ -51,7 +53,7 @@ interface WorkflowStepsProps {
 const NO_SKIPS: Readonly<Record<string, readonly string[]>> = {};
 const OUTCOME_TONES = { satisfied: "success", unsatisfied: "danger", undetermined: "neutral" } as const;
 
-export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
+export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber, addressKey }: WorkflowStepsProps) {
   const { t } = useTranslation();
   const { threadId, overview, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
   const [switching, setSwitching] = useState(false);
@@ -67,25 +69,25 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   const addressedStep = query.get(THREAD_STEP_PARAMETER);
   const addressedRow = addressedStep !== null && addressedStep !== currentKey && order.includes(addressedStep) ? addressedStep : null;
   const [openRow, setOpenRow] = useState<string | null>(addressedRow);
-  // A new current step closes the rows; a new address opens its row.
-  const [rowsOpenedAt, setRowsOpenedAt] = useState({ current: currentKey, address: addressedStep });
-  if (currentKey !== rowsOpenedAt.current || addressedStep !== rowsOpenedAt.address) {
-    setRowsOpenedAt({ current: currentKey, address: addressedStep });
-    setOpenRow(addressedStep !== rowsOpenedAt.address ? addressedRow : null);
+  // A new current step closes the rows; a new visit of an address opens its row.
+  const [rowsOpenedAt, setRowsOpenedAt] = useState({ current: currentKey, address: addressKey });
+  if (currentKey !== rowsOpenedAt.current || addressKey !== rowsOpenedAt.address) {
+    setRowsOpenedAt({ current: currentKey, address: addressKey });
+    setOpenRow(addressKey !== rowsOpenedAt.address ? addressedRow : null);
   }
-  // The jump lands on the addressed row once for each address, its fold opened (F164).
+  // The jump lands on the addressed row once for each visit, its fold opened (F164).
   const section = useRef<HTMLElement>(null);
   const jumpedTo = useRef<string | null>(null);
   useEffect(() => {
-    if (addressedRow === null || jumpedTo.current === addressedRow) return;
+    if (addressedRow === null || jumpedTo.current === addressKey) return;
     const rows = section.current?.querySelectorAll<HTMLElement>("[data-step-key]") ?? [];
-    const row = [...rows].find((candidate) => candidate.dataset.stepKey === addressedRow);
+    const row = [...rows].find((candidate) => candidate.dataset["stepKey"] === addressedRow);
     if (row === undefined) return;
-    jumpedTo.current = addressedRow;
+    jumpedTo.current = addressKey;
     const fold = row.parentElement?.closest("details") ?? null;
     if (fold !== null) fold.open = true;
     jumpTo(row, "start");
-  }, [addressedRow]);
+  }, [addressedRow, addressKey]);
   const numberOf = (stepKey: string) => steps.get(stepKey)?.number ?? String(order.indexOf(stepKey) + 1);
   const skips = overview.detail.run_skips ?? NO_SKIPS;
   const shown = stepDisplayStatesOf(overview.detail);
