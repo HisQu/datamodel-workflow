@@ -151,7 +151,7 @@
     "title": "Herkunft"
   },
   "release": {
-    "button": "Neue Datenveröffentlichung…",
+    "button": "Neue Datenveröffentlichung …",
     "download": "Herunterladen",
     "downloadAlways": "Jede Datenveröffentlichung lässt sich auch als Datei herunterladen (N-Quads oder TriG), jedes Mal genau dieselben Bytes.",
     "metadataFirst": "Das ist die erste Datenveröffentlichung des Projekts: Sie legt die Reihe der Datenveröffentlichungen an. Geben Sie ihr einen Titel und eine Lizenz.",

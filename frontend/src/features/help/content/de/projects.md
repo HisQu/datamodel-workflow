@@ -11,12 +11,12 @@ Das Projektmenü oben links zeigt den Namen des gewählten Projekts. Darin könn
 - zu einem anderen Projekt wechseln oder mit dem Zahnrad daneben seine Einstellungen öffnen;
 - die ausstehenden **Issues** im Projekt einsehen;
 - **Wechseln zu** anderen Projekten, denen Sie beigetreten sind;
-- **Alle Projekte…** anzeigen lassen, die Sie sehen dürfen;
-- ein **Neues Projekt…** anlegen, sofern Sie dazu berechtigt sind.
+- **Alle Projekte …** anzeigen lassen, die Sie sehen dürfen;
+- ein **Neues Projekt …** anlegen, sofern Sie dazu berechtigt sind.
 
 ## Ein neues Projekt anlegen {#new}
 
-**Neues Projekt…** fragt nur nach einem Namen. Das neue Projekt wird automatisch das gewählte
+**Neues Projekt …** fragt nur nach einem Namen. Das neue Projekt wird automatisch das gewählte
 und öffnet sich bei den Dokumenten, damit Sie als Nächstes [Dokumente importieren](/help/import) können.
 
 Ob Sie darin zunächst alles kuratieren und wie viele Projekte Sie anlegen dürfen, legt Ihre

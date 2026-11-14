@@ -68,7 +68,8 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
       {/* Shown in the current step, its instructions are said there, as its inputs are (F104; run-frame P1). */}
       {inStep ? null : (
         <>
-          <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
+          {/* Settled (answered, skipped or left), it reads as what happened, not as a request (#209 1.3); its text stays as recorded. */}
+          <p className="app-text-muted text-xs">{t(waiting === null ? "threads.humanStep.asked" : "threads.humanStep.requested")}</p>
           <RunMarkdown content={instructions} className="app-markdown text-sm" />
         </>
       )}
@@ -228,7 +229,9 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   const review = useAnnotationSetEditing(reviewed?.output_kind === "annotations" ? reviewed : null, forgetRefusal);
   const result = review?.edited ?? reviewed;
   const problems = useMemo(() => (state.status === "failed" ? answerProblems(state.error) : NO_ANSWER_PROBLEMS), [state]);
-  const commentMissing = (definition.kind === "text" || (definition.kind === "review_output" && definition.commentRequired)) && comment.trim() === "";
+  // The step's declaration says whether its comment is needed (a free-text step is answered by it), not what is typed (#209 3.3).
+  const commentRequired = definition.kind === "text" || (definition.kind === "review_output" && definition.commentRequired);
+  const commentMissing = commentRequired && comment.trim() === "";
   const fileMissing = definition.kind === "workspace_file" && !fitsSuffixes(workspaceFile.trim(), definition.suffixes);
   const ready = !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
   const settled = state.status === "submitting" || state.status === "succeeded";
@@ -277,7 +280,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
             )}
           </Field>
         ) : null}
-        <Field label={commentMissing ? t("threads.humanStep.commentRequired") : t("threads.humanStep.comment")}>
+        <Field label={commentRequired ? t("threads.humanStep.commentRequired") : t("threads.humanStep.comment")}>
           {(control) => (
             <textarea {...control} className={FORM_CONTROL_CLASS} rows={3} value={comment} onChange={(event) => { setComment(event.target.value); }} />
           )}

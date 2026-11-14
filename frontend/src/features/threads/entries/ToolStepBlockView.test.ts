@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { StepDisplayState, ThreadEntry, TurnFinishedPayload } from "../../../api/threads/liveMessages";
+import type { StepDisplayState, ThreadEntry, ToolTurnFinishedPayload, TurnFinishedPayload } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import type * as Reviews from "../../reviews";
 import { changeSetOutput, checkOutput, entry, NO_USAGE, toolFinished, toolRequested } from "./logFixtures";
@@ -194,6 +194,22 @@ describe("a tool step's block", () => {
 
   it("shows an outcome that isn't the expected one", () => {
     expect(text(render([toolRequested(44, "t1"), toolFinished(45, "t1", "failed")]))).toContain("Failed");
+  });
+
+  // Spec: #209 2.3, IM-RULES no repetition (F104): the step says its failure once; the nested run keeps what is its own.
+  it("shows a failed run's problem once, with Details open, and the nested run keeps its outcome and duration", () => {
+    context.highlightedEntry = 45;
+    const failed = toolFinished(45, "t1", "failed");
+    const problem = { code: "tool_failed", title: "Fictional converter stopped", status: 500, detail: "The fictional converter stopped.", details: {} };
+    // A run's problem is checked for a tool approval, which reads the page's origin.
+    vi.stubGlobal("window", { location: { origin: "https://dmw.example" } });
+    const payload: ToolTurnFinishedPayload = { ...(failed.payload as ToolTurnFinishedPayload), problem };
+    const markup = render([toolRequested(44, "t1"), { ...failed, payload }]);
+    vi.unstubAllGlobals();
+    expect(markup).toContain("<details open");
+    expect(markup.match(/role="alert"/g)?.length).toBe(1);
+    expect(text(markup)).toContain(i18n.t("threads.turn.outcome"));
+    expect(text(markup)).toContain(i18n.t("threads.toolTurn.duration"));
   });
 
   it("opens Details on a cited entry of the step, with each entry's number", () => {

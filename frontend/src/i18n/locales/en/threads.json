@@ -340,6 +340,7 @@
   "humanStep": {
     "answerInCurrentStep": "Answer it in the current step, above the message box.",
     "answered": "Answers entry {{entry}}",
+    "asked": "Asked a participant:",
     "choose": "Your choice",
     "chose": "chose {{choice}}",
     "comment": "Comment (optional)",
@@ -772,6 +773,7 @@
     "skips": "Skips {{steps}}",
     "stop": "Stop",
     "stopBeforeAgentSteps": "Stop before agent steps",
+    "stopBeforeAgentStepsHint": "Agent steps call an LLM. While this is on, an agent step that would start by itself waits until you press Run, so you can check what it will send. Run all and Run to here run on to their step without pausing, even with this on.",
     "takes": "Takes {{inputs}}",
     "technical": "Prompt and wiring"
   },

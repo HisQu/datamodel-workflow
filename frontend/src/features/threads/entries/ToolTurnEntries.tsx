@@ -86,13 +86,14 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
   );
 }
 
-export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPayload }) {
+/** A finished tool run; `onItsStep`: drawn under its step's block, which already says its problem and outcome (#209 2.3). */
+export function ToolTurnFinishedBody({ payload, onItsStep = false }: { payload: ToolTurnFinishedPayload; onItsStep?: boolean }) {
   const { t, i18n } = useTranslation();
   const duration = runDurationMilliseconds(payload.started_at, payload.finished_at);
   return (
     <div className="space-y-2">
-      {payload.problem === null ? null : <ErrorNotice error={recordedProblemError(payload.problem)} />}
-      <ToolTurnOutcome payload={payload} />
+      {payload.problem === null || onItsStep ? null : <ErrorNotice error={recordedProblemError(payload.problem)} />}
+      {onItsStep ? null : <ToolTurnOutcome payload={payload} />}
       {payload.output_entries.length === 0 ? null : (
         <p className="text-xs">
           {t("threads.toolTurn.outputs")}{" "}

@@ -1,7 +1,8 @@
 import { WorkspaceLink } from "../../shell/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { listBatches } from "../../api/threads/batchesApi";
+import { listBatches, readBatch } from "../../api/threads/batchesApi";
+import { batchesOfSeveralDocuments } from "./batchDocuments";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -9,7 +10,10 @@ import { useLoad } from "../../shared/loading/useLoad";
 /** The project's batch runs, newest first, each with how far it has come. Nothing while there are none. */
 export default function ProjectBatches({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => listBatches(projectId, signal), [projectId]);
+  const load = useCallback(
+    async (signal: AbortSignal) => batchesOfSeveralDocuments(await listBatches(projectId, signal), (batchId) => readBatch(batchId, signal)),
+    [projectId],
+  );
   const { state, reload } = useLoad(load);
   if (state.status === "failed") {
     return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;

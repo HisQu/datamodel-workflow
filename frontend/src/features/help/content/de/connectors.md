@@ -84,13 +84,16 @@ einem Schritt vor. Jeder Durchlauf hält die genutzte Korrekturversion fest.
 ## Werkzeuge auf Ihrem PC {#tool-consent}
 
 Manche Schritte führen ein freigegebenes Programm, ein Werkzeug, auf dem PC aus, auf dem der Durchlauf läuft. Läuft
-eine Werkzeugversion zum ersten Mal auf Ihrem PC, fragt der DMW Connector Sie um Erlaubnis, auf
-der Seite Ihres PCs oder in einem Terminal. Niemand sonst kann das für Sie erlauben.
+eine Werkzeugversion zum ersten Mal auf Ihrem PC, entscheidet die Einstellung **Neue
+Werkzeugversionen** Ihres PCs, ob Sie gefragt werden. Sie steht auf der Karte Ihres PCs unter
+**Diesen PC verbinden**: Mit **Automatisch** läuft die Version; mit **In der App fragen** fragt
+der Durchlauf Sie vorher. Niemand sonst kann für Sie antworten.
 
-Die **Werkzeugfreigabe** jedes Agenten auf der Seite Ihres PCs ist einer seiner eigenen
-Berechtigungsmodi, so wie Claude Code und Codex sie nennen. Seine Turns laufen in diesem
-Modus, und Werkzeuge, die er ausführt, folgen ihm: In einem Modus, der nie fragt, laufen sie
-ohne Rückfrage.
+Der **Berechtigungsmodus des Agenten**, auf der Connector-Seite **DMW auf diesem PC**, ist eine
+eigene Einstellung: einer der eigenen Berechtigungsmodi des Agenten, so wie Claude Code und
+Codex sie nennen. Seine Turns laufen in diesem Modus. Solange Neue Werkzeugversionen in der App
+fragt, folgen ihm auch die Werkzeuge, die der Agent ausführt: In einem Modus, der nie fragt,
+laufen sie ohne Rückfrage.
 
 Behalten Sie beim Verbinden eines Durchlaufs das Berechtigungsprofil `dmw_tools_only`, wenn
 Sie nicht sicher mehr brauchen: Dann darf der Agent nur die Werkzeuge von DMW nutzen und

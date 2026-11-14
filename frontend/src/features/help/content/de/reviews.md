@@ -51,7 +51,7 @@ mögliche Dublette, vergleicht beide Feld für Feld und schlägt eine Wahl vor:
 2. **Zusammenführen mit** dem vorhandenen Begriff: Der Änderungssatz nutzt überall diesen. Wählen Sie
    für jedes Feld, in dem sie sich unterscheiden, **Hinzufügen**, **Ersetzen** oder **Überspringen**.
 3. **Neuen verwerfen:** Der neue Begriff wird nicht gebraucht.
-4. **Keine Dublette…** hält fest, dass der Treffer falsch war.
+4. **Keine Dublette …** hält fest, dass der Treffer falsch war.
 
 **Anwenden** macht die Änderung als neue Version des Änderungssatzes; der ursprüngliche Vorschlag
 bleibt lesbar.

@@ -12,7 +12,7 @@ Status anzeigen.
 
 Möglichkeiten, einen Durchlauf zu starten:
 - In einem Dokument: **Durchlauf mit diesem Dokument starten**
-- Im Menü **Prozessschemata**: einen Durchlauf starten, der das ausgewählte Prozessschema nutzt (**Durchlauf starten…**)
+- Im Menü **Prozessschemata**: einen Durchlauf starten, der das ausgewählte Prozessschema nutzt (**Durchlauf starten …**)
 - Im Menü **Durchläufe**: **Neuer Durchlauf**
 
 Wählen Sie dann ein Prozessschema aus, das zu Ihrer Aufgabe passt.
@@ -56,7 +56,7 @@ forken.
 > [!NOTE/Wenn eine Fähigkeit unbekannt ist]
 > DMW sagt vielleicht, dass niemand gesagt hat, ob dieses LLM etwas kann, etwa wie viel
 > Text es auf einmal liest. Die Turns laufen trotzdem. Wenn Ihr Team es weiß, wählen Sie
-> **… für dieses Projekt festhalten…** und halten es in einer Fähigkeitskorrektur fest;
+> **… für dieses Projekt festhalten …** und halten es in einer Fähigkeitskorrektur fest;
 > Kuratierende sehen sie wie jede Änderung im Review durch. Ein Durchlauf behält die Versionen, mit denen er
 > begann; ein neuer Durchlauf nutzt die Angabe.
 
@@ -76,7 +76,7 @@ Kuratoren [durchgesehen](/help/reviews), bevor sie übernommen werden.
 
 Sie können mithilfe des Nachrichtenfeldes unten in der Durchlaufansicht jederzeit mit dem Agenten
 kommunizieren. Tippen Sie **@**, um ein Dokument, ein Artefakt, ein Werkzeug oder eine Ihrer Erinnerungen
-einzufügen, und **/** für einen Skill oder Prompt, oder nutzen Sie **Einfügen…**.
+einzufügen, und **/** für einen Skill oder Prompt, oder nutzen Sie **Einfügen …**.
 Unter jeder Antwort zeigt **Details** das LLM, seinen Verbrauch und die Kosten, soweit der
 Anbieter sie meldet.
 

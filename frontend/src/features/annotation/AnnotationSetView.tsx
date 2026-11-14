@@ -144,7 +144,8 @@ function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, n
     <div className="space-y-3">
       {named ? <h4 className="text-xs font-semibold"><DocumentVersionName reference={reference} /></h4> : null}
       <LoadStatus state={state} loadingLabel={t("threads.output.annotationsLoading")} loadingClassName="justify-start" onRetry={reload} compact />
-      {placement?.segments.map((segment) => {
+      {/* A part without text, such as an entry's own part around its head and subentries, draws nothing (#209 5.2). */}
+      {placement?.segments.filter((segment) => segment.text.trim() !== "").map((segment) => {
         const name = segment.segmentPath === "" ? null : segmentDisplayName(segment.segmentPath);
         // A span is added in a segment the server can name; a document without segments has none.
         const editProps: Partial<ComponentProps<typeof AnnotationTextEditor>> = editing === undefined || version === null || segment.segmentPath === "" ? {} : {

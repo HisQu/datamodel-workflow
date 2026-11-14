@@ -140,10 +140,14 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
               </>
             )}
             {waiting === 0 ? null : (
-              // Bordered, so the way to the proposals reads as the button it is, not as bold text (usability round 6).
-              <AppButton size="xs" variant="secondary" aria-pressed={showAll} onClick={() => { setShowAll(!showAll); }}>
-                {t(showAll ? "sources.document.added.hideOthers" : "sources.document.added.showOthers", { count: waiting })}
-              </AppButton>
+              // Folded, it says what is folded away, then the way to it: a state, not an instruction (#209 1.3). Bordered, so
+              // the way to the proposals reads as the button it is, not as bold text (usability round 6).
+              <>
+                {showAll ? null : <span className="app-text-muted text-xs">{t("sources.document.added.othersHidden", { count: waiting })}</span>}
+                <AppButton size="xs" variant="secondary" aria-pressed={showAll} onClick={() => { setShowAll(!showAll); }}>
+                  {t(showAll ? "sources.document.added.hideOthers" : "sources.document.added.showOthers")}
+                </AppButton>
+              </>
             )}
           </div>
           {resultSources.length > 0 ? (

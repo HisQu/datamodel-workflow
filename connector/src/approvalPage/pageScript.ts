@@ -237,15 +237,15 @@ function chooseProgram(agent) {
 }
 
 /**
- * Tool approval (TA-3): the agent's own permission modes, by its own names; DMW's tools it runs
- * follow the same one. Beside its mode that never asks, the agent's own description of it is
+ * The agent permission mode (TA-3): the agent's own permission modes, by its own names; DMW's tools
+ * it runs follow the same one while the PC's New tool versions setting in the web app asks (#205). Beside its mode that never asks, the agent's own description of it is
  * its warning, shown as the agents show theirs.
  */
 function permissionChoice(agent) {
   const permission = agent.permission;
   if (!permission) return null;
   const name = agent.title || agent.agent_id;
-  return el("div", { class: "note", title: t("toolApprovalTitle") }, t("toolApproval"),
+  return el("div", { class: "note", title: t("permissionModeTitle") }, t("permissionMode"),
     permission.chosen === null ? el("strong", {}, t("asAgentOpens", { agent: name })) : null,
     permission.modes.map((mode) => el("div", { title: mode.description || null },
       permission.chosen === mode.value ? el("strong", {}, t("inUse", { label: mode.name })) : mode.name, " ",
@@ -293,6 +293,8 @@ function agentsSection(view) {
     el("p", {}, t("agentsBody"),
       el("button", { class: "later", type: "button", onclick: () => act("/api/agents/check", {}, t("lookingAgain")) }, t("checkAgain"))),
     el("table", { class: "answers" }, el("tbody", {}, view.agents.map(agentRow))),
+    // The PC's other setting, kept in the web app, is named here so the two are told apart (#205).
+    el("p", { class: "note" }, t("newToolVersionsElsewhere")),
     agentsAtOnceRow(view.agents_at_once)];
 }
 

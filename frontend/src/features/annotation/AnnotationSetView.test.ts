@@ -167,6 +167,20 @@ describe("reviewing an annotation set in the span editor", () => {
     expect(items.map((item) => item.querySelector("q")?.textContent)).toEqual(["Valdorien."]);
     expect(host.textContent).toContain("At most 50 annotations.");
   });
+
+  // Spec: #209 5.2, IM-DOCUMENTS (no empty content): a part without text, such as an entry's heading part, draws nothing.
+  it("draws no box for a part without text", async () => {
+    const empty = { segmentPath: "subentry.1", segmentType: "subentry", text: "", start: headLength, end: headLength };
+    sourceDocument.segments.splice(1, 0, empty);
+    try {
+      await render();
+      // Each drawn part is named by its link; the empty one is neither named nor framed.
+      expect(host.querySelectorAll("h4 a")).toHaveLength(2);
+      expect(host.textContent).toContain("Valdorien.");
+    } finally {
+      sourceDocument.segments.splice(1, 1);
+    }
+  });
 });
 
 // Spec: usability round 4 (4 Nov), P1, IM-RULES readable versions ("semantic versioning, labels and useful names replace

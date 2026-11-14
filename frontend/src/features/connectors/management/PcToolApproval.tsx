@@ -5,8 +5,9 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
 /**
- * A PC's tool approval, a setting in the app as in T3 Code (Johannes, 3 Nov 18:47): new tool
- * versions run without asking, or the Run asks its host. The server keeps it and sends it with
+ * A PC's New tool versions setting, in the app as in T3 Code (Johannes, 3 Nov 18:47): new tool
+ * versions run without asking, or the Run asks its host. It is named apart from each agent's own
+ * permission mode on the connector's page, and says where that one is (#205). The server keeps it and sends it with
  * each run; the PC prompts nothing either way. Built provisionally, awaiting acceptance.
  */
 export default function PcToolApproval({ connector, onChanged }: { connector: ListedConnector; onChanged: () => void }) {
@@ -35,6 +36,7 @@ export default function PcToolApproval({ connector, onChanged }: { connector: Li
           ]}
         />
       </div>
+      <p className="app-text-muted text-xs">{t("connectors.list.toolApproval.otherSetting")}</p>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact /> : null}
     </div>
   );

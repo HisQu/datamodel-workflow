@@ -36,7 +36,7 @@
       "en": "Englisch",
       "enOf": "Englische Wortlaute von {{name}}",
       "hint": "Synonyme mit „;“ trennen. Groß- und Kleinschreibung zählt nicht, daher findet „Entwicklungskosten“ auch Komposita.",
-      "importCsv": "CSV importieren…",
+      "importCsv": "CSV importieren …",
       "importProblem": "Die CSV braucht eine Kopfzeile mit einer Spalte „key“ (und „label“, „de“, „en“, „note“).",
       "key": "Schlüssel",
       "keyOf": "Schlüssel von Zeile {{row}}",
@@ -62,7 +62,7 @@
     "name": "Name",
     "newTitle": "Neues Artefakt",
     "noLabelList": "keiner Labelliste",
-    "otherSchema": "anderes (rohes JSON)…",
+    "otherSchema": "anderes (rohes JSON) …",
     "removeRow": "Entfernen",
     "removeRowNamed": "Zeile {{name}} entfernen",
     "rowActions": "Aktionen der Zeile",
@@ -257,12 +257,12 @@
   "library": {
     "new": {
       "artifacts": "Neues Artefakt",
-      "labelLists": "Neue Labelliste…",
-      "prompts": "Neuer Prompt mit dem Agenten…",
+      "labelLists": "Neue Labelliste …",
+      "prompts": "Neuer Prompt mit dem Agenten …",
       "skills": "Neuer Skill",
       "steps": "Neuer Schritt",
-      "tools": "Neues Werkzeug mit dem Agenten…",
-      "workflows": "Neues Prozessschema mit dem Agenten…"
+      "tools": "Neues Werkzeug mit dem Agenten …",
+      "workflows": "Neues Prozessschema mit dem Agenten …"
     },
     "tabs": {
       "artifacts": "Artefakte",

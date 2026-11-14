@@ -36,9 +36,11 @@ interface ThreadEntryViewProps {
   /** For an answer to a review: the result it reviewed, if its request is loaded. */
   reviewed?: StructuredOutput;
   request?: ThreadEntry["payload"];
+  /** Drawn under its tool step's block, which says the run's problem and outcome once. */
+  onItsStep?: boolean;
 }
 
-export default function ThreadEntryView({ entry, turnStep, agentTurn = null, reviewed, request }: ThreadEntryViewProps) {
+export default function ThreadEntryView({ entry, turnStep, agentTurn = null, reviewed, request, onItsStep = false }: ThreadEntryViewProps) {
   const { t } = useTranslation();
   const { nameOf, stepName, overview, currentUserId } = useThreadContext();
   const author = authorLabel(entry.author, nameOf, t("threads.entry.agent"), t("threads.entry.system"));
@@ -108,7 +110,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
     case "tool_turn_finished":
       return (
         <EntryFrame entry={entry} authorLabel={t("threads.toolTurn.title")} layout="card" tone="agent">
-          <ToolTurnFinishedBody payload={payload} />
+          <ToolTurnFinishedBody payload={payload} onItsStep={onItsStep} />
         </EntryFrame>
       );
     case "tool_turn_requested":

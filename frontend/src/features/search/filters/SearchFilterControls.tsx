@@ -1,4 +1,4 @@
-import { ChevronUpDownIcon, FunnelIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon, ChevronUpDownIcon, ChevronUpIcon, FunnelIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { termLabel } from "../../../api/content/processTermWords";
@@ -59,6 +59,8 @@ export default function SearchFilterControls({ projectId, filters, segmentTypes,
           <FunnelIcon className="h-3.5 w-3.5" aria-hidden="true" />
           {t("search.attached.filters")}
           {count === 0 ? null : <Chip size="compact" tone="info">{count}</Chip>}
+          {/* Open, it points up: the same button folds the panel away again (#209 2.2). */}
+          {open ? <ChevronUpIcon className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDownIcon className="h-3.5 w-3.5" aria-hidden="true" />}
         </AppButton>
         {count === 0 ? null : (
           <AppButton size="xs" variant="ghost" onClick={() => { onFiltersChange(NO_SEARCH_FILTERS); }}>

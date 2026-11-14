@@ -78,6 +78,8 @@ export interface BatchChunk {
 export interface PlanUnit {
   readonly unit: string;
   readonly dependsOn: readonly string[];
+  /** The documents its vitae come from: a vita is its source document's version (`BatchSource`). */
+  readonly documents: readonly string[];
 }
 export interface VitaAssembly {
   readonly membership: readonly (readonly string[])[];
@@ -217,7 +219,8 @@ function decodeBatch(body: unknown): Batch {
     planDigest: batch["plan_digest"] == null ? null : readString(batch, "plan_digest"),
     units: readArray(batch["units"] ?? [], "units", (value) => {
       const unit = readObject(value, "unit");
-      return { unit: readString(unit, "unit"), dependsOn: readStrings(unit["depends_on"], "dependencies") };
+      const documents = readArray(unit["vitae"] ?? [], "vitae", (vita) => readString(readObject(vita, "vita"), "vita"));
+      return { unit: readString(unit, "unit"), dependsOn: readStrings(unit["depends_on"], "dependencies"), documents };
     }),
     unplannable: readArray(batch["unplannable"] ?? [], "unplannable", (value) => {
       const vita = readObject(value, "vita");

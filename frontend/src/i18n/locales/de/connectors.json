@@ -67,7 +67,8 @@
       "askInAppHint": "Ein Durchlauf fragt Sie, bevor eine neue Werkzeugversion auf diesem PC läuft.",
       "automatic": "Automatisch",
       "automaticHint": "Neue Werkzeugversionen laufen auf diesem PC, ohne zu fragen.",
-      "label": "Werkzeugfreigabe"
+      "label": "Neue Werkzeugversionen",
+      "otherSetting": "Was jeder Agent ohne Rückfrage darf, ist sein Berechtigungsmodus, eingestellt auf der Connector-Seite „DMW auf diesem PC“. Solange hier in der App gefragt wird, folgen ihm die Werkzeuge, die der Agent ausführt."
     },
     "update": "Auf {{version}} aktualisieren",
     "updating": "Wird aktualisiert …",
