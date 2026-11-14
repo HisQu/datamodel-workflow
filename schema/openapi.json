@@ -12066,9 +12066,22 @@
         "title": "MirrorStatus",
         "type": "string"
       },
+      "ModelCatalogueFailureCause": {
+        "description": "Why a catalogue was not read, in safe words only: never its output, stderr or a path.",
+        "enum": ["not_started", "timed_out", "no_catalogue"],
+        "title": "ModelCatalogueFailureCause",
+        "type": "string"
+      },
       "ModelCatalogueReport": {
         "description": "What came of an agent's model catalogue, in counts only: never a row, an argument or\na path (capabilities.md, R2-4).",
         "properties": {
+          "cause": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ModelCatalogueFailureCause"},
+              {"type": "null"}
+            ],
+            "description": "Why a `failed` read failed; `null` for a read one, or from connectors that predate it."
+          },
           "facts_invalid": {
             "description": "Rows the protocol would refuse, such as a model ID over 200 characters: left out.",
             "minimum": 0,

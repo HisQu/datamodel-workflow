@@ -67,11 +67,18 @@ describe("an agent's own model catalogue (CAP-1 reported)", () => {
     expect(facts[0]?.evidence).toBe("codex_models catalogue of node: context_window");
   });
 
-  it("gives no facts for a command that fails, hangs or floods its output", async () => {
+  // Spec: package codex-session-open (#203): a catalogue that was not read says why, in safe words only.
+  it("gives no facts for a command that fails, hangs or floods its output, and says which", async () => {
     const options = { dataDirectory: temporaryDirectory("catalogue"), timeoutMilliseconds: 1_500 };
-    for (const mode of ["fail", "hang", "flood"]) {
-      expect(await readModelCatalogue("fake", agentWithCatalogue(mode), options)).toEqual({ kind: "failed" });
+    const causes = { fail: "no_catalogue", hang: "timed_out", flood: "no_catalogue", not_json: "no_catalogue" };
+    for (const [mode, cause] of Object.entries(causes)) {
+      expect(await readModelCatalogue("fake", agentWithCatalogue(mode), options)).toEqual({ kind: "failed", cause });
     }
+  });
+
+  it("says a catalogue program that is not there did not start", async () => {
+    const agent = { ...agentWithCatalogue("catalogue"), model_catalogue: { command: ["dmw-fictional-missing-codex"] as [string], format: "codex_models" as const } };
+    expect(await readModelCatalogue("fake", agent, { dataDirectory: temporaryDirectory("catalogue"), timeoutMilliseconds: 1_500 })).toEqual({ kind: "failed", cause: "not_started" });
   });
 
   it("defaults to the program codex-acp's sessions run, the person's own Codex in CODEX_PATH (O-3); none without it or for another adapter", () => {

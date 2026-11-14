@@ -21,6 +21,7 @@ const noObservations: AgentObservations = {
   observeStatus: () => undefined,
   observeAgentVersion: () => undefined,
   observeContextWindow: () => undefined,
+  discoveredProgram: () => null,
 };
 
 /**

@@ -12,6 +12,7 @@
           "default_model_id": "fictional-model-large",
           "mcp_transports": {"http": true, "sse": true, "stdio": true},
           "model_catalogue": {
+            "cause": null,
             "facts_invalid": 0,
             "facts_over_budget": 0,
             "facts_reported": 2,

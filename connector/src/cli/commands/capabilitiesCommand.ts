@@ -1,5 +1,5 @@
 import { refreshAgentModels } from "../../capabilities/agentProbe.js";
-import { readModelCatalogue } from "../../capabilities/catalogues/modelCatalogue.js";
+import { catalogueFailureLines, readModelCatalogue } from "../../capabilities/catalogues/modelCatalogue.js";
 import { CapabilityReporter } from "../../capabilities/capabilityReporter.js";
 import { sessionConfigFacts } from "../../capabilities/facts/acpFacts.js";
 import type { FoundFact } from "../../capabilities/facts/capabilityFacts.js";
@@ -81,7 +81,7 @@ async function probeAgentRoute(context: CommandContext, agentId: string): Promis
     printLine(`The agent's model catalogue (${String(catalogue.facts.length)} fact(s)):`);
     printFound(catalogue.facts);
   } else if (catalogue.kind === "failed") {
-    printLine("The agent's model catalogue could not be read.");
+    printLine(`The agent's LLM catalogue could not be read. ${catalogueFailureLines[catalogue.cause]}`);
   }
   printLine(`Opening one session of ${agentId} without a prompt to see its models…`);
   const refreshed = await refreshAgentModels(agentId, agent, {

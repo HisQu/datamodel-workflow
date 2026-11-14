@@ -42,6 +42,16 @@ export interface SessionHandlers {
 
 const clientInformation = { name: "dmw-connector", title: "DMW connector" } as const;
 
+/** The agent did not answer a request within its time limit. */
+export class AgentAnswerTimeoutError extends Error {}
+
+/** The system would not start the agent's program; `systemError` is its reason (such as `EACCES`), never a path. */
+export class AgentProgramNotStartedError extends Error {
+  constructor(readonly systemError: string | null) {
+    super("The agent's program did not start.");
+  }
+}
+
 /**
  * The `authStatus` extension: an agent that announces it in `initialize`
  * (`agentCapabilities._meta.authStatus`) pushes which login it uses on this notification, and
@@ -121,7 +131,7 @@ export class AcpAgentConnection {
     // Adapter diagnostics may echo prompts; they are drained, never logged.
     child.stderr.resume();
     const spawnFailure = new Promise<never>((_resolve, reject) => {
-      child.once("error", (error) => { reject(error); });
+      child.once("error", (error: NodeJS.ErrnoException) => { reject(new AgentProgramNotStartedError(error.code ?? null)); });
     });
     const handlersBySession = new Map<string, SessionHandlers>();
     const configBySession = new Map<string, readonly SessionConfigOption[]>();
@@ -159,7 +169,7 @@ export class AcpAgentConnection {
           spawnFailure,
         ]),
         initializeTimeoutMilliseconds,
-        () => new Error("The agent did not answer initialize in time."),
+        () => new AgentAnswerTimeoutError("The agent did not answer initialize in time."),
       );
       return new AcpAgentConnection(child, connection, initializeResponse, handlersBySession, configBySession, authStatus);
     } catch (error) {

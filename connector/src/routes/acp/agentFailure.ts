@@ -1,14 +1,17 @@
 import { redactText } from "../../logging/redaction.js";
-import type { ProblemDetails } from "../../protocol/problems.js";
+import { AgentAnswerTimeoutError, AgentProgramNotStartedError } from "./acpAgentConnection.js";
 import { isAuthenticationRequired } from "./acpSessionOpener.js";
 
 /** Why an agent's prompt failed, in words a Thread can show (F-2, NFR-5). */
-export type AgentFailureReason = "not_logged_in" | "usage_limit" | "model_unavailable" | "context_too_long" | "network" | "exited" | "error";
+export type AgentFailureReason = "not_logged_in" | "usage_limit" | "model_unavailable" | "context_too_long" | "network" | "not_started" | "timed_out" | "exited" | "error";
+
+/** A failure's facts: plain values only, so the turn's problem and the log line carry the same ones. */
+export type AgentFailureDetails = Readonly<Record<string, string | number | boolean | null>>;
 
 export interface AgentFailure {
   readonly reason: AgentFailureReason;
   readonly detail: string;
-  readonly details: ProblemDetails;
+  readonly details: AgentFailureDetails;
   /** The agent's JSON-RPC error code, for the log (CN-13 allows error codes). */
   readonly agentErrorCode: number | null;
 }
@@ -19,6 +22,8 @@ const reasonDetails: Readonly<Record<AgentFailureReason, string>> = {
   model_unavailable: "The agent's provider does not offer the chosen model to this login. Choose another model.",
   context_too_long: "The agent's provider refused the turn: the conversation is longer than the model's context.",
   network: "The agent could not reach its provider. Check the host PC's network, then run the step again.",
+  not_started: "The connector could not start the agent's program.",
+  timed_out: "The agent's program did not answer in time.",
   exited: "The agent's program exited during the turn.",
   error: "The agent returned an error.",
 };
@@ -35,6 +40,8 @@ const reasonPatterns: readonly (readonly [AgentFailureReason, RegExp])[] = [
 /** Removes what a Thread must not show: keys and tokens (redaction), local paths, line breaks. */
 export function sanitizedAgentMessage(message: string): string {
   const withoutPaths = message
+    // A Windows profile folder's name may hold a space or an apostrophe ("C:\Users\Alice O'Brien\…"): all of it goes.
+    .replace(/[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\\"`\r\n]+(?:\\[^\s"'`]*)?/gi, "[path]")
     .replace(/[A-Za-z]:\\[^\s"'`]*/g, "[path]")
     .replace(/(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt)\/[^\s"'`]*/g, "[path]");
   const oneLine = redactText(withoutPaths).replace(/\s+/g, " ").trim();
@@ -52,16 +59,76 @@ export function describeAgentFailure(error: unknown, adapterExited: boolean): Ag
   const { code, message } = errorParts(error);
   const reason: AgentFailureReason = isAuthenticationRequired(error)
     ? "not_logged_in"
-    : (reasonPatterns.find(([, pattern]) => pattern.test(message))?.[0] ?? (adapterExited || code === null ? "exited" : "error"));
+    : error instanceof AgentProgramNotStartedError
+      ? "not_started"
+      : error instanceof AgentAnswerTimeoutError
+        ? "timed_out"
+        : (reasonPatterns.find(([, pattern]) => pattern.test(message))?.[0] ?? (adapterExited || code === null ? "exited" : "error"));
   // Without a code the words are the connection's own ("ACP connection closed"), not the agent's.
   const reported = code === null ? "" : sanitizedAgentMessage(message);
-  const details: ProblemDetails = {
+  const details: AgentFailureDetails = {
     reason,
     ...(code === null ? {} : { agent_error_code: code }),
     ...(reported === "" ? {} : { agent_message: reported }),
+    ...(error instanceof AgentProgramNotStartedError && error.systemError !== null ? { system_error: error.systemError } : {}),
   };
   const detail = reported === "" ? reasonDetails[reason] : `${reasonDetails[reason]} The agent said: "${reported}"`;
   return { reason, detail, details, agentErrorCode: code };
+}
+
+/**
+ * Where opening a turn's session stopped: the adapter's process did not start, it did not answer
+ * `initialize` (it ran past the time limit or exited), or it answered and refused `session/new`.
+ */
+export type SessionOpenStage = "program_start" | "initialize" | "session_new";
+
+
+/** The agent program that ran and the one DMW was tested with, as the connector found them (agentPrograms/). */
+export interface ProgramThatRan {
+  readonly name: string;
+  readonly choice: "bundled" | "own";
+  readonly version: string | null;
+  /** The bundled program's version; `null` where DMW bundles none for this system. */
+  readonly testedVersion: string | null;
+}
+
+/**
+ * Why a turn's session did not open, for the turn and the log: the stage, the reason the
+ * agent's words name, its JSON-RPC code and its message, cleaned as a prompt's failure is
+ * (`describeAgentFailure`), and what the person can do: on the PC's page, use the tested
+ * program, where their own install ran.
+ */
+export function describeSessionOpenFailure(stage: SessionOpenStage, error: unknown, program: ProgramThatRan | null): AgentFailure & { readonly stage: SessionOpenStage } {
+  const { reason, details, agentErrorCode } = describeAgentFailure(error, stage !== "session_new");
+  const reported = typeof details["agent_message"] === "string" ? ` The agent said: "${details["agent_message"]}"` : "";
+  const systemError = details["system_error"];
+  const cause = typeof systemError === "string" ? ` (${systemError})` : agentErrorCode === null ? "" : ` (ACP error ${String(agentErrorCode)})`;
+  const programDetails: AgentFailureDetails = program === null ? {} : { program_choice: program.choice, program_version: program.version, tested_version: program.testedVersion };
+  return {
+    stage,
+    reason,
+    detail: `${stageSentence(stage, reason)}${cause}.${reported} ${remedyFor(program)}`,
+    details: { stage, ...details, ...programDetails },
+    agentErrorCode,
+  };
+}
+
+/** What happened at the stage, in the reason's words: the safe cause a Run shows. */
+function stageSentence(stage: SessionOpenStage, reason: AgentFailureReason): string {
+  if (stage === "program_start") return "The connector could not start the agent's program";
+  const when = stage === "session_new" ? "while it opened a session" : "when it was started";
+  if (reason === "timed_out") return `The agent's program did not answer in time ${when}`;
+  if (reason === "exited") return `The agent's program exited ${when}`;
+  return stage === "session_new" ? "The agent's program refused to open a session" : "The agent's program refused to start";
+}
+
+function remedyFor(program: ProgramThatRan | null): string {
+  const again = "then run the step again.";
+  if (program === null) return `The PC's owner can check the agent on the PC's page, ${again}`;
+  const ran = [program.name, program.version].filter((part) => part !== null).join(" ");
+  if (program.choice === "bundled") return `It ran the tested ${ran}. The PC's owner can check the agent on the PC's page, ${again}`;
+  const action = program.testedVersion === null ? "check it" : `choose the tested ${program.name} ${program.testedVersion}`;
+  return `It ran ${ran}, the PC owner's own install. Its owner can ${action} on the PC's page, ${again}`;
 }
 
 /** The JSON-RPC error's code, and its message with the adapter's `data.details` if any. */

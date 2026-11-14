@@ -1,18 +1,28 @@
 import fs from "node:fs";
 
 import type { AgentConfiguration, ModelCatalogue } from "../../config/generated/connectorConfiguration.js";
-import { boundedOutput } from "../../childProcess/boundedOutput.js";
+import { boundedRun, type BoundedRun } from "../../childProcess/boundedOutput.js";
 import { protocolTimestamp } from "../../protocol/identifiers.js";
-import type { OfferedModel } from "../../protocol/messages.js";
+import type { ModelCatalogueReport, OfferedModel } from "../../protocol/messages.js";
 import { adapterEnvironment, adapterLaunch, codexAdapter } from "../../routes/acp/adapterLaunch.js";
 import { environmentValue } from "../../childProcess/environment.js";
 import type { FoundFact } from "../facts/capabilityFacts.js";
 import { codexModelCatalogue, type CatalogueParse } from "./codexModels.js";
 
+/** Why a catalogue was not read, in the protocol's safe words: never its output, stderr or a path. */
+export type CatalogueFailureCause = NonNullable<ModelCatalogueReport["cause"]>;
+
+/** The English line for the connector's log and console: the cause, then what to do (#203). */
+export const catalogueFailureLines: Readonly<Record<CatalogueFailureCause, string>> = {
+  not_started: "Its program did not start. Check the agent's program on the PC's page.",
+  timed_out: "Its program did not answer in time. Its LLMs are listed once a session opens.",
+  no_catalogue: "Its program printed no catalogue. Its LLMs are listed once a session opens.",
+};
+
 /** What reading an agent's model catalogue gave (capabilities.md CAP-1, `reported`). */
 export type ModelCatalogueRead =
   | { readonly kind: "none" }
-  | { readonly kind: "failed" }
+  | { readonly kind: "failed"; readonly cause: CatalogueFailureCause }
   /** `rejected`: rows the format's parser refused, counted with the report's own checks (R3-6). */
   | { readonly kind: "read"; readonly facts: readonly FoundFact[]; readonly models: readonly OfferedModel[]; readonly rejected: number; readonly readAt: string };
 
@@ -58,24 +68,25 @@ export async function readModelCatalogue(agentId: string, agent: AgentConfigurat
     fs.mkdirSync(options.dataDirectory, { recursive: true });
     environment = adapterEnvironment(agentId, agent, options.dataDirectory);
   } catch {
-    return { kind: "failed" };
+    return { kind: "failed", cause: "not_started" };
   }
   const found = modelCatalogueOf(agent, environment);
   if (found === null) return { kind: "none" };
   const { catalogue, label } = found;
-  let output: string | null;
+  let run: BoundedRun;
   try {
-    output = await boundedOutput(adapterLaunch(catalogue.command, options.dataDirectory, environment), {
+    run = await boundedRun(adapterLaunch(catalogue.command, options.dataDirectory, environment), {
       timeoutMilliseconds: options.timeoutMilliseconds,
       maximumBytes: maximumCatalogueBytes,
     });
   } catch {
-    return { kind: "failed" };
+    // `adapterLaunch` found no such program.
+    return { kind: "failed", cause: "not_started" };
   }
-  if (output === null) return { kind: "failed" };
+  if (run.kind !== "printed") return { kind: "failed", cause: run.kind === "not_started" || run.kind === "timed_out" ? run.kind : "no_catalogue" };
   // Output that is not a catalogue at all is a failed read, not an empty catalogue.
-  const parsed = formats[catalogue.format](output, label);
-  if (parsed.kind === "malformed") return { kind: "failed" };
+  const parsed = formats[catalogue.format](run.output, label);
+  if (parsed.kind === "malformed") return { kind: "failed", cause: "no_catalogue" };
   return { kind: "read", facts: parsed.facts, models: parsed.models, rejected: parsed.rejected, readAt: protocolTimestamp() };
 }
 

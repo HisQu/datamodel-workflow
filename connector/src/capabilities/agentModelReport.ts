@@ -11,7 +11,7 @@ export function reportedAgentModels(state: { models: readonly OfferedModel[]; mo
 /** What came of the agent's catalogue, in counts only (R2-4); `null` without one. */
 export function catalogueReport(catalogue: ModelCatalogueRead | undefined, budget: CatalogueBudget | undefined): ModelCatalogueReport | null {
   if (catalogue === undefined || catalogue.kind === "none") return null;
-  if (catalogue.kind === "failed") return { state: "failed", read_at: null, facts_reported: 0, facts_invalid: 0, facts_over_budget: 0 };
+  if (catalogue.kind === "failed") return { state: "failed", read_at: null, facts_reported: 0, facts_invalid: 0, facts_over_budget: 0, cause: catalogue.cause };
   return {
     state: "read",
     read_at: catalogue.readAt,

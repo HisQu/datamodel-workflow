@@ -342,11 +342,13 @@ either (`gta/completion/local/codex/probe.py`).
   counted, per route, in `omitted_facts`, which never blocks (R4-2). The fact store keeps
   each route's newest 1,000 observations.
   Each agent's report carries `model_catalogue` (`state`, `facts_reported`,
-  `facts_invalid`, `facts_over_budget`): counts only, never a row. Output that is not a
-  catalogue is a failed read; rows the parser refuses (no usable slug, a window that is
+  `facts_invalid`, `facts_over_budget`, and for a failed read its `cause`: `not_started`,
+  `timed_out` or `no_catalogue`, #203): counts and a cause only, never a row or the
+  program's output. The connector's log says the cause too (`model_catalogue_failed`).
+  Output that is not a catalogue is a failed read; rows the parser refuses (no usable slug, a window that is
   not a positive integer) count as invalid, a hidden or windowless LLM does not.
-  **Profile → Connectors** shows the counts when something was left out, and an agent's
-  problem when it failed.
+  **Profile → Connectors** shows the counts when something was left out, why a read
+  failed, and an agent's problem when it failed.
 - **Estimates are hints** (R2-1, D17). A fact has a `provenance`: `stated` (the default) or
   `estimate`. ACP marks no `usage_update.size` as the provider's, and claude-agent-acp
   also sends estimates (a seed until the answer states the window, and sometimes after),

@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
-import { silentLogger } from "../../src/logging/logger.js";
+import type { LogFields, Logger } from "../../src/logging/logger.js";
 import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
 import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
 import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
@@ -27,6 +27,13 @@ interface FakeAgentRecord {
   grandchildPid?: number;
   environmentNames?: string[];
   sentIdleModel?: string;
+}
+
+/** A logger that keeps each line's event and fields, for what the connector's log says. */
+function recordingLogger(): Logger & { readonly lines: { event: string; fields: LogFields }[] } {
+  const lines: { event: string; fields: LogFields }[] = [];
+  const logger = { lines, log: (_level: string, event: string, fields: LogFields = {}) => { lines.push({ event, fields }); }, child: () => logger };
+  return logger;
 }
 
 function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}, agentToml = "") {
@@ -63,12 +70,14 @@ fetch = "deny"
     observeAgentVersion(_agentId, version) {
       this.versions.push(version);
     },
+    discoveredProgram: () => null,
     observeContextWindow(agentId, modelId, observation) {
       this.contextWindows.push(`${agentId} ${modelId} ${String(observation.tokens)}${observation.authoritative ? " authoritative" : ""}`);
     },
   };
   /** The journal's part a `resume` turn reads: each session key's agent and own session ID (E-2). */
   const journaled = new Map<string, JournaledAgentSession>();
+  const logger = recordingLogger();
   const route = new AcpTurnRoute({
     configuration,
     dataDirectory: path.join(directory, "data"),
@@ -78,7 +87,7 @@ fetch = "deny"
     registry,
     agentSessions: { agentSessionOf: (key) => journaled.get(key) },
     agentObservations: observations,
-    logger: silentLogger,
+    logger,
   });
   const journal = (turn: TurnStart) => (agentSessionId: string) => {
     if (turn.route.kind === "agent") journaled.set(turn.agent_session.key, { agentId: turn.route.agent_id, agentSessionId });
@@ -126,7 +135,7 @@ fetch = "deny"
     return nextResult;
   };
   const readRecord = (): FakeAgentRecord => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as FakeAgentRecord) : {});
-  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace };
+  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace, logger };
 }
 
 describe("the ACP route against a scripted fake agent", () => {
@@ -387,6 +396,31 @@ describe("the ACP route against a scripted fake agent", () => {
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
     expect(test.observations.statuses).toEqual(["not_logged_in"]);
+  });
+
+  // Spec: package codex-session-open step 3: a failed session open keeps which stage failed and the
+  // ACP error's code and message, without a token or a path, in the turn and the log, and says what to do.
+  it("keeps a refused session's stage, ACP code and cleaned message in the turn and the log", async () => {
+    const test = setUp("session_new_refused");
+    await test.run();
+    const problem = test.result.build().problem;
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none" });
+    expect(problem).toMatchObject({ code: "agent_failed", details: { stage: "session_new", agent_error_code: -32603 } });
+    expect(problem?.details["agent_message"]).toContain("invalid configuration");
+    expect(problem?.detail).toContain("refused to open a session (ACP error -32603)");
+    expect(problem?.detail).toContain("PC's page");
+    const shown = JSON.stringify(problem);
+    expect(shown).not.toContain("dmwm_fictional");
+    expect(shown).not.toContain("someone");
+    expect(test.logger.lines).toContainEqual({ event: "acp_session_open_failed", fields: expect.objectContaining({ stage: "session_new", agent_error_code: -32603 }) as LogFields });
+  });
+
+  it("names an adapter that exits before it answers as the initialize stage", async () => {
+    const test = setUp("exit_before_initialize");
+    await test.run();
+    expect(test.result.build().problem).toMatchObject({ code: "agent_failed", details: { stage: "initialize", reason: "exited" } });
+    expect(test.result.build().problem?.detail).toContain("exited when it was started");
+    expect(test.logger.lines).toContainEqual({ event: "acp_session_open_failed", fields: expect.objectContaining({ stage: "initialize", reason: "exited" }) as LogFields });
   });
 
   it("reports an adapter that dies during the prompt as agent_failed with possible contact", async () => {
