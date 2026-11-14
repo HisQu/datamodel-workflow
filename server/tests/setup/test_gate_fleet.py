@@ -6,7 +6,6 @@ the job is, from its unit and lane: test_gate_plan.py."""
 from __future__ import annotations
 
 import importlib
-import shutil
 import subprocess
 import threading
 from pathlib import Path
@@ -51,7 +50,6 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
             monkeypatch.delenv(name, raising=False)
         else:
             monkeypatch.setenv(name, value)
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
 
     spec = fleet.job(gate_unit("static"), Path("/checkout"))
 
@@ -308,9 +306,10 @@ def test_the_report_names_what_the_checks_left_to_apply(
     assert f"Check outputs: {tmp_path / fleet.CHECK_OUTPUTS_RESULT}" in capsys.readouterr().out
 
 
-# Spec: S8 slice 2 (31 Oct 2026): a gate's lanes are fleet jobs waited for together; each job's
-# summary is read back, a failed lane included, then one last line names the lanes that failed and
-# those the set cancelled once one had (JobSet); the gate passes only when every lane passed.
+# Spec: S8 slice 2 (31 Oct 2026): a gate's lanes are fleet jobs waited for together (since 7 Nov
+# 2026 one of the fleet's own sets); each job's summary is read back, a failed lane included, then
+# one last line names the lanes that failed and those the set cancelled once one had; the gate
+# passes only when every lane passed.
 @pytest.mark.parametrize(
     ("failing", "cancelled", "verdict"),
     [
@@ -327,11 +326,14 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
     fleet: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
     *,
     failing: tuple[str, ...],
     cancelled: tuple[str, ...],
     verdict: str,
 ) -> None:
+    fleet_set = importlib.import_module("gate_runner.fleet_set")
+
     def lane(job_id: str) -> str:
         return job_id.split("-")[2]
 
@@ -349,14 +351,22 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
         reported.append(lane(job_id))
         return 1 if lane(job_id) in failing + cancelled else 0
 
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
-    monkeypatch.setattr(fleet, "submit", lambda _cli, spec: spec["id"])
+    def submitted(_cli: str, payload: dict[str, object]) -> object:
+        members = tuple(str(job["id"]) for job in payload["job"])  # type: ignore[attr-defined]
+        return fleet_set.SubmittedSet("dmw-gate-set", members, replayed=False)
+
+    monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
+    monkeypatch.setattr(fleet_set.gta_input, "carrier", lambda _checkout, revision: revision)
+    monkeypatch.setattr(fleet_set, "move_gate_ref", lambda _checkout, _shipped: None)
+    monkeypatch.setattr(fleet_set, "submit_lock", lambda _checkout: tmp_path / "submit.lock")
+    monkeypatch.setattr(fleet_set, "submit_set", submitted)
+    monkeypatch.setattr(fleet_set.supersede, "cancel_superseded", lambda *_args: [])
     monkeypatch.setattr(fleet, "wait", wait)
-    monkeypatch.setattr(fleet, "capture", lambda _argv, **_kwargs: completed(0))
     monkeypatch.setattr(fleet, "report", report)
     units = [gate_unit("static"), gate_unit("server"), gate_unit("packaged")]
+    deadlines = fleet.Deadlines(run_minutes=60, start_minutes=60)
 
-    code = fleet.run_set("fleet", units, Path("/c"), 60)
+    code = fleet_set.run_set("fleet", units, Path("/c"), deadlines)
 
     assert reported == ["static", "server", "packaged"]
     assert code == (1 if failing else 0)
@@ -366,26 +376,22 @@ def test_a_fleet_gate_reads_every_lane_and_names_those_that_failed(
 
 
 # Spec: the orchestrator, 31 Oct 2026: the gate decides once, by purpose, whether a failed
-# lane cancels the rest: a merge gate does, freeing the fleet; a builder's gate doesn't.
+# lane cancels the rest: a merge gate does, freeing the fleet; a builder's gate doesn't. Since 7 Nov
+# 2026 the fleet's set does it (`fail = "stop-rest"`), not the waiter.
 @pytest.mark.parametrize(("purpose", "cancels"), [("merge", True), ("build", False), (None, False)])
 def test_only_a_merge_gate_cancels_its_lanes_on_the_first_failure(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, purpose: str | None, *, cancels: bool
 ) -> None:
-    made: list[bool] = []
-    job_set = fleet.JobSet
-
-    def recorded(cli: str, *, cancel_on_failure: bool) -> object:
-        made.append(cancel_on_failure)
-        return job_set(cli, cancel_on_failure=cancel_on_failure)
-
-    monkeypatch.setattr(fleet, "JobSet", recorded)
-    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
-    monkeypatch.setattr(fleet, "submit", lambda _cli, _spec: None)  # nothing queued
+    fleet_set = importlib.import_module("gate_runner.fleet_set")
+    monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
+    monkeypatch.setattr(fleet_set.gta_input, "carrier", lambda _checkout, revision: revision)
     decides = "batch C at e8fc21ae7" if purpose == "merge" else None
     units = [gate_unit("static", purpose=purpose, decides=decides)]
+    deadlines = fleet.Deadlines(run_minutes=60, start_minutes=60)
 
-    assert fleet.run_set("fleet", units, Path("/c"), 60) is None
-    assert made == [cancels]
+    payload = fleet_set.gate_set(units, Path("/c"), deadlines)
+
+    assert payload["set"]["fail"] == ("stop-rest" if cancels else "continue")
 
 
 def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
@@ -440,48 +446,3 @@ def test_a_fleet_gate_reports_its_jobs_own_memory_peak_against_its_limit(
     last = capsys.readouterr().out.strip().splitlines()[-1]
     assert "6.5 GB peak of a 11.0 GB limit" in last
     assert "at most 5.2 GB anonymous and 0.5 GB shared (tmpfs)" in last
-
-
-def test_a_job_serves_the_pinned_gta_alone_from_the_fleets_shared_repository(
-    fleet: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    gta_input = fleet.gta_input
-    git = [
-        shutil.which("git") or "git",
-        "-c",
-        "user.name=Fictional",
-        "-c",
-        "user.email=f@example.org",
-    ]
-
-    def run(*argv: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([*git, *argv], capture_output=True, text=True, check=check)  # noqa: S603 - fixed git argv
-
-    # The fleet's layout on a host: a shared bare repository holding the staged commits, and
-    # the job's checkout a worktree of it.
-    source, shared = tmp_path / "source", tmp_path / "repo.git"
-    run("init", "-q", str(source))
-    run("-C", str(source), "commit", "-q", "--allow-empty", "-m", "fictional pinned GTA")
-    commit = run("-C", str(source), "rev-parse", "HEAD").stdout.strip()
-    run("init", "-q", "--bare", str(shared))
-    run("--git-dir", str(shared), "fetch", "-q", str(source), f"{commit}:refs/heads/fleet/{commit}")
-    run(
-        "--git-dir",
-        str(shared),
-        "worktree",
-        "add",
-        "-q",
-        "--detach",
-        str(tmp_path / "work"),
-        commit,
-    )
-    monkeypatch.setattr(gta_input, "pinned_commit", lambda: commit)
-    monkeypatch.delenv("GIT_SSH_COMMAND", raising=False)
-
-    gta_input.serve_from_checkout(tmp_path / "work", tmp_path)
-
-    served = run("ls-remote", "ssh://git@github.com/HisQu/GTA.git").stdout
-    assert served.split() == [commit, "HEAD", commit, "refs/heads/pinned"]
-    other = run("ls-remote", "ssh://git@github.com/HisQu/Other.git", check=False)
-    assert other.returncode != 0
-    assert "only HisQu/GTA.git is served" in other.stderr

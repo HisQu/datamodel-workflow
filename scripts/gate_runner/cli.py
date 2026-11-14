@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import secrets
 import sys
 import tempfile
 import time
@@ -13,8 +14,17 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import fleet, levels, plan
-from .common import ROOT, GateError, capture, default_workers, head, run, tool
+from . import fleet, fleet_set, levels, plan, proof
+from .common import (
+    ROOT,
+    GateError,
+    capture,
+    commit_environment,
+    default_workers,
+    head,
+    run,
+    tool,
+)
 from .local_run import local_gate, prepare_snapshot, tracked_at
 from .phases import PhaseLog, Scope
 from .static_checks import QUICK_GROUP, check_recipes, leaf_table, run_static_checks
@@ -23,6 +33,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 DEFAULT_DEADLINE_MINUTES = 180
+# DMW's own bound on a lane's queue wait, declared to the fleet; a gate not started in two days
+# decides nothing any more.
+DEFAULT_START_DEADLINE_MINUTES = 2880
 
 
 def positive_integer(text: str) -> int:
@@ -72,6 +85,19 @@ def parser() -> argparse.ArgumentParser:
         help=f"stage lanes ({', '.join(plan.STAGE_LANES)}), each a fleet job; no other lane "
         "but that of --tests; static runs static checks without database-free server tests",
     )
+    parser.add_argument(
+        "--proof",
+        nargs="+",
+        metavar="PATH",
+        help="a red proof: these test files of HEAD (from the repository root: "
+        f"{proof.TEST_FILES}; `::test` allowed) on the unchanged code (--at, default origin/v2), "
+        "one small fleet job; it passes when each fails on its own",
+    )
+    parser.add_argument(
+        "--at",
+        metavar="COMMIT",
+        help="the commit to gate instead of HEAD; with --proof, the code its tests run on",
+    )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
     parser.add_argument(
         "--workers",
@@ -97,7 +123,22 @@ def parser() -> argparse.ArgumentParser:
         type=positive_integer,
         default=DEFAULT_DEADLINE_MINUTES,
         metavar="MINUTES",
-        help="how long to wait for the fleet jobs, queue time included (default %(default)s)",
+        help="how long each lane may run once started, the fleet's step deadline "
+        "(default %(default)s)",
+    )
+    parser.add_argument(
+        "--start-deadline",
+        type=positive_integer,
+        default=DEFAULT_START_DEADLINE_MINUTES,
+        metavar="MINUTES",
+        help="how long each lane may wait in the fleet's queue before the fleet ends it, its "
+        "start deadline (default %(default)s)",
+    )
+    parser.add_argument(
+        "--again",
+        action="store_true",
+        help="ask the fleet anew what it answered already: by default the same commit and options "
+        "re-attach to the gate the fleet holds, or report its end",
     )
     # The step of a fleet job fleet.job builds: its unit is in the environment, not in options.
     parser.add_argument("--fleet-job", action="store_true", help=argparse.SUPPRESS)
@@ -142,11 +183,14 @@ def verdict(gate: Callable[[], int]) -> int:
 def routed(arguments: argparse.Namespace) -> int:
     """Plan the units once, in this checkout, refused before anything is queued or claimed; then
     run them as fleet jobs or, without the fleet, here. HEAD and the integration commit are read
-    once: the commit classified is the one gated (Sol r1, 31 Oct 2026)."""
+    once: the commit classified is the one gated (Sol r1, 31 Oct 2026). `--at` names another
+    commit than HEAD; `--proof` takes its own route (proved)."""
     request = requested(arguments)
-    tip = head(short=False)
+    if arguments.proof:
+        return proved(arguments)
+    tip = commit_at(arguments.at) if arguments.at else head(short=False)
     if missing := unknown_tests(tip, request.tests):
-        message = f"--tests names nothing under server/ at HEAD: {'; '.join(missing)}"
+        message = f"--tests names nothing under server/ at {tip[:9]}: {'; '.join(missing)}"
         raise GateError(message)
     integration = levels.resolved(ROOT, levels.INTEGRATION_REF)
     # On the fleet or, without one, here: a merge gate's tip is what the push fast-forwards to.
@@ -169,18 +213,76 @@ def routed(arguments: argparse.Namespace) -> int:
         raise GateError(message)
     gated = gated_commit(request.purpose, tip, integration)
     units = tuple(replace(unit, revision=gated) for unit in units)
+    deadlines, again = bounds(arguments), asked_again(arguments)
     if arguments.dry_run:
-        for unit in units:
-            print(f"Fleet job ({unit.label}):\n{fleet.job_text(fleet.job(unit, ROOT))}")
+        payload = fleet_set.gate_set(units, ROOT, deadlines, again=again)
+        print(f"Fleet set (a dry run submits nothing):\n{fleet_set.set_text(payload)}")
         return 0
     if request.purpose is not plan.Purpose.MERGE:
         # A merge gate's branches passed these as builders' gates already.
         quick_checks(tip)
-    code = fleet.run_set(cli, units, ROOT, arguments.deadline)
+    code = fleet_set.run_set(cli, units, ROOT, deadlines, again=again)
     if code is None:
         # Said aloud to run here instead: the same units, at the same commit.
         print("The fleet's coordinator can't be reached: the gate runs on this PC.")
         return here(units)
+    return code
+
+
+def bounds(arguments: argparse.Namespace) -> fleet.Deadlines:
+    return fleet.Deadlines(arguments.deadline, arguments.start_deadline)
+
+
+def asked_again(arguments: argparse.Namespace) -> str:
+    """A new question only when asked for: the same commit and options otherwise re-attach."""
+    return secrets.token_hex(4) if arguments.again else ""
+
+
+def commit_at(name: str) -> str:
+    """The full commit `name` names here, or refused."""
+    found = capture(
+        [tool("git"), "rev-parse", "--verify", "--quiet", f"{name}^{{commit}}"], cwd=ROOT
+    )
+    if found.returncode != 0 or not found.stdout.strip():
+        message = f"--at {name!r} names no commit here"
+        raise GateError(message)
+    return found.stdout.strip()
+
+
+def proved(arguments: argparse.Namespace) -> int:
+    """`--proof`: HEAD's named tests laid on the base (--at, else origin/v2) as a proof commit,
+    run as one fleet job (proof.py) whose own ref fleet_set.run_set makes and deletes; without
+    the fleet, here. The job runs the base's gate, so a base whose gate differs from the one this
+    checkout runs is refused first (Sol r1 S1), as a gate behind origin/v2 is."""
+    items = proof.proof_items(arguments.proof)
+    tip = head(short=False)
+    base = (
+        commit_at(arguments.at) if arguments.at else levels.resolved(ROOT, levels.INTEGRATION_REF)
+    )
+    if base is None:
+        message = f"no {levels.INTEGRATION_REF} to lay the proof on: `git fetch origin`, or --at"
+        raise GateError(message)
+    if differing := gate_code_beside(base):
+        message = (
+            f"a proof runs the gate of its base {base[:9]}, which differs from this checkout's: "
+            f"{', '.join(differing)}; merge {levels.INTEGRATION_REF}, or --at a base with this gate"
+        )
+        raise GateError(message)
+    made = proof.proof_commit(ROOT, base, tip, items)
+    unit = proof.proof_unit(made, items, arguments.workers)
+    print(f"Proof {made[:9]}: {', '.join(items)} of HEAD {tip[:9]} on {base[:9]}.")
+    cli = fleet.fleet_cli()
+    if arguments.local or cli is None:
+        return here((unit,), dry_run=arguments.dry_run)
+    refs, deadlines, again = proof.proof_refs(ROOT), bounds(arguments), asked_again(arguments)
+    if arguments.dry_run:
+        payload = fleet_set.gate_set((unit,), ROOT, deadlines, again=again, tracks=refs)
+        print(f"Fleet set (a dry run submits nothing):\n{fleet_set.set_text(payload)}")
+        return 0
+    code = fleet_set.run_set(cli, (unit,), ROOT, deadlines, again=again, tracks=refs)
+    if code is None:
+        print("The fleet's coordinator can't be reached: the proof runs on this PC.")
+        return here((unit,))
     return code
 
 
@@ -211,12 +313,13 @@ def quick_checks(tip: str) -> None:
     """The static leaves that take seconds and need no installed packages (QUICK_GROUP), on this
     PC against the committed tip, before a builder's gate submits anything: a failure costs no
     fleet round (four builders lost one each to check-file-size alone, 31 Oct 2026). In place
-    when the tree holds nothing uncommitted, else in an archive of the tip."""
+    when the tree holds nothing uncommitted and the tip is HEAD, else in an archive of the tip
+    (`--at`)."""
     started = time.monotonic()
     status = capture([tool("git"), "status", "--porcelain"], cwd=ROOT)
     with contextlib.ExitStack() as stack:
         tree = ROOT
-        if status.returncode != 0 or status.stdout.strip():
+        if status.returncode != 0 or status.stdout.strip() or tip != head(short=False):
             folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="dmw-quick-")))
             tree = folder / "tip"
             prepare_snapshot(tree, tip)
@@ -237,11 +340,16 @@ def stale_gate_code(tip: str, integration: str | None) -> list[str]:
     lacks it: such a checkout would plan and submit with code the integration has replaced (S4's
     branch submitted a retired job shape, 31 Oct 2026). A branch's own changes to that code
     pass once it holds the integration commit."""
-    if integration is None or contains(tip, integration) or not (running := gate_code()):
+    if integration is None or contains(tip, integration):
         return []
-    differing = run(
-        [tool("git"), "diff", "--name-only", integration, "--", *running], ROOT, quiet=True
-    )
+    return gate_code_beside(integration)
+
+
+def gate_code_beside(commit: str) -> list[str]:
+    """The files of the gate's own code this process runs that differ from `commit`'s."""
+    if not (running := gate_code()):
+        return []
+    differing = run([tool("git"), "diff", "--name-only", commit, "--", *running], ROOT, quiet=True)
     return differing.split()
 
 
@@ -275,6 +383,14 @@ def requested(arguments: argparse.Namespace) -> plan.Request:
     """The options as a typed request; combinations no run can honour are refused here, the
     purpose first, then what no commit changes (plan.Request)."""
     purpose = None if arguments.purpose is None else plan.Purpose(arguments.purpose)
+    if arguments.proof and (arguments.tests or arguments.stages or purpose or arguments.decides):
+        message = (
+            "--proof runs only the tests it names: no --tests, --stages, --purpose or --decides."
+        )
+        raise GateError(message)
+    if arguments.plan and arguments.at:
+        message = "--plan reads HEAD; --at names another commit to gate."
+        raise GateError(message)
     if arguments.plan and (purpose or arguments.decides is not None):
         message = "--plan takes no --purpose or --decides: it prints what each one runs."
         raise GateError(message)
@@ -347,7 +463,9 @@ def gated_commit(purpose: plan.Purpose | None, tip: str, integration: str | None
     """The fleet input: `tip` for a merge gate, which was refused unless it holds the
     integration commit, and for a tip that holds it; else `tip` merged onto it, as a pull
     request's merge ref. Both parents are the ones resolved once by the caller, so a fetch
-    since can't swap in another commit (r4 R4-1)."""
+    since can't swap in another commit (r4 R4-1). The merge is the same commit on every run:
+    its author, committer and dates come from its parents, never from the clock or the
+    environment, so a rerun asks the fleet the same question (fleet_set.py)."""
     if integration is None:
         message = f"no {levels.INTEGRATION_REF} to merge HEAD onto: `git fetch origin`."
         raise GateError(message)
@@ -364,6 +482,7 @@ def gated_commit(purpose: plan.Purpose | None, tip: str, integration: str | None
     tree = merged.stdout.split("\n", 1)[0]
     message = f"gate: {tip[:8]} merged onto {levels.INTEGRATION_REF} {integration[:8]}"
     parents = ["-p", tip, "-p", integration]
-    commit = run([git, "commit-tree", tree, *parents, "-m", message], ROOT, quiet=True).strip()
+    argv = [git, "commit-tree", tree, *parents, "-m", message]
+    commit = run(argv, ROOT, commit_environment(ROOT, tip, integration), quiet=True).strip()
     print(f"Gating {commit[:8]}: {message.removeprefix('gate: ')}.")
     return commit

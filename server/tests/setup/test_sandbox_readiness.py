@@ -98,6 +98,7 @@ def test_the_remote_held_app_can_finish_its_first_install(
         job = held.HeldJob(
             recipe=held.seeds.recipe("staged:tests.e2e.acceptance_world"),
             app_commit="fictional",
+            tool_commit="fictional",
             port=12345,
             control_port=12346,
         )

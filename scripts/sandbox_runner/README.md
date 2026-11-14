@@ -149,9 +149,10 @@ outputs are released unfetched.
 
 ## How it works
 
-- **The job** ([job.py](job.py)): kind `dmw.sandbox`, its cores and memory, and git inputs (the
-  tool's commit, the app's, RG_data's); nothing names a host. Its step starts containers itself,
-  so the fleet places it only where it sweeps Docker. A walk job declares them (the fleet's F61):
+- **The job** ([job.py](job.py)): kind `dmw.sandbox`, its cores and memory, and its one git input:
+  the tool's commit, carrying the app's and RG_data's when it needs them
+  ([checkout_commit.py](../gate_runner/checkout_commit.py)); nothing names a host. Its step starts
+  containers itself, so the fleet places it only where it sweeps Docker. A walk job declares them (the fleet's F61):
   MongoDB and mongot with the caps `stack.STACK_PROFILE` starts them with, their memory added to
   its ask. A held stack doesn't yet: the fleet removes a declared job's own containers when a
   step ends, and it keeps its databases from `up` to `hold`.
