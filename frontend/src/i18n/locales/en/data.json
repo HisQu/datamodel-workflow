@@ -22,6 +22,7 @@
   },
   "curation": {
     "accept": "Accept into the knowledge data",
+    "blockedStatements": "What blocks acceptance",
     "by": "by {{name}}, {{time}}",
     "by_you": "by you, {{time}}",
     "comment": "Comment (needed to reject)",

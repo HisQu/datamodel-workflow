@@ -6,6 +6,22 @@ function problem(code: string, status: number, requestId = ""): ProblemDetails {
   return { type: `urn:dmw:error:${code}`, title: "", status, detail: "English detail", instance: "/", code, requestId, details: {} };
 }
 
+describe("a change that does not merge or parse (REV-02, review of 10 Nov)", () => {
+  // Spec: each says what happened and what to do in the reader's language; the server's own explanation
+  // follows where it names what to fix (the items changed on both sides, where the Turtle fails).
+  it.each([
+    ["change_set_merge_conflict", 409, "English detail"],
+    ["merge_blocked_by_inconsistency", 409, null],
+    ["rdf_syntax_invalid", 422, "English detail"],
+  ] as const)("words %s itself", (code, status, technicalDetail) => {
+    expect(describeUiError({ kind: "problem", problem: problem(code, status) })).toMatchObject({
+      titleKey: `errors.problem.${code}.title`,
+      messageKey: `errors.problem.${code}.message`,
+      technicalDetail,
+    });
+  });
+});
+
 describe("describeUiError", () => {
   it("keys a known problem's text on its code, not on the server's English detail", () => {
     const description = describeUiError({ kind: "problem", problem: problem("dependency_unavailable", 503, "fictional-request") });

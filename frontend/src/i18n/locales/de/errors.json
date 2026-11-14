@@ -24,7 +24,7 @@
   },
   "problem": {
     "acceptance_blocked_by_checks": {
-      "message": "Dieses Ergebnis besteht seine Prüfungen nicht, oder sie konnten nicht laufen. Deshalb kann es noch nicht angenommen werden. Die Details nennen die Aussage und den Grund. Korrigieren Sie es, versuchen Sie es später erneut oder lehnen Sie es ab.",
+      "message": "Dieses Ergebnis besteht seine Prüfungen nicht, oder sie konnten nicht laufen. Deshalb kann es noch nicht angenommen werden. Jede Aussage, an der es scheitert, steht unten mit dem Grund. Korrigieren Sie es, versuchen Sie es später erneut oder lehnen Sie es ab.",
       "title": "Die Prüfungen verhindern die Annahme"
     },
     "account_disabled": {
@@ -54,6 +54,10 @@
     "capability_mismatch": {
       "message": "Dem gewählten LLM fehlt, was der Schritt braucht. Wählen Sie für diesen Durchlauf einen anderen Agenten oder ein anderes LLM.",
       "title": "Das LLM kann diesen Schritt nicht"
+    },
+    "change_set_merge_conflict": {
+      "message": "Nichts wurde übernommen: Seit diese Änderung begonnen hat, hat sich die Version, in die sie einfließt, so geändert, dass sie mit ihr kollidiert, etwa weil dasselbe Element auf beiden Seiten geändert wurde. Senden Sie die Änderung zurück, damit sie auf der neuesten Version neu erstellt wird, und übernehmen Sie sie dann.",
+      "title": "Inzwischen geändert"
     },
     "configuration_invalid": {
       "message": "Seine Konfiguration enthält einen Fehler. Bitte informieren Sie die Person, die diese DMW-Installation betreut.",
@@ -199,6 +203,10 @@
       "message": "Die App hat etwas gesendet, das der Server nicht lesen konnte. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "title": "Die Anfrage war nicht lesbar"
     },
+    "merge_blocked_by_inconsistency": {
+      "message": "Mit dieser Änderung ist das Datenmodell logisch widersprüchlich. Deshalb lässt sie sich nicht übernehmen, auch nicht durch eine Bestätigung. Senden Sie die Änderung zurück, damit ihr Datenmodell korrigiert wird.",
+      "title": "Die Änderung macht das Datenmodell widersprüchlich"
+    },
     "merge_blocked_by_maintained_items": {
       "message": "Diese Änderung ändert, woraus ein aktuell gehaltenes Element erstellt wird, und das Element ist noch nicht neu erstellt. Sie lässt sich übernehmen, sobald die Neuerstellung in der Änderung ist.",
       "title": "Wartet auf eine Neuerstellung"
@@ -276,6 +284,10 @@
     "rate_limited": {
       "message": "Warten Sie einige Minuten und versuchen Sie es dann erneut.",
       "title": "Zu viele Anfragen"
+    },
+    "rdf_syntax_invalid": {
+      "message": "Dieser Text ist kein gültiges Turtle und wurde deshalb nicht übernommen. Korrigieren Sie ihn an der Stelle, die die Details nennen, und versuchen Sie es erneut.",
+      "title": "Das Turtle lässt sich nicht lesen"
     },
     "request_validation_failed": {
       "message": "Einige Werte fehlen oder haben die falsche Form. Prüfen Sie die Eingabe und versuchen Sie es erneut.",

@@ -28,8 +28,7 @@
   "displayMode": "Ansicht",
   "domain": "Gilt für (Domain)",
   "empty": {
-    "body": "Diese Version hat kein Ontologiemodul. Ihre Begriffe erscheinen hier, sobald ein Änderungssatz eines hinzufügt.",
-    "inherits": "Dieses Projekt hat noch kein eigenes Ontologiemodul.",
+    "body": "Starten Sie einen Durchlauf, der das Datenmodell aus Ihren Dokumenten entwickelt, oder einen, der eine bestehende Ontologie übernimmt.",
     "title": "Noch kein Datenmodell"
   },
   "entityTypeChoice": "Art der Entität",
@@ -78,8 +77,6 @@
   "noProjectBody": "Die Ontologie gehört zu einem Projekt. Wählen Sie eines in der oberen Leiste.",
   "noProjectTitle": "Zuerst ein Projekt wählen",
   "noRange": "Nicht eingeschränkt.",
-  "noVersionBody": "Dieses Projekt hat noch keine Ontologie-Version.",
-  "noVersionTitle": "Noch keine Ontologie-Version",
   "olderVersion": "Ältere Version, nur lesbar",
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",

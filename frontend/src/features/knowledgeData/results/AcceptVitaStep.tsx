@@ -45,6 +45,7 @@ export default function AcceptVitaStep({ threadId, entry, assembly, commentRequi
         <ResultDecision
           threadId={threadId}
           entry={entry}
+          results={results}
           canDecide={recorded === undefined && results.length > 0 && results.every((result) => result.canDecide)}
           acceptable={assembly.complete}
           merge={{ newerCount: results.reduce((count, result) => count + result.lineage.pending.filter((pending) => pending.newer).length, 0) }}

@@ -24,7 +24,7 @@
   },
   "problem": {
     "acceptance_blocked_by_checks": {
-      "message": "This result fails its checks, or they could not run, so it cannot be accepted yet. The details name the statement and why. Correct it, try again later, or reject it.",
+      "message": "This result fails its checks, or they could not run, so it cannot be accepted yet. Each statement it fails on is quoted below with the reason. Correct it, try again later, or reject it.",
       "title": "Its checks block acceptance"
     },
     "account_disabled": {
@@ -54,6 +54,10 @@
     "capability_mismatch": {
       "message": "The chosen LLM lacks what the step needs. Choose another agent or LLM for this Run.",
       "title": "The LLM cannot do this step"
+    },
+    "change_set_merge_conflict": {
+      "message": "Nothing was merged: since this change began, the version it merges into changed in a way that clashes with it, such as the same item changed on both sides. Send the change back so it is made again on the latest version, then merge.",
+      "title": "Changed in the meantime"
     },
     "configuration_invalid": {
       "message": "Its configuration has an error. Please tell the person who runs this DMW installation.",
@@ -199,6 +203,10 @@
       "message": "The app sent something the server could not read. Reload the page and try again.",
       "title": "The request could not be read"
     },
+    "merge_blocked_by_inconsistency": {
+      "message": "With this change the data model is logically inconsistent, so it cannot merge, and no acknowledgement merges it. Send the change back so its data model is corrected.",
+      "title": "The change makes the data model contradict itself"
+    },
     "merge_blocked_by_maintained_items": {
       "message": "This change alters what an item that is kept up to date is built from, and the item is not rebuilt yet. It merges once the rebuild is in the change.",
       "title": "Waits for a rebuild"
@@ -276,6 +284,10 @@
     "rate_limited": {
       "message": "Wait a few minutes, then try again.",
       "title": "Too many requests"
+    },
+    "rdf_syntax_invalid": {
+      "message": "This text is not valid Turtle, so it was not taken. Correct it where the details say, and try again.",
+      "title": "The Turtle does not parse"
     },
     "request_validation_failed": {
       "message": "Some values are missing or have the wrong form. Check the input and try again.",

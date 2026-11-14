@@ -15,7 +15,9 @@ Stages, through every real module and the acceptance script's own steps
   (`process-review`);
 - `extraction`: an extraction Run whose agent stated the entry's facts as instance data
   (`extraction_script.py`), waiting for a participant's review and then a curator's acceptance.
-- `line-bars`: the same fictional entry with contained, crossing and wrapping statement anchors.
+- `line-bars`: the same fictional entry with contained, crossing and wrapping statement anchors;
+- `reading`: the extraction again, one statement of it interpretive, so its acceptance is blocked
+  by its checks (R6) and the step names that statement and why (REV-05).
 Ada Fictional administers the project and hosts every Run; Konrad Quellenfeld contributes, so a
 host can hand a Run to him. Fictional people and texts only.
 """
@@ -130,7 +132,26 @@ def _stage(client: TestClient) -> Seed:
             ),
         )
         assert at(waiting_step(demo, line_bars), "step_key") == "review_extraction"
-    for thread in (guideline, blocked, modelling, extraction, line_bars):
+        reading = start_run(
+            demo, demo.reference(EXTRACTION_WORKFLOW), "Extract Ortwin's entry, with a reading"
+        )
+        prepare(connector, attach(demo, reading, connector))
+        extract_instance_data(
+            demo,
+            connector,
+            demo.next_start(connector),
+            extracted=(
+                *EXTRACTED,
+                (
+                    "petition.1",
+                    "dioc. (4 fl.) vac. p.o. Henrici Ungenannt",
+                    'entity:henrici a pet:Person ; rdfs:label "Henrici Ungenannt" .',
+                ),
+            ),
+            interpretive=frozenset({3}),
+        )
+        assert at(waiting_step(demo, reading), "step_key") == "review_extraction"
+    for thread in (guideline, blocked, modelling, extraction, line_bars, reading):
         demo.post(f"/threads/{thread}/detach", None, status=200)
     pages = {
         "guideline": f"/threads/{guideline}",
@@ -143,6 +164,7 @@ def _stage(client: TestClient) -> Seed:
         "modelling-workflow": f"/workflows/{demo.reference(MODELLING_WORKFLOW)}",
         "extraction": f"/threads/{extraction}",
         "line-bars": f"/threads/{line_bars}",
+        "reading": f"/threads/{reading}",
         "document": f"/documents/{demo.entry}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs and reviews

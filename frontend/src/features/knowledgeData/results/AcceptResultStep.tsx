@@ -68,6 +68,7 @@ function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { th
         <ResultDecision
           threadId={threadId}
           entry={entry}
+          results={[extraction]}
           canDecide={extraction.canDecide}
           acceptable={true}
           merge={extraction.labelList === null ? { newerCount: extraction.lineage.pending.filter((pending) => pending.newer).length } : null}

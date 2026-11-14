@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listOntologyTerms, type OntologyModule, type OntologyTermListing } from "../../api/content/ontologyApi";
 import { useLoad } from "../../shared/loading/useLoad";
 import ModuleList from "./browse/ModuleList";
+import NoDataModelYet from "./NoDataModelYet";
 import { moduleShowing } from "./browse/moduleGroups";
 import ModuleTurtle from "./browse/ModuleTurtle";
 import TermSearch from "./browse/TermSearch";
@@ -13,7 +14,6 @@ import type { SliceLens } from "./slice/sliceLens";
 import { buildOntologyViewerModel, entityTypeOfKind } from "./viewer/ontologyModel";
 import OntologyViewer from "./viewer/OntologyViewer";
 import LoadStatus from "../../ui/feedback/LoadStatus";
-import StatusMessage from "../../ui/feedback/StatusMessage";
 
 interface OntologyVersionViewProps {
   projectId: string;
@@ -47,7 +47,7 @@ async function readVersionTerms(projectId: string, commit: string, moduleId: str
 /** One model version: its modules, term search, the term trees and one term's details. The
  * project's own modules show first; what it inherits, such as the DMW basis, is a group of
  * modules to choose (H-09). A version without an ontology module of its own says so, rather
- * than showing OWL's empty roots (F77). Terms a failing check names carry a marker. */
+ * than showing OWL's empty roots (F77), and offers a new Run to make one. Terms a failing check names carry a marker. */
 export default function OntologyVersionView({ projectId, commit, isLatest, selection, onSelectionChange, failingTerms, slice }: OntologyVersionViewProps) {
   const { t, i18n } = useTranslation();
   const moduleId = selection.module;
@@ -63,13 +63,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />;
   const { whole } = state.value;
-  if (whole.modules.length === 0) {
-    return (
-      <StatusMessage tone="info" title={t("ontologyViewer.empty.title")}>
-        {t("ontologyViewer.empty.body")}
-      </StatusMessage>
-    );
-  }
+  if (whole.modules.length === 0) return <NoDataModelYet projectId={projectId} />;
   const chosenModule = whole.modules.find((module) => module.itemId === moduleId) ?? null;
   const selectedCard = whole.terms.find((term) => term.iri === selection.termIri) ?? null;
   const turtleModule: OntologyModule | null =
@@ -109,9 +103,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
         />
       </div>
       {model === null ? (
-        <StatusMessage tone="info" title={t("ontologyViewer.empty.title")}>
-          {t("ontologyViewer.empty.inherits")}
-        </StatusMessage>
+        <NoDataModelYet projectId={projectId} />
       ) : (
       <OntologyViewer
         model={model}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -7,11 +8,14 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import MergeActions from "../extractions/MergeActions";
+import BlockedStatements from "./BlockedStatements";
 import type { ResultChoice } from "./resultChoice";
 
 interface ResultDecisionProps {
   readonly threadId: string;
   readonly entry: ThreadEntry;
+  /** The results it decides: one, or every part of a vita; a refusal by their checks names their statements. */
+  readonly results: readonly Extraction[];
   /** The server says this person may decide it. */
   readonly canDecide: boolean;
   /** Accepting is offered: not for a vita assembled from only some of its parts. */
@@ -32,7 +36,7 @@ interface ResultDecisionProps {
  * already made. One answer, whatever it decides: one result or every part of a vita (E4).
  * Where the review asks for a comment, no decision goes without one.
  */
-export default function ResultDecision({ threadId, entry, canDecide, acceptable, merge, notCurator, recorded, commentRequired }: ResultDecisionProps) {
+export default function ResultDecision({ threadId, entry, results, canDecide, acceptable, merge, notCurator, recorded, commentRequired }: ResultDecisionProps) {
   const { t } = useTranslation();
   const submission = useSubmission();
   const [comment, setComment] = useState("");
@@ -80,6 +84,6 @@ export default function ResultDecision({ threadId, entry, canDecide, acceptable,
         {t("data.review.record")}
       </AppButton>
     ) : null}
-    {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+    {submission.state.status === "failed" ? <><ErrorNotice error={submission.state.error} compact={true} /><BlockedStatements error={submission.state.error} results={results} /></> : null}
   </>;
 }
