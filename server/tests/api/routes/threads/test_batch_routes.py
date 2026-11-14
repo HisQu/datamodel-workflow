@@ -135,6 +135,8 @@ def test_a_batch_runs_on_the_starters_connector_and_reports_its_progress(
     assert at(item, "turns", 0, "key") == f"batch:{batch_id}:0:1:annotate"
     listed = world.client.get(f"/api/projects/{world.project_id}/batches", headers=world.headers)
     assert [at(entry, "batch_id") for entry in listed.json()] == [batch_id]
+    # A scope batch's record holds no plan: its listing names no document count (#209 6.1).
+    assert [at(entry, "document_count") for entry in listed.json()] == [None]
 
 
 def test_refusals_name_the_problem(api_world: ApiWorld) -> None:

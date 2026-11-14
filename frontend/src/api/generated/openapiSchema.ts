@@ -6404,6 +6404,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Document Count */
+            document_count: number | null;
             pause_reason: components["schemas"]["PauseReason"] | null;
             state: components["schemas"]["BatchState"];
             /** Title */

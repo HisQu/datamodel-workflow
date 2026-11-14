@@ -2139,6 +2139,13 @@
             "type": "object"
           },
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "document_count": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Document Count"
+          },
           "pause_reason": {
             "anyOf": [
               {"$ref": "#/components/schemas/PauseReason"},
@@ -2157,6 +2164,7 @@
           "state",
           "pause_reason",
           "unit_count",
+          "document_count",
           "counts",
           "created_at"
         ],

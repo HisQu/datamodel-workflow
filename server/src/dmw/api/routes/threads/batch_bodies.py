@@ -256,6 +256,8 @@ class BatchListingBody(_Body):
     state: BatchState
     pause_reason: PauseReason | None
     unit_count: int
+    document_count: int | None
+    """The documents a reviewed plan's units take; `null` for a scope batch."""
     counts: dict[BatchItemState, int]
     created_at: datetime
 
@@ -269,6 +271,7 @@ class BatchListingBody(_Body):
             state=batch.state,
             pause_reason=batch.pause_reason,
             unit_count=batch.unit_count,
+            document_count=batch.document_count,
             counts={state: listing.counts.of(state) for state in BatchItemState},
             created_at=batch.created_at,
         )

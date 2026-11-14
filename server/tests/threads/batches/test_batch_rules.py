@@ -1,5 +1,6 @@
 """Batch runs, the pure rules: the two state machines, a scheduling round, how an item
-follows its child Thread, identity keys, and the ETA. No database."""
+follows its child Thread, identity keys, the ETA, and how many documents a plan takes. No
+database."""
 
 from __future__ import annotations
 
@@ -7,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from dmw.content.public.process import BatchPlanContent, BatchUnit, BatchUnitVita
 from dmw.kernel.ids import BatchId
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.batches.domain.identity import BatchItemKey
@@ -19,6 +21,7 @@ from dmw.threads.batches.domain.scheduling import (
     SchedulingFacts,
     plan_round,
 )
+from dmw.threads.batches.domain.source import plan_document_count
 from dmw.threads.batches.domain.states import (
     BATCH_ITEM_STATE_MACHINE,
     BATCH_STATE_MACHINE,
@@ -217,3 +220,19 @@ def test_usage_keeps_unknown_values_unknown() -> None:
     assert merged == UsageSum(
         turns=3, input_tokens=None, output_tokens=5, cost={"EUR": 0.75, "USD": 1.0}
     )
+
+
+# Spec: #200, #209 6.1 (Johannes, 12 Nov: "stapel happens when more than one document is run"): the
+# batch listing says how many documents a plan takes, so the Documents page reads no batch's own
+# record to tell a batch from a Run's one document (integrate-1113, merge condition d).
+def test_a_plan_counts_its_distinct_documents_and_a_scope_batch_none() -> None:
+    def unit(*vitae: str) -> BatchUnit:
+        return BatchUnit.model_construct(
+            vitae=tuple(BatchUnitVita.model_construct(vita=vita) for vita in vitae)
+        )
+
+    one_split = BatchPlanContent.model_construct(units=(unit("doc-a@v1"), unit("doc-a@v1")))
+    grouped = BatchPlanContent.model_construct(units=(unit("doc-a@v1", "doc-b@v1"),))
+    assert plan_document_count(one_split) == 1
+    assert plan_document_count(grouped) == 2
+    assert plan_document_count(None) is None

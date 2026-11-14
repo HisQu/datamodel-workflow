@@ -22,7 +22,7 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.batches.domain.parent import ParentStep
 from dmw.threads.batches.domain.settings import BatchSettings
-from dmw.threads.batches.domain.source import PlanBatchSource
+from dmw.threads.batches.domain.source import PlanBatchSource, plan_document_count
 from dmw.threads.batches.domain.states import (
     BATCH_STATE_MACHINE,
     BatchEvent,
@@ -113,6 +113,11 @@ class BatchRecord:
     @property
     def plan_digest(self) -> str | None:
         return self.plan.plan_digest if self.plan else None
+
+    @property
+    def document_count(self) -> int | None:
+        """The documents its reviewed plan takes; None for a scope batch (`plan_document_count`)."""
+        return plan_document_count(self.plan)
 
     @classmethod
     def of(cls, stored: StoredBatch) -> BatchRecord:
