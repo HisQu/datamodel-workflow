@@ -36,7 +36,8 @@ const profileFolders = /[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\\"`\r\n]
 export function safeOneLine(message: string, maximumLength: number): string {
   const home = os.homedir();
   const homeFolders = home === "" ? null : new RegExp([home, home.replaceAll("\\", "/")].map((folder) => folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
-  const quoted = message.replace(/([`'"])(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])[^`'"\r\n]*\1/g, "[path]");
+  // A quote that a letter follows is a name's apostrophe (`'C:\Users\Alice O'Brien\…'`), not the path's end.
+  const quoted = message.replace(/([`'"])(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])[^`'"\r\n]*\1(?![\p{L}\d])/gu, "[path]");
   // A path's closing punctuation is the sentence's: `uv (C:\…\uv.exe) does not start`.
   const pathOf = (match: string): string => `[path]${/[).,;:]+$/.exec(match)?.[0] ?? ""}`;
   const withoutPaths = (homeFolders === null ? quoted : quoted.replace(homeFolders, "[path]"))

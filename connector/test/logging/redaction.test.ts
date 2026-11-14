@@ -40,5 +40,7 @@ describe("a message the server may show", () => {
   it("drops a Windows profile folder whole, whatever its name holds", () => {
     expect(safeOneLine("Cannot read C:\\Users\\Alice Smith\\.codex\\config.toml: invalid", 200)).toBe("Cannot read [path]: invalid");
     expect(safeOneLine("Invalid cwd C:\\Users\\Alice O'Brien\\dmw-fictional-workspace", 200)).toBe("Invalid cwd [path]");
+    // The name's apostrophe does not end a quoted path (Sol r1 S1).
+    expect(safeOneLine("Invalid cwd 'C:\\Users\\Alice O'Brien\\dmw'", 200)).toBe("Invalid cwd '[path]'");
   });
 });
