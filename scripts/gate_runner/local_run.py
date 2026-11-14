@@ -30,6 +30,7 @@ from .common import (
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
     ROOT,
+    RUN_FOLLOW_RECIPE,
     TEST_TIMEOUT_SECONDS,
     TRACKED_FILES,
     VISIBLE_IDS_RECIPE,
@@ -186,12 +187,16 @@ def gate(
     if Stage.VISIBLE_IDS in unit.stages:
         steps = [
             f"just {VISIBLE_IDS_RECIPE}: the main pages headless on a fictional world, its own "
-            "disposable MongoDB and the pinned browser; fail on a raw ID beyond its baseline"
+            "disposable MongoDB and the pinned browser; fail on a raw ID beyond its baseline",
+            f"just {RUN_FOLLOW_RECIPE}: the Run's log in the same browser, no app; fail unless it "
+            "follows its end only while the reader is there",
         ]
-        verdict = "no raw ID beyond the baseline"
+        verdict = "no raw ID beyond the baseline; the Run's log follows its end"
 
         def pages(checkout: Path, phases: PhaseLog) -> None:
             visible_ids(checkout, tool("docker"), gate_run, phases)
+            with phases.phase(RUN_FOLLOW_RECIPE) as phase:
+                run([tool("just"), RUN_FOLLOW_RECIPE], checkout, phase=phase)
 
         return run_in_snapshot(
             unit, snapshot, results, phases, steps, verdict, pages, node=node, dry_run=dry_run

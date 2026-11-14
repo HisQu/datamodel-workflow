@@ -598,7 +598,8 @@ Status: built on 13 Nov to Johannes's reference, 12 Nov 13:56-14:08: "so what i 
 same behaviour as t3 code!" (HisQu/datamodel-workflow#204). The reference is T3 Code's chat (pingdotgg/t3code
 9b5d9979, `apps/web/src/components/`); each behaviour below names its place there. Owner: the log
 (`frontend/src/features/threads/entries/EntryLog.tsx`, its state in `logFollow.ts`). Its browser check is
-`just check-run-follow`; the hand check is step AR2a of the [acceptance walk](../demo/acceptance-walk.md).
+`just check-run-follow`, which every full gate runs in its visible-ids lane; the hand check is step AR2a of the
+[acceptance walk](../demo/acceptance-walk.md).
 
 | # | T3 Code | The Run view |
 |---|---|---|

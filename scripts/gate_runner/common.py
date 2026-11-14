@@ -28,6 +28,9 @@ CHECK_RECIPE: Final = "_static-checks"
 # P-I: the main pages headless on a fictional world, with its own disposable MongoDB and the
 # pinned browser (`just check-browser`); a phase after the server tests, not beside them.
 VISIBLE_IDS_RECIPE: Final = "check-visible-ids"
+# The Run log follows its end only while the reader is there (#204): the real log in the same
+# pinned browser, no app and no database; a phase of the visible-ids lane, the one with a browser.
+RUN_FOLLOW_RECIPE: Final = "check-run-follow"
 # NRESE from the pinned OWL-RS commit, on a host whose Docker lacks its image.
 NRESE_BUILD_RECIPE: Final = "nrese-build"
 # The exchange stack's limits; the MongoDB stack's are scripts/mongo_search.py's "full-suite".
