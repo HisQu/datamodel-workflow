@@ -84,6 +84,28 @@ elif behaviour == "read_outside":
     write_result({"text": Path(parameters["outside_file"]).read_text(encoding="utf-8")})
 elif behaviour == "sleep":
     time.sleep(60)
+elif behaviour == "reserve_without_using":
+    # As PyTorch starts: a thread pool, and address space reserved far past the memory it uses.
+    import mmap
+    import threading
+
+    # prot 0 is PROT_NONE, which the mmap module does not name: reserved, never usable.
+    reserved = [] if sys.platform == "win32" else [mmap.mmap(-1, 4 << 30, flags=mmap.MAP_PRIVATE, prot=0)]
+    release = threading.Event()
+    pool = [threading.Thread(target=release.wait) for _ in range(64)]
+    for thread in pool:
+        thread.start()
+    release.set()
+    for thread in pool:
+        thread.join()
+    write_result({"threads": len(pool), "reserved_bytes": sum(len(mapping) for mapping in reserved)})
+elif behaviour == "hold_memory_in_native_code":
+    # Past the limit, then a native call that keeps the GIL: nothing in this interpreter runs.
+    import ctypes
+
+    sys.setswitchinterval(1000)
+    kept = bytearray(512 * 1024 * 1024)
+    ctypes.PyDLL(None).sleep(60)
 elif behaviour == "exhaust_memory":
     kept = []
     while True:

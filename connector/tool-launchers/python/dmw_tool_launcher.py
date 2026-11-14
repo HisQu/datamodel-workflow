@@ -6,8 +6,9 @@ Before the tool's first line runs, this file:
 
 1. ends the process when the connector's end of stdin closes (CN-12);
 2. caps memory and child processes: on Windows a job object limits the process's committed
-   memory and allows no child process; elsewhere `RLIMIT_AS` limits its address space, and
-   on macOS `RLIMIT_NPROC` allows no new process;
+   memory and allows no child process; elsewhere this file first runs as the tool's
+   supervising parent, which ends the tool past its limit on resident memory (`_supervise`),
+   never on address space (#208); on macOS `RLIMIT_NPROC` allows no new process;
 3. installs an audit hook (PEP 578) that refuses, by declaration, what the run was not
    granted: reading outside the run folder, the tool's environment and an opted-in
    workspace; writing outside `out/` (and a workspace opted in for writing), SQLite files
@@ -25,8 +26,9 @@ depth for reviewed code, not a sandbox: native code (extension modules, `ctypes`
 common wheels such as pypdfium2 and torch need) and crafted bytecode can go around it,
 links are not resolved, and checking whether a path exists raises no event. Review, and the
 PC owner's consent to each tool version, stay the boundary (ADR-0015, connector.md). The
-job object is enforced by Windows; `RLIMIT_AS` is not enforced on macOS; on Linux nothing
-at OS level stops a child process, because `RLIMIT_NPROC` counts threads there too.
+job object is enforced by Windows; on Linux and macOS the supervising parent enforces the
+memory limit from outside the tool's interpreter; on Linux nothing at OS level stops a child
+process, because `RLIMIT_NPROC` counts threads there too.
 
     DMW_RUN_FOLDER               the run folder
     DMW_MEMORY_LIMIT_MEGABYTES   the run's memory limit
@@ -40,50 +42,37 @@ import asyncio  # noqa: F401 - types.coroutine sets __code__ on import, before t
 import json
 import os
 import runpy
+import signal
 import sys
 import threading
+import time
 import types
+from collections.abc import Callable
 from typing import Final
 
 ACCESS_DENIED_MARKER: Final = "DMW_ACCESS_DENIED"
 """In every refusal's message, so the connector reports `access_denied`."""
 CONNECTOR_GONE_EXIT_CODE: Final = 70
+MEMORY_LIMIT_EXIT_CODE: Final = 71
+MEMORY_UNCHECKED_EXIT_CODE: Final = 72
+MEMORY_CHECK_SECONDS: Final = 0.05
+TOOL_PROCESS_FLAG: Final = "--tool-process"  # this process is the tool's, under its supervisor
+_MAXRSS_BYTES: Final = 1 if sys.platform == "darwin" else 1024
+"""`ru_maxrss` is in bytes on macOS and in KiB on Linux."""
 _WRITE_FLAGS: Final = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
 _DENIED_EVENTS: Final = {
     "starting a process": (
-        "subprocess.Popen",
-        "os.system",
-        "os.exec",
-        "os.spawn",
-        "os.posix_spawn",
-        "os.startfile",
-        "os.fork",
-        "os.forkpty",
-        "_winapi.CreateProcess",
-        "pty.spawn",
+        "subprocess.Popen", "os.system", "os.exec", "os.spawn", "os.posix_spawn", "os.startfile",
+        "os.fork", "os.forkpty", "_winapi.CreateProcess", "pty.spawn",
     ),
     "network access": (
-        "socket.connect",
-        "socket.bind",
-        "socket.sendto",
-        "socket.sendmsg",
-        "socket.getaddrinfo",
-        "socket.gethostbyname",
-        "socket.gethostbyname_ex",
-        "socket.gethostbyaddr",
-        "socket.getnameinfo",
+        "socket.connect", "socket.bind", "socket.sendto", "socket.sendmsg", "socket.getaddrinfo",
+        "socket.gethostbyname", "socket.gethostbyname_ex", "socket.gethostbyaddr", "socket.getnameinfo",
     ),
     "reaching the guard": (
-        "gc.get_objects",
-        "gc.get_referrers",
-        "gc.get_referents",
-        "sys._current_frames",
-        "sys._current_exceptions",
-        "sys.settrace",
-        "sys.setprofile",
-        "sys._settraceallthreads",
-        "sys._setprofileallthreads",
-        "sys.monitoring.register_callback",
+        "gc.get_objects", "gc.get_referrers", "gc.get_referents", "sys._current_frames",
+        "sys._current_exceptions", "sys.settrace", "sys.setprofile", "sys._settraceallthreads",
+        "sys._setprofileallthreads", "sys.monitoring.register_callback",
     ),
     "loading native code into SQLite": ("sqlite3.enable_load_extension", "sqlite3.load_extension"),
 }
@@ -115,10 +104,14 @@ be written (only /dev/null)."""
 
 
 def main() -> None:
-    tool_file = sys.argv[1]
+    limit_bytes = int(os.environ["DMW_MEMORY_LIMIT_MEGABYTES"]) * 1024 * 1024
+    if sys.platform != "win32" and sys.argv[1] != TOOL_PROCESS_FLAG:
+        sys.exit(_supervise(sys.argv[1], limit_bytes))
+    tool_file = sys.argv[-1]
     run_folder = os.environ["DMW_RUN_FOLDER"]
     _end_when_the_connector_goes()
-    _limit_memory(int(os.environ["DMW_MEMORY_LIMIT_MEGABYTES"]) * 1024 * 1024)
+    if sys.platform == "win32":
+        _limit_with_a_job_object(limit_bytes)
     _refuse_new_processes()
     granted_reads = json.loads(os.environ["DMW_READ_PATHS"])
     granted_writes = json.loads(os.environ["DMW_WRITE_PATHS"])
@@ -182,13 +175,72 @@ def _watch_windows_pipe(descriptor: int) -> None:
     threading.Thread(target=watch, name="dmw-connector-watch", daemon=True).start()
 
 
-def _limit_memory(limit_bytes: int) -> None:
-    if sys.platform == "win32":
-        _limit_with_a_job_object(limit_bytes)
-    else:
-        import resource  # noqa: PLC0415 - POSIX only
+def _supervise(tool_file: str, limit_bytes: int) -> int:
+    """Linux and macOS: runs the tool in a child interpreter (this file, `TOOL_PROCESS_FLAG`)
+    and reads the child's memory from outside it every `MEMORY_CHECK_SECONDS`, and its peak
+    from `wait4` at its end, so neither the tool nor a native call holding its GIL holds the
+    check up. Past the limit the child is killed with Python's word for it on stderr
+    (`memory_exhausted`); a live child whose memory this PC cannot report is killed too, so no
+    tool runs without its limit. Returns the exit code to end with."""
+    unchecked = b"The memory limit cannot be checked on this PC, so the tool was stopped.\n"
+    try:
+        _resident_bytes_reader(os.getpid())()
+    except (OSError, ValueError):
+        os.write(2, unchecked)
+        return MEMORY_UNCHECKED_EXIT_CODE
+    argv = [sys.executable, "-I", "-B", "-X", "utf8", os.path.abspath(__file__), TOOL_PROCESS_FLAG, tool_file]
+    child = os.posix_spawn(sys.executable, argv, os.environ)
+    reader: Callable[[], int] | None = None
+    over = unreadable = False
+    while not (over or unreadable):
+        time.sleep(MEMORY_CHECK_SECONDS)
+        ended, status, usage = os.wait4(child, os.WNOHANG)
+        if ended:
+            break
+        try:
+            reader = reader or _resident_bytes_reader(child)
+            over = reader() > limit_bytes
+        except (OSError, ValueError):
+            ended, status, usage = os.wait4(child, os.WNOHANG)  # unreadable once it has ended
+            if ended:
+                break
+            unreadable = True
+    else:  # over or unreadable while alive: killed, and its peak read as it is reaped
+        os.kill(child, signal.SIGKILL)
+        usage = os.wait4(child, 0)[2]
+    if over or usage.ru_maxrss * _MAXRSS_BYTES > limit_bytes:
+        os.write(2, f"MemoryError: the tool used more than its memory limit of {limit_bytes >> 20} MB and was stopped.\n".encode())
+        return MEMORY_LIMIT_EXIT_CODE
+    if unreadable:
+        os.write(2, unchecked)
+        return MEMORY_UNCHECKED_EXIT_CODE
+    code = os.waitstatus_to_exitcode(status)
+    return code if code >= 0 else 128 - code
 
-        resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+
+def _resident_bytes_reader(process: int) -> Callable[[], int]:
+    """A reader of a process's resident memory in bytes, raising where this PC cannot report
+    it: on Linux its peak (`VmHWM`), on macOS what it holds now (`ri_phys_footprint`)."""
+    if sys.platform == "darwin":
+        import ctypes  # noqa: PLC0415 - macOS only
+
+        libproc = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+        info = (ctypes.c_uint64 * 16)()  # rusage_info_v0: a 16-byte UUID, then 12 counters
+
+        def footprint() -> int:
+            if libproc.proc_pid_rusage(process, 0, info) != 0:
+                raise OSError(ctypes.get_errno(), "proc_pid_rusage")
+            return info[9]  # ri_phys_footprint
+
+        return footprint
+    status = os.open(f"/proc/{process}/status", os.O_RDONLY)
+
+    def peak() -> int:
+        text = os.pread(status, 8192, 0)
+        start = text.index(b"VmHWM:") + 6
+        return int(text[start : text.index(b"kB", start)]) * 1024
+
+    return peak
 
 
 def _refuse_new_processes() -> None:

@@ -170,6 +170,8 @@ export const REASONS_WITH_OWN_TEXT = {
   // A tool's setup names its cause (#206, #214): only the network is told to check the internet;
   // a package the connector doesn't carry, to update it. Details say the rest.
   tool_environment_failed: ["network", "package_not_carried"],
+  // A tool stopped at its own memory limit: less input at once, or a higher limit in review (#208).
+  tool_failed: ["memory_exhausted"],
   // A turn ended because its host may no longer read the project, not the reader's role (SOT-01b);
   // a person or group not below one's highest group, whatever one holds (GS-3, `outranked`).
   permission_denied: ["project_access_ended", "rank"],
