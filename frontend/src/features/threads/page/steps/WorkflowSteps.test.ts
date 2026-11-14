@@ -16,7 +16,9 @@ import WorkflowSteps from "./WorkflowSteps";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("react-router", () => ({ Link: ({ to, children }: { to: string; children: unknown }) => createElement("a", { href: to }, children as never) }));
-vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()], WorkspaceLink: ({ children }: { children: unknown }) => children }));
+// The pane's address, which may name a step (`?step=`), as the Run graph links one.
+const paneQuery = vi.hoisted(() => ({ search: "" }));
+vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(paneQuery.search), vi.fn()], WorkspaceLink: ({ children }: { children: unknown }) => children }));
 // It shows the earlier steps the step list lets this viewer run again.
 vi.mock("../currentStep/CurrentStep", () => ({ default: ({ earlier }: { earlier: readonly string[] }) => `the-current-step ${earlier.join(",")}` }));
 vi.mock("./StepReads", () => ({ default: () => null }));
@@ -97,6 +99,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   typed.values = {};
+  paneQuery.search = "";
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -114,6 +117,15 @@ it("folds the steps before the current one, and lists the later ones each with R
   await click(button("threads.steps.runToHere")[0]);
   expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "plan", {});
   expect(runner.run).not.toHaveBeenCalled();
+});
+
+it("opens the step its address names, as a Run graph card links it, also among the folded earlier steps (#192)", async () => {
+  paneQuery.search = "step=annotate";
+  await show({ annotate: "done", slice: "due", plan: "not_due" }, { stepKey: "slice", position: 2, state: "ready", shown: "ready" });
+  const rowOf = (name: string) => [...container.querySelectorAll("li")].find((row) => row.querySelector("summary")?.textContent.includes(name) === true);
+  expect(container.querySelector("details")?.open).toBe(true);
+  expect(rowOf("name of annotate")?.querySelector("details")?.open).toBe(true);
+  expect(rowOf("name of plan")?.querySelector("details")?.open).toBe(false);
 });
 
 it("runs all steps through the server's run to the last step, and Stop ends that run", async () => {
