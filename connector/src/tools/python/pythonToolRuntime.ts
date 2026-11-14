@@ -32,9 +32,10 @@ const pythonFailureMarkers: FailureMarkers = {
  * starts (`PythonEnvironments`). The process starts isolated (`-I`: no user site, no
  * `PYTHON*` variables, no script folder on the path; `-B`: no bytecode written) with the
  * same empty environment as every runtime, through `dmw_tool_launcher.py`, which caps
- * memory (a Windows job object, `RLIMIT_AS` elsewhere), allows no child process on
- * Windows, and refuses by declaration what the run was not granted. That guard is weaker
- * than Node's permission model: review stays the boundary (ADR-0015).
+ * memory (a Windows job object; elsewhere it supervises the tool and ends it past its
+ * limit on resident memory), allows no child process on Windows, and refuses by
+ * declaration what the run was not granted. That guard is weaker than Node's permission
+ * model: review stays the boundary (ADR-0015).
  */
 export class PythonToolRuntime implements ToolRuntime {
   readonly kind: ToolRuntimeKind = "python";
