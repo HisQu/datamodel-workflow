@@ -293,6 +293,10 @@ class FakeStack:
         FakeStack.events.append("end")
         return importlib.import_module("deploy_rehearsal_stack").Ended(0, FakeStack.left)
 
+    def finish(self, summary: dict[str, object]) -> None:
+        """The real stack's finish, over this stack's end."""
+        importlib.import_module("deploy_rehearsal_stack").RehearsalStack.finish(self, summary)
+
 
 # Spec: the same item: hold() ends the stack once on every way out (the rehearsal's outcome, a
 # failure, a stop), with stops ignored from before the end starts (Sol r1 S1), and fails when
@@ -318,7 +322,9 @@ def test_hold_ends_the_stack_on_every_way_out(
     monkeypatch.setattr(rehearse, "new_summary", lambda commit: {"commit": commit})
     # This test's process keeps its signal handlers: the call is recorded, not made.
     monkeypatch.setattr(
-        rehearse, "ignore_stops", lambda: FakeStack.events.append("stops ignored"), raising=False
+        importlib.import_module("deploy_rehearsal_stack"),
+        "ignore_stops",
+        lambda: FakeStack.events.append("stops ignored"),
     )
 
     def rehearsed(*_args: object) -> str:

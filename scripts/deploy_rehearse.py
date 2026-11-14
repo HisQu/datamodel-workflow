@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import deploy_installation
+import deploy_rehearsal_clone as clone
 import deploy_rehearsal_library as library
 import deploy_rehearsal_world as world
 import deploy_setup
@@ -40,7 +41,7 @@ from gate_runner import checkout_commit, fleet
 from gate_runner.common import run, tool
 from sandbox_runner import SandboxError, accounts, seeds
 from sandbox_runner import job as sandbox_job
-from sandbox_runner.job_body import JobStopped, ignore_stops, new_summary, run_step, stop_at
+from sandbox_runner.job_body import JobStopped, new_summary, run_step, stop_at
 from sandbox_runner.stack import own_environment
 
 if TYPE_CHECKING:
@@ -86,13 +87,18 @@ def submit(arguments: argparse.Namespace) -> int:
     if (owner := fleet.owner()) is None:
         _say("Set FLEET_OWNER to your own thread, or submit from it: the hold is yours to end.")
         return 1
+    if arguments.clean_clone and arguments.from_commit:
+        _say("--clean-clone runs README's Path B on one commit: no --from.")
+        return 1
+    if arguments.clean_clone:
+        arguments.hours = 0  # nothing is held: the job ends with its readings
     if arguments.stage and not arguments.from_commit:
         _say("--stage stages a world on the old stack: name its commit with --from.")
         return 1
     tool_commit = _resolved("HEAD")
     commit = _resolved(arguments.commit)
     old = _resolved(arguments.from_commit) if arguments.from_commit else None
-    name = arguments.name or f"dmw-rehearse-{commit[:8]}"
+    name = arguments.name or f"dmw-{'try-it' if arguments.clean_clone else 'rehearse'}-{commit[:8]}"
     hold = [
         "scripts/deploy_rehearse.py", "hold",
         "--name", name,
@@ -103,12 +109,14 @@ def submit(arguments: argparse.Namespace) -> int:
         "--https-port", str(arguments.https_port),
         *(["--from", old] if old else []),
         *(["--stage", arguments.stage] if arguments.stage else []),
+        *(["--clean-clone"] if arguments.clean_clone else []),
     ]  # fmt: skip
     # Its one git input (the fleet's F150): this tool's commit, carrying the commits it rehearses.
     carried = [commit, *([old] if old else [])]
     shipped = checkout_commit.carrier(REPOSITORY_ROOT, tool_commit, carried)
     source = {"git": REPOSITORY_ROOT.as_posix(), "rev": shipped}
-    containers = declared()
+    # README's Path B starts no Caddy.
+    containers = declared(without=("caddy",) if arguments.clean_clone else ())
     reason = f"a production rehearsal of {commit[:12]} (`just deploy-rehearse`)"
     spec: dict[str, object] = {
         "id": f"{name}-{secrets.token_hex(2)}",
@@ -117,7 +125,7 @@ def submit(arguments: argparse.Namespace) -> int:
         "group": fleet.GROUP,
         **sandbox_job.ranked(arguments.decides, reason),
         "priority": PRIORITY,
-        "est_min": EXPECTED_MINUTES_FROM if old else EXPECTED_MINUTES,
+        "est_min": EXPECTED_MINUTES_FROM if old or arguments.clean_clone else EXPECTED_MINUTES,
         "steps": [["sh", "-c", fleet.LINUX_STEP, "rehearse", *hold]],
         "requires": {
             "os": "linux",
@@ -135,7 +143,8 @@ def submit(arguments: argparse.Namespace) -> int:
     proof = f", on the stored data of {old[:12]}" if old else ""
     _say(f"Submitted {job_id}: {commit[:12]}{proof}, held {arguments.hours:g} h once it is up.")
     port = arguments.https_port
-    _say(f"Reach it at https://localhost:{port} after `{_forward(job_id, port)}`.")
+    if not arguments.clean_clone:
+        _say(f"Reach it at https://localhost:{port} after `{_forward(job_id, port)}`.")
     _say(f"End it early: `fleet cancel {job_id}`. Its results: `fleet results {job_id} --to DIR`.")
     return 0
 
@@ -158,6 +167,11 @@ def hold(arguments: argparse.Namespace) -> int:
     logs = results / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     summary = new_summary(arguments.commit) | {"from": arguments.from_commit}
+    if arguments.clean_clone:
+        return run_step(
+            results / SUMMARY_FILE, summary, SETUP_MINUTES,
+            lambda: _clean_clone(arguments, results, summary),
+        )  # fmt: skip
 
     def body() -> str:
         # In the job's folder beside its checkout, which the fleet removes once the job ends.
@@ -169,17 +183,20 @@ def hold(arguments: argparse.Namespace) -> int:
             try:
                 outcome = _rehearse(stack, arguments, folder, results, summary)
             finally:
-                # From here the step only tears down: a cancel arriving now cuts nothing.
-                ignore_stops()
-                ended = stack.end()
-                summary["down_exit"] = ended.down_exit
-                if ended.left:
-                    left = ", ".join(f"{kind} {identifier}" for kind, identifier in ended.left)
-                    message = f"the stack didn't go down: {left}"
-                    raise SandboxError(message)  # noqa: B012 - a stack left up outranks the rest
+                stack.finish(summary)  # a stack left up outranks the rest
             return outcome
 
     return run_step(results / SUMMARY_FILE, summary, SETUP_MINUTES, body)
+
+
+def _clean_clone(arguments: argparse.Namespace, results: Path, summary: dict[str, object]) -> str:
+    """README's Path B on the commit (deploy_rehearsal_clone), its checkout named first as the
+    rehearsal's is."""
+    summary["checkout"] = checkout_commit.identity(
+        REPOSITORY_ROOT, arguments.tool_commit, [arguments.commit]
+    )
+    _say(str(summary["checkout"]))
+    return clone.body(arguments.commit, results, summary)
 
 
 def _rehearse(
@@ -399,6 +416,8 @@ def _parser() -> argparse.ArgumentParser:
         sub.add_argument("--from", dest="from_commit", metavar="OLD", help=old)
         staged = "with --from: OLD's own staged-over-api world (else Ada, Konrad and Runs)"
         sub.add_argument("--stage", type=_module, metavar="MODULE", help=staged)
+        tried = "README's Path B on a clean clone, each command timed (deploy_rehearsal_clone)"
+        sub.add_argument("--clean-clone", action="store_true", help=tried)
         if command == "submit":
             sub.add_argument("commit", nargs="?", default="HEAD")
             sub.add_argument("--hours", type=float, default=2.0, help="the hold; 0: none")
