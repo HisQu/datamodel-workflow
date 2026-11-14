@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import i18n from "../../../i18n";
 import { literalType, processTerm } from "../../../api/content/processTerms";
 import type { DataTypeRef, ListedStep, WorkflowSummary } from "../../../api/content/workflowsApi";
-import { pickerGroups, searchPicker } from "./pickerEntries";
+import { pickerGroups, pickerPortTypes, searchPicker } from "./pickerEntries";
 import type { PickerItems } from "./pickerItems";
 
 const english = i18n.getFixedT("en");
@@ -64,6 +64,17 @@ describe("the step picker's entries", () => {
   it("finds a step by a type it takes or gives, in words", () => {
     const found = searchPicker(pickerGroups(ITEMS, "self"), "text unit", english);
     expect(found.flatMap((group) => group.entries.map((entry) => entry.item.reference))).toEqual(["expand-abbreviations@1", "expand-abbreviations@2", "annotate-entries@1"]);
+  });
+
+  // Spec: #192 (tester, 14 Nov): "Add step" filters by the type a step takes and the type it gives, apart from each
+  // other, where the text search matches both directions at once.
+  it("filters the steps by the type they take and the type they give, each on its own side", () => {
+    const groups = pickerGroups(ITEMS, "self");
+    const references = (types: { takes: string | null; gives: string | null }) => searchPicker(groups, "", english, types).flatMap((group) => group.entries.map((entry) => entry.item.reference));
+    expect(references({ takes: TEXT_UNITS.type, gives: null })).toEqual(["annotate-entries@1"]);
+    expect(references({ takes: null, gives: TEXT_UNITS.type })).toEqual(["expand-abbreviations@1", "expand-abbreviations@2"]);
+    expect(references({ takes: ANNOTATIONS.type, gives: ANNOTATIONS.type })).toEqual(["review-claims@1"]);
+    expect(pickerPortTypes(groups, "takes", english).map((offered) => offered.iri).sort()).toEqual([TEXT.type, TEXT_UNITS.type, ANNOTATIONS.type].sort());
   });
 
   // Spec: P-21 (Sol German names S5): a Workflow is found by what module B says it is found by, in every language it has,

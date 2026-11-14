@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { typesText } from "../inputCards/typeWords";
+import { classText, typesText } from "../inputCards/typeWords";
 import type { PaletteItem } from "./paletteDrag";
 import type { PickerItems, ProposedIn } from "./pickerItems";
 
@@ -9,7 +9,7 @@ import type { PickerItems, ProposedIn } from "./pickerItems";
  * The step picker's entries (AU-6, F36), grouped by where they come from: the project's
  * own steps first, then each library it pins, then the Workflows it may place as
  * sub-workflows. Each entry says what it takes and gives, with types, so a step that fits
- * can be found by its name or by a type. Pure.
+ * can be found by its name, by a type in words, or by the type it takes and the one it gives. Pure.
  */
 export type PickerSource = { readonly kind: "own" } | { readonly kind: "library"; readonly projectId: string } | { readonly kind: "workflows" };
 
@@ -71,20 +71,37 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
   return groups.filter((group) => group.entries.length > 0);
 }
 
+/** The picker's two type filters (#192): a data type's IRI that a step must take, and one it must give; `null` is any. */
+export interface PickerTypeFilter {
+  readonly takes: string | null;
+  readonly gives: string | null;
+}
+
+export const ANY_TYPES: PickerTypeFilter = { takes: null, gives: null };
+
+/** The data types the entries take (or give), once each and sorted by their words: a filter offers only types that find a step. */
+export function pickerPortTypes(groups: readonly PickerGroup[], side: keyof PickerTypeFilter, t: TFunction): readonly { readonly iri: string; readonly label: string }[] {
+  const iris = new Set(groups.flatMap((group) => group.entries.flatMap((entry) => entry[side].flatMap((port) => port.types.map((reference) => reference.type)))));
+  return [...iris].map((iri) => ({ iri, label: classText(iri, t) })).sort((left, right) => left.label.localeCompare(right.label));
+}
+
 /**
- * The groups with only the entries that match every word of `query`: a Workflow in what
- * module B says it is found by (`searchText`, every language it has, P-21); a step in its
- * name, what it does, a port's name or a port's type in words ("annotations" finds the steps
- * that take or give Annotations).
+ * The groups with only the entries that match every word of `query` and the type filters: a
+ * Workflow by what module B says it is found by (`searchText`, every language it has, P-21);
+ * a step by its name, what it does, a port's name or a port's type in words ("annotations"
+ * finds the steps that take or give Annotations). A type filter keeps the steps with a port
+ * of that type on its side, so "takes Report" leaves out a step that only gives one (#192).
  */
-export function searchPicker(groups: readonly PickerGroup[], query: string, t: TFunction): readonly PickerGroup[] {
+export function searchPicker(groups: readonly PickerGroup[], query: string, t: TFunction, types: PickerTypeFilter = ANY_TYPES): readonly PickerGroup[] {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter((word) => word !== "");
-  if (words.length === 0) {
+  if (words.length === 0 && types.takes === null && types.gives === null) {
     return groups;
   }
   const text = (entry: PickerEntry) =>
     [entry.searchText ?? `${entry.item.name} ${entry.description}`, ...[...entry.takes, ...entry.gives].flatMap((port) => [port.name, typesText(port.types, t)])].join(" ").toLocaleLowerCase();
-  return groups.map((group) => ({ ...group, entries: group.entries.filter((entry) => words.every((word) => text(entry).includes(word))) })).filter((group) => group.entries.length > 0);
+  const fits = (ports: readonly PickerPort[], iri: string | null) => iri === null || ports.some((port) => port.types.some((reference) => reference.type === iri));
+  const matches = (entry: PickerEntry) => fits(entry.takes, types.takes) && fits(entry.gives, types.gives) && words.every((word) => text(entry).includes(word));
+  return groups.map((group) => ({ ...group, entries: group.entries.filter(matches) })).filter((group) => group.entries.length > 0);
 }
 
 function sorted(entries: readonly PickerEntry[]): PickerEntry[] {

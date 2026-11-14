@@ -12,7 +12,7 @@ import StepKindMark from "../graph/StepKindMark";
 import type { WorkflowRole } from "../model/workflowDraft";
 import { writePaletteDrag, type PaletteItem } from "./paletteDrag";
 import { usePickerItems } from "./pickerItems";
-import { pickerGroups, searchPicker, type PickerEntry, type PickerGroup, type PickerPort } from "./pickerEntries";
+import { ANY_TYPES, pickerGroups, pickerPortTypes, searchPicker, type PickerEntry, type PickerGroup, type PickerPort, type PickerTypeFilter } from "./pickerEntries";
 
 interface StepPickerProps {
   projectId: string;
@@ -26,17 +26,18 @@ interface StepPickerProps {
  * Adding a step to the Workflow (AU-6, F36): a searchable list beside the graph, as node
  * editors such as n8n, Node-RED and Unreal's Blueprints offer it, grouped by where each
  * step comes from: this project, each library it pins, and the Workflows that can be
- * sub-workflows. Each step shows what it takes and gives, with types, and the search
- * finds a step by a type too. Drag one onto the main row or the inputs lane above it, or
+ * sub-workflows. Each step shows what it takes and gives, with types; the search finds a
+ * step by a type too, and two filters by the type it takes and the type it gives (#192). Drag one onto the main row or the inputs lane above it, or
  * use its buttons. The user's proposed versions are marked; they run once merged.
  */
 export default function StepPicker({ projectId, selfItemId, onAdd, onNewStep }: StepPickerProps) {
   const { t } = useTranslation();
   const searchId = useId();
   const [query, setQuery] = useState("");
+  const [types, setTypes] = useState<PickerTypeFilter>(ANY_TYPES);
   const { state, reload } = usePickerItems(projectId);
   const groups = useMemo(() => (state.status === "loaded" ? pickerGroups(state.value, selfItemId) : []), [state, selfItemId]);
-  const shown = useMemo(() => searchPicker(groups, query, t), [groups, query, t]);
+  const shown = useMemo(() => searchPicker(groups, query, t, types), [groups, query, t, types]);
   return (
     <aside className="app-card space-y-3 p-3" aria-label={t("workflows.edit.picker.title")}>
       <h3 className="app-title text-sm font-semibold">{t("workflows.edit.picker.title")}</h3>
@@ -49,6 +50,18 @@ export default function StepPicker({ projectId, selfItemId, onAdd, onNewStep }: 
               <input {...control} type="search" className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("workflows.edit.picker.search")} value={query} onChange={(event) => { setQuery(event.target.value); }} />
             )}
           </Field>
+          <div className="grid grid-cols-2 gap-2">
+            {(["takes", "gives"] as const).map((side) => (
+              <Field key={side} label={t(`workflows.edit.picker.${side}`)}>
+                {(control) => (
+                  <select {...control} className={FORM_COMPACT_CONTROL_CLASS} value={types[side] ?? ""} onChange={(event) => { setTypes({ ...types, [side]: event.target.value === "" ? null : event.target.value }); }}>
+                    <option value="">{t("workflows.edit.picker.anyType")}</option>
+                    {pickerPortTypes(groups, side, t).map((type) => <option key={type.iri} value={type.iri}>{type.label}</option>)}
+                  </select>
+                )}
+              </Field>
+            ))}
+          </div>
           {shown.length === 0 ? (
             <EmptyState size="small">{groups.length === 0 ? t("workflows.edit.picker.empty") : t("workflows.edit.picker.noMatch")}</EmptyState>
           ) : (
