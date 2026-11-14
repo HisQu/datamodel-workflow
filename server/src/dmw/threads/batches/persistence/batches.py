@@ -116,8 +116,9 @@ class BatchRecord:
 
     @property
     def document_count(self) -> int | None:
-        """The documents its reviewed plan takes; None for a scope batch (`plan_document_count`)."""
-        return plan_document_count(self.plan)
+        """The documents its reviewed plan takes; None for a scope batch, whose record holds its
+        scope, not the documents its units resolved to."""
+        return None if self.plan is None else plan_document_count(self.plan.units)
 
     @classmethod
     def of(cls, stored: StoredBatch) -> BatchRecord:

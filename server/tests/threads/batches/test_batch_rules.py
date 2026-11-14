@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from dmw.content.public.process import BatchPlanContent, BatchUnit, BatchUnitVita
+from dmw.content.public.process import BatchUnit, BatchUnitVita
 from dmw.kernel.ids import BatchId
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.batches.domain.identity import BatchItemKey
@@ -225,14 +225,25 @@ def test_usage_keeps_unknown_values_unknown() -> None:
 # Spec: #200, #209 6.1 (Johannes, 12 Nov: "stapel happens when more than one document is run"): the
 # batch listing says how many documents a plan takes, so the Documents page reads no batch's own
 # record to tell a batch from a Run's one document (integrate-1113, merge condition d).
-def test_a_plan_counts_its_distinct_documents_and_a_scope_batch_none() -> None:
-    def unit(*vitae: str) -> BatchUnit:
-        return BatchUnit.model_construct(
-            vitae=tuple(BatchUnitVita.model_construct(vita=vita) for vita in vitae)
+def test_a_plan_counts_its_distinct_documents() -> None:
+    def unit(name: str, *vitae: tuple[int, int, int]) -> BatchUnit:
+        """Its vitae as (document, part, parts) of fictional documents."""
+        return BatchUnit(
+            unit=name,
+            vitae=tuple(
+                BatchUnitVita(
+                    vita=f"0192f0c1-0000-7000-8000-00000000000{document}@{'a' * 40}",
+                    head=f"0192f0c1-0000-7000-8000-00000000000{document}@{'a' * 40}#head.1",
+                    regests=(),
+                    part=part,
+                    parts=parts,
+                )
+                for document, part, parts in vitae
+            ),
+            depends_on=(),
+            estimated_tokens=10,
+            reason="fictional",
         )
 
-    one_split = BatchPlanContent.model_construct(units=(unit("doc-a@v1"), unit("doc-a@v1")))
-    grouped = BatchPlanContent.model_construct(units=(unit("doc-a@v1", "doc-b@v1"),))
-    assert plan_document_count(one_split) == 1
-    assert plan_document_count(grouped) == 2
-    assert plan_document_count(None) is None
+    assert plan_document_count([unit("u1", (1, 1, 2)), unit("u2", (1, 2, 2))]) == 1
+    assert plan_document_count([unit("u1", (1, 1, 1), (2, 1, 1))]) == 2
