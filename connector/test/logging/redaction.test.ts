@@ -42,5 +42,7 @@ describe("a message the server may show", () => {
     expect(safeOneLine("Invalid cwd C:\\Users\\Alice O'Brien\\dmw-fictional-workspace", 200)).toBe("Invalid cwd [path]");
     // The name's apostrophe does not end a quoted path (Sol r1 S1).
     expect(safeOneLine("Invalid cwd 'C:\\Users\\Alice O'Brien\\dmw'", 200)).toBe("Invalid cwd '[path]'");
+    // A closing quote a letter follows still ends a path outside a profile folder (Sol r2 S2).
+    expect(safeOneLine("Cannot read '/work/fictional-project's metadata", 200)).toBe("Cannot read [path]s metadata");
   });
 });

@@ -25,6 +25,12 @@ const restOfPath = String.raw`[^\s"'${"`"}]*(?: [^\s"'${"`"}\\/]+[\\/][^\s"'${"`
 const localPaths = new RegExp(String.raw`(?:[A-Za-z]:\\|\\\\|(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt|srv|media)\/)${restOfPath}`, "g");
 /** Another user's Windows profile folder: its name may hold a space or an apostrophe (`C:\Users\Alice O'Brien\…`), so all of it goes. */
 const profileFolders = /[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\\"`\r\n]+(?:\\[^\s"'`]*)?/gi;
+/**
+ * A quoted path, whole, up to the next quote. The first pass takes only quotes that end a word, so a name's
+ * apostrophe (`'C:\Users\Alice O'Brien\…'`) is left to `profileFolders`; the second takes the rest.
+ */
+const quotedPaths = /([`'"])(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])[^`'"\r\n]*\1/g;
+const wordEndingQuotedPaths = /([`'"])(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])[^`'"\r\n]*\1(?![\p{L}\d])/gu;
 
 /**
  * A message as the server and the web app may show it: keys and tokens redacted, local paths
@@ -36,12 +42,12 @@ const profileFolders = /[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\\"`\r\n]
 export function safeOneLine(message: string, maximumLength: number): string {
   const home = os.homedir();
   const homeFolders = home === "" ? null : new RegExp([home, home.replaceAll("\\", "/")].map((folder) => folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
-  // A quote that a letter follows is a name's apostrophe (`'C:\Users\Alice O'Brien\…'`), not the path's end.
-  const quoted = message.replace(/([`'"])(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])[^`'"\r\n]*\1(?![\p{L}\d])/gu, "[path]");
+  const quoted = message.replace(wordEndingQuotedPaths, "[path]");
   // A path's closing punctuation is the sentence's: `uv (C:\…\uv.exe) does not start`.
   const pathOf = (match: string): string => `[path]${/[).,;:]+$/.exec(match)?.[0] ?? ""}`;
   const withoutPaths = (homeFolders === null ? quoted : quoted.replace(homeFolders, "[path]"))
     .replace(profileFolders, pathOf)
+    .replace(quotedPaths, "[path]")
     .replace(localPaths, pathOf)
     .replace(new RegExp(String.raw`\[path\][\\/]${restOfPath}`, "g"), pathOf)
     .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1");
