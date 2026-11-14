@@ -1,4 +1,4 @@
-import { redactText } from "../../logging/redaction.js";
+import { safeOneLine } from "../../logging/redaction.js";
 import { AgentAnswerTimeoutError, AgentProgramNotStartedError } from "./acpAgentConnection.js";
 import { isAuthenticationRequired } from "./acpSessionOpener.js";
 
@@ -37,23 +37,15 @@ const reasonPatterns: readonly (readonly [AgentFailureReason, RegExp])[] = [
   ["network", /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|network|stream disconnected|connection (error|refused|reset)/i],
 ];
 
-/** Removes what a Thread must not show: keys and tokens (redaction), local paths, line breaks. */
-export function sanitizedAgentMessage(message: string): string {
-  const withoutPaths = message
-    // A Windows profile folder's name may hold a space or an apostrophe ("C:\Users\Alice O'Brien\…"): all of it goes.
-    .replace(/[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\\"`\r\n]+(?:\\[^\s"'`]*)?/gi, "[path]")
-    .replace(/[A-Za-z]:\\[^\s"'`]*/g, "[path]")
-    .replace(/(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt)\/[^\s"'`]*/g, "[path]");
-  const oneLine = redactText(withoutPaths).replace(/\s+/g, " ").trim();
-  return oneLine.length > 200 ? `${oneLine.slice(0, 199)}…` : oneLine;
-}
+/** The most of an agent's words a failure quotes. */
+const maximumReportedLength = 200;
 
 /**
  * Names the reason a prompt failed, from the agent's JSON-RPC error and whether its process
  * still runs. An error without a JSON-RPC code is the connection closing: the adapter
- * exited, often before Node reports it. The agent's own message goes into `details`,
- * sanitized, so an unknown failure still says what the agent reported; it never carries a
- * key, a token or a local path.
+ * exited, often before Node reports it. The agent's own message goes into `details` as
+ * one safe line (`safeOneLine`), so an unknown failure still says what the agent reported;
+ * it never carries a key, a token or a local path.
  */
 export function describeAgentFailure(error: unknown, adapterExited: boolean): AgentFailure {
   const { code, message } = errorParts(error);
@@ -65,7 +57,7 @@ export function describeAgentFailure(error: unknown, adapterExited: boolean): Ag
         ? "timed_out"
         : (reasonPatterns.find(([, pattern]) => pattern.test(message))?.[0] ?? (adapterExited || code === null ? "exited" : "error"));
   // Without a code the words are the connection's own ("ACP connection closed"), not the agent's.
-  const reported = code === null ? "" : sanitizedAgentMessage(message);
+  const reported = code === null ? "" : safeOneLine(message, maximumReportedLength);
   const details: AgentFailureDetails = {
     reason,
     ...(code === null ? {} : { agent_error_code: code }),

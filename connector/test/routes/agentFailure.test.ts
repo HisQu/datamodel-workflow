@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { AgentAnswerTimeoutError, AgentProgramNotStartedError } from "../../src/routes/acp/acpAgentConnection.js";
-import { describeAgentFailure, describeSessionOpenFailure, sanitizedAgentMessage } from "../../src/routes/acp/agentFailure.js";
+import { describeAgentFailure, describeSessionOpenFailure } from "../../src/routes/acp/agentFailure.js";
 
 const agentError = (code: number, message: string, details?: string) => ({ code, message, data: details === undefined ? undefined : { details } });
 
@@ -21,19 +21,21 @@ describe("an agent's failure reason (F-2)", () => {
     expect(describeAgentFailure(new Error("connection closed"), false)).toMatchObject({ reason: "exited", agentErrorCode: null });
   });
 
+  // The words go through the connector's one cleaner of failure texts (logging/redaction.ts safeOneLine, whose own
+  // tests hold the cases of paths and user names).
+  const reported = (words: string) => describeAgentFailure(agentError(-32603, "Internal error", words), false).details["agent_message"];
+
   it("quotes the agent's words without keys, tokens, local paths or line breaks", () => {
-    const message = sanitizedAgentMessage("failed:\n Bearer abcdefghijklmnop at /home/someone/.codex/auth.json and D:\\work\\secret.txt");
-    expect(message).toBe("failed: [redacted:bearer] at [path] and [path]");
+    expect(reported("failed:\n Bearer abcdefghijklmnop at /home/someone/.codex/auth.json and D:\\work\\secret.txt")).toBe("Internal error: failed: [redacted:bearer] at [path] and [path]");
   });
 
   // Spec: package codex-session-open (#203): no part of a user name, also where the profile folder holds a space.
   it("leaves no part of a Windows profile folder's name", () => {
-    expect(sanitizedAgentMessage("Cannot read C:\\Users\\Alice Smith\\.codex\\config.toml: invalid")).toBe("Cannot read [path] invalid");
-    expect(sanitizedAgentMessage("Invalid cwd C:\\Users\\Alice O'Brien\\dmw-fictional-workspace")).toBe("Invalid cwd [path]");
+    expect(reported("Invalid cwd C:\\Users\\Alice O'Brien\\dmw-fictional-workspace")).toBe("Internal error: Invalid cwd [path]");
   });
 
   it("keeps a long message short", () => {
-    expect(sanitizedAgentMessage("x".repeat(500))).toHaveLength(200);
+    expect(reported("x".repeat(500))).toHaveLength(200);
   });
 });
 

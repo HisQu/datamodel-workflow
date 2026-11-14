@@ -34,4 +34,11 @@ describe("a message the server may show", () => {
     expect(safeOneLine("from /home/ada/.cache/uv and https://ada:secret@index.example/simple", 200)).toBe("from [path] and https://index.example/simple");
     expect(safeOneLine("uv  failed:\n  key sk-fictional0123456789abcdef", 18)).toBe("uv failed: key [r…");
   });
+
+  // Spec: package codex-session-open (#203): no part of another user's Windows profile folder name, also where it
+  // holds a space or an apostrophe, which the words-go-on rule above stops at.
+  it("drops a Windows profile folder whole, whatever its name holds", () => {
+    expect(safeOneLine("Cannot read C:\\Users\\Alice Smith\\.codex\\config.toml: invalid", 200)).toBe("Cannot read [path]: invalid");
+    expect(safeOneLine("Invalid cwd C:\\Users\\Alice O'Brien\\dmw-fictional-workspace", 200)).toBe("Invalid cwd [path]");
+  });
 });

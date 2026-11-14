@@ -23,12 +23,15 @@ export function redactText(text: string): string {
 /** The rest of a path: up to a space or quote, and on over a space where the next word goes on with a separator (`Ada Lovelace\DMW`). */
 const restOfPath = String.raw`[^\s"'${"`"}]*(?: [^\s"'${"`"}\\/]+[\\/][^\s"'${"`"}]*)*`;
 const localPaths = new RegExp(String.raw`(?:[A-Za-z]:\\|\\\\|(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt|srv|media)\/)${restOfPath}`, "g");
+/** Another user's Windows profile folder: its name may hold a space or an apostrophe (`C:\Users\Alice O'Brien\…`), so all of it goes. */
+const profileFolders = /[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\\"`\r\n]+(?:\\[^\s"'`]*)?/gi;
 
 /**
  * A message as the server and the web app may show it: keys and tokens redacted, local paths
  * and a URL's user and password removed, on one line of at most `maximumLength` characters.
  * A quoted path goes whole, an unquoted one with the words after a space that go on as a path,
- * and the home folder by name, so a user name with a space goes too.
+ * and the home folder and any Windows profile folder by name, so a user name with a space or
+ * an apostrophe goes too. The one cleaner of a failure's text (tools, agents' failures).
  */
 export function safeOneLine(message: string, maximumLength: number): string {
   const home = os.homedir();
@@ -37,6 +40,7 @@ export function safeOneLine(message: string, maximumLength: number): string {
   // A path's closing punctuation is the sentence's: `uv (C:\…\uv.exe) does not start`.
   const pathOf = (match: string): string => `[path]${/[).,;:]+$/.exec(match)?.[0] ?? ""}`;
   const withoutPaths = (homeFolders === null ? quoted : quoted.replace(homeFolders, "[path]"))
+    .replace(profileFolders, pathOf)
     .replace(localPaths, pathOf)
     .replace(new RegExp(String.raw`\[path\][\\/]${restOfPath}`, "g"), pathOf)
     .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1");
