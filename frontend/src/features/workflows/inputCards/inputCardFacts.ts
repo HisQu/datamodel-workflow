@@ -19,7 +19,7 @@ import { resolvePresentation } from "../presentation/resolvePresentation";
  * a step on `InputCard`.
  */
 export interface InputCardFacts {
-  /** Its type in words, such as "Label list" or "Several: Competency question". */
+  /** Its type in words, such as "Label list" or "Several: Competency question"; `""` where the card says none. */
   readonly type: string;
   /** Its type's hint, such as "A whole number." (`typesHint`); `null` or absent where it has none. */
   readonly typeHint?: string | null;
@@ -46,6 +46,8 @@ export function sourceCardFacts(node: SourceGraphNode, title: string, t: TFuncti
  * the graph shows a source (its class, version, origin and Edit); else its declared types.
  */
 export function plannedCardFacts(input: PlannedInput, item: ItemFacts | null, t: TFunction): InputCardFacts {
+  // What the Run fills itself needs no type words: nobody gives it (#209 3.5, built provisionally).
+  if (input.source === "context") return { type: "", version: null, origin: null, edit: null };
   const shownAs = shownAsText(input, t);
   if (item === null) return { type: typesText(input.accepts, t), typeHint: typesHint(input.accepts, t), version: null, origin: null, edit: null, shownAs };
   const kind = ITEM_KINDS.find((candidate) => candidate === item.kind);
