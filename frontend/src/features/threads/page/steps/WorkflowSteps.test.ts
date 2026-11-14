@@ -219,7 +219,7 @@ it("offers Run on a skipped person step in a saved Thread, which needs no connec
   ]);
   const focus: StepFocusView = { current: null, steps, plans: new Map(), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: saved }, createElement(WorkflowSteps, { focus, progress: { extract: "done", review: "skipped" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));
+    root.render(createElement(ThreadContext.Provider, { value: saved }, createElement(WorkflowSteps, { focus, progress: { extract: "done", review: "skipped" }, runTo: null, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
   });
   await click(button("threads.current.run")[0]);
@@ -230,7 +230,7 @@ it("names the Workflow plainly, never by its reference, while its name isn't rea
   const unnamed = { ...context, workflowName: null, overview: { ...overview, viewer: openViewer(["extract"]) } } as unknown as ThreadContextValue;
   const focus: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: unnamed }, createElement(WorkflowSteps, { focus, progress: { extract: "done" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));
+    root.render(createElement(ThreadContext.Provider, { value: unnamed }, createElement(WorkflowSteps, { focus, progress: { extract: "done" }, runTo: null, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
   });
   expect(container.querySelector("header")?.textContent).toContain("threads.workflow.unnamed");
@@ -292,7 +292,7 @@ it("lets the host switch Stop before agent steps, changing that one setting of t
   const steps = new Map([["slice", { start: "automatic", step: null } as never]]);
   const focus: StepFocusView = { current: { stepKey: "slice", position: 1, state: "ready", shown: "ready" }, steps, plans: new Map([["slice", plan("slice")]]), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: { ...context, overview: shown } }, createElement(WorkflowSteps, { focus, progress: { slice: "due" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));
+    root.render(createElement(ThreadContext.Provider, { value: { ...context, overview: shown } }, createElement(WorkflowSteps, { focus, progress: { slice: "due" }, runTo: null, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
   });
   const toggle = container.querySelector<HTMLButtonElement>('[role="switch"]');
