@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -16,6 +16,8 @@ import type { TurnProgressView } from "../live/turnProgress";
 import { scrollPaneOf } from "../page/runMargins";
 import { entryAnchor } from "./entryAnchors";
 import { logView, type AgentTurn, type TurnStep } from "./logBlocks";
+import { atEndOf, FOLLOWING, nextLogFollow, readMove, spotOf, startsMoveUp, type LogFollow, type LogFollowEvent, type PaneSpot } from "./logFollow";
+import { recordsProblem } from "./recordedProblems";
 import ThreadEntryView from "./ThreadEntryView";
 import ToolCallGroupView from "./ToolCallGroupView";
 import ToolStepBlockView from "./ToolStepBlockView";
@@ -36,8 +38,9 @@ interface EntryLogProps {
 
 /**
  * The Thread's log, strictly in entry order (threads.md T-1): earlier entries on request,
- * then everything held, then what the running turn is doing. While the user is at the end,
- * new entries keep the view at the end; the entries shown count as read.
+ * then everything held, then what the running turn is doing. While the reader follows the end,
+ * new output keeps the view there, as T3 Code's chat does (logFollow.ts, web-app.md WA-14);
+ * the entries shown count as read.
  */
 export default function EntryLog({ threadId, live, highlightedEntry, addressKey, followEnd }: EntryLogProps) {
   const { t } = useTranslation();
@@ -45,8 +48,12 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
   const connection = useLiveConnectionState();
   const endRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
-  const followingEnd = useRef(true);
-  const [hasNewEntries, setHasNewEntries] = useState(false);
+  const paneRef = useRef<HTMLElement | null>(null);
+  const follow = useRef<LogFollow>(FOLLOWING);
+  // The pane's spot after the last move it was compared at, to tell the reader's moves up from the log's growth.
+  const spot = useRef<PaneSpot>({ top: 0, height: 0, view: 0 });
+  // What arrived at the end while the reader was elsewhere: new output, or a recorded problem to jump to (#209 4.2).
+  const [offer, setOffer] = useState<Offer | null>(null);
   // Each navigation to an entry jumps there once, also to the same address again; the address the Run opened at
   // shows its entry without taking focus from where the person is (F164; Sol r1 S2, S4).
   const jumpedFor = useRef<string | null>(null);
@@ -54,34 +61,50 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
   // Earlier entries read in for an address before the log change where it starts, not its last number (Sol r1 S3).
   const base = live?.log.base ?? 0;
   const lastNumber = live === undefined ? 0 : lastNumberOf(live.log);
-  const previous = useRef({ lastNumber, base });
   const entries = live?.log.entries;
   const view = useMemo(() => logView(entries ?? []), [entries]);
   // The open turn's own progress: the agent's text, plan and calls; its tool runs show theirs in their blocks (R3-2).
   const openTurnId = live?.state?.facts.detail.open_turn?.turn_id;
   const openProgress = openTurnId == null ? undefined : live?.progress.get(openTurnId);
+  const previous = useRef({ lastNumber, base, openProgress });
   const start = logStartOf(live, connection);
 
   useEffect(() => {
-    const end = endRef.current;
-    if (end === null) {
+    const pane = endRef.current === null ? null : scrollPaneOf(endRef.current);
+    paneRef.current = pane;
+    if (pane === null) {
       return undefined;
     }
-    const observer = new IntersectionObserver(([observed]) => {
-      followingEnd.current = observed?.isIntersecting ?? false;
-      if (followingEnd.current) setHasNewEntries(false);
-    }, { root: scrollPaneOf(end) });
-    observer.observe(end);
+    spot.current = spotOf(pane);
+    const onScroll = () => {
+      if (readMoveUp(pane, spot)) applyFollow(follow, "movedUp", setOffer);
+      applyFollow(follow, atEndOf(pane) ? "reachedEnd" : "leftEnd", setOffer);
+    };
+    const onInput = (event: Event) => {
+      if (startsMoveUp(event, pane)) applyFollow(follow, "movedUp", setOffer);
+    };
+    pane.addEventListener("scroll", onScroll, { passive: true });
+    pane.addEventListener("wheel", onInput, { passive: true });
+    pane.addEventListener("keydown", onInput);
     return () => {
-      observer.disconnect();
+      pane.removeEventListener("scroll", onScroll);
+      pane.removeEventListener("wheel", onInput);
+      pane.removeEventListener("keydown", onInput);
     };
   }, [start]);
 
   useLayoutEffect(() => {
     const appended = lastNumber > previous.current.lastNumber;
     const prepended = base < previous.current.base && !appended;
-    previous.current = { lastNumber, base };
-    if (appended && !followingEnd.current) setHasNewEntries(true);
+    const streamed = openProgress !== previous.current.openProgress && openProgress !== undefined;
+    const problem = appended ? newestProblem(entries ?? [], previous.current.lastNumber) : null;
+    previous.current = { lastNumber, base, openProgress };
+    const pane = paneRef.current;
+    // A move up no scroll event has reported yet still wins over the output that arrives with it.
+    if (pane !== null && readMoveUp(pane, spot)) applyFollow(follow, "movedUp", setOffer);
+    if ((appended || streamed) && follow.current.mode === "released") {
+      setOffer((shown) => (problem !== null ? { kind: "problem", entry: problem } : shown ?? { kind: "end" }));
+    }
     if (highlightedEntry !== null && jumpedFor.current !== addressKey) {
       // In this log only: another tab may show another Thread with the same entry number (F90).
       const element = logRef.current?.querySelector<HTMLElement>(`[id="${entryAnchor(highlightedEntry)}"]`) ?? null;
@@ -91,10 +114,22 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
         return;
       }
     }
-    if (!prepended && followingEnd.current && followEnd && highlightedEntry === null) {
-      endRef.current?.scrollIntoView({ block: "end" });
+    if (!prepended && follow.current.mode === "following" && followEnd && highlightedEntry === null) {
+      // A recorded problem's explanation is shown, not scrolled past to the steps below it; the reader then reads it
+      // (#209 4.2). In the middle, so a tall entry or the message box can't hide it.
+      const shown = problem === null ? null : explanationOf(logRef.current, problem);
+      if (shown !== null) {
+        const from = pane?.scrollTop ?? 0;
+        shown.scrollIntoView({ block: "center" });
+        if (pane !== null && pane.scrollTop < from - 1) applyFollow(follow, "movedUp", setOffer);
+      } else {
+        endRef.current?.scrollIntoView({ block: "end" });
+      }
+      if (pane !== null) spot.current = spotOf(pane);
     }
-  }, [lastNumber, base, highlightedEntry, addressKey, openProgress, followEnd]);
+    // Output that arrives while the reader is elsewhere moves the end away from them.
+    if (pane !== null && follow.current.mode === "released") applyFollow(follow, atEndOf(pane) ? "reachedEnd" : "leftEnd", setOffer);
+  }, [lastNumber, base, highlightedEntry, addressKey, openProgress, followEnd, entries]);
 
   useEffect(() => {
     if (lastNumber > 0 && document.visibilityState === "visible") {
@@ -155,21 +190,52 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       </ol>
       {openProgress === undefined ? null : <LiveTurnProgress progress={openProgress} />}
       {live.delivery === "refilling" ? <LoadingIndicator label={t("threads.log.refilling")} /> : null}
-      {hasNewEntries ? (
+      {offer === null ? null : (
         <div className="sticky bottom-[calc(var(--run-composer-height,0px)_+_0.5rem)] flex justify-center">
           <AppButton variant="secondary" size="xs" onClick={() => {
-            followingEnd.current = true;
-            setHasNewEntries(false);
+            setOffer(null);
+            const problem = offer.kind === "problem" ? explanationOf(logRef.current, offer.entry) : null;
+            if (problem !== null) {
+              jumpTo(problem, "center");
+              return;
+            }
+            applyFollow(follow, "followEnd", setOffer);
             if (endRef.current !== null) jumpTo(endRef.current, "end", { takeFocus: false });
           }}>
-            {t("threads.log.newEntries")}
+            {t(offer.kind === "problem" ? "threads.log.newProblem" : "threads.log.newEntries")}
           </AppButton>
         </div>
-      ) : null}
+      )}
       {/* The composer below sticks over the end; a large scroll margin scrolls past it. */}
       <div ref={endRef} aria-hidden="true" className="h-px scroll-mb-[100vh]" />
     </div>
   );
+}
+
+/** What the jump button offers: the end, or a problem recorded while the reader was elsewhere. */
+type Offer = { readonly kind: "end" } | { readonly kind: "problem"; readonly entry: number };
+
+function applyFollow(follow: RefObject<LogFollow>, event: LogFollowEvent, setOffer: (offer: Offer | null) => void): void {
+  follow.current = nextLogFollow(follow.current, event);
+  if (follow.current.mode === "following") setOffer(null);
+}
+
+/** Whether the pane moved up since `spot`, which then moves on to where the pane is. */
+function readMoveUp(pane: HTMLElement, spot: RefObject<PaneSpot>): boolean {
+  const move = readMove(spot.current, spotOf(pane));
+  spot.current = move.spot;
+  return move.up;
+}
+
+/** The newest entry after `after` that records a problem. */
+function newestProblem(entries: readonly ThreadEntry[], after: number): number | null {
+  return entries.findLast((entry) => entry.number > after && recordsProblem(entry))?.number ?? null;
+}
+
+/** Where the log explains the problem entry `number` records: its recorded-problem notice, or else its entry or tool step block. */
+function explanationOf(log: HTMLElement | null, number: number): HTMLElement | null {
+  const block = log?.querySelector<HTMLElement>(`[id="${entryAnchor(number)}"], [data-entry="${String(number)}"]`) ?? null;
+  return block?.querySelector<HTMLElement>("[data-recorded-problem]") ?? block;
 }
 
 /** The agent turn that wrote an answer or output, for who answered (F70). */

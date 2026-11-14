@@ -162,6 +162,15 @@ Sie sollten sehen: „Expand abbreviations" läuft, dann annotiert der Agent den
 Innerhalb von vier Minuten fragt „Review the annotations" Sie („Fragt eine beteiligte
 Person:").
 
+**AR2a.** Während der Agent schreibt, scrollen Sie ganz nach unten und bleiben dort.
+Sie sollten sehen: Die Ansicht folgt jeder neuen Ausgabe. Scrollen Sie dann ein kleines Stück
+nach oben, etwa drei Zeilen, und warten Sie eine halbe Minute.
+Sie sollten sehen: Die Ansicht bleibt stehen, auch während weiter Text kommt; unten erscheint
+„Neue Einträge ↓“. Ein Klick darauf führt ganz nach unten, und die Ansicht folgt wieder.
+Befund: Die Ansicht springt nach unten, obwohl Sie hochgescrollt hatten (#204). Schlägt ein
+Schritt fehl, steht seine Erklärung im Blick, wenn Sie unten waren; sonst führt „Was schiefging“
+zu ihr (#209 4.2).
+
 **AR3.** Prüfen Sie die Annotationen und klicken Sie „Bestätigen".
 Sie sollten sehen: Innerhalb von fünf Minuten schlägt der Agent eine Änderung am Datenmodell
 vor, und „Run the checks" zeigt sein Ergebnis mit „Prüfung öffnen".
