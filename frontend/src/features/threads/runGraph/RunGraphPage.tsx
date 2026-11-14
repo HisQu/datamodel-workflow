@@ -101,8 +101,8 @@ function RunProcessView({ process, overview }: { process: LoadedProcess; overvie
     }),
     [overview.detail, waiting, hostName, t],
   );
-  // A step's state opens the Run view beside, where its entries are (WD-4).
-  const stepLink = useCallback(() => appPaths.thread(threadId), [threadId]);
+  // A step's state opens the Run view beside at that step (WD-4, #192): the step address the review links use.
+  const stepLink = useCallback((progressKey: string) => appPaths.threadStep(threadId, progressKey), [threadId]);
   // An open agent card shows what its prompt is filled with before it runs (F148).
   const shown = useMemo(() => stepDisplayStatesOf(overview.detail), [overview.detail]);
   const stepParts = useCallback(

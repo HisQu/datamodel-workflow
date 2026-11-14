@@ -7,7 +7,8 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { useMemberNames } from "../../threads/data/useMemberNames";
-import { downloadText, proposalFileName, proposalMarkdown } from "./proposalMarkdown";
+import { downloadText } from "../../../shared/files/textDownload";
+import { proposalFileName, proposalMarkdown } from "./proposalMarkdown";
 
 const RDF_KINDS = new Set(["ontology_module", "shapes"]);
 

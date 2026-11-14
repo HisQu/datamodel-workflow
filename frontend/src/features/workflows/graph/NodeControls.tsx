@@ -166,15 +166,19 @@ export function OptionalChip({ text }: { text: string }) {
   return <span className="app-chip app-flow-optional-chip shrink-0 px-1.5 py-0 text-[11px]">{text}</span>;
 }
 
-/** A step's state in a Run; with `link`, it opens the Run view beside the graph there (WD-4). */
+/**
+ * A step's state in a Run; with `link`, it opens the Run view beside the graph at that step (WD-4). Its arrow and hint
+ * say it leads to the step, apart from anything that edits the process schema (#192).
+ */
 export function StepStateChip({ state, link = null, title = "" }: { state: StepDisplayState; link?: string | null; title?: string }) {
   const { t } = useTranslation();
   const className = classNames("app-chip shrink-0 px-1.5 py-0 text-[11px]", STEP_STATE_CHIP[state]);
   if (link === null) {
     return <span className={className}>{stepStateText(state, t)}</span>;
   }
+  const label = t("workflows.node.showInThreadNamed", { name: title });
   return (
-    <WorkspaceLink route={link} placement="content" className={classNames(className, "nodrag nopan relative z-10 underline-offset-2 hover:underline")} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
+    <WorkspaceLink route={link} placement="content" className={classNames(className, "app-link-cue-away nodrag nopan relative z-10 underline-offset-2 hover:underline")} ariaLabel={label} title={label}>
       {stepStateText(state, t)}
     </WorkspaceLink>
   );

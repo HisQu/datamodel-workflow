@@ -1,6 +1,7 @@
 import type { CandidateListing, ReviewUnit } from "../../../api/content/curationApi";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
+import { textFileName } from "../../../shared/files/textDownload";
 
 /**
  * A change set as a Markdown document to download (v1's proposal download, which held
@@ -57,18 +58,5 @@ export function proposalMarkdown(
 
 /** A file name from the change set's title. */
 export function proposalFileName(title: string, extension: string): string {
-  const stem = readableChangeSetTitle(title)
-    .toLowerCase()
-    .replace(/[^a-z0-9äöüß]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `${stem === "" ? "change-set" : stem.slice(0, 60)}.${extension}`;
-}
-
-export function downloadText(fileName: string, text: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
+  return textFileName(readableChangeSetTitle(title), "change-set", extension);
 }

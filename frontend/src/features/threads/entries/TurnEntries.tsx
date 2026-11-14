@@ -1,3 +1,4 @@
+import { ArrowDownTrayIcon } from "@heroicons/react/20/solid";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
@@ -9,6 +10,8 @@ import type {
   TurnRequestedPayload,
 } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { downloadText, textFileName } from "../../../shared/files/textDownload";
+import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
@@ -24,6 +27,7 @@ import { ReviewedChangeSet } from "../../reviews";
 import InstanceDataOutput from "./InstanceDataOutput";
 import type { TurnStep } from "./logBlocks";
 import { recordedProblemError } from "./recordedProblems";
+import { recordedRequestText } from "./recordedRequest";
 import { ToolValueBody } from "./ToolTurnEntries";
 import { routeLabel } from "./routeLabels";
 import ToolCallDetails from "./ToolCallDetails";
@@ -38,9 +42,9 @@ import SourceView from "../../../ui/content/source/SourceView";
  * and the result with the agent's answer, usage and what ran it.
  */
 
-export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }) {
+export function TurnRequestedBody({ entry, payload }: { entry: number; payload: TurnRequestedPayload }) {
   const { t } = useTranslation();
-  const { stepName } = useThreadContext();
+  const { stepName, overview } = useThreadContext();
   const what = payload.turn_kind === "step" ? stepName(payload.step_key, payload.step) : t("threads.turn.reply");
   const unknown = unknownCapabilities(payload);
   const talk = payload.talk ?? null;
@@ -74,6 +78,17 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
             <DefinitionListItem term={t("threads.turn.basedOn")}><EntryLink entry={payload.based_on_entry} /></DefinitionListItem>
           </dl>
           <VersionsUsedList versions={payload.versions_used} />
+          {/* The exact request as a text file, to review apart from the Run (#133). */}
+          {payload.input.length === 0 ? null : (
+            <AppButton
+              variant="ghost"
+              size="xs"
+              onClick={() => { downloadText(textFileName(`request ${String(entry)} ${overview.title}`, "request", "txt"), recordedRequestText(payload.input, t), "text/plain"); }}
+            >
+              <ArrowDownTrayIcon className="size-3.5" aria-hidden="true" />
+              {t("threads.turn.downloadRequest")}
+            </AppButton>
+          )}
           {payload.input.map((block, index) => (
             <details key={`${block.purpose}-${String(index)}`}>
               <summary className="app-text-muted cursor-pointer text-[11px]">{t(`threads.turn.inputPurposes.${block.purpose}`)}</summary>
