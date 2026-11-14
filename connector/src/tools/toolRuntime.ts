@@ -1,6 +1,6 @@
 import type { ProcessLaunch } from "../childProcess/processTree.js";
 import type { RunFolder } from "./runFolder.js";
-import type { RuntimeIdentity, ToolModelIdentity, ToolRunLimits, ToolRuntimeKind } from "./toolRunTypes.js";
+import type { RuntimeIdentity, ToolModelIdentity, ToolRunLimits, ToolRuntimeKind, ToolSetupCause } from "./toolRunTypes.js";
 
 /** A file the runtime puts into every run folder beside the tool: its launcher, the connector's own. */
 export interface RunFolderSupportFile {
@@ -47,8 +47,8 @@ export interface PreparedRuntime {
 
 export type RuntimePreparation =
   | { readonly kind: "ready"; readonly prepared: PreparedRuntime }
-  /** `detail` stays in the local log; `problem`, when set, names no local path and goes to the server. */
-  | { readonly kind: "failed"; readonly detail: string; readonly problem?: string };
+  /** `detail` stays in the local log; `problem`, when set, names no local path and goes to the server with its `setupCause`. */
+  | { readonly kind: "failed"; readonly detail: string; readonly problem?: string; readonly setupCause?: ToolSetupCause };
 
 /**
  * One way of running a tool process (processes.md P-2 `runtime`). Everything around the

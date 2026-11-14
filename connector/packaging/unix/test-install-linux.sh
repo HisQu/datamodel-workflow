@@ -129,13 +129,15 @@ if [ -z "$release_folder" ]; then
     # The checkout goes in on stdin and the release comes out on stdout as a tar, which this
     # script unpacks: the release belongs to whoever runs it, even when the build is killed (no
     # mount a root container could leave root-owned files in). The build's own output goes to stderr.
+    # No tester gets this build, and the container can't reach the Git packages' repositories, so
+    # it may lack their wheels (RE-2); the library tool below pins none of them.
     committed_tar | docker run -i --rm --log-driver local "${label[@]}" --name "$run-build" --memory 3g --cpus 2 \
         "$run-builder" bash -ec '
             mkdir /build /release
             tar -C /build -xf -
             cd /build
             eval "$(sh scripts/fleet/install-toolchain.sh env)"
-            just connector-release /release >&2
+            just connector-release /release --without-git-wheels >&2
             printf "METRIC release-build peak_memory_bytes=%s\n" "$(cat /sys/fs/cgroup/memory.peak)" >&2
             tar -C /release -cf - .
         ' | tar -C "$release_folder" -xf -

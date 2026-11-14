@@ -11,10 +11,12 @@ import { prepareRunFolder, runFoldersDirectory, writeRunFile } from "../../src/t
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
 import { toolLocalData } from "../../src/tools/localData.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
+import type { RuntimePreparation } from "../../src/tools/toolRuntime.js";
 import type { JsonValue, ToolModelIdentity, ToolRunOutcome, ToolRunSpecification, ToolWorkspaceGrant } from "../../src/tools/toolRunTypes.js";
 import type { ToolRunProgress } from "../../src/tools/workProgress.js";
+import { toolTurnFinished } from "../../src/turns/toolTurnResult.js";
 import { eventually, fakeToolSource, temporaryDirectory } from "../support/fixtures.js";
-import { modelFetchedEarlier, serverSdk } from "../support/toolTurnFixtures.js";
+import { modelFetchedEarlier, serverSdk, toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
 let runCounter = 0;
 /** The inputs every run's request names, as a tool reads them. */
@@ -324,6 +326,22 @@ describe("the tool runner with the Node runtime", () => {
     });
     const spec = specification("echo");
     await expect(test.run({ ...spec, tool: { ...spec.tool, fileName: "dmw-tool-sdk.mjs" } })).rejects.toThrow(/tool's name/);
+  });
+
+  // Spec: #206, #207 first box: the Run gets the setup's cause in words without a path, and its
+  // kind as `details.reason`, by which the web app tells a network failure from every other.
+  it("reports why the tool's environment could not be set up, and of what kind, to the Run", async () => {
+    class OfflineRuntime extends NodeToolRuntime {
+      override prepare(): Promise<RuntimePreparation> {
+        return Promise.resolve({ kind: "failed", detail: "uv: dns error for /home/fictional/.cache", problem: "uv could not reach a package source over the network.", setupCause: "network" });
+      }
+    }
+    const runtime = new OfflineRuntime();
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 0, logger: silentLogger });
+    const result = await runner.run(specification("echo"), new AbortController().signal);
+    const start = toolTurnStartMessage();
+    const finished = toolTurnFinished({ turn: start.payload, result, runtime: runtime.identity, startMessageId: start.message_id, startedAt: new Date() });
+    expect(finished.problem).toMatchObject({ code: "tool_environment_failed", detail: "uv could not reach a package source over the network.", details: { reason: "network" } });
   });
 
   it("refuses an SDK file that would take another file's place, or that is not one plain dmw name of the runtime (A-8)", async () => {

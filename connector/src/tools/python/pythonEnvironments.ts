@@ -8,6 +8,7 @@ import { canonicalJsonText } from "../../protocol/canonicalJson.js";
 import type { Logger } from "../../logging/logger.js";
 import type { PythonRuntimeConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { CarriedWheel } from "../../packaged/bundledFiles.js";
+import type { ToolSetupCause } from "../toolRunTypes.js";
 import type { PythonScriptMetadata } from "./scriptMetadata.js";
 import { localWheelConstraints } from "./localWheelSources.js";
 
@@ -100,29 +101,63 @@ const readyFileName = "ready.json";
 const lockFileName = "requirements.lock";
 
 /**
- * A tool's environment that uv refused to install for a reason the tool's author can fix.
- * The message names packages only, never a local path, so it may go to the server.
+ * A tool's environment that could not be set up for a cause the connector recognised in uv's
+ * message (`setupCause`, the Run's `details.reason`). The message names packages only, never a
+ * local path, so it may go to the server.
  */
-export class ToolEnvironmentRefused extends Error {
-  override readonly name = "ToolEnvironmentRefused";
+export class ToolSetupFailure extends Error {
+  override readonly name = "ToolSetupFailure";
+
+  constructor(message: string, readonly setupCause: ToolSetupCause, /** uv's own words, for the PC's log only. */ readonly uvMessage: string) {
+    super(message);
+  }
 }
 
-/** uv's resolver message for a wheel-only install, as a problem for the tool's author; `null` for any other failure. */
-export function wheelOnlyRefusal(uvMessage: string): ToolEnvironmentRefused | null {
+const packageName = "[A-Za-z0-9][A-Za-z0-9._-]*";
+/** uv's transport failures: an index, a wheel or a Python download it could not reach. */
+const networkFailure = /error sending request|dns error|tcp connect error|failed to lookup address|Request failed after \d+ retr|operation timed out|connection (?:refused|reset|closed)/i;
+
+/**
+ * The cause of a failed uv run for a tool, from uv's message and the tool's pinned dependencies:
+ * a pin the author fixes, a first-party package this connector carries no wheel of (reserved
+ * from the index as `name>=0,<0`, `localWheelConstraints`), or the network; `null` for any other.
+ */
+export function setupFailureOf(uvMessage: string, dependencies: readonly string[]): ToolSetupFailure | null {
   const message = uvMessage.replace(/\s+/g, " ");
   const sourceOnly = /Because ([A-Za-z0-9][A-Za-z0-9._[\],-]*)==([A-Za-z0-9.+!_-]+) has no usable wheels/.exec(message);
   if (sourceOnly !== null) {
-    return new ToolEnvironmentRefused(
+    return new ToolSetupFailure(
       `The tool pins ${sourceOnly[1] ?? ""}==${sourceOnly[2] ?? ""}, which has no wheel for this PC. Tool environments install binary wheels only (security review H-2): pin a version with a wheel, or for a first-party package build it with \`just tool-wheels\`.`,
+      "tool_pin",
+      uvMessage,
     );
   }
   const unknown = /Because ([A-Za-z0-9][A-Za-z0-9._[\],-]*) was not found in the package registry/.exec(message);
   if (unknown !== null) {
-    return new ToolEnvironmentRefused(
+    return new ToolSetupFailure(
       `The tool pins ${unknown[1] ?? ""}, which is neither on the package index nor among this PC's first-party wheels: for a first-party package run \`just tool-wheels\`, then try again.`,
+      "tool_pin",
+      uvMessage,
     );
   }
+  // uv 0.9 writes the reserved name's empty range as `name ∅`, others as both bounds.
+  const reserved = new RegExp(`you require (${packageName}) ∅|\\b(${packageName})<0 and \\2>=0`).exec(message);
+  const reservedName = reserved?.[1] ?? reserved?.[2];
+  if (reservedName !== undefined) {
+    const version = dependencies.find((dependency) => normalizedName(dependency.split(/[[=<>!~ ;]/)[0] ?? "") === normalizedName(reservedName))?.split("==")[1]?.trim();
+    const needed = version === undefined ? `${reservedName}, which the tool needs` : `${reservedName} ${version}, which the tool pins`;
+    return new ToolSetupFailure(
+      `This DMW Connector does not carry ${needed}. A connector release carries it; until then the PC's owner can name a folder with its reviewed wheel in \`[tool_runtimes.python] find_links\`.`,
+      "package_not_carried",
+      uvMessage,
+    );
+  }
+  if (networkFailure.test(message)) return new ToolSetupFailure("uv could not reach a package source over the network.", "network", uvMessage);
   return null;
+}
+
+function normalizedName(name: string): string {
+  return name.toLowerCase().replaceAll(/[-_.]+/g, "-");
 }
 
 /** The files one environment's lock is resolved from and into. */
@@ -225,8 +260,8 @@ export class PythonEnvironments {
         constraints.push(sourcesFile);
       }
       const commands = lockCommands(this.options, metadata, { requirements: requirementsFile, lock: lockFile, interpreter, constraints });
-      await this.uv(uv, commands.compile, signal);
-      await this.uv(uv, commands.sync, signal);
+      await this.uv(uv, commands.compile, signal, metadata.dependencies);
+      await this.uv(uv, commands.sync, signal, metadata.dependencies);
     }
     const environment: PythonEnvironment = {
       interpreter,
@@ -238,7 +273,7 @@ export class PythonEnvironments {
     return environment;
   }
 
-  private uv(uv: string, args: readonly string[], signal: AbortSignal): Promise<void> {
+  private uv(uv: string, args: readonly string[], signal: AbortSignal, dependencies: readonly string[] = []): Promise<void> {
     // Only the connector's own Git-pinned environments get the SSH agent; tools never do.
     const environment = childEnvironment(
       { kind: "uv", gitOverSsh: this.options.purpose === "connector" },
@@ -250,8 +285,8 @@ export class PythonEnvironments {
           resolve();
           return;
         }
-        const refusal = this.options.purpose === "tools" ? wheelOnlyRefusal(stderr) : null;
-        reject(refusal ?? new Error(`uv ${args.slice(0, 2).join(" ")} failed: ${stderr.trim().slice(-2000) || error.message}`));
+        const known = this.options.purpose === "tools" ? setupFailureOf(stderr, dependencies) : null;
+        reject(known ?? new Error(`uv ${args.slice(0, 2).join(" ")} failed: ${stderr.trim().slice(-2000) || error.message}`));
       });
     });
   }
@@ -266,9 +301,13 @@ function readReady(folder: string): PythonEnvironment | null {
   }
 }
 
-function pythonVersionOf(venv: string): string {
+/**
+ * The environment's Python version from its `pyvenv.cfg`: `version` (Python's venv) or
+ * `version_info` (uv, virtualenv), with two components (uv 0.12: `3.13`) or more.
+ */
+export function pythonVersionOf(venv: string): string {
   const configuration = fs.readFileSync(path.join(venv, "pyvenv.cfg"), "utf8");
-  const match = /^version(?:_info)?\s*=\s*(\d+\.\d+\.\d+)/m.exec(configuration);
+  const match = /^version(?:_info)?\s*=\s*(\d+\.\d+(?:\.\d+)?)/m.exec(configuration);
   if (match?.[1] === undefined) throw new Error("The tool environment names no Python version.");
   return match[1];
 }

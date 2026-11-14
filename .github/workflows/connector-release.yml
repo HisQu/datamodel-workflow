@@ -83,6 +83,8 @@ jobs:
       - if: env.LEG == 'build' && runner.os == 'Windows'
         working-directory: connector
         run: npm ci && just package-connector
+      # A runner can't reach HisQu/Embedding and gets no reviewed wheel, so every build here stops
+      # where the connector would lack `embedding` (RE-2, #206) until the wheel has a route to it.
       - name: Pack this system's package and the install script
         if: env.LEG == 'build' && runner.os != 'Windows'
         run: node connector/packaging/tray/scripts/build-release.mjs release

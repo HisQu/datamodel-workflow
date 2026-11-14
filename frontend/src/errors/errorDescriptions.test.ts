@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProblemDetails } from "../api/http/problemDetails";
+import englishErrors from "../i18n/locales/en/errors.json";
 import { DESCRIBED_PROBLEM_CODES, describeUiError, UNDESCRIBED_PROBLEM_CODES } from "./errorDescriptions";
 
 function problem(code: string, status: number, requestId = ""): ProblemDetails {
@@ -82,6 +83,21 @@ describe("describeUiError", () => {
     const noRuntime = { ...problem("tool_runtime_unavailable", 422), detail: "This PC does not offer the tool's runtime." };
     expect(describeUiError({ kind: "problem", problem: noRuntime })).toMatchObject({ titleKey: "errors.problem.tool_runtime_unavailable.title", messageKey: "errors.problem.tool_runtime_unavailable.message" });
     expect(describeUiError({ kind: "problem", problem: noRuntime })).not.toHaveProperty("namedPc");
+  });
+
+  // Spec: #206, #214: a tool's setup names its real cause; "check the internet" only for a network failure.
+  it("reads a tool's failed setup by its cause, and advises the internet connection only for a network failure", () => {
+    const keysOf = (reason: string | undefined) => {
+      const failed = { ...problem("tool_environment_failed", 502), details: reason === undefined ? {} : { reason } };
+      return describeUiError({ kind: "problem", problem: failed });
+    };
+    expect(keysOf("network")).toMatchObject({ titleKey: "errors.problem.tool_environment_failed.reasons.network.title", messageKey: "errors.problem.tool_environment_failed.reasons.network.message" });
+    expect(keysOf("package_not_carried")).toMatchObject({ messageKey: "errors.problem.tool_environment_failed.reasons.package_not_carried.message", technicalDetail: "English detail" });
+    expect(keysOf("tool_pin")).toMatchObject({ messageKey: "errors.problem.tool_environment_failed.message", technicalDetail: "English detail" });
+    expect(keysOf(undefined)).toMatchObject({ messageKey: "errors.problem.tool_environment_failed.message" });
+    const texts = englishErrors.problem.tool_environment_failed;
+    expect(texts.reasons.network.message).toMatch(/internet/);
+    expect([texts.message, texts.reasons.package_not_carried.message].join(" ")).not.toMatch(/internet/);
   });
 
   // Spec: SOT-01b: a turn ended because its host may no longer read the project says so; any other refusal keeps "your role".

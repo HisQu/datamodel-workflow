@@ -116,7 +116,8 @@ export class ToolRunner {
     if (preparation.kind === "failed") {
       this.options.logger.log("warn", "tool_runtime_not_ready", { turn_id: specification.runId, runtime: runtime.kind, detail: preparation.detail });
       if (stopSignal.aborted) return ended({ kind: "stopped" }, runtime.identity);
-      return ended(failed("environment_failed", null, preparation.problem), runtime.identity);
+      const failure = failed("environment_failed", null, preparation.problem);
+      return ended(preparation.setupCause === undefined ? failure : { ...failure, setupCause: preparation.setupCause }, runtime.identity);
     }
     const prepared = preparation.prepared;
     // Before the tool's own time starts, as its environment is: a model it names comes once per PC (V-4).
@@ -228,7 +229,7 @@ export class ToolRunner {
   }
 }
 
-function failed(reason: Extract<ToolRunOutcome, { kind: "failed" }>["reason"], exitCode: number | null = null, detail?: string): ToolRunOutcome {
+function failed(reason: Extract<ToolRunOutcome, { kind: "failed" }>["reason"], exitCode: number | null = null, detail?: string): Extract<ToolRunOutcome, { kind: "failed" }> {
   return detail === undefined ? { kind: "failed", reason, exitCode } : { kind: "failed", reason, exitCode, detail };
 }
 

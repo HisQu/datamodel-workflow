@@ -9,12 +9,14 @@
 //   bundle, imported from its asset file in its own process (`__adapter`, internalCommands.ts).
 //
 // Usage: node scripts/package-sea.mjs --out <folder> [--node <node binary>] [--keyring <add-on>]
-//                                     [--carry-wheels <folder>]
+//                                     [--carry-wheels <folder> | --without-git-wheels]
 //   --node and --keyring cross-build for another system of the same kind; by default the
 //   running Node and this system's keyring add-on are used. uv builds the wheels (scripts/tool_wheels.py).
 //   --carry-wheels: a folder of the reviewed wheels of packages from other Git repositories, such
 //   as `embedding`, which the executable then carries too, each only with the digest the manifest
-//   pins (docs/connector-release.md RE-2); without it, only this repository's packages.
+//   pins (docs/connector-release.md RE-2). The build stops unless it carries a wheel of every
+//   package the manifest pins (carried-wheels.mjs); --without-git-wheels lets a build no tester
+//   gets, such as the packaged install test, lack the Git packages' wheels.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -25,9 +27,11 @@ import { parseArgs } from "node:util";
 
 import * as esbuild from "esbuild";
 
+import { missingToolWheels } from "./carried-wheels.mjs";
+
 const connectorFolder = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const repositoryFolder = path.dirname(connectorFolder);
-const { values } = parseArgs({ options: { out: { type: "string" }, node: { type: "string" }, keyring: { type: "string" }, "carry-wheels": { type: "string" } } });
+const { values } = parseArgs({ options: { out: { type: "string" }, node: { type: "string" }, keyring: { type: "string" }, "carry-wheels": { type: "string" }, "without-git-wheels": { type: "boolean" } } });
 if (values.out === undefined) throw new Error("Usage: node scripts/package-sea.mjs --out <folder> [--node <binary>] [--keyring <add-on>]");
 const outFolder = path.resolve(values.out);
 fs.mkdirSync(outFolder, { recursive: true });
@@ -118,7 +122,10 @@ if (python === undefined) throw new Error("versions.toml names no python");
 const reviewedWheels = values["carry-wheels"] === undefined ? [] : ["--wheels", path.resolve(values["carry-wheels"])];
 execFileSync("uv", ["run", "--no-project", "--python", python, "--", "python", path.join(repositoryFolder, "scripts", "tool_wheels.py"), "--release", "--out", wheelsFolder, ...reviewedWheels], { stdio: "inherit" });
 const carriedWheels = fs.readdirSync(wheelsFolder).filter((name) => name.endsWith(".whl"));
-if (carriedWheels.length === 0) throw new Error("scripts/tool_wheels.py built no wheel to carry");
+const missingWheels = missingToolWheels(fs.readFileSync(path.join(repositoryFolder, "scripts", "tool_wheels.toml"), "utf8"), carriedWheels, { withoutGitWheels: values["without-git-wheels"] === true });
+if (missingWheels.length > 0) {
+  throw new Error(`This build carries no wheel of ${missingWheels.join(", ")}, which the library's tools pin: pass --carry-wheels <folder> with the reviewed wheel (docs/connector-release.md RE-2), or --without-git-wheels for a build no tester gets.`);
+}
 
 const seaConfig = {
   main: path.join(workFolder, "connector.cjs"),

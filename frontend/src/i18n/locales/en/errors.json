@@ -381,7 +381,17 @@
       "title": "Approve this tool"
     },
     "tool_environment_failed": {
-      "message": "Check that PC’s internet connection, then run the step again.",
+      "message": "Details say why. Run the step again once that's fixed on that PC.",
+      "reasons": {
+        "network": {
+          "message": "That PC couldn't download what the tool needs. Check its internet connection, then run the step again.",
+          "title": "The tool couldn't be set up on that PC"
+        },
+        "package_not_carried": {
+          "message": "That PC's DMW Connector doesn't carry a package the tool needs; Details say which. Update the DMW Connector on that PC, then run the step again.",
+          "title": "The tool needs a newer DMW Connector"
+        }
+      },
       "title": "The tool couldn't be set up on that PC"
     },
     "tool_failed": {

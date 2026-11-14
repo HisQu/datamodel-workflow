@@ -881,9 +881,14 @@ once, from its pinned commit, with the user's own SSH and outside every sandbox,
 `.local/dmw/wheels`, and checks that the wheel has the version tools pin. For a version the
 release carries, the carried wheel wins over a `find_links` file of that version (another build
 has other bytes); two different `find_links` files of a version nothing carries still count as
-ambiguous, and the tool is refused. A tool that pins a package with no wheel
-fails before it runs, with `tool_environment_failed` and a message that names the package
-and the fix, never a local path. The connector's own GTA environment (`gta-environments/`)
+ambiguous, and the tool is refused. A tool whose environment can't be set up fails before it
+runs, with `tool_environment_failed`, whose message says the cause in words with no local path
+(uv's full text stays in the PC's log) and whose `details.reason` names the kind the Run has
+its own text for (#206, #207, #214): `tool_pin` (a pinned package has no wheel, or is on no
+index), `package_not_carried` (a first-party package this connector carries no wheel of, named
+with the version the tool pins) and `network` (uv could not reach a package source), the only
+one told to check the internet. Any other cause has no reason. The environment's Python version
+comes from `pyvenv.cfg` (`version` or `version_info`, two components or three). The connector's own GTA environment (`gta-environments/`)
 is different: the connector installs it, not a tool, from `git+ssh` with the SSH variables,
 and it may build; the GTA process itself runs without them.
 

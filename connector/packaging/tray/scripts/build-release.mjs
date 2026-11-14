@@ -10,12 +10,13 @@
 // Runs on several systems add to one version folder: copy each one's files together, and the
 // last run's manifests name them all.
 //
-// Usage: node build-release.mjs <release folder> [--tauri-config <file>] [--carry-wheels <folder>]
+// Usage: node build-release.mjs <release folder> [--tauri-config <file>] [--carry-wheels <folder> | --without-git-wheels]
 // It writes <release folder>/<version>/ and <release folder>/current. CARGO_BUILD_JOBS caps the
 // tray's build. --tauri-config merges a test identity's configuration (plan CI-7.1: its own name,
 // identifier, link scheme and updater key) over the product's. --carry-wheels names the folder of
 // the reviewed wheels from other Git repositories, such as `embedding`, that the connector then
-// carries, each refused unless it has the digest scripts/tool_wheels.toml pins (RE-2).
+// carries, each refused unless it has the digest scripts/tool_wheels.toml pins (RE-2); without
+// it the build stops, unless --without-git-wheels says no tester gets it (package-sea.mjs).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -23,9 +24,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-const { values: options, positionals } = parseArgs({ allowPositionals: true, options: { "tauri-config": { type: "string" }, "carry-wheels": { type: "string" } } });
+const { values: options, positionals } = parseArgs({ allowPositionals: true, options: { "tauri-config": { type: "string" }, "carry-wheels": { type: "string" }, "without-git-wheels": { type: "boolean" } } });
 const [releaseFolder] = positionals;
-if (releaseFolder === undefined) throw new Error("Usage: node build-release.mjs <release folder> [--tauri-config <file>] [--carry-wheels <folder>]");
+if (releaseFolder === undefined) throw new Error("Usage: node build-release.mjs <release folder> [--tauri-config <file>] [--carry-wheels <folder> | --without-git-wheels]");
 // An interrupted build exits through its exit handlers, so its temporary folder goes too.
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(130));
 
@@ -42,7 +43,7 @@ if (tauriConfigFile !== null) refuseInsecureProductUpdates(JSON.parse(fs.readFil
 const tauriConfig = tauriConfigFile === null ? "" : ` --config "${tauriConfigFile}"`;
 const reviewedWheels = options["carry-wheels"] === undefined ? null : path.resolve(options["carry-wheels"]);
 if (reviewedWheels?.includes('"')) throw new Error("The --carry-wheels path may not hold a double quote.");
-const carryWheels = reviewedWheels === null ? "" : ` -- --carry-wheels "${reviewedWheels}"`;
+const carryWheels = reviewedWheels !== null ? ` -- --carry-wheels "${reviewedWheels}"` : options["without-git-wheels"] === true ? " -- --without-git-wheels" : "";
 
 /**
  * A test identity's proof may fetch its updates from a disposable server over plain HTTP; the
