@@ -109,6 +109,24 @@ def test_checkout_wheel_bytes_do_not_depend_on_host_executable_bits(
     assert all(file.stat().st_mode & 0o111 == 0o111 for file in files)
 
 
+@pytest.mark.parametrize(
+    ("installed", "builds_with"),
+    [
+        ("uv 0.9.17 (2b5d65e61 2025-12-09)\n", ["uv"]),
+        ("uv 0.12.9 (fictional 2026-11-01)\n", ["uv", "tool", "run", "uv@0.9.17"]),
+        ("uv 0.9.1\n", ["uv", "tool", "run", "uv@0.9.17"]),
+    ],
+)
+def test_wheels_are_built_with_the_pinned_uv_whichever_uv_is_installed(
+    installed: str, builds_with: list[str]
+) -> None:
+    # Spec: #212: the reviewed digests are uv 0.9.17's builds (versions.toml); another installed
+    # uv runs that version itself, so the README's uv needs no version of its own.
+    module = _tool_wheels()
+
+    assert module.uv_command("uv", installed, "0.9.17") == builds_with
+
+
 COMMIT: Final = "a" * 40
 SOURCE: Final = "ssh://git@example.invalid/x.git"
 

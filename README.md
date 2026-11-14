@@ -357,6 +357,15 @@ the data. `docker compose logs -f server` shows the server's log.
 These are the same on both paths. Keep the server and web app (Path A) or the containers
 (Path B) running.
 
+The server answers as soon as it is up (`Application startup complete`, or `just up`
+returning), but it installs the DMW library in the background after that, which takes
+another few minutes on a first start. A project you create in the app gets its process
+schemas, "Ingest text documents" among them, only once that is done. After signing in,
+<http://127.0.0.1:5173/api/dmw-library> (Path B: port 8080) shows `"state": "installed"`
+when it is; `failed` means the server's log says why, and its next start tries again. An
+import form opened earlier waits and goes on by itself. The seeds below wait for it on
+their own.
+
 ### 1. Create the first administrator [`just setup-token`, `just open`]
 
 ```sh
@@ -716,8 +725,8 @@ just text-corpus-prepare              # build the converter's wheel for the conn
 just seed-text-corpus <your email>    # project "texts": empty corpus, "Ingest text documents", rules
 ```
 
-Then, on Dokumente, choose **Importieren**, **Lokal** and your folder: it is uploaded, and
-"Ingest text documents" converts it in a Thread. Walkthrough, rules for other structures
+Then, on **Documents**, choose **Import**, **Local** and your folder: it is uploaded, and
+"Ingest text documents" converts it in an import Run. Walkthrough, rules for other structures
 and the proof run on six plays: [docs/demo/mvp2/own-corpus.md](docs/demo/mvp2/own-corpus.md).
 The converter: [tools/text-corpus/README.md](tools/text-corpus/README.md).
 

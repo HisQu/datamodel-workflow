@@ -3,8 +3,10 @@ import { placementsAt, type BoundDefinitions, type ProcessCatalogue, type ToolSu
 import { readUploadWorkflow } from "../../../api/content/hostingApi";
 import { listProjectItems } from "../../../api/content/authoring/processAuthoringApi";
 import { listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
+import { readDmwLibraryState, type DmwLibraryState } from "../../../api/projectsApi";
 import { toUiError } from "../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { hasNoContentYet } from "../../ontology/modelVersions";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import { corpusTargetDraft, importTargetOf, type ImportTarget, type SegmentationTemplateName } from "./corpusImport";
@@ -51,23 +53,31 @@ export function useCorpusTarget(projectId: string, corpusId: string | null, temp
 /**
  * The import Workflows (F16): the Workflows the project runs that read the bound source
  * version (content.md D-18), its own and those of the libraries it pins, the ones it runs
- * first. A project without content has none, which the form says beside its button. The
- * chosen one is the first unless the person picks another.
+ * first. A project without content has none, which the form says beside its button, and it
+ * looks again while the project can still gain them (#215). The chosen one is the first unless
+ * the person picks another.
  */
 export function useImportWorkflow(projectId: string) {
   const load = useCallback(async (signal: AbortSignal): Promise<ImportWorkflows> => {
-    try {
+    const importCandidates = async () => {
       const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion && !workflow.abstract);
       // The ones the project runs first, such as a new project's "Ingest text documents"; then other library Workflows.
-      const candidates = [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)];
+      return [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)];
+    };
+    try {
+      const candidates = await importCandidates();
+      if (candidates.length > 0) return { empty: null, candidates };
       // Content without items, opened for a free Thread, starts like none.
-      return { startsEmpty: candidates.length === 0 && (await listProjectItems(projectId, null, signal)).items.length === 0, candidates };
+      if ((await listProjectItems(projectId, null, signal)).items.length === 0) return { empty: emptyProjectBlocker(await readDmwLibraryState(signal)), candidates };
+      // Items now: the project may have gained its content between the two reads.
+      return { empty: null, candidates: await importCandidates() };
     } catch (caught) {
-      if (hasNoContentYet(toUiError(caught))) return { startsEmpty: true, candidates: [] };
+      if (hasNoContentYet(toUiError(caught))) return { empty: emptyProjectBlocker(await readDmwLibraryState(signal)), candidates: [] };
       throw caught;
     }
   }, [projectId]);
   const loaded = useLoad(load);
+  useRefreshWhileVisible(loaded.refresh, loaded.state.status === "loaded" ? recheckAfter(loaded.state.value) : null);
   const [choice, setChoice] = useState("");
   const candidates = loaded.state.status === "loaded" ? loaded.state.value.candidates : [];
   const workflow = candidates.find((candidate) => candidate.reference === choice) ?? candidates[0] ?? null;
@@ -76,11 +86,37 @@ export function useImportWorkflow(projectId: string) {
 
 interface ImportWorkflows {
   /**
-   * The project holds no items yet, so it may gain the installation's libraries for new
-   * projects, as a new project does (module B refuses content with items).
+   * Why the project, holding no items yet, has no import Workflow; `null` once it holds items.
+   * An empty project may still gain the installation's libraries, as a new project does
+   * (module B refuses content with items).
    */
-  readonly startsEmpty: boolean;
+  readonly empty: EmptyProjectBlocker | null;
   readonly candidates: readonly WorkflowSummary[];
+}
+
+/** Why a project without items has no import Workflow yet: the DMW library is still being installed, its installation failed, or the project has no bindings yet. */
+export type EmptyProjectBlocker = "libraryInstalling" | "libraryFailed" | "noContentYet";
+
+export function emptyProjectBlocker(library: DmwLibraryState): EmptyProjectBlocker {
+  switch (library) {
+    case "loading":
+      return "libraryInstalling";
+    case "failed":
+      return "libraryFailed";
+    case "installed":
+      return "noContentYet";
+  }
+}
+
+const RECHECK_MILLISECONDS = 5000;
+
+/**
+ * When the form looks again; `null` where nothing changes until the server's next start. The
+ * server gives a new project the DMW library once it is installed, and a seed gives a project
+ * its bindings, both while the form is open.
+ */
+export function recheckAfter(workflows: ImportWorkflows): number | null {
+  return workflows.empty === null || workflows.empty === "libraryFailed" ? null : RECHECK_MILLISECONDS;
 }
 
 export type ImportWorkflowChoice = ReturnType<typeof useImportWorkflow>;
@@ -96,13 +132,13 @@ export function useUploadWorkflow(corpusId: string | null) {
 }
 
 /** Why the import can't run with this Workflow choice yet; `null` once one is chosen or pinned. */
-export function workflowBlocker(choice: ImportWorkflowChoice, pinned: LoadState<string | null> | null = null): "workflowsLoading" | "workflowsFailed" | "noContentYet" | "noImportWorkflow" | null {
+export function workflowBlocker(choice: ImportWorkflowChoice, pinned: LoadState<string | null> | null = null): "workflowsLoading" | "workflowsFailed" | EmptyProjectBlocker | "noImportWorkflow" | null {
   if (pinned !== null && pinned.status !== "loaded") return pinned.status === "failed" ? "workflowsFailed" : "workflowsLoading";
   if (pinned?.status === "loaded" && pinned.value !== null) return null;
   switch (choice.loaded.state.status) {
     case "loaded":
       if (choice.workflow !== null) return null;
-      return choice.loaded.state.value.startsEmpty ? "noContentYet" : "noImportWorkflow";
+      return choice.loaded.state.value.empty ?? "noImportWorkflow";
     case "failed":
       return "workflowsFailed";
     case "loading":

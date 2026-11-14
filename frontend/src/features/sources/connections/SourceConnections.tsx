@@ -1,11 +1,12 @@
 import { WorkspaceLink } from "../../../shell/workspace";
-import { useId, useCallback, useEffect } from "react";
+import { useId, useCallback } from "react";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { useTranslation } from "react-i18next";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { connectionStatus, latestUpdateRequest } from "./connectionState";
@@ -27,10 +28,7 @@ export default function SourceConnections({ projectId, mayUpdate, corpusNames }:
   const headingId = useId();
   const load = useCallback((signal: AbortSignal) => listSourceConnections(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
-  useEffect(() => {
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 5000);
-    return () => { window.clearInterval(timer); };
-  }, [refresh]);
+  useRefreshWhileVisible(refresh, 5000);
 
   if (!mayUpdate && state.status === "loaded" && state.value.length === 0) return null;
   return (

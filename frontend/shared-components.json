@@ -457,16 +457,6 @@
     },
     {
       "check": "request-lifecycle",
-      "file": "features/sources/connections/SourceConnections.tsx",
-      "reason": "The connection list refreshes its useLoad result every five seconds while the document is visible. shared/loading/ should own that reusable poll scheduling in CP-07; SourceConnections keeps its visibility policy, connection statuses and update action."
-    },
-    {
-      "check": "request-lifecycle",
-      "file": "features/sources/import/ImportRunStatus.tsx",
-      "reason": "Import handoff polls every three seconds while visible until a Thread or failure settles the wait. shared/loading/ should own reusable polling around useLoad; ImportRunStatus keeps the settle condition and consume-once onStarted handoff."
-    },
-    {
-      "check": "request-lifecycle",
       "file": "features/threads/composer/TurnControls.tsx",
       "reason": "Elapsed updates its local clock each second to display time since the turn was requested or began waiting for a slot. TurnControls owns that display clock; cancellation already uses shared/state/useSubmission, and shared/loading/useLoad owns data reads."
     },

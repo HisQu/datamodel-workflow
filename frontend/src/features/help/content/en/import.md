@@ -19,7 +19,9 @@ How documents are cut into segments follows the project's **Segmentation rules**
 process schema reads. Adapt them to your documents through a change set.
 
 If **Start** is grey, the reason stands beside it: choose files, give an address, name the
-corpus, or the project has no import process schema yet.
+corpus, or the project has no import process schema yet. Right after the server starts, it
+may still be installing the DMW library, which brings "Ingest text documents": the form says
+so and goes on by itself once it is installed.
 
 > [!NOTE/Changing the import]
 > **Open the tool** shows how the tool works. Change it like any other item: the change is

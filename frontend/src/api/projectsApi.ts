@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
-import { readArray, readBoolean, readNullableString, readObject, readString, type JsonObject } from "./http/jsonDecoding";
+import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { decisionOn, readAccessDecisions, type AccessDecisions, type AccessRefusal, type Decision } from "./access/decisions";
 import type { PermittedAction } from "./permittedActions";
 
@@ -71,6 +71,20 @@ export function createProject(name: string): Promise<ProjectSummary> {
     path: "/projects",
     body: jsonBody(body),
     decodeResponse: (response) => decodeProject(readObject(response, "project")),
+  });
+}
+
+/** This server start's installation of the DMW library: loading, installed (terminal) or failed, when its next start tries again (ADR-0037). */
+export type DmwLibraryState = ApiSchema<"DmwLibraryState">;
+
+const DMW_LIBRARY_STATES = enumMembers<DmwLibraryState>({ loading: true, installed: true, failed: true });
+
+export function readDmwLibraryState(signal?: AbortSignal): Promise<DmwLibraryState> {
+  return requestJson({
+    method: "GET",
+    path: "/dmw-library",
+    signal,
+    decodeResponse: (body) => readOneOf(readObject(body, "DMW library"), "state", DMW_LIBRARY_STATES),
   });
 }
 

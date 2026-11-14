@@ -11,7 +11,9 @@ package. A wheel already built from the same commit is kept (`--rebuild` builds 
 
 A package of this repository (`path`) is built from the checkout, and its wheel must have the
 digest the manifest pins: the reviewed wheel, byte for byte (uv's builds are reproducible for
-one uv version, versions.toml's, and canonical source permissions). Checkout packages are
+one uv version, versions.toml's, and canonical source permissions). Every build runs that uv:
+the one on PATH if it is that version, else that version fetched and run by it (`uv_command`),
+so any uv the README installs builds the reviewed wheels. Checkout packages are
 built from a temporary copy with non-executable regular files, so WSL's NTFS permission
 view cannot change their wheel bytes. A connector release carries these wheels
 (`--release --out <folder>`, run by connector/scripts/package-sea.mjs), so an installed
@@ -39,6 +41,7 @@ from pathlib import Path
 from typing import Final
 
 from local_setup import REPOSITORY_ROOT, WHEELS_DIRECTORY
+from pinned_versions import load as load_pinned_versions
 
 MANIFEST_FILE: Final = REPOSITORY_ROOT / "scripts" / "tool_wheels.toml"
 RECORD_FILE_NAME: Final = "built-from.json"
@@ -47,6 +50,8 @@ _VERSION: Final = re.compile(r"^[A-Za-z0-9.+!_-]+$")
 _GIT_SOURCE: Final = re.compile(r"^(ssh://|git@|https://)")
 _SHA256: Final = re.compile(r"^[0-9a-f]{64}$")
 _CHECKOUT_PATH: Final = re.compile(r"^tools/[a-z0-9][a-z0-9-]*$")
+PINNED_UV: Final = load_pinned_versions().tools["uv"]
+"""The uv the reviewed wheels were built with (versions.toml), which every build here runs."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,7 +149,7 @@ def build(package: Package, wheels_directory: Path, *, rebuild: bool) -> tuple[P
         _run(["git", "init", "--quiet", str(checkout)])
         _run([*git, "fetch", "--quiet", "--depth", "1", package.git, package.commit])
         _run([*git, "checkout", "--quiet", "FETCH_HEAD"])
-        _run([_uv(), "build", "--wheel", "--quiet", "--out-dir", str(built), str(checkout)])
+        _run([*_uv(), "build", "--wheel", "--quiet", "--out-dir", str(built), str(checkout)])
         wheels = sorted(built.glob("*.whl"))
         if len(wheels) != 1:
             message = f"{package.name}: expected one wheel, uv built {len(wheels)}."
@@ -251,7 +256,7 @@ def _build_checkout(
         for file in source.rglob("*"):
             if file.is_file():
                 file.chmod(0o644)
-        _run([_uv(), "build", "--wheel", "--quiet", "--out-dir", str(built), str(source)])
+        _run([*_uv(), "build", "--wheel", "--quiet", "--out-dir", str(built), str(source)])
         wheels = sorted(built.glob("*.whl"))
         if len(wheels) != 1:
             message = f"{package.name}: expected one wheel, uv built {len(wheels)}."
@@ -263,9 +268,11 @@ def _build_checkout(
         digest = sha256_of(wheels[0])
         if digest != package.sha256:
             message = (
-                f"{package.path} builds a wheel with sha256 {digest}, but {MANIFEST_FILE.name} "
-                f"pins the reviewed {package.sha256}. A changed package gets its new digest there, "
-                "in a reviewed commit; the build also depends on uv's version (versions.toml)."
+                f"{package.path} builds a wheel with sha256 {digest}, not the reviewed "
+                f"{package.sha256} that {MANIFEST_FILE.name} pins, so it is not used. If you "
+                f"changed nothing there, `git status {package.path}` shows which files differ "
+                "from your checkout's commit; restore them. A change to the package gets its "
+                "new digest only in a reviewed commit."
             )
             raise RuntimeError(message)
         wheels_directory.mkdir(parents=True, exist_ok=True)
@@ -304,12 +311,28 @@ def _run(command: list[str]) -> None:
     subprocess.run(command, check=True)  # noqa: S603 - fixed commands, pinned sources
 
 
-def _uv() -> str:
+def _uv() -> list[str]:
+    """The command that runs `PINNED_UV` here."""
     uv = shutil.which("uv")
     if uv is None:
         message = "uv is not on PATH; see README.md, step A1."
         raise RuntimeError(message)
-    return uv
+    installed = subprocess.run(  # noqa: S603 - the uv on PATH, a fixed argument
+        [uv, "--version"], check=True, capture_output=True, text=True
+    ).stdout
+    command = uv_command(uv, installed, PINNED_UV)
+    if len(command) > 1:
+        say(f"    building with uv {PINNED_UV}, the reviewed wheels' version (uv fetches it once)")
+    return command
+
+
+def uv_command(uv: str, installed: str, pinned: str) -> list[str]:
+    """`uv` itself if `uv --version` printed `installed` at the `pinned` version; else `uv`
+    running the pinned version, which it fetches once into its cache."""
+    words = installed.split()
+    if len(words) > 1 and words[0] == "uv" and words[1] == pinned:
+        return [uv]
+    return [uv, "tool", "run", f"uv@{pinned}"]
 
 
 def say(text: str) -> None:

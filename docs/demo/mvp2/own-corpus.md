@@ -7,55 +7,65 @@ same generic steps. No code is written for a new corpus (FR-CORPUS-1, FR-CORPUS-
 
 Formats: `.txt`, `.md`, `.html`, `.docx`, `.pdf` (with a text layer; scans need OCR first).
 
-Prerequisite: DMW set up and running as in the [runbook](RUNBOOK.md), steps 1 to 11
-(`just configure-local`, server, web app, paired connector). The help's import
-page (in the app at `/help/import`) shows steps 5 to 8 in the browser,
-with a corpus imported through **Sources → Import documents**.
+Prerequisite: DMW set up and running as in the [README](../../../README.md#set-up), with
+the first administrator and a paired, running connector
+([First steps](../../../README.md#first-steps) 1 and 4). The app's help page
+**Import documents** (`/help/import`) shows steps 5 and 6 in the browser.
+
+This walkthrough is the generic path: you upload your files in the app, and the reviewed
+converter turns them into documents. The [annual-reports demo](README.md) is different: its
+seed's Workflow reads a PDF by its path in a workspace on your PC that you opted in.
 
 ## Ten steps
 
 1. **Put your files in one folder**, such as `C:\corpora\letters`. Subfolders are fine;
    each file becomes one document unless the rules split it.
-2. **`just text-corpus-prepare C:\corpora\letters`**: builds the converter's wheel and
-   copies the folder into the connector's workspace. It prints the path to give in step 5
-   (`text-corpus/letters`) and the permission profile to choose (`text-corpus`).
-   Restart `just connector-run` if it runs.
-3. **`just seed-text-corpus <your email>`**: loads the project **DMW library** first,
-   which holds the Workflow "Ingest text documents", then project **texts**, which pins
-   it, with the empty corpus "Text documents", the Workflow "Annotate a document", the
-   artifact *Segmentation rules* that its bindings give the library's Workflow, and the
+2. **`just text-corpus-prepare`** (no argument): builds the converter's reviewed wheel into
+   the connector's wheel folder, so the converter tool can be installed on your PC. It builds
+   with the uv version the reviewed wheel was built with, and fetches that version itself if
+   yours is another. Restart `just connector-run` if it runs.
+3. **`just seed-text-corpus <your email>`** loads project **texts**, which pins the DMW
+   library the server installs (with the process schema "Ingest text documents"). The
+   project holds the empty corpus "Text documents", the process schema "Annotate a
+   document", the artifact *Segmentation rules*, which "Ingest text documents" reads, and the
    label list *Corpus labels*. A second project: `just seed-text-corpus <email> letters`.
-4. **Check the segmentation rules** (Items → Artifacts → *Segmentation rules*). The
-   defaults cut at Markdown headings (`#`, `##`, `###`, which HTML and DOCX headings
-   become) and then into paragraphs. If your documents mark their parts differently,
-   propose a new version in a change set and merge it; see "Rules for other structures".
-5. **Run "Ingest text documents"** on the corpus: New Thread → the Workflow → **Go
-   live…** with the profile `text-corpus` → in *Choose the documents* type the path from
-   step 2.
+   A project you create in the app also gets "Ingest text documents" and its starter rules,
+   but not "Annotate a document" or the label list.
+4. **Check the segmentation rules**: in the **Process schemas** menu, open "Ingest text
+   documents"; **Resources and context** lists the artifact *Segmentation rules*. The defaults cut at Markdown headings (`#`, `##`, `###`, which HTML
+   and DOCX headings become) and then into paragraphs. If your documents mark their parts
+   differently, choose **Edit**: it opens an editor Run, and a curator approves the new
+   version in its review. See "Rules for other structures".
+5. **Import the folder**: **+** in the menu bar → **Documents** → **Import** (above the
+   document list) → **Local**. Drop the folder on the drop zone, or choose **Choose a
+   folder…**. Choose the corpus *Text documents*, or name a new one, then **Upload and run the
+   import**. This starts an import Run: its tool step converts the files on your connector.
+   Your PC asks once before this tool version first runs there.
+   If the button stays grey, the reason stands beside it. Right after the server starts, it
+   may still be installing the DMW library; the form says so and goes on by itself.
 6. **Check the findings, then merge.** The converter reports how many files became
    documents, the segment types with their smallest, median and largest sizes, and every
-   file it skipped or could not read. Choose *ready*; a curator of the corpus opens the
-   import from the Thread and merges it. The documents appear under Sources, with their
-   segment tree.
-7. **Make the label list yours.** *Corpus labels* starts with one label (`person`). Open
-   Library → Label lists → *Corpus labels* → **Edit**. Set each label's
-   key, display name, description and guidelines; add examples or ontology-term IRIs if
-   useful. Add, remove or reorder labels. Wait for the server's checks, add the draft to
-   a change set, then review and merge it under Reviews. **New label list** in the same
-   Library tab starts a list from scratch.
-8. **Annotate**: open a document in Sources, **Start a Thread with this document**,
-   choose "Annotate a document", go live with an agent (Claude Code or Codex). The agent
-   marks the document; you review the marks; the annotations are proposed as a change
-   set. The step reads the whole document, up to about 24,000 tokens (some 90,000
-   characters). To annotate one scene: start the Workflow on a segment, using
-   **Start a Workflow on this segment** in its detail view.
+   file it skipped or could not read. Look through them in the Run. Once the Run has
+   finished, a curator of the corpus approves merging the documents in its review. The
+   documents then appear on the **Documents** page, with their segment tree.
+7. **Make the label list yours.** *Corpus labels* starts with one label (`person`). In the
+   **Process schemas** menu, open "Annotate a document"; **Resources and context** lists the
+   label list *Corpus labels*. Open it and choose **Edit**. Set each label's key, display
+   name, description and guidelines; add examples or ontology-term IRIs if useful. Add,
+   remove or reorder labels. A curator approves the change in its review.
+8. **Annotate**: open a document on the **Documents** page, choose **Start a Run with this
+   document**, choose "Annotate a document", and connect an agent (Claude Code or Codex).
+   The agent marks the document; you look through the marks; the annotations are proposed
+   as a change set. The step reads the whole document, up to about 24,000 tokens (some
+   90,000 characters). To annotate one scene, open the segment and choose **Start a Run with
+   this segment**.
 9. **Draft the data model** from what the annotations show. The text-corpus starter has
-   no modelling Workflow yet; load MVP 1's (`just seed-mvp1`) or the annual-reports
-   seed's "Start the data model" into the same server to see how it is built, and adapt
-   its prompt to your domain through a change set ("Improve this process").
-10. **Repeat** with more files: run "Ingest text documents" again. Documents keep their
-    keys (the file's path), so unchanged files stay unchanged and changed ones get a new
-    version (FR-CORPUS-3).
+   no process schema for modelling yet; load MVP 1's (`just seed-mvp1 <your email>`) or the
+   annual-reports seed's "Start the data model" into the same server to see how it is
+   built, and adapt its prompt to your domain with **Edit**.
+10. **Repeat** with more files: import the folder again (step 5). Documents keep their
+    keys (the file's path in the folder), so unchanged files stay unchanged and changed
+    ones get a new version (FR-CORPUS-3).
 
 ## Rules for other structures
 
@@ -91,6 +101,11 @@ Try rules on your PC before proposing them:
 
 ## Proof run: six Shakespeare plays
 
+> **Historical (2026-10-20).** This run used that day's flow: the folder copied into the
+> connector's workspace by `just text-corpus-prepare <folder>`, Threads started from
+> **Sources**, and **Go live…** with a permission profile. The steps above replace it; the
+> counts and timings still describe the converter and the import.
+
 A corpus unlike annual reports (chapters of tables and notes) and the RG (abbreviated
 Latin entries with numbered petitions): six plays from Project Gutenberg, public domain,
 four as plain text and two as HTML, pinned by URL and SHA-256 in
@@ -120,6 +135,9 @@ input 7,705. It produced 55 annotations; every quote and absolute document span 
 the pinned scene. The temporary database and repository were removed after the check.
 
 ## Appendix: corpus-agnostic check
+
+> **Historical (2026-10-20).** The file references and the remarks on the app below are of
+> that day.
 
 Checked on 2026-10-20 against Johannes's intent ("so we can input any corpus and export to
 any other software", 2026-10-19, point 5; "agnostic to text data corpus", 2026-10-20) and
