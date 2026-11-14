@@ -11,8 +11,8 @@ import type { AnnotationEntityLike, AnnotationTextSegment } from "./annotationSp
  * (about 15 px) still within one lane's gap. */
 export const ANNOTATION_LABEL_FONT_PX = 11;
 const ANNOTATION_RENDER_CHUNK_PATTERN = /\S+[^\S\r\n]*|[^\S\r\n]+|[\r\n]+/g;
-const LABEL_BAR_VISIBLE_GUTTER_PX = 3;
-let annotationMeasureCanvas: HTMLCanvasElement | null = null;
+/** The label tag's padding and border on both sides: its text fits the bar less these (#209). */
+const LABEL_TAG_INSET_PX = 10;
 
 type AnnotationColorStyle = React.CSSProperties & {
   "--tw-ring-color"?: string;
@@ -44,29 +44,27 @@ function getAnnotationLabelAbbreviation(label: string, value: string, length?: n
   return label.slice(0, abbreviationLength);
 }
 
-function getLongestMeasuredLabelCandidate(
-  label: string,
-  value: string,
-  sourceFont: string,
-  labelFont: string
-): string | null {
+/** How a label is fitted to its bar on one rendered line: the bar's width and the label font's measure, in pixels. */
+export interface AnnotationLabelFit {
+  readonly width: number;
+  readonly measure: (text: string) => number;
+}
+
+function getLongestMeasuredLabelCandidate(label: string, value: string, fit: AnnotationLabelFit | null): string | null {
   const spanText = value.trim();
-  if (!spanText || !sourceFont || !labelFont) {
+  if (!spanText || fit === null) {
     return null;
   }
 
-  const availableWidth = Math.max(
-    getTextWidth(spanText, sourceFont) - LABEL_BAR_VISIBLE_GUTTER_PX,
-    0
-  );
-  if (getTextWidth(label, labelFont) <= availableWidth) {
+  const availableWidth = Math.max(fit.width - LABEL_TAG_INSET_PX, 0);
+  if (fit.measure(label) <= availableWidth) {
     return label;
   }
 
   const fallbackLength = Math.max(1, Math.min(4, spanText.length));
   for (let length = fallbackLength; length > 0; length -= 1) {
     const candidate = getAnnotationLabelAbbreviation(label, value, length);
-    if (candidate && getTextWidth(candidate, labelFont) <= availableWidth) {
+    if (candidate && fit.measure(candidate) <= availableWidth) {
       return candidate;
     }
   }
@@ -75,21 +73,13 @@ function getLongestMeasuredLabelCandidate(
 }
 
 /**
- * shortens the label name to fit the visible annotation span. Browser font metrics are preferred; character count is only the pre-measurement fallback.
+ * Shortens the label to fit its bar, the one way for every bar (#209): each rendered line of a
+ * span by its own width, so a short continuation of a wrapped span gets a short label. Without
+ * a measure (before layout), the span's character count decides.
  */
-export function getAnnotationLabelDisplayName(
-  type: string,
-  value: string,
-  sourceFont = "",
-  labelFont = ""
-): string {
+export function getAnnotationLabelDisplayName(type: string, value: string, fit: AnnotationLabelFit | null = null): string {
   const label = type.trim() || "Annotation";
-  const measuredCandidate = getLongestMeasuredLabelCandidate(
-    label,
-    value,
-    sourceFont,
-    labelFont
-  );
+  const measuredCandidate = getLongestMeasuredLabelCandidate(label, value, fit);
   if (measuredCandidate) {
     return measuredCandidate;
   }
@@ -127,24 +117,6 @@ export function splitAnnotationTextSegments<T extends AnnotationEntityLike>(
 
     return chunks.length > 0 ? chunks : segment;
   });
-}
-
-/**
- * Calculates the width of the given text using a canvas context with the specified font. This way the actual length of the text is measured in pixels instead of just by the number of characters. If no font is provided, the function returns the length of the text as a fallback.
- */
-function getTextWidth(text: string, font: string): number {
-  if (!font) {
-    return text.length;
-  }
-
-  annotationMeasureCanvas = annotationMeasureCanvas || document.createElement("canvas");
-  const context = annotationMeasureCanvas.getContext("2d");
-  if (!context) {
-    return text.length;
-  }
-
-  context.font = font;
-  return context.measureText(text).width;
 }
 
 export function getTextOffsetWithinContainer(

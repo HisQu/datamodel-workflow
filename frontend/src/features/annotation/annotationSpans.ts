@@ -19,13 +19,12 @@ export interface AnnotationTextSegment<T extends AnnotationEntityLike> {
 
 export interface AnnotationSpanLane<T extends AnnotationEntityLike> {
   annotation: SpannedAnnotationEntity<T>;
-  /** Measured text and label bounds in the text container, in pixels. */
+  /** The bar's measured text bounds on one rendered line, in the text container, in pixels. */
   top: number;
   bottom: number;
   left: number;
   right: number;
-  labelLeft: number;
-  labelWidth: number;
+  /** The label as it fits the bar, shortened the one way every bar's label is. */
   label: string;
   lane: number;
 }
@@ -103,7 +102,10 @@ export function buildAnnotationTextSegments<T extends AnnotationEntityLike>(
   return segments;
 }
 
-/** Pack each rendered line shortest-first; both the bar and its clamped label occupy a lane. */
+/**
+ * Pack each rendered line shortest-first: a bar takes the lowest lane where no bar on its line
+ * shares any of its text (#209), so a label never pushes a neighbour down; it fits its bar.
+ */
 export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
   pieces: readonly Omit<AnnotationSpanLane<T>, "lane">[]
 ): Array<AnnotationSpanLane<T>> {
@@ -111,12 +113,9 @@ export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
   for (const piece of [...pieces].sort((a, b) =>
     (a.annotation.end - a.annotation.start) - (b.annotation.end - b.annotation.start)
     || a.left - b.left || a.annotation.type.localeCompare(b.annotation.type))) {
-    const left = Math.min(piece.left, piece.labelLeft);
-    const right = Math.max(piece.right, piece.labelLeft + piece.labelWidth);
     let lane = 0;
     while (placed.some((other) => Math.abs(other.top - piece.top) < 2 && other.lane === lane
-      && left < Math.max(other.right, other.labelLeft + other.labelWidth) + 4
-      && Math.min(other.left, other.labelLeft) < right + 4)) lane++;
+      && other.annotation.start < piece.annotation.end && piece.annotation.start < other.annotation.end)) lane++;
     placed.push({ ...piece, lane });
   }
   return placed;
