@@ -16,15 +16,7 @@ from typing import TYPE_CHECKING, Final
 from code_map import INPUT_FILE
 
 from . import common, packaged_install
-from .common import (
-    CHECK_RECIPE,
-    ROOT,
-    RUN_FOLLOW_RECIPE,
-    VISIBLE_IDS_RECIPE,
-    GateError,
-    capture,
-    tool,
-)
+from .common import CHECK_RECIPE, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -58,7 +50,7 @@ SEED_TESTS: Final = (
 # A justfile line or recipe naming the gate, verify (`_verify` too), the static checks or workers.
 GATE_WORDS: Final = re.compile(
     rf"(?<![\w-])_?(gate|verify|check[-_]leaves|CHECK_WORKERS|{CHECK_RECIPE}|"
-    rf"{VISIBLE_IDS_RECIPE}|{RUN_FOLLOW_RECIPE}|{packaged_install.RECIPE})(?![\w-])"
+    rf"{VISIBLE_IDS_RECIPE}|{common.RUN_FOLLOW_RECIPE}|{packaged_install.RECIPE})(?![\w-])"
 )
 # Added lines that lock (as DMW spells it), start or gather tasks, append conditionally, run a
 # transaction or count atomically (§4.2), or move Git refs in one: git's and the versioning
