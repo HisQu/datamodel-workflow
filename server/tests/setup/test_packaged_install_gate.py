@@ -81,21 +81,22 @@ def test_interrupt_cleans_the_labelled_gate_resources_even_without_the_shell_tra
 
 
 # Spec: S8 slice 2 (31 Oct 2026): each lane is a fleet job of its own, and a unit's run starts
-# only its lane's work; PK-0: the builder's static gate starts no packaged runtime stack.
+# only its lane's work; PK-0: the builder's static gate starts no packaged runtime stack; the
+# browser lane also runs the Run log's follow check (integrate-1113, merge condition c).
 @pytest.mark.parametrize(
     ("lane", "started"),
     [
-        ("static", "static checks"),
-        ("packaged", "packaged install"),
-        ("visible-ids", "visible ids"),
-        ("tray", "check-tray"),
-        ("server", "server tests"),
-        ("focused", "server tests"),
-        ("exchange", "server tests"),
+        ("static", ["static checks"]),
+        ("packaged", ["packaged install"]),
+        ("visible-ids", ["visible ids", "check-run-follow"]),
+        ("tray", ["check-tray"]),
+        ("server", ["server tests"]),
+        ("focused", ["server tests"]),
+        ("exchange", ["server tests"]),
     ],
 )
 def test_a_lanes_run_starts_only_its_own_work(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lane: str, started: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lane: str, started: list[str]
 ) -> None:
     local_run = importlib.import_module("gate_runner.local_run")
     seen: list[str] = []
@@ -121,7 +122,7 @@ def test_a_lanes_run_starts_only_its_own_work(
     tests = ("tests/a.py",) if lane == "focused" else ()
 
     assert local_run.gate(gate_unit(lane, tests=tests), tmp_path, tmp_path, sample_run) == 0
-    assert seen == [started]
+    assert seen == started
 
 
 def server_lane(
