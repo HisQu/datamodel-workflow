@@ -37,7 +37,7 @@ const problem = (code: string, details: Record<string, unknown>): UiError => ({ 
 const searchWithKeys = (keys: Readonly<Record<string, CorpusSearchHit>>) => {
   vi.mocked(searchCorpora).mockImplementation((_project, request) => {
     const hit = keys[request.query];
-    return Promise.resolve({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: hit === undefined ? [] : [hit] });
+    return Promise.resolve({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, hits: hit === undefined ? [] : [hit] });
   });
 };
 let host: HTMLDivElement;
@@ -103,7 +103,7 @@ it("explains a refused fuzzy query plainly", async () => {
 // name would repeat on every hit.
 it("searches the ticked corpora, names a hit's corpus only while several are searched, and hands it to the host", async () => {
   const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false };
-  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, hits: [hit] });
   await render("mongodb_search", ["fuzzy"]);
   await type("charter");
   expect([...host.querySelectorAll("li button")][0]?.textContent).toContain("Fictional letters");
@@ -125,7 +125,7 @@ it("searches the ticked corpora, names a hit's corpus only while several are sea
 // new tab" stays for those who don't know the keys; the split icon would repeat the plain click.
 it("opens a hit's whole document beside on a plain click, and offers a new tab here", async () => {
   const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: "head", documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false };
-  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, hits: [hit] });
   await render("mongodb_search", ["fuzzy"], OPEN);
   await type("charter");
   const whole = `/documents/doc-1@${BLOB}`;
@@ -211,7 +211,7 @@ it("names a document whose key holds a # as that document, not as a segment of a
 it("looks up the key part when the whole text is refused as search syntax", async () => {
   vi.mocked(searchCorpora)
     .mockRejectedValueOnce(new UiErrorException(problem("invalid_value", { field: "query", search_feature: "fuzzy", search_engine: "sqlite_fts5" })))
-    .mockResolvedValueOnce({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, hits: [keyHit("Letter~1")] });
+    .mockResolvedValueOnce({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, hits: [keyHit("Letter~1")] });
   await render("sqlite_fts5", [], OPEN);
   await type("Letter~1#head");
   expect(queriesSearched()).toEqual(["Letter~1#head", "Letter~1"]);
@@ -229,4 +229,15 @@ it("names nothing when the whole text is too long to look up", async () => {
   expect(queriesSearched()).toEqual(["Letter#head"]);
   expect(rowLinks()).toEqual([]);
   expect(host.querySelector("[role=alert]")).not.toBeNull();
+});
+
+// Spec: Simeon's `/clear` (v1 `Drawer.tsx`): the server reads the command and searches nothing; the
+// search then clears its own field and settings, as his screen does.
+it("clears the field when the server answers the field's /clear", async () => {
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: true, hits: [] });
+  await render("mongodb_search", ["fuzzy"]);
+  await type("/clear");
+  await act(async () => { await Promise.resolve(); });
+  expect(queriesSearched()).toEqual(["/clear"]);
+  expect(queryField().value).toBe("");
 });

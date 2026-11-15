@@ -20,6 +20,7 @@ describe("the corpus search request", () => {
       scope: { corpusIds: ["letters", "charters"], versions: [{ collectionId: "rolls", commit: COMMIT }] },
       searchIn: WHOLE_TEXT,
       attached: ANY_ATTACHED,
+      scoring: "bm25",
       limit: 20,
     });
     const url = urlOf();
@@ -29,14 +30,23 @@ describe("the corpus search request", () => {
     expect(url.searchParams.getAll("version")).toEqual([`rolls@${COMMIT}`]);
     expect(url.searchParams.has("segment_type")).toBe(false);
     expect(url.searchParams.get("limit")).toBe("20");
-    for (const name of ["search_in", "attached", "label", "term", "accepted_only"]) expect(url.searchParams.has(name)).toBe(false);
+    for (const name of ["search_in", "attached", "label", "term", "accepted_only", "scoring"]) expect(url.searchParams.has(name)).toBe(false);
+  });
+
+  // Spec: Simeon's scoring choice: `constant` is sent; BM25, the server's default, is left out so the
+  // field's `/scoring:` may choose; a `/clear` answer says so.
+  it("sends constant scoring and reads a cleared answer", async () => {
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], cleared: true });
+    const result = await searchCorpora("project", { query: "/clear", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: ANY_ATTACHED, scoring: "constant", limit: 5 });
+    expect(urlOf().searchParams.get("scoring")).toBe("constant");
+    expect(result.cleared).toBe(true);
   });
 
   // Spec: F141 with Simeon's "Search T-/A-boxes" (CO-12, amended 2 Nov): a search in attached statements
   // says so as the server takes it (`search_in=statements`), and names no kind of segment, which is the text's.
   it("sends a search in attached statements without a kind of segment", async () => {
     const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [] });
-    await searchCorpora("project", { query: "abbess", scope: ALL_CORPORA, searchIn: { kind: "statements" }, attached: ANY_ATTACHED, limit: 5 });
+    await searchCorpora("project", { query: "abbess", scope: ALL_CORPORA, searchIn: { kind: "statements" }, attached: ANY_ATTACHED, scoring: "bm25", limit: 5 });
     expect(urlOf().searchParams.get("search_in")).toBe("statements");
     expect(urlOf().searchParams.has("segment_type")).toBe(false);
   });
@@ -45,8 +55,8 @@ describe("the corpus search request", () => {
   it("sends the attached-data filter, and 'none' alone for nothing attached", async () => {
     const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [] });
     const annotation = "https://w3id.org/hisqu/dmw/process#Annotation";
-    await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: { kind: "with", kinds: [annotation], labels: ["list-1#person"], terms: ["https://example.invalid/model#Abbot"], acceptedOnly: true }, limit: 5 });
-    await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: { kind: "nothing", acceptedOnly: false }, limit: 5 });
+    await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: { kind: "with", kinds: [annotation], labels: ["list-1#person"], terms: ["https://example.invalid/model#Abbot"], acceptedOnly: true }, scoring: "bm25", limit: 5 });
+    await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: { kind: "nothing", acceptedOnly: false }, scoring: "bm25", limit: 5 });
     const named = urlOf(0).searchParams;
     expect([named.getAll("attached"), named.getAll("label"), named.getAll("term"), named.get("accepted_only")]).toEqual([[annotation], ["list-1#person"], ["https://example.invalid/model#Abbot"], "true"]);
     expect(urlOf(1).searchParams.getAll("attached")).toEqual(["none"]);
@@ -61,7 +71,7 @@ describe("the corpus search request", () => {
         { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", short_key: null, snippet: "", score: 0.5, attached: [], by_key: false },
       ],
     });
-    const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: { kind: "text", segmentType: "part" }, attached: ANY_ATTACHED, limit: 5 });
+    const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: { kind: "text", segmentType: "part" }, attached: ANY_ATTACHED, scoring: "bm25", limit: 5 });
     const url = urlOf();
     expect(url.searchParams.has("corpus")).toBe(false);
     expect(url.searchParams.has("version")).toBe(false);
@@ -69,6 +79,7 @@ describe("the corpus search request", () => {
     expect(result.corpusVersions).toEqual([{ collectionId: "letters", commit: COMMIT }]);
     expect(result.hits.map((hit) => [hit.document.documentId, hit.segmentPath])).toEqual([["doc-1", "part.2"], ["doc-2", null]]);
     expect(result.hits.map((hit) => hit.byKey)).toEqual([true, false]);
+    expect(result.cleared).toBe(false);
     // F136: each hit carries its key's short form as the server writes it, or none.
     expect(result.hits.map((hit) => hit.shortKey)).toEqual(["L/1", null]);
     expect(result.hits.map((hit) => hit.attached)).toEqual([[{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], []]);

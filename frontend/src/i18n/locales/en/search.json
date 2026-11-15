@@ -22,6 +22,7 @@
     "noneTicked": "Tick at least one corpus to search."
   },
   "filters": {
+    "constantScoring": "Every matching word scores the same",
     "segment": "Search in",
     "statements": "Attached statements",
     "wholeDocument": "Whole document"
@@ -38,12 +39,13 @@
   "showMore": "Show more",
   "syntax": {
     "address": "Add @version or #segment to a key to open that version or segment.",
+    "commands": "Commands set the search: /type:raw, /type:annotated or /type:ontology; /scoring:constant; /search_ontology; /header_label:[person=Ada] or /subentry_label:place. /clear resets the search.",
     "fuzzy": "word~1 or word~2 also finds words with one or two letters changed.",
     "fuzzyLightMode": "Fuzzy words need the full search. This installation runs the light search, so they don't work here.",
     "key": "A key as the list shows it, in full or short, finds its document first.",
     "or": "OR between words finds either of them: letter OR charter.",
     "phrase": "\"…\" finds the exact phrase within one segment.",
     "title": "How to search",
-    "words": "Every word must occur. You may write AND between them."
+    "words": "Every word must occur, as the start of a word: fried finds Friedrich. You may write AND between them."
   }
 }

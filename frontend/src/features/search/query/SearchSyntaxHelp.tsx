@@ -26,6 +26,7 @@ export default function SearchSyntaxHelp({ fuzzy, keyHelp }: { fuzzy: FuzzySuppo
           {t("search.syntax.fuzzy")}
           {fuzzy === "unavailable" ? <strong className="block">{t("search.syntax.fuzzyLightMode")}</strong> : null}
         </li>
+        <li>{t("search.syntax.commands")}</li>
       </ul>
     </details>
   );

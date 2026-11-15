@@ -150,7 +150,7 @@ export function useCorpusSearch(
         ? await findNamedAddress(projectId, searched, { scope, attached: filters.attached }, signal)
         : null;
       if (named !== null) return { kind: "named", named };
-      const request = { query: searched, scope, searchIn: filters.searchIn, attached: filters.attached, limit };
+      const request = { query: searched, scope, searchIn: filters.searchIn, attached: filters.attached, scoring: filters.scoring, limit };
       return { kind: "hits", result: await searchCorpora(projectId, request, signal) };
     },
     [projectId, searched, scope, filters, limit, opensResults],
@@ -176,15 +176,22 @@ export function useCorpusSearch(
     if (typed === searched && results.status !== "loading") activateFirst();
     else enterPressedFor.current = typed;
   };
+  const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); setLimit(HITS_PER_STEP); enterPressedFor.current = null; };
+  const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); setLimit(HITS_PER_STEP); };
+  // The field's `/clear` (Simeon's command): the server reads it; the search clears its own settings.
+  const clearSearch = useEffectEvent(() => { changeFilters(NO_SEARCH_FILTERS); changeQuery(""); });
+  useEffect(() => {
+    if (results.status === "loaded" && results.value?.kind === "hits" && results.value.result.cleared) clearSearch();
+  }, [results]);
   const fuzzy: FuzzySupport = engine.status !== "loaded"
     ? "unknown"
     : engine.value.features.includes(FUZZY_FEATURE) ? "available" : "unavailable";
   return {
     query,
-    changeQuery: (next) => { (hostedQuery?.onChange ?? setOwnQuery)(next); setLimit(HITS_PER_STEP); enterPressedFor.current = null; },
+    changeQuery,
     takeFirst,
     filters,
-    changeFilters: (next) => { (hostedFilters?.onChange ?? setOwnFilters)(next); setLimit(HITS_PER_STEP); },
+    changeFilters,
     excluded,
     changeExcluded: (next) => { setExcluded(next); setLimit(HITS_PER_STEP); },
     corpora,

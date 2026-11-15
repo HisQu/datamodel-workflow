@@ -22,6 +22,7 @@
     "noneTicked": "Wählen Sie mindestens ein Korpus zum Suchen."
   },
   "filters": {
+    "constantScoring": "Jedes passende Wort zählt gleich",
     "segment": "Suchen in",
     "statements": "Angehängte Aussagen",
     "wholeDocument": "Ganzes Dokument"
@@ -38,12 +39,13 @@
   "showMore": "Mehr zeigen",
   "syntax": {
     "address": "Mit @Version oder #Segment nach einem Schlüssel öffnen Sie diese Version oder dieses Segment.",
+    "commands": "Befehle stellen die Suche ein: /type:raw, /type:annotated oder /type:ontology; /scoring:constant; /search_ontology; /header_label:[person=Ada] oder /subentry_label:place. /clear setzt die Suche zurück.",
     "fuzzy": "wort~1 oder wort~2 findet auch Wörter, in denen ein oder zwei Buchstaben anders sind.",
     "fuzzyLightMode": "Unscharfe Wörter brauchen die volle Suche. Diese Installation nutzt die leichte Suche, daher gehen sie hier nicht.",
     "key": "Ein Schlüssel wie in der Liste, vollständig oder kurz, findet zuerst sein Dokument.",
     "or": "OR zwischen Wörtern findet eines davon: Brief OR Urkunde.",
     "phrase": "\"…\" findet genau diese Wortfolge innerhalb eines Segments.",
     "title": "So suchen Sie",
-    "words": "Jedes Wort muss vorkommen. Sie können AND dazwischen schreiben."
+    "words": "Jedes Wort muss vorkommen, als Anfang eines Wortes: fried findet Friedrich. Sie können AND dazwischen schreiben."
   }
 }

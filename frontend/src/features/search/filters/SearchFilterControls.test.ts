@@ -67,7 +67,21 @@ it("limits the search to a kind of segment the corpora declare, and counts it", 
     if (scope !== null) { scope.value = "head"; scope.dispatchEvent(new Event("change", { bubbles: true })); }
     await Promise.resolve();
   });
-  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" } });
+  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" }, scoring: "bm25" });
+  await render(shown);
+  expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
+});
+
+// Spec: Simeon's scoring choice (v1's expert search, `/scoring:constant`): the filter offers to score
+// every matching word alike; choosing it counts as a filter on the button.
+it("offers constant scoring, and counts it", async () => {
+  await render(NO_SEARCH_FILTERS);
+  await openPanel();
+  await act(async () => {
+    host.querySelector<HTMLInputElement>("input[data-filter=scoring]")?.click();
+    await Promise.resolve();
+  });
+  expect(shown).toEqual({ ...NO_SEARCH_FILTERS, scoring: "constant" });
   await render(shown);
   expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
 });
@@ -87,7 +101,7 @@ it("offers a search in attached statements where the project has them, and count
     if (scope !== null && statements !== undefined) { scope.value = statements.value; scope.dispatchEvent(new Event("change", { bubbles: true })); }
     await Promise.resolve();
   });
-  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "statements" } });
+  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "statements" }, scoring: "bm25" });
   await render(shown);
   expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
   await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
@@ -118,7 +132,7 @@ it("lists the labels and terms on focus, before anything is typed, and narrows t
 // Spec: F141 with Simeon's header and subentry labels (CO-12, amended 2 Nov): limited to a kind of
 // segment, the chooser offers only the labels that lie in it, each with its documents there; terms stay.
 it("offers, in a search limited to a kind of segment, the labels that lie in it with their count there", async () => {
-  await render({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" } });
+  await render({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" }, scoring: "bm25" });
   await openPanel();
   await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
   expect(offered()).toEqual(["personlabel2", "issuerterm1"]);

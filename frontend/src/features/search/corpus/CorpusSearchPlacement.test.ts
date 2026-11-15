@@ -15,7 +15,7 @@ vi.mock("../../../api/content/corporaApi", () => ({ listCorpora: () => Promise.r
 vi.mock("../../../api/content/searchApi", async (original) => ({
   ...await original(),
   readSearchEngine: () => Promise.resolve({ engine: "mongodb_search", features: ["fuzzy"] }),
-  searchCorpora: () => Promise.resolve({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [{
+  searchCorpora: () => Promise.resolve({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: false, hits: [{
     corpusVersion: { collectionId: "letters", commit: "c".repeat(40) }, document: { documentId: "letter", version: "b".repeat(40) },
     segmentPath: "head", documentKey: "Letter 1", shortKey: null, snippet: "[charter]", attached: [], byKey: false,
   }] }),

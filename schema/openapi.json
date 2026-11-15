@@ -5224,6 +5224,12 @@
       "CorpusSearchResultBody": {
         "additionalProperties": false,
         "properties": {
+          "cleared": {
+            "default": false,
+            "description": "The query was `/clear`: clear the search settings; nothing was searched.",
+            "title": "Cleared",
+            "type": "boolean"
+          },
           "corpus_versions": {
             "items": {"type": "string"},
             "title": "Corpus Versions",
@@ -46356,12 +46362,12 @@
             }
           },
           {
-            "description": "Words, all required; `\"…\"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it.",
+            "description": "Words, all required; a bare word matches the words it starts; `\"…\"` a phrase of whole words within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. Search-field commands add to the request's settings: `/type:raw|annotated|ontology`, `/scoring:constant|Bm_25`, `/search_ontology`, `/header_label:[key,key=value]`, `/subentry_label:[…]`; `/clear` searches nothing and answers `cleared`. Labels named need no words.",
             "in": "query",
             "name": "query",
             "required": true,
             "schema": {
-              "description": "Words, all required; `\"…\"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it.",
+              "description": "Words, all required; a bare word matches the words it starts; `\"…\"` a phrase of whole words within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. Search-field commands add to the request's settings: `/type:raw|annotated|ontology`, `/scoring:constant|Bm_25`, `/search_ontology`, `/header_label:[key,key=value]`, `/subentry_label:[…]`; `/clear` searches nothing and answers `cleared`. Labels named need no words.",
               "minLength": 1,
               "title": "Query",
               "type": "string"
@@ -46416,6 +46422,23 @@
               "enum": ["text", "statements"],
               "title": "Search In",
               "type": "string"
+            }
+          },
+          {
+            "description": "How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores are in key order.",
+            "in": "query",
+            "name": "scoring",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["bm25", "constant"],
+                  "type": "string"
+                },
+                {"type": "null"}
+              ],
+              "description": "How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores are in key order.",
+              "title": "Scoring"
             }
           },
           {

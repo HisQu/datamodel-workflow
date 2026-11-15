@@ -112,7 +112,7 @@ beforeEach(async () => {
   agentStep.llmRequirements = false;
   workedIn.corpusId = "letters";
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
-  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [HIT] });
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, hits: [HIT] });
   // Module B's answer for a start from documents: only the annotation takes one.
   vi.mocked(listStartWorkflows).mockResolvedValue(new Set(["annotate@1"]));
   container = document.createElement("div");

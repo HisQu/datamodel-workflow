@@ -43,7 +43,7 @@ interface SearchFilterControlsProps {
 
 /**
  * The search's filters behind one button that counts them (F88, F91, F141; Simeon's expert
- * search): the kind of segment searched, which kind of data a document has (or none), accepted
+ * search): the kind of segment searched, how the words score (BM25, or each alike), which kind of data a document has (or none), accepted
  * data only, and the labels and model terms its data uses, chosen from a list that opens with
  * the field. Kinds are named by the DMW process ontology; segment types as the corpus names them.
  */
@@ -81,6 +81,12 @@ function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: 
     <div id={id} role="group" aria-label={t("search.attached.filters")} className="app-surface space-y-3 rounded border p-2">
       {segmentTypes.length === 0 && !offersStatements ? null : (
         <SearchInField segmentTypes={segmentTypes} offersStatements={offersStatements} searchIn={filters.searchIn} onChange={(searchIn) => { onFiltersChange({ ...filters, searchIn }); }} />
+      )}
+      {filters.searchIn.kind === "statements" ? null : (
+        <OptionLabel size="small">
+          <input type="checkbox" data-filter="scoring" checked={filters.scoring === "constant"} onChange={(event) => { onFiltersChange({ ...filters, scoring: event.target.checked ? "constant" : "bm25" }); }} />
+          {t("search.filters.constantScoring")}
+        </OptionLabel>
       )}
       {state.status !== "loaded" ? (
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />
