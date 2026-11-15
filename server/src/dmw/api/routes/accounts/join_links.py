@@ -11,15 +11,15 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from dmw.accounts import (
+    MAXIMUM_JOIN_LINK_USES,
     GroupId,
     JoinLinkId,
     JoinLinkOffer,
     JoinLinkState,
     JoinLinkTerms,
     ListedJoinLink,
+    SecretToken,
 )
-from dmw.accounts.domain.credentials import SecretToken
-from dmw.accounts.domain.join_links import MAXIMUM_JOIN_LINK_USES
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,

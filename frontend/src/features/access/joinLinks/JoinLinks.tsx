@@ -4,6 +4,7 @@ import { listJoinLinks, revokeJoinLink, type JoinLink } from "../../../api/joinL
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
+import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Section from "../../../ui/forms/Section";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
@@ -26,7 +27,7 @@ export default function JoinLinks({ projectId }: { projectId: string }) {
     <Section title={t("access.joinLinks.title")} hint={t("access.joinLinks.hint")}
       actions={<AppButton variant="secondary" size="sm" onClick={() => { setMaking(true); }}>{t("access.joinLinks.new")}</AppButton>}>
       {state.status !== "loaded" ? <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} /> : (
-        state.value.length === 0 ? <p className="app-text-muted text-sm">{t("access.joinLinks.none")}</p> : (
+        state.value.length === 0 ? <EmptyState>{t("access.joinLinks.none")}</EmptyState> : (
           <ul className="app-divide-y text-sm">
             {state.value.map((link) => (
               <JoinLinkRow key={link.linkId} link={link} onRevoke={() => { setRevoking(link); }} />

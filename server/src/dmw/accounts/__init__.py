@@ -84,6 +84,7 @@ from dmw.accounts.domain.invitations import (
     InvitedMembership,
 )
 from dmw.accounts.domain.join_links import (
+    MAXIMUM_JOIN_LINK_USES,
     JoinLink,
     JoinLinkOffer,
     JoinLinkState,
@@ -220,6 +221,7 @@ __all__ = [
     "AVATAR_LIMIT_TEXT",
     "AVATAR_MAXIMUM_BYTES",
     "DELETED_PROJECT_RESTORE_DAYS_RANGE",
+    "MAXIMUM_JOIN_LINK_USES",
     "REASON_MAXIMUM_LENGTH",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",

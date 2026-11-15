@@ -8,6 +8,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
+import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import ModalShell from "../../../ui/overlays/ModalShell";
@@ -73,7 +74,7 @@ export default function NewJoinLinkDialog({ projectId, onMade, onClose }: NewJoi
       {issued !== null ? <IssuedLink issued={issued} language={i18n.language} /> : (
         <form id={formId} className="space-y-3 text-sm" onSubmit={(event) => { event.preventDefault(); make(); }}>
           {groups.status !== "loaded" ? <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reload} compact={true} /> : (
-            groups.value.length === 0 ? <p className="app-text-muted">{t("access.joinLinks.noGroups")}</p> : (
+            groups.value.length === 0 ? <EmptyState>{t("access.joinLinks.noGroups")}</EmptyState> : (
               <Field label={t("access.joinLinks.group")}>
                 {(control) => (
                   <select {...control} className={FORM_SELECT_CLASS} value={chosen} disabled={pending} onChange={(event) => { setGroupId(event.target.value); }}>
