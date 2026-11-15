@@ -10,7 +10,7 @@ import pytest
 
 from dmw.content.public.process import BatchUnit, BatchUnitVita
 from dmw.threads.batches.domain.parent import parent_creation_key
-from dmw.threads.batches.domain.settings import HumanStepHandling, skips_waiting_step
+from dmw.threads.batches.domain.settings import HumanStepHandling, defers_waiting_step
 from dmw.threads.extraction_planning.currency import stale_units
 
 _SPLIT: Final = {"u1": (), "u2": ("u1",), "u3": ()}
@@ -112,10 +112,26 @@ def test_a_whole_vita_unit_leaves_its_review_to_the_vita_review(
     """One decision for a vita in one unit: its result review waits for the vita review.
     A producer started on request still waits (Sol S1); a split vita's parts keep their own
     reviews; a batch nobody reviews afterwards keeps its setting."""
-    skipped = skips_waiting_step(
+    deferred = defers_waiting_step(
         handling,
         _unit(parts),
         vita_review_follows=vita_review_follows,
         reviews_a_result=reviews_a_result,
+        decides_results=False,
     )
-    assert skipped is skips
+    assert deferred is skips
+
+
+@pytest.mark.parametrize("handling", list(HumanStepHandling))
+def test_a_step_that_accepts_knowledge_data_is_never_deferred(handling: HumanStepHandling) -> None:
+    """Review at the end defers a result's review to where the result is accepted, so the
+    acceptance step itself waits for its curators (draft record on skipping, D3; the
+    bulk-acceptance gap of 15 Nov: a deferred acceptance step kept its claim on the result,
+    and the result could never be decided)."""
+    assert not defers_waiting_step(
+        handling,
+        _unit(1),
+        vita_review_follows=True,
+        reviews_a_result=True,
+        decides_results=True,
+    )

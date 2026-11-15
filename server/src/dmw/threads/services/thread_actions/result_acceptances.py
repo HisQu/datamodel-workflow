@@ -12,8 +12,9 @@ it again. The answer settles the step: accept or reject, with a reason to reject
 An assembled vita (E4) is decided as one: the step reads its `dmw-abox-batch/1` manifest,
 claims every part's result, and decides them all with the one answer. It accepts only a
 complete assembly whose parts are still current at the decision: each part its unit's final
-output now, made from current earlier parts. A part whose own review the batch left to this
-vita review is reviewed here; a part still waiting for its review is refused.
+output now, made from current earlier parts. A result whose own reviews were skipped or
+deferred, as a batch's review at the end does, is reviewed here; one still waiting for its
+review is refused (`require_reviewed`).
 """
 
 from __future__ import annotations
@@ -222,7 +223,7 @@ class ResultAcceptances:
             raise DmwError(ErrorCode.OUTPUT_INVALID, "The assembled vita has no part to decide.")
         records = [await self._admitted_part(loaded, source) for source in sources]
         for record in records:
-            await self._require_reviewed_here(record)
+            await self.require_reviewed(record)
         for source in sources:
             subject = await self._knowledge.claim_acceptance(
                 source, thread_id=thread.thread_id, step_key=request.step_key
@@ -295,25 +296,6 @@ class ResultAcceptances:
             )
         return record
 
-    async def _require_reviewed_here(self, record: ExtractionRecord) -> None:
-        """A part's own review decides first, unless the batch left it to this vita review
-        (a unit holding only whole vitae skips it): then this step reviews it."""
-        generation = record.facts.generation
-        if not isinstance(generation, AgentGeneration) or generation.step_key is None:
-            return
-        loaded = await self._context.runner.load(ThreadId.parse(record.facts.thread_id))
-        steps = loaded.outline.steps if loaded.outline is not None else ()
-        reviews = [
-            step.key
-            for step in steps
-            if step.reviews is not None and step.reviews[0] == generation.step_key
-        ]
-        if all(
-            loaded.view.step_progress[key].state is StepProgressState.SKIPPED for key in reviews
-        ):
-            return
-        await self.require_reviewed(record)
-
     async def _admitted(
         self, loaded: LoadedThread, request: HumanStepRequestedPayload
     ) -> tuple[ResultKey, ExtractionRecord]:
@@ -331,24 +313,33 @@ class ResultAcceptances:
         return source, record
 
     async def require_reviewed(self, record: ExtractionRecord) -> None:
-        """Refuse an agent's output that a review step of its own Workflow reviews: that
+        """Refuse an agent's output that a review step of its own Workflow still reviews: that
         review decides what is proposed, and the reviewed result is accepted after it, in
-        its Thread (ADR-0026 D2 and the gap it names at :52). Every acceptance step, a run
-        started by hand included, decides through this."""
+        its Thread (ADR-0026 D2 and the gap it names at :52). Once every such review was
+        skipped or deferred ("review at the end"), the acceptance step reviews it: a vita's
+        part its batch left to the vita review (E4), and any result whose review a batch
+        deferred (the draft record on skipping, D3, built provisionally, awaiting
+        acceptance). Every acceptance step, a run started by hand included, decides through
+        this."""
         generation = record.facts.generation
         if not isinstance(generation, AgentGeneration) or generation.step_key is None:
             return
         loaded = await self._context.runner.load(ThreadId.parse(record.facts.thread_id))
         steps = loaded.outline.steps if loaded.outline is not None else ()
-        if any(
-            step.reviews is not None and step.reviews[0] == generation.step_key for step in steps
+        progress = loaded.view.step_progress
+        if all(
+            (found := progress.get(step.key)) is not None
+            and found.state is StepProgressState.SKIPPED
+            for step in steps
+            if step.reviews is not None and step.reviews[0] == generation.step_key
         ):
-            raise DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "This output waits for its review in its Thread; the reviewed result is "
-                "accepted there.",
-                details={"extraction": str(record.facts.key), "thread_id": record.facts.thread_id},
-            )
+            return
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "This output waits for its review in its Thread; the reviewed result is "
+            "accepted there.",
+            details={"extraction": str(record.facts.key), "thread_id": record.facts.thread_id},
+        )
 
     async def curates(self, actor: UserId, record: ExtractionRecord) -> bool:
         """Whether `actor` may decide the result: the one rule the step's answer uses."""

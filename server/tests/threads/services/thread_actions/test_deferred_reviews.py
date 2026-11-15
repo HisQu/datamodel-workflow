@@ -1,0 +1,88 @@
+"""Spec: the draft record "A step can be skipped only when no later step needs what it
+delivers", D3 (built provisionally, awaiting acceptance), and the bulk-acceptance gap of
+15 Nov: a result whose own reviews were all skipped or deferred ("review at the end") is
+reviewed at its acceptance step, so it can be decided; one whose review has not settled is
+refused, and the reviewed result is accepted after that review. One rule for a single
+result and a vita's part. Pure: a fake runner over a folded fictional path."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Final, cast
+
+import pytest
+
+from dmw.content.public.process import OutputPartName
+from dmw.data import AgentGeneration
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.domain.path_types import WorkflowOutline
+from dmw.threads.domain.path_view import fold_path
+from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
+from tests.data.knowledge.fictional_facts import agent_facts
+from tests.threads.log_builder import OUTLINE, LogBuilder
+
+if TYPE_CHECKING:
+    from dmw.data import ExtractionRecord
+    from dmw.threads.ports import ResultDecisions
+    from dmw.threads.services.dependencies import ServiceContext
+
+REVIEWED: Final = WorkflowOutline(
+    workflow=OUTLINE.workflow,
+    steps=tuple(
+        replace(step, reviews=("annotate", OutputPartName.RESULT.value))
+        if step.key == "review"
+        else step
+        for step in OUTLINE.steps
+    ),
+)
+
+
+class _Runner:
+    """The one read `require_reviewed` makes: the result's Thread, folded."""
+
+    def __init__(self, log: LogBuilder) -> None:
+        self._log = log
+
+    async def load(self, thread_id: object) -> object:
+        del thread_id
+        view = fold_path(self._log.entries, REVIEWED, first_own_number=self._log.first)
+        return SimpleNamespace(outline=REVIEWED, view=view)
+
+
+def _acceptances(log: LogBuilder) -> ResultAcceptances:
+    context = cast("ServiceContext", SimpleNamespace(runner=_Runner(log)))
+    return ResultAcceptances(context, cast("ResultDecisions", None), None)
+
+
+def _result_of(step_key: str) -> ExtractionRecord:
+    """An agent output of `step_key`; only its facts are read."""
+    facts = agent_facts()
+    generation = facts.generation
+    assert isinstance(generation, AgentGeneration)
+    facts = facts.model_copy(
+        update={"generation": generation.model_copy(update={"step_key": step_key})}
+    )
+    return cast("ExtractionRecord", SimpleNamespace(facts=facts))
+
+
+@pytest.mark.asyncio
+async def test_a_result_whose_review_was_deferred_is_reviewed_where_it_is_accepted() -> None:
+    log = LogBuilder().started(workflow=True)
+    log.skipped("annotate")  # a fictional path to the review; its own outputs don't matter
+    log.skipped("review")
+    await _acceptances(log).require_reviewed(_result_of("annotate"))
+
+
+@pytest.mark.asyncio
+async def test_a_result_whose_review_has_not_settled_waits_for_it() -> None:
+    log = LogBuilder().started(workflow=True)
+    with pytest.raises(DmwError) as refused:
+        await _acceptances(log).require_reviewed(_result_of("annotate"))
+    assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+
+
+@pytest.mark.asyncio
+async def test_a_result_no_review_step_reviews_is_accepted_as_it_is() -> None:
+    log = LogBuilder().started(workflow=True)
+    await _acceptances(log).require_reviewed(_result_of("propose"))

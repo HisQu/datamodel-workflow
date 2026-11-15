@@ -25,24 +25,32 @@ class HumanStepHandling(StrEnum):
     """A human step waits in its child Thread for a participant; the batch goes on with
     other items, and the item finishes once the step is answered."""
     SKIP = "skip"
-    """The batch skips every human step of its child Threads ("review at the end"): the
-    proposals are reviewed as change sets instead."""
+    """"Review at the end": the batch defers the human steps of its child Threads, and the
+    proposals are reviewed as change sets instead; a step that accepts knowledge data waits,
+    and takes up the deferred review of its result (`defers_waiting_step`)."""
 
 
-def skips_waiting_step(
+def defers_waiting_step(
     handling: HumanStepHandling,
     unit: BatchUnit | None,
     *,
     vita_review_follows: bool,
     reviews_a_result: bool,
+    decides_results: bool,
 ) -> bool:
-    """Whether a batch item's waiting step is skipped ("review at the end").
+    """Whether a batch item's waiting step is deferred ("review at the end"; the draft record
+    "A step can be skipped only when no later step needs what it delivers", D3, built
+    provisionally, awaiting acceptance). It is written as today's skip.
 
+    `decides_results`: the step accepts knowledge data. It is never deferred: it is where a
+    deferred review is taken up, so it waits for its curators, and the item with it.
     `vita_review_follows`: a Workflow step runs the batch and reviews each assembled vita
-    after it (E4). Then a unit that holds only whole vitae skips its own review of its
+    after it (E4). Then a unit that holds only whole vitae defers its own review of its
     result (`reviews_a_result`, with the talk the review offers), so one vita takes one
     decision. A producer started on request, or any other input a person gives, still
     waits; so do the reviews of a split vita's parts."""
+    if decides_results:
+        return False
     if handling is HumanStepHandling.SKIP:
         return True
     return (

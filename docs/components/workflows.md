@@ -967,6 +967,15 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   `on_request` step waits for a person too, to start it; `skip` skips it as well (F-3,
   provisional). A step with an open turn still cannot be skipped. If a later step is
   bound to the skipped step's output, it fails, and its item with it.
+  *Since 15 Nov (the draft record "A step can be skipped only when no later step needs
+  what it delivers", D3; built provisionally, awaiting acceptance):* the batch **defers**
+  these steps through its own command (`Hosting.defer_step`), which a person's skip rules
+  never refuse; the log still records today's `skipped` event, as a deferral of its own
+  name needs a stored value not yet accepted. A step that accepts knowledge data
+  (`decide_results`) is never deferred: it waits for its curators, and the item waits
+  with it. There the deferred review is taken up: a result whose own reviews were all
+  skipped or deferred is reviewed at its acceptance step (`require_reviewed`), as a vita's
+  part already was (E4).
 - **Change sets.** `per_item`: each child proposes its annotations as any Thread does
   (Q-43). `chunked` (`items_per_change_set`): the children propose none of their own
   (`ProposalGrouping`). Instead the batch proposes the same `dmw-annotation-set/1`
