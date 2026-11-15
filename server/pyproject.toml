@@ -9,7 +9,7 @@ dependencies = [
     "cryptography>=46",
     "fastapi>=0.146,<0.147",
     "google-re2>=1.1",
-    # The regest search language, the colleague's package (record R1, built provisionally).
+    # The regest search language, Simeon's package (record R1, built provisionally).
     "mongodbapi-search",
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
@@ -37,12 +37,10 @@ dmw-saved-run-export = "dmw.seeding.saved_run_command:main"
 dmw-seed-export = "dmw.seeding.export_command:main"
 dmw-seed-history = "dmw.seeding.history_command:main"
 
-# PROVISIONAL (record R1, awaiting acceptance): `mongodbapi-search` is the colleague's unpushed
-# draft in a local clone. Once its commit is pushed, the pin becomes
-# `{ git = "https://github.com/HisQu/MongoDBAPI", subdirectory = "mongodbapi-search", rev = "<sha>" }`;
-# until then only this PC can install it, and a fleet gate cannot.
+# PROVISIONAL (record R1, awaiting acceptance): `mongodbapi-search`, Simeon's package, pinned at
+# the commit of his draft pull request (HisQu/MongoDBAPI#16, branch proposal/mongodbapi-search).
 [tool.uv.sources]
-mongodbapi-search = { path = "../../mongodbapi-search/mongodbapi-search" }
+mongodbapi-search = { git = "https://github.com/HisQu/MongoDBAPI", subdirectory = "mongodbapi-search", rev = "f835c9025a9c439b74eff07b8f39e22d41cced90" }
 
 [dependency-groups]
 dev = [

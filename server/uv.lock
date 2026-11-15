@@ -264,7 +264,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=46" },
     { name = "fastapi", specifier = ">=0.146,<0.147" },
     { name = "google-re2", specifier = ">=1.1" },
-    { name = "mongodbapi-search", directory = "../../mongodbapi-search/mongodbapi-search" },
+    { name = "mongodbapi-search", git = "https://github.com/HisQu/MongoDBAPI?subdirectory=mongodbapi-search&rev=f835c9025a9c439b74eff07b8f39e22d41cced90" },
     { name = "pydantic", specifier = ">=2.14,<3" },
     { name = "pydantic-settings", specifier = ">=2.16,<3" },
     { name = "pygit2", specifier = ">=1.18" },
@@ -517,12 +517,7 @@ wheels = [
 [[package]]
 name = "mongodbapi-search"
 version = "0.1.0"
-source = { directory = "../../mongodbapi-search/mongodbapi-search" }
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [{ name = "pytest" }]
+source = { git = "https://github.com/HisQu/MongoDBAPI?subdirectory=mongodbapi-search&rev=f835c9025a9c439b74eff07b8f39e22d41cced90#f835c9025a9c439b74eff07b8f39e22d41cced90" }
 
 [[package]]
 name = "mypy"
