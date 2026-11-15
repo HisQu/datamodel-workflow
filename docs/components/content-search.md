@@ -199,8 +199,11 @@ to corpora, filters and ranking. The behaviour cases say what every engine must 
    with `tests/content/search/test_mongo_convert_query.py`. Run step 2 again.
 4. Say what the search must now find: add a case to
    `tests/content/search/search_behaviour_cases.toml` (a query and its hits over the fictional
-   corpus at its top; `red` for an engine that can't mean it yet, with why). Run every search
-   test on light mode, in seconds: `uv run pytest tests/content/search`.
+   corpus at its top; `red` for an engine that can't mean it yet, with why). When a case starts
+   holding, remove that engine from `red`; when `red` is empty, remove `red` and `red_because`.
+   A red case passes while the gap exists and fails once the engine means it, so a fixed gap
+   cannot stay marked. Run every search test on light mode, in seconds:
+   `uv run pytest tests/content/search`.
 5. Check the server's rules, in seconds to a minute: `uv run ruff check src tests`,
    `uv run mypy`, `uv run lint-imports`.
 6. Commit. The gate runs the same cases on MongoDB Search, with the rest of the server's
@@ -226,7 +229,9 @@ their author's style; ruff and strict mypy leave them out (`server/pyproject.tom
 refused with a plain message, and the type words (`raw`, `annotated`, `ontology`) should come in
 as a parameter rather than a constant. The case is in the table, red on both engines; it turns
 green with the change in `language/search_query_directives.py`. An unknown `/scoring:` value is
-read as `constant` the same way. Beside it, two input rules DMW still applies on top of the
+read as `constant` the same way. The test beside it checks `/type:` and `/scoring:` together
+today; replace the unknown-type expectation and keep the unknown-scoring one. Beside it, two
+input rules DMW still applies on top of the
 parser (`query.py`, `_term`) could move into the language: a fuzzy word with no edits
 (`word~0`) is the whole word, and an empty phrase or fuzzy word (`""`, `~2`) is no term.
 
