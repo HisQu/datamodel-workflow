@@ -2,8 +2,9 @@
 meaning of the colleague who built v1's regest search (v1 app `e8c50237b`, MongoDBAPI
 `feature/regest_search` `d5b1e248`), run on both engines through DMW's one search operation.
 
-A case red on an engine is expected to fail there and fails the run once it passes, so the
-table is updated when an engine starts meaning it. Light mode skips the fuzzy cases: it
+A case red on an engine passes while that engine still answers otherwise and fails once it
+means the case, so the table is updated when an engine starts meaning it. (Not an xfail: the
+gate requires every MongoDB test to pass.) Light mode skips the fuzzy cases: it
 refuses fuzzy words (ADR-0034 D3), which `test_corpus_search.py` checks. All data is
 fictional."""
 
@@ -20,6 +21,7 @@ from tests.content.search.search_behaviour import behaviour_cases, behaviour_rec
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.public.corpus import CorpusSearchResult
     from dmw.kernel.refs import CollectionVersionRef
     from tests.content.search.search_behaviour import BehaviourCase
 
@@ -39,23 +41,31 @@ async def test_a_search_finds_what_the_case_says(
     search_module: ContentModule,
     behaviour_corpus: CollectionVersionRef,
     case: BehaviourCase,
-    request: pytest.FixtureRequest,
 ) -> None:
     engine = search_module.corpus_search.engine.engine.value
     if case.fuzzy and engine == LIGHT:
         pytest.skip("Light mode refuses fuzzy words (ADR-0034 D3).")
-    if engine in case.red:
-        request.applymarker(pytest.mark.xfail(strict=True, reason=case.red_because))
     # The search API takes no scoring choice yet: a `constant` case runs with BM25 and fails
     # on its scores. Once it does, pass `case.scoring` here and the case turns green.
     result = await search_module.corpus_search.search(
         [behaviour_corpus], case.query, segment_type=None, limit=20
     )
 
+    differences = _differences(case, result)
+    if engine in case.red:
+        assert differences, f"{case.case_id} now holds on {engine}: take it out of `red`."
+    else:
+        assert not differences, f"{case.case_id}: {case.meaning} {differences}"
+
+
+def _differences(case: BehaviourCase, result: CorpusSearchResult) -> list[str]:
+    """How the result differs from what the case says; empty when it holds."""
     keys = [hit.document_key for hit in result.hits]
-    if case.hits is not None:
-        assert sorted(keys) == sorted(case.hits), case.meaning
-    if case.first is not None:
-        assert keys[:1] == [case.first], case.meaning
-    if case.equal_scores:
-        assert len({hit.score for hit in result.hits}) == 1, case.meaning
+    differences = []
+    if case.hits is not None and sorted(keys) != sorted(case.hits):
+        differences.append(f"found {sorted(keys)}, not {sorted(case.hits)}")
+    if case.first is not None and keys[:1] != [case.first]:
+        differences.append(f"first {keys[:1]}, not {case.first}")
+    if case.equal_scores and len({hit.score for hit in result.hits}) != 1:
+        differences.append(f"scores {[hit.score for hit in result.hits]}, not all equal")
+    return differences
