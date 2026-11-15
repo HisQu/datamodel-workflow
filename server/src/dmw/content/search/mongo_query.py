@@ -4,10 +4,10 @@ query (content.md D-16; the search guide, `docs/components/content-search.md`).
 Pure: no connection and no persistence import (`storage-behind-record-ports`), so
 `tests/content/search/test_mongo_query.py` checks the produced JSON without a MongoDB.
 This is v1's regest search mapping (`HisQu/MongoDBAPI` `feature/regest_search`,
-`convert.py` `query_to_mongodb`): a phrase is `phrase`, a fuzzy
-word is `text` with `fuzzy.maxEdits`, AND is `compound.must` and OR is `compound.should`
-with `minimumShouldMatch: 1`. The adapter, `mongo_corpus_search.py`, keeps the index
-up to date and runs what this module builds.
+`convert.py` `query_to_mongodb`): a phrase is `phrase`, a fuzzy word is `text` with
+`fuzzy.maxEdits`, both on a field's exact words; AND is `compound.must` and OR is
+`compound.should` with `minimumShouldMatch: 1`. The adapter, `mongo_corpus_search.py`,
+keeps the index up to date and runs what this module builds.
 """
 
 from __future__ import annotations
@@ -27,25 +27,55 @@ if TYPE_CHECKING:
 type Document = dict[str, object]
 """A MongoDB document or operator, as the kernel's `DocumentCollection` takes it."""
 
-_ANALYZER: Final = "dmw_folded"
+_FOLDED: Final = "dmw_folded"
+_WORD_STARTS: Final = "dmw_word_starts"
+EXACT: Final = "exact"
+"""The name of a text field's exact words, as v1's mapping names it (`multi: exact`)."""
+PARTIAL_WORD_LONGEST: Final = 30
+"""The longest word start the index holds; a longer bare word matches only whole words."""
+_SEGMENT_TEXTS: Final = "segment_texts"
+_TEXT_FIELD: Final[Document] = {
+    "type": "string",
+    "analyzer": _WORD_STARTS,
+    "searchAnalyzer": _FOLDED,
+    "multi": {EXACT: {"type": "string", "analyzer": _FOLDED}},
+}
+"""A text as v1's mapping reads it: the field itself matches the starts of words (a bare
+word, `text`), its `exact` form whole words (phrases and fuzzy words)."""
 SEARCH_INDEX_NAME: Final = "content_corpus_text"
 SEARCH_INDEX_DEFINITION: Final[Document] = {
-    "analyzer": _ANALYZER,
-    "searchAnalyzer": _ANALYZER,
+    "analyzer": _FOLDED,
+    "searchAnalyzer": _FOLDED,
     "analyzers": [
         {
-            "name": _ANALYZER,
+            "name": _FOLDED,
             "charFilters": [],
             "tokenizer": {"type": "standard"},
             "tokenFilters": [{"type": "lowercase"}, {"type": "asciiFolding"}],
-        }
+        },
+        {
+            "name": _WORD_STARTS,
+            "charFilters": [],
+            "tokenizer": {"type": "standard"},
+            "tokenFilters": [
+                {"type": "lowercase"},
+                {"type": "asciiFolding"},
+                {
+                    "type": "edgeGram",
+                    "minGram": 1,
+                    "maxGram": PARTIAL_WORD_LONGEST,
+                    "termNotInBounds": "include",
+                },
+            ],
+        },
     ],
+    "typeSets": [{"name": _SEGMENT_TEXTS, "types": [_TEXT_FIELD]}],
     "mappings": {
         "dynamic": False,
         "fields": {
-            "segments": {"type": "string", "analyzer": _ANALYZER},
+            "segments": _TEXT_FIELD,
             # One array of texts per segment type; types are each corpus's own.
-            "segments_by_type": {"type": "document", "dynamic": True},
+            "segments_by_type": {"type": "document", "dynamic": {"typeSet": _SEGMENT_TEXTS}},
             "version_keys": {"type": "token"},
             # The attached-data filters name documents (`attached.py`).
             "item_id": {"type": "token"},
@@ -53,7 +83,9 @@ SEARCH_INDEX_DEFINITION: Final[Document] = {
     },
 }
 """The index as MongoDB Search takes it; the adapter creates it. Words are folded like
-light mode's: standard tokenizer, lower case, ASCII folding."""
+light mode's: standard tokenizer, lower case, ASCII folding. Each text is indexed twice, as
+v1's mapping reads it (`_TEXT_FIELD`): by the starts of its words, up to
+`PARTIAL_WORD_LONGEST` letters, and by whole words."""
 
 
 def text_path(segment_type: str | None) -> str:
@@ -104,8 +136,9 @@ def _all_terms(alternative: AllTerms, path: str) -> Document:
 
 
 def _term(term: SearchTerm, path: str) -> Document:
+    exact = {"value": path, "multi": EXACT}
     if isinstance(term, FuzzyTerm):
         return {
-            "text": {"query": term.word, "path": path, "fuzzy": {"maxEdits": term.maximum_edits}}
+            "text": {"query": term.word, "path": exact, "fuzzy": {"maxEdits": term.maximum_edits}}
         }
-    return {"phrase": {"query": term.text, "path": path}}
+    return {"phrase": {"query": term.text, "path": exact}}

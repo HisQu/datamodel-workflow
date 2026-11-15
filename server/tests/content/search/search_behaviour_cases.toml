@@ -1,0 +1,178 @@
+# What a search must find: one fictional corpus, queries and the hits each must return.
+#
+# The meaning is that of the colleague who built v1's regest search, as of v1 app
+# `e8c50237b` (`regest_search_parser.py`) and MongoDBAPI `feature/regest_search` `d5b1e248`
+# (`convert_query.py`). Every engine runs every case (`test_search_behaviour.py`): MongoDB
+# Search, and SQLite in light mode without the fuzzy cases (ADR-0034 D3). Plain data, so
+# another engine's owner can run the same cases in its own language.
+#
+# A case lists the keys a query must find, in any order (`hits`), or, for an order, the key
+# that must come first (`first`). `red` names the engines that do not mean this yet, with
+# `red_because`; the runner expects those to fail and fails when one passes.
+
+[corpus]
+# Shaped like a register: a head, then numbered subentries. A phrase stays within one
+# head or subentry; AND spans the whole entry.
+[[corpus.entries]]
+key = "b/1"
+head = "Friedrich Erdacht, cleric of the invented diocese of Nirgendwo."
+subentries = ["Asks for a benefice in Sonstwo; granted.", "Asks for a dispensation; refused."]
+
+[[corpus.entries]]
+key = "b/2"
+head = "Friedhelm Beispiel, layman of Irgendwo."
+subentries = ["Asks for a letter of protection."]
+
+[[corpus.entries]]
+key = "b/3"
+head = "Gotfried Unbekannt, monk of a made-up abbey."
+subentries = ["Asks for protection.", "Benefice in Sonstwo confirmed."]
+
+[[corpus.entries]]
+key = "b/4"
+head = "Imma Fried, abbess of a fictional convent."
+subentries = ["Asks for nothing."]
+
+[[corpus.entries]]
+key = "b/5"
+head = "Konrad Erfunden, scribe of Sonstwo."
+subentries = ["Asks for a benefice; refused."]
+
+[[corpus.entries]]
+key = "b/6"
+head = "Benefice, benefice, benefice."
+subentries = []
+
+# Words
+
+[[cases]]
+id = "W-1"
+meaning = "A bare word matches the start of longer words (partial word)."
+query = "fried"
+hits = ["b/1", "b/2", "b/4"]
+note = """Read as a prefix: `fried` finds Friedrich, Friedhelm and Fried, not Gotfried. Whether
+a word inside a longer word matches as well depends on the analyzer of his index
+`regest_raw_search`, which no repository holds; this case states the prefix reading until
+it is read."""
+red = ["mongodb_search", "sqlite_fts5"]
+red_because = "v2 matches a bare word exactly (its parser makes a phrase); his parser makes it `text`."
+
+[[cases]]
+id = "W-2"
+meaning = "A bare word ignores case and accents."
+query = "FRÍEDRICH"
+hits = ["b/1"]
+
+[[cases]]
+id = "W-3"
+meaning = "A quoted word stays exact."
+query = '"fried"'
+hits = ["b/4"]
+
+[[cases]]
+id = "W-4"
+meaning = "Partial and exact words combine in one query."
+query = 'fried "Nirgendwo"'
+hits = ["b/1"]
+red = ["mongodb_search", "sqlite_fts5"]
+red_because = "v2 matches a bare word exactly."
+
+[[cases]]
+id = "W-5"
+meaning = "Words the parser does not read as syntax are words, never an engine's operators."
+query = "benefice* NOT"
+hits = []
+
+# Phrases
+
+[[cases]]
+id = "P-1"
+meaning = "A phrase finds its words together, in this order."
+query = '"benefice in Sonstwo"'
+hits = ["b/1", "b/3"]
+
+[[cases]]
+id = "P-2"
+meaning = "A phrase stays within one head or subentry."
+query = '"protection Benefice"'
+hits = []
+
+[[cases]]
+id = "P-3"
+meaning = "A phrase's words are whole words, never partial."
+query = '"benefice in Sonst"'
+hits = []
+
+[[cases]]
+id = "P-4"
+meaning = "An unclosed quote is ignored; the rest is read as words."
+query = '"Erdacht'
+hits = ["b/1"]
+
+# AND and OR
+
+[[cases]]
+id = "B-1"
+meaning = "Every word is required, anywhere in the entry."
+query = "cleric granted"
+hits = ["b/1"]
+
+[[cases]]
+id = "B-2"
+meaning = "AND says the same as a space."
+query = "benefice AND refused"
+hits = ["b/1", "b/5"]
+
+[[cases]]
+id = "B-3"
+meaning = "OR separates alternatives, in any letter case."
+query = "layman or abbess"
+hits = ["b/2", "b/4"]
+
+[[cases]]
+id = "B-4"
+meaning = "AND binds tighter than OR: `a b OR c` is `(a AND b) OR c`."
+query = "scribe refused OR monk"
+hits = ["b/3", "b/5"]
+
+# Fuzzy words (MongoDB Search only; light mode refuses them, ADR-0034 D3)
+
+[[cases]]
+id = "F-1"
+meaning = "`word~1` allows one edit."
+query = "Erdcht~1"
+hits = ["b/1"]
+fuzzy = true
+
+[[cases]]
+id = "F-2"
+meaning = "A fuzzy word is a whole word, never partial."
+query = "Fried~1"
+hits = ["b/4"]
+fuzzy = true
+
+[[cases]]
+id = "F-3"
+meaning = "`\"several words\"~n` makes each word fuzzy, each required."
+query = '"Erdcht Nirgndwo"~1'
+hits = ["b/1"]
+fuzzy = true
+
+# Scoring
+
+[[cases]]
+id = "S-1"
+meaning = "With BM25, a word repeated in a short entry ranks first."
+query = "benefice"
+scoring = "bm25"
+first = "b/6"
+
+[[cases]]
+id = "S-2"
+meaning = "With `constant` scoring, every hit of a one-word query scores the same."
+query = "benefice"
+scoring = "constant"
+hits = ["b/1", "b/3", "b/5", "b/6"]
+equal_scores = true
+red = ["mongodb_search", "sqlite_fts5"]
+red_because = "v2 has no scoring choice; it always ranks by BM25. v1's default is `constant`."
