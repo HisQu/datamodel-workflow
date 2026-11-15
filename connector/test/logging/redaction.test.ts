@@ -63,4 +63,9 @@ describe("a message the server may show", () => {
   it("ends a profile folder's name at a colon, which a Windows folder name cannot hold", () => {
     expect(safeOneLine("Cannot read C:\\Users\\Faye Vale: invalid", 200)).toBe("Cannot read [path]: invalid");
   });
+
+  // Spec: Sol's review of 16a2623ed (F3): a POSIX folder name may hold a colon, so it does not end one there.
+  it("drops a home folder whose name holds a colon whole", () => {
+    expect(safeOneLine("Cannot read /home/Faye:Vale/work", 200)).toBe("Cannot read [path]");
+  });
 });
