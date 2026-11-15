@@ -11,7 +11,7 @@ from __future__ import annotations
 import contextlib
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.process import as_destinations
+from dmw.content.public.process import NOTHING_NEEDED, as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -310,7 +310,7 @@ class Hosting:
         run_values: RunValues | None = None
         match event:
             case WorkflowEventKind.SKIPPED:
-                require_skippable(view, step_key or "")
+                require_skippable(view, step_key or "", loaded.needed_steps)
             case WorkflowEventKind.LEFT | WorkflowEventKind.RESUMED:
                 if view.workflow is None:
                     raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no Workflow.")
@@ -335,7 +335,8 @@ class Hosting:
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         require_writer(loaded.view, actor)
-        require_skippable(loaded.view, step_key)
+        # What later steps need doesn't refuse a deferral: its review is taken up later.
+        require_skippable(loaded.view, step_key, NOTHING_NEEDED)
         return await self._workflow_event(
             loaded,
             _event(WorkflowEventKind.SKIPPED, step_key, None),

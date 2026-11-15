@@ -13,7 +13,14 @@ from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from dmw.content.public.process import BaseType, GivenType, WiringFacts, as_destinations
+from dmw.content.public.process import (
+    BaseType,
+    GivenType,
+    NeededSteps,
+    WiringFacts,
+    as_destinations,
+    needed_steps,
+)
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.projected_values import projected_value
@@ -95,10 +102,7 @@ def person_inputs(planner: WorkflowPlanner, view: PathView) -> PersonInputs:
     what has run (F33, point 8): neither the start's values, the values a run to a step sent,
     an output on the path, the fork point's included, nor one a switch carried in fills
     them."""
-    run = view.run_values
-    facts = wiring_facts(view)
-    if run is not None:
-        facts = with_run_values(facts, run.step_key, run.values)
+    facts = _planned_facts(view)
     return MappingProxyType(
         {
             plan.key: frozenset(
@@ -107,6 +111,20 @@ def person_inputs(planner: WorkflowPlanner, view: PathView) -> PersonInputs:
             for plan in planner.plans(facts)
         }
     )
+
+
+def needed_by_later_steps(planner: WorkflowPlanner, view: PathView) -> NeededSteps:
+    """The later inputs only each step's output fills, as module B plans them with what has
+    run (`needed_steps`): what a person may not skip (the draft record on skipping, D1;
+    built provisionally, awaiting acceptance)."""
+    return needed_steps(planner.flat, planner.plans, _planned_facts(view))
+
+
+def _planned_facts(view: PathView) -> WiringFacts:
+    """What has run, with the values a run to a step sent."""
+    run = view.run_values
+    facts = wiring_facts(view)
+    return facts if run is None else with_run_values(facts, run.step_key, run.values)
 
 
 def with_run_values(

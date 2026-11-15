@@ -20,6 +20,7 @@ from dmw.threads.domain.lifecycles import (
 )
 
 if TYPE_CHECKING:
+    from dmw.content.public.process import NeededSteps
     from dmw.threads.domain.path_types import OutlineStep, PathView
 
 
@@ -48,6 +49,9 @@ class ActionRefusal(DecisionRefusal):
     STEP_NOT_SKIPPABLE = "step_not_skippable"
     """The step is done, skipped already, or running: only a waiting person step is skipped
     while in progress."""
+    STEP_OUTPUT_NEEDED = "step_output_needed"
+    """A later step requires what this step delivers: run it (the draft record on skipping,
+    D1, built provisionally, awaiting acceptance)."""
     STEP_ALREADY_RAN = "step_already_ran"
     """The Workflow runs only to a step that has not run yet."""
 
@@ -154,22 +158,24 @@ def run_step_refusal(
     return None
 
 
-def skip_refusal(view: PathView, step_key: str) -> ActionRefusal | None:
+def skip_refusal(view: PathView, step_key: str, needed: NeededSteps) -> ActionRefusal | None:
     """A step may be skipped by its state machine; while in progress only the person step that
-    waits, with no turn open on it (FR-WF-4)."""
+    waits, with no turn open on it (FR-WF-4); and only when no later step requires what it
+    delivers (`needed`, module B's `needed_steps`; Johannes, 13 Nov 20:12; built
+    provisionally, awaiting acceptance). A batch's deferral passes no needs: its review is
+    taken up where the result is accepted."""
     progress = view.step_progress.get(step_key)
     if progress is None or StepProgressEvent.SKIP not in STEP_PROGRESS_STATE_MACHINE.allowed_events(
         progress.state
     ):
         return ActionRefusal.STEP_NOT_SKIPPABLE
-    if progress.state is not StepProgressState.IN_PROGRESS:
-        return None
-    if view.open_turn is not None and view.open_turn.step_key == step_key:
-        return ActionRefusal.TURN_OPEN
-    waiting = view.open_human_step
-    if waiting is not None and waiting.step_key == step_key:
-        return None
-    return ActionRefusal.STEP_NOT_SKIPPABLE
+    if progress.state is StepProgressState.IN_PROGRESS:
+        if view.open_turn is not None and view.open_turn.step_key == step_key:
+            return ActionRefusal.TURN_OPEN
+        waiting = view.open_human_step
+        if waiting is None or waiting.step_key != step_key:
+            return ActionRefusal.STEP_NOT_SKIPPABLE
+    return ActionRefusal.STEP_OUTPUT_NEEDED if needed.get(step_key) else None
 
 
 RUN_TARGET_STATES = frozenset({StepProgressState.NOT_DUE, StepProgressState.DUE})

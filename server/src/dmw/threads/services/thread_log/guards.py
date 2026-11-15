@@ -27,6 +27,7 @@ from dmw.threads.domain.lifecycles import (
 )
 
 if TYPE_CHECKING:
+    from dmw.content.public.process import NeededSteps
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.path_types import PathView
 
@@ -128,9 +129,10 @@ def thread_not_found(thread_id: object) -> DmwError:
     )
 
 
-def require_skippable(view: PathView, step_key: str) -> None:
+def require_skippable(view: PathView, step_key: str, needed: NeededSteps) -> None:
     """The step's state machine allows a skip; while in progress, only a human step waiting
-    for an answer is skipped, and a running turn is cancelled first (FR-WF-4)."""
+    for an answer is skipped, and a running turn is cancelled first (FR-WF-4); and no later
+    step requires what it delivers (`skip_refusal`)."""
     progress = view.step_progress.get(step_key)
     if progress is None:
         raise DmwError(
@@ -138,9 +140,15 @@ def require_skippable(view: PathView, step_key: str) -> None:
             "The Thread's Workflow has no step with this key.",
             details={"resource_kind": "step", "step_key": step_key},
         )
-    refusal = skip_refusal(view, step_key)
+    refusal = skip_refusal(view, step_key, needed)
     if refusal is ActionRefusal.TURN_OPEN:
         require_no_open_turn(view)
+    if refusal is ActionRefusal.STEP_OUTPUT_NEEDED:
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "A later step requires what this step delivers: run it instead.",
+            details={"step_key": step_key, "needed_by": ", ".join(sorted(needed[step_key]))},
+        )
     if refusal is not ActionRefusal.STEP_NOT_SKIPPABLE:
         return
     if progress.state is not StepProgressState.IN_PROGRESS:

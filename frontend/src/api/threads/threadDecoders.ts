@@ -93,6 +93,7 @@ const VIEWER_REFUSALS = enumMembers<ViewerRefusal>({
   already_host: true,
   no_active_workflow: true,
   step_not_skippable: true,
+  step_output_needed: true,
   step_already_ran: true,
   missing_permission: true,
 });

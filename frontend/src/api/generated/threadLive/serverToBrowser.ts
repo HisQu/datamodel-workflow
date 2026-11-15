@@ -1333,6 +1333,7 @@ export type ActionRefusal =
   | "already_host"
   | "no_active_workflow"
   | "step_not_skippable"
+  | "step_output_needed"
   | "step_already_ran";
 /**
  * Module A's refusal, served by every module that asks A (decided by A's access owner,

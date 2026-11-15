@@ -38,5 +38,6 @@
   "step_already_ran": "The Run continues only to a step that hasn't run yet.",
   "step_not_answerable": "Its Run no longer waits for this answer.",
   "step_not_skippable": "This step can't be skipped now.",
+  "step_output_needed": "A later step needs this step's result.",
   "turn_open": "Wait until the agent has finished."
 }

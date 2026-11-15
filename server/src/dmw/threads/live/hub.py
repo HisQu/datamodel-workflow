@@ -363,6 +363,7 @@ class LiveHub:
                         host_lacking=HostLacking.among(lacking_run, overview.loaded.thread.host),
                     ),
                     serves_participants=overview.serves_participants,
+                    needed_steps=overview.loaded.needed_steps,
                 )
                 self._send(
                     connection,
