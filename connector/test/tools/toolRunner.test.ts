@@ -3,7 +3,8 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { silentLogger } from "../../src/logging/logger.js";
+import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
+import type { FileSetReader } from "../../src/tools/fileSets/fileSetReader.js";
 import { spawnProcessTree, waitForExit, type ProcessLaunch } from "../../src/childProcess/processTree.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { runFileOf } from "../../src/tools/runFile.js";
@@ -135,6 +136,19 @@ describe("the tool runner with the Node runtime", () => {
     expect(result.sdkDigest).toMatch(/^sha256-jcs:[0-9a-f]{64}$/);
     expect(fs.readdirSync(runFoldersDirectory(test.dataDirectory))).toEqual([]);
     expect(test.runner.identityOf("node")).toEqual({ runtime: "node", runtime_version: process.versions.node });
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): a file set that can't be staged tells the Run DMW's
+  // sentence; the exception's own text (here a parser's, quoting the server's answer) stays in the PC's log.
+  it("tells the Run DMW's sentence when a file set can't be staged, never the exception's text", async () => {
+    const lines: string[] = [];
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools-staging"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: new StructuredLogger({ write: (line) => lines.push(line) }) });
+    const unparsable = new SyntaxError(`Unexpected token 'B', "Bearer abc" is not valid JSON`);
+    const reader: FileSetReader = { page: () => Promise.reject(unparsable), contents: () => Promise.reject(unparsable), content: () => Promise.reject(unparsable) };
+    const spec = { ...specification("echo"), fileSets: { source: { digest: `sha256:${"0".repeat(64)}`, file_count: 1, total_bytes: 1 } } };
+    const result = await runner.run(spec, new AbortController().signal, null, reader);
+    expect(result.outcome).toEqual({ kind: "failed", reason: "input_unavailable", exitCode: null, detail: "A file set the tool needs could not be staged on this PC; the connector's log says why." });
+    expect(lines.some((line) => line.includes("tool_input_staging_failed") && line.includes("not valid JSON"))).toBe(true);
   });
 
   it("hands on each new count a tool reports of its work while it runs (F67)", async () => {

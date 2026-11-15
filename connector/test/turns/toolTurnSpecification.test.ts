@@ -41,8 +41,9 @@ describe("the tool run of a tool turn (Q-81)", () => {
     const cores = os.availableParallelism();
     const threadsWith = (runs: number) => toolRunSpecificationOf(toolTurnStartMessage().payload, testConfiguration(`maximum_concurrent_tool_runs = ${String(runs)}`)).limits.threads;
     expect(threadsWith(1)).toBe(cores);
+    // Two runs side by side share the cores: together never more than there are, and at most one left idle.
     expect(threadsWith(2) * 2).toBeLessThanOrEqual(Math.max(2, cores));
-    expect(threadsWith(2)).toBeGreaterThanOrEqual(1);
+    expect(threadsWith(2) * 2).toBeGreaterThanOrEqual(Math.max(2, cores - 1));
     expect(threadsWith(cores * 4)).toBe(1);
   });
 

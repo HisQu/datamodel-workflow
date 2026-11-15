@@ -54,7 +54,8 @@ export function gtaProblemOf(error: unknown): ProblemParts {
       return {
         code: "provider_request_failed",
         detail: error.gtaCode === "invalid_params" || error.gtaCode === "invalid_request" ? "GTA refused the request." : "The provider refused or failed the request.",
-        details: { gta_code: error.gtaCode, provider_status: null },
+        // GTA's code is relayed only as an identifier, never as other text.
+        details: { gta_code: error.gtaCode !== null && /^[a-z][a-z0-9_]{0,63}$/.test(error.gtaCode) ? error.gtaCode : null, provider_status: null },
       };
   }
 }

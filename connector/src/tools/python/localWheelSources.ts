@@ -9,6 +9,11 @@ import type { CarriedWheel } from "../../packaged/bundledFiles.js";
 const firstPartyNames = ["embedding", "dmw-text-corpus", "dmw-annual-reports", "dmw-rg"];
 const normalize = (name: string): string => name.toLowerCase().replaceAll(/[-_.]+/g, "-");
 
+/** Whether a package is one of DMW's own, which no public index has. */
+export function isFirstPartyPackage(name: string): boolean {
+  return firstPartyNames.includes(normalize(name));
+}
+
 interface LocalWheel {
   readonly version: string;
   readonly file: string;

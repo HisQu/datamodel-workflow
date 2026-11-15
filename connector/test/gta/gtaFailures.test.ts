@@ -5,7 +5,9 @@ import { expect, it, vi } from "vitest";
 
 import type { GtaRouteConfig } from "../../src/gta/gtaContract.js";
 import { GtaCancelledError, GtaSidecar } from "../../src/gta/gtaSidecar.js";
-import { silentLogger } from "../../src/logging/logger.js";
+import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
+import { JsonRpcError } from "../../src/gta/jsonRpcConnection.js";
+import { gtaProblemOf } from "../../src/routes/apiKey/apiFailures.js";
 import * as processes from "../../src/childProcess/processTree.js";
 import { defaultConfiguration } from "../support/gtaTestInstallation.js";
 import { eventually, temporaryDirectory } from "../support/fixtures.js";
@@ -128,4 +130,31 @@ it("reads a key stored during a route read that was already under way (W-06, Sol
   } finally {
     await gta.stop();
   }
+});
+
+// Spec: D-4 of the connector-setup draft (15 Nov 09:41): a Run and the PC's page are told DMW's words for GTA's
+// failure; another program's text (an installer's, the system's) stays in the PC's log, and GTA's code is relayed
+// only as an identifier.
+it("tells a turn DMW's words when GTA can't start, and keeps the installer's text for the log", async () => {
+  const lines: string[] = [];
+  const gta = new GtaSidecar({
+    gta: { ...defaultConfiguration.gta, restart_initial_delay_milliseconds: 10 },
+    cacheDirectory: path.join(temporaryDirectory("gta-start-failure"), "cache"),
+    install: () => Promise.reject(new Error("spawn C:\\Users\\Fictional\\gta\\python.exe ENOENT")),
+    routes: () => Promise.resolve([]), connectorVersion: "test", logger: new StructuredLogger({ write: (line) => lines.push(line) }),
+    cancellationGraceMilliseconds: 20,
+  });
+  try {
+    const failure = await gta.routesStatus().then(() => null, (error: unknown) => error);
+    expect(gtaProblemOf(failure)).toEqual({ code: "agent_unavailable", detail: "GTA could not be started on this PC; the connector's log says why.", details: {} });
+    expect(lines.some((line) => line.includes("gta_start_failed") && line.includes("Fictional"))).toBe(true);
+  } finally {
+    await gta.stop();
+  }
+});
+
+it("relays GTA's code only when it is an identifier", () => {
+  const failed = (gtaCode: string) => gtaProblemOf(new JsonRpcError(-32000, "fictional", { gta_code: gtaCode })).details["gta_code"];
+  expect(failed("unsupported_feature")).toBe("unsupported_feature");
+  expect(failed("Bearer abc")).toBeNull();
 });

@@ -93,7 +93,8 @@ describe("tool turns on the connector", () => {
     ["a denied read", { behaviour: "read_outside", parameters: { outside_file: path.resolve("package.json") } }, { code: "tool_failed", details: { reason: "access_denied" } }],
     ["too large output", { behaviour: "large_output" }, { code: "tool_output_too_large", details: { limit: "output_folder" } }],
     ["a non-zero exit", { behaviour: "exit_code" }, { code: "tool_failed", details: { reason: "exited_with_error", exit_code: 3 } }],
-    ["outputs it did not declare", { behaviour: "undeclared_output" }, { code: "tool_failed", details: { reason: "outputs_not_declared" } }],
+    // A name the tool chose is its own word: the Run gets the declared names it left out and a count (D-4).
+    ["outputs it did not declare", { behaviour: "undeclared_output" }, { code: "tool_failed", details: { reason: "outputs_not_declared", declared: ["expanded"], missing: [], undeclared_count: 1 } }],
   ] as const)("fails the turn on %s, with no outputs", async (_case, options, problem) => {
     const finished = await runToolTurn(options);
     expect(finished).toMatchObject({ outcome: "failed", provider_contact: "none", problem, run_report: { outputs: {} } });

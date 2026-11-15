@@ -160,8 +160,10 @@ export class ToolRunner {
           runSignal,
         );
       } catch (error) {
-        const outcome = runSignal.aborted ? { kind: stopSignal.aborted ? ("stopped" as const) : ("timed_out" as const) } : failed("input_unavailable", null, (error as Error).message);
-        return ended(outcome, prepared.identity, sdkDigest, staged.reports);
+        if (runSignal.aborted) return ended({ kind: stopSignal.aborted ? "stopped" : "timed_out" }, prepared.identity, sdkDigest, staged.reports);
+        // The Run gets DMW's sentence; the exception's own text (a parser's, the file system's) stays in the PC's log.
+        this.options.logger.log("warn", "tool_input_staging_failed", { turn_id: specification.runId, detail: (error as Error).message });
+        return ended(failed("input_unavailable", null, "A file set the tool needs could not be staged on this PC; the connector's log says why."), prepared.identity, sdkDigest, staged.reports);
       }
       writeRunFile(folder, runFileOf(folder, this.localData, specification.workspace, staged.values, fileSets));
       const executed = await this.runProcess(specification, runtime, prepared, folder, runSignal, onProgress);
@@ -222,7 +224,7 @@ export class ToolRunner {
     if (Object.keys(specification.uploads).length === 0) return { kind: "completed", outputs };
     const uploaded = await uploadOutputFiles(folder, outputs, specification.uploads, uploader, stopSignal);
     if (uploaded.kind === "failed") {
-      this.options.logger.log("warn", "tool_output_upload_failed", { turn_id: specification.runId, output: uploaded.output, detail: uploaded.detail });
+      this.options.logger.log("warn", "tool_output_upload_failed", { turn_id: specification.runId, output: uploaded.output, detail: uploaded.detail, cause: uploaded.cause ?? null });
       return failed("upload_failed", 0, `Output '${uploaded.output}': ${uploaded.detail}`);
     }
     return { kind: "completed", outputs: uploaded.outputs };

@@ -477,13 +477,14 @@ flowchart TB
 
 | Where | What | Never |
 |---|---|---|
-| Connector log (rotating JSON lines in the data folder) | message types, turn and session IDs, durations, sizes, statuses, error codes, agent and LLM names | keys, tokens, the keychain secret, prompts, agent output, tool arguments, file contents, local paths outside the data folder |
+| Connector log (rotating JSON lines in the data folder) | message types, turn and session IDs, durations, sizes, statuses, error codes, agent and LLM names; a failure's own text from the program that failed (an agent's error message, uv's, the system's), which may name a local path: it stays on this PC, and a Run is told DMW's words instead (agreed 15 Nov) | keys, tokens, the keychain secret, a URL's credentials, prompts, agent answers, tool arguments, file contents |
 | Protocol trace (off by default; `run --trace-protocol`, with a warning) | ACP and hub frames, local only, for debugging | uploaded anywhere |
 | Server log | connections, authentication results, message types, IDs, sizes, durations, error codes | payloads, tokens, signatures, keychain data |
 | Thread log | the turn result (CN-5) | keys, tokens, local paths outside the workspace |
 
-Redaction runs on every log line: values shaped like keys or DMW tokens are replaced
-before writing, as a second line of defence.
+Redaction runs on every log line: values shaped like keys, DMW tokens, bearer tokens of any
+length and a URL's user and password (a password holding "@" included) are replaced before
+writing, as a second line of defence.
 
 ### CN-14 · Agent process slots: an idle session gives way (X-2, 29 Oct)
 
