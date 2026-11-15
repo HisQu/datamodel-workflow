@@ -1,5 +1,5 @@
 {
-  "alreadyIn": "You are in {{group}} already, or have joined through this link before.",
+  "alreadyIn": "You are in {{group}} already.",
   "busy": "Many people are joining at once. Trying again …",
   "holdsUntil": "The link holds until {{at}}.",
   "join": "Join {{group}}",
@@ -13,5 +13,6 @@
   },
   "offer": "This link puts you into the group {{group}} of the project {{project}}.",
   "signInToJoin": "Sign in to join",
-  "title": "Join a project"
+  "title": "Join a project",
+  "usedBefore": "You have used this link before. If you cannot open the project, ask whoever sent you the link."
 }

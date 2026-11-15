@@ -1,9 +1,9 @@
 """Join links under controlled interleavings and write failures (#192.2). A join commits in
 one conditional write on the link: a revocation or the expiry before it admits nobody; two
-people at the limit, one gets in. A use comes back only when the membership was definitely not
-written; after a failed membership write, opening the link again puts the person in without a
-second use, unless the link was revoked or expired meanwhile. A used-up link can be revoked.
-Fictional data only."""
+people at the limit, one gets in; an account that used the link is refused for good, so a
+person taken out stays out and a second request of one account takes nothing. Only the request
+that committed gives a use back, only on a definite non-write; after a failed membership write
+the use stays spent (a known limit). A used-up link can be revoked. Fictional data only."""
 
 from __future__ import annotations
 
@@ -13,7 +13,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.accounts import ClientAddress, JoinLinkState, JoinLinkTerms, PermissionChange, SystemGroup
+from dmw.accounts import (
+    ClientAddress,
+    JoinLinkOffer,
+    JoinLinkState,
+    JoinLinkTerms,
+    PermissionChange,
+    SystemGroup,
+)
 from dmw.accounts.persistence.groups import GroupMemberRepository
 from dmw.accounts.services.permission_groups.members import GroupMemberService
 from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -188,43 +195,97 @@ def _lose_membership_writes(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(GroupMemberRepository, "insert", lost_on_the_way)
 
 
-async def test_after_a_failed_membership_write_reopening_the_link_puts_the_person_in_on_one_use(
+async def test_after_a_failed_membership_write_the_use_stays_spent_and_the_link_refuses_them(
     accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Even once the link is used up: the use was theirs."""
+    """The known limit: a manager adds them by hand or makes a new link."""
     administrator, project, readers, bea, issued = await _readers_link(
-        accounts, "Fictional sessions", uses=1
+        accounts, "Fictional sessions"
     )
     _lose_membership_writes(monkeypatch)
     with pytest.raises(DmwError) as failed:
         await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
     assert failed.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
-    assert await _uses(accounts, administrator, project) == 1
     monkeypatch.undo()
 
-    await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+    with pytest.raises(DmwError) as refused:
+        await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
 
-    assert bea.id in await _members(accounts, administrator, project, readers)
+    assert refused.value.details["reason"] == "used_before"
+    assert bea.id not in await _members(accounts, administrator, project, readers)
     assert await _uses(accounts, administrator, project) == 1
 
 
-async def test_after_a_failed_membership_write_a_revoked_link_puts_nobody_in(
-    accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
+async def test_a_person_taken_out_on_purpose_stays_out_when_they_open_the_link_again(
+    accounts: AccountsModule,
 ) -> None:
     administrator, project, readers, bea, issued = await _readers_link(
         accounts, "Fictional quarters"
     )
-    _lose_membership_writes(monkeypatch)
-    with pytest.raises(DmwError):
-        await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
-    monkeypatch.undo()
-    await accounts.join_links.revoke(principal_of(administrator), issued.listed.link.id)
+    await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+    await accounts.group_members.remove_member(principal_of(administrator), readers, bea.id)
 
-    with pytest.raises(IllegalStateTransitionError) as refused:
+    with pytest.raises(DmwError) as refused:
         await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
 
-    assert refused.value.details["state"] == JoinLinkState.REVOKED.value
+    assert refused.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+    assert refused.value.details["reason"] == "used_before"
     assert bea.id not in await _members(accounts, administrator, project, readers)
+    assert await _uses(accounts, administrator, project) == 1
+
+
+async def test_a_second_request_of_one_account_takes_nothing_while_the_first_writes(
+    accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """At a limit of one: the first request commits and pauses before its membership, the
+    second arrives and is refused, the first goes on. One membership, one use; then the link is
+    used up for anyone else."""
+    administrator, project, readers, bea, issued = await _readers_link(
+        accounts, "Fictional wapentakes", uses=1
+    )
+    ben = await invite_and_accept(accounts, administrator, "ben.reader")
+    committed, resume = asyncio.Event(), asyncio.Event()
+    original = GroupMemberService.write_addition
+
+    async def pause_after_the_commit(service: GroupMemberService, addition: MemberAddition) -> bool:
+        if not committed.is_set():
+            committed.set()
+            await resume.wait()
+        return await original(service, addition)
+
+    monkeypatch.setattr(GroupMemberService, "write_addition", pause_after_the_commit)
+    first = asyncio.create_task(accounts.join_links.join(principal_of(bea), issued.secret, HERE))
+    await asyncio.wait_for(committed.wait(), timeout=10)
+
+    with pytest.raises(DmwError) as second:
+        await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+    resume.set()
+    await asyncio.wait_for(first, timeout=10)
+
+    assert second.value.details["reason"] == "used_before"
+    assert bea.id in await _members(accounts, administrator, project, readers)
+    assert await _uses(accounts, administrator, project) == 1
+    with pytest.raises(IllegalStateTransitionError) as other:
+        await accounts.join_links.join(principal_of(ben), issued.secret, HERE)
+    assert other.value.details["state"] == JoinLinkState.USED_UP.value
+
+
+async def test_opening_a_used_link_again_never_locks_the_address(accounts: AccountsModule) -> None:
+    """More repeats than the address's free failures: a valid link's refusal of an account
+    that used it, or is in the group already, doesn't count."""
+    administrator, project, _, bea, issued = await _readers_link(accounts, "Fictional sokes")
+    await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+
+    refusals: list[ErrorCode] = []
+    for _ in range(25):
+        try:
+            await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+        except DmwError as error:
+            refusals.append(error.code)
+
+    assert set(refusals) == {ErrorCode.RESOURCE_ALREADY_EXISTS}
+    assert isinstance(await accounts.join_links.preview(issued.secret, HERE), JoinLinkOffer)
+    assert await _uses(accounts, administrator, project) == 1
 
 
 async def test_a_used_up_link_can_be_revoked(accounts: AccountsModule) -> None:

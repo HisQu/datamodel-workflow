@@ -1,5 +1,5 @@
 {
-  "alreadyIn": "Sie sind bereits in {{group}} oder sind über diesen Link schon beigetreten.",
+  "alreadyIn": "Sie sind bereits in {{group}}.",
   "busy": "Gerade treten viele gleichzeitig bei. Es wird erneut versucht …",
   "holdsUntil": "Der Link gilt bis {{at}}.",
   "join": "{{group}} beitreten",
@@ -13,5 +13,6 @@
   },
   "offer": "Dieser Link bringt Sie in die Gruppe {{group}} des Projekts {{project}}.",
   "signInToJoin": "Anmelden und beitreten",
-  "title": "Einem Projekt beitreten"
+  "title": "Einem Projekt beitreten",
+  "usedBefore": "Sie haben diesen Link schon benutzt. Wenn Sie das Projekt nicht öffnen können, fragen Sie, wer Ihnen den Link geschickt hat."
 }

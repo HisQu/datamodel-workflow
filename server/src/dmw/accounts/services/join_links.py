@@ -72,8 +72,9 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 
-_ENDED: Final = frozenset({JoinLinkState.REVOKED, JoinLinkState.EXPIRED})
-"""States in which nobody is put in, not even who joined before; used up still puts them in."""
+_NOT_COUNTED: Final = frozenset({ErrorCode.RATE_LIMITED, ErrorCode.RESOURCE_ALREADY_EXISTS})
+"""Refusals that don't count against an address: one while it is locked, and a valid link's
+refusal of an account that used it or is in its group already (`_used_before`, `already_member`)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -219,62 +220,42 @@ class JoinLinkService:
         is (`InvitationService.accept`), since MongoDB runs without transactions here: the
         checks, then one commit point, then the membership.
 
-        The checks are those of putting a person in (`GroupMemberService.check_addition`), by
-        the maker as their account and rights are now. The commit point is one conditional
-        write on the link that adds the account and counts its use, only while the link is
-        unrevoked, unexpired, below its limit and the account has not joined through it;
-        revoking writes the same document, so whichever comes first wins.
-
-        A membership definitely not written (the person was put in meanwhile) gives the use
-        back; a write that fails may have landed, so its use stays spent. Whoever joined but
-        is not in the group, after such a failure, is put in when they open the link again
-        while it is neither revoked nor expired, without a second use."""
+        An account that used the link before is refused, whatever its membership: a person a
+        manager took out stays out. The checks are those of putting a person in
+        (`GroupMemberService.check_addition`), by the maker as their account and rights are
+        now. The commit point is one conditional write on the link that adds the account and
+        counts its use, only while the link is unrevoked, unexpired, below its limit and the
+        account has not used it; revoking writes the same document, so whichever comes first
+        wins. Only this request may give the use back, and only if the membership was
+        definitely not written (the person was put in meanwhile). A write that fails may have
+        landed: its use stays spent, and a manager adds the person by hand if needed."""
         async with self._admission(address):
             link, _ = await self._held(secret)
-            joined_before = principal.user_id in link.joined
-            state = link.observed_state(self._clock.now())
-            if not joined_before or state in _ENDED:
-                JOIN_LINK_STATE_MACHINE.apply(state, JoinLinkEvent.USE)
+            if principal.user_id in link.joined:
+                raise _used_before()
+            JOIN_LINK_STATE_MACHINE.apply(link.observed_state(self._clock.now()), JoinLinkEvent.USE)
             addition = await self._checked_addition(link, principal)
-            if joined_before:
-                await self._still_holds(link, principal)
-            elif not await self._storage.join_links.join(
+            if not await self._storage.join_links.join(
                 link, principal.user_id, now=self._clock.now()
             ):
                 await self._refuse_lost_join(link, principal)
-            await self._write(link, principal, addition, give_back=not joined_before)
+            await self._write(link, principal, addition)
             return link
 
-    async def _still_holds(self, link: JoinLink, principal: Principal) -> None:
-        """For someone who joined before: the link as it is now, unrevoked and unexpired."""
-        now = self._clock.now()
-        current = await self._existing(link.id)
-        if principal.user_id not in current.joined:
-            raise lost_transition_error(
-                JOIN_LINK_STATE_MACHINE, current.observed_state(now), JoinLinkEvent.USE
-            )
-        state = current.observed_state(now)
-        if state in _ENDED:
-            JOIN_LINK_STATE_MACHINE.apply(state, JoinLinkEvent.USE)
-
-    async def _write(
-        self, link: JoinLink, principal: Principal, addition: MemberAddition, *, give_back: bool
-    ) -> None:
-        """The membership after the commit point; `give_back` the use if definitely not
-        written."""
+    async def _write(self, link: JoinLink, principal: Principal, addition: MemberAddition) -> None:
+        """The membership after this request's commit point; its use back only if definitely
+        not written."""
         try:
             written = await self._members.write_addition(addition)
         except Exception:
             _logger.exception(
                 "A join through a link is committed, but its membership may not be written; "
-                "it is written when the person opens the link again",
+                "add the person by hand if they are missing",
                 extra=log_fields(join_link_id=str(link.id)),
             )
             raise
         if not written:
-            if give_back and not await self._storage.join_links.give_back(
-                link.id, principal.user_id
-            ):
+            if not await self._storage.join_links.give_back(link.id, principal.user_id):
                 _logger.error(
                     "A join link's use could not be given back",
                     extra=log_fields(join_link_id=str(link.id)),
@@ -294,25 +275,27 @@ class JoinLinkService:
             raise _maker_may_no_longer_add() from error
 
     async def _refuse_lost_join(self, link: JoinLink, principal: Principal) -> NoReturn:
-        """The commit point found the link changed: say why, as of now."""
+        """The commit point found the link changed: say why, as of now. An account whose other
+        request committed first has used the link."""
         current = await self._existing(link.id)
         if principal.user_id in current.joined:
-            raise already_member()
+            raise _used_before()
         raise lost_transition_error(
             JOIN_LINK_STATE_MACHINE, current.observed_state(self._clock.now()), JoinLinkEvent.USE
         )
 
     @asynccontextmanager
     async def _admission(self, address: ClientAddress) -> AsyncIterator[_Refusals]:
-        """Sign-in's backoff for this address: refused while locked; every refusal (an unknown
-        secret, a link that admits nobody, a refused join) counts. Admissions don't count, so
-        many people joining from one network through a real link are never held up."""
+        """Sign-in's backoff for this address: refused while locked. An unknown secret, a link
+        that admits nobody and a refused join count; admissions don't, nor does a valid link's
+        refusal only because this account used it or is in the group already, so many people
+        joining from one network, or someone opening their link twice, are never held up."""
         self._throttle.check_address(address)
         refusals = _Refusals(self._throttle, address)
         try:
             yield refusals
         except DmwError as error:
-            if error.code is not ErrorCode.RATE_LIMITED:
+            if error.code not in _NOT_COUNTED:
                 refusals.count()
             raise
 
@@ -372,6 +355,14 @@ class _Refusals:
 
     def count(self) -> None:
         self.throttle.record_address_failure(self.address)
+
+
+def _used_before() -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_ALREADY_EXISTS,
+        "This account has used this join link before.",
+        details={"resource_kind": ResourceKindName.JOIN_LINK.value, "reason": "used_before"},
+    )
 
 
 def _maker_may_no_longer_add() -> DmwError:

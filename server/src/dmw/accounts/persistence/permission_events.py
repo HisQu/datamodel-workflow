@@ -235,7 +235,11 @@ class PermissionEventRepository:
             if change is not None and change.join_link_id is not None
             else None,
         )
-        if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
+        stored = document.to_document()
+        if stored["join_link_id"] is None:
+            # Only an event that came through a join link names it; others keep their shape.
+            del stored["join_link_id"]
+        if await self._collection.insert_one(stored) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
 
     async def insert_once(self, event: PermissionEvent) -> bool:

@@ -75,14 +75,15 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
       try {
         await retryWhileBusy(() => joinThroughLink(secret), setBusy);
       } catch (caught) {
-        // A link that ended meanwhile, or a person in the group already, is said plainly.
+        // A link that ended meanwhile, an account that used it before, or a person in the group
+        // already, is said plainly.
         const error = toUiError(caught);
         if (error.kind === "problem" && error.problem.code === "illegal_state_transition") {
           setRefusal(t(`joinLink.notActive.${String(error.problem.details["state"])}`, { defaultValue: t("joinLink.notActive.revoked") }));
           return;
         }
         if (error.kind === "problem" && error.problem.code === "resource_already_exists") {
-          setRefusal(t("joinLink.alreadyIn", { group: offer.groupName }));
+          setRefusal(error.problem.details["reason"] === "used_before" ? t("joinLink.usedBefore") : t("joinLink.alreadyIn", { group: offer.groupName }));
           return;
         }
         throw caught;

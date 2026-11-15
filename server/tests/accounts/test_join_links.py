@@ -26,6 +26,7 @@ from dmw.accounts import (
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
 from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.persistence.join_links import JOIN_LINKS_COLLECTION_NAME
+from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
@@ -260,6 +261,28 @@ async def test_the_secret_is_stored_only_as_its_digest(
     assert stored["token_digest"] == hashlib.sha256(issued.secret.value.encode()).hexdigest()
     (listed,) = await accounts.join_links.list_links(principal_of(administrator), project.id)
     assert issued.secret.value not in repr(listed)
+
+
+async def test_only_an_event_through_a_link_stores_the_links_identity(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """Other new events keep the shape they had before join links."""
+    administrator, project, readers = await _project(accounts, "Fictional court rolls")
+    bea = await invite_and_accept(accounts, administrator, "bea.reader")
+    cy = await invite_and_accept(accounts, administrator, "cy.reader")
+    issued = await _make(accounts, administrator, project, readers)
+    await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+    await accounts.group_members.add_member(principal_of(administrator), readers, cy.id)
+
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        collection = connection.document_collection(PERMISSION_EVENTS_COLLECTION_NAME)
+        added = await collection.find_many(
+            {"change": PermissionChange.GROUP_MEMBER_ADDED.value}, sort=(), limit=None
+        )
+
+    by_person = {stored["user_id"]: stored for stored in added}
+    assert by_person[bea.id.value]["join_link_id"] == issued.listed.link.id.value
+    assert "join_link_id" not in by_person[cy.id.value]
 
 
 async def test_guessed_secrets_lock_the_address_out_as_failed_sign_ins_do(

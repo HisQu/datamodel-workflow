@@ -752,32 +752,35 @@ memory, and only the way back (`/join`) goes through the routing state, which si
 registration carry on. A deleted project's link says nothing it offered.
 
 Joining is ordered as accepting an invitation is, since MongoDB runs without transactions: the
-checks, then one commit point, then the membership. The checks are those of putting a person in
-(`GroupMemberService.check_addition`), by the maker as their account and rights are then. The
-commit point is one conditional write on the link that adds the account to those who joined and
-counts its use, only while the link is unrevoked, unexpired, below its limit and the account has
-not joined through it. Revoking writes the same document, so whichever comes first wins; of two
-people at the limit one gets in, and one account takes one use. Then the membership is written. A
-definite non-write (the person was put in meanwhile) gives the use back; a write that fails may
-have landed, so its use stays spent and the failure is logged. Whoever joined but is not in the
-group after such a failure is put in when they open the link again while it is neither revoked
-nor expired, without a second use; a revoked or expired link refuses them, so the manager's
-revocation wins. Any link not revoked yet can be revoked, used up or expired too.
+checks, then one commit point, then the membership. An account that used the link before is
+refused, whatever its membership, so a person a manager took out stays out. The checks are those
+of putting a person in (`GroupMemberService.check_addition`), by the maker as their account and
+rights are then. The commit point is one conditional write on the link that adds the account to
+those who used it and counts its use, only while the link is unrevoked, unexpired, below its
+limit and the account has not used it. Revoking writes the same document, so whichever comes
+first wins; of two people at the limit one gets in, and one account takes one use. Then the
+membership is written. Only the request that committed may give the use back, and only on a
+definite non-write (the person was put in meanwhile); a write that fails may have landed, so its
+use stays spent and the failure is logged. Any link not revoked yet can be revoked, used up or
+expired too. So a link gives nothing its group and its maker could not.
 
-Known limit: the commit compares the expiry with the time read just before its write, so a join
-whose write lands a few milliseconds after the expiry is accepted.
+Known limits: a crash between the commit and the membership leaves the use spent and the person
+outside the group, and a manager adds them by hand or makes a new link; the commit compares the
+expiry with the time read just before its write, so a join whose write lands a few milliseconds
+after the expiry is accepted.
 
 Accepted limits of accounts as a whole (Johannes to note): the maker's rights are read just
 before the commit, not inside it, the gap every addition in accounts has without transactions;
 and a history write can fail after the change it records.
 
-So a link gives nothing its group and its maker could not. Signed out,
-the page offers sign-in or registration where the installation allows it, both of which come
-back to it, through an account that waits for confirmation or approval too. Previewing and joining take the sign-in backoff per client address, and every
-refusal counts (an unknown secret, a link that admits nobody, a refused join); admissions
-don't. The web container gives the two routes their own request bucket, apart from sign-in's,
-with room for a seminar room of thirty previewing and joining from one shared address; the web
-app tries a preview or join refused as busy again by itself after a short pause, saying so. Making and revoking a link are
+Signed out, the page offers sign-in or registration where the installation allows it, both of
+which come back to it, through an account that waits for confirmation or approval too.
+Previewing and joining take the sign-in backoff per client address: an unknown secret, a
+revoked, expired or used-up link and a refused join count; admissions don't, nor does a valid
+link's refusal only because this account used it or is in the group already. The web container
+gives the two routes their own request bucket, apart from sign-in's, with room for a seminar
+room of thirty previewing and joining from one shared address; the web app tries a preview or
+join refused as busy again by itself after a short pause, saying so. Making and revoking a link are
 `join_link_made` and `join_link_revoked` in the permission history, by the group's identity even
 once it is removed; each use is a `group_member_added` naming the link.
 
