@@ -195,7 +195,7 @@ def _supervise(tool_file: str, limit_bytes: int) -> int:
     argv = [sys.executable, "-I", "-B", "-X", "utf8", os.path.abspath(__file__), TOOL_PROCESS_FLAG, tool_file]
     child = os.posix_spawn(sys.executable, argv, os.environ)
     reader: Callable[[], int] | None = None
-    over = False
+    over = killed = False
     unreadable_since: float | None = None
     while not over and (unreadable_since is None or time.monotonic() - unreadable_since < ENDING_SECONDS):
         time.sleep(MEMORY_CHECK_SECONDS)
@@ -208,13 +208,15 @@ def _supervise(tool_file: str, limit_bytes: int) -> int:
         except (OSError, ValueError):
             if unreadable_since is None:
                 unreadable_since = time.monotonic()
-    else:  # over, or unreadable and alive past ENDING_SECONDS: killed, its peak read as it is reaped
+    else:  # over, or unreadable and alive past ENDING_SECONDS: signalled, its status and peak read as it is reaped
         os.kill(child, signal.SIGKILL)
-        usage = os.wait4(child, 0)[2]
+        status, usage = os.wait4(child, 0)[1:]
+        # A child that ended on its own after the last look keeps its own status.
+        killed = os.WIFSIGNALED(status) and os.WTERMSIG(status) == signal.SIGKILL
     if over or usage.ru_maxrss * _MAXRSS_BYTES > limit_bytes:
         os.write(2, f"MemoryError: the tool used more than its memory limit of {limit_bytes >> 20} MB and was stopped.\n".encode())
         return MEMORY_LIMIT_EXIT_CODE
-    if not ended:
+    if killed:
         os.write(2, unchecked)
         return MEMORY_UNCHECKED_EXIT_CODE
     code = os.waitstatus_to_exitcode(status)
