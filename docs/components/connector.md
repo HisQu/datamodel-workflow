@@ -280,7 +280,12 @@ cancel_grace_seconds = 10
 The result holds every agent message of the turn in order (the last is the answer), the
 local tool calls (kind, status, title, workspace-relative paths; no content), usage, the
 agent's name and version and the LLM actually selected, and whether the session was
-continued, fresh, isolated or resumed. Isolated and resumed sessions are closed after the
+continued, fresh, isolated or resumed. The agent's name, version and LLM ID are checked
+before a Run is told them (D-4): a name that is no program name becomes the agent's ID on
+this PC, a version that is no release version and an LLM ID not shaped as one become
+`null`, and the agent's own text goes to the PC's log (`acp_agent_identity_unchecked`).
+Agent messages and tool-call titles are the turn's transcript, not a failure's explanation,
+and are relayed as the agent wrote them. Isolated and resumed sessions are closed after the
 turn. **As built (F105, 28 Oct):** the journal keeps each session key's agent session ID
 (processes.md E-2); a `resume` turn reopens the session its `resumes` key names, in the
 same working folder, with `session/resume`, else `session/load`, as the adapter's
@@ -458,7 +463,10 @@ flowchart TB
   answered with the turn's current state ([connector-protocol.md](connector-protocol.md#delivery-acknowledgements-and-idempotency)).
 - **Reconnect** with exponential back-off and jitter (1 s doubling to 60 s). On
   reconnect, the hello lists running turns and live session keys, and every
-  unacknowledged result is sent again.
+  unacknowledged result is sent again. A result journaled before the connector last started
+  (perhaps by an older version) goes again with its problem code's title as the detail, its
+  `details.reason` alone, and checked agent identity and runtime version; the journal's
+  stored shape is unchanged.
 - **Connector restart:** turns that were accepted but not finished are reported
   `failed`, `turn_interrupted`, `provider_contact: possible`. Their agent processes died
   with the connector; children are started so that they do. Sessions are gone; the
