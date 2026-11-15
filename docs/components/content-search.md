@@ -6,10 +6,10 @@ run and measure it. The decisions are [content.md D-16](content.md#d-16--corpus-
 Paths are under `server/src/dmw/` or `frontend/src/` unless written in full.
 
 D-16 records that tuning, prefix syntax, highlighting by the engine and vector search wait for
-the colleague who built v1's regest search. The search language (its parser, its MongoDB mapping
-and its search-field commands) is the search language package, `mongodbapi-search`, which DMW
-pins as a git source and reaches only through `content/search/language.py` (built
-provisionally, awaiting record R1). Its home is open. SG-7 says where a change goes. The design round of 13 Nov 2026 for regest search, a proposal awaiting
+the colleague who built v1's regest search. The search language (its parser and its
+search-field commands) and its MongoDB mapping came over from v1 as they were (CO-12) and live
+here: `content/search/language/` and `content/search/mongo_convert_query.py`. SG-7 says how to
+work on them. The design round of 13 Nov 2026 for regest search, a proposal awaiting
 Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../proposals/regest-search/):
 [the v1 inventory](../proposals/regest-search/inventory.md),
 [the audit this guide answers](../proposals/regest-search/v2-search-audit.md),
@@ -26,11 +26,11 @@ Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../propos
 | Client | `api/content/searchApi.ts` (`searchCorpora`) | `GET /api/projects/{project}/search` and its decoding |
 | Route | `api/routes/content/content_reads.py` (`search_corpora`) | Permission, the versions searched, `SearchTarget` |
 | Operation | `content/services/corpus/corpus_search.py` (`CorpusSearchService.search`) | The three strategies and their merge |
-| The search language | the search language package, through `content/search/language.py` | Its parser, MongoDB mapping and command grammar; the only module that imports the package (import contract `search-language-one-seam`) |
-| Syntax | `content/search/query.py` | The typed query DMW reads from the package's tree |
+| The search language | `content/search/language/` | The query parser and the command grammar, engine-neutral (import contract `search-language-stands-alone`) |
+| Syntax | `content/search/query.py` | The typed query DMW reads from the parser's tree |
 | Search-field commands | `content/search/commands.py` | What `/type:`, `/scoring:`, `/search_ontology`, `/header_label:`, `/subentry_label:` and `/clear` mean here |
 | Engine port | `content/search/ports.py` (`CorpusSearch`) | What an engine takes and returns |
-| MongoDB Search, what it is asked | `content/search/mongo_query.py` | Index definition and analyzers; the package's mapping on DMW's fields, in the version and attached-data filters |
+| MongoDB Search, what it is asked | `content/search/mongo_query.py`, `mongo_convert_query.py` | Index definition and analyzers; v1's mapping (`mongo_convert_query.py`) on DMW's fields, in the version and attached-data filters |
 | MongoDB Search, the adapter | `content/search/mongo_corpus_search.py` | The projection kept current; the search run |
 | Light mode, what it is asked | `content/search/sqlite_query.py` | The FTS5 `MATCH` expression |
 | Light mode, the adapter | `content/search/sqlite_corpus_search.py` | One FTS5 file per corpus; the search run |
@@ -69,7 +69,7 @@ flowchart LR
 2. The route checks the project, resolves the corpora to exact versions and calls the
    operation with `SearchTarget.TEXT` or `SearchTarget.STATEMENTS` (`search_in`).
 3. The operation refuses a query that is too long and reads its search-field commands with
-   the package's parser (`commands.py`): `/clear` alone searches nothing and answers `cleared`, so the
+   the command grammar (`commands.py`): `/clear` alone searches nothing and answers `cleared`, so the
    screen clears its settings; the others add to the request's settings, every one required,
    and a contradiction is refused. v1's header and subentry are the leading and the repeated
    child of each corpus's document split rule. It parses the words left (a query that is no
@@ -155,8 +155,9 @@ follows.
 
 From `server/`:
 
-- **Pure, no Docker, seconds:** what DMW reads from the package's parser tree
-  (`tests/content/search/test_search_query.py`; the language's own cases are the package's),
+- **Pure, no Docker, seconds:** the language's own cases (`tests/content/search/language/`),
+  the MongoDB mapping's (`test_mongo_convert_query.py`), what DMW reads from the parser's tree
+  (`tests/content/search/test_search_query.py`),
   what each engine is asked
   (`test_mongo_query.py`, `test_sqlite_query.py`), the ranking rules (`test_ranking.py`) and the
   indexed texts (`test_segment_texts.py`):
@@ -179,48 +180,82 @@ From `server/`:
 A changed engine mapping changes the expectations in `test_mongo_query.py` or
 `test_sqlite_query.py` first; the both-engine suite then shows whether the hits still agree.
 
-## SG-7 · Where work on the search continues
+## SG-7 · Working on the search
 
-A new search feature touches three places, in this order:
+The search language and its MongoDB mapping came over from v1 as they were (CO-12) and are
+maintained here, in module B's search. The language says what a query and its commands mean,
+before any engine runs them; each engine's adapter translates them; DMW's operation binds them
+to corpora, filters and ranking. The behaviour cases say what every engine must find.
 
-1. **The search language package**, with its own test: what a query or command means and what
-   MongoDB Search is asked. Its home is open; DMW reaches it only through
-   `content/search/language.py`, so a move changes that file and the pin in
-   `server/pyproject.toml`.
-2. **A behaviour case** in `server/tests/content/search/search_behaviour_cases.toml`: the
-   query and the hits it must find, run on both engines (SG-5). An engine that can't mean it
-   yet is marked `red` for it, with why.
-3. **DMW's share**, only what the feature needs: the typed query (`query.py`) or command
-   (`commands.py`); each engine's index or expression (`mongo_query.py`, `sqlite_query.py`);
-   the ranking rules (`ranking.py`); a filter (`attached.py`); and the API and web app only
-   for a new control.
+**From a fresh clone to a changed behaviour with a passing test:**
 
-**Worked example: partial words** (`fried` finds `Friedrich`). (1) The package's mapping
-sends a bare word as `text` on the field itself and phrases and fuzzy words to its `exact`
-form, tested in the package. (2) Cases W-1 and W-4 say `fried` finds the entries whose words
-start so, and that partial and exact words combine. (3) DMW's share: `query.py` reads the
+1. Get the code and the server's packages:
+   `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, then
+   `cd dmw-v2/server` and `uv sync`.
+2. Run the language's and the mapping's own tests (seconds, no database):
+   `uv run pytest tests/content/search/language tests/content/search/test_mongo_convert_query.py`.
+3. Change the language or the mapping and its test beside it: `src/dmw/content/search/language/`
+   with `tests/content/search/language/`, or `src/dmw/content/search/mongo_convert_query.py`
+   with `tests/content/search/test_mongo_convert_query.py`. Run step 2 again.
+4. Say what the search must now find: add a case to
+   `tests/content/search/search_behaviour_cases.toml` (a query and its hits over the fictional
+   corpus at its top; `red` for an engine that can't mean it yet, with why). Run every search
+   test on light mode, in seconds: `uv run pytest tests/content/search`.
+5. Check the server's rules, in seconds to a minute: `uv run ruff check src tests`,
+   `uv run mypy`, `uv run lint-imports`.
+6. Commit. The gate runs the same cases on MongoDB Search, with the rest of the server's
+   tests, as a fleet job (`just gate`, SG-5). With Docker, the MongoDB cases also run on one's
+   own machine, from the repository root:
+   `python scripts/mongo_search.py run --owner <you> search-tests uv run --directory server pytest tests/content/search`.
+
+**What changes where:**
+
+| Changed freely, with its tests | DMW's, changed with DMW's review |
+|---|---|
+| `language/regest_search_parser.py`: the query grammar | `query.py`, `commands.py`: what DMW reads from the tree and the commands |
+| `language/search_query_directives.py`: the command grammar | `mongo_query.py`: DMW's index, fields and filters around the mapping |
+| `mongo_convert_query.py`: the tree as a MongoDB Search operator | `sqlite_query.py`, the adapters, `ranking.py`, `attached.py` |
+| `search_behaviour_cases.toml`: new cases and `red` marks | the operation, the API and the web app |
+
+The language imports nothing of DMW and no engine, and only the MongoDB adapter uses the
+mapping (import contracts `search-language-stands-alone` and `mongo-mapping-only-for-mongodb`),
+so `uv run lint-imports` refuses a change that would tie them together. The carried files keep
+their author's style; ruff and strict mypy leave them out (`server/pyproject.toml`).
+
+**A ready first task: C-11.** An unknown `/type:` value is read as `all` today. It should be
+refused with a plain message, and the type words (`raw`, `annotated`, `ontology`) should come in
+as a parameter rather than a constant. The case is in the table, red on both engines; it turns
+green with the change in `language/search_query_directives.py`. An unknown `/scoring:` value is
+read as `constant` the same way. Beside it, two input rules DMW still applies on top of the
+parser (`query.py`, `_term`) could move into the language: a fuzzy word with no edits
+(`word~0`) is the whole word, and an empty phrase or fuzzy word (`""`, `~2`) is no term.
+
+**Worked example: partial words** (`fried` finds `Friedrich`). (1) The mapping sends a bare
+word as `text` on the field itself and phrases and fuzzy words to its `exact` form
+(`test_mongo_convert_query.py`). (2) Cases W-1 and W-4 say `fried` finds the entries whose
+words start so, and that partial and exact words combine. (3) DMW's share: `query.py` reads the
 bare word as `PartialWord`; `mongo_query.py`'s index gives each text an edge-gram analyzer
 (`PARTIAL_WORD_LONGEST`) and an `exact` form; `sqlite_query.py` writes it as a quoted FTS5
 prefix; `matching.py` marks it in the snippet.
 
 ```mermaid
 flowchart TB
-  subgraph pkg["The search language package (home open)"]
-    P["parser"]
-    Map["MongoDB mapping"]
-    Cmd["command grammar"]
+  subgraph lang["The search language, language/: engine-neutral"]
+    P["regest_search_parser.py"]
+    Cmd["search_query_directives.py"]
   end
-  L["content/search/language.py<br/>the one seam"] --> P & Map & Cmd
-  subgraph dmw["DMW, module B (content/search, services/corpus)"]
-    Q["query.py, commands.py"] --> L
-    Op["corpus_search.py<br/>the operation"] --> Q
+  subgraph dmw["DMW's search, module B"]
+    Q["query.py"] --> P
+    C["commands.py"] --> Cmd
+    Op["corpus_search.py<br/>the operation"] --> Q & C
     Op --> At["attached.py<br/>filters"]
     Op --> Port["ports.py<br/>CorpusSearch"]
-    Port --> Mq["mongo_query.py<br/>MongoDB Search"] --> L
-    Port --> Sq["sqlite_query.py<br/>light mode"]
+    Port --> Mongo["mongo_query.py<br/>MongoDB adapter"] --> Map["mongo_convert_query.py<br/>the MongoDB mapping"]
+    Port --> Lite["sqlite_query.py<br/>light mode"]
   end
   API["API route and agents' tool"] --> Op
   Web["web app search"] --> API
+  Cases["search_behaviour_cases.toml"] -. "runs on" .-> Mongo & Lite
 ```
 
 ## SG-6 · Measure it
