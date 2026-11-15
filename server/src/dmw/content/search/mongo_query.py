@@ -3,25 +3,28 @@ query (content.md D-16; the search guide, `docs/components/content-search.md`).
 
 Pure: no connection and no persistence import (`storage-behind-record-ports`), so
 `tests/content/search/test_mongo_query.py` checks the produced JSON without a MongoDB.
-This is v1's regest search mapping (`HisQu/MongoDBAPI` `feature/regest_search`,
-`convert.py` `query_to_mongodb`): a phrase is `phrase`, a fuzzy word is `text` with
-`fuzzy.maxEdits`, both on a field's exact words; AND is `compound.must` and OR is
-`compound.should` with `minimumShouldMatch: 1`. The adapter, `mongo_corpus_search.py`,
-keeps the index up to date and runs what this module builds.
+The query itself is translated by the colleague's mapping, which DMW pins (`mongodbapi-search`,
+`query_to_mongodb`; record R1, built provisionally): a bare word is `text` on the field's word
+starts, a phrase is `phrase` and a fuzzy word `text` with `fuzzy.maxEdits`, both on its
+`exact` form; AND is `compound.must`, OR `compound.should` with `minimumShouldMatch: 1`. DMW
+owns the index that mapping reads and the filters around it. The adapter,
+`mongo_corpus_search.py`, keeps the index up to date and runs what this module builds.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from mongodbapi_search.convert_query import query_to_mongodb
+
 from dmw.content.search.attached import ExceptDocuments, OnlyDocuments
-from dmw.content.search.query import FuzzyTerm, PartialWord
+from dmw.content.search.query import to_v1_tree
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from dmw.content.search.attached import DocumentRestriction
-    from dmw.content.search.query import AllTerms, SearchQuery, SearchTerm
+    from dmw.content.search.query import SearchQuery
     from dmw.kernel.ids import ItemId
 
 type Document = dict[str, object]
@@ -118,30 +121,12 @@ def corpus_operator(
 
 
 def search_operator(query: SearchQuery, path: str) -> Document:
-    """The query on `path`: one child stands alone, several are a compound."""
-    alternatives = [_all_terms(alternative, path) for alternative in query.alternatives]
-    if len(alternatives) == 1:
-        return alternatives[0]
-    return {"compound": {"should": alternatives, "minimumShouldMatch": 1}}
+    """The query on `path`, by his mapping, with partial words and BM25 scores."""
+    return query_to_mongodb(
+        to_v1_tree(query), path=[path], exact_analyzer=EXACT, partial_words=True
+    )
 
 
 def documents_operator(item_ids: frozenset[ItemId]) -> Document:
     """The documents named, by item ID."""
     return {"in": {"path": "item_id", "value": sorted(str(item_id) for item_id in item_ids)}}
-
-
-def _all_terms(alternative: AllTerms, path: str) -> Document:
-    terms = [_term(term, path) for term in alternative.terms]
-    return terms[0] if len(terms) == 1 else {"compound": {"must": terms}}
-
-
-def _term(term: SearchTerm, path: str) -> Document:
-    exact = {"value": path, "multi": EXACT}
-    match term:
-        case FuzzyTerm(word=word, maximum_edits=edits):
-            return {"text": {"query": word, "path": exact, "fuzzy": {"maxEdits": edits}}}
-        case PartialWord():
-            message = "A partial word is v1's mapping's to translate (record R1), not this copy's."
-            raise TypeError(message)
-        case _:
-            return {"phrase": {"query": term.text, "path": exact}}

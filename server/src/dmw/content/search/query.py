@@ -1,16 +1,16 @@
-"""DMW's one search syntax, parsed into a typed query that no engine owns (content.md D-16).
+"""DMW's typed view of a search query, read from the regest search language of the colleague
+who built v1's search (content.md D-16; record R1, built provisionally, awaiting acceptance).
 
-The syntax is v1's regest search syntax (`legacy/dmw/datamodel-workflow` branch
-`feature/onboarding-documentation` at `4e80eb6b1`, `regest_search_parser.py`, whose tests are
-the acceptance cases in `test_search_query.py`; v1's newer partial bare words, inventory S-4,
-are not taken yet):
+The language is his package `mongodbapi-search` (`parse_regest_search_query`), which DMW
+pins; its own tests are the language's cases. This module reads his tree into the typed
+query every engine and the hit locator take:
 
-- Words separated by spaces must all occur; `AND` between them says the same.
+- Bare words must all occur; `AND` between them says the same. A bare word matches every
+  word it starts (`PartialWord`): `fried` finds Friedrich.
 - `OR` separates alternatives; `AND` binds tighter, so `a b OR c` is `(a AND b) OR c`.
-- `"…"` is a phrase: its words stand together, in one segment. An unclosed quote is ignored.
-- `word~1` and `word~2` match the word with up to one or two edits; `~` alone means two,
-  larger numbers are capped at two. `"several words"~n` makes each word fuzzy.
-- `AND` and `OR` are operators in any case, when a space follows them.
+- `"…"` is a phrase of whole words, standing together in one segment.
+- `word~1` and `word~2` match the whole word with up to one or two edits; `~` alone means
+  two. `"several words"~n` makes each word fuzzy.
 
 A query matches a document when one alternative matches it: each of the alternative's
 terms occurs somewhere in the document, in any segments (document-level AND, as in v1).
@@ -21,8 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-MAXIMUM_FUZZY_EDITS: Final = 2
-_WORD_ENDS: Final = frozenset({"~", '"'})
+from mongodbapi_search.regest_search_parser import parse_regest_search_query
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,9 +33,8 @@ class PhraseTerm:
 
 @dataclass(frozen=True, slots=True)
 class PartialWord:
-    """A bare word as v1 means it since `4e80eb6b1` (its parser's `text` node): it matches
-    every word it starts, `fried` finds Friedrich. Only v1's parser makes one; the parser
-    below still reads a bare word as a `PhraseTerm` until DMW calls v1's (record R1)."""
+    """A bare word (his tree's `text` node): it matches every word it starts, `fried` finds
+    Friedrich."""
 
     word: str
 
@@ -75,66 +73,70 @@ class SearchQuery:
         return any(isinstance(term, FuzzyTerm) for term in self.terms)
 
 
+type V1Node = dict[str, object]
+"""A node of his parser's tree: `type` is `text`, `phrase`, `fuzzy`, `and` or `or`."""
+
+_LEAF_TYPES: Final = frozenset({"text", "phrase", "fuzzy"})
+
+
 def parse_search_query(text: str) -> SearchQuery | None:
     """The query `text` states, or `None` if it states no term."""
-    query = text.strip()
-    alternatives: list[list[SearchTerm]] = [[]]
-    position = 0
-    while position < len(query):
-        if query[position] == '"':
-            position = _read_quoted(query, position, alternatives[-1])
-        elif query[position].isspace():
-            position += 1
-        elif query[position : position + 4].upper() == "AND ":
-            position += 3  # every term is required anyway
-        elif query[position : position + 3].upper() == "OR ":
-            alternatives.append([])
-            position += 2
-        else:
-            position = _read_word(query, position, alternatives[-1])
-    kept = tuple(AllTerms(tuple(terms)) for terms in alternatives if terms)
+    tree = parse_regest_search_query(text)
+    if tree is None:
+        return None
+    kept = tuple(
+        AllTerms(terms)
+        for alternative in _children(tree, "or")
+        if (terms := tuple(term for leaf in _children(alternative, "and") if (term := _term(leaf))))
+    )
     return SearchQuery(kept) if kept else None
 
 
-def _read_quoted(query: str, position: int, terms: list[SearchTerm]) -> int:
-    """Add the quoted phrase at `position`, or its fuzzy words; return where it ends."""
-    closing = query.find('"', position + 1)
-    if closing == -1:
-        return position + 1  # an unclosed quote is ignored
-    words = query[position + 1 : closing].split()
-    position = closing + 1
-    if position < len(query) and query[position] == "~":
-        edits, position = _edits(query, position + 1)
-        terms.extend(_fuzzy(word, edits) for word in words)
-    elif words:
-        terms.append(PhraseTerm(" ".join(words)))
-    return position
+def _children(node: V1Node, kind: str) -> list[V1Node]:
+    """A node's children if it is of `kind`, else the node alone."""
+    if node["type"] != kind:
+        return [node]
+    children = node["children"]
+    if not isinstance(children, list):
+        message = f"An {kind!r} node without children: {node!r}"
+        raise TypeError(message)
+    return children
 
 
-def _read_word(query: str, position: int, terms: list[SearchTerm]) -> int:
-    """Add the word at `position`, fuzzy if `~` follows it; return where it ends."""
-    end = position
-    while end < len(query) and not query[end].isspace() and query[end] not in _WORD_ENDS:
-        end += 1
-    word = query[position:end]
-    if end < len(query) and query[end] == "~":
-        edits, end = _edits(query, end + 1)
-        if word:  # a `~` with no word before it is ignored
-            terms.append(_fuzzy(word, edits))
-    else:
-        terms.append(PhraseTerm(word))
-    return end
+def _term(leaf: V1Node) -> SearchTerm | None:
+    """A leaf as a typed term. Two leaves his parser makes and MongoDB Search can't run are
+    read as v2 read them before (proposed to him): a fuzzy word with no edits (`word~0`) is
+    the whole word, and an empty phrase or fuzzy word (`""`, `~2`) is no term."""
+    kind, value = leaf["type"], str(leaf["value"])
+    if kind not in _LEAF_TYPES:
+        message = f"Not a leaf of the search language: {kind!r}"
+        raise ValueError(message)
+    if not value.strip():
+        return None
+    match kind:
+        case "text":
+            return PartialWord(value)
+        case "fuzzy" if (edits := int(str(leaf["distance"]))) > 0:
+            return FuzzyTerm(value, edits)
+        case _:
+            return PhraseTerm(value)
 
 
-def _edits(query: str, start: int) -> tuple[int, int]:
-    """The edit distance written from `start` (two if none), capped, and where it ends."""
-    end = start
-    while end < len(query) and query[end].isdigit():
-        end += 1
-    edits = int(query[start:end]) if end > start else MAXIMUM_FUZZY_EDITS
-    return min(edits, MAXIMUM_FUZZY_EDITS), end
+def to_v1_tree(query: SearchQuery) -> V1Node:
+    """The typed query as his tree again, for his mapping: one alternative stands alone, one
+    term needs no `and`."""
+    groups: list[V1Node] = []
+    for alternative in query.alternatives:
+        leaves = [_leaf(term) for term in alternative.terms]
+        groups.append(leaves[0] if len(leaves) == 1 else {"type": "and", "children": leaves})
+    return groups[0] if len(groups) == 1 else {"type": "or", "children": groups}
 
 
-def _fuzzy(word: str, edits: int) -> SearchTerm:
-    """`word~0` asks for no edits: the word itself."""
-    return FuzzyTerm(word, edits) if edits > 0 else PhraseTerm(word)
+def _leaf(term: SearchTerm) -> V1Node:
+    match term:
+        case PartialWord(word=word):
+            return {"type": "text", "value": word}
+        case FuzzyTerm(word=word, maximum_edits=edits):
+            return {"type": "fuzzy", "value": word, "distance": edits}
+        case PhraseTerm(text=text):
+            return {"type": "phrase", "value": text}

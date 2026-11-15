@@ -20,13 +20,16 @@ from dmw.content.search.sqlite_query import fts5_expression
 @pytest.mark.parametrize(
     ("query", "expected"),
     [
-        ("Henricus", '("Henricus")'),
+        ("Henricus", '("Henricus"*)'),
         ('"Henricus de Bocholdia"', '("Henricus de Bocholdia")'),
-        ("Henricus de Bocholdia", '("Henricus" "de" "Bocholdia")'),
-        ("Henricus OR Friderich", '("Henricus") OR ("Friderich")'),
-        ("Henricus Bocholdia OR Friderich", '("Henricus" "Bocholdia") OR ("Friderich")'),
+        ("Henricus de Bocholdia", '("Henricus"* "de"* "Bocholdia"*)'),
+        ("Henricus OR Friderich", '("Henricus"*) OR ("Friderich"*)'),
+        (
+            'Henricus "de Bocholdia" OR Friderich',
+            '("Henricus"* "de Bocholdia") OR ("Friderich"*)',
+        ),
         # FTS5's own operators and prefix marks stay words.
-        ("NEAR NOT Henri*", '("NEAR" "NOT" "Henri*")'),
+        ("NEAR NOT Henri*", '("NEAR"* "NOT"* "Henri*"*)'),
     ],
 )
 def test_each_query_maps_to_quoted_fts5_strings(query: str, expected: str) -> None:

@@ -227,6 +227,7 @@ dependencies = [
     { name = "cryptography" },
     { name = "fastapi" },
     { name = "google-re2" },
+    { name = "mongodbapi-search" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pygit2" },
@@ -263,6 +264,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=46" },
     { name = "fastapi", specifier = ">=0.146,<0.147" },
     { name = "google-re2", specifier = ">=1.1" },
+    { name = "mongodbapi-search", directory = "../../mongodbapi-search/mongodbapi-search" },
     { name = "pydantic", specifier = ">=2.14,<3" },
     { name = "pydantic-settings", specifier = ">=2.16,<3" },
     { name = "pygit2", specifier = ">=1.18" },
@@ -511,6 +513,16 @@ sdist = { url = "https://files.pythonhosted.org/packages/d6/54/cfe61301667036ec9
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl", hash = "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8", size = 9979, upload-time = "2022-08-14T12:40:09.779Z" },
 ]
+
+[[package]]
+name = "mongodbapi-search"
+version = "0.1.0"
+source = { directory = "../../mongodbapi-search/mongodbapi-search" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest" }]
 
 [[package]]
 name = "mypy"

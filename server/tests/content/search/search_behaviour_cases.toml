@@ -54,8 +54,6 @@ note = """Read as a prefix: `fried` finds Friedrich, Friedhelm and Fried, not Go
 a word inside a longer word matches as well depends on the analyzer of his index
 `regest_raw_search`, which no repository holds; this case states the prefix reading until
 it is read."""
-red = ["mongodb_search", "sqlite_fts5"]
-red_because = "v2 matches a bare word exactly (its parser makes a phrase); his parser makes it `text`."
 
 [[cases]]
 id = "W-2"
@@ -74,8 +72,6 @@ id = "W-4"
 meaning = "Partial and exact words combine in one query."
 query = 'fried "Nirgendwo"'
 hits = ["b/1"]
-red = ["mongodb_search", "sqlite_fts5"]
-red_because = "v2 matches a bare word exactly."
 
 [[cases]]
 id = "W-5"

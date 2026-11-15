@@ -7,8 +7,11 @@ Paths are under `server/src/dmw/` or `frontend/src/` unless written in full.
 
 The colleague who built v1's regest search owns later engine changes: D-16 records Johannes's
 decision that tuning, prefix syntax, highlighting by the engine and vector search wait for this
-colleague. Such a change usually starts at the syntax (`query.py`), at what each engine is
-asked (`mongo_query.py`, `sqlite_query.py`) or at the ranking rules (`ranking.py`). The design round of 13 Nov 2026 for regest search, a proposal awaiting
+colleague. The search language, its parser and its MongoDB mapping, is his package
+`mongodbapi-search` in his MongoDBAPI repository, which DMW pins (built provisionally, awaiting
+record R1); a change to what a query means starts there, with its tests and a behaviour case
+(SG-5). DMW's side of such a change is what each engine is asked (`mongo_query.py`'s index,
+`sqlite_query.py`) or the ranking rules (`ranking.py`). The design round of 13 Nov 2026 for regest search, a proposal awaiting
 Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../proposals/regest-search/):
 [the v1 inventory](../proposals/regest-search/inventory.md),
 [the audit this guide answers](../proposals/regest-search/v2-search-audit.md),
@@ -25,9 +28,9 @@ Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../propos
 | Client | `api/content/searchApi.ts` (`searchCorpora`) | `GET /api/projects/{project}/search` and its decoding |
 | Route | `api/routes/content/content_reads.py` (`search_corpora`) | Permission, the versions searched, `SearchTarget` |
 | Operation | `content/services/corpus/corpus_search.py` (`CorpusSearchService.search`) | The three strategies and their merge |
-| Syntax | `content/search/query.py` | The one parser, to a typed query no engine owns |
+| Syntax | `mongodbapi-search` (his package), `content/search/query.py` | His parser; the typed query DMW reads from its tree |
 | Engine port | `content/search/ports.py` (`CorpusSearch`) | What an engine takes and returns |
-| MongoDB Search, what it is asked | `content/search/mongo_query.py` | Index definition, analyzer, `$search` operator |
+| MongoDB Search, what it is asked | `content/search/mongo_query.py` | Index definition and analyzers; his mapping on DMW's fields, in the version and attached-data filters |
 | MongoDB Search, the adapter | `content/search/mongo_corpus_search.py` | The projection kept current; the search run |
 | Light mode, what it is asked | `content/search/sqlite_query.py` | The FTS5 `MATCH` expression |
 | Light mode, the adapter | `content/search/sqlite_corpus_search.py` | One FTS5 file per corpus; the search run |
@@ -82,8 +85,7 @@ follows.
      (`mongo_query.SEARCH_INDEX_DEFINITION`). Each text is indexed twice, as v1's mapping
      reads it: the field by the starts of its words (up to `PARTIAL_WORD_LONGEST` letters),
      for a bare word as `text`; its `exact` form by whole words, for phrases and fuzzy words.
-     DMW's mapping reads only `exact` until it calls v1's mapping, so a bare word is still a
-     whole word (behaviour cases W-1, W-4). One index serves every corpus of the
+     One index serves every corpus of the
      installation, so all projects' texts shape the term statistics.
    - Light mode: FTS5's `bm25` rank over one row per document (`document_texts`) or per
      document and segment type (`typed_texts`, one table for all types, filtered by type). The
@@ -121,14 +123,18 @@ follows.
 - Folding differs in detail: FTS5 removes diacritics, MongoDB's ASCII folding maps more
   characters. A word may match in one engine and not the other at the edges.
 - Several corpora are fused by rank (R-2), not ranked together.
+- Partial words: FTS5's prefix query has no longest start, where MongoDB's index holds starts
+  up to `PARTIAL_WORD_LONGEST` letters. A bare word FTS5 cuts into pieces (`St.-Victor`)
+  needs the pieces in a row, the last a start; MongoDB's `text` takes any piece.
 - Entry keys and titles (`sqlite_entry_index.py`) are SQLite in both modes.
 
 ## SG-5 · Run its tests
 
 From `server/`:
 
-- **Pure, no Docker, seconds:** the syntax with v1's acceptance cases
-  (`tests/content/search/test_search_query.py`), what each engine is asked
+- **Pure, no Docker, seconds:** what DMW reads from his parser's tree
+  (`tests/content/search/test_search_query.py`; the language's own cases are his package's),
+  what each engine is asked
   (`test_mongo_query.py`, `test_sqlite_query.py`), the ranking rules (`test_ranking.py`) and the
   indexed texts (`test_segment_texts.py`):
   `uv run pytest tests/content/search/test_search_query.py tests/content/search/test_mongo_query.py tests/content/search/test_sqlite_query.py tests/content/search/test_ranking.py`.
@@ -149,7 +155,6 @@ From `server/`:
 
 A changed engine mapping changes the expectations in `test_mongo_query.py` or
 `test_sqlite_query.py` first; the both-engine suite then shows whether the hits still agree.
-`_v1_now_text` marks v1's newer partial-word cases v2 has not taken (design RS-7).
 
 ## SG-6 · Measure it
 

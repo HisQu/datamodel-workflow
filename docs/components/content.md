@@ -601,10 +601,10 @@ second one.
 Amended 2026-10-27 by [ADR-0034](../adr/0034-one-search-mongodb-search-by-default.md) (Proposed).
 `corpus_search.search(corpus versions, query, segment type, limit)` is DMW's one search: every
 caller, over one corpus version, a selection or all of a project's corpora (F20, F31). The
-query is Simeon's v1 syntax, parsed once into a typed query that no engine owns
-(`content/search/query.py`; his parser tests from `legacy/dmw/datamodel-workflow` at
-`4e80eb6b1` are its acceptance cases, v1's newer partial bare words not yet taken): words
-are all required, `"…"` is a phrase, `OR` separates alternatives (`AND` binds tighter), and `word~1` or `word~2` is fuzzy. **A document
+query is Simeon's v1 syntax, parsed by his package `mongodbapi-search` and read once into a
+typed query (`content/search/query.py`; built provisionally, awaiting record R1, which moves
+the language to his component): words are all required and a bare word matches the words it
+starts, `"…"` is a phrase of whole words, `OR` separates alternatives (`AND` binds tighter), and `word~1` or `word~2` is fuzzy. **A document
 matches when an alternative's every term occurs in it, in any segments; a phrase stays within
 one segment** (as v1; this replaces the earlier rule of every word in one segment). With a
 segment type, only segments of that type count. A hit is a document, with the segment where it
@@ -615,8 +615,8 @@ The engine sits behind the `CorpusSearch` port and is an installation setting,
 `content.search_engine`:
 
 - **`mongodb_search`, the default:** MongoDB Search (`$search`), served by `mongot` beside
-  `mongod`, Simeon's mapping (phrase, `text` with `fuzzy.maxEdits`, `compound.must` and
-  `compound.should`). One projection collection holds a record per corpus and document blob
+  `mongod`, Simeon's mapping from his package (`text` on word starts, phrase and `text` with
+  `fuzzy.maxEdits` on whole words, `compound.must` and `compound.should`). One projection collection holds a record per corpus and document blob
   (its segments' own texts, by type too, and the versions holding it); one index ranks every
   corpus together.
 - **`sqlite_fts5`, light mode:** one SQLite FTS5 file per corpus under
