@@ -203,10 +203,17 @@ class MongoDocumentCollection:
             elif existing[0].get("latestDefinition") != index.definition:
                 await self._collection.update_search_index(index.name, index.definition)
 
-    async def search_index_queryable(self, name: str) -> bool:
-        with self._search_errors_translated("search_index_queryable"):
-            existing = await (await self._collection.list_search_indexes(name)).to_list()
-        return bool(existing) and existing[0].get("queryable") is True
+    async def search_index_serves(self, index: SearchIndexDefinition) -> bool:
+        with self._search_errors_translated("search_index_serves"):
+            existing = await (await self._collection.list_search_indexes(index.name)).to_list()
+        if not existing:
+            return False
+        found = existing[0]
+        return (
+            found.get("queryable") is True
+            and found.get("status") == "READY"
+            and found.get("latestDefinition") == index.definition
+        )
 
     async def search(
         self, index: str, operator: Document, *, limit: int, fields: Sequence[str]

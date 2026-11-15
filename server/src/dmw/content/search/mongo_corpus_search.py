@@ -103,7 +103,7 @@ class MongoCorpusSearch:
             return
         await self._documents.ensure_search_index(SEARCH_INDEX)
         await self._wait_until(
-            lambda: self._documents.search_index_queryable(SEARCH_INDEX.name),
+            lambda: self._documents.search_index_serves(SEARCH_INDEX),
             what="the search index",
         )
         self._index_ready = True

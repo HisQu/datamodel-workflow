@@ -16,11 +16,7 @@ import pytest_asyncio
 
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.search.corpus_search_support import LIGHT, make_corpus
-from tests.content.search.search_behaviour import (
-    Scoring,
-    behaviour_cases,
-    behaviour_records,
-)
+from tests.content.search.search_behaviour import behaviour_cases, behaviour_records
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -50,9 +46,8 @@ async def test_a_search_finds_what_the_case_says(
         pytest.skip("Light mode refuses fuzzy words (ADR-0034 D3).")
     if engine in case.red:
         request.applymarker(pytest.mark.xfail(strict=True, reason=case.red_because))
-    if case.scoring is not Scoring.BM25:
-        pytest.fail(f"v2 has no `{case.scoring}` scoring choice; it ranks by BM25 only.")
-
+    # The search API takes no scoring choice yet: a `constant` case runs with BM25 and fails
+    # on its scores. Once it does, pass `case.scoring` here and the case turns green.
     result = await search_module.corpus_search.search(
         [behaviour_corpus], case.query, segment_type=None, limit=20
     )

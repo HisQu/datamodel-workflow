@@ -6,12 +6,18 @@ ready before DMW calls his mapping. All data is fictional (`search_behaviour_cas
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from dmw.content.search.mongo_corpus_search import DOCUMENTS_COLLECTION
-from dmw.content.search.mongo_query import EXACT, SEARCH_INDEX_NAME, text_path
+from dmw.content.search.mongo_query import (
+    EXACT,
+    SEARCH_INDEX_DEFINITION,
+    SEARCH_INDEX_NAME,
+    text_path,
+)
+from dmw.kernel.persistence.documents import SearchIndexDefinition
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.content.search.corpus_search_support import (
@@ -73,3 +79,34 @@ async def test_the_index_matches_word_starts_and_exact_words(
                 )
                 == []
             )
+
+
+_EARLIER_DEFINITION: Final[Document] = {
+    "analyzer": "lucene.standard",
+    "mappings": {"dynamic": False, "fields": {"segments": {"type": "string"}}},
+}
+"""An index as an earlier release left it: no `exact` form, no segment types."""
+
+
+async def test_a_changed_index_is_searched_only_once_it_serves_the_new_definition(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A deployed server keeps its search index; the first search after an upgrade replaces
+    its definition and waits until `mongot` serves the new one, never querying the old."""
+    clear_dmw_environment(monkeypatch)
+    settings = mongo_test_settings(tmp_path)
+    async with mongo_test_connection(settings) as connection:
+        await require_mongot(connection)
+        documents = connection.document_collection(DOCUMENTS_COLLECTION)
+        earlier = SearchIndexDefinition(name=SEARCH_INDEX_NAME, definition=_EARLIER_DEFINITION)
+        await documents.ensure_search_index(earlier)
+        current = SearchIndexDefinition(name=SEARCH_INDEX_NAME, definition=SEARCH_INDEX_DEFINITION)
+        async with SearchModule(settings, connection=connection, recorded=Recorded()) as module:
+            version = await make_corpus(module, behaviour_records(), REGISTER_SEGMENTATION)
+
+            result = await module.corpus_search.search(
+                [version], '"benefice in Sonstwo" confrmed~1', segment_type="subentry", limit=5
+            )
+
+            assert [hit.document_key for hit in result.hits] == ["b/3"]
+            assert await documents.search_index_serves(current)

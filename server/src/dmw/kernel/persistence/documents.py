@@ -133,11 +133,14 @@ class DocumentCollection(Protocol):
 
     async def ensure_search_index(self, index: SearchIndexDefinition) -> None:
         """Create the search index, or replace its definition if it changed. Building it
-        takes `mongot` a while: `search_index_queryable` tells when it serves queries.
+        takes `mongot` a while: `search_index_serves` tells when it serves queries with it.
         Without `mongot`, every search call raises `DEPENDENCY_UNAVAILABLE` naming it."""
         ...
 
-    async def search_index_queryable(self, name: str) -> bool: ...
+    async def search_index_serves(self, index: SearchIndexDefinition) -> bool:
+        """Whether the index answers queries with this definition, built. A changed index
+        keeps answering with its old definition while `mongot` rebuilds it."""
+        ...
 
     async def search(
         self, index: str, operator: Document, *, limit: int, fields: Sequence[str]
