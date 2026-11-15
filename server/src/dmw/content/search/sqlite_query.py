@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.search.matching import without_accents
 from dmw.content.search.query import FuzzyTerm, PartialWord
 
 if TYPE_CHECKING:
@@ -46,8 +47,11 @@ def _all_terms(alternative: AllTerms) -> str:
 
 
 def _word_starts(word: str) -> str:
-    """Each piece FTS5's tokenizer would cut from `word` as a start, any of them."""
-    pieces = [_quoted(piece) + "*" for piece in _PIECE.findall(word)] or [_quoted(word) + "*"]
+    """Each piece FTS5's tokenizer would cut from `word` as a start, any of them. Accents go
+    first, as `remove_diacritics` drops them: a decomposed accent is no word break."""
+    pieces = [_quoted(piece) + "*" for piece in _PIECE.findall(without_accents(word))] or [
+        _quoted(word) + "*"
+    ]
     return pieces[0] if len(pieces) == 1 else "(" + " OR ".join(pieces) + ")"
 
 

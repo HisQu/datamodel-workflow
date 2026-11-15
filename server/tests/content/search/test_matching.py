@@ -19,6 +19,13 @@ def test_a_partial_word_matches_the_words_it_starts_folded() -> None:
     assert not text_matches(_query(PhraseTerm("fried")), ["Imma Friedrich, abbess"])
 
 
+def test_a_decomposed_accent_stays_in_its_word() -> None:
+    """`I` followed by a combining acute is one letter: the word is not cut in two pieces."""
+    query = _query(PartialWord("FRÍED"))
+    assert text_matches(query, ["Imma Friedrich, abbess"])
+    assert not text_matches(query, ["Edward, scribe"])
+
+
 def test_a_partial_word_of_several_pieces_matches_any_pieces_start() -> None:
     """As MongoDB Search's `text` takes any of the words its analyzer cuts."""
     query = _query(PartialWord("St.-Victor"))

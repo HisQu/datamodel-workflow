@@ -32,6 +32,8 @@ from dmw.content.search.sqlite_query import fts5_expression
         ("NEAR NOT Henri*", '("NEAR"* AND "NOT"* AND "Henri"*)'),
         # A bare word of several pieces matches any piece's start, as MongoDB's `text` does.
         ("St.-Victor", '(("St"* OR "Victor"*))'),
+        # A decomposed accent is part of its letter, not a break between pieces.
+        ("FRÍED", '("FRIED"*)'),
     ],
 )
 def test_each_query_maps_to_quoted_fts5_strings(query: str, expected: str) -> None:

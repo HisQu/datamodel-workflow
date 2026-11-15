@@ -52,7 +52,13 @@ class LocatedHit:
 
 def fold(text: str) -> str:
     """Lower case without accents: `Münstér` and `munster` fold alike."""
-    return _COMBINING_MARKS.sub("", unicodedata.normalize("NFKD", text)).casefold()
+    return without_accents(unicodedata.normalize("NFKD", text)).casefold()
+
+
+def without_accents(text: str) -> str:
+    """`text` without its accents, however typed: a decomposed `I` and acute accent (`Í`)
+    is one letter `I`, not a word break."""
+    return _COMBINING_MARKS.sub("", unicodedata.normalize("NFD", text))
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,7 +174,7 @@ def _terms_found(query: SearchQuery, texts: Sequence[str]) -> set[_PreparedTerm]
 
 
 def _prepared(term: SearchTerm) -> _PreparedTerm:
-    words = tuple(fold(match.group()) for match in _WORD.finditer(_term_text(term)))
+    words = tuple(match.group() for match in _WORD.finditer(fold(_term_text(term))))
     return _PreparedTerm(
         words,
         term.maximum_edits if isinstance(term, FuzzyTerm) else 0,

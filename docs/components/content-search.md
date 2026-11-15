@@ -106,8 +106,8 @@ follows.
 
 **How Boolean queries and filters change scores.**
 
-- Words in one alternative are all required (`compound.must` in MongoDB, adjacent quoted
-  strings in FTS5); each matching term adds to the score.
+- Words in one alternative are all required (`compound.must` in MongoDB, `AND` in FTS5); each
+  matching term adds to the score.
 - `OR` alternatives are `compound.should` with one match required in MongoDB, `OR` in FTS5. A
   document matching several alternatives scores higher in both engines.
 - A phrase stays within one segment: one array element in MongoDB, between boundary tokens in
@@ -124,8 +124,8 @@ follows.
   characters. A word may match in one engine and not the other at the edges.
 - Several corpora are fused by rank (R-2), not ranked together.
 - Partial words: FTS5's prefix query has no longest start, where MongoDB's index holds starts
-  up to `PARTIAL_WORD_LONGEST` letters. A bare word FTS5 cuts into pieces (`St.-Victor`)
-  needs the pieces in a row, the last a start; MongoDB's `text` takes any piece.
+  up to `PARTIAL_WORD_LONGEST` letters. A bare word of several pieces (`St.-Victor`) matches
+  any piece's start in both engines, as MongoDB's `text` does.
 - Entry keys and titles (`sqlite_entry_index.py`) are SQLite in both modes.
 
 ## SG-5 · Run its tests
