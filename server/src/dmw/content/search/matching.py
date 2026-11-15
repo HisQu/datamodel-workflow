@@ -4,7 +4,8 @@ The engines find and rank documents. This module shows where a found document ma
 the segment and a snippet with the matches in `[` `]`. Artifact search uses it to match
 the few items of a model version, which need no index. Words are compared case- and
 accent-folded, as the engines' analyzers fold them; fuzzy words allow the query's edits
-(insertions, deletions, substitutions and adjacent transpositions).
+(insertions, deletions, substitutions and adjacent transpositions); a partial word matches
+the words it starts, and the whole word is marked.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.search.query import FuzzyTerm
+from dmw.content.search.query import FuzzyTerm, PartialWord, PhraseTerm
 from dmw.content.search.segment_texts import own_segment_texts
 
 if TYPE_CHECKING:
@@ -58,6 +59,8 @@ class _PreparedTerm:
     words: tuple[str, ...]
     """The term's folded words, in order."""
     edits: int
+    partial: bool
+    """The last word may be the start of a longer word (`PartialWord`)."""
 
     def could_occur_in(self, folded_text: str) -> bool:
         """A cheap first test: an exact term's first word is in the folded text."""
@@ -162,7 +165,11 @@ def _terms_found(query: SearchQuery, texts: Sequence[str]) -> set[_PreparedTerm]
 
 def _prepared(term: SearchTerm) -> _PreparedTerm:
     words = tuple(fold(match.group()) for match in _WORD.finditer(_term_text(term)))
-    return _PreparedTerm(words, term.maximum_edits if isinstance(term, FuzzyTerm) else 0)
+    return _PreparedTerm(
+        words,
+        term.maximum_edits if isinstance(term, FuzzyTerm) else 0,
+        partial=isinstance(term, PartialWord),
+    )
 
 
 def _words(text: str) -> list[_Word]:
@@ -176,18 +183,21 @@ def _spans(term: _PreparedTerm, words: Sequence[_Word]) -> list[tuple[int, int]]
     wanted = term.words
     if not wanted:
         return []
+    last = len(wanted) - 1
     return [
         (first, first + len(wanted))
-        for first in range(len(words) - len(wanted) + 1)
+        for first in range(len(words) - last)
         if all(
-            _within_edits(words[first + offset].folded, word, term.edits)
+            words[first + offset].folded.startswith(word)
+            if term.partial and offset == last
+            else _within_edits(words[first + offset].folded, word, term.edits)
             for offset, word in enumerate(wanted)
         )
     ]
 
 
 def _term_text(term: SearchTerm) -> str:
-    return term.word if isinstance(term, FuzzyTerm) else term.text
+    return term.text if isinstance(term, PhraseTerm) else term.word
 
 
 def _within_edits(found: str, wanted: str, edits: int) -> bool:

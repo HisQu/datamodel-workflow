@@ -78,9 +78,13 @@ follows.
 
 1. **R-1 · The engine's BM25** orders the documents whose text matches.
    - MongoDB Search: Lucene BM25 over `segments` (or `segments_by_type.<type>` with a segment
-     type). The analyzer is the standard tokenizer with lower case and ASCII folding
-     (`mongo_query.SEARCH_INDEX_DEFINITION`). One index serves every corpus of the installation, so all
-     projects' texts shape the term statistics.
+     type). Words are folded by the standard tokenizer with lower case and ASCII folding
+     (`mongo_query.SEARCH_INDEX_DEFINITION`). Each text is indexed twice, as v1's mapping
+     reads it: the field by the starts of its words (up to `PARTIAL_WORD_LONGEST` letters),
+     for a bare word as `text`; its `exact` form by whole words, for phrases and fuzzy words.
+     DMW's mapping reads only `exact` until it calls v1's mapping, so a bare word is still a
+     whole word (behaviour cases W-1, W-4). One index serves every corpus of the
+     installation, so all projects' texts shape the term statistics.
    - Light mode: FTS5's `bm25` rank over one row per document (`document_texts`) or per
      document and segment type (`typed_texts`, one table for all types, filtered by type). The
      tokenizer is `unicode61 remove_diacritics 2`. A hit's score is the negated rank.
@@ -128,6 +132,11 @@ From `server/`:
   (`test_mongo_query.py`, `test_sqlite_query.py`), the ranking rules (`test_ranking.py`) and the
   indexed texts (`test_segment_texts.py`):
   `uv run pytest tests/content/search/test_search_query.py tests/content/search/test_mongo_query.py tests/content/search/test_sqlite_query.py tests/content/search/test_ranking.py`.
+- **What a search must find:** `tests/content/search/search_behaviour_cases.toml` states v1's
+  search meaning as cases (a fictional corpus, a query, the hits), which
+  `test_search_behaviour.py` runs on both engines. A case an engine does not mean yet is
+  marked `red` for it, with why; the run fails once it passes, so the table moves with the
+  engines. The file is plain data, so another engine's owner can run the same cases.
 - **Both engines, one suite:** `tests/content/search/` runs each case on light mode and on
   MongoDB Search (`conftest.py`, fixture `search_module`). Without `DMW_TEST_MONGO_URL` the
   MongoDB cases skip and light mode still runs: `uv run pytest tests/content/search`.

@@ -33,6 +33,15 @@ class PhraseTerm:
 
 
 @dataclass(frozen=True, slots=True)
+class PartialWord:
+    """A bare word as v1 means it since `4e80eb6b1` (its parser's `text` node): it matches
+    every word it starts, `fried` finds Friedrich. Only v1's parser makes one; the parser
+    below still reads a bare word as a `PhraseTerm` until DMW calls v1's (record R1)."""
+
+    word: str
+
+
+@dataclass(frozen=True, slots=True)
 class FuzzyTerm:
     """A word matched with up to `maximum_edits` insertions, deletions, substitutions or
     transpositions."""
@@ -41,7 +50,7 @@ class FuzzyTerm:
     maximum_edits: int
 
 
-type SearchTerm = PhraseTerm | FuzzyTerm
+type SearchTerm = PhraseTerm | PartialWord | FuzzyTerm
 
 
 @dataclass(frozen=True, slots=True)

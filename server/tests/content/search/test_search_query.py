@@ -14,6 +14,7 @@ import pytest
 from dmw.content.search.query import (
     AllTerms,
     FuzzyTerm,
+    PartialWord,
     PhraseTerm,
     SearchQuery,
     parse_search_query,
@@ -24,9 +25,13 @@ if TYPE_CHECKING:
 
 
 def _v1_leaf(term: SearchTerm) -> dict[str, object]:
-    if isinstance(term, FuzzyTerm):
-        return {"type": "fuzzy", "value": term.word, "distance": term.maximum_edits}
-    return {"type": "phrase", "value": term.text}
+    match term:
+        case FuzzyTerm(word=word, maximum_edits=edits):
+            return {"type": "fuzzy", "value": word, "distance": edits}
+        case PartialWord(word=word):
+            return {"type": "text", "value": word}
+        case PhraseTerm(text=text):
+            return {"type": "phrase", "value": text}
 
 
 def _v1_group(alternative: AllTerms) -> dict[str, object]:

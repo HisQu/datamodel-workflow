@@ -9,6 +9,7 @@ import pytest
 from dmw.content.search.query import (
     AllTerms,
     FuzzyTerm,
+    PartialWord,
     PhraseTerm,
     SearchQuery,
     parse_search_query,
@@ -43,3 +44,11 @@ def test_a_fuzzy_word_never_reaches_light_mode() -> None:
     """The operation refuses fuzzy words first (`SearchFeature.FUZZY`); the mapping fails loud."""
     with pytest.raises(TypeError):
         fts5_expression(SearchQuery((AllTerms((FuzzyTerm("Friderich", 1),)),)))
+
+
+def test_a_partial_word_is_a_quoted_word_start() -> None:
+    """v1's bare word (`text`) matches every word it starts; FTS5's prefix mark after the
+    quotes says the same, and the word stays quoted, never read as FTS5 syntax."""
+    query = SearchQuery((AllTerms((PartialWord("fried"), PhraseTerm("Sonstwo"))),))
+    assert fts5_expression(query) == '("fried"* "Sonstwo")'
+    assert fts5_expression(SearchQuery((AllTerms((PartialWord('NOT"'),)),))) == '("NOT"""*)'

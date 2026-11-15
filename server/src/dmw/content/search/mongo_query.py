@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.search.attached import ExceptDocuments, OnlyDocuments
-from dmw.content.search.query import FuzzyTerm
+from dmw.content.search.query import FuzzyTerm, PartialWord
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -137,8 +137,11 @@ def _all_terms(alternative: AllTerms, path: str) -> Document:
 
 def _term(term: SearchTerm, path: str) -> Document:
     exact = {"value": path, "multi": EXACT}
-    if isinstance(term, FuzzyTerm):
-        return {
-            "text": {"query": term.word, "path": exact, "fuzzy": {"maxEdits": term.maximum_edits}}
-        }
-    return {"phrase": {"query": term.text, "path": exact}}
+    match term:
+        case FuzzyTerm(word=word, maximum_edits=edits):
+            return {"text": {"query": word, "path": exact, "fuzzy": {"maxEdits": edits}}}
+        case PartialWord():
+            message = "A partial word is v1's mapping's to translate (record R1), not this copy's."
+            raise TypeError(message)
+        case _:
+            return {"phrase": {"query": term.text, "path": exact}}

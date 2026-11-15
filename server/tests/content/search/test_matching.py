@@ -1,0 +1,41 @@
+"""Where a found document matches, the same way for every engine (`matching.py`): here for
+v1's partial word, which matches the words it starts. Fictional text."""
+
+from __future__ import annotations
+
+from dmw.content.domain.documents import CorpusDocument, Segment
+from dmw.content.search.matching import locate_hit, text_matches, text_snippet
+from dmw.content.search.query import AllTerms, PartialWord, PhraseTerm, SearchQuery
+from dmw.kernel.ids import ItemId
+
+
+def _query(*terms: PartialWord | PhraseTerm) -> SearchQuery:
+    return SearchQuery((AllTerms(terms),))
+
+
+def test_a_partial_word_matches_the_words_it_starts_folded() -> None:
+    assert text_matches(_query(PartialWord("FRÍED")), ["Imma Friedrich, abbess"])
+    assert not text_matches(_query(PartialWord("fried")), ["Gotfried, monk"])
+    assert not text_matches(_query(PhraseTerm("fried")), ["Imma Friedrich, abbess"])
+
+
+def test_a_partial_word_marks_the_whole_word_it_starts() -> None:
+    assert text_snippet(_query(PartialWord("fried")), "Asks Friedrich Erdacht") == (
+        "Asks [Friedrich] Erdacht"
+    )
+
+
+def test_a_partial_hit_names_the_segment_it_matches_in() -> None:
+    text = "Konrad, scribe. Asks Friedhelm for protection."
+    document = CorpusDocument(
+        ItemId.generate(),
+        "fiction-1",
+        {},
+        text,
+        Segment("entry", None, 0, len(text), (Segment("subentry", 1, 16, len(text), ()),)),
+    )
+
+    located = locate_hit(document, _query(PartialWord("fried")), segment_type=None)
+
+    assert str(located.segment_path) == "subentry.1"
+    assert located.snippet == "Asks [Friedhelm] for protection"
