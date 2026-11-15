@@ -1,4 +1,4 @@
-import type { TurnFinished } from "../../protocol/messages.js";
+import type { AgentReport, TurnFinished } from "../../protocol/messages.js";
 import { releaseVersionOf } from "../../protocol/identifiers.js";
 
 /** What an agent says of itself: its `initialize` answer's name and version, and the model its session names. */
@@ -14,6 +14,8 @@ export interface CheckedAgentIdentity {
   readonly unchecked: Partial<Record<"name" | "version" | "model_id", string>>;
 }
 
+type AgentInfo = NonNullable<AgentReport["agent_info"]>;
+
 /** A program name as npm and adapters write one: `codex-acp`, `@zed-industries/claude-code-acp`. */
 const programName = /^(?:@[a-z0-9][a-z0-9._-]{0,99}\/)?[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 /**
@@ -23,6 +25,19 @@ const programName = /^(?:@[a-z0-9][a-z0-9._-]{0,99}\/)?[A-Za-z0-9][A-Za-z0-9._-]
  */
 const modelIdShape = /^[A-Za-z0-9][A-Za-z0-9._:/@[\]+-]{0,199}$/;
 
+/** An agent's display title as adapters give one (`Claude Code`): letters, digits, spaces, light punctuation. */
+const displayTitle = /^[\p{L}\p{N}][\p{L}\p{N} ._()-]{0,63}$/u;
+
+export function isModelIdShaped(modelId: string): boolean {
+  return modelIdShape.test(modelId);
+}
+
+/** The agent's `initialize` identity as the capability report names it: the same checks; the raw values stay on the PC. */
+export function reportedAgentInfo(info: AgentInfo, agentId: string): AgentInfo {
+  const { identity } = checkedAgentIdentity({ name: info.name, version: info.version, modelId: null }, agentId);
+  return { name: identity.name, title: info.title !== null && displayTitle.test(info.title) ? info.title : null, version: identity.version };
+}
+
 /**
  * The agent's own text reaches a Run only as checked identity (D-4): a name that is a
  * program name, else the agent's ID on this PC; a release version, else `null`; a model ID
@@ -31,7 +46,7 @@ const modelIdShape = /^[A-Za-z0-9][A-Za-z0-9._:/@[\]+-]{0,199}$/;
 export function checkedAgentIdentity(reported: ReportedAgentIdentity, agentId: string): CheckedAgentIdentity {
   const name = reported.name != null && programName.test(reported.name) ? reported.name : null;
   const version = releaseVersionOf(reported.version);
-  const modelId = reported.modelId !== null && modelIdShape.test(reported.modelId) ? reported.modelId : null;
+  const modelId = reported.modelId !== null && isModelIdShaped(reported.modelId) ? reported.modelId : null;
   return {
     identity: { name: name ?? agentId, version, model_id: modelId },
     unchecked: {
