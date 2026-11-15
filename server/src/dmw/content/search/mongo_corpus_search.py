@@ -17,7 +17,6 @@ date and runs the search.
 from __future__ import annotations
 
 import asyncio
-import time
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.search.mongo_query import (
@@ -142,18 +141,23 @@ class MongoCorpusSearch:
         await self._versions.insert_one({"_id": key, "documents": expected})
 
     async def _wait_until(self, ready: _Check, *, what: str) -> None:
-        deadline = time.monotonic() + self._ready_timeout_seconds
-        while not await ready():
-            if time.monotonic() > deadline:
-                raise DmwError(
-                    ErrorCode.DEPENDENCY_UNAVAILABLE,
-                    f"MongoDB Search did not make {what} searchable in time.",
-                    details={
-                        "dependency": "mongot",
-                        "setting": "content.search_ready_timeout_seconds",
-                    },
-                )
-            await asyncio.sleep(_POLL_SECONDS)
+        """Poll `ready` until it says yes; the timeout also stops a check that hangs."""
+        try:
+            async with asyncio.timeout(self._ready_timeout_seconds):
+                # Polled: mongot offers nothing to await.
+                while True:
+                    if await ready():
+                        return
+                    await asyncio.sleep(_POLL_SECONDS)
+        except TimeoutError:
+            raise DmwError(
+                ErrorCode.DEPENDENCY_UNAVAILABLE,
+                f"MongoDB Search did not make {what} searchable in time.",
+                details={
+                    "dependency": "mongot",
+                    "setting": "content.search_ready_timeout_seconds",
+                },
+            ) from None
 
 
 type _Check = Callable[[], Awaitable[bool]]
