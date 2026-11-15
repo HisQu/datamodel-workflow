@@ -50,5 +50,6 @@
     "title": "How to search",
     "words": "Every word must occur, as the start of a word: fried finds Friedrich. You may write AND between them."
   },
-  "total": "{{count}} found"
+  "total_one": "{{count}} found",
+  "total_other": "{{count}} found"
 }

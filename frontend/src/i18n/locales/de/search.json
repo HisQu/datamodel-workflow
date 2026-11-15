@@ -50,5 +50,6 @@
     "title": "So suchen Sie",
     "words": "Jedes Wort muss vorkommen, als Anfang eines Wortes: fried findet Friedrich. Sie können AND dazwischen schreiben."
   },
-  "total": "{{count}} gefunden"
+  "total_one": "{{count}} gefunden",
+  "total_other": "{{count}} gefunden"
 }
