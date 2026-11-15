@@ -94,6 +94,7 @@
     "days_other": "{{count}} days",
     "group": "Joins the group",
     "groupGone": "A removed group",
+    "heldUntil": "held until {{at}}",
     "hint": "Whoever opens one and signs in joins its group. Revoke a link to stop it at once.",
     "holdsFor": "Holds for",
     "holdsUntil": "holds until {{at}}",

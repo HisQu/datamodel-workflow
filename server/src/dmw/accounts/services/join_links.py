@@ -60,7 +60,10 @@ if TYPE_CHECKING:
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.login_throttle import LoginThrottle
-    from dmw.accounts.services.permission_groups.members import GroupMemberService
+    from dmw.accounts.services.permission_groups.members import (
+        GroupMemberService,
+        MemberAddition,
+    )
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.request_throttle import ClientAddress
@@ -213,27 +216,19 @@ class JoinLinkService:
         One conditional write reserves the use for this account, at the time of writing: only
         while the link is unrevoked, unexpired, has a use left and this account holds none of
         it, so concurrent joins never exceed the limit and one account takes one use. Then the
-        addition is checked with the maker's authority as it is now and written, as putting a
-        person in is (`GroupMemberService`); a refused or failed addition gives the use back."""
+        addition is checked with the maker's account and authority as they are after the
+        reservation, as putting a person in is (`GroupMemberService`). A refused check gives the
+        use back; once the addition is being written the use stays spent, whatever follows, so a
+        link never admits more people than its limit."""
         async with self._admission(address):
             link, _ = await self._held(secret)
             JOIN_LINK_STATE_MACHINE.apply(link.observed_state(self._clock.now()), JoinLinkEvent.USE)
-            maker = await self._maker(link)
             if not await self._storage.join_links.reserve(
                 link, principal.user_id, now=self._clock.now()
             ):
                 await self._refuse_lost_reservation(link, principal)
             try:
-                try:
-                    addition = await self._members.check_addition(
-                        maker, link.group_id, principal.user_id
-                    )
-                except DmwError as error:
-                    # The maker's rank or grants no longer cover the group: it gives nothing then.
-                    if error.code is not ErrorCode.PERMISSION_DENIED:
-                        raise
-                    raise _maker_may_no_longer_add() from error
-                await self._members.apply_addition(addition, join_link=link.id)
+                addition = await self._checked_addition(link, principal)
             except DmwError:
                 if not await self._storage.join_links.release(link.id, principal.user_id):
                     _logger.exception(
@@ -241,7 +236,19 @@ class JoinLinkService:
                         extra=log_fields(join_link_id=str(link.id)),
                     )
                 raise
+            await self._members.apply_addition(addition, join_link=link.id)
             return link
+
+    async def _checked_addition(self, link: JoinLink, principal: Principal) -> MemberAddition:
+        """The joiner's addition by the maker, as the maker's account and rights are now."""
+        maker = await self._maker(link)
+        try:
+            return await self._members.check_addition(maker, link.group_id, principal.user_id)
+        except DmwError as error:
+            # The maker's rank or grants no longer cover the group: it gives nothing then.
+            if error.code is not ErrorCode.PERMISSION_DENIED:
+                raise
+            raise _maker_may_no_longer_add() from error
 
     async def _refuse_lost_reservation(self, link: JoinLink, principal: Principal) -> NoReturn:
         """The reservation found the link changed: say why, as of now."""

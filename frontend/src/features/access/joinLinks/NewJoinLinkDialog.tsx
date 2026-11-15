@@ -32,7 +32,11 @@ interface NewJoinLinkDialogProps {
 export default function NewJoinLinkDialog({ projectId, onMade, onClose }: NewJoinLinkDialogProps) {
   const { t, i18n } = useTranslation();
   const formId = useId();
-  const loadGroups = useCallback((signal: AbortSignal) => listInvitationGroups(projectId, signal), [projectId]);
+  // The groups an invitation into the project may carry, the project's own only: a link joins one of those.
+  const loadGroups = useCallback(
+    async (signal: AbortSignal) => (await listInvitationGroups(projectId, signal)).filter((group) => group.projectId === projectId),
+    [projectId],
+  );
   const { state: groups, reload } = useLoad(loadGroups);
   const [groupId, setGroupId] = useState("");
   const [days, setDays] = useState<number>(7);

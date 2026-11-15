@@ -753,8 +753,9 @@ an address or the browser's history state. A deleted project's link says nothing
 Joining: one conditional write reserves a use for the signed-in account at that moment, only
 while the link is unrevoked, unexpired, has a use left and the account holds none, so the limit
 holds under concurrency and one account takes one use. Then the addition is checked with the
-maker's authority as it is then (`GroupMemberService.check_addition`, which putting a person in
-uses too) and written; a refused or failed addition gives the use back. So a link gives nothing
+maker's account and authority as they are after that reservation
+(`GroupMemberService.check_addition`, which putting a person in uses too); a refused check gives
+the use back. Once the addition is being written the use stays spent. So a link gives nothing
 its group and its maker could not. The gap between that check and the write is the one every
 addition has without transactions (inherited). Signed out, the page offers sign-in, which comes
 back to it, or registration where the installation allows it. Previewing and joining take the

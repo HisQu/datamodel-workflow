@@ -94,6 +94,7 @@
     "days_other": "{{count}} Tage",
     "group": "Tritt der Gruppe bei",
     "groupGone": "Eine entfernte Gruppe",
+    "heldUntil": "galt bis {{at}}",
     "hint": "Wer einen öffnet und sich anmeldet, tritt seiner Gruppe bei. Ein widerrufener Link wirkt sofort nicht mehr.",
     "holdsFor": "Gilt für",
     "holdsUntil": "gilt bis {{at}}",

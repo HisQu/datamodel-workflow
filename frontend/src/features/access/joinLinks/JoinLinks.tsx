@@ -57,7 +57,8 @@ function JoinLinkRow({ link, onRevoke }: { link: JoinLink; onRevoke: () => void 
           {" · "}
           {t("access.joinLinks.uses", { uses: link.uses, maximum: link.maximumUses })}
           {" · "}
-          {active ? t("access.joinLinks.holdsUntil", { at: formatDateTime(link.expiresAt, i18n.language) }) : t(`access.joinLinks.states.${link.state}`)}
+          {active ? null : `${t(`access.joinLinks.states.${link.state}`)} · `}
+          {t(active ? "access.joinLinks.holdsUntil" : "access.joinLinks.heldUntil", { at: formatDateTime(link.expiresAt, i18n.language) })}
         </p>
       </div>
       {active ? <AppButton variant="secondary" size="sm" onClick={onRevoke}>{t("access.joinLinks.revoke")}</AppButton> : null}
