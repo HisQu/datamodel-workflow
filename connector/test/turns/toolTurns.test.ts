@@ -126,6 +126,29 @@ describe("tool turns on the connector", () => {
     expect(test.toolResults()[0]?.outcome).toBe("completed");
   });
 
+  it("refuses other tool bytes sent under a reference the owner approved, before anything runs: the approval is bound to the bytes", () => {
+    const test = setUp(undefined, "", true);
+    const approved = toolTurnStartMessage();
+    test.runner.handleTurnStart(approved);
+    const [waiting] = test.consentStore.openRequests();
+    if (waiting === undefined) throw new Error("No request waits.");
+    expect(test.consentStore.answerWhileWaiting(waiting.target, "approved", new Date(), "web_app")).toBe(true);
+
+    // A faulty or compromised server: another tool file with its own true blob ID, under the approved reference, with a digest that matches.
+    const other = toolTurnStartMessage({ variant: "other bytes" });
+    const approvedRef = approved.payload.run.tool.ref;
+    const run = {
+      ...other.payload.run,
+      tool: { ...other.payload.run.tool, ref: approvedRef },
+      request: { text: other.payload.run.request.text.replace(other.payload.run.tool.ref, approvedRef) },
+    };
+    test.runner.handleTurnStart({ ...other, payload: { ...other.payload, run, input_digest: turnInputDigest(run) } });
+
+    expect(test.ofType("turn.accepted")).toEqual([]);
+    expect(test.ofType("turn.rejected").at(-1)?.payload).toMatchObject({ turn_id: other.payload.turn_id, retriable: false, problem: { code: "turn_input_digest_mismatch", detail: "The tool file is not the version its reference names." } });
+    expect(test.journal.find(other.payload.turn_id)).toBeUndefined();
+  });
+
   it("refuses a version the owner declined", () => {
     const declined = setUp(undefined, "", true);
     const start = toolTurnStartMessage();
