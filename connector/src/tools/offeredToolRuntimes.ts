@@ -37,6 +37,6 @@ export function offeredToolRuntimes(configuration: ConnectorConfiguration, dataD
     logger.log("warn", "python_runtime_unavailable", { reason: "uv_not_found" });
     return { runtimes: [node], uv };
   }
-  logger.log("info", "python_runtime_offered", { uv: runtime.identity.runtime_version, ready: uv.readiness().kind === "ready" });
+  logger.log("info", "python_runtime_offered", { uv: runtime.identity.runtime_version, uv_banner: uv.ownBanner, ready: uv.readiness().kind === "ready" });
   return { runtimes: [node, runtime], uv };
 }

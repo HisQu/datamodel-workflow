@@ -9,7 +9,7 @@ import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { gtaInstaller } from "../../src/gta/gtaInstallation.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { PinnedDownloads } from "../../src/packaged/pinnedDownloads.js";
-import { pinnedUvOf, UvProgram } from "../../src/tools/python/uvProgram.js";
+import { pinnedUvOf, UvProgram, uvVersionNotRecognised, uvVersionOf } from "../../src/tools/python/uvProgram.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
 const tar = process.platform === "win32" ? path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "tar.exe") : "tar";
@@ -111,5 +111,23 @@ describe("uv on demand (plan CI-4.6)", () => {
     expect(uv.readiness()).toEqual({ kind: "unavailable" });
     expect(uv.download()).toBe(false);
     await expect(uv.ensure(new AbortController().signal)).rejects.toThrow(/pins no uv for this system/);
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): a run report names uv's version as a checked token,
+  // never the program's own text; the whole banner stays in the PC's log.
+  it.each([
+    ["uv 0.9.17 (b0b2e1a 2025-12-01)", "uv 0.9.17"],
+    ["uv 0.10.0-rc.1", "uv 0.10.0-rc.1"],
+    ["uv Bearer abc0123456789", uvVersionNotRecognised],
+    ["warning: C:\\Users\\Fictional\\uv.toml is invalid\nuv 0.9.17", uvVersionNotRecognised],
+  ])("reads the run report's uv version %j as %j", (banner, version) => {
+    expect(uvVersionOf(banner)).toBe(version);
+  });
+
+  it("reports a configured program that starts but is no uv by DMW's words, and keeps its banner for the log", async () => {
+    // Node answers `--version` as a program, but not as uv does.
+    const uv = await UvProgram.find({ configured: process.execPath, pinned: null, downloads: new PinnedDownloads({ logger: silentLogger }) });
+    expect(uv.runtimeVersion).toBe(uvVersionNotRecognised);
+    expect(uv.ownBanner).toBe(`v${process.versions.node}`);
   });
 });

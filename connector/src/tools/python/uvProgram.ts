@@ -6,6 +6,7 @@ import { parse as parseToml } from "smol-toml";
 
 import type { PythonRuntimeConfiguration } from "../../config/generated/connectorConfiguration.js";
 import { bundledFilePath } from "../../packaged/bundledFiles.js";
+import { releaseVersionOf } from "../../protocol/identifiers.js";
 import { pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../../packaged/pinnedDownloads.js";
 import { ToolSetupFailure, type UvCommand } from "./pythonEnvironments.js";
 
@@ -43,6 +44,19 @@ export function pinnedUvOf(
   };
 }
 
+/** What a run report says of a uv that starts but whose `--version` banner is not uv's. */
+export const uvVersionNotRecognised = "uv (version not recognised)";
+
+/**
+ * uv's version as a run report names it, `uv 0.9.17`, read from its `--version` banner
+ * (`uv 0.9.17 (b0b2e1a 2025-12-01)`); never the banner itself, which stays in the log (D-4).
+ */
+export function uvVersionOf(banner: string): string {
+  const [program, version] = banner.split(" ");
+  const checked = program === "uv" ? releaseVersionOf(version) : null;
+  return checked === null ? uvVersionNotRecognised : `uv ${checked}`;
+}
+
 /** Whether Python tools can run on this PC, as its own page shows it. */
 export type UvReadiness =
   | { readonly kind: "ready"; readonly version: string }
@@ -61,8 +75,8 @@ export type UvReadiness =
 export class UvProgram implements UvCommand {
   private constructor(
     private readonly configured: string,
-    /** The person's own uv's `--version` line; `null` when the configured one doesn't start. */
-    private readonly ownVersion: string | null,
+    /** The person's own uv's `--version` banner, for the log; `null` when the configured one doesn't start. */
+    readonly ownBanner: string | null,
     private readonly pinned: PinnedDownload | null,
     private readonly downloads: PinnedDownloads,
   ) {}
@@ -72,12 +86,17 @@ export class UvProgram implements UvCommand {
    * through the running connector's one owner of pinned downloads.
    */
   static async find(input: { readonly configured: string; readonly pinned: PinnedDownload | null; readonly downloads: PinnedDownloads }): Promise<UvProgram> {
-    return new UvProgram(input.configured, await versionOf(input.configured), input.pinned, input.downloads);
+    return new UvProgram(input.configured, await bannerOf(input.configured), input.pinned, input.downloads);
   }
 
   /** The connector's one uv (BA12-04): the configured `[tool_runtimes.python] uv`, else the pinned release, for GTA and Python tools alike. */
   static ofConnector(python: PythonRuntimeConfiguration, dataDirectory: string, downloads: PinnedDownloads): Promise<UvProgram> {
     return UvProgram.find({ configured: python.uv, pinned: pinnedUvOf(dataDirectory), downloads });
+  }
+
+  /** The person's own uv's version as a run report names it; `null` when it doesn't start. */
+  private get ownVersion(): string | null {
+    return this.ownBanner === null ? null : uvVersionOf(this.ownBanner);
   }
 
   /** What tool runs report as their runtime before an environment exists; `null` when this PC can get no uv. */
@@ -137,11 +156,11 @@ function untilAborted(task: Promise<void>, signal: AbortSignal): Promise<void> {
   });
 }
 
-function versionOf(uv: string): Promise<string | null> {
+function bannerOf(uv: string): Promise<string | null> {
   return new Promise((resolve) => {
     execFile(uv, ["--version"], { windowsHide: true, timeout: 10_000 }, (error, stdout) => {
-      const version = stdout.trim();
-      resolve(error === null && version !== "" ? version : null);
+      const banner = stdout.trim();
+      resolve(error === null && banner !== "" ? banner : null);
     });
   });
 }
