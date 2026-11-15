@@ -150,10 +150,9 @@ export default function AnnotationTextEditor({
       const sources = [...container.querySelectorAll<HTMLElement>("[data-annotation-source]")];
       sources.forEach((source) => { source.style.paddingBottom = "0px"; source.style.lineHeight = ""; });
       const style = getComputedStyle(container);
-      const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const labelFont = `600 ${ANNOTATION_LABEL_FONT_PX}px ${style.fontFamily}`;
       const context = document.createElement("canvas").getContext("2d");
-      if (context) context.font = labelFont;
+      if (context) context.font = `600 ${ANNOTATION_LABEL_FONT_PX}px ${style.fontFamily}`;
+      const measure = context === null ? null : (text: string) => context.measureText(text).width;
       // Padding a word changes only vertical positions. Remeasure after reserving each line's lanes.
       for (let pass = 0; pass < 2; pass++) {
         const box = container.getBoundingClientRect();
@@ -191,11 +190,10 @@ export default function AnnotationTextEditor({
             offset += length;
           }
           const name = labelNames?.get(annotation.type) ?? annotation.type;
-          const label = annotation.unlisted ? name : getAnnotationLabelDisplayName(name, annotation.value, font, labelFont);
-          const labelWidth = Math.min(Math.max(container.clientWidth, 1), (context?.measureText(label).width ?? label.length * 7) + 10);
+          // Every bar's label, a statement's too, is shortened the one way to fit its line's bar (#209).
           for (const [top, bounds] of lines) {
-            const labelLeft = Math.max(0, Math.min(container.clientWidth - labelWidth, (bounds.left + bounds.right - labelWidth) / 2));
-            measured.push({ annotation, top, ...bounds, label, labelLeft, labelWidth });
+            const label = getAnnotationLabelDisplayName(name, annotation.value, measure === null ? null : { width: bounds.right - bounds.left, measure });
+            measured.push({ annotation, top, ...bounds, label });
           }
         }
         const packed = assignAnnotationSpanLanes(measured);
@@ -361,7 +359,7 @@ export default function AnnotationTextEditor({
           const interactive = editable || mark !== undefined || noteIdOf(annotation) !== undefined;
           const content = <>
             <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1 rounded-sm" style={{ backgroundColor: option.barColor }} />
-            <span className="absolute top-0 box-border truncate rounded-sm border px-1 py-0.5 text-[11px] font-semibold leading-none shadow-sm ring-1" style={{ left: piece.labelLeft - piece.left, width: piece.labelWidth, ...getAnnotationLabelColorStyle(option) }}>{label}</span>
+            <span className="absolute inset-x-0 top-0 box-border truncate rounded-sm border px-1 py-0.5 text-[11px] font-semibold leading-none shadow-sm ring-1" style={getAnnotationLabelColorStyle(option)}>{label}</span>
           </>;
           const style = { left: piece.left, width: piece.right - piece.left, top: piece.bottom + 5 + lane * 20, height: 18 };
           const className = classNames("absolute z-10 select-none appearance-none border-0 bg-transparent p-0", interactive && "cursor-pointer", highlighted && "rounded-sm outline outline-2 outline-blue-500", !highlighted && (annotation.problems?.length ?? 0) > 0 && "outline outline-2 outline-[var(--app-danger)]");
