@@ -56,6 +56,8 @@ CONNECTOR_GONE_EXIT_CODE: Final = 70
 MEMORY_LIMIT_EXIT_CODE: Final = 71
 MEMORY_UNCHECKED_EXIT_CODE: Final = 72
 MEMORY_CHECK_SECONDS: Final = 0.05
+ENDING_SECONDS: Final = 2.0
+"""How long a child whose memory reading failed may take to end before it counts as unchecked."""
 TOOL_PROCESS_FLAG: Final = "--tool-process"  # this process is the tool's, under its supervisor
 _MAXRSS_BYTES: Final = 1 if sys.platform == "darwin" else 1024
 """`ru_maxrss` is in bytes on macOS and in KiB on Linux."""
@@ -180,8 +182,10 @@ def _supervise(tool_file: str, limit_bytes: int) -> int:
     and reads the child's memory from outside it every `MEMORY_CHECK_SECONDS`, and its peak
     from `wait4` at its end, so neither the tool nor a native call holding its GIL holds the
     check up. Past the limit the child is killed with Python's word for it on stderr
-    (`memory_exhausted`); a live child whose memory this PC cannot report is killed too, so no
-    tool runs without its limit. Returns the exit code to end with."""
+    (`memory_exhausted`). The check at the start proves this PC can report memory, so a child
+    whose reading fails later is ending (on Linux `VmHWM` goes before `wait4` can reap it): it
+    has `ENDING_SECONDS` to end; still alive then, it is killed as unchecked, so no tool runs
+    longer than that without its limit. Returns the exit code to end with."""
     unchecked = b"The memory limit cannot be checked on this PC, so the tool was stopped.\n"
     try:
         _resident_bytes_reader(os.getpid())()
@@ -191,27 +195,26 @@ def _supervise(tool_file: str, limit_bytes: int) -> int:
     argv = [sys.executable, "-I", "-B", "-X", "utf8", os.path.abspath(__file__), TOOL_PROCESS_FLAG, tool_file]
     child = os.posix_spawn(sys.executable, argv, os.environ)
     reader: Callable[[], int] | None = None
-    over = unreadable = False
-    while not (over or unreadable):
+    over = False
+    unreadable_since: float | None = None
+    while not over and (unreadable_since is None or time.monotonic() - unreadable_since < ENDING_SECONDS):
         time.sleep(MEMORY_CHECK_SECONDS)
         ended, status, usage = os.wait4(child, os.WNOHANG)
         if ended:
             break
         try:
             reader = reader or _resident_bytes_reader(child)
-            over = reader() > limit_bytes
+            over, unreadable_since = reader() > limit_bytes, None
         except (OSError, ValueError):
-            ended, status, usage = os.wait4(child, os.WNOHANG)  # unreadable once it has ended
-            if ended:
-                break
-            unreadable = True
-    else:  # over or unreadable while alive: killed, and its peak read as it is reaped
+            if unreadable_since is None:
+                unreadable_since = time.monotonic()
+    else:  # over, or unreadable and alive past ENDING_SECONDS: killed, its peak read as it is reaped
         os.kill(child, signal.SIGKILL)
         usage = os.wait4(child, 0)[2]
     if over or usage.ru_maxrss * _MAXRSS_BYTES > limit_bytes:
         os.write(2, f"MemoryError: the tool used more than its memory limit of {limit_bytes >> 20} MB and was stopped.\n".encode())
         return MEMORY_LIMIT_EXIT_CODE
-    if unreadable:
+    if not ended:
         os.write(2, unchecked)
         return MEMORY_UNCHECKED_EXIT_CODE
     code = os.waitstatus_to_exitcode(status)
