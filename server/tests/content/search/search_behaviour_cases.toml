@@ -74,6 +74,15 @@ query = 'fried "Nirgendwo"'
 hits = ["b/1"]
 
 [[cases]]
+id = "W-6"
+meaning = "A bare word of several pieces matches the start of any piece."
+query = "Nirgend-Erfund"
+hits = ["b/1", "b/5"]
+note = """His mapping sends a bare word as `text`, which matches any of the words the
+analyzer cuts from it. Whether he means any or all is open; this case states what his code
+does."""
+
+[[cases]]
 id = "W-5"
 meaning = "Words the parser does not read as syntax are words, never an engine's operators."
 query = "benefice* NOT"

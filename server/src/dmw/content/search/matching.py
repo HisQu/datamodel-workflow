@@ -5,7 +5,8 @@ the segment and a snippet with the matches in `[` `]`. Artifact search uses it t
 the few items of a model version, which need no index. Words are compared case- and
 accent-folded, as the engines' analyzers fold them; fuzzy words allow the query's edits
 (insertions, deletions, substitutions and adjacent transpositions); a partial word matches
-the words it starts, and the whole word is marked.
+the words it starts, or any of them if it holds several (`St.-Victor`, as MongoDB Search's
+`text` takes any), and the whole word is marked.
 """
 
 from __future__ import annotations
@@ -60,10 +61,13 @@ class _PreparedTerm:
     """The term's folded words, in order."""
     edits: int
     partial: bool
-    """The last word may be the start of a longer word (`PartialWord`)."""
+    """Any of the words may be the start of a longer word (`PartialWord`)."""
 
     def could_occur_in(self, folded_text: str) -> bool:
-        """A cheap first test: an exact term's first word is in the folded text."""
+        """A cheap first test: an exact term's first word is in the folded text, or any word
+        of a partial one."""
+        if self.partial:
+            return any(word in folded_text for word in self.words)
         return bool(self.words) and (self.edits > 0 or self.words[0] in folded_text)
 
 
@@ -183,14 +187,17 @@ def _spans(term: _PreparedTerm, words: Sequence[_Word]) -> list[tuple[int, int]]
     wanted = term.words
     if not wanted:
         return []
-    last = len(wanted) - 1
+    if term.partial:
+        return [
+            (index, index + 1)
+            for index, word in enumerate(words)
+            if any(word.folded.startswith(start) for start in wanted)
+        ]
     return [
         (first, first + len(wanted))
-        for first in range(len(words) - last)
+        for first in range(len(words) - len(wanted) + 1)
         if all(
-            words[first + offset].folded.startswith(word)
-            if term.partial and offset == last
-            else _within_edits(words[first + offset].folded, word, term.edits)
+            _within_edits(words[first + offset].folded, word, term.edits)
             for offset, word in enumerate(wanted)
         )
     ]

@@ -22,14 +22,16 @@ from dmw.content.search.sqlite_query import fts5_expression
     [
         ("Henricus", '("Henricus"*)'),
         ('"Henricus de Bocholdia"', '("Henricus de Bocholdia")'),
-        ("Henricus de Bocholdia", '("Henricus"* "de"* "Bocholdia"*)'),
+        ("Henricus de Bocholdia", '("Henricus"* AND "de"* AND "Bocholdia"*)'),
         ("Henricus OR Friderich", '("Henricus"*) OR ("Friderich"*)'),
         (
             'Henricus "de Bocholdia" OR Friderich',
-            '("Henricus"* "de Bocholdia") OR ("Friderich"*)',
+            '("Henricus"* AND "de Bocholdia") OR ("Friderich"*)',
         ),
         # FTS5's own operators and prefix marks stay words.
-        ("NEAR NOT Henri*", '("NEAR"* "NOT"* "Henri*"*)'),
+        ("NEAR NOT Henri*", '("NEAR"* AND "NOT"* AND "Henri"*)'),
+        # A bare word of several pieces matches any piece's start, as MongoDB's `text` does.
+        ("St.-Victor", '(("St"* OR "Victor"*))'),
     ],
 )
 def test_each_query_maps_to_quoted_fts5_strings(query: str, expected: str) -> None:
@@ -53,5 +55,7 @@ def test_a_partial_word_is_a_quoted_word_start() -> None:
     """v1's bare word (`text`) matches every word it starts; FTS5's prefix mark after the
     quotes says the same, and the word stays quoted, never read as FTS5 syntax."""
     query = SearchQuery((AllTerms((PartialWord("fried"), PhraseTerm("Sonstwo"))),))
-    assert fts5_expression(query) == '("fried"* "Sonstwo")'
-    assert fts5_expression(SearchQuery((AllTerms((PartialWord('NOT"'),)),))) == '("NOT"""*)'
+    assert fts5_expression(query) == '("fried"* AND "Sonstwo")'
+    assert fts5_expression(SearchQuery((AllTerms((PartialWord('NOT"'),)),))) == '("NOT"*)'
+    # A word with no letters stays a quoted string FTS5 finds nothing for.
+    assert fts5_expression(SearchQuery((AllTerms((PartialWord('"'),)),))) == '(""""*)'

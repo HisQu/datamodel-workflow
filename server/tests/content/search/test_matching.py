@@ -19,6 +19,13 @@ def test_a_partial_word_matches_the_words_it_starts_folded() -> None:
     assert not text_matches(_query(PhraseTerm("fried")), ["Imma Friedrich, abbess"])
 
 
+def test_a_partial_word_of_several_pieces_matches_any_pieces_start() -> None:
+    """As MongoDB Search's `text` takes any of the words its analyzer cuts."""
+    query = _query(PartialWord("St.-Victor"))
+    assert text_matches(query, ["Abbey of Victorinus"])
+    assert text_snippet(query, "Abbey of Victorinus") == "Abbey of [Victorinus]"
+
+
 def test_a_partial_word_marks_the_whole_word_it_starts() -> None:
     assert text_snippet(_query(PartialWord("fried")), "Asks Friedrich Erdacht") == (
         "Asks [Friedrich] Erdacht"
