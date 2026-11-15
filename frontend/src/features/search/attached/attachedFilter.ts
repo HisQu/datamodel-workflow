@@ -64,6 +64,44 @@ export function withFacet(filter: AttachedFilter, facet: AttachedFacet): Attache
     : { ...kept, terms: [...new Set([...kept.terms, facet.value])] };
 }
 
+/**
+ * A label as the filter names it: `<list>#<key>`, found where the search is limited to, or
+ * `<segment type>:<list>#<key>`, found in that kind of segment whatever the search is limited to
+ * (v1's header and subentry labels side by side). A segment type has no `:`.
+ */
+export interface PlacedLabel {
+  readonly label: string;
+  readonly segmentType: string | null;
+}
+
+export function placedLabelOf(value: string): PlacedLabel {
+  const colon = value.indexOf(":");
+  const hash = value.indexOf("#");
+  if (colon < 0 || (hash >= 0 && colon > hash)) return { label: value, segmentType: null };
+  return { label: value.slice(colon + 1), segmentType: value.slice(0, colon) };
+}
+
+/** The filter with the label `value` names now found in `segmentType`, or where the search is limited to. */
+export function withLabelPlace(filter: AttachedFilter, value: string, segmentType: string | null): AttachedFilter {
+  if (filter.kind === "nothing") return filter;
+  const { label } = placedLabelOf(value);
+  const placed = segmentType === null ? label : `${segmentType}:${label}`;
+  return { ...filter, labels: [...new Set(filter.labels.map((named) => (named === value ? placed : named)))] };
+}
+
+/** Each label and term the filter names, with its facet, in the order chosen; a label with where it lies. */
+export function chosenFacets(facets: readonly AttachedFacet[], filter: AttachedFilter): readonly { readonly facet: AttachedFacet; readonly value: string; readonly segmentType: string | null }[] {
+  if (filter.kind === "nothing") return [];
+  const named = [
+    ...filter.labels.map((value) => ({ kind: "label" as const, value, ...placedLabelOf(value) })),
+    ...filter.terms.map((value) => ({ kind: "term" as const, value, label: value, segmentType: null })),
+  ];
+  return named.flatMap(({ kind, value, label, segmentType }) => {
+    const facet = facets.find((candidate) => candidate.kind === kind && candidate.value === label);
+    return facet === undefined ? [] : [{ facet, value, segmentType }];
+  });
+}
+
 export function withoutFacet(filter: AttachedFilter, facet: Pick<AttachedFacet, "kind" | "value">): AttachedFilter {
   if (filter.kind === "nothing") return filter;
   return facet.kind === "label"
@@ -88,7 +126,11 @@ export function facetsOf(choices: AttachedChoices, labelNames: ReadonlyMap<strin
   ];
 }
 
-/** The facets the filter doesn't name yet whose name holds `text` (case-folded); a term's local name finds it too. */
+/**
+ * The facets the filter doesn't name yet whose name holds `text` (case-folded); a term's local name
+ * finds it too. A label named only in a kind of segment is offered again, so it can be required in
+ * another too (v1's header and subentry lists, Sol r1, slice 3).
+ */
 export function findFacets(facets: readonly AttachedFacet[], filter: AttachedFilter, text: string): readonly AttachedFacet[] {
   const needle = text.trim().toLocaleLowerCase();
   const chosen = new Set(filter.kind === "with" ? [...filter.labels, ...filter.terms] : []);

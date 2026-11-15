@@ -8,28 +8,28 @@
 - BM25 ranks documents. The rank is taken in the full-text table before anything else is
   read, so a common word costs one ranked pass, not a sort across joins (the bench's
   `USE TEMP B-TREE FOR ORDER BY`); keys and items are read for the page only.
-- Terms are quoted FTS5 strings, so user input is never read as FTS5 syntax. Fuzzy terms
-  are not available in light mode (`description`).
+- The `MATCH` expression is `sqlite_query.py`'s: quoted strings, never FTS5 syntax. Fuzzy
+  terms are not available in light mode (`description`).
 - Several corpora are ranked each in its own file, then merged by reciprocal rank
-  (`rank_fusion.py`): BM25 scores of different files are not comparable.
+  (`ranking.py`, R-2): BM25 scores of different files are not comparable.
 """
 
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.search.ports import DocumentMatch, SearchEngineDescription
-from dmw.content.search.query import FuzzyTerm
-from dmw.content.search.rank_fusion import fuse_by_reciprocal_rank
-from dmw.content.search.segment_texts import own_segment_texts
+from dmw.content.search.ports import DocumentMatch, SearchEngineDescription, SearchScoring
+from dmw.content.search.ranking import fuse_by_reciprocal_rank
+from dmw.content.search.segment_texts import indexed_texts
 from dmw.content.search.sqlite_files import (
     prepare_tables,
     restriction_condition,
     table_names,
     write_transaction,
 )
+from dmw.content.search.sqlite_query import fts5_expression
 from dmw.kernel.config import SearchEngine
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
     from dmw.content.search.attached import DocumentRestriction
     from dmw.content.search.ports import IndexedDocument, SearchedCorpus
-    from dmw.content.search.query import AllTerms, SearchQuery
+    from dmw.content.search.query import SearchQuery
     from dmw.content.search.sqlite_files import CorpusIndexFiles
     from dmw.kernel.refs import CollectionVersionRef
 
@@ -49,7 +49,7 @@ _SCHEMA_KEY: Final = "text_schema_version"
 _TOKENIZER: Final = "tokenize = 'unicode61 remove_diacritics 2'"
 _SEGMENT_BOUNDARY: Final = " ꙮ "
 """A letter of its own, so a token: phrases can't run across it, and no query is quoted
-to match it (`_fts5_query` only quotes the user's words)."""
+to match it (`sqlite_query.py` only quotes the user's words)."""
 _TEXT_TABLES: Final = (
     "index_metadata",
     "indexed_documents",
@@ -73,24 +73,31 @@ _SCHEMA: Final = (
 )
 _OLD_TABLES: Final = ("segment_texts", *_TEXT_TABLES[1:])
 """Schema 1 indexed segments, not documents; its text index is dropped and rebuilt."""
-_SEARCH_DOCUMENTS: Final = """
-SELECT text_rows.blob, document_texts.rank
+_DOCUMENTS_MATCHING: Final = """
 FROM document_texts JOIN text_rows ON text_rows.row_id = document_texts.rowid
 WHERE document_texts MATCH ?
   AND EXISTS (SELECT 1 FROM version_documents
               WHERE commit_id = ? AND version_documents.blob = text_rows.blob){restricted}
-ORDER BY document_texts.rank
-LIMIT ?
 """
-_SEARCH_TYPED: Final = """
-SELECT text_rows.blob, typed_texts.rank
+_TYPED_MATCHING: Final = """
 FROM typed_texts JOIN text_rows ON text_rows.row_id = typed_texts.rowid
 WHERE typed_texts MATCH ? AND text_rows.segment_type = ?
   AND EXISTS (SELECT 1 FROM version_documents
               WHERE commit_id = ? AND version_documents.blob = text_rows.blob){restricted}
-ORDER BY typed_texts.rank
-LIMIT ?
 """
+_SEARCH_DOCUMENTS: Final = (
+    "SELECT text_rows.blob, document_texts.rank"
+    + _DOCUMENTS_MATCHING
+    + "ORDER BY document_texts.rank LIMIT ?"
+)
+_SEARCH_TYPED: Final = (
+    "SELECT text_rows.blob, typed_texts.rank"
+    + _TYPED_MATCHING
+    + "ORDER BY typed_texts.rank LIMIT ?"
+)
+_COUNT_DOCUMENTS: Final = "SELECT count(*)" + _DOCUMENTS_MATCHING
+_COUNT_TYPED: Final = "SELECT count(DISTINCT text_rows.blob)" + _TYPED_MATCHING
+"""A document has one row in `document_texts`, one per type it holds in `typed_texts`."""
 _ROW_ITEM: Final = (
     "(SELECT item_id FROM indexed_documents WHERE indexed_documents.blob = text_rows.blob)"
 )
@@ -110,7 +117,7 @@ class SqliteCorpusSearch:
     def description(self) -> SearchEngineDescription:
         return _DESCRIPTION
 
-    async def search(
+    async def search(  # noqa: PLR0913 - the corpora, the query, and how it is narrowed and scored
         self,
         corpora: Sequence[SearchedCorpus],
         query: SearchQuery,
@@ -118,8 +125,11 @@ class SqliteCorpusSearch:
         segment_type: str | None,
         limit: int,
         restriction: DocumentRestriction | None = None,
+        scoring: SearchScoring = SearchScoring.BM25,
     ) -> list[DocumentMatch]:
-        expression = _fts5_query(query)
+        """With `constant`, FTS5's BM25 still picks the page; every hit then scores 1, as
+        each matching term does in MongoDB Search, though FTS5 can't count the terms."""
+        expression = fts5_expression(query)
         searched = _Searched(expression, segment_type, restriction, limit)
 
         def search_each() -> list[list[DocumentMatch]]:
@@ -127,7 +137,33 @@ class SqliteCorpusSearch:
                 self._search_one(corpus.version, corpus.documents, searched) for corpus in corpora
             ]
 
-        return fuse_by_reciprocal_rank(await asyncio.to_thread(search_each), limit=limit)
+        fused = fuse_by_reciprocal_rank(await asyncio.to_thread(search_each), limit=limit)
+        if scoring is SearchScoring.CONSTANT:
+            return [replace(match, score=1.0) for match in fused]
+        return fused
+
+    async def count(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        query: SearchQuery,
+        *,
+        segment_type: str | None,
+        restriction: DocumentRestriction | None = None,
+    ) -> int:
+        searched = _Searched(fts5_expression(query), segment_type, restriction, limit=0)
+
+        def count_each() -> int:
+            total = 0
+            for corpus in corpora:
+                commit = str(corpus.version.commit)
+                with self._files.open(corpus.version.collection_id, _prepare_schema) as connection:
+                    _index_version(connection, commit, corpus.documents)
+                    statement, parameters = searched.statement(commit, counted=True)
+                    (counted,) = connection.execute(statement, parameters).fetchone()
+                    total += int(counted)
+            return total
+
+        return await asyncio.to_thread(count_each)
 
     def _search_one(
         self,
@@ -136,28 +172,9 @@ class SqliteCorpusSearch:
         searched: _Searched,
     ) -> list[DocumentMatch]:
         commit = str(version.commit)
-        restricted, restriction_parameters = restriction_condition(_ROW_ITEM, searched.restriction)
         with self._files.open(version.collection_id, _prepare_schema) as connection:
             _index_version(connection, commit, documents)
-            ranked = connection.execute(
-                *(
-                    (
-                        _SEARCH_DOCUMENTS.format(restricted=restricted),
-                        (searched.expression, commit, *restriction_parameters, searched.limit),
-                    )
-                    if searched.segment_type is None
-                    else (
-                        _SEARCH_TYPED.format(restricted=restricted),
-                        (
-                            searched.expression,
-                            searched.segment_type,
-                            commit,
-                            *restriction_parameters,
-                            searched.limit,
-                        ),
-                    )
-                )
-            ).fetchall()
+            ranked = connection.execute(*searched.statement(commit, counted=False)).fetchall()
             placeholders = ", ".join("?" * len(ranked))
             page = f"SELECT blob, item_id, document_key FROM indexed_documents WHERE blob IN ({placeholders})"  # noqa: S608, E501 - placeholders only
             details = {
@@ -184,19 +201,17 @@ class _Searched:
     restriction: DocumentRestriction | None
     limit: int
 
-
-def _fts5_query(query: SearchQuery) -> str:
-    return " OR ".join(f"({_all_terms(alternative)})" for alternative in query.alternatives)
-
-
-def _all_terms(alternative: AllTerms) -> str:
-    quoted = []
-    for term in alternative.terms:
-        if isinstance(term, FuzzyTerm):
-            message = "Light mode has no fuzzy search; the caller checks the features first."
-            raise TypeError(message)
-        quoted.append('"' + term.text.replace('"', '""') + '"')
-    return " ".join(quoted)
+    def statement(self, commit: str, *, counted: bool) -> tuple[str, tuple[object, ...]]:
+        """The ranked page's SQL and parameters, or with `counted` the number of matches'."""
+        restricted, parameters = restriction_condition(_ROW_ITEM, self.restriction)
+        if self.segment_type is None:
+            sql = _COUNT_DOCUMENTS if counted else _SEARCH_DOCUMENTS
+            leading: tuple[object, ...] = (self.expression, commit)
+        else:
+            sql = _COUNT_TYPED if counted else _SEARCH_TYPED
+            leading = (self.expression, self.segment_type, commit)
+        page = () if counted else (self.limit,)
+        return sql.format(restricted=restricted), (*leading, *parameters, *page)
 
 
 def _prepare_schema(connection: sqlite3.Connection) -> None:
@@ -258,13 +273,10 @@ def _index_document(connection: sqlite3.Connection, indexed: IndexedDocument) ->
         "INSERT INTO indexed_documents (blob, item_id, document_key) VALUES (?, ?, ?)",
         (blob, str(document.item_id), document.key),
     )
-    segments = list(own_segment_texts(document))
-    by_type: dict[str, list[str]] = {}
-    for segment in segments:
-        by_type.setdefault(segment.segment_type, []).append(segment.text)
-    rows: list[tuple[str | None, list[str]]] = [
-        (None, [segment.text for segment in segments]),
-        *by_type.items(),
+    indexed_text = indexed_texts(document)
+    rows: list[tuple[str | None, tuple[str, ...]]] = [
+        (None, indexed_text.texts),
+        *indexed_text.texts_by_type.items(),
     ]
     for segment_type, texts in rows:
         if not texts:

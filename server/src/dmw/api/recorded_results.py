@@ -10,7 +10,7 @@ from dmw.content.public.corpus import (
     AttachedData,
     AttachedKind,
     AttachedState,
-    LabelPlace,
+    LabelMark,
     LabelRef,
 )
 from dmw.data import CurationState, uses_by_document
@@ -58,12 +58,14 @@ def _attached(record: ExtractionRecord) -> list[AttachedData]:
                 else frozenset(LabelRef(label_list.item_id, key) for key in use.labels)
             ),
             terms=frozenset(term.value for term in use.terms),
-            label_places=(
+            label_marks=(
                 frozenset()
                 if label_list is None
                 else frozenset(
-                    LabelPlace(LabelRef(label_list.item_id, key), segment_type)
-                    for key, segment_type in use.label_places
+                    LabelMark(
+                        LabelRef(label_list.item_id, mark.key), mark.segment_types, mark.quote
+                    )
+                    for mark in use.label_uses
                 )
             ),
             texts=use.texts,

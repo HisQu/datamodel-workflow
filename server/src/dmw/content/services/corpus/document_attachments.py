@@ -28,7 +28,7 @@ from dmw.content.search.attached import (
     AttachedData,
     AttachedKind,
     AttachedState,
-    LabelPlace,
+    LabelMark,
     LabelRef,
     OnlyDocuments,
     attachments_by_document,
@@ -221,7 +221,7 @@ class DocumentAttachmentsService:
 
     async def _content_data(self, found: DocumentAnnotationSet) -> list[AttachedData]:
         """One per document the set annotates, with the labels of its spans on that document
-        alone, the kinds of segment each lies in, and the model terms those labels stand for
+        alone, what each marks and where, and the model terms those labels stand for
         in the list version the set used (`attached` names them by a newer one)."""
         annotated = annotated_documents(found.content)
         label_list = annotated.label_list
@@ -239,17 +239,20 @@ class DocumentAttachmentsService:
                 state=state,
                 labels=frozenset()
                 if label_list is None
-                else frozenset(LabelRef(label_list.item_id, key) for key in keys),
-                terms=frozenset(term for key in keys for term in by_label.get(key, frozenset())),
-                label_places=frozenset()
+                else frozenset(LabelRef(label_list.item_id, mark.key) for mark in marks),
+                terms=frozenset(
+                    term for mark in marks for term in by_label.get(mark.key, frozenset())
+                ),
+                label_marks=frozenset()
                 if label_list is None
                 else frozenset(
-                    LabelPlace(LabelRef(label_list.item_id, key), segment_type)
-                    for key, segment_types in keys.items()
-                    for segment_type in segment_types
+                    LabelMark(
+                        LabelRef(label_list.item_id, mark.key), mark.segment_types, mark.quote
+                    )
+                    for mark in marks
                 ),
             )
-            for document, keys in annotated.labels.items()
+            for document, marks in annotated.labels.items()
         ]
 
     async def _terms_of_labels(self, label_list: VersionRef) -> Mapping[str, frozenset[str]]:

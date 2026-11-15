@@ -8297,11 +8297,23 @@ export interface components {
         };
         /** CorpusSearchResultBody */
         CorpusSearchResultBody: {
+            /**
+             * Cleared
+             * @description The query was `/clear`: clear the search settings; nothing was searched.
+             * @default false
+             */
+            cleared: boolean;
             /** Corpus Versions */
             corpus_versions: string[];
             engine: components["schemas"]["SearchEngineBody"];
             /** Hits */
             hits: components["schemas"]["CorpusSearchHitBody"][];
+            /**
+             * Total
+             * @description How many documents match in all, beyond these hits (v1's total).
+             * @default 0
+             */
+            total: number;
         };
         /** CorpusSegmentPageBody */
         CorpusSegmentPageBody: {
@@ -31972,7 +31984,7 @@ export interface operations {
             query?: {
                 /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
                 attached?: string[];
-                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use. */
+                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment. */
                 label?: string[];
                 /** @description IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for. */
                 term?: string[];
@@ -40884,13 +40896,13 @@ export interface operations {
             query: {
                 /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
                 attached?: string[];
-                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use. */
+                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment. */
                 label?: string[];
                 /** @description IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for. */
                 term?: string[];
                 /** @description Count only accepted data. */
                 accepted_only?: boolean;
-                /** @description Words, all required; `"…"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. */
+                /** @description Words, all required; a bare word matches the words it starts; `"…"` a phrase of whole words within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. Search-field commands add to the request's settings: `/type:raw|annotated|ontology`, `/scoring:constant|Bm_25`, `/search_ontology`, `/header_label:[key,key=value]`, `/subentry_label:[…]`; `/clear` searches nothing and answers `cleared`. Labels named need no words. */
                 query: string;
                 /** @description Corpus IDs to search at their latest versions; all of the project's corpora if neither this nor `version` names one. */
                 corpus?: string[];
@@ -40900,6 +40912,8 @@ export interface operations {
                 segment_type?: string | null;
                 /** @description Where the words are matched: the documents' `text`, or the `statements` attached to them (what their extraction results say); `segment_type` is for the text. */
                 search_in?: "text" | "statements";
+                /** @description How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores keep the engine's order. */
+                scoring?: ("bm25" | "constant") | null;
                 limit?: number;
             };
             header?: never;

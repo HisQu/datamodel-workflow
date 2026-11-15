@@ -1,4 +1,4 @@
-import { ANY_ATTACHED, WHOLE_TEXT, type AttachedFilter, type SearchIn } from "../../../api/content/searchApi";
+import { ANY_ATTACHED, WHOLE_TEXT, type AttachedFilter, type SearchIn, type SearchScoring } from "../../../api/content/searchApi";
 import { narrowingCount } from "../attached/attachedFilter";
 
 /**
@@ -9,14 +9,16 @@ import { narrowingCount } from "../attached/attachedFilter";
 export interface SearchFilters {
   readonly attached: AttachedFilter;
   readonly searchIn: SearchIn;
+  /** How the text's matches are scored; the lists don't use it. */
+  readonly scoring: SearchScoring;
 }
 
-export const NO_SEARCH_FILTERS: SearchFilters = { attached: ANY_ATTACHED, searchIn: WHOLE_TEXT };
+export const NO_SEARCH_FILTERS: SearchFilters = { attached: ANY_ATTACHED, searchIn: WHOLE_TEXT, scoring: "bm25" };
 
-/** How many choices narrow the search or move it; 0 searches every document's whole text. */
+/** How many choices narrow the search, move it or score it otherwise; 0 searches every document's whole text by BM25. */
 export function filterCount(filters: SearchFilters): number {
   const moved = filters.searchIn.kind === "statements" || filters.searchIn.segmentType !== null;
-  return narrowingCount(filters.attached) + (moved ? 1 : 0);
+  return narrowingCount(filters.attached) + (moved ? 1 : 0) + (filters.scoring === "bm25" ? 0 : 1);
 }
 
 /** The kind of segment the labels named are taken from: the one the text is searched in, or none. */

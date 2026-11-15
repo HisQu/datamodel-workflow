@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.corpus import AttachedKind, AttachedState, LabelPlace, LabelRef
+from dmw.content.public.corpus import AttachedKind, AttachedState, LabelMark, LabelRef
 from dmw.content.public.process import ArtifactContent
 from dmw.content.public.project import CreateItem
 from dmw.content.public.services import AnnotationSetState
@@ -150,7 +150,8 @@ async def test_a_label_lies_in_every_kind_of_segment_on_its_annotations_path(
 ) -> None:
     """F141 with Simeon's header and subentry labels (CO-12, amended 2 Nov): each label is
     attached with the kinds of segment its annotations lie in, read from their segment paths, a
-    segment's parents included, so a search limited to a kind of segment keeps it there."""
+    segment's parents included, so a search limited to a kind of segment keeps it there; and
+    with the text it marks, for a search by a label's value."""
     project_id = ProjectId.generate()
     document = f"{DOCUMENT_ID}@{'1' * 40}"
     content = _annotation_set(document, "Ada")
@@ -175,8 +176,8 @@ async def test_a_label_lies_in_every_kind_of_segment_on_its_annotations_path(
     labels = VersionRef.parse(LABEL_LIST).item_id
     person, place = LabelRef(labels, "person"), LabelRef(labels, "place")
     assert attached.labels == {person, place}
-    assert attached.label_places == {
-        LabelPlace(person, "head"),
-        LabelPlace(place, "subentry"),
-        LabelPlace(place, "clause"),
+    assert attached.label_marks == {
+        LabelMark(person, frozenset({"head"}), "Ada"),
+        LabelMark(place, frozenset({"subentry", "clause"}), "Ada"),
+        LabelMark(place, frozenset({"subentry"}), "Ada"),
     }

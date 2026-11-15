@@ -181,8 +181,11 @@ class SearchCorpusInput(McpToolSchema):
         Field(
             min_length=1,
             max_length=500,
-            description='Words, all required in a document; "…" a phrase within one segment; '
-            "OR between alternatives; word~1 or word~2 fuzzy where the installation has it.",
+            description="Words, all required in a document; a bare word matches the words it "
+            'starts; "…" a phrase of whole words within one segment; OR between alternatives; '
+            "word~1 or word~2 fuzzy where the installation has it. Commands narrow it: "
+            "/type:raw|annotated|ontology, /scoring:constant, /search_ontology, "
+            "/header_label:[key,key=value], /subentry_label:[…].",
         ),
     ]
     segment_type: str | None = None

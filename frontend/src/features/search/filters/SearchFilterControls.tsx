@@ -14,12 +14,14 @@ import SuggestionList from "../../../ui/forms/SuggestionList";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import {
+  chosenFacets,
   facetsIn,
   findFacets,
   kindChoiceOf,
   withAcceptedOnly,
   withFacet,
   withKindChoice,
+  withLabelPlace,
   withoutFacet,
   type AttachedFacet,
   type KindChoice,
@@ -43,7 +45,7 @@ interface SearchFilterControlsProps {
 
 /**
  * The search's filters behind one button that counts them (F88, F91, F141; Simeon's expert
- * search): the kind of segment searched, which kind of data a document has (or none), accepted
+ * search): the kind of segment searched, how the words score (BM25, or each alike), which kind of data a document has (or none), accepted
  * data only, and the labels and model terms its data uses, chosen from a list that opens with
  * the field. Kinds are named by the DMW process ontology; segment types as the corpus names them.
  */
@@ -83,6 +85,12 @@ function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: 
     <div id={id} role="group" aria-label={t("search.attached.filters")} className="app-surface space-y-3 rounded border p-2">
       {segmentTypes.length === 0 && !offersStatements ? null : (
         <SearchInField segmentTypes={segmentTypes} offersStatements={offersStatements} searchIn={filters.searchIn} onChange={(searchIn) => { onFiltersChange({ ...filters, searchIn }); }} />
+      )}
+      {filters.searchIn.kind === "statements" ? null : (
+        <OptionLabel size="small">
+          <input type="checkbox" data-filter="scoring" checked={filters.scoring === "constant"} onChange={(event) => { onFiltersChange({ ...filters, scoring: event.target.checked ? "constant" : "bm25" }); }} />
+          {t("search.filters.constantScoring")}
+        </OptionLabel>
       )}
       {state.status !== "loaded" ? (
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />
@@ -167,7 +175,7 @@ function FacetChooser({ facets, segmentType, filter, onFilterChange }: { facets:
   const [activeIndex, setActiveIndex] = useState(0);
   const offered = findFacets(facetsIn(facets, segmentType), filter, text);
   const active = Math.min(activeIndex, Math.max(offered.length - 1, 0));
-  const chosen = facets.filter((facet) => filter.kind === "with" && (facet.kind === "label" ? filter.labels : filter.terms).includes(facet.value));
+  const chosen = chosenFacets(facets, filter);
   const choose = (facet: AttachedFacet) => {
     onFilterChange(withFacet(filter, facet));
     setText("");
@@ -224,11 +232,22 @@ function FacetChooser({ facets, segmentType, filter, onFilterChange }: { facets:
       )}
       {chosen.length === 0 ? null : (
         <ul className="flex flex-wrap gap-1" aria-label={t("search.attached.chosen")}>
-          {chosen.map((facet) => (
-            <li key={`${facet.kind}:${facet.value}`}>
+          {chosen.map(({ facet, value, segmentType: placed }) => (
+            <li key={`${facet.kind}:${value}`}>
               <Chip size="small" tone="info" title={facet.kind === "term" ? facet.value : undefined}>
                 {facet.name}
-                <button type="button" className="app-icon-button -mr-1" aria-label={t("search.attached.remove", { name: facet.name })} onClick={() => { onFilterChange(withoutFacet(filter, facet)); }}>
+                {Object.keys(facet.segments).length === 0 ? null : (
+                  <select
+                    aria-label={t("search.attached.labelPlace", { name: facet.name })}
+                    className="bg-transparent text-xs"
+                    value={placed ?? ""}
+                    onChange={(event) => { onFilterChange(withLabelPlace(filter, value, event.target.value === "" ? null : event.target.value)); }}
+                  >
+                    <option value="">{t("search.attached.placeSearched")}</option>
+                    {Object.entries(facet.segments).map(([type, documents]) => <option key={type} value={type}>{`${type} (${String(documents)})`}</option>)}
+                  </select>
+                )}
+                <button type="button" className="app-icon-button -mr-1" aria-label={t("search.attached.remove", { name: facet.name })} onClick={() => { onFilterChange(withoutFacet(filter, { kind: facet.kind, value })); }}>
                   <XMarkIcon className="h-3 w-3" aria-hidden="true" />
                 </button>
               </Chip>

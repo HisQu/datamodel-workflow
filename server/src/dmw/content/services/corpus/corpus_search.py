@@ -9,7 +9,7 @@ the caller's: the API checks them on each corpus's project.
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -21,10 +21,25 @@ from dmw.content.corpus.corpus_repository import (
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.document_keys import keys_written, short_key
 from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
-from dmw.content.search.attached import ExceptDocuments, OnlyDocuments
-from dmw.content.search.matching import locate_hit, matched_terms, text_matches, text_snippet
-from dmw.content.search.ports import DocumentMatch, SearchedCorpus, SearchFeature
+from dmw.content.search.attached import OnlyDocuments
+from dmw.content.search.commands import (
+    SearchCommands,
+    read_commands,
+    segment_types_by_role,
+    with_commands,
+)
+from dmw.content.search.matching import locate_hit, text_snippet, text_start
+from dmw.content.search.ports import (
+    DocumentMatch,
+    EntryOrder,
+    SearchedCorpus,
+    SearchFeature,
+    SearchScoring,
+    SearchTarget,
+)
 from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery, parse_search_query
+from dmw.content.search.ranking import keys_first, most_matched_first
+from dmw.content.search.statement_search import statement_matches
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef
@@ -33,6 +48,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from dmw.content.domain.document_keys import KeyForm
+    from dmw.content.domain.segmentation import SegmentationConfiguration
     from dmw.content.search.attached import (
         AttachedFilter,
         DocumentAttachments,
@@ -41,8 +57,21 @@ if TYPE_CHECKING:
     from dmw.content.search.ports import SearchEngineDescription
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
+    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class _ReadQuery:
+    commands: SearchCommands
+    parsed: SearchQuery | None
+    refusal: DmwError | None
+    """Why the words are no search syntax; a key may still match them."""
+
+    @property
+    def labels_alone(self) -> bool:
+        return self.refusal is None and not self.commands.words and bool(self.commands.labels)
 
 
 class CorpusSearchService:
@@ -63,20 +92,22 @@ class CorpusSearchService:
         segment_type: str | None,
         limit: int,
         attached: AttachedFilter | None = None,
-        in_statements: bool = False,
+        target: SearchTarget = SearchTarget.TEXT,
+        scoring: SearchScoring | None = None,
     ) -> CorpusSearchResult:
         """Documents of the corpus versions that match `query`, best first, each with the
         segment where it matches most, a snippet with the matches in `[` `]` and what is
-        attached to it. With `attached`, only the documents that filter leaves. A query that
-        is a document's key finds it even where it isn't search syntax (`Letter~1`). With
-        `in_statements`, the words are matched in what the documents' statements say instead
-        (F141), after the document a key names, and `segment_type` is not used."""
+        attached to it. With `attached`, only the documents that filter leaves. Three
+        strategies, merged in the search guide's ranking order: `_by_key`, a query that is a
+        document's key finds it even where it isn't search syntax (`Letter~1`); then
+        `_in_text`, or with `SearchTarget.STATEMENTS` `_in_statements`, where the words are
+        matched in what the documents' statements say (F141) and `segment_type` is unused.
+        `scoring` is how the text's matches are scored (R-1); BM25 by default (built
+        provisionally, awaiting Johannes; v1's default is `constant`).
+
+        The query's search-field commands (`commands.py`) add to these settings; `/clear`
+        searches nothing. Labels named there need no words (Simeon's labels alone)."""
         self._check_length(query)
-        try:
-            parsed: SearchQuery | None = self._checked_query(query)
-            refusal: DmwError | None = None
-        except DmwError as error:
-            parsed, refusal = None, error
         versions = tuple(dict.fromkeys(corpus_versions))
         if not versions:
             raise DmwError(
@@ -84,14 +115,32 @@ class CorpusSearchService:
                 "A search reads at least one corpus.",
                 details={"field": "corpora"},
             )
+        read = self._read(query)
+        commands, parsed, refusal = read.commands, read.parsed, read.refusal
+        if commands.clear and not commands.words:
+            return CorpusSearchResult(
+                corpus_versions=versions, hits=(), attachments={}, cleared=True
+            )
+        typed, query = query, commands.words
+        scoring = _chosen_scoring(scoring, commands.scoring)
+        if commands.in_statements:
+            target = SearchTarget.STATEMENTS
+        labels_alone = read.labels_alone
         page_size = self._context.checked_page_size(limit)
+        corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
+        segmentations = await in_worker_thread(
+            lambda: {corpus.version: self._segmentation(corpus) for corpus in corpora}
+        )
+        # Roles are read only for a label command: corpora that give one type both roles refuse it.
+        roles = segment_types_by_role(segmentations.values()) if commands.labels else {}
+        attached = with_commands(attached, commands, roles)
         projects = {
             (
                 await self._context.collection(version.collection_id, CollectionKind.CORPUS)
             ).project_id
             for version in versions
         }
-        if in_statements:
+        if target is SearchTarget.STATEMENTS:
             segment_type = None
         restriction, attachments = await self._attachments.across(
             projects, attached, segment_type=segment_type
@@ -100,31 +149,36 @@ class CorpusSearchService:
             if refusal is not None:
                 raise refusal
             return CorpusSearchResult(corpus_versions=versions, hits=(), attachments={})
-        corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
-        forms = await in_worker_thread(
-            lambda: {corpus.version: self._key_forms(corpus) for corpus in corpora}
-        )
-        keyed = await in_worker_thread(
-            lambda: self._key_matches(corpora, forms, query, restriction)
-        )
+        forms = {version: found.key_forms for version, found in segmentations.items()}
+        if labels_alone and isinstance(restriction, OnlyDocuments):
+            labelled, total = await in_worker_thread(
+                lambda: self._labelled(corpora, forms, restriction, page_size)
+            )
+            return _result(versions, labelled, attachments, total)
+        # A key is the whole text typed, commands or not (`folder/clear`, F135).
+        keyed = await in_worker_thread(lambda: self._by_key(corpora, forms, typed, restriction))
         if parsed is None and refusal is not None and not keyed:
             raise refusal
         matches: list[DocumentMatch] = []
         stated: list[CorpusSearchHit] = []
-        if parsed is not None and in_statements:
+        if parsed is not None and target is SearchTarget.STATEMENTS:
             said = parsed
             accepted_only = attached is not None and attached.accepted_only
             stated = await in_worker_thread(
-                lambda: self._statement_hits(
+                lambda: self._in_statements(
                     corpora, forms, said, attachments, restriction, accepted_only=accepted_only
                 )
             )
         elif parsed is not None:
-            matches = await self._context.corpus_search.search(
-                corpora, parsed, segment_type=segment_type, limit=page_size, restriction=restriction
+            matches = await self._in_text(
+                corpora,
+                parsed,
+                segment_type=segment_type,
+                limit=page_size,
+                restriction=restriction,
+                scoring=scoring,
             )
         named = {match.document for match in keyed}
-        found = [*keyed, *(match for match in matches if match.document not in named)]
         hits = await in_worker_thread(
             lambda: [
                 replace(
@@ -132,13 +186,67 @@ class CorpusSearchService:
                     by_key=match.document in named,
                     short_key=short_key(match.document_key, forms[match.corpus_version]),
                 )
-                for match in found[:page_size]
+                for match in keys_first(keyed, matches)[:page_size]
             ]
         )
-        hits += [hit for hit in stated if hit.document not in named]
-        return _result(versions, hits[:page_size], attachments)
+        if parsed is not None and target is SearchTarget.TEXT:
+            total = await self._total(corpora, parsed, segment_type, restriction, keyed)
+        else:  # every key and statement hit is at hand, the page aside
+            total = len(keyed) + sum(hit.document not in named for hit in stated)
+        return _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
 
-    def _statement_hits(  # noqa: PLR0913 - the corpora, their key forms, the query and its filter
+    async def _total(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        query: SearchQuery,
+        segment_type: str | None,
+        restriction: DocumentRestriction | None,
+        keyed: Sequence[DocumentMatch],
+    ) -> int:
+        """v1's total, counted as the hits are listed (`keys_first`): every key match, then the
+        word matches the engine counts, less those of a document a key found. A document is one
+        version of an item (Sol r1, slice 3), and a key match is one per corpus version holding
+        it (Sol r2), so both sides count matches, not documents."""
+        engine = self._context.corpus_search
+        matched = await engine.count(
+            corpora, query, segment_type=segment_type, restriction=restriction
+        )
+        if not keyed:
+            return matched
+        keyed_versions = {match.document for match in keyed}
+        named = OnlyDocuments(frozenset(version.item_id for version in keyed_versions))
+        # Each corpus version holds one version of an item, so this limit reads them all.
+        texts = await engine.search(
+            corpora,
+            query,
+            segment_type=segment_type,
+            limit=len(named.item_ids) * len(corpora),
+            restriction=named,
+        )
+        listed_by_key = sum(match.document in keyed_versions for match in texts)
+        return len(keyed) + matched - listed_by_key
+
+    async def _in_text(  # noqa: PLR0913 - the corpora, the query and how it is narrowed and scored
+        self,
+        corpora: Sequence[SearchedCorpus],
+        query: SearchQuery,
+        *,
+        segment_type: str | None,
+        limit: int,
+        restriction: DocumentRestriction | None,
+        scoring: SearchScoring,
+    ) -> list[DocumentMatch]:
+        """The documents whose text matches, as the engine ranks them (R-1, R-2)."""
+        return await self._context.corpus_search.search(
+            corpora,
+            query,
+            segment_type=segment_type,
+            limit=limit,
+            restriction=restriction,
+            scoring=scoring,
+        )
+
+    def _in_statements(  # noqa: PLR0913 - the corpora, their key forms, the query and its filter
         self,
         corpora: Sequence[SearchedCorpus],
         forms: Mapping[CollectionVersionRef, Sequence[KeyForm]],
@@ -148,50 +256,79 @@ class CorpusSearchService:
         *,
         accepted_only: bool,
     ) -> list[CorpusSearchHit]:
-        """The documents whose attached statements say the query's words (F141; Simeon's
-        T-/A-box search), the best matching first: a phrase within one statement, the words
-        across the document's statements; with `accepted_only`, accepted statements alone.
-        Each hit's snippet is its statement that matches most. A project's statements are few
-        and read with every search anyway, so they are matched here, as artifact search
-        matches a model version's few items, not indexed."""
-        best: dict[ItemId, tuple[int, str]] = {}
-        for document, attached in attachments.items():
-            texts = sorted(attached.texts_counted(accepted_only=accepted_only))
-            if texts and text_matches(query, texts):
-                text = max(texts, key=lambda each: matched_terms(query, each))
-                best[document] = (matched_terms(query, text), text)
-        kept = _within(frozenset(best), restriction)
+        """The documents whose attached statements say the query's words
+        (`statement_search.py`), the most matched terms first (R-4); each hit's snippet is its
+        statement that matches most."""
+        found = statement_matches(query, attachments, restriction, accepted_only=accepted_only)
         hits: list[CorpusSearchHit] = []
-        for corpus in corpora if kept else ():
+        for corpus in corpora if found else ():
             listing = self._context.corpus_entry_index.search_entries(
                 corpus.version,
                 corpus.documents,
                 query="",
                 offset=0,
-                limit=len(kept),
-                restriction=OnlyDocuments(kept),
+                limit=len(found),
+                restriction=OnlyDocuments(frozenset(found)),
             )
             for entry in listing.documents:
-                score, text = best[entry.reference.item_id]
+                match = found[entry.reference.item_id]
                 hits.append(
                     CorpusSearchHit(
                         corpus_version=corpus.version,
                         document=entry.reference,
                         segment=None,
                         document_key=entry.key,
-                        snippet=text_snippet(query, text) or text,
-                        score=float(score),
+                        snippet=text_snippet(query, match.statement) or match.statement,
+                        score=float(match.matched_terms),
                         short_key=short_key(entry.key, forms[corpus.version]),
                     )
                 )
-        return sorted(hits, key=lambda hit: (-hit.score, hit.document_key))
+        return most_matched_first(hits)
 
-    def _key_forms(self, corpus: SearchedCorpus) -> tuple[KeyForm, ...]:
-        """The other ways the corpus version writes its keys (`document_keys.py`)."""
+    def _labelled(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        forms: Mapping[CollectionVersionRef, Sequence[KeyForm]],
+        restriction: OnlyDocuments,
+        limit: int,
+    ) -> tuple[list[CorpusSearchHit], int]:
+        """Labels alone: every document the labels leave, each corpus's in key order as its
+        entry index orders them, corpus after corpus, all scoring the same; with no words to
+        show, the snippet is the document's own start."""
+        hits: list[CorpusSearchHit] = []
+        total = 0
+        for corpus in corpora:
+            listing = self._context.corpus_entry_index.search_entries(
+                corpus.version,
+                corpus.documents,
+                query="",
+                offset=0,
+                limit=limit,
+                restriction=restriction,
+                order=EntryOrder.KEY,
+            )
+            total += listing.total_document_count
+            store = self._context.open_store(corpus.version.collection_id)
+            hits.extend(
+                CorpusSearchHit(
+                    corpus_version=corpus.version,
+                    document=entry.reference,
+                    segment=None,
+                    document_key=entry.key,
+                    snippet=_document_start(store, entry.reference),
+                    score=1.0,
+                    short_key=short_key(entry.key, forms[corpus.version]),
+                )
+                for entry in listing.documents
+            )
+        return hits[:limit], total
+
+    def _segmentation(self, corpus: SearchedCorpus) -> SegmentationConfiguration:
+        """How the corpus version segments its documents and writes its keys short."""
         store = self._context.open_store(corpus.version.collection_id)
-        return read_corpus_manifest(store, corpus.version.commit).segmentation.key_forms
+        return read_corpus_manifest(store, corpus.version.commit).segmentation
 
-    def _key_matches(
+    def _by_key(
         self,
         corpora: Sequence[SearchedCorpus],
         forms: Mapping[CollectionVersionRef, Sequence[KeyForm]],
@@ -232,6 +369,20 @@ class CorpusSearchService:
                     "maximum_characters": maximum,
                 },
             )
+
+    def _read(self, query: str) -> _ReadQuery:
+        """The query's commands and its words' search syntax, or why it has none. A refused
+        command still lets a key match: `folder/letter` is no command but may be a key."""
+        try:
+            commands = read_commands(query)
+        except DmwError as error:
+            return _ReadQuery(SearchCommands(words=query), None, error)
+        if not commands.words and (commands.clear or commands.labels):
+            return _ReadQuery(commands, None, None)
+        try:
+            return _ReadQuery(commands, self._checked_query(commands.words), None)
+        except DmwError as error:
+            return _ReadQuery(commands, None, error)
 
     def _checked_query(self, query: str) -> SearchQuery:
         """The query's search syntax; refused only where no document has it as a key."""
@@ -289,14 +440,30 @@ class CorpusSearchService:
         )
 
 
+def _chosen_scoring(
+    requested: SearchScoring | None, commanded: SearchScoring | None
+) -> SearchScoring:
+    """The request's scoring or the field's `/scoring:`, BM25 if neither names one."""
+    if requested is not None and commanded is not None and requested is not commanded:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"The search asks for {requested.value} scoring and its field for "
+            f"{commanded.value}; name one.",
+            details={"field": "scoring"},
+        )
+    return requested or commanded or SearchScoring.BM25
+
+
 def _result(
     versions: tuple[CollectionVersionRef, ...],
     hits: Sequence[CorpusSearchHit],
     attachments: Mapping[ItemId, DocumentAttachments],
+    total: int,
 ) -> CorpusSearchResult:
     """The hits with what is attached to their documents."""
     return CorpusSearchResult(
         corpus_versions=versions,
+        total=total,
         hits=tuple(hits),
         attachments={
             hit.document.item_id: attachments[hit.document.item_id]
@@ -306,15 +473,12 @@ def _result(
     )
 
 
-def _within(
-    documents: frozenset[ItemId], restriction: DocumentRestriction | None
-) -> frozenset[ItemId]:
-    """The documents the attached-data filter leaves."""
-    if isinstance(restriction, OnlyDocuments):
-        return documents & restriction.item_ids
-    if isinstance(restriction, ExceptDocuments):
-        return documents - restriction.item_ids
-    return documents
+def _document_start(store: VersionStore, reference: VersionRef) -> str:
+    document_version = read_document_version(store, reference)
+    if document_version is None:
+        message = f"The entry index names {reference}, which the corpus lacks."
+        raise DmwError(ErrorCode.STORED_CONTENT_INVALID, message)
+    return text_start(document_version.document.text)
 
 
 def _key_query(key: str) -> SearchQuery:

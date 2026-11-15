@@ -4,7 +4,9 @@ The engines find and rank documents. This module shows where a found document ma
 the segment and a snippet with the matches in `[` `]`. Artifact search uses it to match
 the few items of a model version, which need no index. Words are compared case- and
 accent-folded, as the engines' analyzers fold them; fuzzy words allow the query's edits
-(insertions, deletions, substitutions and adjacent transpositions).
+(insertions, deletions, substitutions and adjacent transpositions); a partial word matches
+the words it starts, or any of them if it holds several (`St.-Victor`, as MongoDB Search's
+`text` takes any), and the whole word is marked.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.search.query import FuzzyTerm
+from dmw.content.search.query import FuzzyTerm, PartialWord, PhraseTerm
 from dmw.content.search.segment_texts import own_segment_texts
 
 if TYPE_CHECKING:
@@ -50,7 +52,13 @@ class LocatedHit:
 
 def fold(text: str) -> str:
     """Lower case without accents: `Münstér` and `munster` fold alike."""
-    return _COMBINING_MARKS.sub("", unicodedata.normalize("NFKD", text)).casefold()
+    return without_accents(unicodedata.normalize("NFKD", text)).casefold()
+
+
+def without_accents(text: str) -> str:
+    """`text` without its accents, however typed: a decomposed `I` and acute accent (`Í`)
+    is one letter `I`, not a word break."""
+    return _COMBINING_MARKS.sub("", unicodedata.normalize("NFD", text))
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,9 +66,14 @@ class _PreparedTerm:
     words: tuple[str, ...]
     """The term's folded words, in order."""
     edits: int
+    partial: bool
+    """Any of the words may be the start of a longer word (`PartialWord`)."""
 
     def could_occur_in(self, folded_text: str) -> bool:
-        """A cheap first test: an exact term's first word is in the folded text."""
+        """A cheap first test: an exact term's first word is in the folded text, or any word
+        of a partial one."""
+        if self.partial:
+            return any(word in folded_text for word in self.words)
         return bool(self.words) and (self.edits > 0 or self.words[0] in folded_text)
 
 
@@ -81,6 +94,11 @@ def distinct_terms(query: SearchQuery) -> int:
 def matched_terms(query: SearchQuery, text: str) -> int:
     """How many of the query's distinct terms occur in `text`."""
     return len(_terms_found(query, [text]))
+
+
+def text_start(text: str) -> str:
+    """A snippet of `text`'s first words, nothing marked: for a hit found without words."""
+    return _snippet(text, _words(text), [])
 
 
 def text_snippet(query: SearchQuery, text: str) -> str | None:
@@ -161,8 +179,12 @@ def _terms_found(query: SearchQuery, texts: Sequence[str]) -> set[_PreparedTerm]
 
 
 def _prepared(term: SearchTerm) -> _PreparedTerm:
-    words = tuple(fold(match.group()) for match in _WORD.finditer(_term_text(term)))
-    return _PreparedTerm(words, term.maximum_edits if isinstance(term, FuzzyTerm) else 0)
+    words = tuple(match.group() for match in _WORD.finditer(fold(_term_text(term))))
+    return _PreparedTerm(
+        words,
+        term.maximum_edits if isinstance(term, FuzzyTerm) else 0,
+        partial=isinstance(term, PartialWord),
+    )
 
 
 def _words(text: str) -> list[_Word]:
@@ -176,6 +198,12 @@ def _spans(term: _PreparedTerm, words: Sequence[_Word]) -> list[tuple[int, int]]
     wanted = term.words
     if not wanted:
         return []
+    if term.partial:
+        return [
+            (index, index + 1)
+            for index, word in enumerate(words)
+            if any(word.folded.startswith(start) for start in wanted)
+        ]
     return [
         (first, first + len(wanted))
         for first in range(len(words) - len(wanted) + 1)
@@ -187,7 +215,7 @@ def _spans(term: _PreparedTerm, words: Sequence[_Word]) -> list[tuple[int, int]]
 
 
 def _term_text(term: SearchTerm) -> str:
-    return term.word if isinstance(term, FuzzyTerm) else term.text
+    return term.text if isinstance(term, PhraseTerm) else term.word
 
 
 def _within_edits(found: str, wanted: str, edits: int) -> bool:

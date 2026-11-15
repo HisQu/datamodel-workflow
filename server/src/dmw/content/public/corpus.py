@@ -74,11 +74,19 @@ from dmw.content.search.attached import (
     AttachedState,
     AttachedWith,
     DocumentAttachments,
+    LabelMark,
+    LabelNamed,
     LabelPlace,
     LabelRef,
     NothingAttached,
 )
-from dmw.content.search.ports import EntryOrder, SearchEngineDescription, SearchFeature
+from dmw.content.search.ports import (
+    EntryOrder,
+    SearchEngineDescription,
+    SearchFeature,
+    SearchScoring,
+    SearchTarget,
+)
 
 __all__ = [
     "CORPUS_CURATION_KIND",
@@ -116,6 +124,8 @@ __all__ = [
     "IntersectionScope",
     "ItemsScope",
     "KeyForm",
+    "LabelMark",
+    "LabelNamed",
     "LabelPlace",
     "LabelRef",
     "MetadataScope",
@@ -128,6 +138,8 @@ __all__ = [
     "ScopeUnit",
     "SearchEngineDescription",
     "SearchFeature",
+    "SearchScoring",
+    "SearchTarget",
     "SeedSource",
     "Segment",
     "SegmentChangeKind",

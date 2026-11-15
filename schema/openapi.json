@@ -5232,6 +5232,12 @@
       "CorpusSearchResultBody": {
         "additionalProperties": false,
         "properties": {
+          "cleared": {
+            "default": false,
+            "description": "The query was `/clear`: clear the search settings; nothing was searched.",
+            "title": "Cleared",
+            "type": "boolean"
+          },
           "corpus_versions": {
             "items": {"type": "string"},
             "title": "Corpus Versions",
@@ -5242,6 +5248,12 @@
             "items": {"$ref": "#/components/schemas/CorpusSearchHitBody"},
             "title": "Hits",
             "type": "array"
+          },
+          "total": {
+            "default": 0,
+            "description": "How many documents match in all, beyond these hits (v1's total).",
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": ["corpus_versions", "engine", "hits"],
@@ -36736,12 +36748,12 @@
             }
           },
           {
-            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment.",
             "in": "query",
             "name": "label",
             "required": false,
             "schema": {
-              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment.",
               "items": {"type": "string"},
               "title": "Label",
               "type": "array"
@@ -46341,12 +46353,12 @@
             }
           },
           {
-            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment.",
             "in": "query",
             "name": "label",
             "required": false,
             "schema": {
-              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment.",
               "items": {"type": "string"},
               "title": "Label",
               "type": "array"
@@ -46377,12 +46389,12 @@
             }
           },
           {
-            "description": "Words, all required; `\"…\"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it.",
+            "description": "Words, all required; a bare word matches the words it starts; `\"…\"` a phrase of whole words within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. Search-field commands add to the request's settings: `/type:raw|annotated|ontology`, `/scoring:constant|Bm_25`, `/search_ontology`, `/header_label:[key,key=value]`, `/subentry_label:[…]`; `/clear` searches nothing and answers `cleared`. Labels named need no words.",
             "in": "query",
             "name": "query",
             "required": true,
             "schema": {
-              "description": "Words, all required; `\"…\"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it.",
+              "description": "Words, all required; a bare word matches the words it starts; `\"…\"` a phrase of whole words within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. Search-field commands add to the request's settings: `/type:raw|annotated|ontology`, `/scoring:constant|Bm_25`, `/search_ontology`, `/header_label:[key,key=value]`, `/subentry_label:[…]`; `/clear` searches nothing and answers `cleared`. Labels named need no words.",
               "minLength": 1,
               "title": "Query",
               "type": "string"
@@ -46437,6 +46449,23 @@
               "enum": ["text", "statements"],
               "title": "Search In",
               "type": "string"
+            }
+          },
+          {
+            "description": "How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores keep the engine's order.",
+            "in": "query",
+            "name": "scoring",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["bm25", "constant"],
+                  "type": "string"
+                },
+                {"type": "null"}
+              ],
+              "description": "How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores keep the engine's order.",
+              "title": "Scoring"
             }
           },
           {

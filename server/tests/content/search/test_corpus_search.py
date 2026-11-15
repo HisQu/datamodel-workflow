@@ -17,9 +17,11 @@ from dmw.content.public.corpus import (
     CorpusImportRequest,
     EntryOrder,
     ImportMode,
+    LabelMark,
     LabelPlace,
     LabelRef,
     NothingAttached,
+    SearchTarget,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
@@ -270,6 +272,77 @@ async def test_a_search_in_one_kind_of_segment_takes_its_labels_from_that_kind_t
     assert choices.label_segments == {person: {"head": 1, "subentry": 1}}
 
 
+async def test_the_total_counts_every_match_beyond_the_page(
+    search_module: ContentModule, register: CollectionVersionRef
+) -> None:
+    """v1's total (`$count` after `$search`): how many documents match, the page aside."""
+    every = await search_module.corpus_search.search(
+        [register], "Asks", segment_type=None, limit=10
+    )
+    page = await search_module.corpus_search.search([register], "Asks", segment_type=None, limit=1)
+    assert len(every.hits) > 1
+    assert (len(page.hits), page.total, every.total) == (1, len(every.hits), len(every.hits))
+
+
+async def test_the_total_counts_the_hits_listed_over_two_versions_of_one_corpus(
+    search_module: ContentModule,
+) -> None:
+    """Two versions of a corpus hold the same unchanged entry: the total counts it as often as
+    the hits list it, found by key, by words, or both (Sol r2). `1/3`'s text holds no word of
+    its key, so only the key finds it."""
+    first = await make_corpus(search_module, REGISTER_RECORDS, REGISTER_SEGMENTATION)
+    second = await search_module.corpora.import_documents(
+        corpus_id=first.collection_id,
+        request=CorpusImportRequest(
+            records=(CorpusImportRecord(key="1/4", text="Hildebrand Ausgedacht, a scribe."),),
+            mode=ImportMode.UPSERT,
+            segmentation=None,
+        ),
+        expected_version=first.commit,
+        actor=ACTOR,
+    )
+    searches = [(query, SearchTarget.TEXT) for query in ("1/3", "1/1", "cleric", "1/3 OR scribe")]
+    for query, target in [*searches, ("1/3", SearchTarget.STATEMENTS)]:
+        result = await search_module.corpus_search.search(
+            [first, second.version], query, segment_type=None, limit=10, target=target
+        )
+        assert result.hits, (query, target)
+        assert result.total == len(result.hits), (query, target)
+
+
+async def test_header_and_subentry_labels_side_by_side_each_lie_where_named(
+    search_module: ContentModule, recorded: Recorded, register: CollectionVersionRef
+) -> None:
+    """Simeon's header labels and subentry labels in one search (v1's two lists, generic): each
+    label named with a kind of segment must lie there, whatever the search is limited to."""
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=10)
+    ids = {entry.key: entry.reference.item_id for entry in listed.documents}
+    labels = ItemId.generate()
+    person, place = LabelRef(labels, "person"), LabelRef(labels, "place")
+    recorded.data = [
+        _data(
+            ids[key],
+            AttachedKind.ANNOTATION,
+            AttachedState.ACCEPTED,
+            {person, place},
+            in_segments={(person, person_in), (place, place_in)},
+        )
+        for key, person_in, place_in in (("1/1", "head", "subentry"), ("1/2", "subentry", "head"))
+    ]
+    placed = AttachedWith(
+        frozenset(),
+        frozenset(),
+        frozenset(),
+        accepted_only=False,
+        placed=frozenset({LabelPlace(person, "head"), LabelPlace(place, "subentry")}),
+    )
+    for segment_type in (None, "subentry"):
+        result = await search_module.corpus_search.search(
+            [register], "Asks", segment_type=segment_type, limit=10, attached=placed
+        )
+        assert [hit.document_key for hit in result.hits] == ["1/1"]
+
+
 async def test_a_search_in_attached_statements_finds_documents_by_what_their_statements_say(
     search_module: ContentModule, recorded: Recorded, register: CollectionVersionRef
 ) -> None:
@@ -309,7 +382,7 @@ async def test_a_search_in_attached_statements_finds_documents_by_what_their_sta
             segment_type=None,
             limit=10,
             attached=_with(accepted_only=accepted_only),
-            in_statements=True,
+            target=SearchTarget.STATEMENTS,
         )
         return [(hit.document_key, hit.snippet) for hit in result.hits]
 
@@ -349,8 +422,9 @@ def _data(
         ),
         labels=frozenset(labels or ()),
         terms=frozenset(f"{_MODEL}{term}" for term in terms or ()),
-        label_places=frozenset(
-            LabelPlace(label, segment_type) for label, segment_type in in_segments or ()
+        label_marks=frozenset(
+            LabelMark(label, frozenset({segment_type}), "")
+            for label, segment_type in in_segments or ()
         ),
         texts=frozenset(texts or ()),
     )

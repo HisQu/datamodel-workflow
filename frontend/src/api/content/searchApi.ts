@@ -145,11 +145,15 @@ export type SearchIn =
 
 export const WHOLE_TEXT: SearchIn = { kind: "text", segmentType: null };
 
+/** How matching text is scored (R-1): BM25, or Simeon's `constant`, each matching word alike. */
+export type SearchScoring = "bm25" | "constant";
+
 export interface CorpusSearchRequest {
   readonly query: string;
   readonly scope: CorpusSearchScope;
   readonly searchIn: SearchIn;
   readonly attached: AttachedFilter;
+  readonly scoring: SearchScoring;
   readonly limit: number;
 }
 
@@ -171,6 +175,10 @@ export interface CorpusSearchResult {
   readonly corpusVersions: readonly CollectionVersionRef[];
   readonly engine: SearchEngine;
   readonly hits: readonly CorpusSearchHit[];
+  /** The query was the field's `/clear`: the search's settings are cleared; nothing was searched. */
+  readonly cleared: boolean;
+  /** How many documents match in all, beyond these hits (v1's total). */
+  readonly total: number;
 }
 
 export interface LibrarySearchRequest {
@@ -214,6 +222,8 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
       version: request.scope.versions.map(formatCollectionVersionRef),
       segment_type: request.searchIn.kind === "text" ? request.searchIn.segmentType : null,
       search_in: request.searchIn.kind === "text" ? null : request.searchIn.kind,
+      // BM25 is the server's default; left out, the field's `/scoring:` may choose.
+      scoring: request.scoring === "bm25" ? null : request.scoring,
       limit: request.limit,
       ...attachedFilterQuery(request.attached),
     }),
@@ -224,6 +234,8 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
         corpusVersions: readStringList(result, "corpus_versions").map(decodeCorpusVersion),
         engine: decodeEngine(readObject(result["engine"], "search engine")),
         hits: readArray(result["hits"], "search hits", (value) => decodeHit(readObject(value, "search hit"))),
+        cleared: result["cleared"] === true,
+        total: readInteger(result, "total"),
       };
     },
   });

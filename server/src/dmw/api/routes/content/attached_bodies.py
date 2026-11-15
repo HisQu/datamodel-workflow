@@ -15,6 +15,7 @@ from dmw.content.public.corpus import (
     AttachedKind,
     AttachedWith,
     DocumentAttachments,
+    LabelPlace,
     LabelRef,
     NothingAttached,
 )
@@ -36,7 +37,8 @@ class AttachedFilterFields(BaseModel):
     )
     label: list[str] = Field(
         default_factory=list,
-        description="Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+        description="Labels (`<label list item ID>#<key>`) each document's annotations must use; "
+        "`<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment.",
     )
     term: list[str] = Field(
         default_factory=list,
@@ -58,11 +60,13 @@ class AttachedFilterFields(BaseModel):
             return NothingAttached(accepted_only=self.accepted_only)
         if not (self.attached or self.label or self.term or self.accepted_only):
             return None
+        placed = [label for label in self.label if ":" in label.partition("#")[0]]
         return AttachedWith(
             kinds=frozenset(AttachedKind.of_iri(iri) for iri in self.attached),
-            labels=frozenset(LabelRef.parse(label) for label in self.label),
+            labels=frozenset(LabelRef.parse(label) for label in self.label if label not in placed),
             terms=frozenset(self.term),
             accepted_only=self.accepted_only,
+            placed=frozenset(LabelPlace.parse(label) for label in placed),
         )
 
 

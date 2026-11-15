@@ -58,6 +58,22 @@ class SearchFeature(StrEnum):
     FUZZY = "fuzzy"
 
 
+class SearchScoring(StrEnum):
+    """How the engine scores a document whose text matches (R-1): BM25, or Simeon's
+    `constant`, where each matching term counts the same and ties keep the engine's order."""
+
+    BM25 = "bm25"
+    CONSTANT = "constant"
+
+
+class SearchTarget(StrEnum):
+    """Where a search matches its words: the documents' text, or what the statements
+    attached to them say (F141)."""
+
+    TEXT = "text"
+    STATEMENTS = "statements"
+
+
 @dataclass(frozen=True, slots=True)
 class SearchEngineDescription:
     engine: SearchEngine
@@ -68,7 +84,7 @@ class CorpusSearch(Protocol):
     @property
     def description(self) -> SearchEngineDescription: ...
 
-    async def search(
+    async def search(  # noqa: PLR0913 - the corpora, the query, and how it is narrowed and scored
         self,
         corpora: Sequence[SearchedCorpus],
         query: SearchQuery,
@@ -76,8 +92,10 @@ class CorpusSearch(Protocol):
         segment_type: str | None,
         limit: int,
         restriction: DocumentRestriction | None = None,
+        scoring: SearchScoring = SearchScoring.BM25,
     ) -> list[DocumentMatch]:
-        """Documents of `corpora` that match `query`, best first, at most `limit`.
+        """Documents of `corpora` that match `query`, best first, at most `limit`, scored
+        by `scoring`.
 
         A document matches when one alternative's every term occurs in it, in any of its
         segments; a phrase stands within one segment. With `segment_type`, only segments of
@@ -85,6 +103,18 @@ class CorpusSearch(Protocol):
         `OnlyDocuments` is never empty). A version is indexed on its first search; a
         document blob indexed for one version is reused by the others. The caller checks
         `query` against `description.features` first."""
+        ...
+
+    async def count(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        query: SearchQuery,
+        *,
+        segment_type: str | None,
+        restriction: DocumentRestriction | None = None,
+    ) -> int:
+        """How many documents `search` matches with the same arguments, unlimited: v1's
+        total (`$count` after `$search`)."""
         ...
 
 
