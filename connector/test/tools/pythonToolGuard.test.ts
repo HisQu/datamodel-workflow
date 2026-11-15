@@ -48,6 +48,46 @@ async function runProbe(interpreter: string): Promise<{ results: Record<string, 
   return { results: JSON.parse(stdout) as Record<string, string>, outside };
 }
 
+/**
+ * What `_supervise` returns when this PC's process calls answer as given, with no luck in timing: `wait4(WNOHANG)`
+ * reports `answers` in turn (`None` while the child runs, then its exit code; `None` once they run out), every reading
+ * of the child's memory fails as it does on a child that is ending (`VmHWM` gone from its status), and the clock moves
+ * a quarter second on each look. The reading of the supervisor's own memory works, as on Linux.
+ */
+function superviseWithFakes(interpreter: string, answers: string): string {
+  const script = [
+    "import os, signal, sys, time, types",
+    `sys.path.insert(0, ${JSON.stringify(path.dirname(launcher))})`,
+    "import dmw_tool_launcher as launcher",
+    `answers, now, usage = iter(${answers}), [0.0], types.SimpleNamespace(ru_maxrss=1)`,
+    "def wait4(child, options):",
+    "    answer = next(answers, None) if options == os.WNOHANG else -signal.SIGKILL",
+    "    return (0, 0, usage) if answer is None else (child, signal.SIGKILL if answer < 0 else answer << 8, usage)",
+    "def unreadable():",
+    "    raise ValueError('no VmHWM in the status of a child that is ending')",
+    "def monotonic():",
+    "    now[0] += 0.25",
+    "    return now[0]",
+    "launcher._resident_bytes_reader = lambda process: (lambda: 1) if process == os.getpid() else unreadable",
+    "os.posix_spawn, os.wait4, os.kill = (lambda *arguments: 4242), wait4, (lambda process, number: None)",
+    "time.sleep, time.monotonic = (lambda seconds: None), monotonic",
+    "print(launcher._supervise('fictional_tool.py', 512 << 20))",
+  ].join("\n");
+  return execFileSync(interpreter, ["-I", "-c", script], { encoding: "utf8", windowsHide: true, timeout: 10_000 }).trim();
+}
+
+// Spec: #208 and the orchestrator's contract of 15 Nov: past the check at the start, a child whose memory can no
+// longer be read is ending; it gets a short bounded time to end, and only a child still alive after it is unchecked.
+describe.skipIf(!uvIsInstalled() || process.platform === "win32")("the Python launcher's memory supervisor (#208)", () => {
+  it("returns the tool's own exit code when its memory turns unreadable as it ends", () => {
+    expect(superviseWithFakes(python(), "[None, None, 3]")).toBe("3");
+  });
+
+  it("stops a tool whose memory stays unreadable while it lives on, as unchecked", () => {
+    expect(superviseWithFakes(python(), "[]")).toBe("72");
+  });
+});
+
 describe.skipIf(!uvIsInstalled())("the Python launcher's guard (security review H-1)", () => {
   let interpreter: string;
   beforeAll(() => {
