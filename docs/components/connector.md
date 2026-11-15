@@ -1383,7 +1383,9 @@ them only through the SDK.
 **What the connector checks before anything runs:**
 
 1. `input_digest` over `run`.
-2. The tool file against its Git blob ID, and the PC owner's answer for that tool version.
+2. The tool file against its Git blob ID, which its reference (`<item>@<blob ID>`) must end in,
+   and the PC owner's answer for that tool version: an answer is kept by reference, so it covers
+   only those bytes.
 3. The SDK: its file names (`dmw_…` or `dmw-…`, never a name the run folder uses), its identity
    (`sdk_digest`, the SHA-256 of `{file name: "sha256:<bytes>"}`, computed here), and the PC
    owner's answer for that digest.
