@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
-import type { FileSetReader } from "../../src/tools/fileSets/fileSetReader.js";
+import { FileSetStagingRefused, type FileSetReader } from "../../src/tools/fileSets/fileSetReader.js";
 import { spawnProcessTree, waitForExit, type ProcessLaunch } from "../../src/childProcess/processTree.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { runFileOf } from "../../src/tools/runFile.js";
@@ -149,6 +149,14 @@ describe("the tool runner with the Node runtime", () => {
     const result = await runner.run(spec, new AbortController().signal, null, reader);
     expect(result.outcome).toEqual({ kind: "failed", reason: "input_unavailable", exitCode: null, detail: "A file set the tool needs could not be staged on this PC; the connector's log says why." });
     expect(lines.some((line) => line.includes("tool_input_staging_failed") && line.includes("not valid JSON"))).toBe(true);
+  });
+
+  it("keeps the stager's own refusal, in DMW's words, for the Run", async () => {
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools-refused"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: silentLogger });
+    const refused = new FileSetStagingRefused("A file set answer exceeds its byte bound.");
+    const reader: FileSetReader = { page: () => Promise.reject(refused), contents: () => Promise.reject(refused), content: () => Promise.reject(refused) };
+    const spec = { ...specification("echo"), fileSets: { source: { digest: `sha256:${"0".repeat(64)}`, file_count: 1, total_bytes: 1 } } };
+    expect((await runner.run(spec, new AbortController().signal, null, reader)).outcome).toMatchObject({ reason: "input_unavailable", detail: "A file set answer exceeds its byte bound." });
   });
 
   it("hands on each new count a tool reports of its work while it runs (F67)", async () => {

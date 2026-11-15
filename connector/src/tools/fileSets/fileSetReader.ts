@@ -15,6 +15,9 @@ export const fileContentsPageBytes = 4 * 1024 * 1024;
  * against the protocol's schema before it is returned, and checked against the turn by the
  * stager after.
  */
+/** A file set refused in DMW's words, which a Run may show: its answer or its size is not what the turn names. */
+export class FileSetStagingRefused extends Error {}
+
 export interface FileSetReader {
   /** The listing page at `offset`. */
   page(input: string, offset: number, signal: AbortSignal): Promise<FileSetPage>;

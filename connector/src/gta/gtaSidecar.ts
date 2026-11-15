@@ -55,6 +55,13 @@ export interface GtaIdentity {
 /** GTA cannot be used now: it failed to install or start, or the connector is stopping. */
 export class GtaUnavailableError extends Error {}
 
+/** A start failure's own text for the PC's log: uv's words behind a setup failure, the system's behind a spawn error. */
+function ownTextOf(error: unknown): string {
+  if (error instanceof ToolSetupFailure) return `${error.message} uv: ${error.uvMessage}`;
+  if (error instanceof Error) return error.cause instanceof Error ? `${error.message} ${error.cause.message}` : error.message;
+  return String(error);
+}
+
 /** A cancelled completion is never retried, even if GTA did not acknowledge it. */
 export class GtaCancelledError extends Error {}
 
@@ -259,7 +266,7 @@ export class GtaSidecar {
       const started = child;
       const connection = new JsonRpcConnection(started.stdin, started.stdout, logger);
       started.stderr.resume();
-      started.once("error", (error: NodeJS.ErrnoException) => { connection.close(new GtaUnavailableError(`GTA could not be started${error.code === undefined ? "" : ` (${error.code})`}.`)); });
+      started.once("error", (error: NodeJS.ErrnoException) => { connection.close(new GtaUnavailableError(`GTA could not be started${error.code === undefined ? "" : ` (${error.code})`}.`, { cause: error })); });
       const keyGeneration = this.keyGeneration;
       const routes = await this.dependencies.routes();
       const initialized = (await withTimeout(
@@ -302,7 +309,7 @@ export class GtaSidecar {
       const message = dmwWords ? `GTA could not be started: ${error.message}` : "GTA could not be started on this PC; the connector's log says why.";
       this.failure = { message, retryAt: Date.now() + this.nextBackoffMilliseconds() };
       if (!this.shutdown.signal.aborted) this.transition("failed");
-      logger.log("warn", "gta_start_failed", { failed_starts: this.failedStarts, detail: (error as Error).message });
+      logger.log("warn", "gta_start_failed", { failed_starts: this.failedStarts, detail: ownTextOf(error) });
       throw new GtaUnavailableError(message);
     }
   }

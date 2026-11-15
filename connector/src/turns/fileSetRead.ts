@@ -2,7 +2,7 @@ import { createJsonSchemaValidator, type JsonSchemaValidator } from "../jsonSche
 import type { ToolRunStart } from "../protocol/messages.js";
 import { fileContentsPageSchema } from "../protocol/generated/fileContentsPageSchema.js";
 import { fileSetPageSchema } from "../protocol/generated/fileSetPageSchema.js";
-import { fileContentsPageBytes, fileContentsPageFiles, fileSetPageEntries, type FileContentsPage, type FileSetPage, type FileSetReader } from "../tools/fileSets/fileSetReader.js";
+import { fileContentsPageBytes, fileContentsPageFiles, FileSetStagingRefused, fileSetPageEntries, type FileContentsPage, type FileSetPage, type FileSetReader } from "../tools/fileSets/fileSetReader.js";
 
 /** A listing page's most bytes: 2000 entries of at most a 1 KiB path and a 4 KiB label each. */
 const listingPageBytes = 12 * 1024 * 1024;
@@ -27,7 +27,7 @@ export function httpFileSetReader(access: NonNullable<ToolRunStart["file_read"]>
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMilliseconds)]),
     });
-    if (!response.ok || response.body === null) throw new Error(`A file set read failed (${String(response.status)}).`);
+    if (!response.ok || response.body === null) throw new FileSetStagingRefused(`A file set read failed (${String(response.status)}).`);
     const chunks: Uint8Array[] = [];
     let bytes = 0;
     const stream = response.body.getReader();
@@ -37,7 +37,7 @@ export function httpFileSetReader(access: NonNullable<ToolRunStart["file_read"]>
         if (reading.done) break;
         const chunk = reading.value as Uint8Array;
         bytes += chunk.byteLength;
-        if (bytes > maximumBytes) throw new Error("A file set answer exceeds its byte bound.");
+        if (bytes > maximumBytes) throw new FileSetStagingRefused("A file set answer exceeds its byte bound.");
         chunks.push(chunk);
       }
     } finally {
@@ -48,7 +48,7 @@ export function httpFileSetReader(access: NonNullable<ToolRunStart["file_read"]>
   }
   function checked<T>(validator: JsonSchemaValidator<T>, data: Buffer): T {
     const result = validator.check(JSON.parse(data.toString("utf8")) as unknown);
-    if (!result.valid) throw new Error("A file set answer does not match the protocol.");
+    if (!result.valid) throw new FileSetStagingRefused("A file set answer does not match the protocol.");
     return result.value;
   }
   const input = (name: string): string => encodeURIComponent(name);

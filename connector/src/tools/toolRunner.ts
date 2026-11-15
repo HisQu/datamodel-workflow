@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Logger } from "../logging/logger.js";
 import type { StagedFileSet } from "../protocol/generated/runFile.js";
 import { FileCache } from "./fileSets/fileCache.js";
-import type { FileSetReader } from "./fileSets/fileSetReader.js";
+import { FileSetStagingRefused, type FileSetReader } from "./fileSets/fileSetReader.js";
 import { stageFileSets } from "./fileSets/stageFileSets.js";
 import { ensureToolLocalData, toolLocalData, type ToolLocalData } from "./localData.js";
 import { ModelProvisioner } from "./modelProvisioning.js";
@@ -161,7 +161,8 @@ export class ToolRunner {
         );
       } catch (error) {
         if (runSignal.aborted) return ended({ kind: stopSignal.aborted ? "stopped" : "timed_out" }, prepared.identity, sdkDigest, staged.reports);
-        // The Run gets DMW's sentence; the exception's own text (a parser's, the file system's) stays in the PC's log.
+        // A refusal in DMW's words goes to the Run; any other exception's own text (a parser's, the file system's) stays in the PC's log.
+        if (error instanceof FileSetStagingRefused) return ended(failed("input_unavailable", null, error.message), prepared.identity, sdkDigest, staged.reports);
         this.options.logger.log("warn", "tool_input_staging_failed", { turn_id: specification.runId, detail: (error as Error).message });
         return ended(failed("input_unavailable", null, "A file set the tool needs could not be staged on this PC; the connector's log says why."), prepared.identity, sdkDigest, staged.reports);
       }
