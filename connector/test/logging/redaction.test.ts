@@ -45,4 +45,22 @@ describe("a message the server may show", () => {
     // A closing quote a letter follows still ends a path outside a profile folder (Sol r2 S2).
     expect(safeOneLine("Cannot read '/work/fictional-project's metadata", 200)).toBe("Cannot read [path]s metadata");
   });
+
+  // Spec: the orchestrator's review of 15 Nov (R1-R4): a quoted path whose end is ambiguous goes up to its last
+  // possible closing quote; a user's folder name goes whole, on Windows and in /home; secrets go before paths.
+  it("drops a quoted profile path whose name holds an apostrophe and a space", () => {
+    expect(safeOneLine("Invalid cwd 'C:\\Users\\Faye O' Vale\\work'", 200)).toBe("Invalid cwd [path]");
+  });
+
+  it("drops a quoted home folder path whose name holds an apostrophe", () => {
+    expect(safeOneLine("Invalid cwd '/home/Faye O'Vale/work'", 200)).toBe("Invalid cwd [path]");
+  });
+
+  it("redacts a secret whole before any path inside it is removed", () => {
+    expect(safeOneLine("Bearer abc+/home/fictional", 200)).toBe("[redacted:bearer]");
+  });
+
+  it("ends a profile folder's name at a colon, which a Windows folder name cannot hold", () => {
+    expect(safeOneLine("Cannot read C:\\Users\\Faye Vale: invalid", 200)).toBe("Cannot read [path]: invalid");
+  });
 });
