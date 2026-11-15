@@ -29,6 +29,7 @@ from dmw.accounts.persistence.join_links import JOIN_LINKS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
+from tests.accounts.permission_groups.support import leads
 from tests.accounts.support import (
     create_project,
     invite_and_accept,
@@ -177,8 +178,8 @@ async def test_a_link_gives_nothing_above_what_its_maker_may_give(
     accounts: AccountsModule,
 ) -> None:
     """A project's contributor manages nobody's access: they can't make a link at all; and a
-    project administrator can't make one into a group above their own."""
-    administrator, project, _ = await _project(accounts, "Fictional chronicles")
+    lead who manages people from a group below Administrators can't make one into it."""
+    administrator, project, readers = await _project(accounts, "Fictional chronicles")
     cora = await invite_and_accept(
         accounts, administrator, "cora.contributor", project=project, role=ProjectRole.CONTRIBUTOR
     )
@@ -189,15 +190,16 @@ async def test_a_link_gives_nothing_above_what_its_maker_may_give(
         await _make(accounts, cora, project, contributors)
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
 
-    pia = await invite_and_accept(
-        accounts, administrator, "pia.lead", project=project, role=ProjectRole.PROJECT_ADMINISTRATOR
-    )
+    lea = await invite_and_accept(accounts, administrator, "lea.lead")
+    await leads(accounts, principal_of(administrator), project, lea)
     project_administrators = await project_group(
         accounts, administrator, project.id, SystemGroup.PROJECT_ADMINISTRATORS
     )
     with pytest.raises(DmwError) as outranked:
-        await _make(accounts, pia, project, project_administrators)
+        await _make(accounts, lea, project, project_administrators)
     assert outranked.value.code is ErrorCode.PERMISSION_DENIED
+    # Below their own group, they may.
+    await _make(accounts, lea, project, readers)
 
 
 async def test_a_link_admits_nobody_once_its_maker_may_no_longer_add_people(
