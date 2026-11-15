@@ -192,6 +192,7 @@ class BatchItems:
                 and waiting.kind == "human"
                 and waiting.reviews is not None,
                 decides_results=waiting is not None and waiting.decides_results,
+                needed_later=observed.waiting_step in loaded.needed_steps,
             )
         ):
             # This may run inside the child's own append, while its runner holds the

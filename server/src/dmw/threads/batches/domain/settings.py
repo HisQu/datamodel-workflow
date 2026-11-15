@@ -26,17 +26,19 @@ class HumanStepHandling(StrEnum):
     other items, and the item finishes once the step is answered."""
     SKIP = "skip"
     """"Review at the end": the batch defers the human steps of its child Threads, and the
-    proposals are reviewed as change sets instead; a step that accepts knowledge data waits,
-    and takes up the deferred review of its result (`defers_waiting_step`)."""
+    proposals are reviewed as change sets instead. A step that accepts knowledge data waits,
+    and takes up the deferred review of its result; so does a step whose output a later
+    step requires (`defers_waiting_step`)."""
 
 
-def defers_waiting_step(
+def defers_waiting_step(  # noqa: PLR0913 - the setting, the unit, and the step's facts by keyword
     handling: HumanStepHandling,
     unit: BatchUnit | None,
     *,
     vita_review_follows: bool,
     reviews_a_result: bool,
     decides_results: bool,
+    needed_later: bool,
 ) -> bool:
     """Whether a batch item's waiting step is deferred ("review at the end"; the draft record
     "A step can be skipped only when no later step needs what it delivers", D3, built
@@ -44,12 +46,14 @@ def defers_waiting_step(
 
     `decides_results`: the step accepts knowledge data. It is never deferred: it is where a
     deferred review is taken up, so it waits for its curators, and the item with it.
+    `needed_later`: a later step requires what the step delivers (D1). It is never deferred
+    either, as a person may not skip it: it waits to be answered or run.
     `vita_review_follows`: a Workflow step runs the batch and reviews each assembled vita
     after it (E4). Then a unit that holds only whole vitae defers its own review of its
     result (`reviews_a_result`, with the talk the review offers), so one vita takes one
     decision. A producer started on request, or any other input a person gives, still
     waits; so do the reviews of a split vita's parts."""
-    if decides_results:
+    if decides_results or needed_later:
         return False
     if handling is HumanStepHandling.SKIP:
         return True

@@ -113,6 +113,18 @@ class WorkflowOutline:
         """The first `review_output` step that reviews this step's output part."""
         return next((step for step in self.steps if step.reviews == (key, part)), None)
 
+    def reviews_of(self, key: str) -> tuple[OutlineStep, ...]:
+        """Every `review_output` step over this step's outputs, and every review of those
+        reviews, a branching chain included (D22 (3)), in order. A review binds an earlier
+        step only, so one pass in order finds them all."""
+        reviewed = {key}
+        found: list[OutlineStep] = []
+        for step in self.steps:
+            if step.reviews is not None and step.reviews[0] in reviewed:
+                found.append(step)
+                reviewed.add(step.key)
+        return tuple(found)
+
     def last_reviewer_of(self, key: str, part: str) -> OutlineStep | None:
         """The last review of a chain over this step's output part: each later review
         reviews the earlier one's `result` (D22 (3))."""

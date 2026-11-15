@@ -331,12 +331,12 @@ class Hosting:
     ) -> ThreadEntry:
         """A batch's review at the end defers a waiting step (the draft record on skipping,
         D3, built provisionally, awaiting acceptance): the review is taken up where the
-        result is accepted. Written as today's skip, by the same state rules, until a
-        deferral of its own is stored."""
+        result is accepted. Written as today's skip, by a person's skip rules, what later
+        steps require included, until a deferral of its own is stored."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         require_writer(loaded.view, actor)
-        require_deferrable(loaded.view, loaded.outline, step_key)
+        require_deferrable(loaded.view, loaded.outline, step_key, loaded.needed_steps)
         return await self._workflow_event(
             loaded,
             _event(WorkflowEventKind.SKIPPED, step_key, None),

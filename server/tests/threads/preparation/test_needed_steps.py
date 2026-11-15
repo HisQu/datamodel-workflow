@@ -18,7 +18,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.preparation.wiring_facts import needed_by_later_steps, person_inputs
-from dmw.threads.services.thread_log.guards import require_skippable
+from dmw.threads.services.thread_log.guards import require_deferrable, require_skippable
 from tests.threads.log_builder import LogBuilder
 from tests.threads.planned_workflows import agent_step, planned, text_input
 
@@ -71,8 +71,9 @@ def test_a_run_value_that_fills_the_input_leaves_the_step_needed_by_none() -> No
     assert _needs(_fed_by_outline(FEEDBACK), given) == {}
 
 
-def test_skipping_a_step_a_later_step_needs_is_refused_and_its_deferral_is_not() -> None:
-    """A person's skip is refused with what needs it; a batch's deferral passes no needs."""
+def test_skipping_or_deferring_a_step_a_later_step_needs_is_refused() -> None:
+    """A person's skip and a batch's deferral are refused with what needs the step; with
+    nothing needing it, both pass."""
     workflow = _fed_by_outline(FEEDBACK)
     log = LogBuilder().started(workflow=True).attached()
     view = fold_path(log.entries, workflow.outline, first_own_number=log.first)
@@ -82,7 +83,11 @@ def test_skipping_a_step_a_later_step_needs_is_refused_and_its_deferral_is_not()
         require_skippable(view, "outline", needed)
     assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
     assert refused.value.details["needed_by"] == "draft.feedback"
+    with pytest.raises(DmwError) as deferral_refused:
+        require_deferrable(view, workflow.outline, "outline", needed)
+    assert deferral_refused.value.details["needed_by"] == "draft.feedback"
     require_skippable(view, "outline", NOTHING_NEEDED)
+    require_deferrable(view, workflow.outline, "outline", NOTHING_NEEDED)
 
 
 def test_a_run_that_skipped_a_needed_step_keeps_its_history() -> None:

@@ -969,14 +969,16 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   bound to the skipped step's output, it fails, and its item with it.
   *Since 15 Nov (the draft record "A step can be skipped only when no later step needs
   what it delivers", D3; built provisionally, awaiting acceptance):* the batch **defers**
-  these steps through its own command (`Hosting.defer_step`), which a person's skip rules
-  never refuse; the log still records today's `skipped` event, as a deferral of its own
-  name needs a stored value not yet accepted. A step that accepts knowledge data
-  (`decide_results`) is never deferred, requested or not: the outline marks it from its
-  pinned definition, `defer_step` refuses it, and it waits for its curators, and the
-  item waits with it. There the deferred review is taken up: a result whose own reviews were all
-  skipped or deferred is reviewed at its acceptance step (`require_reviewed`), as a vita's
-  part already was (E4).
+  these steps through its own command (`Hosting.defer_step`), by a person's skip rules;
+  the log still records today's `skipped` event, as a deferral of its own name needs a
+  stored value not yet accepted. Two kinds of step are never deferred, and the item
+  waits with them. A step whose output a later step requires waits to be answered or
+  run (D1), so no later step goes without it. A step that accepts knowledge data
+  (`decide_results`), requested or not, waits for its curators: the outline marks it
+  from its pinned definition, and `defer_step` refuses it. There the deferred review is
+  taken up: a result whose reviews were all skipped or deferred, a review of a review
+  included, is reviewed at its acceptance step (`require_reviewed`), as a vita's part
+  already was (E4).
 - **Change sets.** `per_item`: each child proposes its annotations as any Thread does
   (Q-43). `chunked` (`items_per_change_set`): the children propose none of their own
   (`ProposalGrouping`). Instead the batch proposes the same `dmw-annotation-set/1`

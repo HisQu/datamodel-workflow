@@ -118,6 +118,7 @@ def test_a_whole_vita_unit_leaves_its_review_to_the_vita_review(
         vita_review_follows=vita_review_follows,
         reviews_a_result=reviews_a_result,
         decides_results=False,
+        needed_later=False,
     )
     assert deferred is skips
 
@@ -134,4 +135,21 @@ def test_a_step_that_accepts_knowledge_data_is_never_deferred(handling: HumanSte
         vita_review_follows=True,
         reviews_a_result=True,
         decides_results=True,
+        needed_later=False,
+    )
+
+
+@pytest.mark.parametrize("handling", list(HumanStepHandling))
+def test_a_step_a_later_step_requires_is_never_deferred(handling: HumanStepHandling) -> None:
+    """Review at the end never leaves a later step without a required input (Johannes,
+    13 Nov 20:12: "How can we guarantee inputs that previous steps deliver otherwise"; the
+    draft record on skipping, D1): such a step waits to be answered or run, as a person may
+    not skip it either."""
+    assert not defers_waiting_step(
+        handling,
+        _unit(1),
+        vita_review_follows=True,
+        reviews_a_result=True,
+        decides_results=False,
+        needed_later=True,
     )

@@ -315,8 +315,9 @@ class ResultAcceptances:
     async def require_reviewed(self, record: ExtractionRecord) -> None:
         """Refuse an agent's output that a review step of its own Workflow still reviews: that
         review decides what is proposed, and the reviewed result is accepted after it, in
-        its Thread (ADR-0026 D2 and the gap it names at :52). Once every such review was
-        skipped or deferred ("review at the end"), the acceptance step reviews it: a vita's
+        its Thread (ADR-0026 D2 and the gap it names at :52). Every review of its chain
+        counts, a review of a review included. Once each was skipped or deferred ("review
+        at the end"), the acceptance step reviews it: a vita's
         part its batch left to the vita review (E4), and any result whose review a batch
         deferred (the draft record on skipping, D3, built provisionally, awaiting
         acceptance). Every acceptance step, a run started by hand included, decides through
@@ -325,13 +326,14 @@ class ResultAcceptances:
         if not isinstance(generation, AgentGeneration) or generation.step_key is None:
             return
         loaded = await self._context.runner.load(ThreadId.parse(record.facts.thread_id))
-        steps = loaded.outline.steps if loaded.outline is not None else ()
+        reviews = (
+            loaded.outline.reviews_of(generation.step_key) if loaded.outline is not None else ()
+        )
         progress = loaded.view.step_progress
         if all(
             (found := progress.get(step.key)) is not None
             and found.state is StepProgressState.SKIPPED
-            for step in steps
-            if step.reviews is not None and step.reviews[0] == generation.step_key
+            for step in reviews
         ):
             return
         raise DmwError(
