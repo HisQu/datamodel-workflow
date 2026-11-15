@@ -13,6 +13,7 @@ import pytest
 
 from dmw.accounts import AccessAction, Action
 from dmw.api.routes.threads.dependencies import ThreadCaller
+from dmw.content.public.process import NOTHING_NEEDED
 from dmw.kernel.action_decisions import PermissionRefusal
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
@@ -64,7 +65,12 @@ def _caller(refused: frozenset[Action]) -> ThreadCaller:
 
 def _overview(project: ProjectId) -> ThreadOverview:
     view = fold_path(LogBuilder().started(workflow=True).entries, OUTLINE, first_own_number=1)
-    loaded = SimpleNamespace(view=view, outline=OUTLINE, thread=SimpleNamespace(project_id=project))
+    loaded = SimpleNamespace(
+        view=view,
+        outline=OUTLINE,
+        needed_steps=NOTHING_NEEDED,
+        thread=SimpleNamespace(project_id=project),
+    )
     return cast("ThreadOverview", SimpleNamespace(loaded=loaded, serves_participants=False))
 
 
