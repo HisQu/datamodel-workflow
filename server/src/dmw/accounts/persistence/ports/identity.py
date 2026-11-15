@@ -236,23 +236,14 @@ class JoinLinkRecords(Protocol):
         """The project's links, newest first."""
         ...
 
-    async def reserve(self, link: JoinLink, user_id: UserId, *, now: datetime) -> bool:
-        """Reserve one use for the account, only while the link is unrevoked, unexpired at
-        `now`, has a use left and the account holds none: one conditional write, so concurrent
-        joins never exceed its limit and one account takes one use."""
+    async def join(self, link: JoinLink, user_id: UserId, *, now: datetime) -> bool:
+        """Add the account and count its use, only while the link is unrevoked, unexpired at
+        `now`, below its limit and the account has not joined through it: one conditional
+        write, the join's commit point, ordered against revoking on the link."""
         ...
 
-    async def admit(self, link_id: JoinLinkId, user_id: UserId, *, now: datetime) -> bool:
-        """Make the account's reserved join final, only while the link is unrevoked and
-        unexpired at `now`: the join's commit point, ordered against revoking on the link."""
-        ...
-
-    async def release_reservation(self, link_id: JoinLinkId, user_id: UserId) -> bool:
-        """Give back the account's reserved use; false if it holds none."""
-        ...
-
-    async def release_admission(self, link_id: JoinLinkId, user_id: UserId) -> bool:
-        """Give back the account's admitted use; false if it holds none."""
+    async def give_back(self, link_id: JoinLinkId, user_id: UserId) -> bool:
+        """Take the account out and give its use back; false if it has not joined."""
         ...
 
     async def revoke(self, link_id: JoinLinkId, *, by: UserId, now: datetime) -> bool:

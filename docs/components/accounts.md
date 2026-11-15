@@ -24,7 +24,7 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Permission event | `accounts_permission_events` | One grant or revocation of a membership, project role or curator assignment: project, user, role or scope, actor, time. Insert only (Q-67). |
 | Session | `accounts_sessions` | SHA-256 of the session token (unique), user, transport, expiry, state. Never the token. |
 | Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, the groups the person joins and the project they carry, expiry, state. Invitations from before groups carried them keep their project role and `approves_account` ([GS-7](#gs-7--invitations-from-a-group)). |
-| Join link | `accounts_join_links` | SHA-256 of the link's secret (unique), project, group, maker, when made, expiry, the limit of uses and the uses so far, the accounts holding a use (reserved while checked, joined once final), who revoked it and when. State `active` or `revoked` as stored; `expired` and `used_up` observed ([GS-7a](#gs-7a--join-links)). |
+| Join link | `accounts_join_links` | SHA-256 of the link's secret (unique), project, group, maker, when made, expiry, the limit of uses and the uses so far, the accounts that joined through it, who revoked it and when. State `active` or `revoked` as stored; `expired` and `used_up` observed ([GS-7a](#gs-7a--join-links)). |
 | Access request | `accounts_access_requests` | Who asks, the project (none for an installation permission), the permission, an optional reason, state (`pending`, `granted`, `declined`, `withdrawn`; `expired` observed), when asked and when it ends, who decided and when, the group it was granted through. At most one stored-pending per person, scope and permission ([GS-8](#gs-8--asking-for-access)). |
 | Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). History after the switch: kept as stored, removed at a purge ([GS-10](#gs-10--the-move-and-the-upgrade-stop)). |
 | Group permissions | `accounts_group_permissions` | One per group: its grants (`view`, `curate:<kind>`, …), and which of DMW's own groups it is (`system`; (project, system) unique where set). Permissions revision 3 ([GS-1](#gs-1--groups-scopes-and-inclusion)). |
@@ -751,25 +751,29 @@ travels only in request bodies; while its holder signs in or registers the page 
 memory, and only the way back (`/join`) goes through the routing state, which sign-in and
 registration carry on. A deleted project's link says nothing it offered.
 
-Joining is ordered as accepting an invitation is, since MongoDB runs without transactions:
+Joining is ordered as accepting an invitation is, since MongoDB runs without transactions: the
+checks, then one commit point, then the membership. The checks are those of putting a person in
+(`GroupMemberService.check_addition`), by the maker as their account and rights are then. The
+commit point is one conditional write on the link that adds the account to those who joined and
+counts its use, only while the link is unrevoked, unexpired, below its limit and the account has
+not joined through it. Revoking writes the same document, so whichever comes first wins; of two
+people at the limit one gets in, and one account takes one use. Then the membership is written. A
+definite non-write (the person was put in meanwhile) gives the use back; a write that fails may
+have landed, so its use stays spent and the failure is logged. Whoever joined but is not in the
+group after such a failure is put in when they open the link again while it is neither revoked
+nor expired, without a second use; a revoked or expired link refuses them, so the manager's
+revocation wins. Any link not revoked yet can be revoked, used up or expired too.
 
-1. One conditional write reserves a use for the signed-in account, only while the link is
-   unrevoked, unexpired, has a use left and the account holds none, so the limit holds under
-   concurrency and one account takes one use.
-2. The addition is checked with the maker's account and authority as they are then
-   (`GroupMemberService.check_addition`, which putting a person in uses too).
-3. One conditional write on the link makes the join final, only while it is still unrevoked and
-   unexpired: the commit point. Revoking writes the same document, so whichever comes first
-   wins, and a join a revocation or the expiry beats admits nobody. Up to here any refusal or
-   failure gives the reserved use back.
-4. The membership is written. A definite non-write (the person was put in meanwhile) gives the
-   use back; a write that fails may have reached the database, so its use stays spent and the
-   failure is logged, as is a history write that fails after the membership.
+Known limit: the commit compares the expiry with the time read just before its write, so a join
+whose write lands a few milliseconds after the expiry is accepted.
 
-So a link gives nothing its group and its maker could not. The maker's rights can change between
-step 2 and the write, the gap every addition has without transactions (inherited). Signed out,
+Accepted limits of accounts as a whole (Johannes to note): the maker's rights are read just
+before the commit, not inside it, the gap every addition in accounts has without transactions;
+and a history write can fail after the change it records.
+
+So a link gives nothing its group and its maker could not. Signed out,
 the page offers sign-in or registration where the installation allows it, both of which come
-back to it. Previewing and joining take the sign-in backoff per client address, and every
+back to it, through an account that waits for confirmation or approval too. Previewing and joining take the sign-in backoff per client address, and every
 refusal counts (an unknown secret, a link that admits nobody, a refused join); admissions
 don't. The web container gives the two routes their own request bucket, apart from sign-in's,
 with room for a seminar room of thirty previewing and joining from one shared address; the web

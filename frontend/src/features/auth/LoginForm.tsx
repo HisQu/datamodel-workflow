@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { readFirstAdministratorSetupOpen, readRegistrationStatus } from "../../api/accountsApi";
-import { appPaths, HOME_PATH, returnAfterSignInOf } from "../../shared/routing/appPaths";
+import { appPaths, carryingReturnAfterSignIn, HOME_PATH, returnAfterSignInOf } from "../../shared/routing/appPaths";
 import { isProblemWithCode, toUiError } from "../../errors/uiError";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { signInDestination, signInMayOpenGuide } from "../connectors/setup/afterSignIn";
@@ -71,8 +71,9 @@ export default function LoginForm() {
         const error = toUiError(caught);
         if (error.kind === "problem" && isProblemWithCode(error, "account_pending")) {
           setPassword("");
-          // The page says what the account waits for, as the server said (F133).
-          await navigate(appPaths.waitingApproval(), { state: { waitsFor: error.problem.details["waits_for"] } });
+          // The page says what the account waits for, as the server said (F133); its way back to
+          // sign-in keeps where sign-in returns to (a join link's).
+          await navigate(appPaths.waitingApproval(), { state: carryingReturnAfterSignIn({ waitsFor: error.problem.details["waits_for"] }, location.state) });
           return;
         }
         throw caught;

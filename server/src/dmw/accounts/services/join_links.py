@@ -6,8 +6,8 @@ expiry and a limit of uses; they see the project's links and revoke one at once.
 link and is signed in joins the group through it: the same addition as putting a person in
 (`GroupMemberService.check_addition`), with the maker's authority as it is at that moment, so a
 link gives nothing its group and its maker could not give. Revocation, expiry and the limit are
-ordered against joining by conditional writes on the link: a join is final only once one of them
-admits it while the link still holds. The secret is shown once and stored only as its
+ordered against joining on the link: a join commits in one conditional write, only while the
+link still holds. The secret is shown once and stored only as its
 SHA-256, as invitations' are; looking it up counts against the client's address with the
 sign-in backoff, so guessing is throttled as passwords are. Making, using and revoking a link is
 in the project's permission history.
@@ -71,6 +71,9 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
 
 _logger: Final = logging.getLogger(__name__)
+
+_ENDED: Final = frozenset({JoinLinkState.REVOKED, JoinLinkState.EXPIRED})
+"""States in which nobody is put in, not even who joined before; used up still puts them in."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -166,8 +169,8 @@ class JoinLinkService:
         ]
 
     async def revoke(self, principal: Principal, link_id: JoinLinkId) -> JoinLink:
-        """Revoke an active link at once; whoever manages the project's people may, whoever
-        made it."""
+        """Revoke a link not revoked yet, at once, used up or expired too; whoever manages the
+        project's people may, whoever made it."""
         link = await self._existing(link_id)
         await self._access.require(
             principal, Action.MANAGE_MEMBERS, ProjectResource(link.project_id)
@@ -212,73 +215,72 @@ class JoinLinkService:
     async def join(
         self, principal: Principal, secret: SecretToken, address: ClientAddress
     ) -> JoinLink:
-        """Put the signed-in account into the link's group, as accepting an invitation is
-        ordered (`InvitationService.accept`), since MongoDB runs without transactions here.
+        """Put the signed-in account into the link's group, ordered as accepting an invitation
+        is (`InvitationService.accept`), since MongoDB runs without transactions here: the
+        checks, then one commit point, then the membership.
 
-        1. One conditional write reserves a use for this account: only while the link is
-           unrevoked, unexpired, has a use left and the account holds none, so concurrent joins
-           never exceed the limit and one account takes one use.
-        2. The addition is checked with the maker's account and authority as they are now, as
-           putting a person in is (`GroupMemberService`).
-        3. One conditional write makes the join final, only while the link is still unrevoked
-           and unexpired: the commit point. Revoking writes the same document, so whichever
-           comes first wins; a join it beats admits nobody. Up to here a refusal or failure
-           gives the reserved use back.
-        4. The membership is written. Only a definite non-write, the person having been put in
-           meanwhile, gives the use back; a write that fails may have reached the database, so
-           its use stays spent, as does one whose history write fails after it."""
+        The checks are those of putting a person in (`GroupMemberService.check_addition`), by
+        the maker as their account and rights are now. The commit point is one conditional
+        write on the link that adds the account and counts its use, only while the link is
+        unrevoked, unexpired, below its limit and the account has not joined through it;
+        revoking writes the same document, so whichever comes first wins.
+
+        A membership definitely not written (the person was put in meanwhile) gives the use
+        back; a write that fails may have landed, so its use stays spent. Whoever joined but
+        is not in the group, after such a failure, is put in when they open the link again
+        while it is neither revoked nor expired, without a second use."""
         async with self._admission(address):
             link, _ = await self._held(secret)
-            JOIN_LINK_STATE_MACHINE.apply(link.observed_state(self._clock.now()), JoinLinkEvent.USE)
-            if not await self._storage.join_links.reserve(
+            joined_before = principal.user_id in link.joined
+            state = link.observed_state(self._clock.now())
+            if not joined_before or state in _ENDED:
+                JOIN_LINK_STATE_MACHINE.apply(state, JoinLinkEvent.USE)
+            addition = await self._checked_addition(link, principal)
+            if joined_before:
+                await self._still_holds(link, principal)
+            elif not await self._storage.join_links.join(
                 link, principal.user_id, now=self._clock.now()
             ):
-                await self._refuse_lost_reservation(link, principal)
-            addition = await self._admitted(link, principal)
-            try:
-                written = await self._members.write_addition(addition)
-            except Exception:
-                _logger.exception(
-                    "A join through a link was admitted, but its membership may not be written; "
-                    "add the person by hand if they are missing",
-                    extra=log_fields(join_link_id=str(link.id)),
-                )
-                raise
-            if not written:
-                await self._give_back(link, principal, admitted=True)
-                raise already_member()
-            await self._members.record_addition(addition, join_link=link.id)
+                await self._refuse_lost_join(link, principal)
+            await self._write(link, principal, addition, give_back=not joined_before)
             return link
 
-    async def _admitted(self, link: JoinLink, principal: Principal) -> MemberAddition:
-        """Check the reserved join, then make it final (steps 2 and 3 of `join`). Nothing is
-        written before the commit point, so any refusal or failure gives the reservation back;
-        if the commit point was written after all, the reservation is gone and nothing is."""
-        try:
-            addition = await self._checked_addition(link, principal)
-            await self._admit(link, principal)
-        except Exception:
-            await self._give_back(link, principal, admitted=False)
-            raise
-        return addition
-
-    async def _admit(self, link: JoinLink, principal: Principal) -> None:
-        """The commit point; a revocation or expiry written first refuses it, as of now."""
+    async def _still_holds(self, link: JoinLink, principal: Principal) -> None:
+        """For someone who joined before: the link as it is now, unrevoked and unexpired."""
         now = self._clock.now()
-        if not await self._storage.join_links.admit(link.id, principal.user_id, now=now):
-            current = await self._existing(link.id)
+        current = await self._existing(link.id)
+        if principal.user_id not in current.joined:
             raise lost_transition_error(
                 JOIN_LINK_STATE_MACHINE, current.observed_state(now), JoinLinkEvent.USE
             )
+        state = current.observed_state(now)
+        if state in _ENDED:
+            JOIN_LINK_STATE_MACHINE.apply(state, JoinLinkEvent.USE)
 
-    async def _give_back(self, link: JoinLink, principal: Principal, *, admitted: bool) -> None:
-        links = self._storage.join_links
-        release = links.release_admission if admitted else links.release_reservation
-        if not await release(link.id, principal.user_id):
-            _logger.error(
-                "A join link's use could not be given back",
-                extra=log_fields(join_link_id=str(link.id), admitted=admitted),
+    async def _write(
+        self, link: JoinLink, principal: Principal, addition: MemberAddition, *, give_back: bool
+    ) -> None:
+        """The membership after the commit point; `give_back` the use if definitely not
+        written."""
+        try:
+            written = await self._members.write_addition(addition)
+        except Exception:
+            _logger.exception(
+                "A join through a link is committed, but its membership may not be written; "
+                "it is written when the person opens the link again",
+                extra=log_fields(join_link_id=str(link.id)),
             )
+            raise
+        if not written:
+            if give_back and not await self._storage.join_links.give_back(
+                link.id, principal.user_id
+            ):
+                _logger.error(
+                    "A join link's use could not be given back",
+                    extra=log_fields(join_link_id=str(link.id)),
+                )
+            raise already_member()
+        await self._members.record_addition(addition, join_link=link.id)
 
     async def _checked_addition(self, link: JoinLink, principal: Principal) -> MemberAddition:
         """The joiner's addition by the maker, as the maker's account and rights are now."""
@@ -291,10 +293,10 @@ class JoinLinkService:
                 raise
             raise _maker_may_no_longer_add() from error
 
-    async def _refuse_lost_reservation(self, link: JoinLink, principal: Principal) -> NoReturn:
-        """The reservation found the link changed: say why, as of now."""
+    async def _refuse_lost_join(self, link: JoinLink, principal: Principal) -> NoReturn:
+        """The commit point found the link changed: say why, as of now."""
         current = await self._existing(link.id)
-        if principal.user_id in current.reserved | current.joined:
+        if principal.user_id in current.joined:
             raise already_member()
         raise lost_transition_error(
             JOIN_LINK_STATE_MACHINE, current.observed_state(self._clock.now()), JoinLinkEvent.USE

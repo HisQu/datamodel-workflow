@@ -46,10 +46,8 @@ class _JoinLinkDocument(StoredDocument):
     uses: int
     revoked_by: uuid.UUID | None
     revoked_at: datetime | None
-    reserved: list[uuid.UUID] = Field(default_factory=list)
-    """Accounts holding a use while their join is checked."""
     joined: list[uuid.UUID] = Field(default_factory=list)
-    """Accounts whose join was made final. `uses` is both lists' length, kept for the condition."""
+    """Accounts that joined through the link; `uses` is its length, kept for the condition."""
 
 
 def _link_from(document: Document) -> JoinLink:
@@ -65,7 +63,6 @@ def _link_from(document: Document) -> JoinLink:
         uses=stored.uses,
         revoked_by=UserId(stored.revoked_by) if stored.revoked_by is not None else None,
         revoked_at=stored.revoked_at,
-        reserved=frozenset(UserId(user) for user in stored.reserved),
         joined=frozenset(UserId(user) for user in stored.joined),
     )
 
@@ -109,45 +106,25 @@ class JoinLinkRepository:
         )
         return [_link_from(document) for document in documents]
 
-    async def reserve(self, link: JoinLink, user_id: UserId, *, now: datetime) -> bool:
-        """Reserve one use for `user_id`, in one conditional write: only while the link is
-        unrevoked, unexpired at `now`, has a use left and the account holds none. Of concurrent
-        calls, at most its remaining uses succeed, one per account."""
+    async def join(self, link: JoinLink, user_id: UserId, *, now: datetime) -> bool:
+        """The join's one commit point: add the account and count its use in one conditional
+        write, only while the link is unrevoked, unexpired at `now`, below its limit and the
+        account has not joined through it. Revoking writes the same document, so the first
+        wins; of concurrent joins, at most the remaining uses succeed, one per account."""
         return await self._collection.update_one(
             {
                 "_id": link.id.value,
                 "revoked_at": None,
                 "expires_at": {"$gt": now},
                 "uses": {"$lt": link.maximum_uses},
-                "reserved": {"$ne": user_id.value},
                 "joined": {"$ne": user_id.value},
             },
-            {"$inc": {"uses": 1}, "$push": {"reserved": user_id.value}},
+            {"$inc": {"uses": 1}, "$push": {"joined": user_id.value}},
         )
 
-    async def admit(self, link_id: JoinLinkId, user_id: UserId, *, now: datetime) -> bool:
-        """Make the account's reserved join final, in one conditional write: only while the
-        link is still unrevoked and unexpired at `now`. A revocation is ordered against it on
-        the same document: whichever is written first wins."""
-        return await self._collection.update_one(
-            {
-                "_id": link_id.value,
-                "revoked_at": None,
-                "expires_at": {"$gt": now},
-                "reserved": user_id.value,
-            },
-            {"$pull": {"reserved": user_id.value}, "$push": {"joined": user_id.value}},
-        )
-
-    async def release_reservation(self, link_id: JoinLinkId, user_id: UserId) -> bool:
-        """Give back a reserved use whose join was refused before it was made final."""
-        return await self._collection.update_one(
-            {"_id": link_id.value, "reserved": user_id.value},
-            {"$inc": {"uses": -1}, "$pull": {"reserved": user_id.value}},
-        )
-
-    async def release_admission(self, link_id: JoinLinkId, user_id: UserId) -> bool:
-        """Give back an admitted use whose membership was definitely not written."""
+    async def give_back(self, link_id: JoinLinkId, user_id: UserId) -> bool:
+        """Take the account out and give its use back, after its membership was definitely
+        not written."""
         return await self._collection.update_one(
             {"_id": link_id.value, "joined": user_id.value},
             {"$inc": {"uses": -1}, "$pull": {"joined": user_id.value}},

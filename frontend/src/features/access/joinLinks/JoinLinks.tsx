@@ -14,7 +14,8 @@ import NewJoinLinkDialog from "./NewJoinLinkDialog";
  * Project › Access, for whoever manages its people (#192.2; Johannes, 13 Nov: "we should have
  * sth like github here for managing those too to be able to revoke later"): the project's join
  * links, newest first, each with its group, who made it and when, how often it was used and
- * until when it holds; an active one is revoked at once. New link makes one.
+ * until when it holds; any not revoked yet is revoked at once, used up or expired too. New link
+ * makes one.
  */
 export default function JoinLinks({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
@@ -62,7 +63,7 @@ function JoinLinkRow({ link, onRevoke }: { link: JoinLink; onRevoke: () => void 
           {t(active ? "access.joinLinks.holdsUntil" : "access.joinLinks.heldUntil", { at: formatDateTime(link.expiresAt, i18n.language) })}
         </p>
       </div>
-      {active ? <AppButton variant="secondary" size="sm" onClick={onRevoke}>{t("access.joinLinks.revoke")}</AppButton> : null}
+      {link.state === "revoked" ? null : <AppButton variant="secondary" size="sm" onClick={onRevoke}>{t("access.joinLinks.revoke")}</AppButton>}
     </li>
   );
 }

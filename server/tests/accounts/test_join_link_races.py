@@ -1,6 +1,9 @@
-"""Join links under controlled interleavings and write failures (#192.2): a link revoked or
-expired while a join is checked admits nobody; a use comes back when the membership was
-definitely not written, and stays spent when it was, or may have been. Fictional data only."""
+"""Join links under controlled interleavings and write failures (#192.2). A join commits in
+one conditional write on the link: a revocation or the expiry before it admits nobody; two
+people at the limit, one gets in. A use comes back only when the membership was definitely not
+written; after a failed membership write, opening the link again puts the person in without a
+second use, unless the link was revoked or expired meanwhile. A used-up link can be revoked.
+Fictional data only."""
 
 from __future__ import annotations
 
@@ -42,7 +45,7 @@ HERE = ClientAddress("192.0.2.20")
 
 class _PausedCheck:
     """Holds the first join's addition check, after it passed, until `resume`: the moment
-    between reserving a use and writing the membership."""
+    just before the join's commit point."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.reached = asyncio.Event()
@@ -101,7 +104,7 @@ async def _join_while(
     issued: IssuedJoinLink,
     meanwhile: Callable[[], Awaitable[object]],
 ) -> asyncio.Task[object]:
-    """Start a join, hold it after its use is reserved and its addition checked, do
+    """Start a join, hold it after its addition is checked and before it commits, do
     `meanwhile`, then let it go on."""
     paused = _PausedCheck(monkeypatch)
     joining: asyncio.Task[object] = asyncio.create_task(
@@ -114,7 +117,7 @@ async def _join_while(
     return joining
 
 
-async def test_a_link_revoked_while_a_join_is_checked_admits_nobody(
+async def test_a_revocation_before_the_commit_point_admits_nobody(
     accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     administrator, project, readers, bea, issued = await _readers_link(accounts, "Fictional pleas")
@@ -134,7 +137,7 @@ async def test_a_link_revoked_while_a_join_is_checked_admits_nobody(
     assert await _uses(accounts, administrator, project) == 0
 
 
-async def test_a_link_expiring_while_a_join_is_checked_admits_nobody(
+async def test_an_expiry_before_the_commit_point_admits_nobody(
     accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch, clock: ControlledClock
 ) -> None:
     administrator, project, readers, bea, issued = await _readers_link(
@@ -175,22 +178,85 @@ async def test_a_person_put_in_by_hand_meanwhile_gives_the_links_use_back(
     assert await accounts.join_links.preview(issued.secret, HERE) is not JoinLinkState.USED_UP
 
 
-async def test_a_membership_write_with_an_unknown_outcome_keeps_the_use_spent(
-    accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A write that fails may have reached the database: giving the use back could admit one
-    person more than the link allows."""
-    administrator, project, _, bea, issued = await _readers_link(accounts, "Fictional sessions")
+def _lose_membership_writes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A crash between the commit point and the membership: its write fails, unknown whether
+    it reached the database (here it did not)."""
 
     async def lost_on_the_way(_repository: GroupMemberRepository, _member: GroupMember) -> bool:
         raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional lost connection.")
 
     monkeypatch.setattr(GroupMemberRepository, "insert", lost_on_the_way)
 
+
+async def test_after_a_failed_membership_write_reopening_the_link_puts_the_person_in_on_one_use(
+    accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Even once the link is used up: the use was theirs."""
+    administrator, project, readers, bea, issued = await _readers_link(
+        accounts, "Fictional sessions", uses=1
+    )
+    _lose_membership_writes(monkeypatch)
     with pytest.raises(DmwError) as failed:
         await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
-
     assert failed.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    assert await _uses(accounts, administrator, project) == 1
+    monkeypatch.undo()
+
+    await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+
+    assert bea.id in await _members(accounts, administrator, project, readers)
+    assert await _uses(accounts, administrator, project) == 1
+
+
+async def test_after_a_failed_membership_write_a_revoked_link_puts_nobody_in(
+    accounts: AccountsModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    administrator, project, readers, bea, issued = await _readers_link(
+        accounts, "Fictional quarters"
+    )
+    _lose_membership_writes(monkeypatch)
+    with pytest.raises(DmwError):
+        await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+    monkeypatch.undo()
+    await accounts.join_links.revoke(principal_of(administrator), issued.listed.link.id)
+
+    with pytest.raises(IllegalStateTransitionError) as refused:
+        await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+
+    assert refused.value.details["state"] == JoinLinkState.REVOKED.value
+    assert bea.id not in await _members(accounts, administrator, project, readers)
+
+
+async def test_a_used_up_link_can_be_revoked(accounts: AccountsModule) -> None:
+    administrator, _, _, bea, issued = await _readers_link(accounts, "Fictional terms", uses=1)
+    await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+    assert await accounts.join_links.preview(issued.secret, HERE) is JoinLinkState.USED_UP
+
+    revoked = await accounts.join_links.revoke(principal_of(administrator), issued.listed.link.id)
+
+    assert revoked.revoked_at is not None
+    assert await accounts.join_links.preview(issued.secret, HERE) is JoinLinkState.REVOKED
+
+
+async def test_of_two_people_joining_at_the_limit_one_gets_in(accounts: AccountsModule) -> None:
+    administrator, project, readers, bea, issued = await _readers_link(
+        accounts, "Fictional plea rolls", uses=1
+    )
+    ben = await invite_and_accept(accounts, administrator, "ben.reader")
+
+    outcomes = await asyncio.gather(
+        *(
+            accounts.join_links.join(principal_of(person), issued.secret, HERE)
+            for person in (bea, ben)
+        ),
+        return_exceptions=True,
+    )
+
+    (refused,) = [outcome for outcome in outcomes if isinstance(outcome, BaseException)]
+    assert isinstance(refused, IllegalStateTransitionError)
+    assert refused.details["state"] == JoinLinkState.USED_UP.value
+    members = await _members(accounts, administrator, project, readers)
+    assert len({bea.id, ben.id} & members) == 1
     assert await _uses(accounts, administrator, project) == 1
 
 

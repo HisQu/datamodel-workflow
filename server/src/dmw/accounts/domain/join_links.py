@@ -52,6 +52,10 @@ JOIN_LINK_STATE_MACHINE: Final = StateMachine[JoinLinkState, JoinLinkEvent](
         Transition(JoinLinkState.ACTIVE, JoinLinkEvent.REVOKE, JoinLinkState.REVOKED),
         Transition(JoinLinkState.ACTIVE, JoinLinkEvent.EXPIRE, JoinLinkState.EXPIRED),
         Transition(JoinLinkState.ACTIVE, JoinLinkEvent.USE_UP, JoinLinkState.USED_UP),
+        # A used-up or expired link admits nobody new, but whoever joined through it and is
+        # not in the group yet could still be put in (`JoinLinkService.join`): revoking ends that.
+        Transition(JoinLinkState.USED_UP, JoinLinkEvent.REVOKE, JoinLinkState.REVOKED),
+        Transition(JoinLinkState.EXPIRED, JoinLinkEvent.REVOKE, JoinLinkState.REVOKED),
     ],
 )
 
@@ -91,11 +95,8 @@ class JoinLink:
     uses: int
     revoked_by: UserId | None
     revoked_at: datetime | None
-    reserved: frozenset[UserId] = frozenset()
-    """Accounts holding a use while their join is checked; it is not final yet."""
     joined: frozenset[UserId] = frozenset()
-    """Accounts whose join was made final (admitted); their membership follows. `uses` counts
-    both, one each."""
+    """Accounts that joined through the link, one use each; their membership follows."""
 
     def observed_state(self, now: datetime) -> JoinLinkState:
         """The state at `now`: revoked first, then expired, then used up; else active."""
