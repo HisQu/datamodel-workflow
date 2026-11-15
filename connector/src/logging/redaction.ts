@@ -25,9 +25,10 @@ const restOfPath = String.raw`[^\s"'${"`"}]*(?: [^\s"'${"`"}\\/]+[\\/][^\s"'${"`
 const localPaths = new RegExp(String.raw`(?:[A-Za-z]:\\|\\\\|(?<![\w.])\/(?:home|Users|tmp|var|private|root|mnt|opt|srv|media)\/)${restOfPath}`, "g");
 /**
  * A user's folder (`C:\Users\…`, `/home/…`, `/Users/…`). Its name may hold a space or an apostrophe, so it is only
- * certain to end at a separator, or at a colon, a double quote, a backtick or the line's end, which it cannot hold.
+ * certain to end at a separator, a double quote, a backtick or the line's end, and on Windows at a colon, which a
+ * Windows name cannot hold and a POSIX one can.
  */
-const userFolders = new RegExp(String.raw`(?:[A-Za-z]:\\(?:Users|Documents and Settings)\\|(?<![\w.])\/(?:home|Users)\/)[^\\/:"${"`"}\r\n]+(?:[\\/]${restOfPath})?`, "gi");
+const userFolders = new RegExp(String.raw`(?:[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\\/:"${"`"}\r\n]+|(?<![\w.])\/(?:home|Users)\/[^\\/"${"`"}\r\n]+)(?:[\\/]${restOfPath})?`, "gi");
 /** A quote that opens a path. */
 const quotedPathStart = /([`'"])(?=[A-Za-z]:[\\/]|\\\\|\/|~[\\/])/;
 
