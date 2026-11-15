@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { readFirstAdministratorSetupOpen, readRegistrationStatus } from "../../api/accountsApi";
-import { appPaths, HOME_PATH, type ReturnAfterSignIn } from "../../shared/routing/appPaths";
+import { appPaths, HOME_PATH, returnAfterSignInOf } from "../../shared/routing/appPaths";
 import { isProblemWithCode, toUiError } from "../../errors/uiError";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { signInDestination, signInMayOpenGuide } from "../connectors/setup/afterSignIn";
@@ -19,8 +19,7 @@ import { companionLoginPathOf, resolverLoginPathOf } from "./companionLogin";
 import Field from "../../ui/forms/Field";
 
 function returnPathOf(state: unknown): string {
-  const returnTo = (state as Partial<ReturnAfterSignIn> | null)?.returnTo;
-  return typeof returnTo === "string" && returnTo.startsWith("/") ? returnTo : HOME_PATH;
+  return returnAfterSignInOf(state)?.returnTo ?? HOME_PATH;
 }
 
 /**
@@ -150,7 +149,7 @@ export default function LoginForm() {
             {registration.status === "loaded" && registration.value.selfRegistration !== "off" ? (
               <div className="mt-4 text-sm">
                 {t("login.noAccount")}{" "}
-                <Link to={appPaths.register()} className="app-link underline">
+                <Link to={appPaths.register()} state={returnAfterSignInOf(location.state)} className="app-link underline">
                   {t("login.register")}
                 </Link>
               </div>

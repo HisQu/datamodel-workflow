@@ -1,9 +1,10 @@
 {
-  "alreadyIn": "Sie sind bereits in {{group}}.",
+  "alreadyIn": "Sie sind bereits in {{group}} oder sind über diesen Link schon beigetreten.",
+  "busy": "Gerade treten viele gleichzeitig bei. Es wird erneut versucht …",
   "holdsUntil": "Der Link gilt bis {{at}}.",
   "join": "{{group}} beitreten",
   "madeBy": "Erstellt von {{name}}.",
-  "newHere": "Noch kein Konto? Registrieren Sie sich und öffnen Sie diesen Link dann erneut.",
+  "newHere": "Noch kein Konto? Registrieren Sie sich; nach der Anmeldung kommen Sie hierher zurück.",
   "noSecret": "Diese Adresse enthält keinen Beitrittslink. Öffnen Sie den Link, den Sie bekommen haben.",
   "notActive": {
     "expired": "Dieser Beitrittslink ist abgelaufen. Bitten Sie um einen neuen.",

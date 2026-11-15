@@ -1,9 +1,10 @@
 {
-  "alreadyIn": "You are in {{group}} already.",
+  "alreadyIn": "You are in {{group}} already, or have joined through this link before.",
+  "busy": "Many people are joining at once. Trying again …",
   "holdsUntil": "The link holds until {{at}}.",
   "join": "Join {{group}}",
   "madeBy": "Made by {{name}}.",
-  "newHere": "No account yet? Register, then open this link again.",
+  "newHere": "No account yet? Register; once you sign in, you come back here.",
   "noSecret": "This address has no join link in it. Open the link you were sent.",
   "notActive": {
     "expired": "This join link has expired. Ask for a new one.",

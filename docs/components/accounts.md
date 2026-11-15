@@ -24,7 +24,7 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Permission event | `accounts_permission_events` | One grant or revocation of a membership, project role or curator assignment: project, user, role or scope, actor, time. Insert only (Q-67). |
 | Session | `accounts_sessions` | SHA-256 of the session token (unique), user, transport, expiry, state. Never the token. |
 | Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, the groups the person joins and the project they carry, expiry, state. Invitations from before groups carried them keep their project role and `approves_account` ([GS-7](#gs-7--invitations-from-a-group)). |
-| Join link | `accounts_join_links` | SHA-256 of the link's secret (unique), project, group, maker, when made, expiry, the limit of uses and the uses so far, who revoked it and when. State `active` or `revoked` as stored; `expired` and `used_up` observed ([GS-7a](#gs-7a--join-links)). |
+| Join link | `accounts_join_links` | SHA-256 of the link's secret (unique), project, group, maker, when made, expiry, the limit of uses and the uses so far, the accounts holding a use (reserved while checked, joined once final), who revoked it and when. State `active` or `revoked` as stored; `expired` and `used_up` observed ([GS-7a](#gs-7a--join-links)). |
 | Access request | `accounts_access_requests` | Who asks, the project (none for an installation permission), the permission, an optional reason, state (`pending`, `granted`, `declined`, `withdrawn`; `expired` observed), when asked and when it ends, who decided and when, the group it was granted through. At most one stored-pending per person, scope and permission ([GS-8](#gs-8--asking-for-access)). |
 | Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). History after the switch: kept as stored, removed at a purge ([GS-10](#gs-10--the-move-and-the-upgrade-stop)). |
 | Group permissions | `accounts_group_permissions` | One per group: its grants (`view`, `curate:<kind>`, …), and which of DMW's own groups it is (`system`; (project, system) unique where set). Permissions revision 3 ([GS-1](#gs-1--groups-scopes-and-inclusion)). |
@@ -747,21 +747,33 @@ holding one hour to 90 days for 1 to 1000 people. The secret (`dmwj_`) is shown 
 as its SHA-256. Project › Access lists the project's links with the group, maker, time made, uses
 and expiry; revoking one ends it at once. The link's page is `/join#secret=…`: the secret sits in
 the fragment, which no server or referrer sees, leaves the address bar when the page opens, and
-travels only in request bodies; while its holder signs in the page keeps it in memory, never in
-an address or the browser's history state. A deleted project's link says nothing it offered.
+travels only in request bodies; while its holder signs in or registers the page keeps it in
+memory, and only the way back (`/join`) goes through the routing state, which sign-in and
+registration carry on. A deleted project's link says nothing it offered.
 
-Joining: one conditional write reserves a use for the signed-in account at that moment, only
-while the link is unrevoked, unexpired, has a use left and the account holds none, so the limit
-holds under concurrency and one account takes one use. Then the addition is checked with the
-maker's account and authority as they are after that reservation
-(`GroupMemberService.check_addition`, which putting a person in uses too); a refused check gives
-the use back. Once the addition is being written the use stays spent. So a link gives nothing
-its group and its maker could not. The gap between that check and the write is the one every
-addition has without transactions (inherited). Signed out, the page offers sign-in, which comes
-back to it, or registration where the installation allows it. Previewing and joining take the
-sign-in backoff per client address, and every refusal counts (an unknown secret, a link that
-admits nobody, a refused join); admissions don't, so many people can join from one network.
-The web container's sign-in request limit covers both routes too. Making and revoking a link are
+Joining is ordered as accepting an invitation is, since MongoDB runs without transactions:
+
+1. One conditional write reserves a use for the signed-in account, only while the link is
+   unrevoked, unexpired, has a use left and the account holds none, so the limit holds under
+   concurrency and one account takes one use.
+2. The addition is checked with the maker's account and authority as they are then
+   (`GroupMemberService.check_addition`, which putting a person in uses too).
+3. One conditional write on the link makes the join final, only while it is still unrevoked and
+   unexpired: the commit point. Revoking writes the same document, so whichever comes first
+   wins, and a join a revocation or the expiry beats admits nobody. Up to here any refusal or
+   failure gives the reserved use back.
+4. The membership is written. A definite non-write (the person was put in meanwhile) gives the
+   use back; a write that fails may have reached the database, so its use stays spent and the
+   failure is logged, as is a history write that fails after the membership.
+
+So a link gives nothing its group and its maker could not. The maker's rights can change between
+step 2 and the write, the gap every addition has without transactions (inherited). Signed out,
+the page offers sign-in or registration where the installation allows it, both of which come
+back to it. Previewing and joining take the sign-in backoff per client address, and every
+refusal counts (an unknown secret, a link that admits nobody, a refused join); admissions
+don't. The web container gives the two routes their own request bucket, apart from sign-in's,
+with room for a seminar room of thirty previewing and joining from one shared address; the web
+app tries a preview or join refused as busy again by itself after a short pause, saying so. Making and revoking a link are
 `join_link_made` and `join_link_revoked` in the permission history, by the group's identity even
 once it is removed; each use is a `group_member_added` naming the link.
 

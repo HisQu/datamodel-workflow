@@ -91,8 +91,11 @@ class JoinLink:
     uses: int
     revoked_by: UserId | None
     revoked_at: datetime | None
+    reserved: frozenset[UserId] = frozenset()
+    """Accounts holding a use while their join is checked; it is not final yet."""
     joined: frozenset[UserId] = frozenset()
-    """The accounts holding a use: one each, whether their addition is written yet or not."""
+    """Accounts whose join was made final (admitted); their membership follows. `uses` counts
+    both, one each."""
 
     def observed_state(self, now: datetime) -> JoinLinkState:
         """The state at `now`: revoked first, then expired, then used up; else active."""

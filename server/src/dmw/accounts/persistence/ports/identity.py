@@ -242,8 +242,17 @@ class JoinLinkRecords(Protocol):
         joins never exceed its limit and one account takes one use."""
         ...
 
-    async def release(self, link_id: JoinLinkId, user_id: UserId) -> bool:
-        """Give back the account's use; false if it holds none."""
+    async def admit(self, link_id: JoinLinkId, user_id: UserId, *, now: datetime) -> bool:
+        """Make the account's reserved join final, only while the link is unrevoked and
+        unexpired at `now`: the join's commit point, ordered against revoking on the link."""
+        ...
+
+    async def release_reservation(self, link_id: JoinLinkId, user_id: UserId) -> bool:
+        """Give back the account's reserved use; false if it holds none."""
+        ...
+
+    async def release_admission(self, link_id: JoinLinkId, user_id: UserId) -> bool:
+        """Give back the account's admitted use; false if it holds none."""
         ...
 
     async def revoke(self, link_id: JoinLinkId, *, by: UserId, now: datetime) -> bool:

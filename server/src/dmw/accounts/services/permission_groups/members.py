@@ -147,7 +147,10 @@ class GroupMemberService:
     async def add_member(self, principal: Principal, group_id: GroupId, user_id: UserId) -> None:
         """Put a person into a group: someone who manages it may, if the group gives nothing
         they may not give (GS-4)."""
-        await self.apply_addition(await self.check_addition(principal, group_id, user_id))
+        addition = await self.check_addition(principal, group_id, user_id)
+        if not await self.write_addition(addition):
+            raise already_member()
+        await self.record_addition(addition)
 
     async def check_addition(
         self, principal: Principal, group_id: GroupId, user_id: UserId
@@ -186,23 +189,29 @@ class GroupMemberService:
             state=state, group=group, system=system, user_id=user_id, actor=principal.user_id
         )
 
-    async def apply_addition(
-        self, addition: MemberAddition, *, join_link: JoinLinkId | None = None
-    ) -> None:
-        """Write a checked addition and record it; `join_link`: the link it came through."""
-        group, user_id, actor = addition.group, addition.user_id, addition.actor
+    async def write_addition(self, addition: MemberAddition) -> bool:
+        """Write a checked addition: true once written; false if definitely not, because the
+        person was put in meanwhile. If it raises, whether it was written is unknown."""
+        group, user_id = addition.group, addition.user_id
         if addition.system is SystemGroup.ADMINISTRATORS:
             changed = await self._storage.users.change_account_role(
                 user_id, expected=AccountRole.MEMBER, target=AccountRole.ADMINISTRATOR
             )
-            if changed is None:
-                raise already_member()
-        elif not await self._storage.group_members.insert(
+            return changed is not None
+        return await self._storage.group_members.insert(
             GroupMember(
-                group_id=group.id, user_id=user_id, added_by=actor, added_at=self._clock.now()
+                group_id=group.id,
+                user_id=user_id,
+                added_by=addition.actor,
+                added_at=self._clock.now(),
             )
-        ):
-            raise already_member()
+        )
+
+    async def record_addition(
+        self, addition: MemberAddition, *, join_link: JoinLinkId | None = None
+    ) -> None:
+        """Record a written addition; `join_link`: the link it came through."""
+        group, user_id, actor = addition.group, addition.user_id, addition.actor
         await self._history.group_recorded(
             group.project_id,
             PermissionChange.GROUP_MEMBER_ADDED,

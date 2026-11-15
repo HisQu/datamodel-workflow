@@ -155,6 +155,13 @@ export interface ReturnAfterSignIn {
   readonly returnTo: string;
 }
 
+/** The way back after signing in from a page's routing state, if it names one in this app:
+ * sign-in and registration carry it on, so a page reached on the way keeps it. */
+export function returnAfterSignInOf(state: unknown): ReturnAfterSignIn | null {
+  const returnTo = (state as Partial<ReturnAfterSignIn> | null)?.returnTo;
+  return typeof returnTo === "string" && returnTo.startsWith("/") && !returnTo.startsWith("//") ? { returnTo } : null;
+}
+
 export interface OntologyLocation {
   readonly version: string;
   readonly termIri?: string | null;
