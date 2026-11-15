@@ -58,6 +58,9 @@ class OutlineStep:
     reviews: tuple[str, str] | None = None
     """A `review_output` human step: the (earlier step key, output part) its reviewed input
     is bound to (W-11)."""
+    decides_results: bool = False
+    """A `decide_results` human step: curators accept the knowledge data here, and a
+    deferred review of its result is taken up here (the draft record on skipping, D3)."""
     placement: StepPlacement | None = None
     """Where the step is placed: the Workflow version that places it itself and its key
     there (`FlatWorkflow.placement`)."""

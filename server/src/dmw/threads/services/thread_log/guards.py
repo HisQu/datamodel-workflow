@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dmw.content.public.process import NOTHING_NEEDED
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.action_rules import (
     ActionRefusal,
@@ -29,7 +30,7 @@ from dmw.threads.domain.lifecycles import (
 if TYPE_CHECKING:
     from dmw.content.public.process import NeededSteps
     from dmw.kernel.ids import UserId
-    from dmw.threads.domain.path_types import PathView
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
 
 
 def may_write(view: PathView, actor: UserId) -> bool:
@@ -158,6 +159,21 @@ def require_skippable(view: PathView, step_key: str, needed: NeededSteps) -> Non
         "Only a human step waiting for an answer is skipped while it is in progress.",
         details={"state_machine": "step_progress", "step_key": step_key},
     )
+
+
+def require_deferrable(view: PathView, outline: WorkflowOutline | None, step_key: str) -> None:
+    """A batch's review at the end defers a waiting step by the skip's state rules, whatever
+    later steps need: its review is taken up where the result is accepted (the draft record
+    on skipping, D3, built provisionally, awaiting acceptance). A step that accepts knowledge
+    data is never deferred, requested or not: that is where a deferred review is taken up."""
+    step = None if outline is None else outline.step(step_key)
+    if step is not None and step.decides_results:
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "A step that accepts knowledge data is never deferred: it waits for its curators.",
+            details={"step_key": step_key},
+        )
+    require_skippable(view, step_key, NOTHING_NEEDED)
 
 
 def require_run_target(view: PathView, step_key: str | None) -> None:

@@ -1,15 +1,19 @@
 """A Workflow's outline marks the human steps that ask for a file in the host's workspace,
-so the web app can offer a permission profile that opens it to tools (Q-81)."""
+so the web app can offer a permission profile that opens it to tools (Q-81), and those that
+accept knowledge data, which a batch never defers (the draft record on skipping, D3)."""
 
 from __future__ import annotations
 
 from types import MappingProxyType
 
 from dmw.content.public.process import (
+    DecideResultsResponse,
     FlatStep,
     HumanStepDefinition,
+    InputSlot,
     StepStart,
     TextResponse,
+    ValueKind,
     WorkflowRole,
     WorkspaceFileResponse,
 )
@@ -17,7 +21,9 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads.services.turns.outlines import _outline_step
 
 
-def _human_step(key: str, response: TextResponse | WorkspaceFileResponse) -> FlatStep:
+def _human_step(
+    key: str, response: TextResponse | WorkspaceFileResponse | DecideResultsResponse
+) -> FlatStep:
     return FlatStep(
         key=key,
         step=VersionRef.parse(
@@ -28,7 +34,11 @@ def _human_step(key: str, response: TextResponse | WorkspaceFileResponse) -> Fla
             name="Choose the fictional report",
             description="A participant names a fictional PDF.",
             instructions="Name the PDF of Fabelwerk AG.",
-            inputs={},
+            inputs=(
+                {"annotations": InputSlot(accepts=(ValueKind.ANNOTATIONS,), required=True)}
+                if isinstance(response, DecideResultsResponse)
+                else {}
+            ),
             response=response,
         ),
         role=WorkflowRole.MAIN,
@@ -48,3 +58,13 @@ def test_a_human_step_asking_for_a_workspace_file_is_marked() -> None:
 
     assert choose.asks_for_workspace_file
     assert not describe.asks_for_workspace_file
+
+
+def test_a_human_step_accepting_knowledge_data_is_marked() -> None:
+    accept = _outline_step(
+        _human_step("accept", DecideResultsResponse(kind="decide_results", input="annotations"))
+    )
+    describe = _outline_step(_human_step("describe", TextResponse(kind="text")))
+
+    assert accept.decides_results
+    assert not describe.decides_results

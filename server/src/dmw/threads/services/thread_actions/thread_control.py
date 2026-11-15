@@ -11,7 +11,7 @@ from __future__ import annotations
 import contextlib
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.process import NOTHING_NEEDED, as_destinations
+from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -39,6 +39,7 @@ from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import (
+    require_deferrable,
     require_host,
     require_no_open_turn,
     require_run_target,
@@ -335,8 +336,7 @@ class Hosting:
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         require_writer(loaded.view, actor)
-        # What later steps need doesn't refuse a deferral: its review is taken up later.
-        require_skippable(loaded.view, step_key, NOTHING_NEEDED)
+        require_deferrable(loaded.view, loaded.outline, step_key)
         return await self._workflow_event(
             loaded,
             _event(WorkflowEventKind.SKIPPED, step_key, None),

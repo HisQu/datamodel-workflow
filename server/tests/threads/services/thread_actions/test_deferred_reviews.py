@@ -3,7 +3,8 @@ delivers", D3 (built provisionally, awaiting acceptance), and the bulk-acceptanc
 15 Nov: a result whose own reviews were all skipped or deferred ("review at the end") is
 reviewed at its acceptance step, so it can be decided; one whose review has not settled is
 refused, and the reviewed result is accepted after that review. One rule for a single
-result and a vita's part. Pure: a fake runner over a folded fictional path."""
+result and a vita's part. The acceptance step itself is never deferred, requested or not.
+Pure: a fake runner over a folded fictional path."""
 
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.path_types import WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
+from dmw.threads.services.thread_log.guards import require_deferrable
 from tests.data.knowledge.fictional_facts import agent_facts
 from tests.threads.log_builder import OUTLINE, LogBuilder
 
@@ -33,6 +35,14 @@ REVIEWED: Final = WorkflowOutline(
         replace(step, reviews=("annotate", OutputPartName.RESULT.value))
         if step.key == "review"
         else step
+        for step in OUTLINE.steps
+    ),
+)
+
+ACCEPTING: Final = WorkflowOutline(
+    workflow=OUTLINE.workflow,
+    steps=tuple(
+        replace(step, decides_results=True) if step.key == "review" else step
         for step in OUTLINE.steps
     ),
 )
@@ -86,3 +96,17 @@ async def test_a_result_whose_review_has_not_settled_waits_for_it() -> None:
 async def test_a_result_no_review_step_reviews_is_accepted_as_it_is() -> None:
     log = LogBuilder().started(workflow=True)
     await _acceptances(log).require_reviewed(_result_of("propose"))
+
+
+def test_an_acceptance_step_is_never_deferred_even_before_it_is_requested() -> None:
+    """A batch's review at the end defers the other human steps; the step that accepts the
+    knowledge data waits for its curators, though nothing has asked them yet."""
+    log = LogBuilder().started(workflow=True)
+    log.skipped("annotate")
+    view = fold_path(log.entries, ACCEPTING, first_own_number=log.first)
+    assert view.open_human_step is None
+
+    with pytest.raises(DmwError) as refused:
+        require_deferrable(view, ACCEPTING, "review")
+    assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    require_deferrable(view, OUTLINE, "review")

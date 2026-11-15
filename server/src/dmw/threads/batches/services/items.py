@@ -43,7 +43,6 @@ from dmw.threads.batches.persistence.items import (
     stored_turns,
 )
 from dmw.threads.batches.services.plan_execution import PlanExecution
-from dmw.threads.domain.answering import DECIDE_RESULTS_RESPONSE
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.protocol.turns import AgentSetupKind
 
@@ -182,7 +181,6 @@ class BatchItems:
             ),
             None,
         )
-        request = loaded.view.open_human_step
         if (
             observed.waiting_step is not None
             and loaded.view.open_turn is None
@@ -193,9 +191,7 @@ class BatchItems:
                 reviews_a_result=waiting is not None
                 and waiting.kind == "human"
                 and waiting.reviews is not None,
-                decides_results=request is not None
-                and request.step_key == observed.waiting_step
-                and request.response_kind == DECIDE_RESULTS_RESPONSE,
+                decides_results=waiting is not None and waiting.decides_results,
             )
         ):
             # This may run inside the child's own append, while its runner holds the
