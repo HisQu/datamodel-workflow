@@ -52,16 +52,17 @@ async function runProbe(interpreter: string): Promise<{ results: Record<string, 
  * What `_supervise` returns when this PC's process calls answer as given, with no luck in timing: `wait4(WNOHANG)`
  * reports `answers` in turn (`None` while the child runs, then its exit code; `None` once they run out), every reading
  * of the child's memory fails as it does on a child that is ending (`VmHWM` gone from its status), and the clock moves
- * a quarter second on each look. The reading of the supervisor's own memory works, as on Linux.
+ * a quarter second on each look. The reading of the supervisor's own memory works, as on Linux. A child the supervisor
+ * kills is reaped as `reaped` reports: killed by its SIGKILL, unless the child had ended on its own just before.
  */
-function superviseWithFakes(interpreter: string, answers: string): string {
+function superviseWithFakes(interpreter: string, answers: string, reaped = "-signal.SIGKILL"): string {
   const script = [
     "import os, signal, sys, time, types",
     `sys.path.insert(0, ${JSON.stringify(path.dirname(launcher))})`,
     "import dmw_tool_launcher as launcher",
     `answers, now, usage = iter(${answers}), [0.0], types.SimpleNamespace(ru_maxrss=1)`,
     "def wait4(child, options):",
-    "    answer = next(answers, None) if options == os.WNOHANG else -signal.SIGKILL",
+    `    answer = next(answers, None) if options == os.WNOHANG else ${reaped}`,
     "    return (0, 0, usage) if answer is None else (child, signal.SIGKILL if answer < 0 else answer << 8, usage)",
     "def unreadable():",
     "    raise ValueError('no VmHWM in the status of a child that is ending')",
@@ -85,6 +86,12 @@ describe.skipIf(!uvIsInstalled() || process.platform === "win32")("the Python la
 
   it("stops a tool whose memory stays unreadable while it lives on, as unchecked", () => {
     expect(superviseWithFakes(python(), "[]")).toBe("72");
+  });
+
+  // Spec: Sol's review of 86bedec60 (R1): a child that ends on its own after the last look, just before the bound
+  // runs out, keeps its own exit code although the supervisor signals it.
+  it("returns the tool's own exit code when it ends just before the supervisor stops it", () => {
+    expect(superviseWithFakes(python(), "[]", "3")).toBe("3");
   });
 });
 
