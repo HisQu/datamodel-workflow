@@ -110,11 +110,7 @@
     "revokeTitle": "Revoke the join link to {{group}}?",
     "shownOnce": "Copy it now: the link is shown only once.",
     "someone": "someone",
-    "states": {
-      "expired": "expired",
-      "revoked": "revoked",
-      "used_up": "used up"
-    },
+    "states": {"expired": "expired", "revoked": "revoked", "used_up": "used up"},
     "title": "Join links",
     "uses": "used {{uses}} of {{maximum}}"
   },
@@ -123,10 +119,7 @@
     "last_administrator": "The last administrator must stay",
     "last_project_administrator": "The last project administrator must stay"
   },
-  "kind": {
-    "installation": "Installation group",
-    "project": "This project's group"
-  },
+  "kind": {"installation": "Installation group", "project": "This project's group"},
   "kinds": {
     "every": "Every kind",
     "save": "Save",

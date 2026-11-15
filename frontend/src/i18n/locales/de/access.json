@@ -110,11 +110,7 @@
     "revokeTitle": "Beitrittslink zu {{group}} widerrufen?",
     "shownOnce": "Jetzt kopieren: Der Link wird nur einmal angezeigt.",
     "someone": "jemandem",
-    "states": {
-      "expired": "abgelaufen",
-      "revoked": "widerrufen",
-      "used_up": "aufgebraucht"
-    },
+    "states": {"expired": "abgelaufen", "revoked": "widerrufen", "used_up": "aufgebraucht"},
     "title": "Beitrittslinks",
     "uses": "{{uses}} von {{maximum}} genutzt"
   },
@@ -123,10 +119,7 @@
     "last_administrator": "Die letzte Administration muss bleiben",
     "last_project_administrator": "Die letzte Projektadministration muss bleiben"
   },
-  "kind": {
-    "installation": "Gruppe der Installation",
-    "project": "Gruppe dieses Projekts"
-  },
+  "kind": {"installation": "Gruppe der Installation", "project": "Gruppe dieses Projekts"},
   "kinds": {
     "every": "Jede Art",
     "save": "Speichern",
