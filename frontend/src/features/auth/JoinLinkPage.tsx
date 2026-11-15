@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { readRegistrationStatus } from "../../api/accountsApi";
-import { joinLinkAddress, joinThroughLink, previewJoinLink, secretFromFragment, type JoinLinkOffer } from "../../api/joinLinksApi";
+import { joinThroughLink, previewJoinLink, secretFromFragment, type JoinLinkOffer } from "../../api/joinLinksApi";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { toUiError } from "../../errors/uiError";
 import { useSession } from "../../session/sessionContext";
@@ -16,19 +16,25 @@ import LoadStatus from "../../ui/feedback/LoadStatus";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import AuthCardPage from "./AuthCardPage";
 
+/** The secret while its holder signs in, in this window's memory: gone on a reload, which then
+ * needs the link again. */
+let heldWhileSigningIn = "";
+
 /**
  * `/join#secret=…`: a join link (#192.2). It says which project and group it joins and who made
  * it; a revoked, expired or used-up link says only that. Signed in, one button joins; signed
  * out, it offers signing in, which comes back here, or registering where the installation
  * allows it. The secret leaves the address bar at once, so it stays out of the history and of
- * anything opened from here; the page holds it while open.
+ * anything opened from here; the page holds it while open, and in memory only while its holder
+ * signs in, never in an address or the browser's history state.
  */
 export default function JoinLinkPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [secret] = useState(() => secretFromFragment(location.hash));
+  const [secret] = useState(() => secretFromFragment(location.hash) || heldWhileSigningIn);
   const hasFragment = location.hash !== "";
   useEffect(() => {
+    heldWhileSigningIn = "";
     if (hasFragment) void navigate(appPaths.joinLink(), { replace: true });
   }, [hasFragment, navigate]);
   return <JoinLink key={secret} secret={secret} />;
@@ -104,16 +110,16 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
   );
 }
 
-/** Sign in and come back here with the secret, held in the router's state, not the address
- * sent anywhere; or register where the installation allows it, then open the link again. */
+/** Sign in and come back here, the secret held in memory; or register where the installation
+ * allows it, then open the link again. */
 function SignedOut({ secret }: { secret: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const loadRegistration = useCallback((signal: AbortSignal) => readRegistrationStatus(signal), []);
   const { state: registration } = useLoad(loadRegistration);
   const signIn = () => {
-    const returnTo = new URL(joinLinkAddress(secret, window.location.origin));
-    const state: ReturnAfterSignIn = { returnTo: `${returnTo.pathname}${returnTo.hash}` };
+    heldWhileSigningIn = secret;
+    const state: ReturnAfterSignIn = { returnTo: appPaths.joinLink() };
     void navigate(appPaths.login(), { state });
   };
   return (

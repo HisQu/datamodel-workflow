@@ -14,14 +14,17 @@ import pytest
 
 from dmw.accounts import (
     ClientAddress,
+    GroupName,
     JoinLinkOffer,
     JoinLinkState,
     JoinLinkTerms,
+    Permission,
     PermissionChange,
     ProjectRole,
     SystemGroup,
 )
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
+from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.persistence.join_links import JOIN_LINKS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -282,3 +285,105 @@ async def test_guessed_secrets_lock_the_address_out_as_failed_sign_ins_do(
         await accounts.join_links.preview(issued.secret, ClientAddress("192.0.2.11")),
         JoinLinkOffer,
     )
+
+
+async def test_one_account_takes_one_use_even_joining_twice_at_once(
+    accounts: AccountsModule,
+) -> None:
+    administrator, project, readers = await _project(accounts, "Fictional obituaries")
+    bea = await invite_and_accept(accounts, administrator, "bea.reader")
+    issued = await _make(accounts, administrator, project, readers, uses=3)
+
+    outcomes = await asyncio.gather(
+        *(accounts.join_links.join(principal_of(bea), issued.secret, HERE) for _ in range(3)),
+        return_exceptions=True,
+    )
+
+    assert sum(not isinstance(outcome, BaseException) for outcome in outcomes) == 1
+    (listed,) = await accounts.join_links.list_links(principal_of(administrator), project.id)
+    assert listed.link.uses == 1
+    events = await accounts.permission_history.history(
+        principal_of(administrator), project.id, limit=200
+    )
+    assert [
+        event.user_id
+        for event in events
+        if event.change is PermissionChange.GROUP_MEMBER_ADDED
+        and event.group_change is not None
+        and event.group_change.join_link_id == listed.link.id
+    ] == [bea.id]
+
+
+async def test_a_refused_join_gives_its_use_back(accounts: AccountsModule) -> None:
+    """Someone in the group already takes no use; the next person still can."""
+    administrator, project, readers = await _project(accounts, "Fictional necrologies")
+    bea = await invite_and_accept(
+        accounts, administrator, "bea.reader", project=project, role=ProjectRole.READER
+    )
+    ben = await invite_and_accept(accounts, administrator, "ben.reader")
+    issued = await _make(accounts, administrator, project, readers, uses=1)
+
+    with pytest.raises(DmwError) as refused:
+        await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
+    assert refused.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+
+    await accounts.join_links.join(principal_of(ben), issued.secret, HERE)
+    assert ben.id in await _members(accounts, administrator, project, readers)
+
+
+async def test_revoking_a_link_into_a_removed_group_is_still_in_the_history(
+    accounts: AccountsModule,
+) -> None:
+    administrator, project, _ = await _project(accounts, "Fictional visitations")
+    scribes = await accounts.groups.create(
+        principal_of(administrator),
+        GroupName("Fictional scribes"),
+        project_id=project.id,
+        parent_id=None,
+        grants=grants_of(Permission.VIEW),
+    )
+    issued = await _make(accounts, administrator, project, scribes.id)
+    await accounts.groups.delete(principal_of(administrator), scribes.id)
+
+    await accounts.join_links.revoke(principal_of(administrator), issued.listed.link.id)
+
+    events = await accounts.permission_history.history(
+        principal_of(administrator), project.id, limit=200
+    )
+    assert [
+        event.change
+        for event in events
+        if event.group_change is not None
+        and event.group_change.join_link_id == issued.listed.link.id
+    ] == [PermissionChange.JOIN_LINK_MADE, PermissionChange.JOIN_LINK_REVOKED]
+
+
+async def test_a_deleted_projects_link_says_nothing_of_what_it_offered(
+    accounts: AccountsModule,
+) -> None:
+    administrator, project, readers = await _project(accounts, "Fictional surveys")
+    issued = await _make(accounts, administrator, project, readers)
+    await accounts.project_lifecycle.delete(
+        principal_of(administrator), project.id, typed_name="Fictional surveys"
+    )
+
+    with pytest.raises(DmwError) as refused:
+        await accounts.join_links.preview(issued.secret, HERE)
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
+
+
+async def test_replaying_a_link_that_admits_nobody_backs_off_as_failed_sign_ins_do(
+    accounts: AccountsModule,
+) -> None:
+    administrator, project, readers = await _project(accounts, "Fictional inventories")
+    issued = await _make(accounts, administrator, project, readers)
+    await accounts.join_links.revoke(principal_of(administrator), issued.listed.link.id)
+
+    outcomes: list[object] = []
+    while ErrorCode.RATE_LIMITED not in outcomes and len(outcomes) < 100:
+        try:
+            outcomes.append(await accounts.join_links.preview(issued.secret, HERE))
+        except DmwError as error:
+            outcomes.append(error.code)
+    assert outcomes[0] is JoinLinkState.REVOKED
+    assert outcomes[-1] is ErrorCode.RATE_LIMITED

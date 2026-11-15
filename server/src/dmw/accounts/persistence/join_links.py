@@ -46,6 +46,8 @@ class _JoinLinkDocument(StoredDocument):
     uses: int
     revoked_by: uuid.UUID | None
     revoked_at: datetime | None
+    joined: list[uuid.UUID] = Field(default_factory=list)
+    """The accounts holding a use, one each; `uses` is its length, kept for the condition."""
 
 
 def _link_from(document: Document) -> JoinLink:
@@ -61,6 +63,7 @@ def _link_from(document: Document) -> JoinLink:
         uses=stored.uses,
         revoked_by=UserId(stored.revoked_by) if stored.revoked_by is not None else None,
         revoked_at=stored.revoked_at,
+        joined=frozenset(UserId(user) for user in stored.joined),
     )
 
 
@@ -103,17 +106,26 @@ class JoinLinkRepository:
         )
         return [_link_from(document) for document in documents]
 
-    async def use(self, link: JoinLink, *, now: datetime) -> bool:
-        """Count one use, in one conditional write: only while the link is unrevoked,
-        unexpired and has a use left. Of concurrent calls, at most its remaining uses succeed."""
+    async def reserve(self, link: JoinLink, user_id: UserId, *, now: datetime) -> bool:
+        """Reserve one use for `user_id`, in one conditional write: only while the link is
+        unrevoked, unexpired at `now`, has a use left and the account holds none. Of concurrent
+        calls, at most its remaining uses succeed, one per account."""
         return await self._collection.update_one(
             {
                 "_id": link.id.value,
                 "revoked_at": None,
                 "expires_at": {"$gt": now},
                 "uses": {"$lt": link.maximum_uses},
+                "joined": {"$ne": user_id.value},
             },
-            {"$inc": {"uses": 1}},
+            {"$inc": {"uses": 1}, "$push": {"joined": user_id.value}},
+        )
+
+    async def release(self, link_id: JoinLinkId, user_id: UserId) -> bool:
+        """Give back the use `user_id` holds, after its addition was refused or failed."""
+        return await self._collection.update_one(
+            {"_id": link_id.value, "joined": user_id.value},
+            {"$inc": {"uses": -1}, "$pull": {"joined": user_id.value}},
         )
 
     async def revoke(self, link_id: JoinLinkId, *, by: UserId, now: datetime) -> bool:

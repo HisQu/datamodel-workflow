@@ -15,8 +15,9 @@ in the project's permission history.
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Final, NoReturn, final
 
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
 from dmw.accounts.domain.identifiers import JoinLinkId
@@ -29,11 +30,16 @@ from dmw.accounts.domain.join_links import (
     JoinLinkState,
     ListedJoinLink,
 )
-from dmw.accounts.domain.permission_history import PermissionChange
+from dmw.accounts.domain.permission_history import GroupChangeRecord, PermissionChange
 from dmw.accounts.domain.permissions import Action, Principal, ProjectResource
+from dmw.accounts.domain.project_lifecycle import ProjectState
 from dmw.accounts.domain.users import AccountRole, AccountState
 from dmw.accounts.services.invitation_authority import InvitationAuthority
-from dmw.accounts.services.permission_groups.guard import group_not_found, group_record
+from dmw.accounts.services.permission_groups.guard import (
+    already_member,
+    group_not_found,
+    group_record,
+)
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     existing_project,
@@ -44,9 +50,12 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     from dmw.accounts.domain.groups import Group
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.join_links import JoinLinkTerms
+    from dmw.accounts.domain.projects import Project
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
@@ -121,7 +130,7 @@ class JoinLinkService:
             revoked_at=None,
         )
         await self._storage.join_links.insert(link, secret.digest())
-        await self._record(link, group, PermissionChange.JOIN_LINK_MADE, principal)
+        await self._record(link, group_record(group), PermissionChange.JOIN_LINK_MADE, principal)
         maker = await self._storage.users.find_by_id(principal.user_id)
         listed = ListedJoinLink(
             link=link,
@@ -166,75 +175,111 @@ class JoinLinkService:
             raise lost_transition_error(
                 JOIN_LINK_STATE_MACHINE, current.observed_state(now), JoinLinkEvent.REVOKE
             )
-        # A link into a group removed since is revoked all the same; its history line went with
-        # the group's removal.
-        for group in await self._storage.groups.list_by_ids({link.group_id}):
-            await self._record(link, group, PermissionChange.JOIN_LINK_REVOKED, principal)
+        # A link into a group removed since is recorded by the group's identity alone.
+        groups = await self._storage.groups.list_by_ids({link.group_id})
+        record = (
+            group_record(groups[0])
+            if groups
+            else GroupChangeRecord(group_id=link.group_id, group_name="")
+        )
+        await self._record(link, record, PermissionChange.JOIN_LINK_REVOKED, principal)
         return await self._existing(link.id)
 
     async def preview(
         self, secret: SecretToken, address: ClientAddress
     ) -> JoinLinkOffer | JoinLinkState:
         """What an active link offers its holder: the project, the group and its maker. A
-        revoked, expired or used-up one tells only its state."""
-        link = await self._held(secret, address)
-        state = link.observed_state(self._clock.now())
-        if state is not JoinLinkState.ACTIVE:
-            return state
-        project = await existing_project(self._storage.projects, link.project_id)
-        group = await self._project_group(link.project_id, link.group_id)
-        maker = await self._storage.users.find_by_id(link.made_by)
-        return JoinLinkOffer(
-            link=link,
-            project_name=str(project.name),
-            group_name=group.name.text,
-            made_by=str(maker.display_name) if maker is not None else "",
-        )
+        revoked, expired or used-up one tells only its state, and counts as a failed attempt."""
+        async with self._admission(address) as refusals:
+            link, project = await self._held(secret)
+            state = link.observed_state(self._clock.now())
+            if state is not JoinLinkState.ACTIVE:
+                refusals.count()
+                return state
+            group = await self._project_group(link.project_id, link.group_id)
+            maker = await self._storage.users.find_by_id(link.made_by)
+            return JoinLinkOffer(
+                link=link,
+                project_name=str(project.name),
+                group_name=group.name.text,
+                made_by=str(maker.display_name) if maker is not None else "",
+            )
 
     async def join(
         self, principal: Principal, secret: SecretToken, address: ClientAddress
     ) -> JoinLink:
-        """Put the signed-in account into the link's group. The link must be active now, and
-        its maker still allowed to put them in; then one conditional write counts the use."""
-        link = await self._held(secret, address)
-        now = self._clock.now()
-        JOIN_LINK_STATE_MACHINE.apply(link.observed_state(now), JoinLinkEvent.USE)
-        maker = await self._maker(link)
-        try:
-            addition = await self._members.check_addition(maker, link.group_id, principal.user_id)
-        except DmwError as error:
-            # The maker's rank or grants no longer cover the group: the link gives nothing then.
-            if error.code is not ErrorCode.PERMISSION_DENIED:
-                raise
-            raise _maker_may_no_longer_add() from error
-        if not await self._storage.join_links.use(link, now=now):
-            current = await self._existing(link.id)
-            raise lost_transition_error(
-                JOIN_LINK_STATE_MACHINE, current.observed_state(now), JoinLinkEvent.USE
-            )
-        try:
-            await self._members.apply_addition(addition, join_link=link.id)
-        except DmwError:
-            _logger.exception(
-                "A join link's use was counted, but its member was not added",
-                extra=log_fields(join_link_id=str(link.id)),
-            )
-            raise
-        return link
+        """Put the signed-in account into the link's group.
 
-    async def _held(self, secret: SecretToken, address: ClientAddress) -> JoinLink:
-        """The link with this secret. Each unknown secret counts against the client's address,
-        with the sign-in backoff; a locked address is refused before any lookup."""
+        One conditional write reserves the use for this account, at the time of writing: only
+        while the link is unrevoked, unexpired, has a use left and this account holds none of
+        it, so concurrent joins never exceed the limit and one account takes one use. Then the
+        addition is checked with the maker's authority as it is now and written, as putting a
+        person in is (`GroupMemberService`); a refused or failed addition gives the use back."""
+        async with self._admission(address):
+            link, _ = await self._held(secret)
+            JOIN_LINK_STATE_MACHINE.apply(link.observed_state(self._clock.now()), JoinLinkEvent.USE)
+            maker = await self._maker(link)
+            if not await self._storage.join_links.reserve(
+                link, principal.user_id, now=self._clock.now()
+            ):
+                await self._refuse_lost_reservation(link, principal)
+            try:
+                try:
+                    addition = await self._members.check_addition(
+                        maker, link.group_id, principal.user_id
+                    )
+                except DmwError as error:
+                    # The maker's rank or grants no longer cover the group: it gives nothing then.
+                    if error.code is not ErrorCode.PERMISSION_DENIED:
+                        raise
+                    raise _maker_may_no_longer_add() from error
+                await self._members.apply_addition(addition, join_link=link.id)
+            except DmwError:
+                if not await self._storage.join_links.release(link.id, principal.user_id):
+                    _logger.exception(
+                        "A join link's use could not be given back after a refused addition",
+                        extra=log_fields(join_link_id=str(link.id)),
+                    )
+                raise
+            return link
+
+    async def _refuse_lost_reservation(self, link: JoinLink, principal: Principal) -> NoReturn:
+        """The reservation found the link changed: say why, as of now."""
+        current = await self._existing(link.id)
+        if principal.user_id in current.joined:
+            raise already_member()
+        raise lost_transition_error(
+            JOIN_LINK_STATE_MACHINE, current.observed_state(self._clock.now()), JoinLinkEvent.USE
+        )
+
+    @asynccontextmanager
+    async def _admission(self, address: ClientAddress) -> AsyncIterator[_Refusals]:
+        """Sign-in's backoff for this address: refused while locked; every refusal (an unknown
+        secret, a link that admits nobody, a refused join) counts. Admissions don't count, so
+        many people joining from one network through a real link are never held up."""
         self._throttle.check_address(address)
+        refusals = _Refusals(self._throttle, address)
+        try:
+            yield refusals
+        except DmwError as error:
+            if error.code is not ErrorCode.RATE_LIMITED:
+                refusals.count()
+            raise
+
+    async def _held(self, secret: SecretToken) -> tuple[JoinLink, Project]:
+        """The link with this secret, into an active project; a deleted project's links don't
+        say what they offered (F121)."""
         link = (
             await self._storage.join_links.find_by_token_digest(secret.digest())
             if secret.has_purpose(TokenPurpose.JOIN_LINK)
             else None
         )
-        if link is None:
-            self._throttle.record_address_failure(address)
+        project = (
+            await self._storage.projects.find_by_id(link.project_id) if link is not None else None
+        )
+        if link is None or project is None or project.state is not ProjectState.ACTIVE:
             raise not_found(ResourceKindName.JOIN_LINK, "No join link has this secret.")
-        return link
+        return link, project
 
     async def _maker(self, link: JoinLink) -> Principal:
         """The maker, who must still be active; their rights are checked with the addition."""
@@ -257,14 +302,26 @@ class JoinLinkService:
         return link
 
     async def _record(
-        self, link: JoinLink, group: Group, change: PermissionChange, principal: Principal
+        self,
+        link: JoinLink,
+        record: GroupChangeRecord,
+        change: PermissionChange,
+        principal: Principal,
     ) -> None:
         await self._history.group_recorded(
-            link.project_id,
-            change,
-            replace(group_record(group), join_link_id=link.id),
-            actor=principal.user_id,
+            link.project_id, change, replace(record, join_link_id=link.id), actor=principal.user_id
         )
+
+
+@dataclass(frozen=True, slots=True)
+class _Refusals:
+    """Counts a refused secret lookup against its address."""
+
+    throttle: LoginThrottle
+    address: ClientAddress
+
+    def count(self) -> None:
+        self.throttle.record_address_failure(self.address)
 
 
 def _maker_may_no_longer_add() -> DmwError:

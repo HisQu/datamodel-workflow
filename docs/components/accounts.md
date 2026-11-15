@@ -747,13 +747,22 @@ holding one hour to 90 days for 1 to 1000 people. The secret (`dmwj_`) is shown 
 as its SHA-256. Project › Access lists the project's links with the group, maker, time made, uses
 and expiry; revoking one ends it at once. The link's page is `/join#secret=…`: the secret sits in
 the fragment, which no server or referrer sees, leaves the address bar when the page opens, and
-travels only in request bodies. A signed-in account joins through it with the maker's authority
-as it is then (`GroupMemberService.check_addition`), so a link gives nothing its group and its
-maker could not; one conditional write checks revocation, expiry and the limit and counts the use.
-Signed out, the page offers sign-in, which comes back to it, or registration where the
-installation allows it. Each unknown secret counts against the client's address with the sign-in
-backoff; uses of a real link don't count. Making and revoking a link are `join_link_made` and
-`join_link_revoked` in the permission history; each use is a `group_member_added` naming the link.
+travels only in request bodies; while its holder signs in the page keeps it in memory, never in
+an address or the browser's history state. A deleted project's link says nothing it offered.
+
+Joining: one conditional write reserves a use for the signed-in account at that moment, only
+while the link is unrevoked, unexpired, has a use left and the account holds none, so the limit
+holds under concurrency and one account takes one use. Then the addition is checked with the
+maker's authority as it is then (`GroupMemberService.check_addition`, which putting a person in
+uses too) and written; a refused or failed addition gives the use back. So a link gives nothing
+its group and its maker could not. The gap between that check and the write is the one every
+addition has without transactions (inherited). Signed out, the page offers sign-in, which comes
+back to it, or registration where the installation allows it. Previewing and joining take the
+sign-in backoff per client address, and every refusal counts (an unknown secret, a link that
+admits nobody, a refused join); admissions don't, so many people can join from one network.
+The web container's sign-in request limit covers both routes too. Making and revoking a link are
+`join_link_made` and `join_link_revoked` in the permission history, by the group's identity even
+once it is removed; each use is a `group_member_added` naming the link.
 
 ### GS-8 · Asking for access
 

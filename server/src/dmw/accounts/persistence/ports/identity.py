@@ -236,9 +236,14 @@ class JoinLinkRecords(Protocol):
         """The project's links, newest first."""
         ...
 
-    async def use(self, link: JoinLink, *, now: datetime) -> bool:
-        """Count one use, only while the link is unrevoked, unexpired and has a use left: one
-        conditional write, so concurrent joins never exceed its limit."""
+    async def reserve(self, link: JoinLink, user_id: UserId, *, now: datetime) -> bool:
+        """Reserve one use for the account, only while the link is unrevoked, unexpired at
+        `now`, has a use left and the account holds none: one conditional write, so concurrent
+        joins never exceed its limit and one account takes one use."""
+        ...
+
+    async def release(self, link_id: JoinLinkId, user_id: UserId) -> bool:
+        """Give back the account's use; false if it holds none."""
         ...
 
     async def revoke(self, link_id: JoinLinkId, *, by: UserId, now: datetime) -> bool:
