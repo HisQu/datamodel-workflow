@@ -38,6 +38,8 @@ from dmw.kernel.ids import ChangeSetId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.reviews.model import ReleaseNote
@@ -229,12 +231,21 @@ class VersionLabelService:
         index = await self.index(version.collection_id)
         reads = await self._reads(version, workflow)
         changed = _changed_items(index)
-        touching = [
-            label
-            for position, label in enumerate(index.whole)
-            if position == 0 or changed.get(label.commit, frozenset()) & reads
-        ]
-        return tuple(reversed(touching[-page_size:]))
+        return _newest_where(
+            index, page_size, lambda label: bool(changed.get(label.commit, frozenset()) & reads)
+        )
+
+    async def data_model_changes(
+        self, collection_id: CollectionId, *, limit: int
+    ) -> tuple[VersionLabel, ...]:
+        """The project content's labels whose change added, changed or removed one of its
+        ontology modules or shapes: where its own data model changed, the content versions a
+        release is checked against (K-12). Newest first; the first label always counts."""
+        page_size = self._context.checked_page_size(limit)
+        index = await self.index(collection_id)
+        return _newest_where(
+            index, page_size, lambda label: label.commit in index.data_model_commits
+        )
 
     async def _reads(self, version: CollectionVersionRef, workflow: VersionRef) -> frozenset[str]:
         """What a run of the Workflow at `version` reads (the process service owns that), the
@@ -390,6 +401,15 @@ def _merged(summary: CommitSummary) -> ChangeSetId | None:
             except DmwError:
                 return None
     return None
+
+
+def _newest_where(
+    index: LabelIndex, page_size: int, counts: Callable[[VersionLabel], bool]
+) -> tuple[VersionLabel, ...]:
+    """The whole's labels that `counts`, newest first, at most `page_size`: the first label
+    always counts, since it holds everything as the project started."""
+    kept = [label for position, label in enumerate(index.whole) if position == 0 or counts(label)]
+    return tuple(reversed(kept[-page_size:]))
 
 
 def _changed_items(index: LabelIndex) -> dict[GitObjectId, frozenset[str]]:

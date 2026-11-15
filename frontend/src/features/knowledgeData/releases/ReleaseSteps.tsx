@@ -1,31 +1,38 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import type { ContentVersion } from "../../../api/content/workflowsApi";
-import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import Field from "../../../ui/forms/Field";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { versionName } from "../../ontology/modelVersions";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { processTerm } from "../../../api/content/processTerms";
+import type { DataModelChange } from "../../ontology/modelVersions";
+import { classText } from "../../workflows/inputCards/typeWords";
+import { versionOptionText } from "../../versions/labels/versionText";
 import type { AcceptedChoice } from "../datasets/acceptedResults";
+import type { ResultOrigin } from "../datasets/resultOrigin";
 import AcceptedResultsPicker from "./AcceptedResultsPicker";
 import type { ReleaseDraft } from "./releaseRequest";
-import { processTerm } from "../../../api/content/processTerms";
-import { classText } from "../../workflows/inputCards/typeWords";
 
 type DraftChange = (change: Partial<ReleaseDraft>) => void;
 
-/** Step 1: the content version whose data model the release is checked against, and the accepted results. */
+/**
+ * Step 1: the content version whose data model the release is checked against, offered only
+ * where the data model changed (Johannes, 12 Nov 11:42), the accepted results, and what a release holds.
+ */
 export function WhatStep({
+  projectId,
   draft,
   onChange,
   versions,
   choices,
+  origins,
 }: {
+  projectId: string;
   draft: ReleaseDraft;
   onChange: DraftChange;
-  versions: readonly ContentVersion[];
+  versions: readonly DataModelChange[];
   choices: readonly AcceptedChoice[];
+  origins: ReadonlyMap<string, ResultOrigin>;
 }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
@@ -44,7 +51,7 @@ export function WhatStep({
           >
             {versions.map((version, index) => (
               <option key={version.commit} value={version.commit}>
-                {t(index === 0 ? "data.release.newestVersion" : "data.release.olderVersion", { name: versionName(version.message), time: formatTimeAgo(version.committedAt, i18n.resolvedLanguage) })}
+                {versionOptionText(t, null, version.label, index === 0 ? [t("threads.prepare.run.newest")] : [], i18n.resolvedLanguage)}
               </option>
             ))}
           </select>
@@ -52,8 +59,9 @@ export function WhatStep({
       </Field>
       <section className="space-y-1" aria-labelledby={headingId}>
         <h4 id={headingId} className="app-subsection-title text-sm">{t("data.release.results")}</h4>
-        <AcceptedResultsPicker choices={choices} overrides={draft.overrides} onChange={(overrides) => { onChange({ overrides }); }} />
+        <AcceptedResultsPicker projectId={projectId} choices={choices} origins={origins} overrides={draft.overrides} onChange={(overrides) => { onChange({ overrides }); }} />
       </section>
+      <p className={FORM_HELP_TEXT_CLASS}>{t("data.release.holds")}</p>
     </div>
   );
 }

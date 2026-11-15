@@ -2,6 +2,7 @@
   "already_host": "Dieser Durchlauf läuft bereits auf Ihrem PC.",
   "approvals_missing": "Es fehlen noch Freigaben.",
   "blocked": {
+    "accessPage": "Zur Zugriffsseite des Projekts: Dort steht, wer das hat und wer es vergeben kann.",
     "administrator": "Die Administration kann Sie hinzufügen.",
     "ask": "Anfragen",
     "canAdd_one": "{{names}} kann Sie hinzufügen.",

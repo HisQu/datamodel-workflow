@@ -1,0 +1,37 @@
+{
+  "change_sets": [
+    {
+      "items": [
+        {
+          "file": "{\n  \"description\": \"A person picks the content version whose data model the release is checked against, and the accepted results that go into it.\",\n  \"format\": \"dmw-step/2\",\n  \"inputs\": {},\n  \"instructions\": \"Choose the **content version** whose data model the release is checked against: only content versions that changed the data model are offered, the newest preselected. Choose the **accepted results** to include; the newest accepted revision of each is preselected. A release holds their statements, the data model and the full text of their documents.\",\n  \"item_id\": \"01a17c97-5fc0-75e7-8343-9a481e1673f9\",\n  \"kind\": \"human\",\n  \"name\": \"Choose what to release\",\n  \"response\": {\"input\": null, \"kind\": \"release_part\", \"part\": \"what\"},\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Eine Person wählt die Inhaltsversion, gegen deren Datenmodell die Veröffentlichung geprüft wird, und die angenommenen Ergebnisse, die sie enthält.\",\n      \"instructions\": \"Wählen Sie die **Inhaltsversion**, gegen deren Datenmodell die Veröffentlichung geprüft wird: angeboten werden nur Inhaltsversionen, die das Datenmodell geändert haben, die neueste ist vorausgewählt. Wählen Sie die **angenommenen Ergebnisse** aus; von jedem ist die neueste angenommene Revision vorausgewählt. Eine Veröffentlichung enthält ihre Aussagen, das Datenmodell und den Volltext ihrer Dokumente.\",\n      \"name\": \"Den Inhalt der Veröffentlichung wählen\"\n    }\n  }\n}\n",
+          "item_id": "01a17c97-5fc0-75e7-8343-9a481e1673f9",
+          "kind": "step",
+          "operation": "replace"
+        },
+        {
+          "file": "{\n  \"description\": \"A person who may make releases checks the whole request before DMW checks and makes the release.\",\n  \"format\": \"dmw-step/2\",\n  \"inputs\": {\n    \"release\": {\n      \"accepts\": [\"release_request\"],\n      \"required\": true\n    }\n  },\n  \"instructions\": \"Check the content version, results, metadata and destination. **Confirm** to release under your name. If a check against the data model's shapes fails, the release is refused with a report. Start the release again to change a part.\",\n  \"item_id\": \"01a17c97-5fc0-75e7-8343-9a4b71906c56\",\n  \"kind\": \"human\",\n  \"name\": \"Review the release\",\n  \"response\": {\"comment\": \"optional\", \"input\": \"release\", \"kind\": \"review_output\"},\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Eine zur Veröffentlichung berechtigte Person prüft die gesamte Anfrage, bevor DMW sie prüft und die Veröffentlichung erstellt.\",\n      \"input_labels\": {\"release\": \"Veröffentlichung\"},\n      \"instructions\": \"Prüfen Sie Inhaltsversion, Ergebnisse, Metadaten und Ziel. Wählen Sie **Bestätigen**, um unter Ihrem Namen zu veröffentlichen. Schlägt eine Prüfung gegen die Shapes des Datenmodells fehl, wird die Veröffentlichung mit einem Bericht abgelehnt. Starten Sie die Veröffentlichung erneut, um einen Teil zu ändern.\",\n      \"name\": \"Die Veröffentlichung durchsehen\"\n    },\n    \"en\": {\n      \"description\": \"A person who may make releases checks the whole request before DMW checks and makes the release.\",\n      \"input_labels\": {\"release\": \"Release\"},\n      \"name\": \"Review the release\"\n    }\n  }\n}\n",
+          "item_id": "01a17c97-5fc0-75e7-8343-9a4b71906c56",
+          "kind": "step",
+          "operation": "replace"
+        },
+        {
+          "file": "{\n  \"derived_from\": null,\n  \"description\": \"Choose and describe the knowledge data to release, review and publish it, optionally to ResearchSpace.\",\n  \"exports\": {\n    \"publication\": {\"from_step\": \"publish\", \"part\": \"publication\"},\n    \"release\": {\"from_step\": \"release\", \"part\": \"release\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a17c97-5fc0-75e7-8343-9a4e5785ee6b\",\n  \"name\": \"Release the knowledge data\",\n  \"steps\": [\n    {\n      \"input_bindings\": {},\n      \"key\": \"what\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17c97-5fc0-75e7-8343-9a481e1673f9@c96db31d6d8e4b7c790f5e758b9be65b998c906a\"\n    },\n    {\n      \"input_bindings\": {\n        \"release\": {\"from_step\": \"what\", \"part\": \"result\"}\n      },\n      \"key\": \"metadata\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17c97-5fc0-75e7-8343-9a4935116ed8@0f177ab9735adea645859972f3f17a1c5087de7e\"\n    },\n    {\n      \"input_bindings\": {\n        \"release\": {\"from_step\": \"metadata\", \"part\": \"result\"}\n      },\n      \"key\": \"where\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17c97-5fc0-75e7-8343-9a4ad1aa22a0@445437c6e1f4867da7af7d64d567bf3bee4998b7\"\n    },\n    {\n      \"input_bindings\": {\n        \"release\": {\"from_step\": \"where\", \"part\": \"result\"}\n      },\n      \"key\": \"review\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17c97-5fc0-75e7-8343-9a4b71906c56@9bf7d01178d60c3da754e937f79c102fdf9f92c7\"\n    },\n    {\n      \"input_bindings\": {\n        \"request\": {\"from_step\": \"review\", \"part\": \"result\"}\n      },\n      \"key\": \"release\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17c97-5fc0-75e7-8343-9a4c04747a9f@cd0b7e8d5ad387abb01cb8cef75284ffa7e82132\"\n    },\n    {\n      \"input_bindings\": {\n        \"release\": {\"from_step\": \"release\", \"part\": \"release\"},\n        \"request\": {\"from_step\": \"review\", \"part\": \"result\"}\n      },\n      \"key\": \"publish\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17c97-5fc0-75e7-8343-9a4db727159b@5d1be8229c17d44df0fe3399e6fc69eef36eaab0\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"},\n  \"theme\": \"knowledge_data\",\n  \"translations\": {\n    \"de\": {\n      \"description\": \"Wählen und beschreiben Sie die zu veröffentlichenden Wissensdaten, prüfen und veröffentlichen Sie sie, auf Wunsch in ResearchSpace.\",\n      \"name\": \"Die Wissensdaten veröffentlichen\"\n    }\n  }\n}\n",
+          "item_id": "01a17c97-5fc0-75e7-8343-9a4e5785ee6b",
+          "kind": "workflow",
+          "operation": "replace"
+        }
+      ],
+      "library_pins": null,
+      "merge_reason": "The versions items/ held at the seed folder, recorded by dmw-seed-history.",
+      "merged": true,
+      "recorded_change_set_id": "53f7c93d-66cc-5d11-bcab-08b34f4d1406",
+      "review_history": null,
+      "revisions": [],
+      "scrap_reason": null,
+      "scrapped": false,
+      "title": "Seed library: items"
+    }
+  ],
+  "exported_from": {"model_version": "items-53f7c93d66cc", "project": "library"},
+  "format": "dmw-change-set-history/1"
+}

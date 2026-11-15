@@ -14,7 +14,7 @@ import {
 /**
  * Version labels (ADR-0033, built provisionally, awaiting acceptance): what a change set
  * proposes, the labels of exact versions, the content versions that changed what a
- * Workflow reads (D5), and F33's update or derive.
+ * Workflow reads (D5) or the data model (K-12), and F33's update or derive.
  */
 
 const projectPath = (projectId: string): `/${string}` => `/projects/${encodeURIComponent(projectId)}`;
@@ -55,6 +55,16 @@ export function listWorkflowContentVersions(projectId: string, workflow: string,
     path: withQuery(`${projectPath(projectId)}/content-versions`, { workflow }),
     signal,
     decodeResponse: (body) => readArray(body, "content versions", readVersionLabel),
+  });
+}
+
+/** The project content's versions whose change added, changed or removed an ontology module or shapes: where the data model changed, newest first (K-12). */
+export function listDataModelChanges(projectId: string, signal?: AbortSignal): Promise<readonly VersionLabel[]> {
+  return requestJson({
+    method: "GET",
+    path: `${projectPath(projectId)}/data-model-changes`,
+    signal,
+    decodeResponse: (body) => readArray(body, "data model changes", readVersionLabel),
   });
 }
 

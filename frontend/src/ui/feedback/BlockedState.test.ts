@@ -1,11 +1,16 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { askForAccess, listOwnRequests, withdrawRequest, type AccessRequest } from "../../api/access/accessRequestsApi";
 import { ALLOWED, refused } from "../../api/access/decisionFixtures";
+import type { Decision } from "../../api/access/decisions";
 import i18n from "../../i18n";
 import BlockedState from "./BlockedState";
+
+/** In the app every refusal shows inside its router: the Access page is a link. */
+const routed = (...[decision, opened]: [Decision, ReactNode?]) => createElement(MemoryRouter, null, createElement(BlockedState, { decision }, opened));
 
 vi.mock("../../api/access/accessRequestsApi", () => ({ askForAccess: vi.fn(), listOwnRequests: vi.fn(), withdrawRequest: vi.fn() }));
 
@@ -32,7 +37,7 @@ afterEach(async () => {
 
 const show = (remedy: typeof PROPOSE) =>
   act(async () => {
-    root.render(createElement(BlockedState, { decision: refused(remedy, "fictional-project") }));
+    root.render(routed(refused(remedy, "fictional-project")));
     await Promise.resolve();
     await Promise.resolve();
   });
@@ -43,10 +48,10 @@ const button = (name: string) => [...container.querySelectorAll("button")].find(
 // in for it (permissions slice 4).
 it("shows what the decision opens once it is allowed, and the refusal in its place", async () => {
   const opened = createElement("p", null, "The fictional import forms");
-  await act(async () => { root.render(createElement(BlockedState, { decision: ALLOWED }, opened)); await Promise.resolve(); });
+  await act(async () => { root.render(routed(ALLOWED, opened)); await Promise.resolve(); });
   expect(container.textContent).toBe("The fictional import forms");
 
-  await act(async () => { root.render(createElement(BlockedState, { decision: refused(PROPOSE, "fictional-project") }, opened)); await Promise.resolve(); });
+  await act(async () => { root.render(routed(refused(PROPOSE, "fictional-project"), opened)); await Promise.resolve(); });
   expect(container.textContent).not.toContain("The fictional import forms");
   expect(container.textContent).toContain("You need “Propose changes”");
 });
@@ -91,4 +96,16 @@ it("names an administrator where the remedy names nobody, and offers no Ask wher
   expect(container.textContent).toContain("An administrator can add you.");
   expect(button("Ask for it")).toBeUndefined();
   expect(listOwnRequests).not.toHaveBeenCalled();
+});
+
+// Spec: Johannes, 12 Nov 10:38 (todo 3.1.2): a refusal in a project names a way forward, the
+// project's Access page, which shows who has the permission and where it is given; one about the
+// installation has no project page to lead to.
+it("leads a project's refusal to that project's Access page, and an installation's nowhere", async () => {
+  await show({ needs: "release", holders: [], deciders: [], canRequest: false });
+  const link = [...container.querySelectorAll("a")].find((anchor) => anchor.textContent?.startsWith("Open the project's Access page"));
+  expect(link?.getAttribute("href")).toBe("/projects/fictional-project/settings/access");
+
+  await act(async () => { root.render(routed(refused({ needs: "create_projects", holders: [], deciders: [], canRequest: false }))); await Promise.resolve(); });
+  expect(container.querySelector("a")).toBeNull();
 });

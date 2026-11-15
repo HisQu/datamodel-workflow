@@ -1,4 +1,8 @@
+import type { VersionLabel } from "../../api/content/versionDecoders";
+import { JsonContractError } from "../../api/http/jsonDecoding";
+import { listDataModelChanges as listDataModelChangeLabels } from "../../api/content/versionsApi";
 import { listContentVersions, type ContentVersion } from "../../api/content/workflowsApi";
+import { parseCollectionVersionRef } from "../../shared/references/contentReferences";
 import { toUiError, type UiError } from "../../errors/uiError";
 import { readableChangeSetTitle } from "../changeSets/changeSetTitle";
 
@@ -27,8 +31,32 @@ export function hasNoContentYet(error: UiError): boolean {
 
 /** The project's model versions, newest first; none for a project without content yet. */
 export async function listModelVersions(projectId: string, signal: AbortSignal): Promise<readonly ContentVersion[]> {
+  return withoutContentNone(() => listContentVersions(projectId, signal));
+}
+
+/** A content version that changed the data model: its commit, and its label to name it by. */
+export interface DataModelChange {
+  readonly commit: string;
+  readonly label: VersionLabel;
+}
+
+/**
+ * Only the content versions whose change added, changed or removed an ontology module or shapes,
+ * newest first (K-12): what a release is checked against. A later version that changed
+ * only processes has the same data model as the one listed before it. None without content.
+ */
+export async function listDataModelChanges(projectId: string, signal: AbortSignal): Promise<readonly DataModelChange[]> {
+  const labels = await withoutContentNone(() => listDataModelChangeLabels(projectId, signal));
+  return labels.map((label) => {
+    const commit = parseCollectionVersionRef(label.reference)?.commit;
+    if (commit === undefined) throw new JsonContractError(`Expected a content version "<collection>@<commit>", got "${label.reference}".`);
+    return { commit, label };
+  });
+}
+
+async function withoutContentNone<T>(list: () => Promise<readonly T[]>): Promise<readonly T[]> {
   try {
-    return await listContentVersions(projectId, signal);
+    return await list();
   } catch (caught) {
     if (hasNoContentYet(toUiError(caught))) return [];
     throw caught;

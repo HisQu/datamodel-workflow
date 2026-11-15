@@ -4,6 +4,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Decision } from "../../../../api/access/decisions";
+import { refused } from "../../../../api/access/decisionFixtures";
 import { searchCorpora } from "../../../../api/content/searchApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
@@ -45,6 +47,9 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   openProjectContent: vi.fn(),
 }));
 vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn().mockResolvedValue({ engine: "sqlite_fts5", features: [] }), searchCorpora: vi.fn() }));
+// Whether the starter may answer a releasing Workflow's steps; nobody is refused unless a test says so.
+const releaseStart = vi.hoisted((): { refused: Decision | null } => ({ refused: null }));
+vi.mock("../../../knowledgeData/releases/releasePermission", () => ({ useReleaseStartDecision: (_project: string, _version: string | null, workflow: string | null) => (workflow === null ? null : releaseStart.refused) }));
 vi.mock("../../../../api/content/versionsApi", () => ({ getVersionLabels: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadsApi", () => ({
   newClientKey: () => "fresh-key",
@@ -107,6 +112,7 @@ beforeEach(async () => {
   // Spec: this preparation test uses fictional API answers only; it must never contact a server.
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unmocked preparation request")));
   vi.clearAllMocks();
+  releaseStart.refused = null;
   starred.clear();
   starred.add("guideline");
   agentStep.llmRequirements = false;
@@ -235,6 +241,15 @@ it("asks for no LLM and sends no routes where no step runs with one", async () =
   expect(listConnectors).not.toHaveBeenCalled();
   expect(readStartAutomaticHost).not.toHaveBeenCalled();
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "guideline@1", routes: null }));
+});
+
+// Spec: Johannes, 12 Nov 10:38 (todo 3.1.2): a Run whose first step its starter cannot answer says so before it starts.
+it("holds Start and names the refusal and the Access page where the starter can't answer the Workflow's steps", async () => {
+  releaseStart.refused = refused({ needs: "release", holders: [], deciders: [], canRequest: false }, "fictional-project");
+  await choose("Fictional guideline");
+  expect(startButton().disabled).toBe(true);
+  expect(container.textContent).toContain("refusals.blocked.need");
+  expect(container.querySelector('a[href="/projects/fictional-project/settings/access"]')?.textContent).toBe("refusals.blocked.accessPage");
 });
 
 it("asks for no documents where the Workflow reads none", async () => {

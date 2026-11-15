@@ -81,3 +81,27 @@ def test_derive_is_the_default_for_a_library_workflow_or_a_major_change() -> Non
         curates=True,
     )
     assert major.default is WorkflowEdit.DERIVE
+
+
+def test_only_steps_that_touch_ontology_modules_or_shapes_change_the_data_model() -> None:
+    module, shapes = ItemId.generate(), ItemId.generate()
+
+    def step(number: int, *items: ItemStep) -> HistoryStep:
+        return HistoryStep(
+            commit=GitObjectId(f"{number:040x}"),
+            committed_at=datetime(2026, 11, 15, tzinfo=UTC),
+            change_line=f"Change {number}",
+            items=items,
+            whole=REWORDED,
+            confirmation=None,
+        )
+
+    index = LabelIndex()
+    index.apply(step(1, ItemStep(ProjectItemKind.ONTOLOGY_MODULE, module, BLOB_A, None)))
+    index.apply(step(2, ItemStep(ProjectItemKind.PROMPT, ITEM, BLOB_A, None)))
+    index.apply(step(3, ItemStep(ProjectItemKind.SHAPES, shapes, BLOB_B, None)))
+    index.apply(step(4, ItemStep(ProjectItemKind.ONTOLOGY_MODULE, module, None, None)))
+
+    assert index.data_model_commits == {GitObjectId(f"{number:040x}") for number in (1, 3, 4)}, (
+        "an added, changed or removed module or shapes changes the data model; a prompt does not"
+    )
