@@ -1,12 +1,12 @@
-"""Simeon's search-field commands (`/type:raw`, `/scoring:constant`, `/search_ontology`,
-`/header_label:[person=Ada]`, `/clear`), read by his parser in `mongodbapi-search`
-(`search_query_directives.py`; built provisionally, awaiting record R1) and turned into what
-DMW's one search takes. DMW has no grammar of its own for them: this module only types his
-parser's result and says what each command means here.
+"""The search-field commands (`/type:raw`, `/scoring:constant`, `/search_ontology`,
+`/header_label:[person=Ada]`, `/clear`), read by the search language's command grammar
+(`language/search_query_directives.py`, carried over from v1, CO-12) and turned into what
+DMW's one search takes. DMW has no grammar of its own for them: this module only types the
+grammar's result and says what each command means here.
 
 The search operation reads them (`CorpusSearchService.search`), so the web app, Thread inputs
 and the agents' tool mean the same by a command. They combine with the request's own filter,
-every one required; a contradiction is refused. His header and subentry are generic here: the
+every one required; a contradiction is refused. v1's header and subentry are generic here: the
 leading and the repeated child of the corpus's document split rule (`SplitRule`)."""
 
 from __future__ import annotations

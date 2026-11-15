@@ -1,5 +1,5 @@
 """DMW's typed view of the regest search language (content.md D-16). The language's own cases
-are his package's (`mongodbapi-search`, `tests/test_regest_search_parser.py`); these cases
+are in `language/test_regest_search_parser.py`; these cases
 state what DMW reads from his tree, and the two leaves it reads as v2 did before."""
 
 from __future__ import annotations

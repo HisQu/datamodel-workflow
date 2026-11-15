@@ -1,8 +1,7 @@
-"""DMW's typed view of a search query, read from the regest search language of the colleague
-who built v1's search (content.md D-16; record R1, built provisionally, awaiting acceptance).
+"""DMW's typed view of a search query, read from the search language (content.md D-16).
 
-The language is his package `mongodbapi-search` (`parse_regest_search_query`), which DMW
-pins; its own tests are the language's cases. This module reads his tree into the typed
+The language is `language/` (`parse_regest_search_query`, carried over from v1, CO-12); its
+own tests are the language's cases. This module reads the parser's tree into the typed
 query every engine and the hit locator take:
 
 - Bare words must all occur; `AND` between them says the same. A bare word matches every
@@ -81,7 +80,8 @@ _LEAF_TYPES: Final = frozenset({"text", "phrase", "fuzzy"})
 
 def parse_search_query(text: str) -> SearchQuery | None:
     """The query `text` states, or `None` if it states no term."""
-    tree = parse_regest_search_query(text)
+    # His parser is annotated `-> dict` but gives `None` for a query with no term.
+    tree: V1Node | None = parse_regest_search_query(text)
     if tree is None:
         return None
     kept = tuple(

@@ -3,8 +3,8 @@ query (content.md D-16; the search guide, `docs/components/content-search.md`).
 
 Pure: no connection and no persistence import (`storage-behind-record-ports`), so
 `tests/content/search/test_mongo_query.py` checks the produced JSON without a MongoDB.
-The query itself is translated by the colleague's mapping, which DMW pins (`mongodbapi-search`,
-`query_to_mongodb`; record R1, built provisionally): a bare word is `text` on the field's word
+The query itself is translated by v1's mapping, carried over beside this module
+(`mongo_convert_query.py`, `query_to_mongodb`; CO-12): a bare word is `text` on the field's word
 starts, a phrase is `phrase` and a fuzzy word `text` with `fuzzy.maxEdits`, both on its
 `exact` form; AND is `compound.must`, OR `compound.should` with `minimumShouldMatch: 1`. DMW
 owns the index that mapping reads and the filters around it. The adapter,
@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.search.attached import ExceptDocuments, OnlyDocuments
-from dmw.content.search.language import query_to_mongodb
+from dmw.content.search.mongo_convert_query import query_to_mongodb
 from dmw.content.search.ports import SearchScoring
 from dmw.content.search.query import to_v1_tree
 

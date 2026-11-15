@@ -1,5 +1,5 @@
 """What MongoDB Search is asked for DMW's one syntax (content.md D-16), checked without a
-MongoDB: the colleague's mapping (`mongodbapi-search`, whose own tests check its output) on
+MongoDB: v1's mapping (`mongo_convert_query.py`, whose own tests check its output) on
 DMW's fields, with partial words, and the index both its paths read."""
 
 from __future__ import annotations

@@ -9,8 +9,6 @@ dependencies = [
     "cryptography>=46",
     "fastapi>=0.146,<0.147",
     "google-re2>=1.1",
-    # The regest search language, Simeon's package (record R1, built provisionally).
-    "mongodbapi-search",
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
     "pygit2>=1.18",
@@ -37,11 +35,6 @@ dmw-saved-run-export = "dmw.seeding.saved_run_command:main"
 dmw-seed-export = "dmw.seeding.export_command:main"
 dmw-seed-history = "dmw.seeding.history_command:main"
 
-# PROVISIONAL (record R1, awaiting acceptance): `mongodbapi-search`, Simeon's package, pinned at
-# the commit of his draft pull request (HisQu/MongoDBAPI#16, branch proposal/mongodbapi-search).
-[tool.uv.sources]
-mongodbapi-search = { git = "https://github.com/HisQu/MongoDBAPI", subdirectory = "mongodbapi-search", rev = "f835c9025a9c439b74eff07b8f39e22d41cced90" }
-
 [dependency-groups]
 dev = [
     "httpx2>=2.14,<3",
@@ -65,7 +58,16 @@ line-length = 100
 target-version = "py313"
 src = ["src", "tests"]
 # Upstream files a seed carries byte for byte, pinned by SHA-256 (seeding/hosted_sources.py).
-extend-exclude = ["seed/*/hosted-sources"]
+# The search language's files and the MongoDB mapping are carried over as they are (CO-12):
+# their author's style, not DMW's lint.
+extend-exclude = [
+    "seed/*/hosted-sources",
+    "src/dmw/content/search/language/regest_search_parser.py",
+    "src/dmw/content/search/mongo_convert_query.py",
+    "src/dmw/content/search/language/search_query_directives.py",
+    "tests/content/search/language/test_*.py",
+    "tests/content/search/test_mongo_convert_query.py",
+]
 
 [tool.ruff.lint]
 select = [
@@ -161,6 +163,18 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "ex
 module = ["dmw.threads.tool_runs.sdk.dmw_tool_sdk"]
 disallow_any_explicit = false
 
+# The search language's files, the MongoDB mapping and their tests, carried over as they are
+# (CO-12): their bodies are not held to strict typing; the entry points DMW calls are annotated.
+[[tool.mypy.overrides]]
+module = [
+    "dmw.content.search.language.regest_search_parser",
+    "dmw.content.search.mongo_convert_query",
+    "dmw.content.search.language.search_query_directives",
+    "tests.content.search.language.*",
+    "tests.content.search.test_mongo_convert_query",
+]
+ignore_errors = true
+
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true
@@ -190,12 +204,18 @@ include_external_packages = true
 exclude_type_checking_imports = false
 
 [[tool.importlinter.contracts]]
-id = "search-language-one-seam"
-name = "Only content.search.language imports the search language package, so its home moves in one place"
+id = "search-language-stands-alone"
+name = "The search language (content.search.language) imports nothing of DMW, so it runs and is tested on its own"
 type = "forbidden"
-source_modules = ["dmw"]
-forbidden_modules = ["mongodbapi_search"]
-ignore_imports = ["dmw.content.search.language -> mongodbapi_search"]
+source_modules = ["dmw.content.search.language"]
+forbidden_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "pymongo", "sqlite3"]
+
+[[tool.importlinter.contracts]]
+id = "mongo-mapping-only-for-mongodb"
+name = "Only the MongoDB adapter (mongo_query) uses the MongoDB mapping; the language and light mode read queries without it"
+type = "forbidden"
+source_modules = ["dmw.content.search.language", "dmw.content.search.query", "dmw.content.search.commands", "dmw.content.search.sqlite_query", "dmw.content.search.sqlite_corpus_search"]
+forbidden_modules = ["dmw.content.search.mongo_convert_query"]
 
 [[tool.importlinter.contracts]]
 id = "kernel-imports-no-module"
