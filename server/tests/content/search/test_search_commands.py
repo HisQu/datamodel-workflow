@@ -1,0 +1,91 @@
+"""What Simeon's search-field commands mean in DMW's one search (`commands.py`), checked
+without a corpus: his parser reads them (his package's tests own the grammar); DMW types the
+result, finds his header and subentry in the corpus's split rule, and adds them to the
+request's filter, refusing a contradiction. The search itself is in the behaviour cases."""
+
+from __future__ import annotations
+
+import pytest
+
+from dmw.content.public.corpus import (
+    AttachedKind,
+    AttachedWith,
+    LabelNamed,
+    NothingAttached,
+    SearchScoring,
+)
+from dmw.content.search.commands import (
+    DevelopedForm,
+    LabelCommand,
+    SegmentRole,
+    read_commands,
+    segment_types_by_role,
+    with_commands,
+)
+from dmw.kernel.errors import DmwError
+from tests.content.fictional_corpora import REGISTER_SEGMENTATION
+
+_ROLES = {SegmentRole.LEADING: frozenset({"head"}), SegmentRole.REPEATED: frozenset({"subentry"})}
+
+
+def test_his_commands_are_read_into_dmws_settings() -> None:
+    commands = read_commands(
+        "/type:annotated benefice /scoring:constant /search_ontology "
+        "/header_label:[person,place=Sonstwo] /subentry_label:place"
+    )
+    assert commands.words == "benefice"
+    assert commands.form is DevelopedForm.ANNOTATED
+    assert commands.scoring is SearchScoring.CONSTANT
+    assert commands.in_statements
+    assert commands.labels == (
+        LabelCommand("person", SegmentRole.LEADING, None),
+        LabelCommand("place", SegmentRole.LEADING, "Sonstwo"),
+        LabelCommand("place", SegmentRole.REPEATED, None),
+    )
+    assert read_commands("/clear").clear
+    assert read_commands("/type:all benefice").form is None
+
+
+def test_his_parsers_refusal_is_a_plain_invalid_value() -> None:
+    with pytest.raises(DmwError) as refused:
+        read_commands("/type=raw benefice")
+    assert refused.value.message == "Use ':' instead of '=' to assign search directive values."
+
+
+def test_header_and_subentry_are_the_document_rules_leading_and_repeated_children() -> None:
+    assert segment_types_by_role([REGISTER_SEGMENTATION]) == _ROLES
+
+
+def test_commands_add_to_the_requests_filter() -> None:
+    requested = AttachedWith(
+        frozenset({AttachedKind.EXTRACTION_RESULT}), frozenset(), frozenset(), accepted_only=True
+    )
+    combined = with_commands(
+        requested, read_commands("/type:annotated /header_label:person"), _ROLES
+    )
+    assert combined == AttachedWith(
+        frozenset({AttachedKind.EXTRACTION_RESULT, AttachedKind.ANNOTATION}),
+        frozenset(),
+        frozenset(),
+        accepted_only=True,
+        named=frozenset({LabelNamed("person", frozenset({"head"}))}),
+    )
+    assert with_commands(None, read_commands("/type:raw a"), _ROLES) == NothingAttached(
+        accepted_only=False
+    )
+    assert with_commands(requested, read_commands("a"), _ROLES) is requested
+
+
+@pytest.mark.parametrize(
+    ("requested", "query"),
+    [
+        (NothingAttached(accepted_only=False), "/type:annotated a"),
+        (NothingAttached(accepted_only=False), "/header_label:person"),
+        (None, "/type:raw /header_label:person"),
+    ],
+)
+def test_nothing_attached_beside_a_kind_or_label_is_refused(
+    requested: NothingAttached | None, query: str
+) -> None:
+    with pytest.raises(DmwError):
+        with_commands(requested, read_commands(query), _ROLES)

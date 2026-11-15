@@ -17,7 +17,7 @@ from dmw.content.public.corpus import (
     CorpusImportRequest,
     EntryOrder,
     ImportMode,
-    LabelPlace,
+    LabelMark,
     LabelRef,
     NothingAttached,
     SearchTarget,
@@ -350,8 +350,9 @@ def _data(
         ),
         labels=frozenset(labels or ()),
         terms=frozenset(f"{_MODEL}{term}" for term in terms or ()),
-        label_places=frozenset(
-            LabelPlace(label, segment_type) for label, segment_type in in_segments or ()
+        label_marks=frozenset(
+            LabelMark(label, frozenset({segment_type}), "")
+            for label, segment_type in in_segments or ()
         ),
         texts=frozenset(texts or ()),
     )

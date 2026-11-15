@@ -248,7 +248,8 @@ async def test_the_port_gives_each_label_the_kinds_of_segment_it_lies_in(
     attached = await KnowledgeRecordedResults(knowledge).attached_to_documents(PROJECT)
 
     [data] = [data for data in attached if data.document == DOCUMENT_ID]
-    assert {(place.label.key, place.segment_type) for place in data.label_places} == {
+    places = {place for mark in data.label_marks for place in mark.places}
+    assert {(place.label.key, place.segment_type) for place in places} == {
         ("person", "head"),
         ("place", "subentry"),
         ("place", "part"),

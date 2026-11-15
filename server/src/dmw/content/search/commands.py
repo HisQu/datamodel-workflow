@@ -1,0 +1,162 @@
+"""Simeon's search-field commands (`/type:raw`, `/scoring:constant`, `/search_ontology`,
+`/header_label:[person=Ada]`, `/clear`), read by his parser in `mongodbapi-search`
+(`search_query_directives.py`; built provisionally, awaiting record R1) and turned into what
+DMW's one search takes. DMW has no grammar of its own for them: this module only types his
+parser's result and says what each command means here.
+
+The search operation reads them (`CorpusSearchService.search`), so the web app, Thread inputs
+and the agents' tool mean the same by a command. They combine with the request's own filter,
+every one required; a contradiction is refused. His header and subentry are generic here: the
+leading and the repeated child of the corpus's document split rule (`SplitRule`)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from mongodbapi_search.search_query_directives import parse_search_query_directives
+
+from dmw.content.search.attached import AttachedKind, AttachedWith, LabelNamed, NothingAttached
+from dmw.content.search.ports import SearchScoring
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from dmw.content.domain.segmentation import SegmentationConfiguration
+    from dmw.content.search.attached import AttachedFilter
+
+
+class DevelopedForm(StrEnum):
+    """`/type:`: the entries with nothing attached (v1's raw regests), with annotations, or
+    with statements extracted from them (v1's ontology)."""
+
+    RAW = "raw"
+    ANNOTATED = "annotated"
+    ONTOLOGY = "ontology"
+
+
+_KINDS: Final = {
+    DevelopedForm.ANNOTATED: AttachedKind.ANNOTATION,
+    DevelopedForm.ONTOLOGY: AttachedKind.EXTRACTION_RESULT,
+}
+_SCORING: Final = {"constant": SearchScoring.CONSTANT, "Bm_25": SearchScoring.BM25}
+_RAW_COMMAND: Final = "`/type:raw` keeps entries with nothing attached"
+_RAW_FILTER: Final = "The filter keeps entries with nothing attached"
+
+
+class SegmentRole(StrEnum):
+    """Where a label named in the search field lies, by the corpus's document split rule."""
+
+    LEADING = "leading"
+    """v1's header: the child before the first boundary."""
+    REPEATED = "repeated"
+    """v1's subentries: each child a boundary starts."""
+
+
+@dataclass(frozen=True, slots=True)
+class LabelCommand:
+    key: str
+    role: SegmentRole
+    value: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class SearchCommands:
+    words: str
+    """The query without its commands."""
+    clear: bool = False
+    """`/clear`: the screen clears its search settings; nothing is searched."""
+    form: DevelopedForm | None = None
+    scoring: SearchScoring | None = None
+    in_statements: bool = False
+    """`/search_ontology`: the words are matched in the statements extracted (F141)."""
+    labels: tuple[LabelCommand, ...] = ()
+
+
+def read_commands(query: str) -> SearchCommands:
+    """The commands in `query`; his parser's refusal, a plain message, as `invalid_value`."""
+    try:
+        parsed = parse_search_query_directives(query)
+    except ValueError as error:
+        raise DmwError(ErrorCode.INVALID_VALUE, str(error), details={"field": "query"}) from None
+    form = str(parsed.get("regest_type", "all"))
+    scoring = parsed.get("scoring_option")
+    return SearchCommands(
+        words=str(parsed["query"]),
+        clear=parsed.get("clear") is True,
+        form=None if form == "all" else DevelopedForm(form),
+        scoring=None if scoring is None else _SCORING[str(scoring)],
+        in_statements=parsed.get("search_ontology_boxes") is True,
+        labels=(
+            *_labels(parsed, "header", SegmentRole.LEADING),
+            *_labels(parsed, "subentry", SegmentRole.REPEATED),
+        ),
+    )
+
+
+def _labels(parsed: Mapping[str, object], prefix: str, role: SegmentRole) -> list[LabelCommand]:
+    plain = _strings(parsed.get(f"{prefix}_annotation_labels"))
+    keys = _strings(parsed.get(f"specific_{prefix}_annotation_labels"))
+    values = _strings(parsed.get(f"specific_{prefix}_annotation_values"))
+    return [
+        *(LabelCommand(key, role, None) for key in plain),
+        *(LabelCommand(key, role, value) for key, value in zip(keys, values, strict=True)),
+    ]
+
+
+def _strings(value: object) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        message = f"His parser returned {type(value).__name__} where it returns a list."
+        raise TypeError(message)
+    return [str(item) for item in value]
+
+
+def segment_types_by_role(
+    segmentations: Iterable[SegmentationConfiguration],
+) -> dict[SegmentRole, frozenset[str]]:
+    """The segment types each role names in the corpora searched; none where a corpus's
+    document has no split rule or the rule no such child."""
+    leading: set[str] = set()
+    repeated: set[str] = set()
+    for segmentation in segmentations:
+        rule = segmentation.rules.get(segmentation.document_segment_type)
+        if rule is not None and rule.leading_segment_type is not None:
+            leading.add(rule.leading_segment_type)
+        if rule is not None:
+            repeated.add(rule.repeated_segment_type)
+    return {SegmentRole.LEADING: frozenset(leading), SegmentRole.REPEATED: frozenset(repeated)}
+
+
+def with_commands(
+    requested: AttachedFilter | None,
+    commands: SearchCommands,
+    segment_types: Mapping[SegmentRole, frozenset[str]],
+) -> AttachedFilter | None:
+    """The request's filter with the commands' `/type:` and labels, all required."""
+    named = frozenset(
+        LabelNamed(label.key, segment_types[label.role], label.value) for label in commands.labels
+    )
+    if commands.form is DevelopedForm.RAW:
+        if requested is not None or named:
+            raise _contradiction(_RAW_COMMAND)
+        return NothingAttached(accepted_only=False)
+    kinds = frozenset({_KINDS[commands.form]}) if commands.form is not None else frozenset()
+    if not (kinds or named):
+        return requested
+    if isinstance(requested, NothingAttached):
+        raise _contradiction(_RAW_FILTER)
+    if requested is None:
+        return AttachedWith(kinds, frozenset(), frozenset(), accepted_only=False, named=named)
+    return replace(requested, kinds=requested.kinds | kinds, named=requested.named | named)
+
+
+def _contradiction(what: str) -> DmwError:
+    return DmwError(
+        ErrorCode.INVALID_VALUE,
+        f"{what}; it takes no kind or label beside it.",
+        details={"field": "query"},
+    )

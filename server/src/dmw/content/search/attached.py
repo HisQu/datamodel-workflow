@@ -27,6 +27,8 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Self, override
 
 from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.search.matching import text_matches
+from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
@@ -117,6 +119,50 @@ class LabelPlace:
 
 
 @dataclass(frozen=True, slots=True)
+class LabelMark:
+    """One annotation's label on a document: the text it marks, and the kinds of segment it
+    lies in, its segment's parents included (the steps of its segment path)."""
+
+    label: LabelRef
+    segment_types: frozenset[str]
+    quote: str
+
+    @property
+    def places(self) -> frozenset[LabelPlace]:
+        return frozenset(
+            LabelPlace(self.label, segment_type) for segment_type in self.segment_types
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class LabelNamed:
+    """A label named by its key in any label list, as the search field names it (Simeon's
+    `/header_label` and `/subentry_label`; the keys compared without regard to case): it must
+    lie in one of `segment_types`, and with a `value`, mark a text holding that value."""
+
+    key: str
+    segment_types: frozenset[str]
+    value: str | None = None
+
+    def found_in(self, attachments: DocumentAttachments) -> bool:
+        return any(
+            mark.label.key.casefold() == self.key.casefold()
+            and mark.segment_types & self.segment_types
+            and (self.value is None or holds_value(mark.quote, self.value))
+            for mark in attachments.label_marks
+        )
+
+
+def holds_value(quote: str, value: str) -> bool:
+    """Simeon's two stages for a label's value (MongoDBAPI `feature/regest_search` `d5b1e248`,
+    `ontologies.py`): an indexed phrase, so the value's words stand as whole words in the
+    text, folded; then an unanchored, case-blind regular expression, so the value is part of
+    the text as typed. His docs say the value matches exactly; his code is followed."""
+    phrase = SearchQuery((AllTerms((PhraseTerm(value),)),))
+    return text_matches(phrase, [quote]) and value.casefold() in quote.casefold()
+
+
+@dataclass(frozen=True, slots=True)
 class AttachedData:
     """Data attached to one document: what a content annotation set, or one result recorded
     in knowledge data, says on it. A set or result on several documents gives one each."""
@@ -129,8 +175,8 @@ class AttachedData:
     labels: frozenset[LabelRef]
     terms: frozenset[str]
     """IRIs of the model terms it uses."""
-    label_places: frozenset[LabelPlace] = frozenset()
-    """The kinds of segment its labels lie in; none for statements, which lie in no segment."""
+    label_marks: frozenset[LabelMark] = frozenset()
+    """What its labels mark and where; none for statements, which lie in no segment."""
     texts: frozenset[str] = frozenset()
     """The literal texts its statements say on the document (module D's; F141), for a search in
     attached statements; none for annotations, whose quotes are the document's own text."""
@@ -144,11 +190,16 @@ class DocumentAttachments:
     """Each attached kind's state: accepted when any of its data is."""
     labels: frozenset[LabelRef]
     terms: frozenset[str]
-    label_places: frozenset[LabelPlace] = frozenset()
+    label_marks: frozenset[LabelMark] = frozenset()
     texts: frozenset[str] = frozenset()
     """What its statements say, proposed or accepted (F141)."""
     accepted_texts: frozenset[str] = frozenset()
     """What its accepted statements say: all "accepted data only" lets a search match."""
+
+    @property
+    def label_places(self) -> frozenset[LabelPlace]:
+        """The kinds of segment its labels lie in (F141)."""
+        return frozenset(place for mark in self.label_marks for place in mark.places)
 
     def texts_counted(self, *, accepted_only: bool) -> frozenset[str]:
         """What its statements say that a search in them matches, by the filter's states."""
@@ -172,7 +223,7 @@ class DocumentAttachments:
 def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, DocumentAttachments]:
     states: dict[ItemId, dict[AttachedKind, AttachedState]] = {}
     labels: dict[ItemId, set[LabelRef]] = {}
-    places: dict[ItemId, set[LabelPlace]] = {}
+    marks: dict[ItemId, set[LabelMark]] = {}
     terms: dict[ItemId, set[str]] = {}
     texts: dict[ItemId, set[str]] = {}
     accepted_texts: dict[ItemId, set[str]] = {}
@@ -181,7 +232,7 @@ def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, Do
         if held.get(data.kind) is not AttachedState.ACCEPTED:
             held[data.kind] = data.state
         labels.setdefault(data.document, set()).update(data.labels)
-        places.setdefault(data.document, set()).update(data.label_places)
+        marks.setdefault(data.document, set()).update(data.label_marks)
         terms.setdefault(data.document, set()).update(data.terms)
         texts.setdefault(data.document, set()).update(data.texts)
         if data.state is AttachedState.ACCEPTED:
@@ -191,7 +242,7 @@ def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, Do
             states=kinds,
             labels=frozenset(labels[document]),
             terms=frozenset(terms[document]),
-            label_places=frozenset(places[document]),
+            label_marks=frozenset(marks[document]),
             texts=frozenset(texts[document]),
             accepted_texts=frozenset(accepted_texts.get(document, ())),
         )
@@ -208,6 +259,8 @@ class AttachedWith:
     terms: frozenset[str]
     accepted_only: bool
     """Count only accepted data."""
+    named: frozenset[LabelNamed] = frozenset()
+    """Labels the search field names by key, each where it must lie (Simeon's commands)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,6 +310,7 @@ def restriction_of(
             if wanted.kinds <= attachments.states.keys()
             and wanted.labels <= attachments.labels_in(segment_type)
             and wanted.terms <= attachments.terms
+            and all(named.found_in(attachments) for named in wanted.named)
         )
     )
 

@@ -181,11 +181,20 @@ class AnnotatedDocuments:
     """What a set's content says it annotates. The content is the Thread's set as it was
     proposed; B stores it unchecked, so what is not a reference is left out."""
 
-    labels: Mapping[ItemId, Mapping[str, frozenset[str]]]
-    """Each document of the versions it annotates, alone or in a batch, with the label keys
-    of its annotations on that document, each with the kinds of segment it lies in: every
-    step's type on the annotation's segment path (F141)."""
+    labels: Mapping[ItemId, frozenset[AnnotationMark]]
+    """Each document of the versions it annotates, alone or in a batch, with what its
+    annotations mark on that document."""
     label_list: VersionRef | None
+
+
+@dataclass(frozen=True, slots=True)
+class AnnotationMark:
+    """One annotation's label key, the kinds of segment it lies in (every step's type on its
+    segment path, F141) and the text it marks."""
+
+    key: str
+    segment_types: frozenset[str]
+    quote: str
 
 
 def annotated_documents(content: JsonValue) -> AnnotatedDocuments:
@@ -193,23 +202,25 @@ def annotated_documents(content: JsonValue) -> AnnotatedDocuments:
         return AnnotatedDocuments({}, None)
     listed = content.get("documents")
     named = [content.get("document"), *(listed if isinstance(listed, list) else [])]
-    labels: dict[ItemId, dict[str, set[str]]] = {
-        reference.item_id: {} for reference in map(_version_ref, named) if reference is not None
+    labels: dict[ItemId, set[AnnotationMark]] = {
+        reference.item_id: set() for reference in map(_version_ref, named) if reference is not None
     }
     annotations = content.get("annotations")
     for annotation in annotations if isinstance(annotations, list) else []:
         if not isinstance(annotation, dict):
             continue
         label, segment = annotation.get("label"), _segment_ref(annotation.get("segment"))
+        quote = annotation.get("quote")
         if isinstance(label, str) and segment is not None and segment.document.item_id in labels:
-            labels[segment.document.item_id].setdefault(label, set()).update(
-                step.segment_type for step in segment.segment_path.steps
+            labels[segment.document.item_id].add(
+                AnnotationMark(
+                    label,
+                    frozenset(step.segment_type for step in segment.segment_path.steps),
+                    quote if isinstance(quote, str) else "",
+                )
             )
     return AnnotatedDocuments(
-        labels={
-            document: {key: frozenset(types) for key, types in keys.items()}
-            for document, keys in labels.items()
-        },
+        labels={document: frozenset(marks) for document, marks in labels.items()},
         label_list=_version_ref(content.get("label_list")),
     )
 

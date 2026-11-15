@@ -96,6 +96,11 @@ def matched_terms(query: SearchQuery, text: str) -> int:
     return len(_terms_found(query, [text]))
 
 
+def text_start(text: str) -> str:
+    """A snippet of `text`'s first words, nothing marked: for a hit found without words."""
+    return _snippet(text, _words(text), [])
+
+
 def text_snippet(query: SearchQuery, text: str) -> str | None:
     """A snippet of `text` around its first match, or `None` if no term occurs in it."""
     words = _words(text)

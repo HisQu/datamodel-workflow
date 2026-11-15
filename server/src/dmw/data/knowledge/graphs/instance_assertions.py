@@ -51,9 +51,19 @@ class DocumentUse:
     """The literal values of the statements whose evidence is on the document, for a search
     in attached statements (F141; Simeon's T-/A-box search). An annotation set has none: its
     quotes are the document's own text."""
-    label_places: frozenset[tuple[str, str]] = frozenset()
-    """Each label key with a kind of segment one of its annotations lies in, the segment's
-    parents included, for a search limited to one kind of segment (F141)."""
+    label_uses: frozenset[LabelUse] = frozenset()
+    """What each annotation's label marks and where, for a search limited to one kind of
+    segment (F141) or by a label's value (Simeon's search)."""
+
+
+@dataclass(frozen=True, slots=True)
+class LabelUse:
+    """One annotation's label key, the kinds of segment it lies in (its segment's parents
+    included) and the text it marks."""
+
+    key: str
+    segment_types: frozenset[str]
+    quote: str
 
 
 def uses_by_document(facts: ExtractionFacts) -> dict[ItemId, DocumentUse]:
@@ -66,7 +76,7 @@ def uses_by_document(facts: ExtractionFacts) -> dict[ItemId, DocumentUse]:
     labels: dict[ItemId, set[str]] = {document: set() for document in named}
     terms: dict[ItemId, set[Iri]] = {document: set() for document in named}
     texts: dict[ItemId, set[str]] = {document: set() for document in named}
-    places: dict[ItemId, set[tuple[str, str]]] = {document: set() for document in named}
+    marks: dict[ItemId, set[LabelUse]] = {document: set() for document in named}
     if facts.instance_data is None:
         label_terms = {label.key: label.ontology_terms for label in facts.labels}
         for annotation in facts.annotations:
@@ -74,8 +84,12 @@ def uses_by_document(facts: ExtractionFacts) -> dict[ItemId, DocumentUse]:
             document = segment.document.item_id
             labels[document].add(annotation.label)
             terms[document].update(Iri(term) for term in label_terms.get(annotation.label, ()))
-            places[document].update(
-                (annotation.label, step.segment_type) for step in segment.segment_path.steps
+            marks[document].add(
+                LabelUse(
+                    annotation.label,
+                    frozenset(step.segment_type for step in segment.segment_path.steps),
+                    annotation.quote,
+                )
             )
     else:
         for statement in facts.instance_data.statements:
@@ -90,7 +104,7 @@ def uses_by_document(facts: ExtractionFacts) -> dict[ItemId, DocumentUse]:
             frozenset(labels[document]),
             frozenset(terms[document]),
             frozenset(texts[document]),
-            frozenset(places[document]),
+            frozenset(marks[document]),
         )
         for document in named
     }

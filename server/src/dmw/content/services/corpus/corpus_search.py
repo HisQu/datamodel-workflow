@@ -22,9 +22,11 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.document_keys import keys_written, short_key
 from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
 from dmw.content.search.attached import OnlyDocuments
-from dmw.content.search.matching import locate_hit, text_snippet
+from dmw.content.search.commands import read_commands, segment_types_by_role, with_commands
+from dmw.content.search.matching import locate_hit, text_snippet, text_start
 from dmw.content.search.ports import (
     DocumentMatch,
+    EntryOrder,
     SearchedCorpus,
     SearchFeature,
     SearchScoring,
@@ -41,6 +43,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from dmw.content.domain.document_keys import KeyForm
+    from dmw.content.domain.segmentation import SegmentationConfiguration
     from dmw.content.search.attached import (
         AttachedFilter,
         DocumentAttachments,
@@ -49,8 +52,9 @@ if TYPE_CHECKING:
     from dmw.content.search.ports import SearchEngineDescription
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
+    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
 class CorpusSearchService:
@@ -72,7 +76,7 @@ class CorpusSearchService:
         limit: int,
         attached: AttachedFilter | None = None,
         target: SearchTarget = SearchTarget.TEXT,
-        scoring: SearchScoring = SearchScoring.BM25,
+        scoring: SearchScoring | None = None,
     ) -> CorpusSearchResult:
         """Documents of the corpus versions that match `query`, best first, each with the
         segment where it matches most, a snippet with the matches in `[` `]` and what is
@@ -82,13 +86,11 @@ class CorpusSearchService:
         `_in_text`, or with `SearchTarget.STATEMENTS` `_in_statements`, where the words are
         matched in what the documents' statements say (F141) and `segment_type` is unused.
         `scoring` is how the text's matches are scored (R-1); BM25 by default (built
-        provisionally, awaiting Johannes; v1's default is `constant`)."""
+        provisionally, awaiting Johannes; v1's default is `constant`).
+
+        The query's search-field commands (`commands.py`) add to these settings; `/clear`
+        searches nothing. Labels named there need no words (Simeon's labels alone)."""
         self._check_length(query)
-        try:
-            parsed: SearchQuery | None = self._checked_query(query)
-            refusal: DmwError | None = None
-        except DmwError as error:
-            parsed, refusal = None, error
         versions = tuple(dict.fromkeys(corpus_versions))
         if not versions:
             raise DmwError(
@@ -96,7 +98,27 @@ class CorpusSearchService:
                 "A search reads at least one corpus.",
                 details={"field": "corpora"},
             )
+        commands = read_commands(query)
+        if commands.clear:
+            return CorpusSearchResult(
+                corpus_versions=versions, hits=(), attachments={}, cleared=True
+            )
+        query = commands.words
+        scoring = _chosen_scoring(scoring, commands.scoring)
+        if commands.in_statements:
+            target = SearchTarget.STATEMENTS
+        labels_alone = not query and bool(commands.labels)
+        try:
+            parsed: SearchQuery | None = None if labels_alone else self._checked_query(query)
+            refusal: DmwError | None = None
+        except DmwError as error:
+            parsed, refusal = None, error
         page_size = self._context.checked_page_size(limit)
+        corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
+        segmentations = await in_worker_thread(
+            lambda: {corpus.version: self._segmentation(corpus) for corpus in corpora}
+        )
+        attached = with_commands(attached, commands, segment_types_by_role(segmentations.values()))
         projects = {
             (
                 await self._context.collection(version.collection_id, CollectionKind.CORPUS)
@@ -112,10 +134,12 @@ class CorpusSearchService:
             if refusal is not None:
                 raise refusal
             return CorpusSearchResult(corpus_versions=versions, hits=(), attachments={})
-        corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
-        forms = await in_worker_thread(
-            lambda: {corpus.version: self._key_forms(corpus) for corpus in corpora}
-        )
+        forms = {version: found.key_forms for version, found in segmentations.items()}
+        if labels_alone and isinstance(restriction, OnlyDocuments):
+            labelled = await in_worker_thread(
+                lambda: self._labelled(corpora, forms, restriction, page_size)
+            )
+            return _result(versions, labelled, attachments)
         keyed = await in_worker_thread(lambda: self._by_key(corpora, forms, query, restriction))
         if parsed is None and refusal is not None and not keyed:
             raise refusal
@@ -211,10 +235,45 @@ class CorpusSearchService:
                 )
         return most_matched_first(hits)
 
-    def _key_forms(self, corpus: SearchedCorpus) -> tuple[KeyForm, ...]:
-        """The other ways the corpus version writes its keys (`document_keys.py`)."""
+    def _labelled(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        forms: Mapping[CollectionVersionRef, Sequence[KeyForm]],
+        restriction: OnlyDocuments,
+        limit: int,
+    ) -> list[CorpusSearchHit]:
+        """Labels alone: every document the labels leave, in key order, all scoring the same;
+        with no words to show, the snippet is the document's own start."""
+        hits: list[CorpusSearchHit] = []
+        for corpus in corpora:
+            listing = self._context.corpus_entry_index.search_entries(
+                corpus.version,
+                corpus.documents,
+                query="",
+                offset=0,
+                limit=limit,
+                restriction=restriction,
+                order=EntryOrder.KEY,
+            )
+            store = self._context.open_store(corpus.version.collection_id)
+            hits.extend(
+                CorpusSearchHit(
+                    corpus_version=corpus.version,
+                    document=entry.reference,
+                    segment=None,
+                    document_key=entry.key,
+                    snippet=_document_start(store, entry.reference),
+                    score=1.0,
+                    short_key=short_key(entry.key, forms[corpus.version]),
+                )
+                for entry in listing.documents
+            )
+        return sorted(hits, key=lambda hit: hit.document_key)[:limit]
+
+    def _segmentation(self, corpus: SearchedCorpus) -> SegmentationConfiguration:
+        """How the corpus version segments its documents and writes its keys short."""
         store = self._context.open_store(corpus.version.collection_id)
-        return read_corpus_manifest(store, corpus.version.commit).segmentation.key_forms
+        return read_corpus_manifest(store, corpus.version.commit).segmentation
 
     def _by_key(
         self,
@@ -314,6 +373,20 @@ class CorpusSearchService:
         )
 
 
+def _chosen_scoring(
+    requested: SearchScoring | None, commanded: SearchScoring | None
+) -> SearchScoring:
+    """The request's scoring or the field's `/scoring:`, BM25 if neither names one."""
+    if requested is not None and commanded is not None and requested is not commanded:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"The search asks for {requested.value} scoring and its field for "
+            f"{commanded.value}; name one.",
+            details={"field": "scoring"},
+        )
+    return requested or commanded or SearchScoring.BM25
+
+
 def _result(
     versions: tuple[CollectionVersionRef, ...],
     hits: Sequence[CorpusSearchHit],
@@ -329,6 +402,14 @@ def _result(
             if hit.document.item_id in attachments
         },
     )
+
+
+def _document_start(store: VersionStore, reference: VersionRef) -> str:
+    document_version = read_document_version(store, reference)
+    if document_version is None:
+        message = f"The entry index names {reference}, which the corpus lacks."
+        raise DmwError(ErrorCode.STORED_CONTENT_INVALID, message)
+    return text_start(document_version.document.text)
 
 
 def _key_query(key: str) -> SearchQuery:

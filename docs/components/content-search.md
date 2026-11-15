@@ -29,6 +29,7 @@ Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../propos
 | Route | `api/routes/content/content_reads.py` (`search_corpora`) | Permission, the versions searched, `SearchTarget` |
 | Operation | `content/services/corpus/corpus_search.py` (`CorpusSearchService.search`) | The three strategies and their merge |
 | Syntax | `mongodbapi-search` (his package), `content/search/query.py` | His parser; the typed query DMW reads from its tree |
+| Search-field commands | `mongodbapi-search` (his package), `content/search/commands.py` | His command parser; what `/type:`, `/scoring:`, `/search_ontology`, `/header_label:`, `/subentry_label:` and `/clear` mean here |
 | Engine port | `content/search/ports.py` (`CorpusSearch`) | What an engine takes and returns |
 | MongoDB Search, what it is asked | `content/search/mongo_query.py` | Index definition and analyzers; his mapping on DMW's fields, in the version and attached-data filters |
 | MongoDB Search, the adapter | `content/search/mongo_corpus_search.py` | The projection kept current; the search run |
@@ -68,9 +69,18 @@ flowchart LR
    with a version or segment is looked up first and shown as the one result (F135).
 2. The route checks the project, resolves the corpora to exact versions and calls the
    operation with `SearchTarget.TEXT` or `SearchTarget.STATEMENTS` (`search_in`).
-3. The operation refuses a query that is too long, parses it (a query that is no syntax may
-   still be a key, `Letter~1`), applies the attached-data filter, then runs `_by_key` and
-   either `_in_text` or `_in_statements`, and merges them (SG-3).
+3. The operation refuses a query that is too long and reads its search-field commands with
+   his parser (`commands.py`): `/clear` searches nothing and answers `cleared`, so the
+   screen clears its settings; the others add to the request's settings, every one required,
+   and a contradiction is refused. His header and subentry are the leading and the repeated
+   child of each corpus's document split rule. It parses the words left (a query that is no
+   syntax may still be a key, `Letter~1`), applies the attached-data filter, then runs
+   `_by_key` and either `_in_text` or `_in_statements`, and merges them (SG-3). Labels
+   named without words list the documents they leave, in key order (`_labelled`).
+   A label with a value (`/header_label:[person=Ada]`) keeps a document where that label
+   marks a text holding the value: as whole words, folded, and as a case-blind substring of
+   the same text (`attached.holds_value`, his two stages; his docs say exact, his code is
+   followed).
 4. Each key or text hit's document is read once to locate its segment and snippet (R-5). A
    statement hit's snippet is its best statement (`text_snippet`); no document is read.
 

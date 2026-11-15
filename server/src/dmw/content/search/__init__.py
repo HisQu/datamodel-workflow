@@ -10,8 +10,10 @@ agents' `search_corpus` tool call it.
 
 - `query.py`: the typed query every engine takes, read from the colleague's parser
   (`mongodbapi-search`, pinned provisionally, record R1).
-- `ports.py`: `CorpusSearch`, the engine port, with `DocumentMatch`, `SearchFeature` and
-  `SearchTarget`; `CorpusEntryIndex`, keys and titles for pickers.
+- `commands.py`: the search-field commands (`/type:`, `/scoring:`, `/header_label:` …),
+  read by the colleague's command parser, and what each means here.
+- `ports.py`: `CorpusSearch`, the engine port, with `DocumentMatch`, `SearchFeature`,
+  `SearchScoring` and `SearchTarget`; `CorpusEntryIndex`, keys and titles for pickers.
 - `mongo_query.py`, `sqlite_query.py`: what each engine is asked, pure, tested without one;
   MongoDB Search's query by the colleague's mapping, on DMW's index.
 - `mongo_corpus_search.py`, `sqlite_corpus_search.py`: the engines, which keep their

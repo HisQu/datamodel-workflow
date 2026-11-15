@@ -40,8 +40,12 @@ class _Body(BaseModel):
 class CorpusSearchQuery(AttachedFilterFields):
     query: str = Field(
         min_length=1,
-        description='Words, all required; `"…"` a phrase within one segment; `OR` between '
-        "alternatives; `word~1` or `word~2` fuzzy, where the engine has it.",
+        description='Words, all required; a bare word matches the words it starts; `"…"` a '
+        "phrase of whole words within one segment; `OR` between alternatives; `word~1` or "
+        "`word~2` fuzzy, where the engine has it. Search-field commands add to the request's "
+        "settings: `/type:raw|annotated|ontology`, `/scoring:constant|Bm_25`, "
+        "`/search_ontology`, `/header_label:[key,key=value]`, `/subentry_label:[…]`; "
+        "`/clear` searches nothing and answers `cleared`. Labels named need no words.",
     )
     corpus: list[str] = Field(
         default_factory=list,
@@ -57,10 +61,10 @@ class CorpusSearchQuery(AttachedFilterFields):
         description="Where the words are matched: the documents' `text`, or the `statements` "
         "attached to them (what their extraction results say); `segment_type` is for the text.",
     )
-    scoring: Literal["bm25", "constant"] = Field(
-        default="bm25",
-        description="How matching text is scored: `bm25`, or `constant`, where each matching "
-        "term counts 1 and equal scores are in key order.",
+    scoring: Literal["bm25", "constant"] | None = Field(
+        default=None,
+        description="How matching text is scored: `bm25` (the default), or `constant`, where "
+        "each matching term counts 1 and equal scores are in key order.",
     )
     limit: int = Field(default=DEFAULT_SEARCH_RESULTS, ge=1)
 
@@ -101,12 +105,17 @@ class CorpusSearchResultBody(_Body):
     corpus_versions: list[str]
     engine: SearchEngineBody
     hits: list[CorpusSearchHitBody]
+    cleared: bool = Field(
+        default=False,
+        description="The query was `/clear`: clear the search settings; nothing was searched.",
+    )
 
     @classmethod
     def of(cls, result: CorpusSearchResult, engine: SearchEngineDescription) -> Self:
         return cls(
             corpus_versions=[str(version) for version in result.corpus_versions],
             engine=SearchEngineBody.of(engine),
+            cleared=result.cleared,
             hits=[
                 CorpusSearchHitBody(
                     corpus_version=str(hit.corpus_version),
@@ -147,7 +156,7 @@ async def search_corpora(
         limit=search.limit,
         attached=search.attached_filter(),
         target=SearchTarget(search.search_in),
-        scoring=SearchScoring(search.scoring),
+        scoring=None if search.scoring is None else SearchScoring(search.scoring),
     )
     return CorpusSearchResultBody.of(result, search_service.engine)
 

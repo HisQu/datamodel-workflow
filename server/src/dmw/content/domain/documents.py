@@ -120,6 +120,8 @@ class CorpusSearchResult:
     hits: tuple[CorpusSearchHit, ...]
     attachments: Mapping[ItemId, DocumentAttachments]
     """What is attached to the hits' documents; one with nothing attached is left out."""
+    cleared: bool = False
+    """The query was `/clear`: the screen clears its search settings; nothing was searched."""
 
 
 @dataclass(frozen=True, slots=True)

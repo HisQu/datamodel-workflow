@@ -7,8 +7,10 @@
 # another engine's owner can run the same cases in its own language.
 #
 # A case lists the keys a query must find, in any order (`hits`), or, for an order, the key
-# that must come first (`first`). `red` names the engines that do not mean this yet, with
-# `red_because`; the runner expects those to fail and fails when one passes.
+# that must come first (`first`). `refused` expects a plain refusal; `cleared` expects the
+# search to clear the screen's settings and find nothing. `red` names the engines that do
+# not mean this yet, with `red_because`; the runner expects those to fail and fails when one
+# passes.
 
 [corpus]
 # Shaped like a register: a head, then numbered subentries. A phrase stays within one
@@ -42,6 +44,49 @@ subentries = ["Asks for a benefice; refused."]
 key = "b/6"
 head = "Benefice, benefice, benefice."
 subentries = []
+
+# What is attached to the entries, as v1's annotations and ontology boxes: a label in the
+# head or a subentry, with the text it marks, and the statements extracted from an entry.
+# All accepted.
+[[corpus.labels]]
+key = "b/1"
+label = "person"
+in = "head"
+quote = "Friedrich Erdacht"
+
+[[corpus.labels]]
+key = "b/1"
+label = "place"
+in = "subentry"
+quote = "Sonstwo"
+
+[[corpus.labels]]
+key = "b/3"
+label = "person"
+in = "head"
+quote = "Gotfried Unbekannt"
+
+[[corpus.labels]]
+key = "b/3"
+label = "place"
+in = "subentry"
+quote = "Sonstwo"
+
+[[corpus.labels]]
+key = "b/4"
+label = "person"
+in = "head"
+quote = "Imma Fried"
+
+[[corpus.labels]]
+key = "b/5"
+label = "place"
+in = "head"
+quote = "Sonstwo"
+
+[[corpus.statements]]
+key = "b/5"
+says = "Konrad Erfunden held the office of notary."
 
 # Words
 
@@ -186,3 +231,117 @@ meaning = "With `constant` scoring, equal scores are in key order (DMW's provisi
 query = "benefice"
 scoring = "constant"
 first = "b/1"
+
+# Search-field commands (`/name:value`), read by his `search_query_directives.py`
+
+[[cases]]
+id = "C-1"
+meaning = "`/type:raw` keeps the entries with nothing attached."
+query = "/type:raw benefice"
+hits = ["b/6"]
+
+[[cases]]
+id = "C-2"
+meaning = "`/type:annotated` keeps the entries with annotations."
+query = "/type:annotated benefice"
+hits = ["b/1", "b/3", "b/5"]
+
+[[cases]]
+id = "C-3"
+meaning = "`/type:ontology` keeps the entries with statements extracted from them."
+query = "/type:ontology benefice"
+hits = ["b/5"]
+
+[[cases]]
+id = "C-4"
+meaning = "`/scoring:constant` scores every hit of a one-word query the same."
+query = "/scoring:constant benefice"
+hits = ["b/1", "b/3", "b/5", "b/6"]
+equal_scores = true
+
+[[cases]]
+id = "C-5"
+meaning = "`/header_label:` keeps the entries with that label in the head; the words match anywhere."
+query = "/header_label:place Asks"
+hits = ["b/5"]
+
+[[cases]]
+id = "C-6"
+meaning = "`/subentry_label:` keeps the entries with that label in a subentry; several labels are all required."
+query = "/subentry_label:[place] /header_label:[person] benefice"
+hits = ["b/1", "b/3"]
+
+[[cases]]
+id = "C-7"
+meaning = "`/search_ontology` matches the words in the statements extracted from the entries."
+query = "/search_ontology notary"
+hits = ["b/5"]
+
+[[cases]]
+id = "C-8"
+meaning = "`/clear` clears the screen's search settings and searches nothing."
+query = "/clear"
+hits = []
+cleared = true
+
+[[cases]]
+id = "C-9"
+meaning = "A command written with `=` is refused, with his message."
+query = "/type=raw benefice"
+hits = []
+refused = true
+
+[[cases]]
+id = "C-10"
+meaning = "An unknown command is refused."
+query = "/sort:key benefice"
+hits = []
+refused = true
+
+[[cases]]
+id = "C-11"
+meaning = "An unknown `/type:` value is refused with a plain message (the orchestrator's brief)."
+query = "/type:modelled benefice"
+hits = []
+refused = true
+red = ["mongodb_search", "sqlite_fts5"]
+red_because = "His parser reads an unknown `/type:` value as `all`; refusing it is his to change (pull request proposed)."
+
+# Labels alone, and a label with its value (his two stages)
+
+[[cases]]
+id = "L-1"
+meaning = "Labels alone, without words, find the entries with those labels."
+query = "/header_label:person"
+hits = ["b/1", "b/3", "b/4"]
+
+[[cases]]
+id = "L-2"
+meaning = "A label with a value keeps the entries where that label marks a text holding the value as whole words, in any case (stage 1, an indexed phrase), and as a substring (stage 2)."
+query = "/header_label:[person=fried]"
+hits = ["b/4"]
+
+[[cases]]
+id = "L-3"
+meaning = "The value is matched without regard to case, within the text the label marks."
+query = "/header_label:[person=friedrich erdacht]"
+hits = ["b/1"]
+
+[[cases]]
+id = "L-4"
+meaning = "The label and its value must be the same annotation: a value marked by another label doesn't count."
+query = "/header_label:[place=Fried]"
+hits = []
+
+[[cases]]
+id = "L-5"
+meaning = "A label with a value and words: both required."
+query = "/subentry_label:[place=sonstwo] dispensation"
+hits = ["b/1"]
+
+[[cases]]
+id = "L-6"
+meaning = "Without words or labels, a search is refused, as before."
+query = "/type:annotated"
+hits = []
+refused = true

@@ -9,7 +9,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from dmw.content.public.corpus import CorpusImportRecord, SearchScoring
+from dmw.content.public.corpus import (
+    AttachedData,
+    AttachedKind,
+    AttachedState,
+    CorpusImportRecord,
+    LabelMark,
+    LabelRef,
+    SearchScoring,
+)
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import GitObjectId, VersionRef
 
 CASES_FILE: Final = Path(__file__).with_name("search_behaviour_cases.toml")
 
@@ -25,6 +35,8 @@ class BehaviourCase:
     fuzzy: bool
     scoring: SearchScoring
     equal_scores: bool
+    refused: bool
+    cleared: bool
     red: frozenset[str]
     """The engines (`SearchEngine` values) that don't mean this yet."""
     red_because: str
@@ -54,6 +66,8 @@ def _case(raw: dict[str, object]) -> BehaviourCase:
         fuzzy=bool(raw.get("fuzzy", False)),
         scoring=SearchScoring(str(raw.get("scoring", SearchScoring.BM25))),
         equal_scores=bool(raw.get("equal_scores", False)),
+        refused=bool(raw.get("refused", False)),
+        cleared=bool(raw.get("cleared", False)),
         red=frozenset(map(str, red)),
         red_because=str(raw.get("red_because", "")),
     )
@@ -72,6 +86,43 @@ def behaviour_records() -> tuple[CorpusImportRecord, ...]:
         CorpusImportRecord(key=str(entry["key"]), text=_entry_text(entry))
         for entry in corpus["entries"]
     )
+
+
+def behaviour_attached(keys: dict[str, ItemId]) -> list[AttachedData]:
+    """What the cases' corpus says is attached to its entries, for the entries' item IDs:
+    one accepted annotation per label, one accepted extraction result per statement."""
+    corpus = _read()["corpus"]
+    assert isinstance(corpus, dict)
+    label_list = VersionRef(
+        ItemId.parse("0195f2a0-0000-7000-8000-000000000001"), GitObjectId("1" * 40)
+    )
+    attached = [
+        AttachedData(
+            document=keys[str(raw["key"])],
+            kind=AttachedKind.ANNOTATION,
+            state=AttachedState.ACCEPTED,
+            label_list=label_list,
+            labels=frozenset({(label := LabelRef(label_list.item_id, str(raw["label"])))}),
+            terms=frozenset(),
+            label_marks=frozenset(
+                {LabelMark(label, frozenset({str(raw["in"])}), str(raw["quote"]))}
+            ),
+        )
+        for raw in corpus.get("labels", [])
+    ]
+    attached.extend(
+        AttachedData(
+            document=keys[str(raw["key"])],
+            kind=AttachedKind.EXTRACTION_RESULT,
+            state=AttachedState.ACCEPTED,
+            label_list=None,
+            labels=frozenset(),
+            terms=frozenset(),
+            texts=frozenset({str(raw["says"])}),
+        )
+        for raw in corpus.get("statements", [])
+    )
+    return attached
 
 
 def behaviour_cases() -> tuple[BehaviourCase, ...]:
