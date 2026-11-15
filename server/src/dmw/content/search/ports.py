@@ -60,7 +60,7 @@ class SearchFeature(StrEnum):
 
 class SearchScoring(StrEnum):
     """How the engine scores a document whose text matches (R-1): BM25, or Simeon's
-    `constant`, where each matching term counts the same and ties are ordered by key."""
+    `constant`, where each matching term counts the same and ties keep the engine's order."""
 
     BM25 = "bm25"
     CONSTANT = "constant"

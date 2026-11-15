@@ -145,21 +145,22 @@ class LabelNamed:
     value: str | None = None
 
     def found_in(self, attachments: DocumentAttachments) -> bool:
-        return any(
-            mark.label.key.casefold() == self.key.casefold()
-            and mark.segment_types & self.segment_types
-            and (self.value is None or holds_value(mark.quote, self.value))
-            for mark in attachments.label_marks
+        """With a value, Simeon's two stages (MongoDBAPI `feature/regest_search` `d5b1e248`,
+        `ontologies.py`): an indexed phrase over every text marked in the place, so the
+        value's words stand as whole words, folded, in one of them; then an unanchored,
+        case-blind regular expression on a text this label marks there. His docs say the
+        value matches exactly; his code is followed."""
+        placed = [
+            mark for mark in attachments.label_marks if mark.segment_types & self.segment_types
+        ]
+        named = [mark for mark in placed if mark.label.key.casefold() == self.key.casefold()]
+        if self.value is None:
+            return bool(named)
+        value = self.value
+        phrase = SearchQuery((AllTerms((PhraseTerm(value),)),))
+        return text_matches(phrase, [mark.quote for mark in placed]) and any(
+            value.casefold() in mark.quote.casefold() for mark in named
         )
-
-
-def holds_value(quote: str, value: str) -> bool:
-    """Simeon's two stages for a label's value (MongoDBAPI `feature/regest_search` `d5b1e248`,
-    `ontologies.py`): an indexed phrase, so the value's words stand as whole words in the
-    text, folded; then an unanchored, case-blind regular expression, so the value is part of
-    the text as typed. His docs say the value matches exactly; his code is followed."""
-    phrase = SearchQuery((AllTerms((PhraseTerm(value),)),))
-    return text_matches(phrase, [quote]) and value.casefold() in quote.casefold()
 
 
 @dataclass(frozen=True, slots=True)

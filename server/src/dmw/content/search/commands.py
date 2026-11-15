@@ -119,7 +119,8 @@ def segment_types_by_role(
     segmentations: Iterable[SegmentationConfiguration],
 ) -> dict[SegmentRole, frozenset[str]]:
     """The segment types each role names in the corpora searched; none where a corpus's
-    document has no split rule or the rule no such child."""
+    document has no split rule or the rule no such child. A type one corpus leads with and
+    another repeats would let one corpus's labels count in the other's role: refused."""
     leading: set[str] = set()
     repeated: set[str] = set()
     for segmentation in segmentations:
@@ -128,6 +129,14 @@ def segment_types_by_role(
             leading.add(rule.leading_segment_type)
         if rule is not None:
             repeated.add(rule.repeated_segment_type)
+    both = leading & repeated
+    if both:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"The corpora searched use {', '.join(sorted(both))} for the header in one and the "
+            "subentries in another; search them one at a time with a label command.",
+            details={"field": "query"},
+        )
     return {SegmentRole.LEADING: frozenset(leading), SegmentRole.REPEATED: frozenset(repeated)}
 
 
@@ -141,9 +150,14 @@ def with_commands(
         LabelNamed(label.key, segment_types[label.role], label.value) for label in commands.labels
     )
     if commands.form is DevelopedForm.RAW:
-        if requested is not None or named:
+        if isinstance(requested, NothingAttached):
+            return requested
+        if named or (
+            requested is not None
+            and (requested.kinds or requested.labels or requested.terms or requested.named)
+        ):
             raise _contradiction(_RAW_COMMAND)
-        return NothingAttached(accepted_only=False)
+        return NothingAttached(accepted_only=requested is not None and requested.accepted_only)
     kinds = frozenset({_KINDS[commands.form]}) if commands.form is not None else frozenset()
     if not (kinds or named):
         return requested

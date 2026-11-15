@@ -22,7 +22,7 @@ subentries = ["Asks for a benefice in Sonstwo; granted.", "Asks for a dispensati
 
 [[corpus.entries]]
 key = "b/2"
-head = "Friedhelm Beispiel, layman of Irgendwo."
+head = "Friedhelm Beispiel, layman of Fried."
 subentries = ["Asks for a letter of protection."]
 
 [[corpus.entries]]
@@ -45,6 +45,11 @@ key = "b/6"
 head = "Benefice, benefice, benefice."
 subentries = []
 
+[[corpus.entries]]
+key = "folder/letter"
+head = "A note kept with the others."
+subentries = []
+
 # What is attached to the entries, as v1's annotations and ontology boxes: a label in the
 # head or a subentry, with the text it marks, and the statements extracted from an entry.
 # All accepted.
@@ -59,6 +64,18 @@ key = "b/1"
 label = "place"
 in = "subentry"
 quote = "Sonstwo"
+
+[[corpus.labels]]
+key = "b/2"
+label = "person"
+in = "head"
+quote = "Friedhelm Beispiel"
+
+[[corpus.labels]]
+key = "b/2"
+label = "place"
+in = "head"
+quote = "Fried"
 
 [[corpus.labels]]
 key = "b/3"
@@ -110,7 +127,7 @@ hits = ["b/1"]
 id = "W-3"
 meaning = "A quoted word stays exact."
 query = '"fried"'
-hits = ["b/4"]
+hits = ["b/2", "b/4"]
 
 [[cases]]
 id = "W-4"
@@ -225,13 +242,6 @@ scoring = "constant"
 hits = ["b/1", "b/3", "b/5", "b/6"]
 equal_scores = true
 
-[[cases]]
-id = "S-3"
-meaning = "With `constant` scoring, equal scores are in key order (DMW's provisional tie order; v1 left it to the engine)."
-query = "benefice"
-scoring = "constant"
-first = "b/1"
-
 # Search-field commands (`/name:value`), read by his `search_query_directives.py`
 
 [[cases]]
@@ -263,7 +273,7 @@ equal_scores = true
 id = "C-5"
 meaning = "`/header_label:` keeps the entries with that label in the head; the words match anywhere."
 query = "/header_label:place Asks"
-hits = ["b/5"]
+hits = ["b/2", "b/5"]
 
 [[cases]]
 id = "C-6"
@@ -313,13 +323,13 @@ red_because = "His parser reads an unknown `/type:` value as `all`; refusing it 
 id = "L-1"
 meaning = "Labels alone, without words, find the entries with those labels."
 query = "/header_label:person"
-hits = ["b/1", "b/3", "b/4"]
+hits = ["b/1", "b/2", "b/3", "b/4"]
 
 [[cases]]
 id = "L-2"
-meaning = "A label with a value keeps the entries where that label marks a text holding the value as whole words, in any case (stage 1, an indexed phrase), and as a substring (stage 2)."
+meaning = "A label with a value, his two stages: some text marked in that place holds the value as whole words, in any case (stage 1, an indexed phrase: b/2's place, b/4's person), and a text that label marks there holds it as a substring (stage 2, his regular expression: Friedhelm, Imma Fried). Friedrich and Gotfried hold no whole word."
 query = "/header_label:[person=fried]"
-hits = ["b/4"]
+hits = ["b/2", "b/4"]
 
 [[cases]]
 id = "L-3"
@@ -329,8 +339,8 @@ hits = ["b/1"]
 
 [[cases]]
 id = "L-4"
-meaning = "The label and its value must be the same annotation: a value marked by another label doesn't count."
-query = "/header_label:[place=Fried]"
+meaning = "The substring stage needs the label's own text: a value only another label marks doesn't count."
+query = "/header_label:[place=Friedhelm]"
 hits = []
 
 [[cases]]
@@ -345,3 +355,11 @@ meaning = "Without words or labels, a search is refused, as before."
 query = "/type:annotated"
 hits = []
 refused = true
+
+# Keys
+
+[[cases]]
+id = "K-1"
+meaning = "A key that looks like a command (`/letter`) still finds its entry; only without one is the command refused."
+query = "folder/letter"
+hits = ["folder/letter"]

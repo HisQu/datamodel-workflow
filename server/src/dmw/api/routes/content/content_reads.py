@@ -64,7 +64,7 @@ class CorpusSearchQuery(AttachedFilterFields):
     scoring: Literal["bm25", "constant"] | None = Field(
         default=None,
         description="How matching text is scored: `bm25` (the default), or `constant`, where "
-        "each matching term counts 1 and equal scores are in key order.",
+        "each matching term counts 1 and equal scores keep the engine's order.",
     )
     limit: int = Field(default=DEFAULT_SEARCH_RESULTS, ge=1)
 

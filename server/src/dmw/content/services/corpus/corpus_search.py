@@ -9,7 +9,7 @@ the caller's: the API checks them on each corpus's project.
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -22,7 +22,12 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.document_keys import keys_written, short_key
 from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
 from dmw.content.search.attached import OnlyDocuments
-from dmw.content.search.commands import read_commands, segment_types_by_role, with_commands
+from dmw.content.search.commands import (
+    SearchCommands,
+    read_commands,
+    segment_types_by_role,
+    with_commands,
+)
 from dmw.content.search.matching import locate_hit, text_snippet, text_start
 from dmw.content.search.ports import (
     DocumentMatch,
@@ -33,7 +38,7 @@ from dmw.content.search.ports import (
     SearchTarget,
 )
 from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery, parse_search_query
-from dmw.content.search.ranking import equal_scores_by_key, keys_first, most_matched_first
+from dmw.content.search.ranking import keys_first, most_matched_first
 from dmw.content.search.statement_search import statement_matches
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -55,6 +60,18 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class _ReadQuery:
+    commands: SearchCommands
+    parsed: SearchQuery | None
+    refusal: DmwError | None
+    """Why the words are no search syntax; a key may still match them."""
+
+    @property
+    def labels_alone(self) -> bool:
+        return self.refusal is None and not self.commands.words and bool(self.commands.labels)
 
 
 class CorpusSearchService:
@@ -98,7 +115,8 @@ class CorpusSearchService:
                 "A search reads at least one corpus.",
                 details={"field": "corpora"},
             )
-        commands = read_commands(query)
+        read = self._read(query)
+        commands, parsed, refusal = read.commands, read.parsed, read.refusal
         if commands.clear:
             return CorpusSearchResult(
                 corpus_versions=versions, hits=(), attachments={}, cleared=True
@@ -107,18 +125,15 @@ class CorpusSearchService:
         scoring = _chosen_scoring(scoring, commands.scoring)
         if commands.in_statements:
             target = SearchTarget.STATEMENTS
-        labels_alone = not query and bool(commands.labels)
-        try:
-            parsed: SearchQuery | None = None if labels_alone else self._checked_query(query)
-            refusal: DmwError | None = None
-        except DmwError as error:
-            parsed, refusal = None, error
+        labels_alone = read.labels_alone
         page_size = self._context.checked_page_size(limit)
         corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
         segmentations = await in_worker_thread(
             lambda: {corpus.version: self._segmentation(corpus) for corpus in corpora}
         )
-        attached = with_commands(attached, commands, segment_types_by_role(segmentations.values()))
+        # Roles are read only for a label command: corpora that give one type both roles refuse it.
+        roles = segment_types_by_role(segmentations.values()) if commands.labels else {}
+        attached = with_commands(attached, commands, roles)
         projects = {
             (
                 await self._context.collection(version.collection_id, CollectionKind.CORPUS)
@@ -186,7 +201,7 @@ class CorpusSearchService:
         scoring: SearchScoring,
     ) -> list[DocumentMatch]:
         """The documents whose text matches, as the engine ranks them (R-1, R-2)."""
-        found = await self._context.corpus_search.search(
+        return await self._context.corpus_search.search(
             corpora,
             query,
             segment_type=segment_type,
@@ -194,7 +209,6 @@ class CorpusSearchService:
             restriction=restriction,
             scoring=scoring,
         )
-        return equal_scores_by_key(found) if scoring is SearchScoring.CONSTANT else found
 
     def _in_statements(  # noqa: PLR0913 - the corpora, their key forms, the query and its filter
         self,
@@ -242,8 +256,9 @@ class CorpusSearchService:
         restriction: OnlyDocuments,
         limit: int,
     ) -> list[CorpusSearchHit]:
-        """Labels alone: every document the labels leave, in key order, all scoring the same;
-        with no words to show, the snippet is the document's own start."""
+        """Labels alone: every document the labels leave, each corpus's in key order as its
+        entry index orders them, corpus after corpus, all scoring the same; with no words to
+        show, the snippet is the document's own start."""
         hits: list[CorpusSearchHit] = []
         for corpus in corpora:
             listing = self._context.corpus_entry_index.search_entries(
@@ -268,7 +283,7 @@ class CorpusSearchService:
                 )
                 for entry in listing.documents
             )
-        return sorted(hits, key=lambda hit: hit.document_key)[:limit]
+        return hits[:limit]
 
     def _segmentation(self, corpus: SearchedCorpus) -> SegmentationConfiguration:
         """How the corpus version segments its documents and writes its keys short."""
@@ -316,6 +331,20 @@ class CorpusSearchService:
                     "maximum_characters": maximum,
                 },
             )
+
+    def _read(self, query: str) -> _ReadQuery:
+        """The query's commands and its words' search syntax, or why it has none. A refused
+        command still lets a key match: `folder/letter` is no command but may be a key."""
+        try:
+            commands = read_commands(query)
+        except DmwError as error:
+            return _ReadQuery(SearchCommands(words=query), None, error)
+        if commands.clear or (not commands.words and commands.labels):
+            return _ReadQuery(commands, None, None)
+        try:
+            return _ReadQuery(commands, self._checked_query(commands.words), None)
+        except DmwError as error:
+            return _ReadQuery(commands, None, error)
 
     def _checked_query(self, query: str) -> SearchQuery:
         """The query's search syntax; refused only where no document has it as a key."""

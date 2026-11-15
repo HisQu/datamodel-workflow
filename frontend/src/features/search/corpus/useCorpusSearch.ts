@@ -178,8 +178,11 @@ export function useCorpusSearch(
   };
   const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); setLimit(HITS_PER_STEP); enterPressedFor.current = null; };
   const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); setLimit(HITS_PER_STEP); };
-  // The field's `/clear` (Simeon's command): the server reads it; the search clears its own settings.
-  const clearSearch = useEffectEvent(() => { changeFilters(NO_SEARCH_FILTERS); changeQuery(""); });
+  // The field's `/clear` (Simeon's command): the server reads it; the search clears its own settings,
+  // only while the field still says what was searched, never over newer typing.
+  const clearSearch = useEffectEvent(() => {
+    if (query.trim() === searched) { changeFilters(NO_SEARCH_FILTERS); changeQuery(""); }
+  });
   useEffect(() => {
     if (results.status === "loaded" && results.value?.kind === "hits" && results.value.result.cleared) clearSearch();
   }, [results]);

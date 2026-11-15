@@ -76,11 +76,13 @@ flowchart LR
    child of each corpus's document split rule. It parses the words left (a query that is no
    syntax may still be a key, `Letter~1`), applies the attached-data filter, then runs
    `_by_key` and either `_in_text` or `_in_statements`, and merges them (SG-3). Labels
-   named without words list the documents they leave, in key order (`_labelled`).
-   A label with a value (`/header_label:[person=Ada]`) keeps a document where that label
-   marks a text holding the value: as whole words, folded, and as a case-blind substring of
-   the same text (`attached.holds_value`, his two stages; his docs say exact, his code is
-   followed).
+   named without words list the documents they leave, each corpus's in key order
+   (`_labelled`).
+   A label with a value (`/header_label:[person=Ada]`) follows his two stages
+   (`LabelNamed.found_in`): some text marked in that place holds the value as whole words,
+   folded (his indexed phrase), and a text that label marks there holds it as a case-blind
+   substring (his regular expression); his docs say exact, his code is followed. If the
+   corpora searched give one segment type both roles, a label command is refused.
 4. Each key or text hit's document is read once to locate its segment and snippet (R-5). A
    statement hit's snippet is its best statement (`text_snippet`); no document is read.
 
@@ -102,8 +104,8 @@ follows.
      tokenizer is `unicode61 remove_diacritics 2`. A hit's score is the negated rank.
    - With `scoring=constant` (Simeon's choice; BM25 stays the default, built provisionally),
      MongoDB gives each matching term a score of 1 (his `scoring_option`); light mode lets
-     BM25 pick the page, then scores every hit 1. Equal scores are in key order
-     (`equal_scores_by_key`).
+     BM25 pick the page, then scores every hit 1. Equal scores keep the engine's order, as
+     in v1.
 2. **R-2 · Several corpora in light mode** are searched each in its own file and merged by
    reciprocal rank, `1 / (60 + rank)` summed (`fuse_by_reciprocal_rank`): each corpus's first
    before any corpus's second. Scores then are fusion scores. One corpus keeps its BM25 scores.

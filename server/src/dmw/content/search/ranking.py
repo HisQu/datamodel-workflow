@@ -3,7 +3,7 @@
 
 - R-1 · The engine's BM25 orders the documents whose text matches: MongoDB Search
   (`mongo_query.py` has its analyzer) or light mode's FTS5 rank (`sqlite_corpus_search.py`).
-  With `constant` scoring, equal scores are in key order (`equal_scores_by_key`).
+  With `constant` scoring, equal scores keep the engine's order, as in v1.
 - R-2 · Light mode searches each corpus in its own file and merges the lists by
   reciprocal rank (`fuse_by_reciprocal_rank`); MongoDB Search ranks all corpora in one index.
 - R-3 · The documents a key names come first (`keys_first`).
@@ -51,12 +51,6 @@ def fuse_by_reciprocal_rank(
             )
     ordered = sorted(fused.values(), key=lambda entry: (-entry[0], entry[1]))
     return [replace(match, score=score) for score, _, match in ordered[:limit]]
-
-
-def equal_scores_by_key(matches: Iterable[DocumentMatch]) -> list[DocumentMatch]:
-    """R-1 with `constant` scoring: highest first, equal scores by document key (built
-    provisionally: v1 left their order to the engine)."""
-    return sorted(matches, key=lambda match: (-match.score, match.document_key))
 
 
 class _Located(Protocol):

@@ -241,3 +241,14 @@ it("clears the field when the server answers the field's /clear", async () => {
   expect(queriesSearched()).toEqual(["/clear"]);
   expect(queryField().value).toBe("");
 });
+
+// Spec: Sol r1 R7: a `/clear` answer that arrives after newer typing leaves the field as typed.
+it("leaves newer typing alone when a /clear answer arrives late", async () => {
+  let answer: (result: Awaited<ReturnType<typeof searchCorpora>>) => void = () => undefined;
+  vi.mocked(searchCorpora).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  await render("mongodb_search", ["fuzzy"]);
+  await type("/clear");
+  await type("abbess", { pause: false });
+  await act(async () => { answer({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, cleared: true, hits: [] }); await Promise.resolve(); });
+  expect(queryField().value).toBe("abbess");
+});

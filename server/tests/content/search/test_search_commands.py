@@ -89,3 +89,27 @@ def test_nothing_attached_beside_a_kind_or_label_is_refused(
 ) -> None:
     with pytest.raises(DmwError):
         with_commands(requested, read_commands(query), _ROLES)
+
+
+def test_a_raw_command_agrees_with_a_raw_or_accepted_only_filter() -> None:
+    """Sol r1 R5: `/type:raw` beside the same filter, or only "accepted data only", combines."""
+    raw = read_commands("/type:raw a")
+    nothing = NothingAttached(accepted_only=True)
+    assert with_commands(nothing, raw, _ROLES) is nothing
+    accepted = AttachedWith(frozenset(), frozenset(), frozenset(), accepted_only=True)
+    assert with_commands(accepted, raw, _ROLES) == nothing
+
+
+def test_corpora_that_give_one_segment_type_both_roles_refuse_a_label_command() -> None:
+    """Sol r1 R2: one corpus's subentry would count as the other's header."""
+    swapped = REGISTER_SEGMENTATION.model_copy(
+        update={
+            "rules": {
+                "entry": REGISTER_SEGMENTATION.rules["entry"].model_copy(
+                    update={"leading_segment_type": "subentry", "repeated_segment_type": "head"}
+                )
+            }
+        }
+    )
+    with pytest.raises(DmwError):
+        segment_types_by_role([REGISTER_SEGMENTATION, swapped])
