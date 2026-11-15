@@ -179,5 +179,10 @@ query = "benefice"
 scoring = "constant"
 hits = ["b/1", "b/3", "b/5", "b/6"]
 equal_scores = true
-red = ["mongodb_search", "sqlite_fts5"]
-red_because = "v2 has no scoring choice; it always ranks by BM25. v1's default is `constant`."
+
+[[cases]]
+id = "S-3"
+meaning = "With `constant` scoring, equal scores are in key order (DMW's provisional tie order; v1 left it to the engine)."
+query = "benefice"
+scoring = "constant"
+first = "b/1"

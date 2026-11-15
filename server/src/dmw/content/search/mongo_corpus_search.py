@@ -24,7 +24,12 @@ from dmw.content.search.mongo_query import (
     SEARCH_INDEX_NAME,
     corpus_operator,
 )
-from dmw.content.search.ports import DocumentMatch, SearchEngineDescription, SearchFeature
+from dmw.content.search.ports import (
+    DocumentMatch,
+    SearchEngineDescription,
+    SearchFeature,
+    SearchScoring,
+)
 from dmw.content.search.segment_texts import indexed_texts
 from dmw.kernel.config import SearchEngine
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -76,7 +81,7 @@ class MongoCorpusSearch:
     def description(self) -> SearchEngineDescription:
         return _DESCRIPTION
 
-    async def search(
+    async def search(  # noqa: PLR0913 - the corpora, the query, and how it is narrowed and scored
         self,
         corpora: Sequence[SearchedCorpus],
         query: SearchQuery,
@@ -84,13 +89,18 @@ class MongoCorpusSearch:
         segment_type: str | None,
         limit: int,
         restriction: DocumentRestriction | None = None,
+        scoring: SearchScoring = SearchScoring.BM25,
     ) -> list[DocumentMatch]:
         await self._ensure_index()
         for corpus in corpora:
             await self._ensure_version(corpus)
         selected = {_version_key(corpus.version): corpus.version for corpus in corpora}
         operator = corpus_operator(
-            query, segment_type=segment_type, version_keys=selected, restriction=restriction
+            query,
+            segment_type=segment_type,
+            version_keys=selected,
+            restriction=restriction,
+            scoring=scoring,
         )
         found = await self._documents.search(
             SEARCH_INDEX.name, operator, limit=limit, fields=_MATCH_FIELDS

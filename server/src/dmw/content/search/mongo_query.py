@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Final
 from mongodbapi_search.convert_query import query_to_mongodb
 
 from dmw.content.search.attached import ExceptDocuments, OnlyDocuments
+from dmw.content.search.ports import SearchScoring
 from dmw.content.search.query import to_v1_tree
 
 if TYPE_CHECKING:
@@ -102,12 +103,13 @@ def corpus_operator(
     segment_type: str | None,
     version_keys: Iterable[str],
     restriction: DocumentRestriction | None,
+    scoring: SearchScoring = SearchScoring.BM25,
 ) -> Document:
     """The whole `$search` operator: the query on its field, within the versions searched,
     narrowed by the attached-data filter. Filters don't score; only the query does."""
     filters: list[object] = [{"in": {"path": "version_keys", "value": list(version_keys)}}]
     compound: Document = {
-        "must": [search_operator(query, text_path(segment_type))],
+        "must": [search_operator(query, text_path(segment_type), scoring)],
         "filter": filters,
     }
     match restriction:
@@ -120,10 +122,17 @@ def corpus_operator(
     return {"compound": compound}
 
 
-def search_operator(query: SearchQuery, path: str) -> Document:
-    """The query on `path`, by his mapping, with partial words and BM25 scores."""
+def search_operator(
+    query: SearchQuery, path: str, scoring: SearchScoring = SearchScoring.BM25
+) -> Document:
+    """The query on `path`, by his mapping, with partial words; BM25 scores, or with
+    `constant` his score of 1 for each matching term."""
     return query_to_mongodb(
-        to_v1_tree(query), path=[path], exact_analyzer=EXACT, partial_words=True
+        to_v1_tree(query),
+        path=[path],
+        exact_analyzer=EXACT,
+        partial_words=True,
+        scoring_option=None if scoring is SearchScoring.BM25 else scoring.value,
     )
 
 

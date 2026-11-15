@@ -17,10 +17,10 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.search.ports import DocumentMatch, SearchEngineDescription
+from dmw.content.search.ports import DocumentMatch, SearchEngineDescription, SearchScoring
 from dmw.content.search.ranking import fuse_by_reciprocal_rank
 from dmw.content.search.segment_texts import indexed_texts
 from dmw.content.search.sqlite_files import (
@@ -110,7 +110,7 @@ class SqliteCorpusSearch:
     def description(self) -> SearchEngineDescription:
         return _DESCRIPTION
 
-    async def search(
+    async def search(  # noqa: PLR0913 - the corpora, the query, and how it is narrowed and scored
         self,
         corpora: Sequence[SearchedCorpus],
         query: SearchQuery,
@@ -118,7 +118,10 @@ class SqliteCorpusSearch:
         segment_type: str | None,
         limit: int,
         restriction: DocumentRestriction | None = None,
+        scoring: SearchScoring = SearchScoring.BM25,
     ) -> list[DocumentMatch]:
+        """With `constant`, FTS5's BM25 still picks the page; every hit then scores 1, as
+        each matching term does in MongoDB Search, though FTS5 can't count the terms."""
         expression = fts5_expression(query)
         searched = _Searched(expression, segment_type, restriction, limit)
 
@@ -127,7 +130,10 @@ class SqliteCorpusSearch:
                 self._search_one(corpus.version, corpus.documents, searched) for corpus in corpora
             ]
 
-        return fuse_by_reciprocal_rank(await asyncio.to_thread(search_each), limit=limit)
+        fused = fuse_by_reciprocal_rank(await asyncio.to_thread(search_each), limit=limit)
+        if scoring is SearchScoring.CONSTANT:
+            return [replace(match, score=1.0) for match in fused]
+        return fused
 
     def _search_one(
         self,

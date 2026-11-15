@@ -21,6 +21,7 @@ from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.content.public.corpus import (
     CorpusSearchResult,
     SearchEngineDescription,
+    SearchScoring,
     SearchTarget,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -55,6 +56,11 @@ class CorpusSearchQuery(AttachedFilterFields):
         default="text",
         description="Where the words are matched: the documents' `text`, or the `statements` "
         "attached to them (what their extraction results say); `segment_type` is for the text.",
+    )
+    scoring: Literal["bm25", "constant"] = Field(
+        default="bm25",
+        description="How matching text is scored: `bm25`, or `constant`, where each matching "
+        "term counts 1 and equal scores are in key order.",
     )
     limit: int = Field(default=DEFAULT_SEARCH_RESULTS, ge=1)
 
@@ -141,6 +147,7 @@ async def search_corpora(
         limit=search.limit,
         attached=search.attached_filter(),
         target=SearchTarget(search.search_in),
+        scoring=SearchScoring(search.scoring),
     )
     return CorpusSearchResultBody.of(result, search_service.engine)
 

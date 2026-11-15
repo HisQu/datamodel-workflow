@@ -23,9 +23,15 @@ from dmw.content.domain.document_keys import keys_written, short_key
 from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
 from dmw.content.search.attached import OnlyDocuments
 from dmw.content.search.matching import locate_hit, text_snippet
-from dmw.content.search.ports import DocumentMatch, SearchedCorpus, SearchFeature, SearchTarget
+from dmw.content.search.ports import (
+    DocumentMatch,
+    SearchedCorpus,
+    SearchFeature,
+    SearchScoring,
+    SearchTarget,
+)
 from dmw.content.search.query import AllTerms, PhraseTerm, SearchQuery, parse_search_query
-from dmw.content.search.ranking import keys_first, most_matched_first
+from dmw.content.search.ranking import equal_scores_by_key, keys_first, most_matched_first
 from dmw.content.search.statement_search import statement_matches
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -66,6 +72,7 @@ class CorpusSearchService:
         limit: int,
         attached: AttachedFilter | None = None,
         target: SearchTarget = SearchTarget.TEXT,
+        scoring: SearchScoring = SearchScoring.BM25,
     ) -> CorpusSearchResult:
         """Documents of the corpus versions that match `query`, best first, each with the
         segment where it matches most, a snippet with the matches in `[` `]` and what is
@@ -73,7 +80,9 @@ class CorpusSearchService:
         strategies, merged in the search guide's ranking order: `_by_key`, a query that is a
         document's key finds it even where it isn't search syntax (`Letter~1`); then
         `_in_text`, or with `SearchTarget.STATEMENTS` `_in_statements`, where the words are
-        matched in what the documents' statements say (F141) and `segment_type` is unused."""
+        matched in what the documents' statements say (F141) and `segment_type` is unused.
+        `scoring` is how the text's matches are scored (R-1); BM25 by default (built
+        provisionally, awaiting Johannes; v1's default is `constant`)."""
         self._check_length(query)
         try:
             parsed: SearchQuery | None = self._checked_query(query)
@@ -121,7 +130,14 @@ class CorpusSearchService:
                 )
             )
         elif parsed is not None:
-            matches = await self._in_text(corpora, parsed, segment_type, page_size, restriction)
+            matches = await self._in_text(
+                corpora,
+                parsed,
+                segment_type=segment_type,
+                limit=page_size,
+                restriction=restriction,
+                scoring=scoring,
+            )
         named = {match.document for match in keyed}
         hits = await in_worker_thread(
             lambda: [
@@ -135,18 +151,26 @@ class CorpusSearchService:
         )
         return _result(versions, keys_first(hits, stated)[:page_size], attachments)
 
-    async def _in_text(
+    async def _in_text(  # noqa: PLR0913 - the corpora, the query and how it is narrowed and scored
         self,
         corpora: Sequence[SearchedCorpus],
         query: SearchQuery,
+        *,
         segment_type: str | None,
         limit: int,
         restriction: DocumentRestriction | None,
+        scoring: SearchScoring,
     ) -> list[DocumentMatch]:
         """The documents whose text matches, as the engine ranks them (R-1, R-2)."""
-        return await self._context.corpus_search.search(
-            corpora, query, segment_type=segment_type, limit=limit, restriction=restriction
+        found = await self._context.corpus_search.search(
+            corpora,
+            query,
+            segment_type=segment_type,
+            limit=limit,
+            restriction=restriction,
+            scoring=scoring,
         )
+        return equal_scores_by_key(found) if scoring is SearchScoring.CONSTANT else found
 
     def _in_statements(  # noqa: PLR0913 - the corpora, their key forms, the query and its filter
         self,

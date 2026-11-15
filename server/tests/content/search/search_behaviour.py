@@ -6,20 +6,12 @@ from __future__ import annotations
 
 import tomllib
 from dataclasses import dataclass
-from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-from dmw.content.public.corpus import CorpusImportRecord
+from dmw.content.public.corpus import CorpusImportRecord, SearchScoring
 
 CASES_FILE: Final = Path(__file__).with_name("search_behaviour_cases.toml")
-
-
-class Scoring(StrEnum):
-    """How an engine scores a hit: BM25, v2's only order today, or v1's `constant`."""
-
-    BM25 = "bm25"
-    CONSTANT = "constant"
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,7 +23,7 @@ class BehaviourCase:
     """The keys found, in any order; `None` when the case states only which comes first."""
     first: str | None
     fuzzy: bool
-    scoring: Scoring
+    scoring: SearchScoring
     equal_scores: bool
     red: frozenset[str]
     """The engines (`SearchEngine` values) that don't mean this yet."""
@@ -60,7 +52,7 @@ def _case(raw: dict[str, object]) -> BehaviourCase:
         hits=None if hits is None else frozenset(map(str, hits)),
         first=None if "first" not in raw else str(raw["first"]),
         fuzzy=bool(raw.get("fuzzy", False)),
-        scoring=Scoring(str(raw.get("scoring", Scoring.BM25))),
+        scoring=SearchScoring(str(raw.get("scoring", SearchScoring.BM25))),
         equal_scores=bool(raw.get("equal_scores", False)),
         red=frozenset(map(str, red)),
         red_because=str(raw.get("red_because", "")),

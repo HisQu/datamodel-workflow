@@ -90,6 +90,10 @@ follows.
    - Light mode: FTS5's `bm25` rank over one row per document (`document_texts`) or per
      document and segment type (`typed_texts`, one table for all types, filtered by type). The
      tokenizer is `unicode61 remove_diacritics 2`. A hit's score is the negated rank.
+   - With `scoring=constant` (Simeon's choice; BM25 stays the default, built provisionally),
+     MongoDB gives each matching term a score of 1 (his `scoring_option`); light mode lets
+     BM25 pick the page, then scores every hit 1. Equal scores are in key order
+     (`equal_scores_by_key`).
 2. **R-2 · Several corpora in light mode** are searched each in its own file and merged by
    reciprocal rank, `1 / (60 + rank)` summed (`fuse_by_reciprocal_rank`): each corpus's first
    before any corpus's second. Scores then are fusion scores. One corpus keeps its BM25 scores.
@@ -123,6 +127,8 @@ follows.
 - Folding differs in detail: FTS5 removes diacritics, MongoDB's ASCII folding maps more
   characters. A word may match in one engine and not the other at the edges.
 - Several corpora are fused by rank (R-2), not ranked together.
+- Constant scores: MongoDB counts each matching term, so a document matching two `OR`
+  alternatives scores 2; FTS5 can't count terms, so every light-mode hit scores 1.
 - Partial words: FTS5's prefix query has no longest start, where MongoDB's index holds starts
   up to `PARTIAL_WORD_LONGEST` letters. A bare word of several pieces (`St.-Victor`) matches
   any piece's start in both engines, as MongoDB's `text` does.

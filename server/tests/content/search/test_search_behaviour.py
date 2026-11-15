@@ -45,10 +45,8 @@ async def test_a_search_finds_what_the_case_says(
     engine = search_module.corpus_search.engine.engine.value
     if case.fuzzy and engine == LIGHT:
         pytest.skip("Light mode refuses fuzzy words (ADR-0034 D3).")
-    # The search API takes no scoring choice yet: a `constant` case runs with BM25 and fails
-    # on its scores. Once it does, pass `case.scoring` here and the case turns green.
     result = await search_module.corpus_search.search(
-        [behaviour_corpus], case.query, segment_type=None, limit=20
+        [behaviour_corpus], case.query, segment_type=None, limit=20, scoring=case.scoring
     )
 
     differences = _differences(case, result)

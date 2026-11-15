@@ -82,6 +82,7 @@ from dmw.content.search.ports import (
     EntryOrder,
     SearchEngineDescription,
     SearchFeature,
+    SearchScoring,
     SearchTarget,
 )
 
@@ -133,6 +134,7 @@ __all__ = [
     "ScopeUnit",
     "SearchEngineDescription",
     "SearchFeature",
+    "SearchScoring",
     "SearchTarget",
     "SeedSource",
     "Segment",

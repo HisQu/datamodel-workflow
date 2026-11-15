@@ -11,6 +11,7 @@ from dmw.content.search.mongo_query import (
     search_operator,
     text_path,
 )
+from dmw.content.search.ports import SearchScoring
 from dmw.content.search.query import parse_search_query
 
 
@@ -29,6 +30,16 @@ def test_his_mapping_reads_bare_words_as_word_starts_and_the_rest_as_whole_words
             ]
         }
     }
+
+
+def test_constant_scoring_is_his_scoring_option() -> None:
+    """With `constant`, his mapping gives each term a score of 1; BM25 adds no score."""
+    query = parse_search_query("fried")
+    assert query is not None
+    path = text_path(None)
+    assert "score" not in _dict(_dict(search_operator(query, path))["text"])
+    constant = search_operator(query, path, SearchScoring.CONSTANT)
+    assert _dict(constant["text"])["score"] == {"constant": {"value": 1}}
 
 
 def _dict(value: object) -> dict[str, object]:

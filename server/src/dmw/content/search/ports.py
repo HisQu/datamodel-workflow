@@ -58,6 +58,14 @@ class SearchFeature(StrEnum):
     FUZZY = "fuzzy"
 
 
+class SearchScoring(StrEnum):
+    """How the engine scores a document whose text matches (R-1): BM25, or Simeon's
+    `constant`, where each matching term counts the same and ties are ordered by key."""
+
+    BM25 = "bm25"
+    CONSTANT = "constant"
+
+
 class SearchTarget(StrEnum):
     """Where a search matches its words: the documents' text, or what the statements
     attached to them say (F141)."""
@@ -76,7 +84,7 @@ class CorpusSearch(Protocol):
     @property
     def description(self) -> SearchEngineDescription: ...
 
-    async def search(
+    async def search(  # noqa: PLR0913 - the corpora, the query, and how it is narrowed and scored
         self,
         corpora: Sequence[SearchedCorpus],
         query: SearchQuery,
@@ -84,8 +92,10 @@ class CorpusSearch(Protocol):
         segment_type: str | None,
         limit: int,
         restriction: DocumentRestriction | None = None,
+        scoring: SearchScoring = SearchScoring.BM25,
     ) -> list[DocumentMatch]:
-        """Documents of `corpora` that match `query`, best first, at most `limit`.
+        """Documents of `corpora` that match `query`, best first, at most `limit`, scored
+        by `scoring`.
 
         A document matches when one alternative's every term occurs in it, in any of its
         segments; a phrase stands within one segment. With `segment_type`, only segments of
