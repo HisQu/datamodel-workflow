@@ -601,9 +601,9 @@ second one.
 Amended 2026-10-27 by [ADR-0034](../adr/0034-one-search-mongodb-search-by-default.md) (Proposed).
 `corpus_search.search(corpus versions, query, segment type, limit)` is DMW's one search: every
 caller, over one corpus version, a selection or all of a project's corpora (F20, F31). The
-query is Simeon's v1 syntax, parsed by his package `mongodbapi-search` and read once into a
-typed query (`content/search/query.py`; built provisionally, awaiting record R1, which moves
-the language to his component): words are all required and a bare word matches the words it
+query is Simeon's v1 syntax, parsed by his parser, carried over into v2 as it is
+(`content/search/language/`, CO-12), and read once into a typed query
+(`content/search/query.py`): words are all required and a bare word matches the words it
 starts, `"…"` is a phrase of whole words, `OR` separates alternatives (`AND` binds tighter), and `word~1` or `word~2` is fuzzy. **A document
 matches when an alternative's every term occurs in it, in any segments; a phrase stays within
 one segment** (as v1; this replaces the earlier rule of every word in one segment). With a

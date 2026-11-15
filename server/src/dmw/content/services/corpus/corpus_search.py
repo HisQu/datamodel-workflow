@@ -192,7 +192,7 @@ class CorpusSearchService:
         if parsed is not None and target is SearchTarget.TEXT:
             total = await self._total(corpora, parsed, segment_type, restriction, keyed)
         else:  # every key and statement hit is at hand, the page aside
-            total = len({match.document for match in keyed} | {hit.document for hit in stated})
+            total = len(keyed) + sum(hit.document not in named for hit in stated)
         return _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
 
     async def _total(
@@ -203,9 +203,10 @@ class CorpusSearchService:
         restriction: DocumentRestriction | None,
         keyed: Sequence[DocumentMatch],
     ) -> int:
-        """v1's total: the documents the words match, and those found by key they don't. A
-        document is one version of an item, as hits are told apart (Sol r1, slice 3): the words
-        may match another version of a keyed item, so the overlap compares exact versions."""
+        """v1's total, counted as the hits are listed (`keys_first`): every key match, then the
+        word matches the engine counts, less those of a document a key found. A document is one
+        version of an item (Sol r1, slice 3), and a key match is one per corpus version holding
+        it (Sol r2), so both sides count matches, not documents."""
         engine = self._context.corpus_search
         matched = await engine.count(
             corpora, query, segment_type=segment_type, restriction=restriction
@@ -222,8 +223,8 @@ class CorpusSearchService:
             limit=len(named.item_ids) * len(corpora),
             restriction=named,
         )
-        both = keyed_versions & {match.document for match in texts}
-        return matched + len(keyed_versions) - len(both)
+        listed_by_key = sum(match.document in keyed_versions for match in texts)
+        return len(keyed) + matched - listed_by_key
 
     async def _in_text(  # noqa: PLR0913 - the corpora, the query and how it is narrowed and scored
         self,
