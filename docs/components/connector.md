@@ -280,12 +280,15 @@ cancel_grace_seconds = 10
 The result holds every agent message of the turn in order (the last is the answer), the
 local tool calls (kind, status, title, workspace-relative paths; no content), usage, the
 agent's name and version and the LLM actually selected, and whether the session was
-continued, fresh, isolated or resumed. The agent's name, version and LLM ID are checked
-before a Run is told them (D-4): a name that is no program name becomes the agent's ID on
-this PC, a version that is no release version and an LLM ID not shaped as one become
-`null`, and the agent's own text goes to the PC's log (`acp_agent_identity_unchecked`).
-Agent messages and tool-call titles are the turn's transcript, not a failure's explanation,
-and are relayed as the agent wrote them. Isolated and resumed sessions are closed after the
+continued, fresh, isolated or resumed.
+
+What leaves the PC in three kinds (D-4; scope provisional, awaiting Johannes):
+- **Failure texts** are DMW's wording only; another program's text stays in the PC's log.
+- **Identity fields** (the agent's name and version, the LLM ID it confirms, uv's version) are
+  provenance, discovered at run time: they are sent only if they pass a shape check with a
+  bounded length. Otherwise the name becomes the agent's ID on this PC and the other fields
+  become `null`. The raw value goes to the log (`acp_agent_identity_unchecked`).
+- **Transcript** (agent messages, tool-call titles) is the agent's own text, relayed as written. Isolated and resumed sessions are closed after the
 turn. **As built (F105, 28 Oct):** the journal keeps each session key's agent session ID
 (processes.md E-2); a `resume` turn reopens the session its `resumes` key names, in the
 same working folder, with `session/resume`, else `session/load`, as the adapter's
