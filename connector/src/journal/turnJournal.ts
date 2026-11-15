@@ -39,8 +39,9 @@ const millisecondsPerDay = 86_400_000;
 export class TurnJournal {
   private records = new Map<string, JournalTurnRecord>();
   /**
-   * Results that waited for an acknowledgement when this connector started: an earlier run
-   * journaled them, perhaps an older version. Known only in memory; the stored shape is unchanged.
+   * Turns not yet delivered when this connector started: an earlier run, perhaps an older
+   * version, journaled their result, or what an interrupted result is built from on recovery.
+   * Known only in memory; the stored shape is unchanged.
    */
   private readonly earlierRunResults = new Set<string>();
 
@@ -55,12 +56,12 @@ export class TurnJournal {
     for (const stored of document?.turns ?? []) {
       const record = readJournalRecord(stored);
       journal.records.set(record.turn_id, record);
-      if (record.state === "finishing") journal.earlierRunResults.add(record.turn_id);
+      if (record.state !== "delivered") journal.earlierRunResults.add(record.turn_id);
     }
     return journal;
   }
 
-  /** Whether the turn's pending result was journaled before this connector started. */
+  /** Whether the turn's pending result rests on what was journaled before this connector started. */
   isEarlierRunResult(turnId: string): boolean {
     return this.earlierRunResults.has(turnId);
   }

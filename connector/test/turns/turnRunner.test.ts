@@ -162,6 +162,24 @@ describe("the turn runner", () => {
     for (const message of restarted.sent) expect(checkOutbound(message)).toEqual([]);
   });
 
+  // Spec: D-4, as above: a turn an older connector left unfinished gets its interrupted result on recovery from
+  // what that connector journaled, so that result is resent through the same checked words.
+  it("resends the interrupted result of a turn an earlier run left unfinished through DMW's checked words", () => {
+    const journalFile = path.join(temporaryDirectory("runner"), "journal.json");
+    const start = toolTurnStartMessage();
+    TurnJournal.open(journalFile).recordAccepted({
+      turnKind: "tool", turnId: start.payload.turn_id, attempt: 1, threadId: start.payload.thread_id, routeName: "python", startMessageId: start.message_id,
+      runDigest: start.payload.run.run_digest,
+      // What a 0.1.10 connector journaled before the tool's environment existed: uv's whole banner.
+      runtime: { runtime: "python", runtime_version: "uv 0.9.17 (b0b2e1a 2025-12-01)", sdk_version: "0.0.1" },
+    });
+    const restarted = setUp(journalFile);
+    restarted.journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
+    restarted.runner.resendPendingResults();
+    const [resent] = restarted.ofType("turn.finished");
+    expect(resent?.payload).toMatchObject({ problem: { code: "turn_interrupted", details: {} }, run_report: { runtime: { runtime_version: "uv 0.9.17" } } });
+  });
+
   it("rejects a continue turn whose session is gone, not retriable, contacting nothing", () => {
     const test = setUp();
     const start = turnStartMessage({ agent_session: { mode: "continue", key: "0192f0d0-5555-7000-8000-00000000cccc" }, mcp: null });
