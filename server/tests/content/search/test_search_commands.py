@@ -113,3 +113,29 @@ def test_corpora_that_give_one_segment_type_both_roles_refuse_a_label_command() 
     )
     with pytest.raises(DmwError):
         segment_types_by_role([REGISTER_SEGMENTATION, swapped])
+
+
+def test_a_label_beside_a_raw_filter_and_command_is_refused() -> None:
+    """Sol r2: `/type:raw` with a label stays a contradiction, whatever the request's filter."""
+    with pytest.raises(DmwError):
+        with_commands(
+            NothingAttached(accepted_only=False),
+            read_commands("/type:raw /header_label:person a"),
+            _ROLES,
+        )
+
+
+def test_corpora_that_split_their_entries_differently_refuse_a_label_command() -> None:
+    """Sol r2: a header in one corpus nested in another's subentry would count as a header."""
+    other = REGISTER_SEGMENTATION.model_copy(
+        update={
+            "rules": {
+                "entry": REGISTER_SEGMENTATION.rules["entry"].model_copy(
+                    update={"leading_segment_type": None}
+                )
+            }
+        }
+    )
+    with pytest.raises(DmwError):
+        segment_types_by_role([REGISTER_SEGMENTATION, other])
+    assert segment_types_by_role([REGISTER_SEGMENTATION, REGISTER_SEGMENTATION]) == _ROLES

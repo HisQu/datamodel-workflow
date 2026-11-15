@@ -118,26 +118,30 @@ def _strings(value: object) -> list[str]:
 def segment_types_by_role(
     segmentations: Iterable[SegmentationConfiguration],
 ) -> dict[SegmentRole, frozenset[str]]:
-    """The segment types each role names in the corpora searched; none where a corpus's
-    document has no split rule or the rule no such child. A type one corpus leads with and
-    another repeats would let one corpus's labels count in the other's role: refused."""
-    leading: set[str] = set()
-    repeated: set[str] = set()
+    """The segment type each role names in the corpora searched; none where their documents
+    have no split rule or the rule no such child. Corpora that split their documents
+    differently refuse it: one corpus's labels would count in another's role (Sol r1 R2,
+    r2), and the attached-data filter spans the corpora searched."""
+    mappings = set()
     for segmentation in segmentations:
         rule = segmentation.rules.get(segmentation.document_segment_type)
-        if rule is not None and rule.leading_segment_type is not None:
-            leading.add(rule.leading_segment_type)
-        if rule is not None:
-            repeated.add(rule.repeated_segment_type)
-    both = leading & repeated
-    if both:
+        mappings.add(
+            (None, None)
+            if rule is None
+            else (rule.leading_segment_type, rule.repeated_segment_type)
+        )
+    if len(mappings) > 1:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
-            f"The corpora searched use {', '.join(sorted(both))} for the header in one and the "
-            "subentries in another; search them one at a time with a label command.",
+            "The corpora searched split their entries into header and subentries differently; "
+            "search them one at a time with a label command.",
             details={"field": "query"},
         )
-    return {SegmentRole.LEADING: frozenset(leading), SegmentRole.REPEATED: frozenset(repeated)}
+    leading, repeated = mappings.pop() if mappings else (None, None)
+    return {
+        SegmentRole.LEADING: frozenset() if leading is None else frozenset({leading}),
+        SegmentRole.REPEATED: frozenset() if repeated is None else frozenset({repeated}),
+    }
 
 
 def with_commands(
@@ -150,11 +154,12 @@ def with_commands(
         LabelNamed(label.key, segment_types[label.role], label.value) for label in commands.labels
     )
     if commands.form is DevelopedForm.RAW:
+        if named:
+            raise _contradiction(_RAW_COMMAND)
         if isinstance(requested, NothingAttached):
             return requested
-        if named or (
-            requested is not None
-            and (requested.kinds or requested.labels or requested.terms or requested.named)
+        if requested is not None and (
+            requested.kinds or requested.labels or requested.terms or requested.named
         ):
             raise _contradiction(_RAW_COMMAND)
         return NothingAttached(accepted_only=requested is not None and requested.accepted_only)

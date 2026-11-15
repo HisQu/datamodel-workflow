@@ -70,11 +70,12 @@ flowchart LR
 2. The route checks the project, resolves the corpora to exact versions and calls the
    operation with `SearchTarget.TEXT` or `SearchTarget.STATEMENTS` (`search_in`).
 3. The operation refuses a query that is too long and reads its search-field commands with
-   his parser (`commands.py`): `/clear` searches nothing and answers `cleared`, so the
+   his parser (`commands.py`): `/clear` alone searches nothing and answers `cleared`, so the
    screen clears its settings; the others add to the request's settings, every one required,
    and a contradiction is refused. His header and subentry are the leading and the repeated
    child of each corpus's document split rule. It parses the words left (a query that is no
-   syntax may still be a key, `Letter~1`), applies the attached-data filter, then runs
+   syntax may still be a key, `Letter~1`; a key is the whole text typed, commands included,
+   `folder/clear`), applies the attached-data filter, then runs
    `_by_key` and either `_in_text` or `_in_statements`, and merges them (SG-3). Labels
    named without words list the documents they leave, each corpus's in key order
    (`_labelled`).
@@ -82,7 +83,7 @@ flowchart LR
    (`LabelNamed.found_in`): some text marked in that place holds the value as whole words,
    folded (his indexed phrase), and a text that label marks there holds it as a case-blind
    substring (his regular expression); his docs say exact, his code is followed. If the
-   corpora searched give one segment type both roles, a label command is refused.
+   corpora searched split their entries differently, a label command is refused.
 4. Each key or text hit's document is read once to locate its segment and snippet (R-5). A
    statement hit's snippet is its best statement (`text_snippet`); no document is read.
 

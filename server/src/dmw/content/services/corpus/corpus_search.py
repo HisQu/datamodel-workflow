@@ -117,11 +117,11 @@ class CorpusSearchService:
             )
         read = self._read(query)
         commands, parsed, refusal = read.commands, read.parsed, read.refusal
-        if commands.clear:
+        if commands.clear and not commands.words:
             return CorpusSearchResult(
                 corpus_versions=versions, hits=(), attachments={}, cleared=True
             )
-        query = commands.words
+        typed, query = query, commands.words
         scoring = _chosen_scoring(scoring, commands.scoring)
         if commands.in_statements:
             target = SearchTarget.STATEMENTS
@@ -155,7 +155,8 @@ class CorpusSearchService:
                 lambda: self._labelled(corpora, forms, restriction, page_size)
             )
             return _result(versions, labelled, attachments)
-        keyed = await in_worker_thread(lambda: self._by_key(corpora, forms, query, restriction))
+        # A key is the whole text typed, commands or not (`folder/clear`, F135).
+        keyed = await in_worker_thread(lambda: self._by_key(corpora, forms, typed, restriction))
         if parsed is None and refusal is not None and not keyed:
             raise refusal
         matches: list[DocumentMatch] = []
@@ -339,7 +340,7 @@ class CorpusSearchService:
             commands = read_commands(query)
         except DmwError as error:
             return _ReadQuery(SearchCommands(words=query), None, error)
-        if commands.clear or (not commands.words and commands.labels):
+        if not commands.words and (commands.clear or commands.labels):
             return _ReadQuery(commands, None, None)
         try:
             return _ReadQuery(commands, self._checked_query(commands.words), None)

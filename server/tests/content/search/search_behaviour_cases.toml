@@ -50,6 +50,11 @@ key = "folder/letter"
 head = "A note kept with the others."
 subentries = []
 
+[[corpus.entries]]
+key = "folder/clear"
+head = "A loose leaf among the others."
+subentries = []
+
 # What is attached to the entries, as v1's annotations and ontology boxes: a label in the
 # head or a subentry, with the text it marks, and the statements extracted from an entry.
 # All accepted.
@@ -363,3 +368,9 @@ id = "K-1"
 meaning = "A key that looks like a command (`/letter`) still finds its entry; only without one is the command refused."
 query = "folder/letter"
 hits = ["folder/letter"]
+
+[[cases]]
+id = "K-2"
+meaning = "A key that ends in a command (`/clear`) is found as a key; `/clear` clears only when nothing else is typed."
+query = "folder/clear"
+hits = ["folder/clear"]
