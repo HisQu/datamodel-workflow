@@ -191,8 +191,8 @@ class CorpusSearchService:
         )
         if parsed is not None and target is SearchTarget.TEXT:
             total = await self._total(corpora, parsed, segment_type, restriction, keyed)
-        else:
-            total = len(keys_first(hits, stated))
+        else:  # every key and statement hit is at hand, the page aside
+            total = len({match.document for match in keyed} | {hit.document for hit in stated})
         return _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
 
     async def _total(
@@ -203,16 +203,27 @@ class CorpusSearchService:
         restriction: DocumentRestriction | None,
         keyed: Sequence[DocumentMatch],
     ) -> int:
-        """v1's total: the documents the words match, and those found by key they don't."""
+        """v1's total: the documents the words match, and those found by key they don't. A
+        document is one version of an item, as hits are told apart (Sol r1, slice 3): the words
+        may match another version of a keyed item, so the overlap compares exact versions."""
         engine = self._context.corpus_search
         matched = await engine.count(
             corpora, query, segment_type=segment_type, restriction=restriction
         )
         if not keyed:
             return matched
-        named = OnlyDocuments(frozenset(match.document.item_id for match in keyed))
-        both = await engine.count(corpora, query, segment_type=segment_type, restriction=named)
-        return matched + len(keyed) - both
+        keyed_versions = {match.document for match in keyed}
+        named = OnlyDocuments(frozenset(version.item_id for version in keyed_versions))
+        # Each corpus version holds one version of an item, so this limit reads them all.
+        texts = await engine.search(
+            corpora,
+            query,
+            segment_type=segment_type,
+            limit=len(named.item_ids) * len(corpora),
+            restriction=named,
+        )
+        both = keyed_versions & {match.document for match in texts}
+        return matched + len(keyed_versions) - len(both)
 
     async def _in_text(  # noqa: PLR0913 - the corpora, the query and how it is narrowed and scored
         self,

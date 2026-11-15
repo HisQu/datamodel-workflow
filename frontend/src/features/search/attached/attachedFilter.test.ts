@@ -48,7 +48,10 @@ describe("the attached-data filter", () => {
     expect(placedLabelOf("head:list-1#person")).toEqual({ label: "list-1#person", segmentType: "head" });
     expect(placedLabelOf("list-1#a:b")).toEqual({ label: "list-1#a:b", segmentType: null });
     expect(chosenFacets(facets, inHead)).toEqual([{ facet: facets[0], value: "head:list-1#person", segmentType: "head" }]);
-    expect(findFacets(facets, inHead, "").map((facet) => facet.name)).toEqual(["Abbot"]);
+    // Placed in the head, Person is offered again, to be required in a subentry as well.
+    expect(findFacets(facets, inHead, "").map((facet) => facet.name)).toEqual(["Person", "Abbot"]);
+    const both = withLabelPlace(withFacet(inHead, facets[0]), "list-1#person", "subentry");
+    expect(both).toEqual({ ...ANY_ATTACHED, labels: ["head:list-1#person", "subentry:list-1#person"] });
     expect(withLabelPlace(inHead, "head:list-1#person", null)).toEqual({ ...ANY_ATTACHED, labels: ["list-1#person"] });
     expect(withoutFacet(inHead, { kind: "label", value: "head:list-1#person" })).toEqual(ANY_ATTACHED);
   });

@@ -126,10 +126,14 @@ export function facetsOf(choices: AttachedChoices, labelNames: ReadonlyMap<strin
   ];
 }
 
-/** The facets the filter doesn't name yet whose name holds `text` (case-folded); a term's local name finds it too. */
+/**
+ * The facets the filter doesn't name yet whose name holds `text` (case-folded); a term's local name
+ * finds it too. A label named only in a kind of segment is offered again, so it can be required in
+ * another too (v1's header and subentry lists, Sol r1, slice 3).
+ */
 export function findFacets(facets: readonly AttachedFacet[], filter: AttachedFilter, text: string): readonly AttachedFacet[] {
   const needle = text.trim().toLocaleLowerCase();
-  const chosen = new Set(filter.kind === "with" ? [...filter.labels.map((value) => placedLabelOf(value).label), ...filter.terms] : []);
+  const chosen = new Set(filter.kind === "with" ? [...filter.labels, ...filter.terms] : []);
   const holds = (name: string) => name.toLocaleLowerCase().includes(needle);
   return facets.filter((facet) => !chosen.has(facet.value) && (holds(facet.name) || (facet.kind === "term" && holds(iriLocalName(facet.value)))));
 }

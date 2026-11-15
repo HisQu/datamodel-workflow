@@ -73,6 +73,16 @@ async def test_a_search_finds_what_the_case_says(
             scoring=None if case.scoring is SearchScoring.BM25 else case.scoring,
         )
         differences = _differences(case, result)
+        # Sol r1, slice 3: the total doesn't depend on the page.
+        first = await search_module.corpus_search.search(
+            [behaviour_corpus],
+            case.query,
+            segment_type=None,
+            limit=1,
+            scoring=None if case.scoring is SearchScoring.BM25 else case.scoring,
+        )
+        if first.total != result.total:
+            differences.append(f"total {first.total} on a page of 1, {result.total} on 20")
     except DmwError as error:
         differences = [] if case.refused else [f"refused: {error.message}"]
     else:
