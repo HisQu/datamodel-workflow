@@ -7,7 +7,7 @@ import { parse as parseToml } from "smol-toml";
 import type { PythonRuntimeConfiguration } from "../../config/generated/connectorConfiguration.js";
 import { bundledFilePath } from "../../packaged/bundledFiles.js";
 import { pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../../packaged/pinnedDownloads.js";
-import type { UvCommand } from "./pythonEnvironments.js";
+import { ToolSetupFailure, type UvCommand } from "./pythonEnvironments.js";
 
 /** Where the uv the connector downloaded lives, below its data folder. */
 export function toolProgramsFolder(dataDirectory: string): string {
@@ -114,13 +114,15 @@ export class UvProgram implements UvCommand {
   async ensure(signal: AbortSignal): Promise<string> {
     if (this.ownVersion !== null) return this.configured;
     const pinned = this.pinned;
-    if (pinned === null) throw new Error(`uv (${this.configured}) does not start, and DMW pins no uv for this system.`);
+    if (pinned === null) throw new ToolSetupFailure("uv does not start on this PC, and DMW pins no uv for this system.", null, `uv (${this.configured}) does not start.`);
     const present = pinnedProgramPath(pinned);
     if (present !== null) return present;
     this.download();
     await untilAborted(this.downloads.ended(pinned), signal);
     const downloaded = pinnedProgramPath(pinned);
-    if (downloaded === null) throw new Error(`uv ${pinned.version} could not be downloaded: ${this.downloads.status(pinned).problem ?? "unknown"}`);
+    if (downloaded === null) {
+      throw new ToolSetupFailure(`uv ${pinned.version} could not be downloaded to this PC; the connector's log says why.`, null, this.downloads.status(pinned).problem ?? "unknown");
+    }
     return downloaded;
   }
 }

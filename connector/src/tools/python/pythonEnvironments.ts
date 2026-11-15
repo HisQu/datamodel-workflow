@@ -101,14 +101,14 @@ const readyFileName = "ready.json";
 const lockFileName = "requirements.lock";
 
 /**
- * A tool's environment that could not be set up for a cause the connector recognised in uv's
- * message (`setupCause`, the Run's `details.reason`). The message names packages only, never a
- * local path, so it may go to the server.
+ * A tool's environment that could not be set up, in DMW's words: the message names packages
+ * only, never a local path or a program's own text, so it may go to the server. `setupCause`
+ * (the Run's `details.reason`) is the cause the connector recognised in uv's message, if any.
  */
 export class ToolSetupFailure extends Error {
   override readonly name = "ToolSetupFailure";
 
-  constructor(message: string, readonly setupCause: ToolSetupCause, /** uv's own words, for the PC's log only. */ readonly uvMessage: string) {
+  constructor(message: string, readonly setupCause: ToolSetupCause | null, /** uv's own words, for the PC's log only. */ readonly uvMessage: string) {
     super(message);
   }
 }

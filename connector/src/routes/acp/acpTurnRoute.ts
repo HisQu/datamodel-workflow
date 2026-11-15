@@ -97,7 +97,7 @@ export class AcpTurnRoute implements TurnRoute {
         this.fail(execution, "agent_session_unavailable", error.message);
       } else if (error instanceof SessionOpenFailedError) {
         const failure = describeSessionOpenFailure(error.stage, error.failure, this.programThatRan(route.agent_id));
-        this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id, ...failure.details, detail: failure.detail });
+        this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id, ...failure.details, detail: failure.detail, agent_message: failure.agentMessage });
         this.fail(execution, "agent_failed", failure.detail, failure.details);
       } else {
         // Not the agent's answer: the connector's own step before the program ran (its folder, its setup files).
@@ -305,6 +305,7 @@ export class AcpTurnRoute implements TurnRoute {
       agent_id: session.agentId,
       reason: failure.reason,
       agent_error_code: failure.agentErrorCode,
+      agent_message: failure.agentMessage,
     });
     if (failure.reason === "not_logged_in") {
       this.dependencies.agentObservations.observeStatus(session.agentId, "not_logged_in", "The agent asks for a login.");

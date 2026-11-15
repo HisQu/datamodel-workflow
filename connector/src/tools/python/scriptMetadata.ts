@@ -16,21 +16,22 @@ export interface PythonScriptMetadata {
 
 export type ScriptMetadataReading =
   | { readonly kind: "valid"; readonly metadata: PythonScriptMetadata }
-  | { readonly kind: "invalid"; readonly problem: string };
+  /** `problem` is DMW's sentence, which the Run may show; `cause`, a parser's own words, is for the PC's log only. */
+  | { readonly kind: "invalid"; readonly problem: string; readonly cause?: string };
 
 const blockStart = "# /// script";
 const blockEnd = "# ///";
 const pinnedRequirement = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?(?:\[[A-Za-z0-9._,-]+\])?==[A-Za-z0-9.+!_-]+$/;
 
 export function readScriptMetadata(toolSource: string): ScriptMetadataReading {
-  const invalid = (problem: string): ScriptMetadataReading => ({ kind: "invalid", problem });
+  const invalid = (problem: string, cause?: string): ScriptMetadataReading => (cause === undefined ? { kind: "invalid", problem } : { kind: "invalid", problem, cause });
   const block = scriptBlock(toolSource);
   if (block === null) return invalid("The tool has no '# /// script' block.");
   let metadata: Record<string, unknown>;
   try {
     metadata = parseToml(block);
   } catch (error) {
-    return invalid(`The script block is not TOML: ${(error as Error).message}`);
+    return invalid("The script block is not TOML.", (error as Error).message);
   }
   const requiresPython = metadata["requires-python"];
   if (typeof requiresPython !== "string" || requiresPython.trim() === "") return invalid("The script block names no requires-python.");

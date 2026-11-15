@@ -467,9 +467,11 @@ flowchart TB
   `session.closed` is sent for the lost session.
 - **A session that does not open** (#203): `failed`, `agent_failed`, `provider_contact: none`.
   The problem and the log line `acp_session_open_failed` name the stage (`program_start`,
-  `initialize` or `session_new`), the reason, the ACP error's code and its cleaned message,
-  and the program that ran (bundled or the PC owner's own, its version and the tested one).
-  The detail names the next action on the PC's page. No stderr, path or secret.
+  `initialize` or `session_new`), the reason, the ACP error's code and the program that ran
+  (bundled or the PC owner's own, its version and the tested one). The detail names the next
+  action on the PC's page. A Run is told DMW's words only, never the agent's: its message
+  (`agent_message`) goes to the PC's log alone, as for a failed prompt (`acp_prompt_failed`),
+  whose redaction holds keys, tokens and a URL's credentials (agreed 15 Nov).
 
 ### CN-13 · What is logged where
 
@@ -891,8 +893,9 @@ once, from its pinned commit, with the user's own SSH and outside every sandbox,
 release carries, the carried wheel wins over a `find_links` file of that version (another build
 has other bytes); two different `find_links` files of a version nothing carries still count as
 ambiguous, and the tool is refused. A tool whose environment can't be set up fails before it
-runs, with `tool_environment_failed`, whose message says the cause in words with no local path
-(uv's full text stays in the PC's log) and whose `details.reason` names the kind the Run has
+runs, with `tool_environment_failed`, whose message says the cause in DMW's words, never uv's
+or another program's (their text stays in the PC's log; an error the connector does not know
+gets "the connector's log says why"), and whose `details.reason` names the kind the Run has
 its own text for (#206, #207, #214): `tool_pin` (a pinned package has no wheel, or is on no
 index), `package_not_carried` (a first-party package this connector carries no wheel of, named
 with the version the tool pins) and `network` (uv could not reach a package source), the only

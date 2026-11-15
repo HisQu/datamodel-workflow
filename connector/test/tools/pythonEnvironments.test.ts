@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { ConfigurationError, parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { childEnvironment } from "../../src/childProcess/environment.js";
-import { lockCommands, PythonEnvironments, pythonVersionOf, setupFailureOf } from "../../src/tools/python/pythonEnvironments.js";
+import { lockCommands, PythonEnvironments, pythonVersionOf, setupFailureOf, ToolSetupFailure } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
@@ -75,17 +75,28 @@ describe("tool environments install without credentials and from wheels only (se
     expect(() => versionOf("implementation = CPython\nuv = 0.12.9\n")).toThrow(/names no Python version/);
   });
 
-  // Spec: #207 first box, #214: a step whose environment can't be set up tells the Run the real
-  // cause, with no local path; the PC's log keeps the full text.
-  it("gives the Run the cause of any failed setup, without local paths", async () => {
-    const failingUv = { ensure: () => Promise.reject(new Error("uv (C:\\Users\\fictional\\bin\\uv.exe) does not start, and DMW pins no uv for this system.")) };
+  // Spec: #207 first box, #214, and D-4 of the connector-setup draft (15 Nov 09:41): a step whose
+  // environment can't be set up tells the Run the cause in DMW's own words, never a program's; the
+  // PC's log keeps the program's text.
+  it("gives the Run DMW's words for a failed setup, and the PC's log the program's", async () => {
+    const failingUv = { ensure: () => Promise.reject(new ToolSetupFailure("uv does not start on this PC, and DMW pins no uv for this system.", null, "uv (C:\\Users\\fictional\\bin\\uv.exe) does not start")) };
     const environments = new PythonEnvironments({ purpose: "tools", uv: failingUv, pythonPreference: "managed", findLinks: [], torchBackend: "cpu", installTimeoutMilliseconds: 1000, uvCacheDirectory: null, directory: temporaryDirectory("setup-cause"), logger: silentLogger });
     const runtime = PythonToolRuntime.offer({ runtimeVersion: "uv 0.9.17" }, environments);
     const preparation = await runtime?.prepare(fakePythonToolSource, new AbortController().signal);
-    expect(preparation).toMatchObject({ kind: "failed", problem: "uv ([path]) does not start, and DMW pins no uv for this system." });
-    expect(preparation?.kind === "failed" ? preparation.detail : "").toContain("C:\\Users\\fictional");
+    expect(preparation).toEqual({ kind: "failed", problem: "uv does not start on this PC, and DMW pins no uv for this system.", detail: expect.stringContaining("C:\\Users\\fictional") as string });
     const unpinned = await runtime?.prepare(fakePythonToolSource.replace("dependencies = []", 'dependencies = ["requests>=2"]'), new AbortController().signal);
     expect(unpinned).toMatchObject({ kind: "failed", problem: "Dependency 'requests>=2' is not pinned as 'name==version'." });
+    // A TOML parser's message quotes the tool's text; the Run gets DMW's sentence, the log the parser's.
+    const notToml = await runtime?.prepare(fakePythonToolSource.replace("dependencies = []", "dependencies = [\"x==1\""), new AbortController().signal);
+    expect(notToml).toMatchObject({ kind: "failed", problem: "The script block is not TOML." });
+    expect(notToml?.kind === "failed" ? notToml.detail.length : 0).toBeGreaterThan("The script block is not TOML.".length);
+  });
+
+  it("tells the Run only DMW's sentence for an error it does not know, so a program's words stay on the PC", async () => {
+    const failingUv = { ensure: () => Promise.reject(new Error("uv pip failed: cannot read C:\\Users\\Faye O'Vale\\pip.conf")) };
+    const environments = new PythonEnvironments({ purpose: "tools", uv: failingUv, pythonPreference: "managed", findLinks: [], torchBackend: "cpu", installTimeoutMilliseconds: 1000, uvCacheDirectory: null, directory: temporaryDirectory("setup-unknown"), logger: silentLogger });
+    const preparation = await PythonToolRuntime.offer({ runtimeVersion: "uv 0.9.17" }, environments)?.prepare(fakePythonToolSource, new AbortController().signal);
+    expect(preparation).toEqual({ kind: "failed", detail: "uv pip failed: cannot read C:\\Users\\Faye O'Vale\\pip.conf" });
   });
 
   // Spec: the orchestrator, 3 Nov 18:32, GPU-1: a tool environment takes PyTorch's build for

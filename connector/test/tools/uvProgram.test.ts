@@ -84,7 +84,11 @@ describe("uv on demand (plan CI-4.6)", () => {
     const bytes = fictionalRelease();
     const pinned = pinnedUvOf(dataDirectory, versionsPinning(bytes, "0".repeat(64)));
     const uv = await UvProgram.find({ configured: missingUv, pinned, downloads: new PinnedDownloads({ logger: silentLogger, fetch: serving(bytes), tar }) });
-    await expect(uv.ensure(new AbortController().signal)).rejects.toThrow(/does not match its pinned digest/);
+    // The Run gets DMW's sentence; the cause stays on the PC, in the log and on the page (D-4).
+    await expect(uv.ensure(new AbortController().signal)).rejects.toMatchObject({
+      message: "uv 0.0.1 could not be downloaded to this PC; the connector's log says why.",
+      uvMessage: expect.stringMatching(/does not match its pinned digest/) as unknown,
+    });
     expect(uv.readiness()).toMatchObject({ kind: "failed", problem: expect.stringMatching(/does not match its pinned digest/) as unknown });
     expect(fs.existsSync(pinned?.folder ?? "")).toBe(false);
   });
