@@ -107,6 +107,23 @@ class MongoCorpusSearch:
         )
         return [_match(record, selected) for record in found]
 
+    async def count(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        query: SearchQuery,
+        *,
+        segment_type: str | None,
+        restriction: DocumentRestriction | None = None,
+    ) -> int:
+        await self._ensure_index()
+        for corpus in corpora:
+            await self._ensure_version(corpus)
+        selected = {_version_key(corpus.version): corpus.version for corpus in corpora}
+        operator = corpus_operator(
+            query, segment_type=segment_type, version_keys=selected, restriction=restriction
+        )
+        return await self._documents.search_count(SEARCH_INDEX.name, operator)
+
     async def _ensure_index(self) -> None:
         if self._index_ready:
             return

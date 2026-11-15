@@ -102,6 +102,7 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
         <EmptyState size="small">{t("search.noHits")}</EmptyState>
       ) : (
         <>
+          {search.total === null ? null : <p className="app-text-muted text-xs">{t("search.total", { count: search.total })}</p>}
           <ul className="space-y-1">
             {rows.map((row) => (
               <li key={row.id}>

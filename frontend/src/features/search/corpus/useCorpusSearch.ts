@@ -78,6 +78,8 @@ export interface CorpusSearchState {
   readonly fuzzy: FuzzySupport;
   readonly results: LoadState<Found | null>;
   readonly rows: readonly ResultRow[] | null;
+  /** How many documents the search matches in all; `null` without hits to count. */
+  readonly total: number | null;
   readonly hasMore: boolean;
   readonly showMore: () => void;
   readonly reload: () => void;
@@ -163,6 +165,7 @@ export function useCorpusSearch(
   );
   const { state: results, reload } = useLoad(load);
   const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value) : null;
+  const total = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result.total : null;
   const hasMore = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.hits.length >= limit;
   const activateFirst = () => {
     const first = rows?.[0];
@@ -207,6 +210,7 @@ export function useCorpusSearch(
     fuzzy,
     results,
     rows,
+    total,
     hasMore,
     showMore: () => { setLimit(limit + HITS_PER_STEP); },
     reload,

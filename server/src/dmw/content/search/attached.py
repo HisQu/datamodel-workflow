@@ -117,6 +117,16 @@ class LabelPlace:
     label: LabelRef
     segment_type: str
 
+    @override
+    def __str__(self) -> str:
+        return f"{self.segment_type}:{self.label}"
+
+    @classmethod
+    def parse(cls, text: str) -> Self:
+        """`<segment type>:<label list item ID>#<key>`: a segment type has no `:`."""
+        segment_type, _, label = text.partition(":")
+        return cls(LabelRef.parse(label), segment_type)
+
 
 @dataclass(frozen=True, slots=True)
 class LabelMark:
@@ -262,6 +272,9 @@ class AttachedWith:
     """Count only accepted data."""
     named: frozenset[LabelNamed] = frozenset()
     """Labels the search field names by key, each where it must lie (Simeon's commands)."""
+    placed: frozenset[LabelPlace] = frozenset()
+    """Labels named with the kind of segment each must lie in, whatever the search is limited
+    to: v1's header and subentry labels side by side."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,6 +323,7 @@ def restriction_of(
             for document, attachments in counted.items()
             if wanted.kinds <= attachments.states.keys()
             and wanted.labels <= attachments.labels_in(segment_type)
+            and wanted.placed <= attachments.label_places
             and wanted.terms <= attachments.terms
             and all(named.found_in(attachments) for named in wanted.named)
         )

@@ -5,8 +5,8 @@ state what DMW reads from his tree, and the two leaves it reads as v2 did before
 from __future__ import annotations
 
 import pytest
-from mongodbapi_search.regest_search_parser import parse_regest_search_query
 
+from dmw.content.search.language import parse_regest_search_query
 from dmw.content.search.query import (
     AllTerms,
     FuzzyTerm,

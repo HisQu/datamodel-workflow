@@ -190,6 +190,14 @@ include_external_packages = true
 exclude_type_checking_imports = false
 
 [[tool.importlinter.contracts]]
+id = "search-language-one-seam"
+name = "Only content.search.language imports the search language package, so its home moves in one place"
+type = "forbidden"
+source_modules = ["dmw"]
+forbidden_modules = ["mongodbapi_search"]
+ignore_imports = ["dmw.content.search.language -> mongodbapi_search"]
+
+[[tool.importlinter.contracts]]
 id = "kernel-imports-no-module"
 name = "The shared kernel imports no module, no API and no entry point"
 type = "forbidden"

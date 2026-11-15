@@ -177,6 +177,8 @@ export interface CorpusSearchResult {
   readonly hits: readonly CorpusSearchHit[];
   /** The query was the field's `/clear`: the search's settings are cleared; nothing was searched. */
   readonly cleared: boolean;
+  /** How many documents match in all, beyond these hits (v1's total). */
+  readonly total: number;
 }
 
 export interface LibrarySearchRequest {
@@ -233,6 +235,7 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
         engine: decodeEngine(readObject(result["engine"], "search engine")),
         hits: readArray(result["hits"], "search hits", (value) => decodeHit(readObject(value, "search hit"))),
         cleared: result["cleared"] === true,
+        total: readInteger(result, "total"),
       };
     },
   });

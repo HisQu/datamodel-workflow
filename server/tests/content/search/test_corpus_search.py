@@ -18,6 +18,7 @@ from dmw.content.public.corpus import (
     EntryOrder,
     ImportMode,
     LabelMark,
+    LabelPlace,
     LabelRef,
     NothingAttached,
     SearchTarget,
@@ -269,6 +270,51 @@ async def test_a_search_in_one_kind_of_segment_takes_its_labels_from_that_kind_t
     choices = await search_module.document_attachments.choices(ProjectId.generate())
     assert choices.labels == {person: 2}
     assert choices.label_segments == {person: {"head": 1, "subentry": 1}}
+
+
+async def test_the_total_counts_every_match_beyond_the_page(
+    search_module: ContentModule, register: CollectionVersionRef
+) -> None:
+    """v1's total (`$count` after `$search`): how many documents match, the page aside."""
+    every = await search_module.corpus_search.search(
+        [register], "Asks", segment_type=None, limit=10
+    )
+    page = await search_module.corpus_search.search([register], "Asks", segment_type=None, limit=1)
+    assert len(every.hits) > 1
+    assert (len(page.hits), page.total, every.total) == (1, len(every.hits), len(every.hits))
+
+
+async def test_header_and_subentry_labels_side_by_side_each_lie_where_named(
+    search_module: ContentModule, recorded: Recorded, register: CollectionVersionRef
+) -> None:
+    """Simeon's header labels and subentry labels in one search (v1's two lists, generic): each
+    label named with a kind of segment must lie there, whatever the search is limited to."""
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=10)
+    ids = {entry.key: entry.reference.item_id for entry in listed.documents}
+    labels = ItemId.generate()
+    person, place = LabelRef(labels, "person"), LabelRef(labels, "place")
+    recorded.data = [
+        _data(
+            ids[key],
+            AttachedKind.ANNOTATION,
+            AttachedState.ACCEPTED,
+            {person, place},
+            in_segments={(person, person_in), (place, place_in)},
+        )
+        for key, person_in, place_in in (("1/1", "head", "subentry"), ("1/2", "subentry", "head"))
+    ]
+    placed = AttachedWith(
+        frozenset(),
+        frozenset(),
+        frozenset(),
+        accepted_only=False,
+        placed=frozenset({LabelPlace(person, "head"), LabelPlace(place, "subentry")}),
+    )
+    for segment_type in (None, "subentry"):
+        result = await search_module.corpus_search.search(
+            [register], "Asks", segment_type=segment_type, limit=10, attached=placed
+        )
+        assert [hit.document_key for hit in result.hits] == ["1/1"]
 
 
 async def test_a_search_in_attached_statements_finds_documents_by_what_their_statements_say(

@@ -10,8 +10,10 @@
     "inState": "{{kind}}, {{state}}",
     "kind": "Angehängte Daten",
     "label": "Label",
+    "labelPlace": "Wo {{name}} liegt",
     "noFacets": "Kein Label und kein Begriff mit diesem Namen.",
     "nothing": "Nichts angehängt",
+    "placeSearched": "wo gesucht wird",
     "remove": "{{name}} entfernen",
     "term": "Begriff"
   },
@@ -47,5 +49,6 @@
     "phrase": "\"…\" findet genau diese Wortfolge innerhalb eines Segments.",
     "title": "So suchen Sie",
     "words": "Jedes Wort muss vorkommen, als Anfang eines Wortes: fried findet Friedrich. Sie können AND dazwischen schreiben."
-  }
+  },
+  "total": "{{count}} gefunden"
 }

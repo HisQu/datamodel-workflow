@@ -151,10 +151,10 @@ class CorpusSearchService:
             return CorpusSearchResult(corpus_versions=versions, hits=(), attachments={})
         forms = {version: found.key_forms for version, found in segmentations.items()}
         if labels_alone and isinstance(restriction, OnlyDocuments):
-            labelled = await in_worker_thread(
+            labelled, total = await in_worker_thread(
                 lambda: self._labelled(corpora, forms, restriction, page_size)
             )
-            return _result(versions, labelled, attachments)
+            return _result(versions, labelled, attachments, total)
         # A key is the whole text typed, commands or not (`folder/clear`, F135).
         keyed = await in_worker_thread(lambda: self._by_key(corpora, forms, typed, restriction))
         if parsed is None and refusal is not None and not keyed:
@@ -189,7 +189,30 @@ class CorpusSearchService:
                 for match in keys_first(keyed, matches)[:page_size]
             ]
         )
-        return _result(versions, keys_first(hits, stated)[:page_size], attachments)
+        if parsed is not None and target is SearchTarget.TEXT:
+            total = await self._total(corpora, parsed, segment_type, restriction, keyed)
+        else:
+            total = len(keys_first(hits, stated))
+        return _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
+
+    async def _total(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        query: SearchQuery,
+        segment_type: str | None,
+        restriction: DocumentRestriction | None,
+        keyed: Sequence[DocumentMatch],
+    ) -> int:
+        """v1's total: the documents the words match, and those found by key they don't."""
+        engine = self._context.corpus_search
+        matched = await engine.count(
+            corpora, query, segment_type=segment_type, restriction=restriction
+        )
+        if not keyed:
+            return matched
+        named = OnlyDocuments(frozenset(match.document.item_id for match in keyed))
+        both = await engine.count(corpora, query, segment_type=segment_type, restriction=named)
+        return matched + len(keyed) - both
 
     async def _in_text(  # noqa: PLR0913 - the corpora, the query and how it is narrowed and scored
         self,
@@ -256,11 +279,12 @@ class CorpusSearchService:
         forms: Mapping[CollectionVersionRef, Sequence[KeyForm]],
         restriction: OnlyDocuments,
         limit: int,
-    ) -> list[CorpusSearchHit]:
+    ) -> tuple[list[CorpusSearchHit], int]:
         """Labels alone: every document the labels leave, each corpus's in key order as its
         entry index orders them, corpus after corpus, all scoring the same; with no words to
         show, the snippet is the document's own start."""
         hits: list[CorpusSearchHit] = []
+        total = 0
         for corpus in corpora:
             listing = self._context.corpus_entry_index.search_entries(
                 corpus.version,
@@ -271,6 +295,7 @@ class CorpusSearchService:
                 restriction=restriction,
                 order=EntryOrder.KEY,
             )
+            total += listing.total_document_count
             store = self._context.open_store(corpus.version.collection_id)
             hits.extend(
                 CorpusSearchHit(
@@ -284,7 +309,7 @@ class CorpusSearchService:
                 )
                 for entry in listing.documents
             )
-        return hits[:limit]
+        return hits[:limit], total
 
     def _segmentation(self, corpus: SearchedCorpus) -> SegmentationConfiguration:
         """How the corpus version segments its documents and writes its keys short."""
@@ -421,10 +446,12 @@ def _result(
     versions: tuple[CollectionVersionRef, ...],
     hits: Sequence[CorpusSearchHit],
     attachments: Mapping[ItemId, DocumentAttachments],
+    total: int,
 ) -> CorpusSearchResult:
     """The hits with what is attached to their documents."""
     return CorpusSearchResult(
         corpus_versions=versions,
+        total=total,
         hits=tuple(hits),
         attachments={
             hit.document.item_id: attachments[hit.document.item_id]

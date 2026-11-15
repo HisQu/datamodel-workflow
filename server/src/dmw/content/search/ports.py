@@ -105,6 +105,18 @@ class CorpusSearch(Protocol):
         `query` against `description.features` first."""
         ...
 
+    async def count(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        query: SearchQuery,
+        *,
+        segment_type: str | None,
+        restriction: DocumentRestriction | None = None,
+    ) -> int:
+        """How many documents `search` matches with the same arguments, unlimited: v1's
+        total (`$count` after `$search`)."""
+        ...
+
 
 class EntryOrder(StrEnum):
     """How a page of entries is ordered."""

@@ -8306,6 +8306,12 @@ export interface components {
             engine: components["schemas"]["SearchEngineBody"];
             /** Hits */
             hits: components["schemas"]["CorpusSearchHitBody"][];
+            /**
+             * Total
+             * @description How many documents match in all, beyond these hits (v1's total).
+             * @default 0
+             */
+            total: number;
         };
         /** CorpusSegmentPageBody */
         CorpusSegmentPageBody: {
@@ -31968,7 +31974,7 @@ export interface operations {
             query?: {
                 /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
                 attached?: string[];
-                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use. */
+                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment. */
                 label?: string[];
                 /** @description IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for. */
                 term?: string[];
@@ -40880,7 +40886,7 @@ export interface operations {
             query: {
                 /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
                 attached?: string[];
-                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use. */
+                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment. */
                 label?: string[];
                 /** @description IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for. */
                 term?: string[];
@@ -40896,7 +40902,7 @@ export interface operations {
                 segment_type?: string | null;
                 /** @description Where the words are matched: the documents' `text`, or the `statements` attached to them (what their extraction results say); `segment_type` is for the text. */
                 search_in?: "text" | "statements";
-                /** @description How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores are in key order. */
+                /** @description How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores keep the engine's order. */
                 scoring?: ("bm25" | "constant") | null;
                 limit?: number;
             };

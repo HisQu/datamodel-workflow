@@ -122,6 +122,8 @@ class CorpusSearchResult:
     """What is attached to the hits' documents; one with nothing attached is left out."""
     cleared: bool = False
     """The query was `/clear`: the screen clears its search settings; nothing was searched."""
+    total: int = 0
+    """How many documents match in all, beyond the page (v1's total)."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -15,9 +15,8 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from mongodbapi_search.search_query_directives import parse_search_query_directives
-
 from dmw.content.search.attached import AttachedKind, AttachedWith, LabelNamed, NothingAttached
+from dmw.content.search.language import parse_search_query_directives
 from dmw.content.search.ports import SearchScoring
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -159,7 +158,11 @@ def with_commands(
         if isinstance(requested, NothingAttached):
             return requested
         if requested is not None and (
-            requested.kinds or requested.labels or requested.terms or requested.named
+            requested.kinds
+            or requested.labels
+            or requested.terms
+            or requested.named
+            or requested.placed
         ):
             raise _contradiction(_RAW_COMMAND)
         return NothingAttached(accepted_only=requested is not None and requested.accepted_only)

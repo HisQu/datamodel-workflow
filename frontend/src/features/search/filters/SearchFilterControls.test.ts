@@ -144,7 +144,22 @@ it("keeps showing a chosen label the kind of segment searched doesn't hold, remo
   await render({ attached: { kind: "with", kinds: [], labels: ["labels#place"], terms: [], acceptedOnly: false }, searchIn: { kind: "text", segmentType: "head" }, scoring: "bm25" });
   await openPanel();
   const chosen = host.querySelector("ul[aria-label='Chosen labels and terms']");
-  expect(chosen?.textContent).toBe("place");
+  expect(chosen?.querySelectorAll("li")).toHaveLength(1);
+  expect(chosen?.textContent).toContain("place");
   await act(async () => { chosen?.querySelector<HTMLButtonElement>("button[aria-label='Remove place']")?.click(); await Promise.resolve(); });
   expect(shown.attached).toMatchObject({ labels: [] });
+});
+
+// Spec: Simeon's header labels and subentry labels side by side (v1's two lists, 15 Nov slice 3):
+// each chosen label says which kind of segment it lies in, from those it lies in, with its count.
+it("lets a chosen label lie in one kind of segment, whatever the search is limited to", async () => {
+  await render({ attached: { kind: "with", kinds: [], labels: ["labels#person"], terms: [], acceptedOnly: false }, searchIn: { kind: "text", segmentType: null }, scoring: "bm25" });
+  await openPanel();
+  const place = host.querySelector<HTMLSelectElement>("select[aria-label='Where person lies']");
+  expect([...place?.options ?? []].map((option) => option.text)).toEqual(["where searched", "head (2)", "subentry (1)"]);
+  await act(async () => {
+    if (place !== null) { place.value = "subentry"; place.dispatchEvent(new Event("change", { bubbles: true })); }
+    await Promise.resolve();
+  });
+  expect(shown.attached).toMatchObject({ labels: ["subentry:labels#person"] });
 });

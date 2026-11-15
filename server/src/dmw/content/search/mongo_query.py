@@ -15,9 +15,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from mongodbapi_search.convert_query import query_to_mongodb
-
 from dmw.content.search.attached import ExceptDocuments, OnlyDocuments
+from dmw.content.search.language import query_to_mongodb
 from dmw.content.search.ports import SearchScoring
 from dmw.content.search.query import to_v1_tree
 

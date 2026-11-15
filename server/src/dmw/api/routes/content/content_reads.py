@@ -109,6 +109,9 @@ class CorpusSearchResultBody(_Body):
         default=False,
         description="The query was `/clear`: clear the search settings; nothing was searched.",
     )
+    total: int = Field(
+        default=0, description="How many documents match in all, beyond these hits (v1's total)."
+    )
 
     @classmethod
     def of(cls, result: CorpusSearchResult, engine: SearchEngineDescription) -> Self:
@@ -116,6 +119,7 @@ class CorpusSearchResultBody(_Body):
             corpus_versions=[str(version) for version in result.corpus_versions],
             engine=SearchEngineBody.of(engine),
             cleared=result.cleared,
+            total=result.total,
             hits=[
                 CorpusSearchHitBody(
                     corpus_version=str(hit.corpus_version),

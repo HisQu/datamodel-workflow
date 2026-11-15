@@ -5240,6 +5240,12 @@
             "items": {"$ref": "#/components/schemas/CorpusSearchHitBody"},
             "title": "Hits",
             "type": "array"
+          },
+          "total": {
+            "default": 0,
+            "description": "How many documents match in all, beyond these hits (v1's total).",
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": ["corpus_versions", "engine", "hits"],
@@ -36721,12 +36727,12 @@
             }
           },
           {
-            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment.",
             "in": "query",
             "name": "label",
             "required": false,
             "schema": {
-              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment.",
               "items": {"type": "string"},
               "title": "Label",
               "type": "array"
@@ -46326,12 +46332,12 @@
             }
           },
           {
-            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment.",
             "in": "query",
             "name": "label",
             "required": false,
             "schema": {
-              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use; `<segment type>:<label list item ID>#<key>` where they must lie in that kind of segment.",
               "items": {"type": "string"},
               "title": "Label",
               "type": "array"
@@ -46425,7 +46431,7 @@
             }
           },
           {
-            "description": "How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores are in key order.",
+            "description": "How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores keep the engine's order.",
             "in": "query",
             "name": "scoring",
             "required": false,
@@ -46437,7 +46443,7 @@
                 },
                 {"type": "null"}
               ],
-              "description": "How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores are in key order.",
+              "description": "How matching text is scored: `bm25` (the default), or `constant`, where each matching term counts 1 and equal scores keep the engine's order.",
               "title": "Scoring"
             }
           },

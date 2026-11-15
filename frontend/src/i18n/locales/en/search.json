@@ -10,8 +10,10 @@
     "inState": "{{kind}}, {{state}}",
     "kind": "Data attached",
     "label": "label",
+    "labelPlace": "Where {{name}} lies",
     "noFacets": "No label or term by that name.",
     "nothing": "Nothing attached",
+    "placeSearched": "where searched",
     "remove": "Remove {{name}}",
     "term": "term"
   },
@@ -47,5 +49,6 @@
     "phrase": "\"…\" finds the exact phrase within one segment.",
     "title": "How to search",
     "words": "Every word must occur, as the start of a word: fried finds Friedrich. You may write AND between them."
-  }
+  },
+  "total": "{{count}} found"
 }

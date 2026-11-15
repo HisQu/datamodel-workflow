@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from mongodbapi_search.regest_search_parser import parse_regest_search_query
+from dmw.content.search.language import parse_regest_search_query
 
 
 @dataclass(frozen=True, slots=True)

@@ -90,6 +90,8 @@ def _differences(case: BehaviourCase, result: CorpusSearchResult) -> list[str]:
     differences = [] if result.cleared == case.cleared else [f"cleared: {result.cleared}"]
     if case.hits is not None and sorted(keys) != sorted(case.hits):
         differences.append(f"found {sorted(keys)}, not {sorted(case.hits)}")
+    if result.total != len(keys):  # every case's hits fit on its page
+        differences.append(f"total {result.total}, not {len(keys)}")
     if case.first is not None and keys[:1] != [case.first]:
         differences.append(f"first {keys[:1]}, not {case.first}")
     if case.equal_scores and len({hit.score for hit in result.hits}) != 1:
