@@ -310,7 +310,25 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("permission_modes", {}, 'permission_mode = "read-only"');
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
+    // The PC's own setting stays on the PC (D-4): the sentence says what was refused.
+    expect(test.result.build().problem?.details).toEqual({});
     expect(test.readRecord().prompt).toBeUndefined();
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): what a Run is told of the agent that ran is checked
+  // identity, never the agent's free text: a name that is no program name becomes the agent's ID on this PC, a
+  // version that is no release version or a model ID that is not shaped as one becomes null, and the raw values
+  // go to the PC's log.
+  it("tells the Run only checked agent identity, its usage too, and keeps the agent's own text for the log", async () => {
+    const test = setUp("unchecked_identity");
+    await test.run();
+    const finished = test.result.build();
+    expect(finished).toMatchObject({ outcome: "completed", agent: { name: "fake", version: null, model_id: null } });
+    expect(JSON.stringify(finished)).not.toMatch(/Bearer|dmwm_|fictional\/agent/);
+    expect(test.logger.lines).toContainEqual({
+      event: "acp_agent_identity_unchecked",
+      fields: expect.objectContaining({ name: "Bearer dmwm_fictionaltoken0123456789", version: "see /home/fictional/agent.log", model_id: "Bearer dmwm_fictionaltoken0123456789" }) as LogFields,
+    });
   });
 
   // Spec: F106 CN-5 selects a supplied thought_level before prompting; absence keeps the agent's own effort.

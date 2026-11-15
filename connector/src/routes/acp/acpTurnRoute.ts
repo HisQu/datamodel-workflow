@@ -27,6 +27,7 @@ import {
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
 import { describeAgentFailure, describeSessionOpenFailure, type ProgramThatRan } from "./agentFailure.js";
+import { checkedAgentIdentity, type ReportedAgentIdentity } from "./agentIdentity.js";
 import { personalSetupRefusalDetail } from "./personalLayer/personalLayerInspector.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
 
@@ -154,16 +155,24 @@ export class AcpTurnRoute implements TurnRoute {
         await connection.setMode(acpSessionId, permissionMode);
       } else {
         // Running without it would run the agent in a mode its owner did not choose (security review M-8).
-        this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode chosen for it on this PC.", { permission_mode: permissionMode });
+        // The PC's own setting is not the Run's to see (D-4); the sentence says what was refused.
+        this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode chosen for it on this PC.");
         return false;
       }
     }
     const agentInfo = connection.initializeResponse.agentInfo;
     this.dependencies.agentObservations.observeAgentVersion(session.agentId, agentInfo?.version ?? null);
     // The model the agent confirms, not the one asked for (R2-3); the prompt follows changes.
-    execution.result.setAgent({ name: agentInfo?.name ?? session.agentId, version: agentInfo?.version ?? null, model_id: currentModelIdOf(session.configOptions) });
+    this.setAgentRan(execution, session, { name: agentInfo?.name, version: agentInfo?.version, modelId: currentModelIdOf(session.configOptions) });
     execution.result.setAgentSetup(session.agentSetup);
     return true;
+  }
+
+  /** What the Run is told of the agent that ran, its usage too: checked identity (D-4); the agent's own text goes to the PC's log. */
+  private setAgentRan(execution: TurnExecution, session: AcpLiveSession, reported: ReportedAgentIdentity): void {
+    const { identity, unchecked } = checkedAgentIdentity(reported, session.agentId);
+    if (Object.keys(unchecked).length > 0) this.dependencies.logger.log("info", "acp_agent_identity_unchecked", { turn_id: execution.turn.turn_id, agent_id: session.agentId, ...unchecked });
+    execution.result.setAgent(identity);
   }
 
   private async prompt(execution: TurnExecution, session: AcpLiveSession): Promise<void> {
@@ -233,7 +242,8 @@ export class AcpTurnRoute implements TurnRoute {
     try {
       const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
       // The model the session ended the turn on is the one that ran, its usage too (R3-7).
-      execution.result.setAgent({ ...execution.result.agentRan, model_id: mappingState.currentModelId });
+      const ran = execution.result.agentRan;
+      this.setAgentRan(execution, session, { name: ran.name, version: ran.version, modelId: mappingState.currentModelId });
       this.recordUsage(execution, session, response, mappingState.latestCumulativeCost);
       if (response.stopReason !== "cancelled") this.observeContextWindow(session, mappingState.contextWindow);
       this.concludeFromStopReason(execution, response);
