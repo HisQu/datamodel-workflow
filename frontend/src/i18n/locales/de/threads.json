@@ -577,7 +577,7 @@
       "threadTitle": "Wissensdaten veröffentlichen"
     },
     "run": {
-      "chooseAnother": "Anderes Prozessschema wählen …",
+      "backToSelection": "Zurück zur Auswahl",
       "chooseEntry": "Wählen Sie das Dokument oder Segment, an dem gearbeitet wird.",
       "chosenMissingBody": "Wählen Sie unten ein Prozessschema oder unter „Versionen“ eine andere Inhaltsversion.",
       "chosenMissingTitle": "Dieser Inhaltsversion fehlt das gewählte Prozessschema",
@@ -993,6 +993,7 @@
     "covers_other": "Übergibt die Einträge {{entries}}.",
     "defaultModel": "Standard-LLM des Agenten",
     "details": "Details",
+    "downloadRequest": "Anfrage als Textdatei herunterladen",
     "inputPurposes": {
       "agent_instructions": "Anweisungen an den Agenten",
       "history_preamble": "Bisheriger Verlauf",

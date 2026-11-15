@@ -153,7 +153,7 @@ it("closes the list on a choice, focuses the entry it reads, and holds Start unt
   await choose("Fictional annotation");
   // F98: the list is closed to the chosen card, and the focus is on its first input.
   expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(0);
-  expect(container.textContent).toContain("threads.prepare.run.chooseAnother");
+  expect(container.textContent).toContain("threads.prepare.run.backToSelection");
   const search = container.querySelector<HTMLInputElement>('input[type="search"]');
   expect(search).not.toBeNull();
   expect(document.activeElement).toBe(search);
@@ -315,7 +315,7 @@ it("moves the focus to the inputs again when the chosen Workflow is chosen again
   const search = () => container.querySelector<HTMLInputElement>('main input[type="search"], input[type="search"]');
   // The person reopens the list, then keeps the same Workflow.
   await act(async () => {
-    [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.prepare.run.chooseAnother")?.click();
+    [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.prepare.run.backToSelection")?.click();
     await settle();
   });
   (document.activeElement as HTMLElement | null)?.blur();

@@ -577,7 +577,7 @@
       "threadTitle": "Release the knowledge data"
     },
     "run": {
-      "chooseAnother": "Choose another process schema…",
+      "backToSelection": "Back to selection",
       "chooseEntry": "Choose the document or segment to work on.",
       "chosenMissingBody": "Choose a process schema below, or another content version under Versions.",
       "chosenMissingTitle": "This content version lacks the chosen process schema",
@@ -990,6 +990,7 @@
     "covers_other": "Hands over entries {{entries}}.",
     "defaultModel": "the agent's default LLM",
     "details": "Details",
+    "downloadRequest": "Download the request as text",
     "inputPurposes": {
       "agent_instructions": "Agent instructions",
       "history_preamble": "History so far",

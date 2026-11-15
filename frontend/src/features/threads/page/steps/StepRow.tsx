@@ -70,7 +70,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
   // A skipped step's inputs are edited for its rerun, so they stay out of the fold (PC-3, PC-4).
   const editsInputs = onRun !== null;
   return (
-    <li className={classNames("pl-3", kind === null ? "" : `app-step-strip app-step-kind-${kind}`, optional ? "app-step-optional" : "")}>
+    <li data-step-key={stepKey} className={classNames("pl-3", kind === null ? "" : `app-step-strip app-step-kind-${kind}`, optional ? "app-step-optional" : "")}>
       <details open={open} onToggle={(event) => { onToggle(event.currentTarget.open); }}>
         <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm">
           <StepNumber number={number} />

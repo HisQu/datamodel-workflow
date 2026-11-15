@@ -30,7 +30,7 @@ export default function InputCard({ title, facts, need = null, description, onEd
   const meta = inputCardMeta(facts, t);
   const { edit } = facts;
   // "Prompt · Prompt" says it once, as its name.
-  const type = facts.type.toLocaleLowerCase() === title.toLocaleLowerCase() ? null : facts.type;
+  const type = facts.type === "" || facts.type.toLocaleLowerCase() === title.toLocaleLowerCase() ? null : facts.type;
   return (
     <li className={classNames("app-card min-w-0 space-y-1.5 p-2 text-sm", className)}>
       <div className="flex flex-wrap items-baseline gap-x-1.5" title={description === "" ? undefined : description}>

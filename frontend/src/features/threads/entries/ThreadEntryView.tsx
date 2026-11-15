@@ -122,7 +122,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
     case "turn_requested":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">
-          <TurnRequestedBody payload={payload} />
+          <TurnRequestedBody entry={entry.number} payload={payload} />
         </EntryFrame>
       );
     case "tool_call": {

@@ -16,7 +16,9 @@ import WorkflowSteps from "./WorkflowSteps";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("react-router", () => ({ Link: ({ to, children }: { to: string; children: unknown }) => createElement("a", { href: to }, children as never) }));
-vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()], WorkspaceLink: ({ children }: { children: unknown }) => children }));
+// The pane's address, which may name a step (`?step=`), as the Run graph links one.
+const paneQuery = vi.hoisted(() => ({ search: "" }));
+vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(paneQuery.search), vi.fn()], WorkspaceLink: ({ children }: { children: unknown }) => children }));
 // It shows the earlier steps the step list lets this viewer run again.
 vi.mock("../currentStep/CurrentStep", () => ({ default: ({ earlier }: { earlier: readonly string[] }) => `the-current-step ${earlier.join(",")}` }));
 vi.mock("./StepReads", () => ({ default: () => null }));
@@ -83,7 +85,7 @@ async function show(progress: Record<string, StepProgressState>, current: StepFo
   const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
   const focus: StepFocusView = { current, steps, plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value }, createElement(WorkflowSteps, { focus, progress, runTo, runner, listing: null, lastEntryNumber: 9 })));
+    root.render(createElement(ThreadContext.Provider, { value }, createElement(WorkflowSteps, { focus, progress, runTo, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
   });
 }
@@ -97,6 +99,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   typed.values = {};
+  paneQuery.search = "";
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -114,6 +117,15 @@ it("folds the steps before the current one, and lists the later ones each with R
   await click(button("threads.steps.runToHere")[0]);
   expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "plan", {});
   expect(runner.run).not.toHaveBeenCalled();
+});
+
+it("opens the step its address names, as a Run graph card links it, also among the folded earlier steps (#192)", async () => {
+  paneQuery.search = "step=annotate";
+  await show({ annotate: "done", slice: "due", plan: "not_due" }, { stepKey: "slice", position: 2, state: "ready", shown: "ready" });
+  const rowOf = (name: string) => [...container.querySelectorAll("li")].find((row) => row.querySelector("summary")?.textContent.includes(name) === true);
+  expect(container.querySelector("details")?.open).toBe(true);
+  expect(rowOf("name of annotate")?.querySelector("details")?.open).toBe(true);
+  expect(rowOf("name of plan")?.querySelector("details")?.open).toBe(false);
 });
 
 it("runs all steps through the server's run to the last step, and Stop ends that run", async () => {
@@ -207,7 +219,7 @@ it("offers Run on a skipped person step in a saved Thread, which needs no connec
   ]);
   const focus: StepFocusView = { current: null, steps, plans: new Map(), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: saved }, createElement(WorkflowSteps, { focus, progress: { extract: "done", review: "skipped" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));
+    root.render(createElement(ThreadContext.Provider, { value: saved }, createElement(WorkflowSteps, { focus, progress: { extract: "done", review: "skipped" }, runTo: null, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
   });
   await click(button("threads.current.run")[0]);
@@ -218,7 +230,7 @@ it("names the Workflow plainly, never by its reference, while its name isn't rea
   const unnamed = { ...context, workflowName: null, overview: { ...overview, viewer: openViewer(["extract"]) } } as unknown as ThreadContextValue;
   const focus: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: unnamed }, createElement(WorkflowSteps, { focus, progress: { extract: "done" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));
+    root.render(createElement(ThreadContext.Provider, { value: unnamed }, createElement(WorkflowSteps, { focus, progress: { extract: "done" }, runTo: null, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
   });
   expect(container.querySelector("header")?.textContent).toContain("threads.workflow.unnamed");
@@ -280,7 +292,7 @@ it("lets the host switch Stop before agent steps, changing that one setting of t
   const steps = new Map([["slice", { start: "automatic", step: null } as never]]);
   const focus: StepFocusView = { current: { stepKey: "slice", position: 1, state: "ready", shown: "ready" }, steps, plans: new Map([["slice", plan("slice")]]), waitingRequest: null, bindings: null };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: { ...context, overview: shown } }, createElement(WorkflowSteps, { focus, progress: { slice: "due" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));
+    root.render(createElement(ThreadContext.Provider, { value: { ...context, overview: shown } }, createElement(WorkflowSteps, { focus, progress: { slice: "due" }, runTo: null, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
   });
   const toggle = container.querySelector<HTMLButtonElement>('[role="switch"]');

@@ -1,3 +1,4 @@
+import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import { WorkspaceLink } from "../../../../shell/workspace";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,7 +40,7 @@ interface WorkflowChoiceProps {
 /**
  * Which Workflow the run follows (F52). A chosen Workflow, chosen here or before ("Run this
  * Workflow…"), closes the list to its card, so the focus moves on to its inputs (F98);
- * "Choose another Workflow…" opens the list again. The list is every Workflow list's
+ * "Back to selection" opens the list again. The list is every Workflow list's
  * (`WorkflowGroupList`, F97, F111), then a free Thread (`""`). Each card says what the
  * Workflow takes to start (F28, F123), and at a switch what it uses and still misses (F126).
  */
@@ -52,7 +53,14 @@ export default function WorkflowChoice({ projectId, listing, pending, fitted, wo
     const takes = workflowInputsText(workflow.inputs, t);
     return (
       <section className="space-y-2" aria-labelledby={headingId}>
-        <h3 id={headingId} className="app-title text-sm font-semibold">{t("threads.prepare.run.workflow")}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 id={headingId} className="app-title text-sm font-semibold">{t("threads.prepare.run.workflow")}</h3>
+          {/* The step back to the choice (#209 3.1): Cancel leaves the preparation, this only reopens the list. */}
+          <AppButton variant="ghost" size="xs" disabled={disabled} onClick={() => { setListOpen(true); }}>
+            <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+            {t("threads.prepare.run.backToSelection")}
+          </AppButton>
+        </div>
         <div className="app-choice-card app-choice-card-selected flex items-start gap-3 p-3">
           <span className="min-w-0 space-y-0.5">
             <span className="app-choice-title block text-sm">{`${workflow.name} · ${t("threads.prepare.run.steps", { count: workflow.stepCount })}`}</span>
@@ -62,7 +70,6 @@ export default function WorkflowChoice({ projectId, listing, pending, fitted, wo
           </span>
           <WorkspaceLink route={appPaths.workflow(workflow.reference)} className="app-link ml-auto shrink-0 text-xs">{t("threads.prepare.run.openWorkflow")}</WorkspaceLink>
         </div>
-        <AppButton variant="secondary" size="xs" disabled={disabled} onClick={() => { setListOpen(true); }}>{t("threads.prepare.run.chooseAnother")}</AppButton>
       </section>
     );
   }

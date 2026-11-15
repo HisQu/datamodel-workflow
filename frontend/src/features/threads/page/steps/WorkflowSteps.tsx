@@ -1,13 +1,15 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { WorkflowListing } from "../../../../api/content/workflowsApi";
 import { stepDisplayStatesOf, type StepProgressState } from "../../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
-import { appPaths } from "../../../../shared/routing/appPaths";
+import { appPaths, THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
+import { usePaneQuery } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
+import { jumpTo } from "../../../../ui/navigation/jumpTarget";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
@@ -34,6 +36,8 @@ interface WorkflowStepsProps {
   readonly listing: WorkflowListing | null;
   /** The log's last entry, live: a switch appends on it. */
   readonly lastEntryNumber: number;
+  /** This visit of the address: each one that names a step opens it again (as the entry log's jump). */
+  readonly addressKey: string;
 }
 
 /**
@@ -49,7 +53,7 @@ interface WorkflowStepsProps {
 const NO_SKIPS: Readonly<Record<string, readonly string[]>> = {};
 const OUTCOME_TONES = { satisfied: "success", unsatisfied: "danger", undetermined: "neutral" } as const;
 
-export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber }: WorkflowStepsProps) {
+export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber, addressKey }: WorkflowStepsProps) {
   const { t } = useTranslation();
   const { threadId, overview, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
   const [switching, setSwitching] = useState(false);
@@ -59,12 +63,31 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   // The typed values of the current step: Run, "Run to here" and "Run all" each send them (PC-3).
   const draft = useRunDraft(threadId, focus.current, overview.lastEntryNumber);
   const current = draft.current;
-  const [openRow, setOpenRow] = useState<string | null>(null);
-  const [rowsOpenedAt, setRowsOpenedAt] = useState(current?.stepKey ?? null);
-  if ((current?.stepKey ?? null) !== rowsOpenedAt) {
-    setRowsOpenedAt(current?.stepKey ?? null);
-    setOpenRow(null);
+  const currentKey = current?.stepKey ?? null;
+  // A step the address names (the Run graph's, #192) opens in its row unless it is the current step, which shows itself.
+  const [query] = usePaneQuery();
+  const addressedStep = query.get(THREAD_STEP_PARAMETER);
+  const addressedRow = addressedStep !== null && addressedStep !== currentKey && order.includes(addressedStep) ? addressedStep : null;
+  const [openRow, setOpenRow] = useState<string | null>(addressedRow);
+  // A new current step closes the rows; a new visit of an address opens its row.
+  const [rowsOpenedAt, setRowsOpenedAt] = useState({ current: currentKey, address: addressKey });
+  if (currentKey !== rowsOpenedAt.current || addressKey !== rowsOpenedAt.address) {
+    setRowsOpenedAt({ current: currentKey, address: addressKey });
+    setOpenRow(addressKey !== rowsOpenedAt.address ? addressedRow : null);
   }
+  // The jump lands on the addressed row once for each visit, its fold opened (F164).
+  const section = useRef<HTMLElement>(null);
+  const jumpedTo = useRef<string | null>(null);
+  useEffect(() => {
+    if (addressedRow === null || jumpedTo.current === addressKey) return;
+    const rows = section.current?.querySelectorAll<HTMLElement>("[data-step-key]") ?? [];
+    const row = [...rows].find((candidate) => candidate.dataset["stepKey"] === addressedRow);
+    if (row === undefined) return;
+    jumpedTo.current = addressKey;
+    const fold = row.parentElement?.closest("details") ?? null;
+    if (fold !== null) fold.open = true;
+    jumpTo(row, "start");
+  }, [addressedRow, addressKey]);
   const numberOf = (stepKey: string) => steps.get(stepKey)?.number ?? String(order.indexOf(stepKey) + 1);
   const skips = overview.detail.run_skips ?? NO_SKIPS;
   const shown = stepDisplayStatesOf(overview.detail);
@@ -140,7 +163,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   );
 
   return (
-    <section aria-label={t("threads.steps.label")} className="app-card space-y-2 p-3">
+    <section ref={section} aria-label={t("threads.steps.label")} className="app-card space-y-2 p-3">
       <header className="flex flex-wrap items-center gap-2 text-xs">
         <span className="app-text font-semibold">{workflowName ?? t("threads.workflow.unnamed")}</span>
         {followed === null || (followed.active && !followed.completed)

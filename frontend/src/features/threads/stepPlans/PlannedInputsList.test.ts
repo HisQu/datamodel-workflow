@@ -77,6 +77,23 @@ it("asks for a value under a field, and leaves the asking to a picker where one 
   expect(cardOf("decided")).not.toContain(asked);
 });
 
+// Spec: #209 3.5 (built provisionally): a card the Run fills itself says its label, its need and "From this Run",
+// without the type words a person filling it would need.
+it("leaves the type words off a card the Run fills itself", () => {
+  const subject: PlannedInput = {
+    ...missing("subject", [{ type: processTerm("Document"), many: false, segmentType: null, holds: [] }, { type: processTerm("Document"), many: true, segmentType: null, holds: [] }], false),
+    label: "Subject", source: "context", takesValue: false, asksPerson: false,
+  };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [subject], stepName: (key: string) => key, values: null, onChange: () => undefined }));
+  });
+  const card = cardOf("Subject");
+  expect(card).toContain(i18n.t("threads.current.inputs.required"));
+  expect(card).toContain(i18n.t("threads.plan.sources.context"));
+  expect(card).not.toContain(i18n.t("workflows.node.port.many", { type: "" }).trim());
+  expect(card).not.toContain("Document");
+});
+
 // Spec: WD-4 L-1b (Sol code review c1, C1-01): an input an earlier step's output fills shows what that
 // step made, and never the default it would have taken otherwise: not its item, version or Edit target.
 it("shows what an earlier step made for an item input, never reading its unused default's item", () => {
