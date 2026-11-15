@@ -218,9 +218,9 @@ fuzzy = true
 
 [[cases]]
 id = "F-2"
-meaning = "A fuzzy word is a whole word, never partial."
+meaning = "A fuzzy word is a whole word, never partial: the place Fried (b/2) and Imma Fried (b/4), not Friedrich, Friedhelm or Gotfried."
 query = "Fried~1"
-hits = ["b/4"]
+hits = ["b/2", "b/4"]
 fuzzy = true
 
 [[cases]]

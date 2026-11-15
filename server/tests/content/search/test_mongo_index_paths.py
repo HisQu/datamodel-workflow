@@ -60,8 +60,8 @@ async def test_the_index_matches_word_starts_and_exact_words(
                 return sorted(str(record["document_key"]) for record in found)
 
             for segment_type, word_starts, whole_word in (
-                (None, ["b/1", "b/2", "b/4"], ["b/4"]),
-                ("head", ["b/1", "b/2", "b/4"], ["b/4"]),
+                (None, ["b/1", "b/2", "b/4"], ["b/2", "b/4"]),
+                ("head", ["b/1", "b/2", "b/4"], ["b/2", "b/4"]),
                 ("subentry", [], []),
             ):
                 path = text_path(segment_type)

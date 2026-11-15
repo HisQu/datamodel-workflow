@@ -112,10 +112,14 @@ async def test_the_library_search_filters_by_kind_and_content_type(
     discovery = content_module.process_discovery
 
     every = await discovery.search(version, "quay*", kinds=[ProjectItemKind.ARTIFACT])
+    whole = await discovery.search(version, '"quay"', kinds=[ProjectItemKind.ARTIFACT])
     glossaries = await discovery.search(version, "harbour", schemas=["fictional-glossary"])
     steps = await discovery.search(version, "harbour", kinds=[ProjectItemKind.STEP])
 
-    assert sorted(hit.item.name for hit in every) == ["Harbour terms"]  # "quay" as a word
+    # The one search syntax: `*` is no operator, and a bare word matches the words it starts
+    # ("Quays"); a phrase is whole words.
+    assert sorted(hit.item.name for hit in every) == ["Harbour guide", "Harbour terms"]
+    assert [hit.item.name for hit in whole] == ["Harbour terms"]
     assert [hit.item.name for hit in glossaries] == ["Harbour terms"]
     assert steps == ()
     listed = await discovery.search(version, "  ", kinds=[ProjectItemKind.ARTIFACT])
