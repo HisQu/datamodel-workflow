@@ -222,6 +222,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 
 | Contract | Kind | Rule |
 |---|---|---|
+| `search-language-one-seam` | forbidden | Only content.search.language imports the search language package, so its home moves in one place |
 | `kernel-imports-no-module` | forbidden | The shared kernel imports no module, no API and no entry point |
 | `accounts-imports-only-kernel` | forbidden | Accounts and projects (A) import only the kernel |
 | `content-imports-only-kernel` | forbidden | Project content (B) imports only the kernel |

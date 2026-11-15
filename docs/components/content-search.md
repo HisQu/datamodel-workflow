@@ -5,13 +5,11 @@ run and measure it. The decisions are [content.md D-16](content.md#d-16--corpus-
 [ADR-0034](../adr/0034-one-search-mongodb-search-by-default.md); this page says how they are built.
 Paths are under `server/src/dmw/` or `frontend/src/` unless written in full.
 
-The colleague who built v1's regest search owns later engine changes: D-16 records Johannes's
-decision that tuning, prefix syntax, highlighting by the engine and vector search wait for this
-colleague. The search language, its parser and its MongoDB mapping, is his package
-`mongodbapi-search` in his MongoDBAPI repository, which DMW pins (built provisionally, awaiting
-record R1); a change to what a query means starts there, with its tests and a behaviour case
-(SG-5). DMW's side of such a change is what each engine is asked (`mongo_query.py`'s index,
-`sqlite_query.py`) or the ranking rules (`ranking.py`). The design round of 13 Nov 2026 for regest search, a proposal awaiting
+D-16 records that tuning, prefix syntax, highlighting by the engine and vector search wait for
+the colleague who built v1's regest search. The search language (its parser, its MongoDB mapping
+and its search-field commands) is the search language package, `mongodbapi-search`, which DMW
+pins as a git source and reaches only through `content/search/language.py` (built
+provisionally, awaiting record R1). Its home is open. SG-7 says where a change goes. The design round of 13 Nov 2026 for regest search, a proposal awaiting
 Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../proposals/regest-search/):
 [the v1 inventory](../proposals/regest-search/inventory.md),
 [the audit this guide answers](../proposals/regest-search/v2-search-audit.md),
@@ -28,10 +26,11 @@ Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../propos
 | Client | `api/content/searchApi.ts` (`searchCorpora`) | `GET /api/projects/{project}/search` and its decoding |
 | Route | `api/routes/content/content_reads.py` (`search_corpora`) | Permission, the versions searched, `SearchTarget` |
 | Operation | `content/services/corpus/corpus_search.py` (`CorpusSearchService.search`) | The three strategies and their merge |
-| Syntax | `mongodbapi-search` (his package), `content/search/query.py` | His parser; the typed query DMW reads from its tree |
-| Search-field commands | `mongodbapi-search` (his package), `content/search/commands.py` | His command parser; what `/type:`, `/scoring:`, `/search_ontology`, `/header_label:`, `/subentry_label:` and `/clear` mean here |
+| The search language | the search language package, through `content/search/language.py` | Its parser, MongoDB mapping and command grammar; the only module that imports the package (import contract `search-language-one-seam`) |
+| Syntax | `content/search/query.py` | The typed query DMW reads from the package's tree |
+| Search-field commands | `content/search/commands.py` | What `/type:`, `/scoring:`, `/search_ontology`, `/header_label:`, `/subentry_label:` and `/clear` mean here |
 | Engine port | `content/search/ports.py` (`CorpusSearch`) | What an engine takes and returns |
-| MongoDB Search, what it is asked | `content/search/mongo_query.py` | Index definition and analyzers; his mapping on DMW's fields, in the version and attached-data filters |
+| MongoDB Search, what it is asked | `content/search/mongo_query.py` | Index definition and analyzers; the package's mapping on DMW's fields, in the version and attached-data filters |
 | MongoDB Search, the adapter | `content/search/mongo_corpus_search.py` | The projection kept current; the search run |
 | Light mode, what it is asked | `content/search/sqlite_query.py` | The FTS5 `MATCH` expression |
 | Light mode, the adapter | `content/search/sqlite_corpus_search.py` | One FTS5 file per corpus; the search run |
@@ -70,20 +69,25 @@ flowchart LR
 2. The route checks the project, resolves the corpora to exact versions and calls the
    operation with `SearchTarget.TEXT` or `SearchTarget.STATEMENTS` (`search_in`).
 3. The operation refuses a query that is too long and reads its search-field commands with
-   his parser (`commands.py`): `/clear` alone searches nothing and answers `cleared`, so the
+   the package's parser (`commands.py`): `/clear` alone searches nothing and answers `cleared`, so the
    screen clears its settings; the others add to the request's settings, every one required,
-   and a contradiction is refused. His header and subentry are the leading and the repeated
+   and a contradiction is refused. v1's header and subentry are the leading and the repeated
    child of each corpus's document split rule. It parses the words left (a query that is no
    syntax may still be a key, `Letter~1`; a key is the whole text typed, commands included,
    `folder/clear`), applies the attached-data filter, then runs
    `_by_key` and either `_in_text` or `_in_statements`, and merges them (SG-3). Labels
    named without words list the documents they leave, each corpus's in key order
    (`_labelled`).
-   A label with a value (`/header_label:[person=Ada]`) follows his two stages
+   A label with a value (`/header_label:[person=Ada]`) follows v1's two stages
    (`LabelNamed.found_in`): some text marked in that place holds the value as whole words,
-   folded (his indexed phrase), and a text that label marks there holds it as a case-blind
-   substring (his regular expression); his docs say exact, his code is followed. If the
+   folded (v1's indexed phrase), and a text that label marks there holds it as a case-blind
+   substring (v1's regular expression); v1's docs say exact, its code is followed. If the
    corpora searched split their entries differently, a label command is refused.
+   The filter's own labels may name where they lie (`head:<list>#<key>`), whatever the
+   search is limited to: v1's header and subentry lists side by side (`AttachedWith.placed`).
+   The result carries `total`, how many documents match beyond the page (v1's total): the
+   engine's count (`CorpusSearch.count`), the entry index's for labels alone, a document found
+   by key counted once.
 4. Each key or text hit's document is read once to locate its segment and snippet (R-5). A
    statement hit's snippet is its best statement (`text_snippet`); no document is read.
 
@@ -103,8 +107,8 @@ follows.
    - Light mode: FTS5's `bm25` rank over one row per document (`document_texts`) or per
      document and segment type (`typed_texts`, one table for all types, filtered by type). The
      tokenizer is `unicode61 remove_diacritics 2`. A hit's score is the negated rank.
-   - With `scoring=constant` (Simeon's choice; BM25 stays the default, built provisionally),
-     MongoDB gives each matching term a score of 1 (his `scoring_option`); light mode lets
+   - With `scoring=constant` (v1's choice; BM25 stays the default, built provisionally),
+     MongoDB gives each matching term a score of 1 (the mapping's `scoring_option`); light mode lets
      BM25 pick the page, then scores every hit 1. Equal scores keep the engine's order, as
      in v1.
 2. **R-2 · Several corpora in light mode** are searched each in its own file and merged by
@@ -151,8 +155,8 @@ follows.
 
 From `server/`:
 
-- **Pure, no Docker, seconds:** what DMW reads from his parser's tree
-  (`tests/content/search/test_search_query.py`; the language's own cases are his package's),
+- **Pure, no Docker, seconds:** what DMW reads from the package's parser tree
+  (`tests/content/search/test_search_query.py`; the language's own cases are the package's),
   what each engine is asked
   (`test_mongo_query.py`, `test_sqlite_query.py`), the ranking rules (`test_ranking.py`) and the
   indexed texts (`test_segment_texts.py`):
@@ -174,6 +178,50 @@ From `server/`:
 
 A changed engine mapping changes the expectations in `test_mongo_query.py` or
 `test_sqlite_query.py` first; the both-engine suite then shows whether the hits still agree.
+
+## SG-7 · Where work on the search continues
+
+A new search feature touches three places, in this order:
+
+1. **The search language package**, with its own test: what a query or command means and what
+   MongoDB Search is asked. Its home is open; DMW reaches it only through
+   `content/search/language.py`, so a move changes that file and the pin in
+   `server/pyproject.toml`.
+2. **A behaviour case** in `server/tests/content/search/search_behaviour_cases.toml`: the
+   query and the hits it must find, run on both engines (SG-5). An engine that can't mean it
+   yet is marked `red` for it, with why.
+3. **DMW's share**, only what the feature needs: the typed query (`query.py`) or command
+   (`commands.py`); each engine's index or expression (`mongo_query.py`, `sqlite_query.py`);
+   the ranking rules (`ranking.py`); a filter (`attached.py`); and the API and web app only
+   for a new control.
+
+**Worked example: partial words** (`fried` finds `Friedrich`). (1) The package's mapping
+sends a bare word as `text` on the field itself and phrases and fuzzy words to its `exact`
+form, tested in the package. (2) Cases W-1 and W-4 say `fried` finds the entries whose words
+start so, and that partial and exact words combine. (3) DMW's share: `query.py` reads the
+bare word as `PartialWord`; `mongo_query.py`'s index gives each text an edge-gram analyzer
+(`PARTIAL_WORD_LONGEST`) and an `exact` form; `sqlite_query.py` writes it as a quoted FTS5
+prefix; `matching.py` marks it in the snippet.
+
+```mermaid
+flowchart TB
+  subgraph pkg["The search language package (home open)"]
+    P["parser"]
+    Map["MongoDB mapping"]
+    Cmd["command grammar"]
+  end
+  L["content/search/language.py<br/>the one seam"] --> P & Map & Cmd
+  subgraph dmw["DMW, module B (content/search, services/corpus)"]
+    Q["query.py, commands.py"] --> L
+    Op["corpus_search.py<br/>the operation"] --> Q
+    Op --> At["attached.py<br/>filters"]
+    Op --> Port["ports.py<br/>CorpusSearch"]
+    Port --> Mq["mongo_query.py<br/>MongoDB Search"] --> L
+    Port --> Sq["sqlite_query.py<br/>light mode"]
+  end
+  API["API route and agents' tool"] --> Op
+  Web["web app search"] --> API
+```
 
 ## SG-6 · Measure it
 
