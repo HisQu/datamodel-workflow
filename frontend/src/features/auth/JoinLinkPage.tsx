@@ -1,0 +1,130 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useLocation, useNavigate } from "react-router";
+import { readRegistrationStatus } from "../../api/accountsApi";
+import { joinLinkAddress, joinThroughLink, previewJoinLink, secretFromFragment, type JoinLinkOffer } from "../../api/joinLinksApi";
+import ErrorNotice from "../../errors/ErrorNotice";
+import { toUiError } from "../../errors/uiError";
+import { useSession } from "../../session/sessionContext";
+import { sessionAllowsAppAccess } from "../../session/sessionMachine";
+import { formatDateTime } from "../../shared/formatting/dateTimes";
+import { useLoad } from "../../shared/loading/useLoad";
+import { appPaths, type ReturnAfterSignIn } from "../../shared/routing/appPaths";
+import { useSubmission } from "../../shared/state/useSubmission";
+import AppButton from "../../ui/buttons/AppButton";
+import LoadStatus from "../../ui/feedback/LoadStatus";
+import StatusMessage from "../../ui/feedback/StatusMessage";
+import AuthCardPage from "./AuthCardPage";
+
+/**
+ * `/join#secret=…`: a join link (#192.2). It says which project and group it joins and who made
+ * it; a revoked, expired or used-up link says only that. Signed in, one button joins; signed
+ * out, it offers signing in, which comes back here, or registering where the installation
+ * allows it. The secret leaves the address bar at once, so it stays out of the history and of
+ * anything opened from here; the page holds it while open.
+ */
+export default function JoinLinkPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [secret] = useState(() => secretFromFragment(location.hash));
+  const hasFragment = location.hash !== "";
+  useEffect(() => {
+    if (hasFragment) void navigate(appPaths.joinLink(), { replace: true });
+  }, [hasFragment, navigate]);
+  return <JoinLink key={secret} secret={secret} />;
+}
+
+function JoinLink({ secret }: { secret: string }) {
+  const { t } = useTranslation();
+  const load = useCallback(
+    (signal: AbortSignal) => (secret === "" ? Promise.resolve(null) : previewJoinLink(secret, signal)),
+    [secret],
+  );
+  const { state: preview, reload } = useLoad(load);
+
+  return (
+    <AuthCardPage title={t("joinLink.title")}>
+      {preview.status !== "loaded" ? <LoadStatus state={preview} loadingLabel={t("common.loading")} onRetry={reload} /> : null}
+      {preview.status === "loaded" && preview.value === null ? <StatusMessage tone="info">{t("joinLink.noSecret")}</StatusMessage> : null}
+      {preview.status === "loaded" && preview.value !== null ? (
+        preview.value.offer === null
+          ? <StatusMessage tone="info">{t(`joinLink.notActive.${preview.value.state}`)}</StatusMessage>
+          : <Offer secret={secret} offer={preview.value.offer} />
+      ) : null}
+    </AuthCardPage>
+  );
+}
+
+function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { session } = useSession();
+  const signedIn = session.status === "signedIn" && sessionAllowsAppAccess(session);
+  const { state, submit } = useSubmission();
+  const [refusal, setRefusal] = useState<string | null>(null);
+
+  const join = () => {
+    submit(async () => {
+      try {
+        await joinThroughLink(secret);
+      } catch (caught) {
+        // A link that ended meanwhile, or a person in the group already, is said plainly.
+        const error = toUiError(caught);
+        if (error.kind === "problem" && error.problem.code === "illegal_state_transition") {
+          setRefusal(t(`joinLink.notActive.${String(error.problem.details["state"])}`, { defaultValue: t("joinLink.notActive.revoked") }));
+          return;
+        }
+        if (error.kind === "problem" && error.problem.code === "resource_already_exists") {
+          setRefusal(t("joinLink.alreadyIn", { group: offer.groupName }));
+          return;
+        }
+        throw caught;
+      }
+      void navigate(appPaths.projects(), { replace: true });
+    });
+  };
+
+  return (
+    <div className="space-y-4 text-sm">
+      <p>{t("joinLink.offer", { project: offer.projectName, group: offer.groupName })}</p>
+      <p className="app-text-muted">
+        {offer.madeBy === "" ? null : `${t("joinLink.madeBy", { name: offer.madeBy })} `}
+        {t("joinLink.holdsUntil", { at: formatDateTime(offer.expiresAt, i18n.language) })}
+      </p>
+      {refusal !== null ? <StatusMessage tone="info">{refusal}</StatusMessage> : null}
+      {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
+      {signedIn ? (
+        refusal === null ? (
+          <AppButton variant="primary" disabled={state.status === "submitting"} onClick={join}>
+            {state.status === "submitting" ? t("login.pleaseWait") : t("joinLink.join", { group: offer.groupName })}
+          </AppButton>
+        ) : null
+      ) : <SignedOut secret={secret} />}
+    </div>
+  );
+}
+
+/** Sign in and come back here with the secret, held in the router's state, not the address
+ * sent anywhere; or register where the installation allows it, then open the link again. */
+function SignedOut({ secret }: { secret: string }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const loadRegistration = useCallback((signal: AbortSignal) => readRegistrationStatus(signal), []);
+  const { state: registration } = useLoad(loadRegistration);
+  const signIn = () => {
+    const returnTo = new URL(joinLinkAddress(secret, window.location.origin));
+    const state: ReturnAfterSignIn = { returnTo: `${returnTo.pathname}${returnTo.hash}` };
+    void navigate(appPaths.login(), { state });
+  };
+  return (
+    <div className="space-y-2">
+      <AppButton variant="primary" onClick={signIn}>{t("joinLink.signInToJoin")}</AppButton>
+      {registration.status === "loaded" && registration.value.selfRegistration !== "off" ? (
+        <p className="app-text-muted">
+          {t("joinLink.newHere")}{" "}
+          <Link to={appPaths.register()} className="app-link underline">{t("login.register")}</Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}

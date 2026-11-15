@@ -1,0 +1,16 @@
+{
+  "alreadyIn": "You are in {{group}} already.",
+  "holdsUntil": "The link holds until {{at}}.",
+  "join": "Join {{group}}",
+  "madeBy": "Made by {{name}}.",
+  "newHere": "No account yet? Register, then open this link again.",
+  "noSecret": "This address has no join link in it. Open the link you were sent.",
+  "notActive": {
+    "expired": "This join link has expired. Ask for a new one.",
+    "revoked": "This join link was revoked. Ask for a new one.",
+    "used_up": "This join link has been used as often as it allows. Ask for a new one."
+  },
+  "offer": "This link puts you into the group {{group}} of the project {{project}}.",
+  "signInToJoin": "Sign in to join",
+  "title": "Join a project"
+}

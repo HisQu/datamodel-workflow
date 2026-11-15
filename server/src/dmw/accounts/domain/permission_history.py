@@ -26,7 +26,12 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from datetime import datetime
 
-    from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
+    from dmw.accounts.domain.identifiers import (
+        CuratorAssignmentId,
+        GroupId,
+        JoinLinkId,
+        PermissionEventId,
+    )
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CurationScope, ProjectRole
     from dmw.accounts.domain.users import AccountState
@@ -69,6 +74,10 @@ class PermissionChange(StrEnum):
     GROUP_EXCLUDED = "group_excluded"
     GROUP_ORDER_CHANGED = "group_order_changed"
     """A scope's list, from then on; it decides management only."""
+    JOIN_LINK_MADE = "join_link_made"
+    """Someone made a link into the group (#192.2); each use is a `GROUP_MEMBER_ADDED` that
+    names the link."""
+    JOIN_LINK_REVOKED = "join_link_revoked"
 
 
 LIFECYCLE_CHANGES: Final = frozenset(
@@ -91,6 +100,8 @@ GROUP_SET_CHANGES: Final = frozenset(
         PermissionChange.GROUP_INCLUDED,
         PermissionChange.GROUP_OVERRIDES_CHANGED,
         PermissionChange.GROUP_EXCLUDED,
+        PermissionChange.JOIN_LINK_MADE,
+        PermissionChange.JOIN_LINK_REVOKED,
     }
 )
 """The changes of groups as permission sets that carry a `GroupChangeRecord`."""
@@ -144,6 +155,8 @@ class GroupChangeRecord:
     grants: GrantSet | None = None
     overrides: Mapping[Grant, Override] | None = None
     reason: str | None = None
+    join_link_id: JoinLinkId | None = None
+    """The join link made, revoked or joined through (#192.2)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -65,6 +65,9 @@ function EventText({ event }: { event: PermissionEvent }) {
       ? <>{t("permissionHistory.groupCurationTaken", { group })}</>
       : <>{t("permissionHistory.changes.group_curation_changed", { group, kinds: event.curatedKinds.map((kind) => itemKindText(kind, t)).join(", ") })}</>;
   }
+  if (event.change === "group_member_added" && event.joinLinkId !== null) {
+    return <>{t("permissionHistory.joinedThroughLink", { group: event.group?.name ?? "" })}</>;
+  }
   let scope = "";
   if (event.itemKind !== null) {
     const kind = itemKindText(event.itemKind, t);

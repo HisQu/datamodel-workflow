@@ -86,12 +86,47 @@
   },
   "itemCurator_one": "Kuratiert {{count}} Element",
   "itemCurator_other": "Kuratiert {{count}} Elemente",
+  "joinLinks": {
+    "address": "Beitrittslink",
+    "admits": "Lässt höchstens zu",
+    "copy": "Link kopieren",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "group": "Tritt der Gruppe bei",
+    "groupGone": "Eine entfernte Gruppe",
+    "hint": "Wer einen öffnet und sich anmeldet, tritt seiner Gruppe bei. Ein widerrufener Link wirkt sofort nicht mehr.",
+    "holdsFor": "Gilt für",
+    "holdsUntil": "gilt bis {{at}}",
+    "issued": "Dieser Link bringt bis zu {{count}} Personen bis {{at}} in {{group}}.",
+    "made": "erstellt von {{name}}, {{at}}",
+    "make": "Link erstellen",
+    "new": "Neuer Beitrittslink",
+    "noGroups": "Hier gibt es keine Gruppe, die Sie über einen Link vergeben dürfen.",
+    "none": "Noch keine Beitrittslinks.",
+    "people_one": "{{count}} Person",
+    "people_other": "{{count}} Personen",
+    "revoke": "Widerrufen",
+    "revokeExplained": "Niemand kann mehr darüber beitreten. Wer schon beigetreten ist, bleibt in der Gruppe.",
+    "revokeTitle": "Beitrittslink zu {{group}} widerrufen?",
+    "shownOnce": "Jetzt kopieren: Der Link wird nur einmal angezeigt.",
+    "someone": "jemandem",
+    "states": {
+      "expired": "abgelaufen",
+      "revoked": "widerrufen",
+      "used_up": "aufgebraucht"
+    },
+    "title": "Beitrittslinks",
+    "uses": "{{uses}} von {{maximum}} genutzt"
+  },
   "kept": {
     "installation_account": "Das Konto der Installation bleibt",
     "last_administrator": "Die letzte Administration muss bleiben",
     "last_project_administrator": "Die letzte Projektadministration muss bleiben"
   },
-  "kind": {"installation": "Gruppe der Installation", "project": "Gruppe dieses Projekts"},
+  "kind": {
+    "installation": "Gruppe der Installation",
+    "project": "Gruppe dieses Projekts"
+  },
   "kinds": {
     "every": "Jede Art",
     "save": "Speichern",

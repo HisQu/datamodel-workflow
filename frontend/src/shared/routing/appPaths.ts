@@ -29,6 +29,8 @@ export const ROUTE_PATTERNS = {
   login: "/login",
   firstAdministratorSetup: "/setup",
   invitationAcceptance: "/invitation",
+  /** A join link (#192.2): `/join#secret=…`. */
+  joinLink: "/join",
   verifyEmail: "/verify",
   waitingApproval: "/waiting-for-approval",
   forgotPassword: "/forgot",
@@ -167,6 +169,7 @@ export const appPaths = {
   waitingApproval: () => ROUTE_PATTERNS.waitingApproval,
   firstAdministratorSetup: () => ROUTE_PATTERNS.firstAdministratorSetup,
   invitationAcceptance: () => ROUTE_PATTERNS.invitationAcceptance,
+  joinLink: () => ROUTE_PATTERNS.joinLink,
   forgotPassword: () => ROUTE_PATTERNS.forgotPassword,
   register: () => ROUTE_PATTERNS.register,
   profile: () => ROUTE_PATTERNS.profile,

@@ -24,6 +24,7 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Permission event | `accounts_permission_events` | One grant or revocation of a membership, project role or curator assignment: project, user, role or scope, actor, time. Insert only (Q-67). |
 | Session | `accounts_sessions` | SHA-256 of the session token (unique), user, transport, expiry, state. Never the token. |
 | Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, the groups the person joins and the project they carry, expiry, state. Invitations from before groups carried them keep their project role and `approves_account` ([GS-7](#gs-7--invitations-from-a-group)). |
+| Join link | `accounts_join_links` | SHA-256 of the link's secret (unique), project, group, maker, when made, expiry, the limit of uses and the uses so far, who revoked it and when. State `active` or `revoked` as stored; `expired` and `used_up` observed ([GS-7a](#gs-7a--join-links)). |
 | Access request | `accounts_access_requests` | Who asks, the project (none for an installation permission), the permission, an optional reason, state (`pending`, `granted`, `declined`, `withdrawn`; `expired` observed), when asked and when it ends, who decided and when, the group it was granted through. At most one stored-pending per person, scope and permission ([GS-8](#gs-8--asking-for-access)). |
 | Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). History after the switch: kept as stored, removed at a purge ([GS-10](#gs-10--the-move-and-the-upgrade-stop)). |
 | Group permissions | `accounts_group_permissions` | One per group: its grants (`view`, `curate:<kind>`, …), and which of DMW's own groups it is (`system`; (project, system) unique where set). Permissions revision 3 ([GS-1](#gs-1--groups-scopes-and-inclusion)). |
@@ -131,6 +132,8 @@ tag `accounts`.
 | Invite | `InvitationTerms` (email, account role, optional project and role) → invitation and acceptance token | `permission_denied`, `resource_not_found`, `resource_already_exists` | no |
 | List / revoke invitations | project or installation | `permission_denied`, `illegal_state_transition` | revoke: no |
 | Accept invitation | token, password, name → user, in the starter group of the invited role | `resource_not_found`, `illegal_state_transition`, `invalid_value` | no; exactly once |
+| Make / list / revoke join links | project, group, lifetime, limit of uses → link and secret, shown once | `permission_denied`, `resource_not_found`, `invalid_value`, `illegal_state_transition` | revoke: no |
+| Preview / join through a link | secret (join: and a session) → offer or state; the group joined | `resource_not_found`, `rate_limited`, `illegal_state_transition`, `permission_denied`, `resource_already_exists` | no; within its limit |
 | List / disable / enable users | administrator only | `permission_denied`, `illegal_state_transition` | no |
 | Create, list, read projects | name → project with its starter groups (creator in Administrators and, by default, Curators) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
 | `projects.list_readable` | principal → the listed projects the permission check lets them read: work across projects (Thread search, auto-settle) reads only those (SOT-01); the DMW core is listed but readable only by administrators (F62) | — | yes |
@@ -184,9 +187,9 @@ are.
 - **Bearer** (API clients): `Authorization: Bearer <token>`, no CSRF header.
 
 A session works only on the transport it was started for. Tokens are 32 random bytes,
-URL-safe, prefixed `dmws_` (sessions), `dmwi_` (invitations), `dmwd_` (device codes),
-`dmwm_` (scoped tokens), `dmwv_` (email verification) or `dmwr_` (password reset) so secret
-scanners spot them.
+URL-safe, prefixed `dmws_` (sessions), `dmwi_` (invitations), `dmwj_` (join links),
+`dmwd_` (device codes), `dmwm_` (scoped tokens), `dmwv_` (email verification) or `dmwr_`
+(password reset) so secret scanners spot them.
 
 HTTP for connectors (`dmw.api.routes.connectors`, connector-protocol.md, Pairing):
 `POST /connectors/device-authorizations` and `…/poll` need no session (the device code is
@@ -731,6 +734,26 @@ Inviting into a project needs managing its people; an administrator, an invitati
 project or into an installation group needs managing accounts. No invited account waits for
 an administrator (PD-1). New invitations name no role; stored ones keep theirs and join its
 starter group. `new_member_role` leaves the rules, its stored value carried over.
+
+### GS-7a · Join links
+
+Tester comment #192.2 asked for a shareable link to join a project. Johannes, 13 Nov: "Yes, we
+should have sth like github here for managing those too to be able to revoke later", in answer
+to the recommendation "an expiring, revocable, use-limited group link".
+
+As built (provisional, `JoinLinkService`): whoever manages a project's people makes a link into
+one of its own groups they may give, as an invitation into it needs (`InvitationAuthority`),
+holding one hour to 90 days for 1 to 1000 people. The secret (`dmwj_`) is shown once and stored
+as its SHA-256. Project › Access lists the project's links with the group, maker, time made, uses
+and expiry; revoking one ends it at once. The link's page is `/join#secret=…`: the secret sits in
+the fragment, which no server or referrer sees, leaves the address bar when the page opens, and
+travels only in request bodies. A signed-in account joins through it with the maker's authority
+as it is then (`GroupMemberService.check_addition`), so a link gives nothing its group and its
+maker could not; one conditional write checks revocation, expiry and the limit and counts the use.
+Signed out, the page offers sign-in, which comes back to it, or registration where the
+installation allows it. Each unknown secret counts against the client's address with the sign-in
+backoff; uses of a real link don't count. Making and revoking a link are `join_link_made` and
+`join_link_revoked` in the permission history; each use is a `group_member_added` naming the link.
 
 ### GS-8 · Asking for access
 

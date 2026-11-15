@@ -80,6 +80,11 @@ from dmw.accounts.persistence.invitations import (
     INVITATIONS_COLLECTION_NAME,
     InvitationRepository,
 )
+from dmw.accounts.persistence.join_links import (
+    JOIN_LINK_INDEXES,
+    JOIN_LINKS_COLLECTION_NAME,
+    JoinLinkRepository,
+)
 from dmw.accounts.persistence.permission_events import (
     PERMISSION_EVENT_INDEXES,
     PERMISSION_EVENTS_COLLECTION_NAME,
@@ -127,6 +132,7 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (USERS_COLLECTION_NAME, USER_INDEXES),
     (SESSIONS_COLLECTION_NAME, SESSION_INDEXES),
     (INVITATIONS_COLLECTION_NAME, INVITATION_INDEXES),
+    (JOIN_LINKS_COLLECTION_NAME, JOIN_LINK_INDEXES),
     (PROJECTS_COLLECTION_NAME, PROJECT_INDEXES),
     (MEMBERSHIPS_COLLECTION_NAME, MEMBERSHIP_INDEXES),
     (CURATOR_ASSIGNMENTS_COLLECTION_NAME, CURATOR_ASSIGNMENT_INDEXES),
@@ -182,6 +188,7 @@ class MongoAccountRecords:
         "group_permissions",
         "groups",
         "invitations",
+        "join_links",
         "memberships",
         "pairing_tickets",
         "permission_events",
@@ -201,6 +208,7 @@ class MongoAccountRecords:
         self.invitations: Final = InvitationRepository(
             self._collections[INVITATIONS_COLLECTION_NAME]
         )
+        self.join_links: Final = JoinLinkRepository(self._collections[JOIN_LINKS_COLLECTION_NAME])
         self.projects: Final = ProjectRepository(self._collections[PROJECTS_COLLECTION_NAME])
         self.memberships: Final = MembershipRepository(
             self._collections[MEMBERSHIPS_COLLECTION_NAME]

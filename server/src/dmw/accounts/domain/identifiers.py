@@ -33,6 +33,13 @@ class InvitationId(TypedIdentifier):
 
 
 @final
+class JoinLinkId(TypedIdentifier):
+    """One shareable link into a project's group (#192.2)."""
+
+    __slots__ = ()
+
+
+@final
 class SessionId(TypedIdentifier):
     __slots__ = ()
 

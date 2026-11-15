@@ -9,6 +9,7 @@ keeps an active administrator, each project an active member in its Administrato
 
 from __future__ import annotations
 
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.group_management import (
@@ -45,7 +46,9 @@ from dmw.accounts.services.shared_lookups import (
 )
 
 if TYPE_CHECKING:
-    from dmw.accounts.domain.identifiers import GroupId
+    from dmw.accounts.domain.groups import Group
+    from dmw.accounts.domain.identifiers import GroupId, JoinLinkId
+    from dmw.accounts.domain.permission_state import PermissionState
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
@@ -59,6 +62,17 @@ if TYPE_CHECKING:
 
 _UNCHANGEABLE_SETS = frozenset({SystemGroup.ADMINISTRATORS})
 _WITHOUT_MEMBERS = frozenset({SystemGroup.EVERYONE})
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MemberAddition:
+    """A checked addition of one person to one group, not written yet (`check_addition`)."""
+
+    state: PermissionState
+    group: Group
+    system: SystemGroup | None
+    user_id: UserId
+    actor: UserId
 
 
 @final
@@ -133,6 +147,13 @@ class GroupMemberService:
     async def add_member(self, principal: Principal, group_id: GroupId, user_id: UserId) -> None:
         """Put a person into a group: someone who manages it may, if the group gives nothing
         they may not give (GS-4)."""
+        await self.apply_addition(await self.check_addition(principal, group_id, user_id))
+
+    async def check_addition(
+        self, principal: Principal, group_id: GroupId, user_id: UserId
+    ) -> MemberAddition:
+        """Every check of putting the person into the group by `principal`, nothing written:
+        scope, rank, an active account not in the group yet, and nothing ungivable (GS-4)."""
         state = await self._reader.whole()
         group = existing_group(state, group_id)
         system = system_of(state, group_id)
@@ -161,30 +182,36 @@ class GroupMemberService:
         require_givable(
             state, state.with_member(group_id, user_id), (user_id,), principal, joining=True
         )
-        if system is SystemGroup.ADMINISTRATORS:
+        return MemberAddition(
+            state=state, group=group, system=system, user_id=user_id, actor=principal.user_id
+        )
+
+    async def apply_addition(
+        self, addition: MemberAddition, *, join_link: JoinLinkId | None = None
+    ) -> None:
+        """Write a checked addition and record it; `join_link`: the link it came through."""
+        group, user_id, actor = addition.group, addition.user_id, addition.actor
+        if addition.system is SystemGroup.ADMINISTRATORS:
             changed = await self._storage.users.change_account_role(
                 user_id, expected=AccountRole.MEMBER, target=AccountRole.ADMINISTRATOR
             )
             if changed is None:
                 raise already_member()
-        else:
-            await self._storage.group_members.insert(
-                GroupMember(
-                    group_id=group_id,
-                    user_id=user_id,
-                    added_by=principal.user_id,
-                    added_at=self._clock.now(),
-                )
+        elif not await self._storage.group_members.insert(
+            GroupMember(
+                group_id=group.id, user_id=user_id, added_by=actor, added_at=self._clock.now()
             )
+        ):
+            raise already_member()
         await self._history.group_recorded(
             group.project_id,
             PermissionChange.GROUP_MEMBER_ADDED,
-            group_record(group),
-            actor=principal.user_id,
+            replace(group_record(group), join_link_id=join_link),
+            actor=actor,
             user_id=user_id,
         )
         await self._guard.access_changed(
-            state, group_id, actor=principal.user_id, people=frozenset({user_id})
+            addition.state, group.id, actor=actor, people=frozenset({user_id})
         )
 
     async def remove_member(self, principal: Principal, group_id: GroupId, user_id: UserId) -> None:
