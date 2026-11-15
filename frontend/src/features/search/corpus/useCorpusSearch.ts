@@ -143,6 +143,10 @@ export function useCorpusSearch(
   }, [corpusList, excluded, versionKey]);
   const searchedCorpora = corpusList.filter((corpus) =>
     versionKey === null ? !excluded.has(corpus.corpusId) : corpus.corpusId === version?.collectionId);
+  // The field's `/clear` (Simeon's command): the server reads it and answers `cleared`; the search
+  // then clears its own settings, only while the field still says what was searched, never over
+  // newer typing. Set after each render, so the answer reaches the latest field and filters.
+  const clearAnswered = useRef<(cleared: string) => void>(() => undefined);
   const load = useCallback(
     async (signal: AbortSignal): Promise<Found | null> => {
       if (searched === "" || scope === null) return null;
@@ -151,7 +155,9 @@ export function useCorpusSearch(
         : null;
       if (named !== null) return { kind: "named", named };
       const request = { query: searched, scope, searchIn: filters.searchIn, attached: filters.attached, scoring: filters.scoring, limit };
-      return { kind: "hits", result: await searchCorpora(projectId, request, signal) };
+      const result = await searchCorpora(projectId, request, signal);
+      if (result.cleared && !signal.aborted) clearAnswered.current(searched);
+      return { kind: "hits", result };
     },
     [projectId, searched, scope, filters, limit, opensResults],
   );
@@ -178,14 +184,11 @@ export function useCorpusSearch(
   };
   const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); setLimit(HITS_PER_STEP); enterPressedFor.current = null; };
   const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); setLimit(HITS_PER_STEP); };
-  // The field's `/clear` (Simeon's command): the server reads it; the search clears its own settings,
-  // only while the field still says what was searched, never over newer typing.
-  const clearSearch = useEffectEvent(() => {
-    if (query.trim() === searched) { changeFilters(NO_SEARCH_FILTERS); changeQuery(""); }
-  });
   useEffect(() => {
-    if (results.status === "loaded" && results.value?.kind === "hits" && results.value.result.cleared) clearSearch();
-  }, [results]);
+    clearAnswered.current = (cleared) => {
+      if (query.trim() === cleared) { changeFilters(NO_SEARCH_FILTERS); changeQuery(""); }
+    };
+  });
   const fuzzy: FuzzySupport = engine.status !== "loaded"
     ? "unknown"
     : engine.value.features.includes(FUZZY_FEATURE) ? "available" : "unavailable";
