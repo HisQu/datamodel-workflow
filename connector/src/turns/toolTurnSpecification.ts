@@ -1,3 +1,4 @@
+import os from "node:os";
 import path from "node:path";
 
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
@@ -37,10 +38,21 @@ export function toolRunSpecificationOf(turn: ToolRunStart, configuration: Connec
       memoryMegabytes: run.limits.memory_megabytes,
       maximumOutputBytes: run.limits.output_megabytes * bytesPerMegabyte,
       maximumResultBytes: configuration.limits.maximum_frame_bytes - resultFrameReserveBytes,
+      threads: threadsPerToolRun(configuration),
     },
     workspace,
     uploads: uploadsOf(turn),
   };
+}
+
+/**
+ * As many threads as the step has cores (#207's last box; slice 9 of the connector-setup draft,
+ * built provisionally, awaiting acceptance): this PC's cores, as the system offers them to the
+ * connector, shared among the tool runs it allows at once, so runs side by side don't start more
+ * threads than there are cores. A numeric library otherwise starts one per core in every run.
+ */
+function threadsPerToolRun(configuration: ConnectorConfiguration): number {
+  return Math.max(1, Math.floor(os.availableParallelism() / configuration.limits.maximum_concurrent_tool_runs));
 }
 
 /** What one run may stage on this PC, by the PC owner's settings (design A-6, A-19). */

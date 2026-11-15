@@ -835,6 +835,7 @@ Node. A runtime now has a `prepare` step before the tool's time starts; Node's d
 | Child processes | refused by the permission model | refused by the audit hook; on Windows also by a job object (one process), on macOS by `RLIMIT_NPROC` 0 |
 | Network | not governed (review is the boundary) | sockets and DNS lookups refused by the audit hook |
 | Memory | `--max-old-space-size` | the memory it really holds, never its address space (#208): a Windows job object (committed memory); elsewhere the launcher, as its supervising parent, ends it once its resident memory passes the limit |
+| Threads | not set | the numeric libraries' thread pools (`OMP_NUM_THREADS`, MKL, OpenBLAS, Accelerate, numexpr, rayon) get the step's share of this PC's cores: the cores the system offers the connector, divided by `limits.maximum_concurrent_tool_runs`, at least one (#207; built provisionally, awaiting acceptance) |
 | Time, output size, process-tree kill, stderr cap | the `ToolRunner`'s, the same for both | |
 
 **Honest limits.** Python has no permission model. The launcher's audit hook (PEP 578) is

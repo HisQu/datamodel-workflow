@@ -17,6 +17,9 @@ const pythonLauncherFiles: readonly RunFolderSupportFile[] = [
   { get sourcePath() { return bundledFilePath("tool-launchers/python/dmw_tool_launcher.py"); }, name: launcherName },
 ];
 
+/** The thread pools of the numeric libraries tools use: OpenMP (PyTorch too), MKL, OpenBLAS, Accelerate, numexpr, Rust's rayon. */
+const threadPoolVariables = ["OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS", "RAYON_NUM_THREADS"] as const;
+
 /** Python's message when an allocation fails at the limit, and the launcher's refusal. */
 const pythonFailureMarkers: FailureMarkers = {
   memoryExhausted: ["MemoryError"],
@@ -85,6 +88,7 @@ function preparedRuntime(environment: PythonEnvironment): PreparedRuntime {
         cwd: folder.path,
         environment: toolEnvironment(folder.path, {
           DMW_MEMORY_LIMIT_MEGABYTES: String(limits.memoryMegabytes),
+          ...Object.fromEntries(threadPoolVariables.map((variable) => [variable, String(limits.threads)])),
           DMW_READ_PATHS: JSON.stringify(access.readPaths),
           DMW_WRITE_PATHS: JSON.stringify(access.writePaths),
           // Python's `tempfile` and the libraries a tool uses need a temporary folder.

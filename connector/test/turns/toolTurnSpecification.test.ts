@@ -1,3 +1,4 @@
+import os from "node:os";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -32,6 +33,17 @@ describe("the tool run of a tool turn (Q-81)", () => {
     expect(specification.workspace).toBeNull();
     expect(specification.limits).toMatchObject({ timeoutMilliseconds: 30_000, memoryMegabytes: 64, maximumOutputBytes: 1024 * 1024 });
     expect(specification.limits.maximumResultBytes).toBeLessThan(configuration.limits.maximum_frame_bytes);
+  });
+
+  // Spec: #207's last box, slice 9 of the connector-setup draft (built provisionally, awaiting acceptance): a tool
+  // gets as many threads as its step has cores, its share of this PC's cores among the tool runs it allows at once.
+  it("gives each tool run its share of this PC's cores as its thread count", () => {
+    const cores = os.availableParallelism();
+    const threadsWith = (runs: number) => toolRunSpecificationOf(toolTurnStartMessage().payload, testConfiguration(`maximum_concurrent_tool_runs = ${String(runs)}`)).limits.threads;
+    expect(threadsWith(1)).toBe(cores);
+    expect(threadsWith(2) * 2).toBeLessThanOrEqual(Math.max(2, cores));
+    expect(threadsWith(2)).toBeGreaterThanOrEqual(1);
+    expect(threadsWith(cores * 4)).toBe(1);
   });
 
   it("grants the profile's workspace only as far as the PC owner opted in", () => {

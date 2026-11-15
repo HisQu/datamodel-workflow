@@ -49,7 +49,7 @@ function specification(
     workspaceFiles: {},
     workspaceRoot: null,
     maximumWorkspaceFileBytes: 1024 * 1024,
-    limits: { timeoutMilliseconds: 10_000, memoryMegabytes: 64, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024, ...overrides },
+    limits: { timeoutMilliseconds: 10_000, memoryMegabytes: 64, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024, threads: 1, ...overrides },
     workspace,
     uploads: {},
   };
