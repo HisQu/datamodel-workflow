@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { readRegistrationStatus } from "../../api/accountsApi";
+import { retryWhileBusy } from "../../api/http/busyRetry";
 import { joinThroughLink, previewJoinLink, secretFromFragment, type JoinLinkOffer } from "../../api/joinLinksApi";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { toUiError } from "../../errors/uiError";
@@ -15,7 +16,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import AuthCardPage from "./AuthCardPage";
-import { forgetHeldJoinSecret, heldJoinSecret, holdJoinSecret, retryWhileBusy } from "./joinLinkFlow";
+import { forgetHeldJoinSecret, heldJoinSecret, holdJoinSecret } from "./joinLinkFlow";
 
 /**
  * `/join#secret=…`: a join link (#192.2). It says which project and group it joins and who made

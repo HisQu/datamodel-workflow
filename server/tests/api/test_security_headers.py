@@ -88,8 +88,11 @@ def test_the_web_container_sends_the_apps_headers_on_every_location() -> None:
         "Strict-Transport-Security",
     ):
         assert f"add_header {header} " in NGINX, header
-    # A location with its own add_header would drop every header set for the server.
-    locations = re.findall(r"^\s*location [^{]*\{[^}]*\}", NGINX, flags=re.MULTILINE)
-    assert len(locations) == 9
+    # A location with its own add_header would drop every header set for the server. Every
+    # location is read whole (none nests a block that could hide one), and none sets one.
+    starts = re.findall(r"^\s*location ", NGINX, flags=re.MULTILINE)
+    locations = re.findall(r"^\s*location [^{]*\{[^{}]*\}", NGINX, flags=re.MULTILINE)
+    assert starts
+    assert len(locations) == len(starts), "a location nests a block: read it whole"
     assert all("add_header" not in location for location in locations)
     assert re.search(r"map \$http_x_forwarded_proto \$strict_transport_security", NGINX)
