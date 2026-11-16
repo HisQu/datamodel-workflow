@@ -20,6 +20,7 @@ from dmw.threads.domain.capability_basis import RouteUnavailability
 from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
 from dmw.threads.domain.path_types import TurnExecutor
+from dmw.threads.domain.run_needs import RunNeeds
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.domain.thread_status import (
     SETTLED_SHOWN,
@@ -265,6 +266,10 @@ class ThreadFacts(ThreadsModel):
     serves_participants: bool
     """The attached connector also runs other participants' turns (a server host,
     ADR-0023); a PC's runs only its host's (R2)."""
+    needs: RunNeeds
+    """Whether the Run needs a DMW Connector and an LLM, by the process schema it follows
+    (`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an
+    agent only where it does."""
     waiting_for_sender: list[int] = Field(default_factory=list)
     """Messages, by entry number, that wait until their sender holds the Thread (T-6, R2)."""
     kept_input_changes: list[KeptInputChange] = Field(default_factory=list)

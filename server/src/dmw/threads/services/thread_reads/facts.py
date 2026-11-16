@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.run_needs import run_needs_of
 from dmw.threads.domain.status_projection import (
     Departure,
     OpenRun,
@@ -70,6 +71,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
             for item in view.departures
         ],
         serves_participants=overview.serves_participants,
+        needs=run_needs_of(view, loaded.outline),
         waiting_for_sender=list(overview.waiting_for_sender),
         kept_input_changes=list(view.kept_input_changes),
         latest_outcome=view.latest_outcome,

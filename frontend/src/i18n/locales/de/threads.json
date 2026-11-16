@@ -164,6 +164,7 @@
     "loadingPoint": "Die Versionen bei diesem Eintrag werden gelesen …",
     "onNewest": "Den Fork mit der neuesten Inhaltsversion und der neuesten Version dieses Prozessschemas ausführen",
     "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten im Fork. Schritte vor dem ersten geänderten behalten ihre Ergebnisse, und der Fork macht dort weiter.",
+    "ownCopy": "Ein Fork ist ein eigener Run: eine Kopie dieses Runs bis Eintrag #{{entry}}, mit der Sie weitermachen. Dieser Run bleibt bei {{host}}.",
     "preview": {
       "continues": "läuft ab hier",
       "failed": "fehlgeschlagen; Sie können ihn erneut ausführen",

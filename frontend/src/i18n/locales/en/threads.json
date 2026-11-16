@@ -164,6 +164,7 @@
     "loadingPoint": "Reading the versions at this entry…",
     "onNewest": "Run the fork on the newest content version and the newest version of this process schema",
     "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork. Steps before the first changed one keep their results, and the fork goes on from there.",
+    "ownCopy": "A fork is a Run of your own: a copy of this Run up to entry #{{entry}}, which you go on with. This Run stays {{host}}'s.",
     "preview": {
       "continues": "runs from here",
       "failed": "failed; you can run it again",

@@ -1476,6 +1476,14 @@ agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
 - **Overview.** `GET /threads/{t}` names `serves_participants` and `waiting_for_sender` (entry
   numbers). The web app marks a waiting message ("Waits until you take over…") and says so in
   the composer for a participant who doesn't hold the Thread.
+- **What a Run needs** (16 Nov, package run-needs-honest). The facts carry `needs`
+  (`domain/run_needs.py`): `connector` when a step of the process schema followed now runs on a
+  DMW Connector (an agent or talk step, or a tool step whose tool isn't built in), `llm` when
+  an LLM carries out part of a step (`KIND_AXES`); a Run that follows no process schema, or
+  left it, needs both. The answer is the process schema's, not the remaining steps': a later
+  step can be run to (F100) and a finished one run again. The Run view shows where it runs
+  only with `connector`, and the LLM choice and the message field for an agent only with
+  `llm`; without it, someone else who may fork it gets a line on what a fork starts with.
 - **Who answered** (F70). A reply's `turn_requested` names its sender (`requested_by`), so
   the agent's answer shows the agent's avatar, badged and named ("Ada's agent") when it
   answered another person.
