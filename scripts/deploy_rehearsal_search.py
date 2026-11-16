@@ -68,7 +68,8 @@ def stage(origin: str, seed_files: Path) -> str:
     project = accounts.text_at(created, "id")
     corpus_body = {"name": "Fictional notes", "segmentation": _SEGMENTATION}
     corpus = accounts.text_at(
-        accounts.api(origin, "POST", f"/projects/{project}/corpora", corpus_body, token), "id"
+        accounts.api(origin, "POST", f"/projects/{project}/corpora", corpus_body, token),
+        "corpus_id",
     )
     imported = {
         "mode": "replace_all",
