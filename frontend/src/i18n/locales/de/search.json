@@ -36,6 +36,7 @@
     "filter": "Zeigen",
     "kinds": "Arten"
   },
+  "indexPreparing": "Der Suchindex wird vorbereitet. Die Suche läuft gleich noch einmal.",
   "noHits": "Nichts gefunden.",
   "searching": "Suche läuft…",
   "showMore": "Mehr zeigen",

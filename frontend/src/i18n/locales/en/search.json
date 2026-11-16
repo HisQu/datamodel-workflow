@@ -36,6 +36,7 @@
     "filter": "Show",
     "kinds": "Kinds"
   },
+  "indexPreparing": "The search index is being prepared. The search runs again shortly.",
   "noHits": "Nothing found.",
   "searching": "Searching…",
   "showMore": "Show more",
