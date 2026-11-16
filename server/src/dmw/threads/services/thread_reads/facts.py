@@ -42,7 +42,8 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
     waits = tuple(wait for turn in overview.waiting if (wait := turn.wait) is not None)
     open_turn = view.open_turn
     turn_states = {turn_id: found.state for turn_id, found in overview.open_records.items()}
-    on_server = record is not None and record.runs_on_server
+    # From the open turn's request, also before its record is written (Sol r2).
+    on_server = open_turn is not None and open_turn.runs_on_server
     steps = step_details(
         loaded.steps,
         folded,
@@ -58,11 +59,12 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
     def shown(turn_id: str) -> StepDisplayState:
         """An open turn's display state by C's one rule (D2-6), from its record and waits."""
         found = overview.open_records.get(turn_id)
-        own_calls = asked if open_turn is not None and turn_id == open_turn.turn_id else ()
+        is_open = open_turn is not None and turn_id == open_turn.turn_id
+        here = on_server if is_open else found is not None and found.runs_on_server
         return turn_display_state(
             found.state if found is not None else None,
-            turn_wait_kinds(turn_id, waits, own_calls),
-            host_offline=host_offline and not (found is not None and found.runs_on_server),
+            turn_wait_kinds(turn_id, waits, asked if is_open else ()),
+            host_offline=host_offline and not here,
         )
 
     return ThreadFacts(

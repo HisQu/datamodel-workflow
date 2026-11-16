@@ -130,6 +130,9 @@ class OpenTurn:
     """When the request entry was appended: what a step's elapsed time counts from."""
     turn_kind: TurnKind
     executor: TurnExecutor
+    runs_on_server: bool
+    """Its request says the server runs it (`ToolTurnRequestedPayload.runs_on_server`): known
+    from the request on, before its turn record is written."""
     step_key: str | None
     covers: tuple[int, ...]
 
