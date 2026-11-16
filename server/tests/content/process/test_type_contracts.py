@@ -11,6 +11,7 @@ import pytest
 
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.workflows import InputBinding
 from dmw.content.public.project import (
     CreateItem,
     OntologyModuleContent,
@@ -144,16 +145,21 @@ async def test_the_workflows_that_give_a_type_are_named_whatever_they_start_from
     # hand. Preparing from nothing leaves out a Workflow that needs a document; this doesn't.
     library, version, _step, flow = await fictional_library(content_module)
     project, _labels = await pinning_project(content_module, library, version)
+    # The project's own version of the library Workflow, which starts from a document, exports
+    # its annotating step's result: it gives annotations.
+    library_flow = await content_module.process_items.open_workflow(VersionRef.parse(flow))
+    exports = {"annotations": InputBinding(from_step="annotate", part="result")}
+    view = await merged(
+        content_module, project, [CreateItem(library_flow.model_copy(update={"exports": exports}))]
+    )
+    own = new_reference(view, ProjectItemKind.WORKFLOW, library_flow.name)
     latest = await content_module.project_content.latest_version(project)
-    (entry,) = (
-        await content_module.process_contracts.list_workflows(latest, text_filter=None)
-    ).workflows
-    made = entry.declarations.outputs[0].produces[0].type
+    made = BaseType.ANNOTATION.value
     from_nothing = PrepareIntent(
         version=latest, available=(), wanted_output=TypeRef(type=made), workflow=None, values={}
     )
 
     assert (await content_module.process_contracts.prepare(from_nothing)).workflows == ()
     giving = await content_module.type_contracts.workflows_giving(latest, made)
-    assert [str(reference) for reference in giving] == [flow]
+    assert [str(reference) for reference in giving] == [own]
     assert await content_module.type_contracts.workflows_giving(latest, f"{DMWP}Release") == ()
