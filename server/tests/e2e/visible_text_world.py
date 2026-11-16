@@ -35,6 +35,7 @@ from dmw.api.application import create_app
 from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
+from tests.api.library_extraction import pin_library, seed_library
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
@@ -47,7 +48,10 @@ from tests.api.threads_setup import (
     receive_until,
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.e2e.library_project import library_workflows
 from tests.e2e.sandbox_seed import (
+    BRUNO,
+    CLARA,
     KONRAD,
     STAGE_FLAG,
     Membership,
@@ -73,6 +77,8 @@ FRONTEND: Final = Path(__file__).resolve().parents[3] / "frontend"
 # the check's browser where none of that reaches it, or says why it couldn't.
 BROWSER_NAMESPACE: Final = FRONTEND.parent / "scripts" / "browser_namespace.py"
 IRI_BASE: Final = "http://dmw.example.invalid/id"
+RELEASE_FILE: Final = "release-the-knowledge-data"
+"""The library's release Workflow, by its file's name."""
 EX: Final = FICTIONAL_NAMESPACE
 MODEL: Final = (
     OntologyModuleContent(
@@ -296,12 +302,32 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
     return world, pages
 
 
+def release_workflow(world: ApiWorld) -> str:
+    """The project pins the seeded fictional library (`seed_library`, its current items) and
+    names its "Release the knowledge data", so a release can start beside the world's data
+    model and accepted results; that Workflow's reference. The sandbox's own server installs
+    the shipped library only minutes after it starts (its history replay), after a walk ends."""
+    library = seed_library(world)
+    (release,) = (item for item, name in library_workflows().items() if name == RELEASE_FILE)
+    pin_library(world, library, (), workflows=[release])
+    reference = DmwApiClient(TestClientTransport(world.client)).item_reference(library, release)
+    assert reference is not None, release
+    return reference
+
+
 def _sandbox_seed(client: TestClient) -> Seed:
     """The world for `just sandbox walk`, with Konrad, a historian who contributes to its project:
-    the person the regest page is for, to whom the fictional project is the only one, chosen."""
+    the person the regest page is for, to whom the fictional project is the only one, chosen;
+    and for the release step, the library's release Workflow (`release_workflow`), Bruno, who
+    administers the project and may release, and Clara, who reads it."""
     world, pages = _stage(client)
+    release_workflow(world)
     admin = signed_in(DmwApiClient(TestClientTransport(client)), administrator(world))
     konrad = approved_member(admin, KONRAD, Membership(world.project_id, ProjectRole.CONTRIBUTOR))
+    bruno = approved_member(
+        admin, BRUNO, Membership(world.project_id, ProjectRole.PROJECT_ADMINISTRATOR)
+    )
+    clara = approved_member(admin, CLARA, Membership(world.project_id, ProjectRole.READER))
     # The annotation set's own page shows the span view outside Documents; walks only, since the
     # visible-ids check's pages are the main pages.
     document_id = pages["document"].removeprefix("/documents/").split("@")[0]
@@ -313,7 +339,8 @@ def _sandbox_seed(client: TestClient) -> Seed:
     )
     annotation_set = f"/items/{quote(str(at(sets, 'items', 0, 'reference')), safe='@')}"
     walked = {**pages, "annotation-set": annotation_set}
-    return Seed({"administrator": administrator(world), "historian": konrad}, walked)
+    people = {"administrator": administrator(world), "historian": konrad}
+    return Seed({**people, "releaser": bruno, "reader": clara}, walked)
 
 
 def world_settings(directory: Path) -> DmwSettings:

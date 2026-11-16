@@ -1,6 +1,7 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString, type JsonObject } from "../http/jsonDecoding";
+import type { UiError } from "../../errors/uiError";
 import { parseCollectionVersionRef } from "../../shared/references/contentReferences";
 import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
 
@@ -92,6 +93,11 @@ export function listContentVersions(projectId: string, signal?: AbortSignal, com
     signal,
     decodeResponse: (body) => readArray(body, "model versions", (item) => readCollectionVersionSummary(item, "model version")),
   });
+}
+
+/** A project gets its content with its first change set; before that, its content routes answer with this. */
+export function hasNoContentYet(error: UiError): boolean {
+  return error.kind === "problem" && error.problem.code === "resource_not_found" && error.problem.details["resource_kind"] === "project_content";
 }
 
 /**

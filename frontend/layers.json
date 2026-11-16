@@ -1063,11 +1063,6 @@
         "reason": "import { connectAndReturnHere } from \"../../profile/connections/connectProvider\"; export these bindings from features/profile/index.ts."
       },
       {
-        "file": "features/sources/import/importSetup.ts",
-        "imports": "features/ontology",
-        "reason": "import { hasNoContentYet } from \"../../ontology/modelVersions\"; export these bindings from features/ontology/index.ts."
-      },
-      {
         "file": "features/sources/import/useImportPreparation.ts",
         "imports": "features/threads",
         "reason": "import { useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."

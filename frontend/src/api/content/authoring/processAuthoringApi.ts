@@ -5,6 +5,7 @@ import { readShapeViolations, type ShapeViolations } from "../mergeBlockDecoders
 import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
 import { readStepPlan, type StepPlan } from "../stepPlans";
 import { toUiError } from "../../../errors/uiError";
+import { hasNoContentYet } from "../workflowsApi";
 import { decodeProcessItemContent, decodeWorkflowInputDeclaration, type ProcessItemContent, type WorkflowInputDeclaration } from "./processContentDecoders";
 import { decodeRecord, oneOf } from "./selectorDecoders";
 
@@ -101,8 +102,7 @@ export async function listProjectItems(projectId: string, commit: string | null,
   try {
     return await readProjectItemPages(projectId, commit, signal);
   } catch (caught: unknown) {
-    const error = toUiError(caught);
-    if (commit === null && error.kind === "problem" && error.problem.code === "resource_not_found" && error.problem.details["resource_kind"] === "project_content") {
+    if (commit === null && hasNoContentYet(toUiError(caught))) {
       return { version: null, items: [] };
     }
     throw caught;

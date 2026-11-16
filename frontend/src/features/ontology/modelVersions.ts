@@ -1,9 +1,9 @@
 import type { VersionLabel } from "../../api/content/versionDecoders";
 import { JsonContractError } from "../../api/http/jsonDecoding";
 import { listDataModelChanges as listDataModelChangeLabels } from "../../api/content/versionsApi";
-import { listContentVersions, type ContentVersion } from "../../api/content/workflowsApi";
+import { hasNoContentYet, listContentVersions, type ContentVersion } from "../../api/content/workflowsApi";
 import { parseCollectionVersionRef } from "../../shared/references/contentReferences";
-import { toUiError, type UiError } from "../../errors/uiError";
+import { toUiError } from "../../errors/uiError";
 import { readableChangeSetTitle } from "../changeSets/changeSetTitle";
 
 /** The first line of a commit message: its subject, without trailers such as the change set. */
@@ -18,15 +18,6 @@ const MERGE_SUBJECT = /^Merge change set '(.*)'$/su;
 export function versionName(message: string): string {
   const subject = messageSubject(message);
   return readableChangeSetTitle(MERGE_SUBJECT.exec(subject)?.[1] ?? subject);
-}
-
-/** A project gets its content with its first change set; before that it has no version. */
-export function hasNoContentYet(error: UiError): boolean {
-  return (
-    error.kind === "problem" &&
-    error.problem.code === "resource_not_found" &&
-    error.problem.details["resource_kind"] === "project_content"
-  );
 }
 
 /** The project's model versions, newest first; none for a project without content yet. */

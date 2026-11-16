@@ -2,12 +2,11 @@ import { useCallback, useState } from "react";
 import { placementsAt, type BoundDefinitions, type ProcessCatalogue, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { readUploadWorkflow } from "../../../api/content/hostingApi";
 import { listProjectItems } from "../../../api/content/authoring/processAuthoringApi";
-import { listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
+import { hasNoContentYet, listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
 import { readDmwLibraryState, type DmwLibraryState } from "../../../api/projectsApi";
 import { toUiError } from "../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
-import { hasNoContentYet } from "../../ontology/modelVersions";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import { corpusTargetDraft, importTargetOf, type ImportTarget, type SegmentationTemplateName } from "./corpusImport";
 
