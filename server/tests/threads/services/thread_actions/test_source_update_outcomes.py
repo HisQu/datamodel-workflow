@@ -19,11 +19,13 @@ from dmw.content.git_host.connection_records import (
     write_connections,
 )
 from dmw.content.public.git_host import ConnectionState, UpdateRequestState
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ThreadId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.run_removal.persistence.records import RunRecords
 from dmw.threads.services.thread_actions.source_updates import WAITING_FOR_HOST
+from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.services.thread_actions.test_source_updates import world
@@ -280,3 +282,36 @@ async def test_a_start_cut_off_before_its_request_said_so_goes_on_with_its_run(
     assert (resumed.state, resumed.thread) == (UpdateRequestState.STARTED, request.thread)
     runs = await world.threads.storage.threads.list_of_project(world.project_id, limit=50)
     assert [str(run.thread_id) for run in runs] == [request.thread]
+
+
+async def test_retrying_an_update_whose_resumed_start_failed_starts_a_new_run(
+    world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A start cut off before its request said so, whose recovery then finds the Workflow
+    version gone: the failed request names that Run, so "Update now" starts a new one."""
+    initial, request = await _started(world, tmp_path)
+    made = request.thread
+    cut_off = (replace(request, state=UpdateRequestState.PENDING, thread=None, detail=None),)
+    _rewrite(world, initial.connection, lambda c: replace(c, requests=cut_off))
+
+    async def gone(_starts: ThreadStarts, _actor: object, _key: str) -> None:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "Fictional: the Workflow version is gone.",
+            details={"resource_kind": "item_version"},
+        )
+
+    with monkeypatch.context() as patched:
+        patched.setattr(ThreadStarts, "resume", gone)
+        await world.threads.source_updates.sweep()
+    (failed,) = (await connection_view(world, initial)).connection.requests
+    assert (failed.state, failed.thread) == (UpdateRequestState.FAILED, made)
+    await world.content.source_connections.request_update(
+        initial.connection.source_id, initial.connection.connection_id
+    )
+    await _sweeps(world.threads)
+    (again,) = (await connection_view(world, initial)).connection.requests
+    assert again.state is UpdateRequestState.STARTED
+    assert again.thread not in {None, made}
+    runs = await world.threads.storage.threads.list_of_project(world.project_id, limit=50)
+    assert len(runs) == 2

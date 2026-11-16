@@ -310,10 +310,22 @@ class SourceUpdates:
             )
             return
         reason = settled.failure.value
+        # A pending request may have made its Run before the failure (a start cut off, then
+        # resumed): the request names it, so that "Update now" starts a new one.
+        made = (
+            await self._starts.made_by(connection.host, creation_key(connection, request))
+            if request.state is UpdateRequestState.PENDING
+            else None
+        )
         await connections_mark(
             self._content,
             connection,
-            RequestProgress(commit, UpdateRequestState.FAILED, detail=reason),
+            RequestProgress(
+                commit,
+                UpdateRequestState.FAILED,
+                thread=None if made is None else str(made),
+                detail=reason,
+            ),
         )
         _logger.warning(
             "A source update can never go on by itself; it failed",

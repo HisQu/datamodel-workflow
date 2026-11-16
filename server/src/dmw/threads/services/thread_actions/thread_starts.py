@@ -163,6 +163,12 @@ class ThreadStarts:
             )
         return await self._complete(record, started)
 
+    async def made_by(self, actor: UserId, client_key: str) -> ThreadId | None:
+        """The Thread the actor's start with this key made, complete or cut off; `None` when
+        no start used the key."""
+        record = await self._context.storage.threads.find_by_creation_key(actor, client_key)
+        return None if record is None else record.thread_id
+
     async def resume(self, actor: UserId, client_key: str) -> LoadedThread | None:
         """The run the actor's start with this key made, loadable: a complete start as it was
         made, whatever its source or model did since; one cut off between its record and its
