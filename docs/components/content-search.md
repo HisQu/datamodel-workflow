@@ -8,7 +8,7 @@ Paths are under `server/src/dmw/` or `frontend/src/` unless written in full.
 D-16 records that tuning, prefix syntax, highlighting by the engine and vector search wait for
 the colleague who built v1's regest search. The search language (its parser and its
 search-field commands) and its MongoDB mapping came over from v1 as they were (CO-12) and live
-here: `content/search/language/` and `content/search/mongo_convert_query.py`. SG-7 says how to
+here: `content/search/query_language/` and `content/search/mongo_convert_query.py`. SG-7 says how to
 work on them. The design round of 13 Nov 2026 for regest search, a proposal awaiting
 Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../proposals/regest-search/):
 [the v1 inventory](../proposals/regest-search/inventory.md),
@@ -26,7 +26,7 @@ Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../propos
 | Client | `api/content/searchApi.ts` (`searchCorpora`) | `GET /api/projects/{project}/search` and its decoding |
 | Route | `api/routes/content/content_reads.py` (`search_corpora`) | Permission, the versions searched, `SearchTarget` |
 | Operation | `content/services/corpus/corpus_search.py` (`CorpusSearchService.search`) | The three strategies and their merge |
-| The search language | `content/search/language/` | The query parser and the command grammar, engine-neutral (import contract `search-language-stands-alone`) |
+| The search language | `content/search/query_language/` | The query parser and the command grammar, engine-neutral (import contract `search-language-stands-alone`) |
 | Syntax | `content/search/query.py` | The typed query DMW reads from the parser's tree |
 | Search-field commands | `content/search/commands.py` | What `/type:`, `/scoring:`, `/search_ontology`, `/header_label:`, `/subentry_label:` and `/clear` mean here |
 | Engine port | `content/search/ports.py` (`CorpusSearch`) | What an engine takes and returns |
@@ -155,7 +155,7 @@ follows.
 
 From `server/`:
 
-- **Pure, no Docker, seconds:** the language's own cases (`tests/content/search/language/`),
+- **Pure, no Docker, seconds:** the language's own cases (`tests/content/search/query_language/`),
   the MongoDB mapping's (`test_mongo_convert_query.py`), what DMW reads from the parser's tree
   (`tests/content/search/test_search_query.py`),
   what each engine is asked
@@ -193,9 +193,9 @@ to corpora, filters and ranking. The behaviour cases say what every engine must 
    `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, then
    `cd dmw-v2/server` and `uv sync`.
 2. Run the language's and the mapping's own tests (seconds, no database):
-   `uv run pytest tests/content/search/language tests/content/search/test_mongo_convert_query.py`.
-3. Change the language or the mapping and its test beside it: `src/dmw/content/search/language/`
-   with `tests/content/search/language/`, or `src/dmw/content/search/mongo_convert_query.py`
+   `uv run pytest tests/content/search/query_language tests/content/search/test_mongo_convert_query.py`.
+3. Change the language or the mapping and its test beside it: `src/dmw/content/search/query_language/`
+   with `tests/content/search/query_language/`, or `src/dmw/content/search/mongo_convert_query.py`
    with `tests/content/search/test_mongo_convert_query.py`. Run step 2 again.
 4. Say what the search must now find: add a case to
    `tests/content/search/search_behaviour_cases.toml` (a query and its hits over the fictional
@@ -215,8 +215,8 @@ to corpora, filters and ranking. The behaviour cases say what every engine must 
 
 | Changed freely, with its tests | DMW's, changed with DMW's review |
 |---|---|
-| `language/regest_search_parser.py`: the query grammar | `query.py`, `commands.py`: what DMW reads from the tree and the commands |
-| `language/search_query_directives.py`: the command grammar | `mongo_query.py`: DMW's index, fields and filters around the mapping |
+| `query_language/regest_search_parser.py`: the query grammar | `query.py`, `commands.py`: what DMW reads from the tree and the commands |
+| `query_language/search_query_directives.py`: the command grammar | `mongo_query.py`: DMW's index, fields and filters around the mapping |
 | `mongo_convert_query.py`: the tree as a MongoDB Search operator | `sqlite_query.py`, the adapters, `ranking.py`, `attached.py` |
 | `search_behaviour_cases.toml`: new cases and `red` marks | the operation, the API and the web app |
 
@@ -228,7 +228,7 @@ their author's style; ruff and strict mypy leave them out (`server/pyproject.tom
 **A ready first task: C-11.** An unknown `/type:` value is read as `all` today. It should be
 refused with a plain message, and the type words (`raw`, `annotated`, `ontology`) should come in
 as a parameter rather than a constant. The case is in the table, red on both engines; it turns
-green with the change in `language/search_query_directives.py`. An unknown `/scoring:` value is
+green with the change in `query_language/search_query_directives.py`. An unknown `/scoring:` value is
 read as `constant` the same way. The test beside it checks `/type:` and `/scoring:` together
 today; replace the unknown-type expectation and keep the unknown-scoring one. Beside it, two
 input rules DMW still applies on top of the
@@ -245,7 +245,7 @@ prefix; `matching.py` marks it in the snippet.
 
 ```mermaid
 flowchart TB
-  subgraph lang["The search language, language/: engine-neutral"]
+  subgraph lang["The search language, query_language/: engine-neutral"]
     P["regest_search_parser.py"]
     Cmd["search_query_directives.py"]
   end

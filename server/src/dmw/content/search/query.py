@@ -1,6 +1,6 @@
 """DMW's typed view of a search query, read from the search language (content.md D-16).
 
-The language is `language/` (`parse_regest_search_query`, carried over from v1, CO-12); its
+The language is `query_language/` (`parse_regest_search_query`, carried over from v1, CO-12); its
 own tests are the language's cases. This module reads the parser's tree into the typed
 query every engine and the hit locator take:
 
@@ -20,7 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from dmw.content.search.language import parse_regest_search_query
+from dmw.content.search.query_language import parse_regest_search_query
 
 
 @dataclass(frozen=True, slots=True)

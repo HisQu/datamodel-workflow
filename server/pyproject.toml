@@ -62,10 +62,10 @@ src = ["src", "tests"]
 # their author's style, not DMW's lint.
 extend-exclude = [
     "seed/*/hosted-sources",
-    "src/dmw/content/search/language/regest_search_parser.py",
+    "src/dmw/content/search/query_language/regest_search_parser.py",
     "src/dmw/content/search/mongo_convert_query.py",
-    "src/dmw/content/search/language/search_query_directives.py",
-    "tests/content/search/language/test_*.py",
+    "src/dmw/content/search/query_language/search_query_directives.py",
+    "tests/content/search/query_language/test_*.py",
     "tests/content/search/test_mongo_convert_query.py",
 ]
 
@@ -167,10 +167,10 @@ disallow_any_explicit = false
 # (CO-12): their bodies are not held to strict typing; the entry points DMW calls are annotated.
 [[tool.mypy.overrides]]
 module = [
-    "dmw.content.search.language.regest_search_parser",
+    "dmw.content.search.query_language.regest_search_parser",
     "dmw.content.search.mongo_convert_query",
-    "dmw.content.search.language.search_query_directives",
-    "tests.content.search.language.*",
+    "dmw.content.search.query_language.search_query_directives",
+    "tests.content.search.query_language.*",
     "tests.content.search.test_mongo_convert_query",
 ]
 ignore_errors = true
@@ -205,16 +205,16 @@ exclude_type_checking_imports = false
 
 [[tool.importlinter.contracts]]
 id = "search-language-stands-alone"
-name = "The search language (content.search.language) imports nothing of DMW, so it runs and is tested on its own"
+name = "The search language (content.search.query_language) imports nothing of DMW, so it runs and is tested on its own"
 type = "forbidden"
-source_modules = ["dmw.content.search.language"]
+source_modules = ["dmw.content.search.query_language"]
 forbidden_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "pymongo", "sqlite3"]
 
 [[tool.importlinter.contracts]]
 id = "mongo-mapping-only-for-mongodb"
 name = "Only the MongoDB adapter (mongo_query) uses the MongoDB mapping; the language and light mode read queries without it"
 type = "forbidden"
-source_modules = ["dmw.content.search.language", "dmw.content.search.query", "dmw.content.search.commands", "dmw.content.search.sqlite_query", "dmw.content.search.sqlite_corpus_search"]
+source_modules = ["dmw.content.search.query_language", "dmw.content.search.query", "dmw.content.search.commands", "dmw.content.search.sqlite_query", "dmw.content.search.sqlite_corpus_search"]
 forbidden_modules = ["dmw.content.search.mongo_convert_query"]
 
 [[tool.importlinter.contracts]]

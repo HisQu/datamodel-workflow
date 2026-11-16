@@ -1,6 +1,6 @@
 import pytest
 
-from dmw.content.search.language.regest_search_parser import parse_regest_search_query
+from dmw.content.search.query_language.regest_search_parser import parse_regest_search_query
 
 
 @pytest.mark.parametrize(

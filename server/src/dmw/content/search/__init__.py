@@ -8,7 +8,7 @@ in `content/services/corpus/corpus_search.py`, drives the parts below;
 `GET /api/projects/{project}/search` (`api/routes/content/content_reads.py`) and the
 agents' `search_corpus` tool call it.
 
-- `language/`: the search language, engine-neutral and free of DMW: the query parser and
+- `query_language/`: the search language, engine-neutral and free of DMW: the query parser and
   the search-field command grammar, carried over from v1 (CO-12).
 - `query.py`: the typed query every engine takes, read from the parser's tree.
 - `commands.py`: the search-field commands (`/type:`, `/scoring:`, `/header_label:` …),

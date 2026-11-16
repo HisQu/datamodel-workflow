@@ -602,7 +602,7 @@ Amended 2026-10-27 by [ADR-0034](../adr/0034-one-search-mongodb-search-by-defaul
 `corpus_search.search(corpus versions, query, segment type, limit)` is DMW's one search: every
 caller, over one corpus version, a selection or all of a project's corpora (F20, F31). The
 query is Simeon's v1 syntax, parsed by his parser, carried over into v2 as it is
-(`content/search/language/`, CO-12), and read once into a typed query
+(`content/search/query_language/`, CO-12), and read once into a typed query
 (`content/search/query.py`): words are all required and a bare word matches the words it
 starts, `"…"` is a phrase of whole words, `OR` separates alternatives (`AND` binds tighter), and `word~1` or `word~2` is fuzzy. **A document
 matches when an alternative's every term occurs in it, in any segments; a phrase stays within

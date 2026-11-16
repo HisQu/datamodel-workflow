@@ -68,7 +68,7 @@ Owner: DMW server.
     - **`rdf/`** RDF for project content: DMW's own terms and triples, canonical graphs and Turtle, the triple-level diff, and the `RdfSyntax` port on pyoxigraph (D-9, D-12).
     - **`reviews/`** Review decisions and the review rules (reviews.md R-1 to R-4, R-9).
     - **`search/`** DMW's one search over corpus versions (D-16): its syntax, the `CorpusSearch` port, both engines, the ranking order and the hit locator. The operation that drives them is `services/corpus/corpus_search.py`; the guide is `docs/components/content-search.md`.
-      - **`language/`** The search language: what a user types into DMW's one search means, before any engine runs it. Engine-neutral and free of DMW: it imports nothing of DMW and no engine (import contract `search-language-stands-alone`), so its tests run alone in seconds (`tests/content/search/language/`).
+      - **`query_language/`** The search language: what a user types into DMW's one search means, before any engine runs it. Engine-neutral and free of DMW: it imports nothing of DMW and no engine (import contract `search-language-stands-alone`), so its tests run alone in seconds (`tests/content/search/query_language/`).
     - **`services/`** Use cases of project content (module B): corpora, change sets, reviews, checks, process items and ontology reads, assembled by `build_content_module`.
       - **`change_sets/`** Use cases of change sets of project content: their lifecycle, proposal retries, the checks of a model version and their cache, instance data checks, competency question imports and collection versions (D-5, D-13).
       - **`corpus/`** Use cases of corpora: create and import, corpus change sets and their paged reads, source scopes, and the impact report of a corpus change (D-3, D-4, Q-30, Q-115).
@@ -223,7 +223,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 
 | Contract | Kind | Rule |
 |---|---|---|
-| `search-language-stands-alone` | forbidden | The search language (content.search.language) imports nothing of DMW, so it runs and is tested on its own |
+| `search-language-stands-alone` | forbidden | The search language (content.search.query_language) imports nothing of DMW, so it runs and is tested on its own |
 | `mongo-mapping-only-for-mongodb` | forbidden | Only the MongoDB adapter (mongo_query) uses the MongoDB mapping; the language and light mode read queries without it |
 | `kernel-imports-no-module` | forbidden | The shared kernel imports no module, no API and no entry point |
 | `accounts-imports-only-kernel` | forbidden | Accounts and projects (A) import only the kernel |
