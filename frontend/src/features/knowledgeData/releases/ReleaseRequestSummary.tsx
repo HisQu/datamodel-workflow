@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ReleaseRequest } from "./releaseRequest";
 import { processTerm } from "../../../api/content/processTerms";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useReportShown } from "../../../shared/loading/shownToConfirm";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { ContentVersionName } from "../../versions";
 import { classText } from "../../workflows/inputCards/typeWords";
@@ -21,6 +22,8 @@ export default function ReleaseRequestSummary({ projectId, request }: { projectI
   const sources = members.join(" ");
   const load = useCallback((signal: AbortSignal) => loadResultSummaries(sources === "" ? [] : sources.split(" "), signal), [sources]);
   const results = useLoad(load);
+  // A step that asks to confirm this release waits until every result is shown.
+  useReportShown(results.state.status === "loaded" ? "shown" : results.state.status);
   return (
     <dl className="app-surface-muted grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 rounded p-2 text-sm">
       <dt className="app-text-muted">{classText(processTerm("ContentVersion"), t)}</dt>
