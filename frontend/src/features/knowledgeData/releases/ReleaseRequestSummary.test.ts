@@ -59,16 +59,20 @@ it("shows each chosen result as the chooser did, with the content version, title
   await i18n.changeLanguage("en");
 });
 
-it("reads the chosen results once while the request names the same ones, also when it is read afresh", async () => {
-  // Spec: the Run view reads the request from its entry on every render; the same members must
-  // not load again, or the summary would never settle.
+it("keeps showing the chosen results when the request is read afresh, loading them once", async () => {
+  // Spec: the Run view reads the request from its entry on every render; the summary must stay
+  // shown, not fall back to loading, or a person would never see it settle.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
   asked.length = 0;
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
     await act(async () => { root.render(createElement(ReleaseRequestSummary, { projectId: "fictional-project", request })); await new Promise((resolve) => setTimeout(resolve, 0)); });
     await act(async () => { root.render(createElement(ReleaseRequestSummary, { projectId: "fictional-project", request: { ...request, members: [...request.members] } })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(host.textContent).toContain("Document fiction@v1");
+    expect(host.querySelector('a[href="/threads/run-7"]')).not.toBeNull();
+    expect(host.textContent).not.toContain(i18n.t("common.loading"));
     expect(asked).toEqual([["run-7#4"]]);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
