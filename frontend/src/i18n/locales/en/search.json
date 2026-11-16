@@ -38,9 +38,9 @@
   "fuzzyRefused": "Fuzzy words such as word~1 need the full search. This installation runs the light search. Remove the ~ and search again.",
   "help": {
     "address": "Add @version or #segment to a key to open that version or segment.",
-    "commandClear": "/clear empties the field and resets the filters without searching. A command takes its value after a colon; an unknown command is refused.",
+    "commandClear": "/clear alone empties the field and resets the filters without searching; with words, the words are searched. A command takes its value after a colon; an unknown command is refused.",
     "commandLabels": "/header_label:person keeps the documents with that label in the head, /subentry_label:place those with it in a subentry. With =, the label must mark a text containing the value, and the value must stand as whole words in a text marked there: /header_label:[person=Ada]. Separate several with commas; all are required. Labels alone, without words, list their documents by key.",
-    "commandScoring": "/scoring:constant orders the results unweighted, /scoring:Bm_25 best match first.",
+    "commandScoring": "/scoring:constant orders the results unweighted, /scoring:Bm_25 best match first; with Unweighted chosen under Order, /scoring:Bm_25 is refused.",
     "commandStatements": "/search_ontology searches the attached statements instead of the text.",
     "commandType": "/type:raw, /type:annotated or /type:ontology keeps the documents with nothing attached, with annotations, or with statements extracted from them.",
     "commands": "Commands",

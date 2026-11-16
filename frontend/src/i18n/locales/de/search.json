@@ -38,9 +38,9 @@
   "fuzzyRefused": "Unscharfe Wörter wie wort~1 brauchen die volle Suche. Diese Installation nutzt die leichte Suche. Entfernen Sie das ~ und suchen Sie noch einmal.",
   "help": {
     "address": "Mit @Version oder #Segment nach einem Schlüssel öffnen Sie diese Version oder dieses Segment.",
-    "commandClear": "/clear leert das Feld und setzt die Filter zurück, ohne zu suchen. Ein Befehl nimmt seinen Wert nach einem Doppelpunkt; ein unbekannter Befehl wird abgelehnt.",
+    "commandClear": "/clear allein leert das Feld und setzt die Filter zurück, ohne zu suchen; mit Wörtern werden die Wörter gesucht. Ein Befehl nimmt seinen Wert nach einem Doppelpunkt; ein unbekannter Befehl wird abgelehnt.",
     "commandLabels": "/header_label:person behält die Dokumente mit diesem Label im Kopf, /subentry_label:place die mit ihm in einem Untereintrag. Mit = muss das Label einen Text markieren, der den Wert enthält, und der Wert muss dort als ganze Wörter in einem markierten Text stehen: /header_label:[person=Ada]. Mehrere durch Kommas trennen; alle sind nötig. Labels allein, ohne Wörter, listen ihre Dokumente nach Schlüssel.",
-    "commandScoring": "/scoring:constant ordnet die Ergebnisse ungewichtet, /scoring:Bm_25 die besten Treffer zuerst.",
+    "commandScoring": "/scoring:constant ordnet die Ergebnisse ungewichtet, /scoring:Bm_25 die besten Treffer zuerst; ist unter Reihenfolge Ungewichtet gewählt, wird /scoring:Bm_25 abgelehnt.",
     "commandStatements": "/search_ontology durchsucht die angehängten Aussagen statt des Textes.",
     "commandType": "/type:raw, /type:annotated oder /type:ontology behält die Dokumente ohne angehängte Daten, mit Annotationen oder mit daraus extrahierten Aussagen.",
     "commands": "Befehle",
