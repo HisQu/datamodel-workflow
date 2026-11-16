@@ -3,6 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
+import { getRoleItem } from "../../../api/content/itemsApi";
 import { getReview } from "../../../api/content/reviewsApi";
 import { readSourceDocument, type SourceDocument } from "../../../api/content/sourcesApi";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
@@ -110,14 +111,16 @@ const DOCUMENT: SourceDocument = {
   fullText: TEXT, segments: [{ segmentPath: "head", segmentType: "head", text: TEXT, start: 0, end: TEXT.length }],
 };
 
+const INSTANCE_DATA = { output_kind: "instance_data", document: "fictional@v1", documents: [], model: `content@${"c".repeat(40)}`, statements: [{
+  claim: "explicit", note: "",
+  triples: ['<urn:dmw:entity:ortwin> <http://www.w3.org/2000/01/rdf-schema#label> "Ortwin Fabelmann" .'],
+  evidence: [{ segment: "fictional@v1#head", start: 0, end: 16, quote: "Ortwin Fabelmann" }],
+}] };
+
 it.each([
   ["a change set", { output_kind: "change_set", change_set_id: "change-1", head: "head-1", collection: "project_content" }],
   ["annotations", { output_kind: "annotations", document: "fictional@v1", label_list: "labels@v1", annotations: [{ segment: "fictional@v1#head", start: 0, end: 16, quote: "Ortwin Fabelmann", label: "person", note: "" }] }],
-  ["instance data", { output_kind: "instance_data", document: "fictional@v1", documents: [], model: `content@${"c".repeat(40)}`, statements: [{
-    claim: "explicit", note: "",
-    triples: ['<urn:dmw:entity:ortwin> <http://www.w3.org/2000/01/rdf-schema#label> "Ortwin Fabelmann" .'],
-    evidence: [{ segment: "fictional@v1#head", start: 0, end: 16, quote: "Ortwin Fabelmann" }],
-  }] }],
+  ["instance data", INSTANCE_DATA],
 ])("holds Confirm while the %s it confirms is still loading, and lets it go once shown", async (_kind, value) => {
   // Spec: as above, for every view a step embeds that loads (Sol r9 P1): the change set's review,
   // the annotations' and the statements' document text.
@@ -131,5 +134,19 @@ it.each([
       await act(async () => { showDocument(DOCUMENT); await new Promise((resolve) => setTimeout(resolve, 0)); });
       expect(unavailable(confirm())).toBe(false);
     }
+  } finally { await unmount(); }
+});
+
+it("holds Confirm while the statements wait for the project's view profile, though their text is shown", async () => {
+  // Spec: Sol r10 P1: the statements are laid out only once the view profile and the data
+  // model's terms are read (AB-5); until then the text shows without them, so Confirm waits.
+  let settleProfile: () => void = () => undefined;
+  vi.mocked(readSourceDocument).mockResolvedValue(DOCUMENT);
+  vi.mocked(getRoleItem).mockReturnValueOnce(new Promise((_resolve, reject) => { settleProfile = () => { reject(new Error("no role bound")); }; }));
+  const { confirm, unmount } = await render(reviewStep(INSTANCE_DATA));
+  try {
+    expect(unavailable(confirm())).toBe(true);
+    await act(async () => { settleProfile(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(unavailable(confirm())).toBe(false);
   } finally { await unmount(); }
 });
