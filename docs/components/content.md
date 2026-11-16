@@ -1316,9 +1316,14 @@ the event cursor.
   head by policy. Reconcile events change nothing.
 - A request's old commit is the last merged import's commit (`imported(...)`), else the
   event's old head: server facts, not a tool's claim. Progress (`pending`, `started`,
-  `proposed`, `failed`) only moves forward; module C reports it with `mark(...)`.
-- `GET /api/sources/{id}/connections` gives "upstream at B, imported A" and the state
-  (`up_to_date`, `update_available`, `update_pending`, `update_running`).
+  `proposed`, `failed`) only moves forward; module C reports it with `mark(...)`. A `failed`
+  request keeps its reason (`UpdateFailure`) in `detail`; "update now" asks it again: pending,
+  with the Thread it had. `withdraw(...)` removes a request whose Run module C found removed,
+  and keeps its commit in `available` for "update now" (built provisionally, awaiting
+  acceptance, 16 Nov). The transitions live in `connection_records.py`.
+- `GET /api/sources/{id}/connections` gives "upstream at B, imported A", the commit waiting
+  for "update now" (`available`), each request's `failure`, and the state (`up_to_date`,
+  `update_available`, `update_pending`, `update_running`, `update_failed`).
 - The background sweep (`WorkspaceNotifier.sweep_once`, every five seconds) calls
   `process_all` before it moves mounts.
 

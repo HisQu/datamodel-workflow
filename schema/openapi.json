@@ -4325,6 +4325,14 @@
       "ConnectionBody": {
         "additionalProperties": false,
         "properties": {
+          "available": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.",
+            "title": "Available"
+          },
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
@@ -4409,13 +4417,27 @@
         "type": "object"
       },
       "ConnectionState": {
-        "enum": ["up_to_date", "update_available", "update_pending", "update_running"],
+        "enum": [
+          "up_to_date",
+          "update_available",
+          "update_pending",
+          "update_running",
+          "update_failed"
+        ],
         "title": "ConnectionState",
         "type": "string"
       },
       "ConnectionStatusBody": {
         "additionalProperties": false,
         "properties": {
+          "available": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.",
+            "title": "Available"
+          },
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
@@ -23927,6 +23949,12 @@
         "title": "UnitsBody",
         "type": "object"
       },
+      "UpdateFailure": {
+        "description": "Why an update request failed: what it needs and is gone. Safe to show; the web app\nwords each one.",
+        "enum": ["workflow_unavailable", "corpus_missing", "source_commit_missing"],
+        "title": "UpdateFailure",
+        "type": "string"
+      },
       "UpdateFromMainBody": {
         "additionalProperties": false,
         "properties": {
@@ -23948,6 +23976,13 @@
       "UpdateRequestBody": {
         "additionalProperties": false,
         "properties": {
+          "failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpdateFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why a failed request can't go on; 'Update now' asks again."
+          },
           "new_commit": {"title": "New Commit", "type": "string"},
           "old_commit": {
             "anyOf": [
@@ -49310,7 +49345,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Ask for the import of the branch's current head (an on_demand update)",
+        "summary": "Ask for the import of the branch's current head (an on_demand update or a retry)",
         "tags": ["source connections"]
       }
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { connectionStatus, latestUpdateRequest } from "./connectionState";
+import { connectionStatus, latestUpdateRequest, mayRequestUpdate } from "./connectionState";
 import type { SourceConnection } from "./sourceConnectionsApi";
 
 const connection: SourceConnection = {
@@ -51,5 +51,20 @@ describe("source connection state", () => {
   it("keeps the current Thread link when historical requests precede it", () => {
     const current = { newCommit: "B", state: "started", thread: "current" } as const;
     expect(latestUpdateRequest({ ...connection, requests: [{ ...current, newCommit: "A", thread: "old" }, current] })).toBe(current);
+  });
+  // Spec: removing an update's Run withdraws its request; the commit waits for "Update now", also on an automatic connection.
+  it("offers a withdrawn commit for an update again instead of claiming it is queued", () => {
+    const withdrawn = { ...connection, policy: "automatic", available: "B" } as const;
+    expect(connectionStatus(withdrawn, null)).toBe("update_available");
+    expect(mayRequestUpdate(withdrawn, "update_available")).toBe(true);
+  });
+  // Spec: a failed request can be asked for again; a Run whose step failed is rerun in the Run, not from here.
+  it("lets a person ask a failed request again, but not a running update whose step failed", () => {
+    const failed = { ...connection, requests: [{ newCommit: "B", state: "failed", thread: "thread", failure: "workflow_unavailable" }] } as const;
+    expect(mayRequestUpdate(failed, connectionStatus(failed, null))).toBe(true);
+    const running = { ...connection, requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
+    const status = connectionStatus(running, { status: "failed", threadState: "live", connectorOnline: true });
+    expect(status).toBe("failed");
+    expect(mayRequestUpdate(running, status)).toBe(false);
   });
 });

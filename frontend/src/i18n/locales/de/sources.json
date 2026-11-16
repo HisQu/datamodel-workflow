@@ -4,6 +4,11 @@
     "corpus": "Korpus: {{name}}",
     "details": "Details",
     "empty": "Dieses Projekt hat keine Quellverbindungen.",
+    "failures": {
+      "corpus_missing": "Ihr Korpus existiert nicht mehr.",
+      "source_commit_missing": "Die Quelle enthält diese Version nicht mehr.",
+      "workflow_unavailable": "Ihre Workflow-Version ist in diesem Projekt nicht mehr verfügbar."
+    },
     "host": "Läuft auf dem PC von",
     "loading": "Quellverbindungen werden geladen…",
     "none": "noch keiner",

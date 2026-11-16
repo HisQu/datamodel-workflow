@@ -953,6 +953,13 @@ runs in the background loop with the other sweeps:
    the request says "Waiting for the host's connector to come online." A corpus change set
    proposed from the Thread marks the request `proposed`; a Workflow that ended without one
    found nothing to change, and the commit counts as imported.
+4. Work that can never go on by itself settles once, by the `resource_kind` that is missing
+   (`settled_by`, 16 Nov): a started request whose Thread was removed is withdrawn (built
+   provisionally, awaiting acceptance); a gone Workflow version, corpus or source commit fails
+   it with that reason. Everything else waits for the next sweep: a start still going on, a
+   host offline, a removed project's request (F121), a step that failed in the Run. The log
+   names the missing kind once per change, not once per sweep. A request asked again after
+   a failure starts a new Thread: its creation key also names the Thread before.
 
 The import's provenance names the source and the old and new commits (old: the corpus's
 last merged import from this source), and merging it marks the new commit imported.
