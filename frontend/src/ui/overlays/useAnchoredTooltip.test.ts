@@ -123,6 +123,17 @@ it("shows its text above an element at the window's bottom, and keeps hover thro
   expect(shown()).toBe("none");
 });
 
+// Spec: Sol r3 (16 Nov): in a narrow window a tooltip wraps to the room between its element and
+// the far edge, so none of its text lies past the window.
+it("keeps a tooltip's width within the window's room across from its element", async () => {
+  const anchor = element("hovered");
+  vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(new DOMRect(201, 100, 16, 16));
+  vi.stubGlobal("innerWidth", 500);
+  await move(document.body, anchor);
+  expect(tooltipElement().style.left).toBe("201px");
+  expect(tooltipElement().style.maxWidth).toBe("min(26rem, 291px)");
+});
+
 it("goes with its element when a render removes it", async () => {
   await step(() => { element("focused").focus(); });
   await step(() => { root.render(createElement(Probe, { buttonShown: false })); });

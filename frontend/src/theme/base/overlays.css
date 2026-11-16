@@ -170,12 +170,12 @@
   box-shadow: var(--app-shadow);
 }
 
-/* The hook tracks travel through the gap; only the visible surface receives pointers. */
+/* The hook tracks travel through the gap; only the visible surface receives pointers. Its
+   widest is the room across the window from its anchor (AnchoredTooltip.tsx). */
 .app-anchored-tooltip {
   position: fixed;
   z-index: 70;
   width: max-content;
-  max-width: min(26rem, 80vw);
   display: flex;
   flex-direction: column;
   padding-top: 4px;

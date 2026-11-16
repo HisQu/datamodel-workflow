@@ -6,13 +6,15 @@ import { classNames } from "../styles/classNames";
 const WINDOW_MARGIN = 8;
 /** Below this room under its anchor, about four lines, a tooltip goes above if there is more room there. */
 const ENOUGH_ROOM = 80;
+/** The widest a tooltip grows; a narrow window gives it less (`tooltipPlacement`). */
+const MAX_WIDTH = "26rem";
 
 type TooltipSide = "below" | "above";
 
 /**
  * Below the anchor, or above it where the room below is short and the room above larger, so
  * an anchor at the window's bottom still shows its text. It grows away from the nearer side
- * edge and never past the window: a longer text scrolls inside it.
+ * edge and never past the window: it wraps to the room across, and a longer text scrolls.
  */
 function tooltipPlacement(anchor: DOMRect): { side: TooltipSide; style: CSSProperties } {
   const roomBelow = Math.max(window.innerHeight - anchor.bottom - WINDOW_MARGIN, 0);
@@ -21,10 +23,10 @@ function tooltipPlacement(anchor: DOMRect): { side: TooltipSide; style: CSSPrope
   const vertical = side === "below"
     ? { top: anchor.bottom, maxHeight: roomBelow }
     : { bottom: window.innerHeight - anchor.top, maxHeight: roomAbove };
-  const horizontal = anchor.left < window.innerWidth / 2
-    ? { left: anchor.left }
-    : { right: window.innerWidth - anchor.right };
-  return { side, style: { ...vertical, ...horizontal } };
+  const fromLeft = anchor.left < window.innerWidth / 2;
+  const horizontal = fromLeft ? { left: anchor.left } : { right: window.innerWidth - anchor.right };
+  const roomAcross = Math.max(fromLeft ? window.innerWidth - anchor.left - WINDOW_MARGIN : anchor.right - WINDOW_MARGIN, 0);
+  return { side, style: { ...vertical, ...horizontal, maxWidth: `min(${MAX_WIDTH}, ${roomAcross}px)` } };
 }
 
 /**
