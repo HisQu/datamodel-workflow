@@ -61,6 +61,7 @@
   "groupGone": "Diese Gruppe gibt es nicht mehr.",
   "groupMenu": "Mehr zu „{{group}}“",
   "groups": "Gruppen",
+  "heldCurate": "{{permission}} ({{kinds}})",
   "included": {
     "given": "Gilt hier",
     "inherit": "Wie die Installation",
@@ -84,7 +85,6 @@
     "send_other": "{{count}} Einladungen senden",
     "title": "In „{{group}}“ einladen"
   },
-  "heldCurate": "{{permission}} ({{kinds}})",
   "itemCurator_one": "Kuratiert {{count}} Element",
   "itemCurator_other": "Kuratiert {{count}} Elemente",
   "joinLinks": {
