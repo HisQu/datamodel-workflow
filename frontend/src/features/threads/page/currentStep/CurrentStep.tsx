@@ -54,7 +54,7 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, runner, draft, earlier }: CurrentStepProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section, highlightedEntry } = useThreadContext();
+  const { threadId, overview, viewerIsHost, openTurn, stepName, nameOf, currentStep: section, highlightedEntry } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [editing, setEditing] = useState(false);
@@ -96,8 +96,10 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const running = actionOffer(overview.viewer, "run_step", current.stepKey);
   const mayRun = running !== null && running.refusal === null;
   // A saved Run's step is run by whoever takes the Run over, so Run names that way. The shared saved-Run reason can't:
-  // it also refuses Cancel, whose open turn keeps the Run from changing hands (taste round 3, R3-1).
-  const runUnavailable = running?.refusal == null ? undefined : running.refusal === "saved_not_host" ? t("threads.current.runSavedNotHost") : refusalText(t, running.refusal);
+  // it also refuses Cancel, whose open turn keeps the Run from changing hands (taste round 3, R3-1). A Run that needs
+  // no DMW Connector (module C's `needs`) is taken over by no PC, so it names its owner only.
+  const savedNotHost = overview.needs.connector ? t("threads.current.runSavedNotHost") : t("threads.current.runNotHost", { host: nameOf(overview.host) });
+  const runUnavailable = running?.refusal == null ? undefined : running.refusal === "saved_not_host" ? savedNotHost : refusalText(t, running.refusal);
   // Skip refused for who the viewer is stays under Change step and says why; edit and swap stay the host's.
   const skipping = actionOffer(overview.viewer, "skip_step", current.stepKey);
   // Ready says itself by Run, and Needs input by its question; the other states name C's word, as the graph does.

@@ -82,10 +82,12 @@ describe("an answer to an annotation review", () => {
     expect({ open, spans }).toEqual({ open: true, spans: ["Ada Curator"] });
   });
 
+  // Sol r1 finding 4: the request may be a page further back, so nothing says the result was reviewed.
   it("still shows the sent set when the request is not loaded, without judging it", async () => {
     await render(answer({ ...reviewed, annotations: reviewed.annotations.slice(0, 1) }), false);
     const { note, open, spans } = shown();
-    expect(note).toContain("threads.humanStep.sentResult");
+    expect(note).toContain("threads.humanStep.sentAResult");
+    expect(note).not.toContain("threads.humanStep.sentResult");
     expect({ open, spans }).toEqual({ open: true, spans: ["Ada Curator"] });
   });
 });

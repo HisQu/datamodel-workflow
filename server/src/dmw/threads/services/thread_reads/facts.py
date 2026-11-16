@@ -97,6 +97,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
                     turn_id=open_turn.turn_id,
                     turn_kind=open_turn.turn_kind,
                     executor=open_turn.executor,
+                    runs_on_server=on_server,
                     step_key=open_turn.step_key,
                     request_entry=open_turn.request_entry,
                     requested_at=open_turn.requested_at,

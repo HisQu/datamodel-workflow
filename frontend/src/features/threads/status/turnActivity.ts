@@ -24,12 +24,13 @@ export function formatElapsed(milliseconds: number): string {
  * (TR-B1-01), one whose host's PC is offline waits for it to reconnect (taste r1 T1-2), and so
  * does one the host's PC has no free slot for yet (X-2); the approval and slot keys take the PC's
  * name as `pc`. A busy connector doesn't say which of its limits is full, so the slot is named no
- * further (Sol r3 S2).
+ * further (Sol r3 S2). A built-in tool the server claimed runs (`runsOnServer`).
  */
-export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state" | "displayState" | "modelBytes">): string {
+export function turnActivityKey(turn: Pick<OpenTurnView, "executor" | "state" | "displayState" | "modelBytes" | "runsOnServer">): string {
   const waiting = WAITING_WORDS[turn.displayState];
   if (waiting !== undefined) return waiting;
   if (turn.modelBytes !== null) return "threads.turnActivity.fetchingModel";
-  const state = turn.state ?? "queued";
+  // The server runs a built-in tool from its claim on: `dispatched` there names no DMW Connector.
+  const state = turn.runsOnServer && turn.state === "dispatched" ? "running" : (turn.state ?? "queued");
   return state === "running" && turn.executor === "tool" ? "threads.turnActivity.toolRunning" : `threads.turnStates.${state}`;
 }

@@ -1097,12 +1097,13 @@ export type Host1 = string;
 export type KeptInputChanges1 = KeptInputChange[];
 /**
  * A step runs on a DMW Connector: an agent works on it, or its tool is not built in
- * (processes.md P-3); or the Run follows no process schema, and its agent answers messages.
+ * (processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,
+ * and its agent answers messages.
  */
 export type Connector = boolean;
 /**
- * An LLM carries out part of a step (`KIND_AXES`), or the Run follows no process schema:
- * the Run's LLM choice and the message field for an agent.
+ * An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no
+ * process schema: the Run's LLM choice and the message field for an agent.
  */
 export type Llm = boolean;
 /**

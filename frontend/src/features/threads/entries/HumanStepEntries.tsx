@@ -33,7 +33,7 @@ import { actionDecision } from "../page/viewerActions";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
-import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
+import { requestTranslation, responseDefinition, reviewedInputOf, reviewPartOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import EntryLink from "./EntryLink";
 import { ProposedInstanceData } from "./InstanceDataOutput";
 
@@ -341,7 +341,8 @@ function fitsSuffixes(path: string, suffixes: readonly string[]): boolean {
 /**
  * An answer, and the result it sent: an annotation set shows in the span view, marked
  * confirmed or edited against the set the step reviewed (as v1 showed the reviewed
- * result). Without the request in the loaded log, it only says that a result was sent.
+ * result). It says "reviewed" only where the step reviewed a result; an answer whose request the loaded log lacks (a
+ * page further back) only says that a result was sent.
  */
 export function HumanInputBody({ payload, reviewed, request }: { payload: HumanInputPayload; reviewed?: StructuredOutput; request?: ThreadEntry["payload"] }) {
   const { t, i18n } = useTranslation();
@@ -353,9 +354,11 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
   const edited = result?.output_kind === "annotations" && reviewed?.output_kind === "annotations" ? !sameAnnotations(reviewed, result) : null;
   // A release step's answer is its part of the release, not a reviewed result; the part is worded as the graph words it.
   const releasePart = choices?.kind === "release_part" ? t(`workflows.node.releaseParts.${choices.part}`) : null;
+  const reviews = reviewed !== undefined || (choices !== null && reviewPartOf(choices) !== null);
   const resultNote =
     releasePart !== null ? t("threads.humanStep.sentReleasePart", { part: releasePart })
-    : edited === null ? t("threads.humanStep.sentResult") : edited ? t("threads.humanStep.editedResult") : t("threads.humanStep.confirmedResult");
+    : edited !== null ? t(edited ? "threads.humanStep.editedResult" : "threads.humanStep.confirmedResult")
+    : t(reviews ? "threads.humanStep.sentResult" : "threads.humanStep.sentAResult");
   return (
     <div className="space-y-1 text-sm">
       <p className="app-text-muted text-xs">

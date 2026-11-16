@@ -1485,7 +1485,11 @@ agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
   left it, needs both. The answer is the process schema's, not the remaining steps': a later
   step can be run to (F100) and a finished one run again. The Run view shows where it runs
   only with `connector`, and the LLM choice and the message field for an agent only with
-  `llm`; without it, someone else who may fork it gets a line on what a fork starts with.
+  `llm`; without it, the open turn a tool runs keeps its progress and Cancel there, and
+  someone else who may fork it gets a line on what a fork starts with. The server runs a
+  built-in tool, so a saved Run's open turn of one works rather than waiting offline: the
+  status rule reads the turn record's `runs_on_server`, and the open turn says so
+  (`ProjectedTurn.runs_on_server`); only a turn on the host's PC waits for it.
 - **Who answered** (F70). A reply's `turn_requested` names its sender (`requested_by`), so
   the agent's answer shows the agent's avatar, badged and named ("Ada's agent") when it
   answered another person.

@@ -200,6 +200,9 @@ class ProjectedTurn(ThreadsModel):
     turn_kind: TurnKind
     executor: TurnExecutor
     """Who runs it: the agent, or a tool (no agent works on a tool step)."""
+    runs_on_server: bool
+    """Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once
+    the server claimed it (`dispatched`)."""
     step_key: str | None
     request_entry: int
     requested_at: datetime
