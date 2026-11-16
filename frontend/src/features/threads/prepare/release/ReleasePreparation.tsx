@@ -1,8 +1,9 @@
 import { WorkspaceLink } from "../../../../shell/workspace";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listWorkflows, listWorkflowsGiving, type WorkflowListing } from "../../../../api/content/workflowsApi";
+import { hasNoContentYet, listWorkflows, listWorkflowsGiving, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
+import { toUiError } from "../../../../errors/uiError";
 import { useProjects } from "../../../../projects/projectContext";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { appPaths } from "../../../../shared/routing/appPaths";
@@ -19,9 +20,18 @@ import type { PreparationViewProps } from "../preparationView";
 import { startRun } from "../startCommands";
 import type { ReleaseIntent } from "../threadIntent";
 
-/** The listed Workflows module B would start from nothing at hand that give a release or a kind of one. */
-async function releasingWorkflows(projectId: string, signal: AbortSignal): Promise<WorkflowListing> {
-  const listing = await listWorkflows(projectId, null, signal);
+/**
+ * The listed Workflows module B would start from nothing at hand that give a release or a kind
+ * of one; `null` for a project without content yet, which has nothing to release.
+ */
+async function releasingWorkflows(projectId: string, signal: AbortSignal): Promise<WorkflowListing | null> {
+  let listing: WorkflowListing;
+  try {
+    listing = await listWorkflows(projectId, null, signal);
+  } catch (caught) {
+    if (hasNoContentYet(toUiError(caught))) return null;
+    throw caught;
+  }
   const giving = await listWorkflowsGiving(projectId, listing.version, RELEASE_TYPE, signal);
   return { ...listing, workflows: listing.workflows.filter((workflow) => giving.has(workflow.reference)) };
 }
@@ -50,6 +60,13 @@ function ReleaseChoice({ intent, requestKey, onStarted }: PreparationViewProps<R
   const { state: submission, submit } = useSubmission();
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
+  if (listing.value === null) {
+    return (
+      <StatusMessage tone="info" title={t("threads.prepare.release.noContentTitle")}>
+        <p>{t("threads.prepare.release.noContentBody")}</p>
+      </StatusMessage>
+    );
+  }
   const releasing = listing.value.workflows;
   if (releasing.length === 0) {
     return (

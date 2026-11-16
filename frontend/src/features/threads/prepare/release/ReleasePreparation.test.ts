@@ -78,3 +78,29 @@ it("tells someone who may not release what is missing, and asks for no Workflows
     vi.unstubAllGlobals();
   }
 });
+
+it("says a project without content has nothing to release, in its own words, not as a missing record", async () => {
+  // Spec: the release walk of 16 Nov: in a project with no content yet, "New data release…" opened the
+  // general "Not found" with a raw reference, as `GET …/content/workflows` answers that the project has
+  // no content. The preparation says what is missing instead, and offers no Start.
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  fixture.releasing = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
+  const noContent = { status: 404, code: "resource_not_found", detail: "The project has no content yet.", details: { resource_kind: "project_content", project_id: "fictional-project" } };
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json(noContent, { status: 404, headers: { "Content-Type": "application/problem+json" } }))));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    const intent = { kind: "release", projectId: "fictional-project", returnTo: null } as const;
+    await act(async () => {
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReleasePreparation, { intent, requestKey: "request-1", onStarted: () => undefined }))));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container.textContent).toContain("threads.prepare.release.noContentTitle");
+    expect(container.textContent).not.toContain("errors.");
+    expect(container.textContent).not.toContain("fictional-project");
+    expect(container.textContent).not.toContain("threads.prepare.run.start");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});

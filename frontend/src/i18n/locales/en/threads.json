@@ -572,6 +572,8 @@
     "notYetTitle": "Not prepared here yet",
     "release": {
       "intro": "Choose the results, destination and licence, then review the data release.",
+      "noContentBody": "This project has no content yet: no data model, no accepted results and no data release process schema.",
+      "noContentTitle": "Nothing to release yet",
       "noWorkflowBody": "None of this project's process schemas makes a data release. Its library version may predate the data release process schema; a library update brings it.",
       "noWorkflowTitle": "No data release process schema",
       "threadTitle": "Release the knowledge data"

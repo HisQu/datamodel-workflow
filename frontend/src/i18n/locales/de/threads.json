@@ -572,6 +572,8 @@
     "notYetTitle": "Hier noch nicht vorbereitet",
     "release": {
       "intro": "Wählen Sie Ergebnisse, Ziel und Lizenz und sehen Sie dann die Datenveröffentlichung durch.",
+      "noContentBody": "Dieses Projekt hat noch keine Inhalte: kein Datenmodell, keine angenommenen Ergebnisse und kein Prozessschema zur Datenveröffentlichung.",
+      "noContentTitle": "Noch nichts zu veröffentlichen",
       "noWorkflowBody": "Keines der Prozessschemata dieses Projekts erstellt eine Datenveröffentlichung. Seine Bibliotheksversion ist vielleicht älter als das Prozessschema zur Datenveröffentlichung; ein Bibliotheks-Update bringt es.",
       "noWorkflowTitle": "Kein Prozessschema zur Datenveröffentlichung",
       "threadTitle": "Wissensdaten veröffentlichen"
