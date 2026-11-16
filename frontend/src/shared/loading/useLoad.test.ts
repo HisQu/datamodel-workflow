@@ -58,19 +58,25 @@ describe("a request sent once", () => {
     expect(signals.at(-1)?.aborted).toBe(true);
   });
 
-  it("shows a new load's request, not the old one's late answer", async () => {
+  it("shows a new load's request once the old one has failed, and the new one's answer", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    let failOld = (_reason: Error) => undefined as void;
-    const old = () => new Promise<string>((_resolve, reject) => { failOld = reject; });
-    const fresh = () => new Promise<string>(() => undefined);
+    const old = () => Promise.reject(new Error("no answer"));
+    let answerFresh = (_value: string) => undefined as void;
+    const signals: AbortSignal[] = [];
+    const fresh = (signal: AbortSignal) => { signals.push(signal); return new Promise<string>((resolve) => { answerFresh = resolve; }); };
     const container = document.createElement("div");
     const root = createRoot(container);
     await act(async () => { root.render(createElement(Pane, { load: old })); await ticks(); });
-    await act(async () => { root.render(createElement(Pane, { load: fresh })); await ticks(); });
-    await act(async () => { failOld(new Error("late")); await ticks(); });
+    expect(container.textContent).toBe("failed");
 
+    await act(async () => { root.render(createElement(Pane, { load: fresh })); await ticks(); });
     expect(container.textContent).toBe("loading");
+    await act(async () => { answerFresh("fresh"); await ticks(); });
+
+    expect(container.textContent).toBe("fresh");
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(false);
     await act(async () => { root.unmount(); await ticks(); });
   });
 });
