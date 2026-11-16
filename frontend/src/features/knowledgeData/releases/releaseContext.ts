@@ -44,6 +44,9 @@ export function dataModelRelation(versions: readonly DataModelChange[], chosen: 
 /** Why no release can start yet: a release is checked against a data model and holds accepted results (`ReleaseRequestValue`). */
 export type ReleaseBlocker = "noDataModel" | "noAccepted";
 
+/** How often an unavailable release button looks again whether a release can start. */
+export const RELEASE_RECHECK_MILLISECONDS = 10_000;
+
 /** `null` when a release can start. Pure. */
 export function releaseBlocker(dataModelChanges: number, acceptedResults: number): ReleaseBlocker | null {
   if (dataModelChanges === 0) return "noDataModel";

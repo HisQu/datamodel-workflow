@@ -17,7 +17,7 @@ export interface ResultSummary {
   readonly origin: ResultOrigin;
   /** The Run that produced it. */
   readonly run: string;
-  /** The process schema version whose step produced it; `null` where the record names none (a review, a carried revision, a free Run). */
+  /** The process schema version whose step produced it; `null` where the record names none (a carried revision, a free Run, a review recorded before W-13). */
   readonly processSchema: string | null;
 }
 
@@ -31,8 +31,20 @@ export function resultSummary(result: Extraction): ResultSummary {
     recordedAt: result.recordedAt,
     origin: resultOrigin(result),
     run: result.threadId,
-    processSchema: result.generation.kind === "agent_turn" ? result.generation.workflow : null,
+    processSchema: processSchemaOf(result.generation),
   };
+}
+
+/** The process schema whose step made the result: the agent step's Workflow, or the one placing the review step. */
+function processSchemaOf(generation: Extraction["generation"]): string | null {
+  switch (generation.kind) {
+    case "agent_turn":
+      return generation.workflow;
+    case "human_review":
+      return generation.placement?.workflow ?? null;
+    case "carried_forward":
+      return null;
+  }
 }
 
 /** Who made an accepted result and who accepted it. */

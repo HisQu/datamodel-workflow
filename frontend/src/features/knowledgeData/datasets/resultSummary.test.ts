@@ -6,7 +6,7 @@ type Generation = Extraction["generation"];
 type Decision = Extraction["decisions"][number];
 
 const decision = (kind: Decision["kind"], curator: string, at: string): Decision => ({ supersededBy: null, decisionId: `${curator}-${at}`, kind, curator, comment: "", at });
-const review: Generation = { kind: "human_review", stepRequestEntry: 2, stepKey: "review", step: "step@v", reviewer: "user-ada", reviewedOutput: null };
+const review: Generation = { kind: "human_review", stepRequestEntry: 2, stepKey: "review", step: "step@v", reviewer: "user-ada", reviewedOutput: null, placement: { workflow: "review-flow@v3", key: "review" } };
 
 // Spec: Johannes, 12 Nov 10:50 (todo 3.1, "who made and who accepted it and when"): each accepted
 // result in the release step names who made it and who accepted it, from its recorded facts only.
@@ -41,5 +41,8 @@ it("names a result's document, size, process schema and Run from its own record"
     run: "run-7", processSchema: "extract@v2",
   });
   const annotations = { ...instance, model: null, statements: [{}, {}], instanceStatements: [], generation: review } as unknown as Extraction;
-  expect(resultSummary(annotations)).toMatchObject({ kind: "annotations", statements: 2, processSchema: null, run: "run-7" });
+  expect(resultSummary(annotations)).toMatchObject({ kind: "annotations", statements: 2, processSchema: "review-flow@v3", run: "run-7" });
+  // A review recorded before W-13 names no placement, so no process schema either.
+  const older = { ...annotations, generation: { ...review, placement: null } } as unknown as Extraction;
+  expect(resultSummary(older).processSchema).toBeNull();
 });

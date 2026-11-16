@@ -26,29 +26,50 @@ vi.mock("../datasets/acceptedResults", async (original) => ({
   },
 }));
 
+const request = { model_version: "c0ffee1", members: ["run-7#4"], expected_latest_version: 0, metadata: { title: "Fictional register", licence: "CC-BY-4.0", description: "", keywords: [] }, publish_to_researchspace: true };
+
 it("shows each chosen result as the chooser did, with the content version, title, licence and destination", async () => {
   // Spec: the orchestrator, 16 Nov (the ui-review's P1): before a person confirms "under your
   // name", they see what the release holds: each result by its document, its size, who made
   // and who accepted it, the process schema and Run that produced it, linked; and the content
   // version, title, licence and destination. The review step showed only "1 result".
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  for (const language of ["en", "de"]) {
+    await i18n.changeLanguage(language);
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    try {
+      await act(async () => { root.render(createElement(ReleaseRequestSummary, { projectId: "fictional-project", request })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+      const text = host.textContent;
+      expect(text).toContain("Version c0ffee1");
+      expect(text).toContain(i18n.t("data.index.statements", { count: 3 }));
+      expect(text).toContain("Document fiction@v1");
+      // Who made it ("… started by Ada Fiktiva") and who accepted it ("… you").
+      expect(text).toContain("Ada Fiktiva");
+      expect(text).toContain(language === "en" ? "Accepted by you" : "Von Ihnen angenommen");
+      expect(text).toContain("Schema fictional-extract@2");
+      expect(host.querySelector('a[href="/threads/run-7"]')?.textContent).toBe(i18n.t("data.release.origin.run"));
+      expect(text).toContain("Fictional register");
+      expect(text).toContain("CC-BY-4.0");
+      expect(text).toContain(i18n.t("data.release.step.toResearchSpace"));
+    } finally {
+      await act(async () => { root.unmount(); await Promise.resolve(); });
+    }
+  }
   await i18n.changeLanguage("en");
-  const request = { model_version: "c0ffee1", members: ["run-7#4"], expected_latest_version: 0, metadata: { title: "Fictional register", licence: "CC-BY-4.0", description: "", keywords: [] }, publish_to_researchspace: true };
+});
+
+it("reads the chosen results once while the request names the same ones, also when it is read afresh", async () => {
+  // Spec: the Run view reads the request from its entry on every render; the same members must
+  // not load again, or the summary would never settle.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  asked.length = 0;
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
     await act(async () => { root.render(createElement(ReleaseRequestSummary, { projectId: "fictional-project", request })); await new Promise((resolve) => setTimeout(resolve, 0)); });
-    const text = host.textContent;
+    await act(async () => { root.render(createElement(ReleaseRequestSummary, { projectId: "fictional-project", request: { ...request, members: [...request.members] } })); await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(asked).toEqual([["run-7#4"]]);
-    expect(text).toContain("Version c0ffee1");
-    expect(text).toContain("3 statements");
-    expect(text).toContain("Document fiction@v1");
-    expect(text).toContain("Made by an agent step started by Ada Fiktiva");
-    expect(text).toContain("Accepted by you");
-    expect(text).toContain("Schema fictional-extract@2");
-    expect(host.querySelector('a[href="/threads/run-7"]')?.textContent).toBe("Open the Run");
-    expect(text).toContain("Fictional register");
-    expect(text).toContain("CC-BY-4.0");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
