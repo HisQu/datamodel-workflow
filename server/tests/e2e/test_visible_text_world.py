@@ -103,7 +103,7 @@ def test_whoever_may_not_release_starts_a_release_and_answers_its_first_step_tod
             overview = _ok(client.get(f"/api/projects/{project}", headers=as_konrad))
             assert "make_release" not in each(overview, "permitted_actions")
 
-            content_version = api.project_content(project).latest_version
+            content_version = admin.project_content(project).latest_version
 
             def start(key: str) -> JsonValue:
                 return {
@@ -127,7 +127,7 @@ def test_whoever_may_not_release_starts_a_release_and_answers_its_first_step_tod
                     "thread_id",
                 )
             )
-            step = waiting_step(Demo(world, api, project, "", ""), thread)
+            step = waiting_step(Demo(world, admin, project, "", ""), thread)
             assert at(step, "step_key") == "what"
             listed = _ok(
                 client.get(

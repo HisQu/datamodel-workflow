@@ -310,7 +310,8 @@ def release_workflow(world: ApiWorld) -> str:
     library = seed_library(world)
     (release,) = (item for item, name in library_workflows().items() if name == RELEASE_FILE)
     pin_library(world, library, (), workflows=[release])
-    reference = DmwApiClient(TestClientTransport(world.client)).item_reference(library, release)
+    api = signed_in(DmwApiClient(TestClientTransport(world.client)), administrator(world))
+    reference = api.item_reference(library, release)
     assert reference is not None, release
     return reference
 
