@@ -4,14 +4,15 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Decision } from "../../../../api/access/decisions";
-import { refused } from "../../../../api/access/decisionFixtures";
+import { allowing, refused } from "../../../../api/access/decisionFixtures";
+import type { AccessDecisions } from "../../../../api/access/decisions";
 import { searchCorpora } from "../../../../api/content/searchApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
 import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
 import { listStartWorkflows, prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
+import { ProjectContext, type ProjectContextValue } from "../../../../projects/projectContext";
 import RunPreparation from "./RunPreparation";
 
 /**
@@ -45,11 +46,10 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
     ],
   }),
   openProjectContent: vi.fn(),
+  // Module B's answer: the Workflows that give a release.
+  listWorkflowsGiving: vi.fn().mockResolvedValue(new Set(["guideline@1"])),
 }));
 vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn().mockResolvedValue({ engine: "sqlite_fts5", features: [] }), searchCorpora: vi.fn() }));
-// Whether the starter may answer a releasing Workflow's steps; nobody is refused unless a test says so.
-const releaseStart = vi.hoisted((): { refused: Decision | null } => ({ refused: null }));
-vi.mock("../../../knowledgeData/releases/releasePermission", () => ({ useReleaseStartDecision: (_project: string, _version: string | null, workflow: string | null) => (workflow === null ? null : releaseStart.refused) }));
 vi.mock("../../../../api/content/versionsApi", () => ({ getVersionLabels: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadsApi", () => ({
   newClientKey: () => "fresh-key",
@@ -112,7 +112,6 @@ beforeEach(async () => {
   // Spec: this preparation test uses fictional API answers only; it must never contact a server.
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unmocked preparation request")));
   vi.clearAllMocks();
-  releaseStart.refused = null;
   starred.clear();
   starred.add("guideline");
   agentStep.llmRequirements = false;
@@ -124,15 +123,29 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  await renderPreparation(allowing(["make_release"], "fictional-project"));
+});
+
+/** The preparation in a project where the user's decisions are `decisions`. */
+async function renderPreparation(decisions: AccessDecisions): Promise<void> {
+  const projects: ProjectContextValue = {
+    projects: { status: "loaded", value: [] },
+    selectedProjectId: "fictional-project",
+    selectedProject: { status: "loaded", value: { project: { projectId: "fictional-project", name: "Fictional", installationOwned: false, basis: null }, decisions } },
+    selectProject: () => undefined,
+    mayChoose: () => true,
+    reloadProjects: () => undefined,
+    refreshSelectedProject: () => undefined,
+  };
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunPreparation, {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, createElement(RunPreparation, {
       intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null },
       requestKey: "request-1",
       onStarted: vi.fn(),
-    }))));
+    })))));
     await settle(0);
   });
-});
+}
 
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
@@ -245,7 +258,7 @@ it("asks for no LLM and sends no routes where no step runs with one", async () =
 
 // Spec: Johannes, 12 Nov 10:38 (todo 3.1.2): a Run whose first step its starter cannot answer says so before it starts.
 it("holds Start and names the refusal and the Access page where the starter can't answer the Workflow's steps", async () => {
-  releaseStart.refused = refused({ needs: "release", holders: [], deciders: [], canRequest: false }, "fictional-project");
+  await renderPreparation(new Map([["make_release", refused({ needs: "release", holders: [], deciders: [], canRequest: false }, "fictional-project")]]));
   await choose("Fictional guideline");
   expect(startButton().disabled).toBe(true);
   expect(container.textContent).toContain("refusals.blocked.need");

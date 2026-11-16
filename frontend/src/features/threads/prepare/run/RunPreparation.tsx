@@ -13,7 +13,7 @@ import AppButton from "../../../../ui/buttons/AppButton";
 import BlockedState from "../../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
-import { useReleaseStartDecision } from "../../../knowledgeData/releases/releasePermission";
+import { useReleaseStartDecision } from "../../../knowledgeData";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import EarlierRuns from "./EarlierRuns";
 import RunVersions from "./RunVersions";

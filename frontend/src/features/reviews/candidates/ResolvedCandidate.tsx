@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { CandidateView } from "../../../api/content/curationApi";
-import { useMemberNames } from "../../threads/data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import { predicateKey } from "./candidateModel";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import TripleList from "../page/TripleList";

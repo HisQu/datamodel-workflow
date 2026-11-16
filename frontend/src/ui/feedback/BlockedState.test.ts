@@ -103,7 +103,7 @@ it("names an administrator where the remedy names nobody, and offers no Ask wher
 // installation has no project page to lead to.
 it("leads a project's refusal to that project's Access page, and an installation's nowhere", async () => {
   await show({ needs: "release", holders: [], deciders: [], canRequest: false });
-  const link = [...container.querySelectorAll("a")].find((anchor) => anchor.textContent?.startsWith("Open the project's Access page"));
+  const link = [...container.querySelectorAll("a")].find((anchor) => anchor.textContent.startsWith("Open the project's Access page"));
   expect(link?.getAttribute("href")).toBe("/projects/fictional-project/settings/access");
 
   await act(async () => { root.render(routed(refused({ needs: "create_projects", holders: [], deciders: [], canRequest: false }))); await Promise.resolve(); });

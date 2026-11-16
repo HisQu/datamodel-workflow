@@ -12,7 +12,7 @@ import type { LoadedProcess } from "../../workflows/data/processCatalogue";
 import { RunStepDetails } from "../../workflows";
 import ProcessView from "../../workflows/view/ProcessView";
 import { useProcessViewChoices } from "../../workflows/view/useProcessViewChoices";
-import { useMemberNames } from "../data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useThreadProcess } from "../data/useThreadProcess";
 import { useLiveThread } from "../live/threadLiveContext";

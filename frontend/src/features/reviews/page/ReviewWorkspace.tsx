@@ -12,7 +12,7 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import CollapsibleColumn from "../../../ui/layout/CollapsibleColumn";
 import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
 import AppButton from "../../../ui/buttons/AppButton";
-import { useMemberNames } from "../../threads/data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import { useRunMargins } from "../../threads";
 import ContextPane from "../context/ContextPane";
 import PresenceBar from "../context/PresenceBar";

@@ -8,8 +8,8 @@ import type { ResultOrigin } from "../datasets/resultOrigin";
 import AcceptedResultsPicker from "./AcceptedResultsPicker";
 
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ route, children }: { route: string; children: ReactNode }) => createElement("a", { href: route }, children) }));
-vi.mock("../../sources/document/DocumentVersionName", () => ({ default: ({ reference }: { reference: string }) => createElement("a", null, `Document ${reference}`) }));
-vi.mock("../../threads/data/useMemberNames", () => ({
+vi.mock("../../sources", async (original) => ({ ...await original(), DocumentVersionName: ({ reference }: { reference: string }) => createElement("a", null, `Document ${reference}`) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({
   useMemberNames: () => ({ members: [], currentUserId: "user-you", nameOf: (userId: string) => ({ "user-ada": "Ada Fiktiva", "user-you": "you" })[userId] ?? "Unknown person" }),
 }));
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import i18n from "../../../i18n";
+import i18n from "../../i18n";
 import { namedPerson } from "./namedPerson";
 
 // Spec: F155 (3 Nov, decided 10:58): a result's page read "Arbeitsstand von Sie" and "von Sie, vor 3 Min."; it reads

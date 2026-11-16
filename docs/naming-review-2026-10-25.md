@@ -85,7 +85,7 @@ out. *Low:* cosmetic.
 | NR-38 | Route paths: `/accounts/registration` vs `/registrations`; `POST /threads/{id}/fork` vs `GET …/forks`; `/discussion` singular; three search layouts; extraction at two paths; verbs as path parameters | Plural collections, sub-resource search | (c) URLs | Proposal |
 | NR-39 | "item": project item, batch item (`threads_batch_items`), "chunk" | `BatchMember`, `ChangeSetGroup` | (c) collection names | Proposal |
 | NR-41 | Error codes `stored_content_invalid` and `stored_data_invalid` mean the same failure | `stored_record_invalid` | (c) | Proposal |
-| NR-42 | Web app `features/threads/data/useMemberNames.ts` has 17 importers outside Threads | `projects/useMemberNames.ts` | (b) | Open (next TS pass) |
+| NR-42 | Web app `features/threads/data/useMemberNames.ts` has 17 importers outside Threads | `projects/members/useMemberNames.ts`, with `namedPerson` | (b) | Done by release-screen, 16 Nov |
 | NR-43 | Module A spread over `features/auth/`, `features/profile/AccountApprovalsPage`, `projects/`, `session/`, `api/account*.ts` | `features/accounts/`, `api/accounts/` | (b) | Open (next TS pass) |
 | NR-44 | One page, five names: route `/profile/accounts`, tab "Registrations", title "Pending accounts", `AccountApprovalsPage`, `listPendingAccounts` | "Registration approvals" | (c) URL, labels | Proposal |
 | NR-45 | Authoring forms under `/workflows/new/{step,artifact,skill,…}` | `/items/new/<kind>`, pairing `/items/:ref/edit` | (c) URL | Proposal |

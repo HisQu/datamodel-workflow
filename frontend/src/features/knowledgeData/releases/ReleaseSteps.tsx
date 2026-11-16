@@ -7,7 +7,7 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } f
 import { processTerm } from "../../../api/content/processTerms";
 import type { DataModelChange } from "../../ontology/modelVersions";
 import { classText } from "../../workflows/inputCards/typeWords";
-import { versionOptionText } from "../../versions/labels/versionText";
+import { versionOptionText } from "../../versions";
 import type { AcceptedChoice } from "../datasets/acceptedResults";
 import type { ResultOrigin } from "../datasets/resultOrigin";
 import AcceptedResultsPicker from "./AcceptedResultsPicker";

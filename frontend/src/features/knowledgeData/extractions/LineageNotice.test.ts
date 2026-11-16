@@ -8,7 +8,7 @@ import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoder
 import LineageNotice from "./LineageNotice";
 import MergeActions from "./MergeActions";
 
-vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: (id: string) => id === "reviewer" ? "Ada Fictional" : "Bo Fictional" }) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: (id: string) => id === "reviewer" ? "Ada Fictional" : "Bo Fictional" }) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({
   i18n: { resolvedLanguage: "en" },
   t: (key: string, values?: Record<string, unknown>) => {
