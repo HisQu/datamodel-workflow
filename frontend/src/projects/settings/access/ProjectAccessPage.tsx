@@ -14,6 +14,7 @@ import {
   PeopleList,
   PersonPanel,
   RequestsToDecide,
+  defaultGroupForNewMembers,
   useAccessChanges,
   type AccessChange,
   type GroupNamer,
@@ -69,11 +70,12 @@ export default function ProjectAccessPage() {
   // Every group whose members the server lets the viewer change: the project's own, then the installation groups it includes.
   const addable = [...list.groups.filter((group) => group.projectId !== null), ...list.groups.filter((group) => group.projectId === null)]
     .filter((group) => group.membersManageable);
+  const addsTo = defaultGroupForNewMembers(list.groups.filter((group) => group.membersManageable));
 
   return (
     <div className="space-y-4">
       <RequestsToDecide projectId={projectId} namer={namer} onGranted={changed} />
-      {mayManage ? <JoinLinks projectId={projectId} /> : null}
+      {mayManage ? <JoinLinks projectId={projectId} list={list} namer={namer} /> : null}
       <SegmentedControl<"groups" | "people">
         className="lg:hidden"
         label={t("access.view")}
@@ -103,7 +105,7 @@ export default function ProjectAccessPage() {
                 <div className="px-4 pb-3">
                   <AddMemberField
                     groups={addable.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
-                    defaultGroupId={addable.find((group) => group.system === "contributors")?.groupId ?? addable[0]?.groupId ?? ""}
+                    defaultGroupId={addsTo?.groupId ?? ""}
                     onAddToGroup={(groupId, person) => { changes.run(memberAdded(t, { groupId, name: namer.name(groupId) }, { userId: person.userId, name: person.displayName })); }}
                   />
                 </div>

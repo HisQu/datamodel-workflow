@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { AccessList } from "../../../api/access/accessModel";
 import { listJoinLinks, revokeJoinLink, type JoinLink } from "../../../api/joinLinksApi";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -8,6 +9,7 @@ import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Section from "../../../ui/forms/Section";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
+import type { GroupNamer } from "../model/groupNames";
 import NewJoinLinkDialog from "./NewJoinLinkDialog";
 
 /**
@@ -15,9 +17,9 @@ import NewJoinLinkDialog from "./NewJoinLinkDialog";
  * sth like github here for managing those too to be able to revoke later"): the project's join
  * links, newest first, each with its group, who made it and when, how often it was used and
  * until when it holds; any not revoked yet is revoked at once, used up or expired too. New link
- * makes one.
+ * makes one. Groups are named as the project's list names them (`groupNamer`).
  */
-export default function JoinLinks({ projectId }: { projectId: string }) {
+export default function JoinLinks({ projectId, list, namer }: { projectId: string; list: AccessList; namer: GroupNamer }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listJoinLinks(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
@@ -31,14 +33,14 @@ export default function JoinLinks({ projectId }: { projectId: string }) {
         state.value.length === 0 ? <EmptyState>{t("access.joinLinks.none")}</EmptyState> : (
           <ul className="app-divide-y text-sm">
             {state.value.map((link) => (
-              <JoinLinkRow key={link.linkId} link={link} onRevoke={() => { setRevoking(link); }} />
+              <JoinLinkRow key={link.linkId} link={link} groupName={namer.name(link.groupId, link.groupName)} onRevoke={() => { setRevoking(link); }} />
             ))}
           </ul>
         )
       )}
-      {making ? <NewJoinLinkDialog projectId={projectId} onMade={refresh} onClose={() => { setMaking(false); }} /> : null}
+      {making ? <NewJoinLinkDialog projectId={projectId} list={list} namer={namer} onMade={refresh} onClose={() => { setMaking(false); }} /> : null}
       {revoking === null ? null : (
-        <ConfirmAction title={t("access.joinLinks.revokeTitle", { group: revoking.groupName })} confirmLabel={t("access.joinLinks.revoke")} tone="danger"
+        <ConfirmAction title={t("access.joinLinks.revokeTitle", { group: namer.name(revoking.groupId, revoking.groupName) })} confirmLabel={t("access.joinLinks.revoke")} tone="danger"
           onConfirm={async () => { await revokeJoinLink(revoking.linkId); refresh(); }} onClose={() => { setRevoking(null); }}>
           <p>{t("access.joinLinks.revokeExplained")}</p>
         </ConfirmAction>
@@ -47,13 +49,13 @@ export default function JoinLinks({ projectId }: { projectId: string }) {
   );
 }
 
-function JoinLinkRow({ link, onRevoke }: { link: JoinLink; onRevoke: () => void }) {
+function JoinLinkRow({ link, groupName, onRevoke }: { link: JoinLink; groupName: string; onRevoke: () => void }) {
   const { t, i18n } = useTranslation();
   const active = link.state === "active";
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div className="space-y-0.5">
-        <p className="font-semibold">{link.groupName === "" ? t("access.joinLinks.groupGone") : link.groupName}</p>
+        <p className="font-semibold">{groupName}</p>
         <p className="app-text-muted text-xs">
           {t("access.joinLinks.made", { name: link.madeBy === "" ? t("access.joinLinks.someone") : link.madeBy, at: formatDateTime(link.madeAt, i18n.language) })}
           {" · "}

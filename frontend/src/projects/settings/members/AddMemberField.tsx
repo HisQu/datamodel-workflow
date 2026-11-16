@@ -35,7 +35,9 @@ export default function AddMemberField({ groups, defaultGroupId, onAddToGroup }:
   const [groupId, setGroupId] = useState(defaultGroupId);
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const { state, submit } = useSubmission();
-  const target = groups.some((group) => group.groupId === groupId) ? groupId : (groups[0]?.groupId ?? "");
+  // A chosen group that is gone falls back to the default, never to the first (most powerful) group; with neither, nothing is chosen.
+  const offers = (candidate: string) => groups.some((group) => group.groupId === candidate);
+  const target = offers(groupId) ? groupId : (offers(defaultGroupId) ? defaultGroupId : "");
   // The chosen group's managers' suggestions: accounts not in it yet (F15).
   const suggest = useMemo(() => (query: string, signal: AbortSignal) => suggestGroupMembers(target, query, signal), [target]);
   const onTyped = useCallback((text: string, nothingMatches: boolean) => {

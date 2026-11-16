@@ -11978,6 +11978,8 @@ export interface components {
             expires_at: string;
             /** Group Name */
             group_name: string;
+            /** @description Which of DMW's own groups it is, if any. */
+            group_system: components["schemas"]["SystemGroup"] | null;
             /** Made By Name */
             made_by_name: string;
             /** Project Id */

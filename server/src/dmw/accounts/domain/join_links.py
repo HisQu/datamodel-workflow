@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId, JoinLinkId
+    from dmw.accounts.domain.permission_sets import SystemGroup
     from dmw.kernel.ids import ProjectId, UserId
 
 MINIMUM_JOIN_LINK_LIFETIME: Final = timedelta(hours=1)
@@ -126,4 +127,6 @@ class JoinLinkOffer:
     link: JoinLink
     project_name: str
     group_name: str
+    group_system: SystemGroup | None
+    """Which of DMW's own groups it is, for the page to name it in its reader's language."""
     made_by: str

@@ -205,11 +205,13 @@ class JoinLinkService:
                 refusals.count()
                 return state
             group = await self._project_group(link.project_id, link.group_id)
+            permissions = await self._storage.group_permissions.list_for((group.id,))
             maker = await self._storage.users.find_by_id(link.made_by)
             return JoinLinkOffer(
                 link=link,
                 project_name=str(project.name),
                 group_name=group.name.text,
+                group_system=permissions[0].system if permissions else None,
                 made_by=str(maker.display_name) if maker is not None else "",
             )
 

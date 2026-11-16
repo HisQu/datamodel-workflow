@@ -256,9 +256,10 @@ async def test_project_administrators_invite_only_members_into_their_own_project
 async def test_the_invitation_form_offers_only_the_groups_the_inviter_may_manage(
     accounts: AccountsModule,
 ) -> None:
-    """GS-7: whoever may manage a group may invite into it; GS-3: managing a group needs it
-    strictly below one's highest group in the list. Everyone and the Administrators are no
-    invitation's to give (every account; the account role)."""
+    """GS-7: whoever may manage a group, and give what it gives, may invite into it; GS-3:
+    managing a group needs it strictly below one's highest group in the list; GS-4: giving a
+    permission needs holding it. Everyone and the Administrators are no invitation's to give
+    (every account; the account role)."""
     administrator = await set_up_administrator(accounts)
     admin = principal_of(administrator)
     project = await create_project(accounts, administrator, "Fictional charters")
@@ -300,10 +301,11 @@ async def test_the_invitation_form_offers_only_the_groups_the_inviter_may_manage
     by_mia = await accounts.invitations.offerable_groups(principal_of(mia), project.id)
     into_no_project = await accounts.invitations.offerable_groups(admin, None)
 
-    assert {group.id for group in by_mia} == {
-        starter[SystemGroup.CONTRIBUTORS],
-        starter[SystemGroup.READERS],
-    }, "only the groups below Mia's highest group"
+    # Contributors is below Mia's group but gives Propose, which Mia does not hold: an
+    # invitation or a join link into it would be refused, so it is not offered either.
+    assert {group.id for group in by_mia} == {starter[SystemGroup.READERS]}, (
+        "only the groups below Mia's highest group whose permissions Mia may give"
+    )
     offered = {group.id for group in into_no_project}
     assert staff.id in offered
     view = await accounts.access_lists.installation_list(admin)
