@@ -281,15 +281,17 @@ class ThreadFacts(ThreadsModel):
     detail: ThreadDetail
 
 
-def thread_projection(
+def thread_projection(  # noqa: PLR0913 - the fold, and what the open turn's record says
     folded: FoldedStatus,
     *,
     revision: int,
     open_turn_state: TurnState | None,
     waits: Sequence[TurnWait],
+    open_turn_on_server: bool,
     tools: Mapping[int, WaitingTool] | None = None,
 ) -> ThreadProjection:
-    """`open_turn_state`: the open turn's record's state, `None` while it is written; `waits`:
+    """`open_turn_state`: the open turn's record's state, `None` while it is written;
+    `open_turn_on_server`: its record says the server runs it; `waits`:
     the Thread's waiting turns; `tools`: each waiting turn's tool by its request entry, where
     the entries were read."""
     current = folded.current_step
@@ -298,7 +300,12 @@ def thread_projection(
     return ThreadProjection(
         revision=revision,
         through_entry=folded.through_entry,
-        display_status=display_status(folded, open_turn_state=open_turn_state, waits=waits),
+        display_status=display_status(
+            folded,
+            open_turn_state=open_turn_state,
+            waits=waits,
+            open_turn_on_server=open_turn_on_server,
+        ),
         waits=[
             ProjectedWait(
                 kind=wait.kind,
@@ -335,7 +342,13 @@ def thread_projection(
             else None
         ),
         current_step=(
-            projected_step(current, folded, open_turn_state=open_turn_state, waits=waits)
+            projected_step(
+                current,
+                folded,
+                open_turn_state=open_turn_state,
+                waits=waits,
+                open_turn_on_server=open_turn_on_server,
+            )
             if current is not None
             else None
         ),
@@ -348,24 +361,30 @@ def projected_step(
     *,
     open_turn_state: TurnState | None,
     waits: Sequence[TurnWait],
+    open_turn_on_server: bool,
 ) -> ProjectedStep:
     return ProjectedStep(
         step_key=step.step_key,
         progress=step.progress,
         missing_inputs=list(step.missing_inputs),
         display_state=step_display_state(
-            step, folded, open_turn_state=open_turn_state, waits=waits
+            step,
+            folded,
+            open_turn_state=open_turn_state,
+            waits=waits,
+            open_turn_on_server=open_turn_on_server,
         ),
     )
 
 
-def step_details(
+def step_details(  # noqa: PLR0913 - the fold, its steps, and what the turns' records say
     steps: Sequence[FoldedStep],
     folded: FoldedStatus,
     view: PathView,
     *,
     turn_states: Mapping[str, TurnState],
     waits: Sequence[TurnWait],
+    open_turn_on_server: bool,
 ) -> list[StepDetail]:
     """Each step with its latest attempt (WD-4): at most `DETAIL_VALUES` values and tool runs
     in all, in the Workflow's order, each attempt counting what it left out. The steps'
@@ -380,7 +399,13 @@ def step_details(
     room = DETAIL_VALUES
     details: list[StepDetail] = []
     for step in steps:
-        shown = projected_step(step, folded, open_turn_state=open_turn_state, waits=waits)
+        shown = projected_step(
+            step,
+            folded,
+            open_turn_state=open_turn_state,
+            waits=waits,
+            open_turn_on_server=open_turn_on_server,
+        )
         requested = view.step_requests.get(step.step_key)
         attempt: StepAttempt | None = None
         if requested is not None:

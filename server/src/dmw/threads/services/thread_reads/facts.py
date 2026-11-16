@@ -42,7 +42,15 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
     waits = tuple(wait for turn in overview.waiting if (wait := turn.wait) is not None)
     open_turn = view.open_turn
     turn_states = {turn_id: found.state for turn_id, found in overview.open_records.items()}
-    steps = step_details(loaded.steps, folded, view, turn_states=turn_states, waits=waits)
+    on_server = record is not None and record.runs_on_server
+    steps = step_details(
+        loaded.steps,
+        folded,
+        view,
+        turn_states=turn_states,
+        waits=waits,
+        open_turn_on_server=on_server,
+    )
     host_offline = folded.state is ThreadState.SAVED
     # The open turn waits for its own tool runs' approval too (C1-01).
     asked = frozenset() if open_turn is None else view.open_calls_of(open_turn.request_entry)
@@ -54,7 +62,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
         return turn_display_state(
             found.state if found is not None else None,
             turn_wait_kinds(turn_id, waits, own_calls),
-            host_offline=host_offline,
+            host_offline=host_offline and not (found is not None and found.runs_on_server),
         )
 
     return ThreadFacts(
@@ -80,6 +88,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
             revision=loaded.thread.revision,
             open_turn_state=state,
             waits=waits,
+            open_turn_on_server=on_server,
             tools=_waiting_tools(loaded.path, waits),
         ),
         detail=ThreadDetail(

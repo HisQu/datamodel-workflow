@@ -68,6 +68,7 @@ def thread_listing(
             record.folded,
             revision=record.revision,
             open_turn_state=turn.state if turn is not None else None,
+            open_turn_on_server=turn is not None and turn.runs_on_server,
             waits=[wait for candidate in waiting if (wait := candidate.wait) is not None],
         ),
         can_settle_or_snooze=can_settle_or_snooze(
