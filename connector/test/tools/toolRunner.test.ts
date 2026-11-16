@@ -89,7 +89,8 @@ const fictionalModel: ToolModelIdentity = { location: "local", id: "example-org/
 class FetchingNodeRuntime extends NodeToolRuntime {
   readonly fetchLog = path.join(temporaryDirectory("fetch-log"), "fetches.txt");
 
-  constructor(public fetch: { readonly kind: "writes"; readonly seconds: number } | { readonly kind: "cut_short" } | { readonly kind: "offline" } | { readonly kind: "shared_store"; readonly bytes: number }) {
+  /** `holds`: writes the snapshot, then runs until it is stopped, so it never ends ready by itself. */
+  constructor(public fetch: { readonly kind: "writes"; readonly seconds: number } | { readonly kind: "holds" } | { readonly kind: "cut_short" } | { readonly kind: "offline" } | { readonly kind: "shared_store"; readonly bytes: number }) {
     super();
   }
 
@@ -105,7 +106,7 @@ class FetchingNodeRuntime extends NodeToolRuntime {
     const shared = this.fetch.kind === "shared_store"
       ? `fs.mkdirSync(${JSON.stringify(snapshot)}, { recursive: true }); fs.writeFileSync(${JSON.stringify(path.join(snapshot, "weights.bin"))}, ""); fs.mkdirSync(${JSON.stringify(path.dirname(store))}, { recursive: true }); fs.writeFileSync(${JSON.stringify(store)}, Buffer.alloc(${String(this.fetch.bytes)})); setTimeout(() => {}, 1000);`
       : "";
-    const body = this.fetch.kind === "writes" ? `${write} setTimeout(() => {}, ${String(this.fetch.seconds * 1000)});` : this.fetch.kind === "cut_short" ? `${write} ${offline}` : this.fetch.kind === "shared_store" ? shared : offline;
+    const body = this.fetch.kind === "writes" ? `${write} setTimeout(() => {}, ${String(this.fetch.seconds * 1000)});` : this.fetch.kind === "holds" ? `${write} setInterval(() => {}, 1000);` : this.fetch.kind === "cut_short" ? `${write} ${offline}` : this.fetch.kind === "shared_store" ? shared : offline;
     const script = `const fs = require("node:fs"); fs.appendFileSync(${JSON.stringify(this.fetchLog)}, "fetch\\n"); ${body}`;
     return { command: process.execPath, args: ["-e", script], cwd: modelDirectory, environment: { ...process.env } };
   }
@@ -259,12 +260,15 @@ describe("the tool runner with the Node runtime", () => {
   });
 
   it("lets a run that comes while a given-up fetch still ends wait for that end, then fetch anew (Sol r2 S3)", async () => {
-    const runtime = new FetchingNodeRuntime({ kind: "writes", seconds: 2 });
+    // The first fetch runs until it is stopped: on a slow host a fetch with a deadline of its own could end ready
+    // before the test gave it up (gate c439b5e0, 16 Nov), and then there is no given-up fetch to wait for.
+    const runtime = new FetchingNodeRuntime({ kind: "holds" });
     const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50 });
     const stopFirst = new AbortController();
     const seen: ToolRunProgress[] = [];
     const first = runner.run(withModel(specification("echo"), fictionalModel), stopFirst.signal, null, null, (progress) => { seen.push(progress); });
-    await eventually(() => seen.length > 0);
+    // The fetch has started, and the run is waiting on it.
+    await eventually(() => runtime.fetches === 1 && seen.length > 0);
     stopFirst.abort();
     runtime.fetch = { kind: "writes", seconds: 0 };
     const second = await runner.run(withModel(specification("echo"), fictionalModel), new AbortController().signal);
