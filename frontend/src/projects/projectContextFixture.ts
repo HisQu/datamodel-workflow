@@ -17,5 +17,10 @@ export function chosenProject(projectId: string, decisions: AccessDecisions): Pr
 
 /** For tests: `children` inside the chosen fictional project. */
 export function inChosenProject(children: ReactNode, projectId: string, decisions: AccessDecisions): ReactNode {
-  return createElement(ProjectContext.Provider, { value: chosenProject(projectId, decisions) }, children);
+  return inProjects(children, chosenProject(projectId, decisions));
+}
+
+/** For tests: `children` where the projects are `projects`. */
+export function inProjects(children: ReactNode, projects: ProjectContextValue): ReactNode {
+  return createElement(ProjectContext.Provider, { value: projects }, children);
 }
