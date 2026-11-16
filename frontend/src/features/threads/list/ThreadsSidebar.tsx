@@ -5,7 +5,7 @@ import { useMatch } from "react-router";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { useProjects } from "../../../projects/projectContext";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { useMemberNames } from "../data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";

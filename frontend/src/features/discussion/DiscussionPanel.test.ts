@@ -10,7 +10,7 @@ import DiscussionPanel from "./DiscussionPanel";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { name?: string }) => (values?.name === undefined ? key : `${key} ${values.name}`), i18n: { resolvedLanguage: "en" } }) }));
 const may = vi.hoisted(() => ({ comment: false }));
 vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectDecision: () => ({ refusal: may.comment ? null : "missing_permission", concern: may.comment ? null : "viewer", remedy: null, projectId: null }) }));
-vi.mock("../threads/data/useMemberNames", () => ({
+vi.mock("../../projects/members/useMemberNames", () => ({
   useMemberNames: () => ({ members: [], currentUserId: "admin-1", nameOf: (userId: string) => (userId === "admin-1" ? "you" : `unknown ${userId}`) }),
 }));
 vi.mock("../../api/content/discussionsApi", () => ({

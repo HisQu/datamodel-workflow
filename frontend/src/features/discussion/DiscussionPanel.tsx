@@ -18,7 +18,7 @@ import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
-import { useMemberNames } from "../threads/data/useMemberNames";
+import { useMemberNames } from "../../projects/members/useMemberNames";
 import Chip from "../../ui/feedback/Chip";
 import OptionLabel from "../../ui/forms/OptionLabel";
 import LoadStatus from "../../ui/feedback/LoadStatus";

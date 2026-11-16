@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import type { ReleaseRequest } from "./releaseRequest";
 import { processTerm } from "../../../api/content/processTerms";
-import { classText } from "../../workflows/inputCards/typeWords";
 import ContentVersionName from "../../versions/labels/ContentVersionName";
+import { classText } from "../../workflows/inputCards/typeWords";
 
-/** A release request as the steps after it read it: what, the metadata and where, so far. */
+/** A release request as the steps after it read it: what, what a release holds, the metadata and where, so far. */
 export default function ReleaseRequestSummary({ projectId, request }: { projectId: string; request: ReleaseRequest }) {
   const { t } = useTranslation();
   const { metadata, publish_to_researchspace: publish } = request;
@@ -14,6 +14,8 @@ export default function ReleaseRequestSummary({ projectId, request }: { projectI
       <dd><ContentVersionName projectId={projectId} reference={request.model_version} /></dd>
       <dt className="app-text-muted">{t("data.release.results")}</dt>
       <dd>{t("data.release.step.members", { count: request.members.length })}</dd>
+      <dt className="app-text-muted">{t("data.release.holdsLabel")}</dt>
+      <dd>{t("data.release.holdsShort")}</dd>
       {metadata === null ? null : (
         <>
           <dt className="app-text-muted">{t("data.dataset.fields.title")}</dt>

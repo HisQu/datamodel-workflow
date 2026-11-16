@@ -1,7 +1,6 @@
 import { WorkspaceLink } from "../../../../shell/workspace";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { processTerm } from "../../../../api/content/processTerms";
 import { listWorkflows, listWorkflowsGiving, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useProjects } from "../../../../projects/projectContext";
@@ -15,13 +14,10 @@ import StatusMessage from "../../../../ui/feedback/StatusMessage";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
-import { releaseDecision } from "../../../knowledgeData/releases/releasePermission";
+import { RELEASE_TYPE, releaseDecision } from "../../../knowledgeData/releases/releasePermission";
 import type { PreparationViewProps } from "../preparationView";
 import { startRun } from "../startCommands";
 import type { ReleaseIntent } from "../threadIntent";
-
-/** The core data type a Workflow exports when it makes a release (ADR-0026 slice 3b, ADR-0032). */
-const RELEASE_TYPE = processTerm("Release");
 
 /** The listed Workflows module B would start from nothing at hand that give a release or a kind of one. */
 async function releasingWorkflows(projectId: string, signal: AbortSignal): Promise<WorkflowListing> {

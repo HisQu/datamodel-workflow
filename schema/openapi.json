@@ -43093,6 +43093,115 @@
         "tags": ["project content"]
       }
     },
+    "/api/projects/{project_id}/content/workflows-giving": {
+      "get": {
+        "operationId": "list_workflows_giving_api_projects__project_id__content_workflows_giving_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "The data type's class IRI.",
+            "in": "query",
+            "name": "gives",
+            "required": true,
+            "schema": {
+              "description": "The data type's class IRI.",
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Gives",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Commit ID of the model version.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"type": "string"},
+                  "title": "Response List Workflows Giving Api Projects  Project Id  Content Workflows Giving Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The Workflows of a model version (the latest if none is named) whose outputs may give a data type or a kind of it, whatever they start from",
+        "tags": ["project content"]
+      }
+    },
     "/api/projects/{project_id}/content/workflows/{workflow}/step-plans": {
       "get": {
         "description": "Any reviewed Workflow version the project may name, an earlier one too, as module B plans\na run's steps (`step_plans`), not only one the project lists (`prepare`). It may name its\nown versions and what a library version it pins holds in its reviewed history, never a\nlibrary's drafts (`may_reference`, M-3, JD-2); and only a version merged into its\nproject's `main` (`is_reviewed`, P-5), since only reviewed items' pins were admitted (M-3:\n\"pins inside reviewed items are the project's own content or its libraries'\"). A draft's\nplans are the editor's (WD-1+3 slice 4).",
@@ -43722,6 +43831,95 @@
         },
         "summary": "Remove a curator assignment",
         "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/data-model-changes": {
+      "get": {
+        "description": "The content versions a release may be checked against (K-12); the first always counts.",
+        "operationId": "read_data_model_changes_api_projects__project_id__data_model_changes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {"default": 50, "minimum": 1, "title": "Limit", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/VersionLabelBody"},
+                  "title": "Response Read Data Model Changes Api Projects  Project Id  Data Model Changes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The project content's versions that changed its ontology modules or shapes",
+        "tags": ["versions"]
       }
     },
     "/api/projects/{project_id}/datasets": {

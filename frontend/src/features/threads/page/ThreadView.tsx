@@ -12,7 +12,7 @@ import KeepAsMemory from "../../memories/keep/KeepAsMemory";
 import ThreadMemories from "../../memories/ThreadMemories";
 import { agentMemorySave } from "../../memories/agentSave";
 import { memoryUnderReview } from "../../memories/memoryUnderReview";
-import { useMemberNames } from "../data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import { nameOfStep, NO_STEP_NAMES, stepNamesOf, withEarlierNames } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useEarlierProcesses, useThreadProcess } from "../data/useThreadProcess";

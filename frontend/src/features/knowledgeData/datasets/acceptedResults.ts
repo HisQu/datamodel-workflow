@@ -1,5 +1,6 @@
 import { getExtraction, listExtractions } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction, ExtractionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import { resultOrigin, type ResultOrigin } from "./resultOrigin";
 
 export interface AcceptedChoice extends ExtractionSummary {
   readonly lineage: string;
@@ -24,14 +25,20 @@ export function acceptedChoices(summaries: readonly ExtractionSummary[], details
   });
 }
 
-export async function loadAcceptedChoices(projectId: string, signal: AbortSignal): Promise<AcceptedChoice[]> {
+/** The project's accepted results to choose from, and who made and accepted each, by its source. */
+export interface AcceptedResults {
+  readonly choices: readonly AcceptedChoice[];
+  readonly origins: ReadonlyMap<string, ResultOrigin>;
+}
+
+export async function loadAcceptedChoices(projectId: string, signal: AbortSignal): Promise<AcceptedResults> {
   const summaries = await listExtractions(projectId, "accepted", signal);
   const details: Extraction[] = [];
   for (let index = 0; index < summaries.length; index += 8) {
     signal.throwIfAborted();
     details.push(...await Promise.all(summaries.slice(index, index + 8).map((summary) => getExtraction(summary.source, signal))));
   }
-  return acceptedChoices(summaries, details);
+  return { choices: acceptedChoices(summaries, details), origins: new Map(details.map((detail) => [detail.source, resultOrigin(detail)])) };
 }
 
 /** The results a release holds: each one's default unless the user changed it. */

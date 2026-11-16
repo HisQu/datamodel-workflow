@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import i18n from "../../../i18n";
+import i18n from "../../i18n";
 import { memberName } from "./useMemberNames";
 
 const STRANGER = "0192f0e2-cccc-7000-8000-0000001234ef";

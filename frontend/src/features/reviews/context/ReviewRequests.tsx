@@ -9,7 +9,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import type { MemberNames } from "../../threads/data/useMemberNames";
+import type { MemberNames } from "../../../projects/members/useMemberNames";
 import { orderedRequests, requestsForUnit, reviewableItemIds, type ItemReviewers } from "./requestScope";
 import Chip from "../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../ui/styles/chipStyles";

@@ -11,7 +11,7 @@ import ContextPane from "./ContextPane";
 /** The context of the unit in focus: no empty sections, and who decides as the step says (usability round 4). Fictional data only. */
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "reader-1", nameOf: (userId: string) => userId, members: [] }) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "reader-1", nameOf: (userId: string) => userId, members: [] }) }));
 vi.mock("./ReviewRequests", () => ({ default: () => null }));
 vi.mock("../../discussion/DiscussionPanel", () => ({ default: () => null }));
 

@@ -11,7 +11,7 @@ import { ChangeCountsLine, ChangePageControls } from "./ChangePageControls";
 import SegmentChangeList from "./SegmentChangeList";
 import CorpusImpactReview from "./CorpusImpactReview";
 import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
-import { useMemberNames } from "../threads/data/useMemberNames";
+import { useMemberNames } from "../../projects/members/useMemberNames";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { WorkspaceLink, useTabTitle } from "../../shell/workspace";
 

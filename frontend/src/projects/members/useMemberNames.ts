@@ -1,10 +1,10 @@
 import type { TFunction } from "i18next";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { listProjectPeople } from "../../../api/access/accessApi";
-import type { AccessPerson } from "../../../api/access/accessModel";
-import { useSession } from "../../../session/sessionContext";
-import { useLoad } from "../../../shared/loading/useLoad";
+import { listProjectPeople } from "../../api/access/accessApi";
+import type { AccessPerson } from "../../api/access/accessModel";
+import { useSession } from "../../session/sessionContext";
+import { useLoad } from "../../shared/loading/useLoad";
 
 export interface MemberNames {
   /** Everyone the project's groups reach (accounts.md GS-1). */

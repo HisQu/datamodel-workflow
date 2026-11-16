@@ -12,7 +12,7 @@ import ReleasePreparation from "./ReleasePreparation";
 const fixture = vi.hoisted((): { releasing: Decision } => ({ releasing: { refusal: null, concern: null, remedy: null, projectId: "fictional-project" } }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({}) }));
-vi.mock("../../../knowledgeData/releases/releasePermission", () => ({ releaseDecision: () => fixture.releasing }));
+vi.mock("../../../knowledgeData/releases/releasePermission", async (original) => ({ ...await original(), releaseDecision: () => fixture.releasing }));
 
 const MODULE_RELEASE = "https://example.org/fictional/process#ModuleRelease";
 /** A listed Workflow exporting one data type, in the shape `GET …/content/workflows` sends. */

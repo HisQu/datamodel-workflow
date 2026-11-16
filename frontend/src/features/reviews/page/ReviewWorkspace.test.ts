@@ -32,7 +32,7 @@ vi.mock("../../../api/content/reviewsApi", async () => {
 vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: () => (review.units ? Promise.resolve({ head: review.unitsHead, units: [unit], marks: [] }) : pending()), markUnit: vi.fn() }));
 vi.mock("../../../api/content/discussionsApi", () => ({ getReviewDiscussion: pending }));
 vi.mock("../../../api/content/reviewCollaborationApi", () => ({ listReviewRequests: pending }));
-vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "u", nameOf: (id: string) => id, members: [] }) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "u", nameOf: (id: string) => id, members: [] }) }));
 vi.mock("../state/useReviewPresence", () => ({ useReviewPresence: () => ({ present: [], newHead: false }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ projects: { status: "loaded", value: [{ projectId: "p", name: "Fictional Register" }] } }) }));
 vi.mock("../context/PresenceBar", () => ({ default: () => null }));
