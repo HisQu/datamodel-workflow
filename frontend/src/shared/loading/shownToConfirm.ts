@@ -13,10 +13,12 @@ export type ShownReport = (id: string, state: ShownState | null) => void;
  */
 export const ShownReports = createContext<ShownReport | null>(null);
 
-/** Say how much of this view is shown to the answer it sits in. Before paint, so no Confirm flashes up. */
-export function useReportShown(state: ShownState): void {
+/** Say to the answer this view sits in how far its own load (`useLoad`'s state) has come. Before
+ * paint, so no Confirm flashes up. A view that loads nothing reports nothing and is shown at once. */
+export function useReportShown(load: { readonly status: "loading" | "loaded" | "failed" }): void {
   const report = useContext(ShownReports);
   const id = useId();
+  const state: ShownState = load.status === "loaded" ? "shown" : load.status;
   useLayoutEffect(() => { report?.(id, state); }, [report, id, state]);
   useLayoutEffect(() => () => { report?.(id, null); }, [report, id]);
 }

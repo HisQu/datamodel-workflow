@@ -3,15 +3,23 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
+import { getReview } from "../../../api/content/reviewsApi";
+import { readSourceDocument, type SourceDocument } from "../../../api/content/sourcesApi";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
+import { READ_THROUGH, SourceDocumentContext } from "../../sources";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepAnswer } from "./HumanStepEntries";
 
 vi.mock("../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), getExtraction: vi.fn() }));
+vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...await original(), getReview: vi.fn() }));
+vi.mock("../../../api/content/sourcesApi", async (original) => ({ ...await original(), readSourceDocument: vi.fn() }));
+vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
+vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
+vi.mock("../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
 vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ members: [], currentUserId: "user-you", nameOf: () => "Ada Fiktiva" }) }));
@@ -46,14 +54,18 @@ async function render(payload: HumanStepRequestedPayload): Promise<{ host: HTMLE
   const host = document.createElement("div");
   const root = createRoot(host);
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 4 } as ThreadEntry, payload }))));
+    root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 4 } as ThreadEntry, payload })))));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   const confirm = () => [...host.querySelectorAll("button")].find((button) => button.textContent === i18n.t("threads.humanStep.confirm"));
   return { host, confirm, unmount: async () => { await act(async () => { root.unmount(); await Promise.resolve(); }); } };
 }
 
-const unavailable = (button: HTMLButtonElement | undefined) => button?.disabled === true || button?.getAttribute("aria-disabled") === "true";
+/** Whether Confirm is there and can't be pressed; a missing Confirm fails, so it can't pass by vanishing. */
+function unavailable(button: HTMLButtonElement | undefined): boolean {
+  expect(button).toBeDefined();
+  return button?.disabled === true || button?.getAttribute("aria-disabled") === "true";
+}
 
 it("lets no one confirm a release while its results are still loading, and says why it waits", async () => {
   // Spec: the orchestrator, 17 Nov (Sol r7/r8 P1): what a step shows as the thing confirmed must
@@ -88,5 +100,36 @@ it("leaves a step that embeds nothing that loads ready as before", async () => {
   try {
     expect(confirm()).toBeDefined();
     expect(unavailable(confirm())).toBe(false);
+  } finally { await unmount(); }
+});
+
+const pending = <T,>() => new Promise<T>(() => undefined);
+const TEXT = "Ortwin Fabelmann, cleric of Sonstwo.";
+const DOCUMENT: SourceDocument = {
+  ref: { documentId: "fictional", version: "v1" }, corpusId: "fictional-corpus", key: "1/1", metadata: {},
+  fullText: TEXT, segments: [{ segmentPath: "head", segmentType: "head", text: TEXT, start: 0, end: TEXT.length }],
+};
+
+it.each([
+  ["a change set", { output_kind: "change_set", change_set_id: "change-1", head: "head-1", collection: "project_content" }],
+  ["annotations", { output_kind: "annotations", document: "fictional@v1", label_list: "labels@v1", annotations: [{ segment: "fictional@v1#head", start: 0, end: 16, quote: "Ortwin Fabelmann", label: "person", note: "" }] }],
+  ["instance data", { output_kind: "instance_data", document: "fictional@v1", documents: [], model: `content@${"c".repeat(40)}`, statements: [{
+    claim: "explicit", note: "",
+    triples: ['<urn:dmw:entity:ortwin> <http://www.w3.org/2000/01/rdf-schema#label> "Ortwin Fabelmann" .'],
+    evidence: [{ segment: "fictional@v1#head", start: 0, end: 16, quote: "Ortwin Fabelmann" }],
+  }] }],
+])("holds Confirm while the %s it confirms is still loading, and lets it go once shown", async (_kind, value) => {
+  // Spec: as above, for every view a step embeds that loads (Sol r9 P1): the change set's review,
+  // the annotations' and the statements' document text.
+  let showDocument: (document: SourceDocument) => void = () => undefined;
+  vi.mocked(getReview).mockReturnValue(pending());
+  vi.mocked(readSourceDocument).mockReturnValue(new Promise<SourceDocument>((resolve) => { showDocument = resolve; }));
+  const { confirm, unmount } = await render(reviewStep(value));
+  try {
+    expect(unavailable(confirm())).toBe(true);
+    if (value.output_kind !== "change_set") {
+      await act(async () => { showDocument(DOCUMENT); await new Promise((resolve) => setTimeout(resolve, 0)); });
+      expect(unavailable(confirm())).toBe(false);
+    }
   } finally { await unmount(); }
 });

@@ -5,6 +5,7 @@ import type { AnnotationSet } from "../../api/threads/liveMessages";
 import { displayKeyOf } from "../../api/content/documentSegments";
 import { formatSegmentRef, parseDocumentVersionRef } from "../../shared/references/contentReferences";
 import { appPaths } from "../../shared/routing/appPaths";
+import { useReportShown } from "../../shared/loading/shownToConfirm";
 import CopyReference from "../../ui/content/CopyReference";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import ItemReferenceName from "../items/ItemReferenceName";
@@ -125,6 +126,8 @@ function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, n
   const { t } = useTranslation();
   const version = parseDocumentVersionRef(reference);
   const { state, reload } = useSourceDocument(version);
+  // A step that asks to confirm these annotations waits until their text is shown.
+  useReportShown(state);
   const document = state.status === "loaded" ? state.value : null;
   const placement = useMemo(() => {
     if (document === null) {
