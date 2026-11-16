@@ -252,41 +252,6 @@
   box-shadow: var(--app-shadow-lg);
 }
 
-.app-tooltip {
-  border-radius: var(--app-radius-sm);
-  border: var(--app-border-width) solid var(--app-border);
-  background: var(--app-surface-elevated);
-  color: var(--app-text);
-  box-shadow: var(--app-shadow);
-}
-
-/* The hook tracks travel through the gap; only the visible surface receives pointers. */
-.app-anchored-tooltip {
-  position: fixed;
-  z-index: 70;
-  width: max-content;
-  max-width: min(26rem, 80vw);
-  display: flex;
-  flex-direction: column;
-  padding-top: 4px;
-  font-size: var(--app-font-size-xs);
-  pointer-events: none;
-}
-
-/* Its height is the window's room below the anchor (AnchoredTooltip.tsx); a longer text scrolls. */
-.app-anchored-tooltip > .app-tooltip {
-  display: block;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--app-space-2) var(--app-space-3);
-  pointer-events: auto;
-}
-
-/* A reference to copy: long and unbroken, so it wraps anywhere. */
-.app-copy-reference-tooltip {
-  overflow-wrap: anywhere;
-}
-
 .app-nav-item {
   border: var(--app-border-width) solid transparent;
   border-radius: var(--app-nav-radius);
