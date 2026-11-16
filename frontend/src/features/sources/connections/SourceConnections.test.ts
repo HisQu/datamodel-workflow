@@ -51,3 +51,15 @@ it("still shows a reader why the connections could not be read (Sol W-09 S1)", a
   expect(host.textContent).toContain("sources.connections.title");
   expect(host.querySelector("button")).not.toBeNull();
 });
+
+it("says why an update failed and offers to update again (P-B)", async () => {
+  vi.mocked(listSourceConnections).mockResolvedValue([{ thread: null, connection: {
+    connectionId: "connection", sourceId: "source", sourceName: "Fictional source", sourceRemote: null, corpusId: "corpus",
+    branch: "main", host: "fictional-host", policy: "automatic", upstream: "B", imported: "A", upstreamAt: null, importedAt: null,
+    requests: [{ newCommit: "B", state: "failed", thread: null, failure: "corpus_missing" }],
+  } }]);
+  await show(true);
+  expect(host.textContent).toContain("sources.connections.states.failed");
+  expect(host.textContent).toContain("sources.connections.failures.corpus_missing");
+  expect(host.querySelector("button")?.textContent).toBe("sources.connections.updateNow");
+});

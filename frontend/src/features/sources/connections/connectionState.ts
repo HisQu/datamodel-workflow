@@ -16,6 +16,11 @@ export interface UpdateThread {
 const idle = (thread: UpdateThread): UpdateStatus =>
   thread.threadState === "live" ? "running" : thread.connectorOnline ? "pending" : "waiting_for_host";
 
+/** Whether "Update now" asks for something: nothing requested yet, or a failed request again. */
+export function mayRequestUpdate(connection: SourceConnection, status: UpdateStatus): boolean {
+  return status === "update_available" || status === "up_to_date" || latestUpdateRequest(connection)?.state === "failed";
+}
+
 /** Only the request for the current upstream describes this update; older runs are history. */
 export function latestUpdateRequest(connection: SourceConnection) {
   return connection.requests.find((request) => request.newCommit === connection.upstream) ?? null;
@@ -25,7 +30,10 @@ export function connectionStatus(connection: SourceConnection, thread: UpdateThr
   const partial = connection.importedSelection != null;
   if (connection.upstream === null || (connection.upstream === connection.imported && !partial)) return "up_to_date";
   const request = latestUpdateRequest(connection);
-  if (request === null) return partial || connection.policy === "on_demand" ? "update_available" : "pending";
+  if (request === null) {
+    const waitsForPerson = partial || connection.policy === "on_demand" || connection.available === connection.upstream;
+    return waitsForPerson ? "update_available" : "pending";
+  }
   if (request.state === "pending") return "pending";
   if (request.state === "failed" || request.state === "proposed") return request.state;
   switch (thread?.status) {

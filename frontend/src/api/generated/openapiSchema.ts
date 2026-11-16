@@ -4557,7 +4557,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask for the import of the branch's current head (an on_demand update) */
+        /** Ask for the import of the branch's current head (an on_demand update or a retry) */
         post: operations["request_update_api_sources__source_id__connections__connection_id__update_post"];
         delete?: never;
         options?: never;
@@ -7862,6 +7862,11 @@ export interface components {
         };
         /** ConnectionBody */
         ConnectionBody: {
+            /**
+             * Available
+             * @description A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.
+             */
+            available?: string | null;
             /** Branch */
             branch: string;
             /** Connection Id */
@@ -7918,9 +7923,14 @@ export interface components {
          * ConnectionState
          * @enum {string}
          */
-        ConnectionState: "up_to_date" | "update_available" | "update_pending" | "update_running";
+        ConnectionState: "up_to_date" | "update_available" | "update_pending" | "update_running" | "update_failed";
         /** ConnectionStatusBody */
         ConnectionStatusBody: {
+            /**
+             * Available
+             * @description A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.
+             */
+            available?: string | null;
             /** Branch */
             branch: string;
             /** Connection Id */
@@ -20095,6 +20105,13 @@ export interface components {
             /** Units */
             units: components["schemas"]["ReviewUnitBody"][];
         };
+        /**
+         * UpdateFailure
+         * @description Why an update request failed: what it needs and is gone. Safe to show; the web app
+         *     words each one.
+         * @enum {string}
+         */
+        UpdateFailure: "workflow_unavailable" | "corpus_missing" | "source_commit_missing";
         /** UpdateFromMainBody */
         UpdateFromMainBody: {
             /**
@@ -20110,6 +20127,8 @@ export interface components {
         UpdatePolicy: "automatic" | "on_demand";
         /** UpdateRequestBody */
         UpdateRequestBody: {
+            /** @description Why a failed request can't go on; 'Update now' asks again. */
+            failure?: components["schemas"]["UpdateFailure"] | null;
             /** New Commit */
             new_commit: string;
             /** Old Commit */
