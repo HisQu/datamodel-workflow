@@ -35,6 +35,18 @@ class UpdateRequestState(StrEnum):
     PROPOSED = "proposed"
     """The Workflow proposed the corpus change set; the import is not merged yet."""
     FAILED = "failed"
+    """Module C found that its work can never go on by itself (`detail`: an `UpdateFailure`).
+    A person's "Update now" asks for it again."""
+
+
+class UpdateFailure(StrEnum):
+    """Why an update request failed: what it needs and is gone. Safe to show; the web app
+    words each one."""
+
+    WORKFLOW_UNAVAILABLE = "workflow_unavailable"
+    """The connection's Workflow version is gone or no longer usable in the project."""
+    CORPUS_MISSING = "corpus_missing"
+    SOURCE_COMMIT_MISSING = "source_commit_missing"
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +58,17 @@ class UpdateRequest:
     """The last merged import's commit, or the event's old head if nothing was imported."""
     state: UpdateRequestState
     thread: str | None = None
+    """The Thread that runs it; while a request asked again is pending, the one before."""
     detail: str | None = None
+
+    @property
+    def failure(self) -> UpdateFailure | None:
+        if self.state is not UpdateRequestState.FAILED or self.detail is None:
+            return None
+        try:
+            return UpdateFailure(self.detail)
+        except ValueError:
+            return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,7 +98,8 @@ class SourceConnection:
     """The source commit of the last merged import."""
     requests: tuple[UpdateRequest, ...]
     available: GitObjectId | None
-    """The newest source commit seen for an `on_demand` connection with no request yet."""
+    """A source commit seen with no request that waits for a person's "Update now": an
+    `on_demand` connection's newest, or one whose update Run was removed (`withdraw`)."""
     imported_selection: tuple[str, ...] | None = None
     """None: a full import; selected keys: a partial seed, never a full baseline."""
 
@@ -97,6 +120,7 @@ class ConnectionState(StrEnum):
     UPDATE_AVAILABLE = "update_available"
     UPDATE_PENDING = "update_pending"
     UPDATE_RUNNING = "update_running"
+    UPDATE_FAILED = "update_failed"
 
 
 @dataclass(frozen=True, slots=True)

@@ -27,6 +27,7 @@ from dmw.content.git_host.connection_records import (
     ConnectionView,
     RequestProgress,
     SourceConnection,
+    UpdateFailure,
     UpdatePolicy,
     UpdateRequest,
     UpdateRequestState,
@@ -52,6 +53,7 @@ __all__ = [
     "RequestProgress",
     "SourceConnection",
     "SourceConnectionService",
+    "UpdateFailure",
     "UpdatePolicy",
     "UpdateRequest",
     "UpdateRequestState",
@@ -198,7 +200,8 @@ class SourceConnectionService:
         """Ask for the import of the branch's current head (the `on_demand` path, "update
         now", or a retry after a failure). A source that follows an upstream fetches it first
         (built provisionally: whoever may propose changes may make DMW fetch). Nothing new is
-        created if that commit is imported or has a request already."""
+        created if that commit is imported or has a request already; a failed one is asked
+        again: pending, with the Thread it had, so that module C starts a new one."""
         if await self._host.mirror_of(source_id) is not None:
             await self._host.fetch_mirror(source_id)
         async with self._host.write_lock(source_id):
@@ -210,7 +213,10 @@ class SourceConnectionService:
             if head == connection.full_baseline:
                 return self._view(connection, head)
             updated = _with_request(connection, head, connection.full_baseline)
-            await self._store(source_id, _replace(data, updated))
+            if updated is connection:
+                updated = _asked_again(connection, head)
+            if updated is not connection:
+                await self._store(source_id, _replace(data, updated))
         return self._view(updated, head)
 
     async def pending(
@@ -277,6 +283,23 @@ class SourceConnectionService:
                 for request in connection.requests
             )
             await self._store(source_id, _replace(data, replace(connection, requests=requests)))
+
+    async def withdraw(
+        self, source_id: CollectionId, connection_id: str, new_commit: GitObjectId
+    ) -> None:
+        """Module C found the request's Run removed: the request goes, and its commit waits
+        for a person's "Update now" (`available`), so nothing starts it again by itself.
+        Built provisionally, awaiting acceptance (the orchestrator, 16 Nov)."""
+        async with self._host.write_lock(source_id):
+            data = await self._load(source_id)
+            connection = _find(data, connection_id)
+            kept = tuple(r for r in connection.requests if r.new_commit != new_commit)
+            if kept == connection.requests:
+                return
+            withdrawn = replace(
+                connection, requests=kept, available=connection.available or new_commit
+            )
+            await self._store(source_id, _replace(data, withdrawn))
 
     async def imported(
         self, source_id: CollectionId, connection_id: str, source_commit: GitObjectId
@@ -368,6 +391,8 @@ class SourceConnectionService:
                 state = ConnectionState.UPDATE_AVAILABLE
             elif matching.state is UpdateRequestState.PENDING:
                 state = ConnectionState.UPDATE_PENDING
+            elif matching.state is UpdateRequestState.FAILED:
+                state = ConnectionState.UPDATE_FAILED
             else:
                 state = ConnectionState.UPDATE_RUNNING
         return ConnectionView(connection, head, state)
@@ -415,6 +440,17 @@ def _with_request(
         return connection
     request = UpdateRequest(head, old, UpdateRequestState.PENDING)
     return replace(connection, requests=(*connection.requests, request), available=None)
+
+
+def _asked_again(connection: SourceConnection, head: GitObjectId) -> SourceConnection:
+    """The connection with its failed request for `head` pending again, if it has one."""
+    requests = tuple(
+        replace(request, state=UpdateRequestState.PENDING, detail=None)
+        if request.new_commit == head and request.state is UpdateRequestState.FAILED
+        else request
+        for request in connection.requests
+    )
+    return connection if requests == connection.requests else replace(connection, requests=requests)
 
 
 _ORDER: Final = {
