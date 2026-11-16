@@ -28,7 +28,7 @@
   "filters": {
     "bestFirst": "Best first",
     "order": "Order",
-    "orderAbout": "Best first (BM25): a document tends to rank higher the more often the words occur in it and the shorter the text they occur in. Unweighted: each matching word counts once, however often it occurs and however long the text; equal matches come in no particular order. Either way, a document whose key you typed comes first.",
+    "orderAbout": "Best first (BM25): a document tends to rank higher the more often the words occur in it and the shorter the text they occur in. Unweighted: each matching word counts once, however often it occurs and however long the text; equal matches come in no particular order. The light search keeps the order of Best first. Either way, a document whose key you typed comes first.",
     "segment": "Search in",
     "segmentAbout": "Whole document: every segment of each document. A kind of segment, such as head: only the text in segments of that kind. Attached statements: what the statements attached to the documents say, instead of their text.",
     "statements": "Attached statements",
@@ -39,7 +39,7 @@
   "help": {
     "address": "Add @version or #segment to a key to open that version or segment.",
     "commandClear": "/clear empties the field and resets the filters without searching. A command takes its value after a colon; an unknown command is refused.",
-    "commandLabels": "/header_label:person keeps the documents with that label in the head, /subentry_label:place those with it in a subentry. With =, the text the label marks must contain the value: /header_label:[person=Ada]. Separate several with commas; all are required. Labels alone, without words, list their documents by key.",
+    "commandLabels": "/header_label:person keeps the documents with that label in the head, /subentry_label:place those with it in a subentry. With =, the label must mark a text containing the value, and the value must stand as whole words in a text marked there: /header_label:[person=Ada]. Separate several with commas; all are required. Labels alone, without words, list their documents by key.",
     "commandScoring": "/scoring:constant orders the results unweighted, /scoring:Bm_25 best match first.",
     "commandStatements": "/search_ontology searches the attached statements instead of the text.",
     "commandType": "/type:raw, /type:annotated or /type:ontology keeps the documents with nothing attached, with annotations, or with statements extracted from them.",
@@ -56,7 +56,7 @@
     "query": "Query",
     "results": "Results",
     "resultsMore": "Show more loads further results; Enter takes the first.",
-    "resultsShown": "Each result shows the document's key, its most developed data and the passage with the most matches, the matches marked.",
+    "resultsShown": "Each result shows the document's key, its most developed data and a passage from the segment that holds most of your words, the matches marked.",
     "title": "How to search",
     "where": "Where it searches",
     "whereDefault": "The whole text of every document in the chosen corpora: the words anywhere in it, a phrase within one segment. The filters can limit it to a kind of segment, or search the attached statements instead.",

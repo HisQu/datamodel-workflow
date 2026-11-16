@@ -79,6 +79,29 @@ it("closes on Escape", async () => {
   expect(shown()).toBe("none");
 });
 
+// Spec: a tooltip keeps to the window and its longer text scrolls (search help, 16 Nov); with the
+// focus on its element, the keys scroll that text and the tooltip stays (WCAG 2.1.1, 1.4.13: the
+// focus never has to move into it, which would close it). A text that fits leaves the keys alone.
+it("scrolls a long text by key while its element has the focus, and stays open", async () => {
+  await step(() => { element("focused").focus(); });
+  const surface = tooltipElement().firstElementChild as HTMLElement;
+  const press = async (key: string) => {
+    const event = new KeyboardEvent("keydown", { key, cancelable: true });
+    await step(() => { window.dispatchEvent(event); });
+    return event.defaultPrevented;
+  };
+  expect(await press("ArrowDown")).toBe(false);
+  Object.defineProperty(surface, "scrollHeight", { configurable: true, value: 500 });
+  Object.defineProperty(surface, "clientHeight", { configurable: true, value: 100 });
+  expect(await press("ArrowDown")).toBe(true);
+  expect(surface.scrollTop).toBe(40);
+  await press("PageDown");
+  expect(surface.scrollTop).toBe(130);
+  await press("Home");
+  expect(surface.scrollTop).toBe(0);
+  expect(shown()).toBe("focused note");
+});
+
 it("goes with its element when a render removes it", async () => {
   await step(() => { element("focused").focus(); });
   await step(() => { root.render(createElement(Probe, { buttonShown: false })); });

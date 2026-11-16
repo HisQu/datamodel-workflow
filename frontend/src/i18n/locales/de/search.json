@@ -28,7 +28,7 @@
   "filters": {
     "bestFirst": "Beste zuerst",
     "order": "Reihenfolge",
-    "orderAbout": "Beste zuerst (BM25): Ein Dokument steht eher weiter oben, je öfter die Wörter darin vorkommen und je kürzer der Text ist, in dem sie stehen. Ungewichtet: Jedes passende Wort zählt einmal, egal wie oft es vorkommt und wie lang der Text ist; gleich gute Treffer stehen in keiner bestimmten Reihenfolge. In beiden Fällen kommt ein Dokument, dessen Schlüssel Sie eingegeben haben, zuerst.",
+    "orderAbout": "Beste zuerst (BM25): Ein Dokument steht eher weiter oben, je öfter die Wörter darin vorkommen und je kürzer der Text ist, in dem sie stehen. Ungewichtet: Jedes passende Wort zählt einmal, egal wie oft es vorkommt und wie lang der Text ist; gleich gute Treffer stehen in keiner bestimmten Reihenfolge. Die leichte Suche behält die Reihenfolge von Beste zuerst. In beiden Fällen kommt ein Dokument, dessen Schlüssel Sie eingegeben haben, zuerst.",
     "segment": "Suchen in",
     "segmentAbout": "Ganzes Dokument: jedes Segment jedes Dokuments. Eine Art von Segment, etwa head: nur der Text in Segmenten dieser Art. Angehängte Aussagen: was die an die Dokumente angehängten Aussagen sagen, statt ihres Textes.",
     "statements": "Angehängte Aussagen",
@@ -39,7 +39,7 @@
   "help": {
     "address": "Mit @Version oder #Segment nach einem Schlüssel öffnen Sie diese Version oder dieses Segment.",
     "commandClear": "/clear leert das Feld und setzt die Filter zurück, ohne zu suchen. Ein Befehl nimmt seinen Wert nach einem Doppelpunkt; ein unbekannter Befehl wird abgelehnt.",
-    "commandLabels": "/header_label:person behält die Dokumente mit diesem Label im Kopf, /subentry_label:place die mit ihm in einem Untereintrag. Mit = muss der Text, den das Label markiert, den Wert enthalten: /header_label:[person=Ada]. Mehrere durch Kommas trennen; alle sind nötig. Labels allein, ohne Wörter, listen ihre Dokumente nach Schlüssel.",
+    "commandLabels": "/header_label:person behält die Dokumente mit diesem Label im Kopf, /subentry_label:place die mit ihm in einem Untereintrag. Mit = muss das Label einen Text markieren, der den Wert enthält, und der Wert muss dort als ganze Wörter in einem markierten Text stehen: /header_label:[person=Ada]. Mehrere durch Kommas trennen; alle sind nötig. Labels allein, ohne Wörter, listen ihre Dokumente nach Schlüssel.",
     "commandScoring": "/scoring:constant ordnet die Ergebnisse ungewichtet, /scoring:Bm_25 die besten Treffer zuerst.",
     "commandStatements": "/search_ontology durchsucht die angehängten Aussagen statt des Textes.",
     "commandType": "/type:raw, /type:annotated oder /type:ontology behält die Dokumente ohne angehängte Daten, mit Annotationen oder mit daraus extrahierten Aussagen.",
@@ -56,7 +56,7 @@
     "query": "Suchanfrage",
     "results": "Ergebnisse",
     "resultsMore": "Mehr zeigen lädt weitere Ergebnisse; Enter nimmt das erste.",
-    "resultsShown": "Jedes Ergebnis zeigt den Schlüssel des Dokuments, seine am weitesten entwickelten Daten und die Stelle mit den meisten Treffern, die Treffer markiert.",
+    "resultsShown": "Jedes Ergebnis zeigt den Schlüssel des Dokuments, seine am weitesten entwickelten Daten und eine Stelle aus dem Segment, das die meisten Ihrer Wörter enthält, die Treffer markiert.",
     "title": "So suchen Sie",
     "where": "Wo gesucht wird",
     "whereDefault": "Im ganzen Text jedes Dokuments der gewählten Korpora: die Wörter irgendwo darin, eine Wortfolge in Anführungszeichen innerhalb eines Segments. Die Filter können auf eine Art von Segment begrenzen oder stattdessen die angehängten Aussagen durchsuchen.",
