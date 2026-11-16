@@ -1,10 +1,41 @@
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 
 /**
- * Who made an accepted result and who accepted it, as the release step lists each result
- * (Johannes, 12 Nov 10:50: "no overview what actually is released there"). Recorded facts
- * only (K-2, K-3), read from the result's generation and its curation decisions. Pure.
+ * What an accepted result is, as the release lists each one wherever it shows it: in the
+ * chooser, the review and the finished Run (Johannes, 12 Nov 10:50: "no overview what actually
+ * is released there"; the orchestrator, 16 Nov: one summary, carried unchanged). Recorded facts
+ * only (K-2, K-3), read from the result's own record. Pure.
  */
+export interface ResultSummary {
+  /** `<thread>#<n>`, the result's key. */
+  readonly source: string;
+  readonly document: string;
+  readonly kind: "annotations" | "instance_data";
+  /** How many statements: annotations, or statements of instance data. */
+  readonly statements: number;
+  readonly recordedAt: string;
+  readonly origin: ResultOrigin;
+  /** The Run that produced it. */
+  readonly run: string;
+  /** The process schema version whose step produced it; `null` where the record names none (a review, a carried revision, a free Run). */
+  readonly processSchema: string | null;
+}
+
+export function resultSummary(result: Extraction): ResultSummary {
+  const instanceData = result.model !== null;
+  return {
+    source: result.source,
+    document: result.document,
+    kind: instanceData ? "instance_data" : "annotations",
+    statements: instanceData ? result.instanceStatements.length : result.statements.length,
+    recordedAt: result.recordedAt,
+    origin: resultOrigin(result),
+    run: result.threadId,
+    processSchema: result.generation.kind === "agent_turn" ? result.generation.workflow : null,
+  };
+}
+
+/** Who made an accepted result and who accepted it. */
 export interface ResultOrigin {
   readonly made: ResultMaker;
   /** The newest acceptance; `null` where none is recorded. */

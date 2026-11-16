@@ -1,6 +1,6 @@
 import { getExtraction, listExtractions } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction, ExtractionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import { resultOrigin, type ResultOrigin } from "./resultOrigin";
+import { resultSummary, type ResultSummary } from "./resultSummary";
 
 export interface AcceptedChoice extends ExtractionSummary {
   readonly lineage: string;
@@ -25,20 +25,31 @@ export function acceptedChoices(summaries: readonly ExtractionSummary[], details
   });
 }
 
-/** The project's accepted results to choose from, and who made and accepted each, by its source. */
+/** The project's accepted results to choose from, and what each is, by its source. */
 export interface AcceptedResults {
   readonly choices: readonly AcceptedChoice[];
-  readonly origins: ReadonlyMap<string, ResultOrigin>;
+  readonly summaries: ReadonlyMap<string, ResultSummary>;
 }
 
 export async function loadAcceptedChoices(projectId: string, signal: AbortSignal): Promise<AcceptedResults> {
-  const summaries = await listExtractions(projectId, "accepted", signal);
+  const listed = await listExtractions(projectId, "accepted", signal);
+  const details = await readResults(listed.map((summary) => summary.source), signal);
+  return { choices: acceptedChoices(listed, details), summaries: new Map(details.map((detail) => [detail.source, resultSummary(detail)])) };
+}
+
+/** What each of `sources` is, in their order: the results a release request names. */
+export async function loadResultSummaries(sources: readonly string[], signal: AbortSignal): Promise<readonly ResultSummary[]> {
+  return (await readResults(sources, signal)).map(resultSummary);
+}
+
+/** Each result's record, eight at a time. */
+async function readResults(sources: readonly string[], signal: AbortSignal): Promise<Extraction[]> {
   const details: Extraction[] = [];
-  for (let index = 0; index < summaries.length; index += 8) {
+  for (let index = 0; index < sources.length; index += 8) {
     signal.throwIfAborted();
-    details.push(...await Promise.all(summaries.slice(index, index + 8).map((summary) => getExtraction(summary.source, signal))));
+    details.push(...await Promise.all(sources.slice(index, index + 8).map((source) => getExtraction(source, signal))));
   }
-  return { choices: acceptedChoices(summaries, details), origins: new Map(details.map((detail) => [detail.source, resultOrigin(detail)])) };
+  return details;
 }
 
 /** The results a release holds: each one's default unless the user changed it. */
