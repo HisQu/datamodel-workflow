@@ -12,7 +12,6 @@ import { useSession } from "../../session/sessionContext";
 import { sessionAllowsAppAccess } from "../../session/sessionMachine";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
-import { useSingleLoad } from "../../shared/loading/useSingleLoad";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
@@ -91,12 +90,12 @@ function JoinLink({ secret }: { secret: string }) {
   const [busy, setBusy] = useState(false);
   // One lookup per opening, never repeated by the page itself: it counts against the address's lock.
   const lookup = useCallback((signal: AbortSignal) => openLink(secret, setBusy, signal), [secret]);
-  const { state: opened, retry } = useSingleLoad(lookup);
+  const { state: opened, reload } = useLoad(lookup, { once: true });
 
   return (
     <AuthCardPage title={t("joinLink.title")}>
       {busy ? <StatusMessage tone="info">{t("joinLink.busy")}</StatusMessage> : null}
-      {opened.status !== "loaded" ? <LoadStatus state={opened} loadingLabel={t("common.loading")} onRetry={retry} /> : null}
+      {opened.status !== "loaded" ? <LoadStatus state={opened} loadingLabel={t("common.loading")} onRetry={reload} /> : null}
       {opened.status === "loaded" ? (
         "offer" in opened.value ? <Offer secret={secret} offer={opened.value.offer} /> : (
           <div className="space-y-4 text-sm">

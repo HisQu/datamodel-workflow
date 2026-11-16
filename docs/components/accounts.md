@@ -784,7 +784,7 @@ join the web container refused as busy again by itself after a short pause, sayi
 refusal never reached the server. It never retries the server's lock, which would spend its
 holder's tries by itself: the page says the address is locked after too many links that did not
 work, and in how many minutes to open the link again. The page asks about a link once per
-opening (`useSingleLoad`): a change of language does not ask again, nor does a lookup that got
+opening (`useLoad` with `once`): a change of language does not ask again, nor does a lookup that got
 no answer until the person presses Try again, and leaving the page stops one still waiting. A link that does not work, an address
 without one and the lock each have the page's own words and a way onward (sign-in, or the
 projects when signed in), with no request ID. A new link starts at the group new members join
