@@ -56,7 +56,7 @@
     "query": "Query",
     "results": "Results",
     "resultsMore": "Show more loads further results; Enter takes the first.",
-    "resultsShown": "Each result shows the document's key, its most developed data and a passage from the segment that holds most of your words, the matches marked.",
+    "resultsShown": "Each result shows the document's key, its most developed data and a passage with the matches marked: in a text search from the segment that holds most of your words, in a search of attached statements from the statement that matches.",
     "title": "How to search",
     "where": "Where it searches",
     "whereDefault": "The whole text of every document in the chosen corpora: the words anywhere in it, a phrase within one segment. The filters can limit it to a kind of segment, or search the attached statements instead.",

@@ -102,6 +102,27 @@ it("scrolls a long text by key while its element has the focus, and stays open",
   expect(shown()).toBe("focused note");
 });
 
+// Spec: Sol r2 (16 Nov): an element at the window's bottom shows its text above it, where there
+// is room, and the gap between them keeps hover alive as it does below (WCAG 1.4.13).
+it("shows its text above an element at the window's bottom, and keeps hover through the gap under it", async () => {
+  const anchor = element("hovered");
+  const bottom = window.innerHeight;
+  vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(new DOMRect(10, bottom - 30, 20, 20));
+  await move(document.body, anchor);
+  const tooltip = tooltipElement();
+  expect(tooltip.dataset.side).toBe("above");
+  expect(tooltip.style.bottom).toBe("30px");
+  const surface = tooltip.firstElementChild;
+  if (surface === null) throw new Error("Missing tooltip surface");
+  vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(10, bottom - 64, 100, 34));
+  vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(10, bottom - 64, 100, 30));
+  await move(anchor, document.body, { clientX: 50, clientY: bottom - 32 });
+  await track(document.body, { clientX: 50, clientY: bottom - 32 });
+  expect(shown()).toBe("hovered note");
+  await track(document.body, { clientX: 200, clientY: bottom - 32 });
+  expect(shown()).toBe("none");
+});
+
 it("goes with its element when a render removes it", async () => {
   await step(() => { element("focused").focus(); });
   await step(() => { root.render(createElement(Probe, { buttonShown: false })); });

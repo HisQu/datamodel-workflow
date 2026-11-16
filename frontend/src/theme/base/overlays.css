@@ -183,7 +183,13 @@
   pointer-events: none;
 }
 
-/* Its height is the window's room below the anchor (AnchoredTooltip.tsx); a longer text scrolls. */
+/* Above its anchor, the gap that keeps hover alive lies under the text. */
+.app-anchored-tooltip[data-side="above"] {
+  padding-top: 0;
+  padding-bottom: 4px;
+}
+
+/* Its height is the window's room beside the anchor (AnchoredTooltip.tsx); a longer text scrolls. */
 .app-anchored-tooltip > .app-tooltip {
   display: block;
   min-height: 0;

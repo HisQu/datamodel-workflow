@@ -56,7 +56,7 @@
     "query": "Suchanfrage",
     "results": "Ergebnisse",
     "resultsMore": "Mehr zeigen lädt weitere Ergebnisse; Enter nimmt das erste.",
-    "resultsShown": "Jedes Ergebnis zeigt den Schlüssel des Dokuments, seine am weitesten entwickelten Daten und eine Stelle aus dem Segment, das die meisten Ihrer Wörter enthält, die Treffer markiert.",
+    "resultsShown": "Jedes Ergebnis zeigt den Schlüssel des Dokuments, seine am weitesten entwickelten Daten und eine Stelle mit den Treffern markiert: bei der Suche im Text aus dem Segment, das die meisten Ihrer Wörter enthält, bei der Suche in angehängten Aussagen aus der passenden Aussage.",
     "title": "So suchen Sie",
     "where": "Wo gesucht wird",
     "whereDefault": "Im ganzen Text jedes Dokuments der gewählten Korpora: die Wörter irgendwo darin, eine Wortfolge in Anführungszeichen innerhalb eines Segments. Die Filter können auf eine Art von Segment begrenzen oder stattdessen die angehängten Aussagen durchsuchen.",

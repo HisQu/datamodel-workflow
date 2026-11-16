@@ -8,10 +8,12 @@ function isHoverTarget(target: EventTarget | null, point: { clientX: number; cli
   const surface = tooltip?.firstElementChild;
   if (tooltip === undefined || surface === null || surface === undefined) return false;
   const bounds = tooltip.getBoundingClientRect();
-  const top = surface.getBoundingClientRect().top;
-  // This corridor keeps hover alive without putting a hit target over controls below it.
+  const text = surface.getBoundingClientRect();
+  // This corridor, between the anchor and the text above or below it, keeps hover alive
+  // without putting a hit target over the controls it covers.
   return point.clientX >= bounds.left && point.clientX < bounds.right
-    && point.clientY >= bounds.top && point.clientY < top;
+    && ((point.clientY >= bounds.top && point.clientY < text.top)
+      || (point.clientY >= text.bottom && point.clientY < bounds.bottom));
 }
 
 /** How far a key scrolls a tooltip's text: a line, or most of what it shows. */
