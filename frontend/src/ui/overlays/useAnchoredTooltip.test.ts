@@ -110,7 +110,7 @@ it("shows its text above an element at the window's bottom, and keeps hover thro
   vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(new DOMRect(10, bottom - 30, 20, 20));
   await move(document.body, anchor);
   const tooltip = tooltipElement();
-  expect(tooltip.dataset.side).toBe("above");
+  expect(tooltip.getAttribute("data-side")).toBe("above");
   expect(tooltip.style.bottom).toBe("30px");
   const surface = tooltip.firstElementChild;
   if (surface === null) throw new Error("Missing tooltip surface");
