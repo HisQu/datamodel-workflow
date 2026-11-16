@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { readRegistrationStatus } from "../../api/accountsApi";
@@ -56,11 +56,11 @@ type Opened =
   | { readonly notWorking: NotWorking }
   | { readonly lockedForMinutes: number };
 
-async function openLink(secret: string, signal: AbortSignal, onBusy: (busy: boolean) => void): Promise<Opened> {
+async function openLink(secret: string, onBusy: (busy: boolean) => void): Promise<Opened> {
   if (secret === "") return { notWorking: "noSecret" };
   let preview: JoinLinkPreview;
   try {
-    preview = await retryWhileBusy(() => previewJoinLink(secret, signal), onBusy);
+    preview = await retryWhileBusy(() => previewJoinLink(secret), onBusy);
   } catch (caught) {
     const error = toUiError(caught);
     const lockedForMinutes = lockOf(error);
@@ -83,7 +83,17 @@ function lockOf(error: UiError): number | null {
 function JoinLink({ secret }: { secret: string }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
-  const load = useCallback((signal: AbortSignal) => openLink(secret, signal, setBusy), [secret]);
+  // One lookup per opening: a language change, or the development build's second run of the
+  // effect, reads its answer again, never the server, so the page spends no try of its holder's
+  // by itself. A lookup that failed for another reason (no answer) is asked again on Retry.
+  const lookup = useRef<Promise<Opened> | null>(null);
+  const load = useCallback(() => {
+    lookup.current ??= openLink(secret, setBusy).catch((caught: unknown) => {
+      lookup.current = null;
+      throw caught;
+    });
+    return lookup.current;
+  }, [secret]);
   const { state: opened, reload } = useLoad(load);
 
   return (
@@ -138,6 +148,10 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
         const lockedForMinutes = lockOf(error);
         if (lockedForMinutes !== null) {
           setRefusal(t("joinLink.tooManyTries", { count: lockedForMinutes }));
+          return;
+        }
+        if (error.kind === "problem" && error.problem.code === "resource_not_found") {
+          setRefusal(t("joinLink.doesNotWork"));
           return;
         }
         if (error.kind === "problem" && error.problem.code === "illegal_state_transition") {

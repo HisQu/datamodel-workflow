@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { previewJoinLink } from "../../api/joinLinksApi";
+import { joinThroughLink, previewJoinLink } from "../../api/joinLinksApi";
 import { UiErrorException } from "../../errors/uiError";
 import i18n from "../../i18n";
 import JoinLinkPage from "./JoinLinkPage";
@@ -93,4 +93,39 @@ it("says the address is locked for too many links that do not work, and when to 
   expect(container.textContent).not.toContain(REQUEST_ID);
   expect(previewJoinLink).toHaveBeenCalledTimes(1);
   expect(onward()).toEqual([[i18n.t("joinLink.signIn"), "/login"]]);
+});
+
+// Spec: a page never spends its holder's tries by itself. Sol review of 70ecf8112: every language
+// change (from this tab or another) read the link again from the server.
+it("asks the server about a link once per opening, a language change too", async () => {
+  vi.mocked(previewJoinLink).mockRejectedValue(refused("resource_not_found", 404));
+  await open("/join#secret=dmwj_fictional-wrong");
+  await act(async () => {
+    await i18n.changeLanguage("de");
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+  });
+
+  expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
+  expect(previewJoinLink).toHaveBeenCalledTimes(1);
+});
+
+// Spec: Sol review of 70ecf8112: a project deleted between opening and joining left a general
+// error, the Join button and no way onward.
+it("says a link that stopped working before joining does not work, and offers the way into the app", async () => {
+  fixture.signedIn = true;
+  vi.mocked(previewJoinLink).mockResolvedValue({
+    state: "active",
+    offer: { projectId: "fictional-project", projectName: "Fictional register", groupName: "Readers", groupSystem: "readers", madeBy: "Bruno Beispiel", expiresAt: "2026-11-23T19:45:00Z" },
+  });
+  vi.mocked(joinThroughLink).mockRejectedValue(refused("resource_not_found", 404));
+  await open("/join#secret=dmwj_fictional-gone");
+  await act(async () => {
+    [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("joinLink.join", { group: i18n.t("access.systemGroups.readers") }))?.click();
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+  });
+
+  expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
+  expect(container.textContent).not.toContain(REQUEST_ID);
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(i18n.t("joinLink.join", { group: i18n.t("access.systemGroups.readers") }));
+  expect(onward()).toEqual([[i18n.t("joinLink.toProjects"), "/projects"]]);
 });

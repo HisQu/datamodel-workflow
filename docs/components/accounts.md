@@ -783,11 +783,13 @@ room of thirty previewing and joining from one shared address; the web app tries
 join the web container refused as busy again by itself after a short pause, saying so, since that
 refusal never reached the server. It never retries the server's lock, which would spend its
 holder's tries by itself: the page says the address is locked after too many links that did not
-work, and in how many minutes to open the link again. A link that does not work, an address
+work, and in how many minutes to open the link again. The page asks about a link once per
+opening, so a change of language does not ask again. A link that does not work, an address
 without one and the lock each have the page's own words and a way onward (sign-in, or the
 projects when signed in), with no request ID. A new link starts at the group new members join
 by default (the project's Contributors, else the least powerful group its maker may give; the
-same rule presets Add people) and says what joining through it gives; links and the join page
+same rule presets Add people) and says what joining through it gives. The groups offered to an
+invitation or a link are only those whose permissions their maker may give, as sending checks; links and the join page
 name DMW's own groups as the group list does. Making and revoking a link are
 `join_link_made` and `join_link_revoked` in the permission history, by the group's identity even
 once it is removed; each use is a `group_member_added` naming the link.
