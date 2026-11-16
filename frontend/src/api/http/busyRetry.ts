@@ -10,9 +10,11 @@ import { toUiError, type UiError } from "../../errors/uiError";
  * one link from one shared address may meet a request limit for a moment (#192.2). */
 export const BUSY_RETRY_PAUSES_MS: readonly number[] = [1000, 2000, 4000, 8000];
 
-/** Refused for now, not for good: the web server's request limit or the server's own. */
+/** Refused for now, not for good: the web server's request limit, which refused the request
+ * before it reached the server. The server's own `rate_limited` is not busy: on join links it is
+ * the address lock after failed secrets, and a retry would spend the person's tries by itself. */
 export function isBusyRefusal(error: UiError): boolean {
-  return (error.kind === "unexpectedResponse" && error.status === 429) || (error.kind === "problem" && error.problem.code === "rate_limited");
+  return error.kind === "unexpectedResponse" && error.status === 429;
 }
 
 /**

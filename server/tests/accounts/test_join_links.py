@@ -92,6 +92,8 @@ async def test_a_signed_in_account_joins_the_links_group_and_the_access_page_lis
     preview = await accounts.join_links.preview(issued.secret, HERE)
     assert isinstance(preview, JoinLinkOffer)
     assert (preview.project_name, preview.group_name) == ("Fictional charters", "Readers")
+    # DMW's own group says which it is, so the join page names it in its reader's language.
+    assert preview.group_system is SystemGroup.READERS
 
     await accounts.join_links.join(principal_of(bea), issued.secret, HERE)
 

@@ -1,6 +1,7 @@
 {
   "alreadyIn": "You are in {{group}} already.",
   "busy": "Many people are joining at once. Trying again …",
+  "doesNotWork": "This join link does not work. Check that you opened the whole link, or ask whoever sent it for a new one.",
   "holdsUntil": "The link holds until {{at}}.",
   "join": "Join {{group}}",
   "madeBy": "Made by {{name}}.",
@@ -12,7 +13,11 @@
     "used_up": "This join link has been used as often as it allows. Ask for a new one."
   },
   "offer": "This link puts you into the group {{group}} of the project {{project}}.",
+  "signIn": "Sign in",
   "signInToJoin": "Sign in to join",
   "title": "Join a project",
+  "toProjects": "Go to your projects",
+  "tooManyTries_one": "Too many links that do not work were opened from this network. Open your link again in {{count}} minute.",
+  "tooManyTries_other": "Too many links that do not work were opened from this network. Open your link again in {{count}} minutes.",
   "usedBefore": "You have used this link before. If you cannot open the project, ask whoever sent you the link."
 }

@@ -19,6 +19,7 @@ from dmw.accounts import (
     JoinLinkTerms,
     ListedJoinLink,
     SecretToken,
+    SystemGroup,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
@@ -96,6 +97,7 @@ class JoinLinkOfferBody(_Body):
     project_id: str
     project_name: str
     group_name: str
+    group_system: SystemGroup | None = Field(description="Which of DMW's own groups it is, if any.")
     made_by_name: str
     expires_at: datetime
 
@@ -116,6 +118,7 @@ class JoinLinkPreviewBody(_Body):
                 project_id=str(preview.link.project_id),
                 project_name=preview.project_name,
                 group_name=preview.group_name,
+                group_system=preview.group_system,
                 made_by_name=preview.made_by,
                 expires_at=preview.link.expires_at,
             ),

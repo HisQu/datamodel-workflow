@@ -10840,11 +10840,25 @@
         "properties": {
           "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
           "group_name": {"title": "Group Name", "type": "string"},
+          "group_system": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SystemGroup"},
+              {"type": "null"}
+            ],
+            "description": "Which of DMW's own groups it is, if any."
+          },
           "made_by_name": {"title": "Made By Name", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
           "project_name": {"title": "Project Name", "type": "string"}
         },
-        "required": ["project_id", "project_name", "group_name", "made_by_name", "expires_at"],
+        "required": [
+          "project_id",
+          "project_name",
+          "group_name",
+          "group_system",
+          "made_by_name",
+          "expires_at"
+        ],
         "title": "JoinLinkOfferBody",
         "type": "object"
       },

@@ -1,5 +1,6 @@
 import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { AccessList } from "../../../api/access/accessModel";
 import { listInvitationGroups } from "../../../api/groupsApi";
 import { joinLinkAddress, makeJoinLink, type IssuedJoinLink } from "../../../api/joinLinksApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -13,6 +14,9 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { PermissionChips } from "../list/GrantChips";
+import type { GroupNamer } from "../model/groupNames";
+import { defaultGroupForNewMembers } from "../model/newMembers";
 
 /** How long a new link holds, in days, as Discord's invite links offer (the server allows 90 at most). */
 const LIFETIMES_IN_DAYS = [1, 7, 30, 90] as const;
@@ -21,6 +25,9 @@ const USE_LIMITS = [1, 5, 10, 25, 50, 100] as const;
 
 interface NewJoinLinkDialogProps {
   projectId: string;
+  /** The project's list, for its groups' order, names and what each gives. */
+  list: AccessList;
+  namer: GroupNamer;
   /** A link was made, for the list to read again. */
   onMade: () => void;
   onClose: () => void;
@@ -29,15 +36,17 @@ interface NewJoinLinkDialogProps {
 /**
  * Makes a join link into one of the project's groups the user may give (the same choice an
  * invitation offers, GS-7), until when and for how many people; then shows it once to copy.
+ * It starts at the group new members join by default, never the most powerful (IM-PROJECTS
+ * Permissions, F133), and says what joining through it gives.
  */
-export default function NewJoinLinkDialog({ projectId, onMade, onClose }: NewJoinLinkDialogProps) {
+export default function NewJoinLinkDialog({ projectId, list, namer, onMade, onClose }: NewJoinLinkDialogProps) {
   const { t, i18n } = useTranslation();
   const formId = useId();
-  // The groups an invitation into the project may carry, the project's own only: a link joins one of those.
-  const loadGroups = useCallback(
-    async (signal: AbortSignal) => (await listInvitationGroups(projectId, signal)).filter((group) => group.projectId === projectId),
-    [projectId],
-  );
+  // The groups an invitation into the project may carry, the project's own only, in the list's order: a link joins one of those.
+  const loadGroups = useCallback(async (signal: AbortSignal) => {
+    const givable = new Set((await listInvitationGroups(projectId, signal)).map((group) => group.groupId));
+    return list.groups.filter((group) => group.projectId === projectId && givable.has(group.groupId));
+  }, [projectId, list]);
   const { state: groups, reload } = useLoad(loadGroups);
   const [groupId, setGroupId] = useState("");
   const [days, setDays] = useState<number>(7);
@@ -45,7 +54,9 @@ export default function NewJoinLinkDialog({ projectId, onMade, onClose }: NewJoi
   const [issued, setIssued] = useState<IssuedJoinLink | null>(null);
   const { state, submit } = useSubmission();
   const pending = state.status === "submitting";
-  const chosen = groupId !== "" ? groupId : (groups.status === "loaded" ? groups.value[0]?.groupId ?? "" : "");
+  const offered = groups.status === "loaded" ? groups.value : [];
+  const chosenGroup = offered.find((group) => group.groupId === groupId) ?? defaultGroupForNewMembers(offered);
+  const chosen = chosenGroup?.groupId ?? "";
 
   const make = () => {
     if (chosen === "") return;
@@ -71,18 +82,24 @@ export default function NewJoinLinkDialog({ projectId, onMade, onClose }: NewJoi
         </div>
       }
     >
-      {issued !== null ? <IssuedLink issued={issued} language={i18n.language} /> : (
+      {issued !== null ? <IssuedLink issued={issued} groupName={namer.name(issued.link.groupId, issued.link.groupName)} language={i18n.language} /> : (
         <form id={formId} className="space-y-3 text-sm" onSubmit={(event) => { event.preventDefault(); make(); }}>
           {groups.status !== "loaded" ? <LoadStatus state={groups} loadingLabel={t("common.loading")} onRetry={reload} compact={true} /> : (
             groups.value.length === 0 ? <EmptyState>{t("access.joinLinks.noGroups")}</EmptyState> : (
               <Field label={t("access.joinLinks.group")}>
                 {(control) => (
                   <select {...control} className={FORM_SELECT_CLASS} value={chosen} disabled={pending} onChange={(event) => { setGroupId(event.target.value); }}>
-                    {groups.value.map((group) => <option key={group.groupId} value={group.groupId}>{group.name}</option>)}
+                    {groups.value.map((group) => <option key={group.groupId} value={group.groupId}>{namer.name(group.groupId)}</option>)}
                   </select>
                 )}
               </Field>
             )
+          )}
+          {chosenGroup === undefined ? null : (
+            <p className="flex flex-wrap items-center gap-1">
+              <span className="app-text-muted">{t("access.joinLinks.gives")}</span>
+              <PermissionChips grants={chosenGroup.effective} itemKinds={list.itemKinds} />
+            </p>
           )}
           <Field label={t("access.joinLinks.holdsFor")}>
             {(control) => (
@@ -105,12 +122,12 @@ export default function NewJoinLinkDialog({ projectId, onMade, onClose }: NewJoi
   );
 }
 
-function IssuedLink({ issued, language }: { issued: IssuedJoinLink; language: string }) {
+function IssuedLink({ issued, groupName, language }: { issued: IssuedJoinLink; groupName: string; language: string }) {
   const { t } = useTranslation();
   const address = joinLinkAddress(issued.secret, window.location.origin);
   return (
     <div className="app-card-muted space-y-2 p-3 text-sm" role="status">
-      <p>{t("access.joinLinks.issued", { group: issued.link.groupName, at: formatDateTime(issued.link.expiresAt, language), count: issued.link.maximumUses })}</p>
+      <p>{t("access.joinLinks.issued", { group: groupName, at: formatDateTime(issued.link.expiresAt, language), count: issued.link.maximumUses })}</p>
       <div className="flex items-center gap-2">
         <input className={FORM_CONTROL_CLASS} value={address} readOnly aria-label={t("access.joinLinks.address")} onFocus={(event) => { event.target.select(); }} />
         <CopyReference value={address} label={t("access.joinLinks.copy")} />

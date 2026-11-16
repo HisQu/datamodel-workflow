@@ -1,6 +1,7 @@
+import { SYSTEM_GROUPS, type SystemGroup } from "./access/accessModel";
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson, withQuery } from "./http/httpClient";
-import { readArray, readInteger, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { appPaths } from "../shared/routing/appPaths";
 
 /**
@@ -17,6 +18,8 @@ const JOIN_LINK_STATES = enumMembers<JoinLinkState>({ active: true, revoked: tru
 
 export interface JoinLink {
   readonly linkId: string;
+  readonly groupId: string;
+  /** Empty if the group is gone; the Access page names it as its list does. */
   readonly groupName: string;
   /** Empty if the maker's account is gone. */
   readonly madeBy: string;
@@ -46,6 +49,8 @@ export interface JoinLinkOffer {
   readonly projectId: string;
   readonly projectName: string;
   readonly groupName: string;
+  /** Which of DMW's own groups it is, named in the reader's language; `null` for a group people made. */
+  readonly groupSystem: SystemGroup | null;
   readonly madeBy: string;
   readonly expiresAt: string;
 }
@@ -133,6 +138,7 @@ export function secretFromFragment(hash: string): string {
 function decodeJoinLink(link: JsonObject): JoinLink {
   return {
     linkId: readString(link, "id"),
+    groupId: readString(link, "group_id"),
     groupName: readString(link, "group_name"),
     madeBy: readString(link, "made_by_name"),
     madeAt: readString(link, "made_at"),
@@ -148,6 +154,7 @@ function decodeOffer(offer: JsonObject): JoinLinkOffer {
     projectId: readString(offer, "project_id"),
     projectName: readString(offer, "project_name"),
     groupName: readString(offer, "group_name"),
+    groupSystem: readNullableString(offer, "group_system") === null ? null : readOneOf(offer, "group_system", SYSTEM_GROUPS),
     madeBy: readString(offer, "made_by_name"),
     expiresAt: readString(offer, "expires_at"),
   };
