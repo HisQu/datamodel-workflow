@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import HoverHint from "../feedback/HoverHint";
 import { FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../styles/formStyles";
 import { classNames } from "../styles/classNames";
 
@@ -8,8 +9,12 @@ export interface FieldControlProps {
   readonly "aria-describedby"?: string;
 }
 
-interface FieldProps {
-  label: ReactNode;
+/** A label, or a named label with what the field does in a small mark beside it (IM-RULES hints). */
+type FieldLabel =
+  | { label: ReactNode; explanation?: undefined }
+  | { label: string; explanation: ReactNode };
+
+type FieldProps = FieldLabel & {
   /** Kept for screen readers only, where the control's placement already says what it is. */
   labelHidden?: boolean;
   /** `stacked`: label above the control. `inline`: label beside it, in a row of controls. */
@@ -27,7 +32,7 @@ interface FieldProps {
   className?: string;
   /** The one control, given the props that tie it to the label, hint and errors. */
   children: (control: FieldControlProps) => ReactNode;
-}
+};
 
 /**
  * One labelled control: a text input, select or text area with its label and an optional
@@ -35,7 +40,7 @@ interface FieldProps {
  * describe it by `aria-describedby`. For a group of checkboxes or radio buttons use
  * FieldGroup with OptionLabel.
  */
-export default function Field({ label, labelHidden = false, layout = "stacked", id, hint, errors, actions, hidden, className, children }: FieldProps) {
+export default function Field({ label, explanation, labelHidden = false, layout = "stacked", id, hint, errors, actions, hidden, className, children }: FieldProps) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
   const hintId = hint === undefined ? undefined : `${controlId}-hint`;
@@ -47,13 +52,20 @@ export default function Field({ label, labelHidden = false, layout = "stacked", 
   };
   const inline = layout === "inline";
   const labelClass = labelHidden ? "sr-only" : inline ? "shrink-0" : FORM_LABEL_WITH_SPACING_CLASS;
+  // The mark sits beside the label, outside it: a button inside a label would be labelled by it.
+  const named = explanation === undefined || labelHidden ? (
+    <label htmlFor={controlId} className={labelClass}>{label}</label>
+  ) : (
+    <span className={classNames("flex shrink-0 items-center gap-1", !inline && "app-label-spaced")}>
+      <label htmlFor={controlId} className={inline ? undefined : "app-label mb-0"}>{label}</label>
+      <HoverHint name={label}>{explanation}</HoverHint>
+    </span>
+  );
   return (
     <div className={classNames(inline ? "flex flex-wrap items-center gap-2" : "block text-sm", className)} hidden={hidden}>
-      {actions === undefined ? (
-        <label htmlFor={controlId} className={labelClass}>{label}</label>
-      ) : (
+      {actions === undefined ? named : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor={controlId} className={labelClass}>{label}</label>
+          {named}
           <div className="flex flex-wrap gap-2">{actions}</div>
         </div>
       )}

@@ -79,6 +79,61 @@ it("closes on Escape", async () => {
   expect(shown()).toBe("none");
 });
 
+// Spec: a tooltip keeps to the window and its longer text scrolls (search help, 16 Nov); with the
+// focus on its element, the keys scroll that text and the tooltip stays (WCAG 2.1.1, 1.4.13: the
+// focus never has to move into it, which would close it). A text that fits leaves the keys alone.
+it("scrolls a long text by key while its element has the focus, and stays open", async () => {
+  await step(() => { element("focused").focus(); });
+  const surface = tooltipElement().firstElementChild as HTMLElement;
+  const press = async (key: string) => {
+    const event = new KeyboardEvent("keydown", { key, cancelable: true });
+    await step(() => { window.dispatchEvent(event); });
+    return event.defaultPrevented;
+  };
+  expect(await press("ArrowDown")).toBe(false);
+  Object.defineProperty(surface, "scrollHeight", { configurable: true, value: 500 });
+  Object.defineProperty(surface, "clientHeight", { configurable: true, value: 100 });
+  expect(await press("ArrowDown")).toBe(true);
+  expect(surface.scrollTop).toBe(40);
+  await press("PageDown");
+  expect(surface.scrollTop).toBe(130);
+  await press("Home");
+  expect(surface.scrollTop).toBe(0);
+  expect(shown()).toBe("focused note");
+});
+
+// Spec: Sol r2 (16 Nov): an element at the window's bottom shows its text above it, where there
+// is room, and the gap between them keeps hover alive as it does below (WCAG 1.4.13).
+it("shows its text above an element at the window's bottom, and keeps hover through the gap under it", async () => {
+  const anchor = element("hovered");
+  const bottom = window.innerHeight;
+  vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(new DOMRect(10, bottom - 30, 20, 20));
+  await move(document.body, anchor);
+  const tooltip = tooltipElement();
+  expect(tooltip.getAttribute("data-side")).toBe("above");
+  expect(tooltip.style.bottom).toBe("30px");
+  const surface = tooltip.firstElementChild;
+  if (surface === null) throw new Error("Missing tooltip surface");
+  vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(10, bottom - 64, 100, 34));
+  vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(10, bottom - 64, 100, 30));
+  await move(anchor, document.body, { clientX: 50, clientY: bottom - 32 });
+  await track(document.body, { clientX: 50, clientY: bottom - 32 });
+  expect(shown()).toBe("hovered note");
+  await track(document.body, { clientX: 200, clientY: bottom - 32 });
+  expect(shown()).toBe("none");
+});
+
+// Spec: Sol r3 (16 Nov): in a narrow window a tooltip wraps to the room between its element and
+// the far edge, so none of its text lies past the window.
+it("keeps a tooltip's width within the window's room across from its element", async () => {
+  const anchor = element("hovered");
+  vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(new DOMRect(201, 100, 16, 16));
+  vi.stubGlobal("innerWidth", 500);
+  await move(document.body, anchor);
+  expect(tooltipElement().style.left).toBe("201px");
+  expect(tooltipElement().style.maxWidth).toBe("min(26rem, 291px)");
+});
+
 it("goes with its element when a render removes it", async () => {
   await step(() => { element("focused").focus(); });
   await step(() => { root.render(createElement(Probe, { buttonShown: false })); });

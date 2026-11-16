@@ -394,6 +394,8 @@ async def build_world(
             project_readers=project_readers,
         )
         await threads.ensure_storage_ready()
+        # The corpus's search is prepared in the background; the world's tests search it.
+        await content.search_preparation.until_prepared()
         return World(
             threads=threads,
             content=content,

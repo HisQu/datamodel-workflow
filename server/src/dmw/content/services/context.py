@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.search.attached import AttachedData
     from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
+    from dmw.content.services.corpus.version_preparation import SearchPreparation
     from dmw.content.services.process.model_closure import ModelClosure
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
@@ -125,6 +126,8 @@ class ContentContext:
     step_catalogue: StepCatalogue
     corpus_search: CorpusSearch
     corpus_entry_index: CorpusEntryIndex
+    search_preparation: SearchPreparation
+    """Prepares corpus versions' search in the background (`version_preparation.py`)."""
     maximum_search_query_characters: int
     maximum_listed_items: int
     maximum_edits_per_commit: int

@@ -160,3 +160,45 @@
 .app-undo-notice-action:focus-visible {
   outline: 2px solid var(--app-focus-ring);
 }
+
+/* Tooltips (ui/overlays/AnchoredTooltip.tsx, useAnchoredTooltip.ts). */
+.app-tooltip {
+  border-radius: var(--app-radius-sm);
+  border: var(--app-border-width) solid var(--app-border);
+  background: var(--app-surface-elevated);
+  color: var(--app-text);
+  box-shadow: var(--app-shadow);
+}
+
+/* The hook tracks travel through the gap; only the visible surface receives pointers. Its
+   widest is the room across the window from its anchor (AnchoredTooltip.tsx). */
+.app-anchored-tooltip {
+  position: fixed;
+  z-index: 70;
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+  font-size: var(--app-font-size-xs);
+  pointer-events: none;
+}
+
+/* Above its anchor, the gap that keeps hover alive lies under the text. */
+.app-anchored-tooltip[data-side="above"] {
+  padding-top: 0;
+  padding-bottom: 4px;
+}
+
+/* Its height is the window's room beside the anchor (AnchoredTooltip.tsx); a longer text scrolls. */
+.app-anchored-tooltip > .app-tooltip {
+  display: block;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--app-space-2) var(--app-space-3);
+  pointer-events: auto;
+}
+
+/* A reference to copy: long and unbroken, so it wraps anywhere. */
+.app-copy-reference-tooltip {
+  overflow-wrap: anywhere;
+}

@@ -54,6 +54,10 @@ class CollectionRecords(Protocol):
         """Mark the collection archived; false if it is archived already or unknown."""
         ...
 
+    async def list_of_kind(self, kind: CollectionKind) -> list[CollectionRecord]:
+        """Every project's collections of `kind`, archived ones too, oldest first."""
+        ...
+
 
 class ItemLocations(Protocol):
     """Which collection each item lives in, so a bare `VersionRef` resolves (D-3)."""
