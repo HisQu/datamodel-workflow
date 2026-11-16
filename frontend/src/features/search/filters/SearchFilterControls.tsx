@@ -153,7 +153,6 @@ function OrderField({ scoring, onChange }: { scoring: SearchScoring; onChange: (
     <FieldGroup legend={name} explanation={t("search.filters.orderAbout")}>
       <SegmentedControl<SearchScoring>
         label={name}
-        fill
         selected={scoring}
         onSelect={onChange}
         options={[
@@ -262,20 +261,23 @@ function FacetChooser({ facets, segmentType, filter, onFilterChange }: { facets:
             <li key={`${facet.kind}:${value}`} className="min-w-0 max-w-full">
               <Chip size="small" tone="info" title={facet.kind === "term" ? facet.value : undefined} className="max-w-full flex-wrap">
                 <span className="min-w-0 [overflow-wrap:anywhere]">{facet.name}</span>
-                {Object.keys(facet.segments).length === 0 ? null : (
-                  <select
-                    aria-label={t("search.attached.labelPlace", { name: facet.name })}
-                    className={FORM_INLINE_SELECT_CLASS}
-                    value={placed ?? ""}
-                    onChange={(event) => { onFilterChange(withLabelPlace(filter, value, event.target.value === "" ? null : event.target.value)); }}
-                  >
-                    <option value="">{t("search.attached.placeSearched")}</option>
-                    {Object.entries(facet.segments).map(([type, documents]) => <option key={type} value={type}>{`${type} (${String(documents)})`}</option>)}
-                  </select>
-                )}
-                <button type="button" className="app-icon-button -mr-1" aria-label={t("search.attached.remove", { name: facet.name })} onClick={() => { onFilterChange(withoutFacet(filter, { kind: facet.kind, value })); }}>
-                  <XMarkIcon className="h-3 w-3" aria-hidden="true" />
-                </button>
+                {/* The place and the remove button stay together: a narrow chip breaks after the name. */}
+                <span className="inline-flex min-w-0 max-w-full items-center gap-1">
+                  {Object.keys(facet.segments).length === 0 ? null : (
+                    <select
+                      aria-label={t("search.attached.labelPlace", { name: facet.name })}
+                      className={FORM_INLINE_SELECT_CLASS}
+                      value={placed ?? ""}
+                      onChange={(event) => { onFilterChange(withLabelPlace(filter, value, event.target.value === "" ? null : event.target.value)); }}
+                    >
+                      <option value="">{t("search.attached.placeSearched")}</option>
+                      {Object.entries(facet.segments).map(([type, documents]) => <option key={type} value={type}>{`${type} (${String(documents)})`}</option>)}
+                    </select>
+                  )}
+                  <button type="button" className="app-icon-button -mr-1 shrink-0" aria-label={t("search.attached.remove", { name: facet.name })} onClick={() => { onFilterChange(withoutFacet(filter, { kind: facet.kind, value })); }}>
+                    <XMarkIcon className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </span>
               </Chip>
             </li>
           ))}
