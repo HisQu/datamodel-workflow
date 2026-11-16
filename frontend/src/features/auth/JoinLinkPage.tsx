@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { readRegistrationStatus } from "../../api/accountsApi";
@@ -11,6 +12,7 @@ import { useSession } from "../../session/sessionContext";
 import { sessionAllowsAppAccess } from "../../session/sessionMachine";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
+import { useSingleLoad } from "../../shared/loading/useSingleLoad";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
@@ -49,18 +51,22 @@ export default function JoinLinkPage() {
 /** Why a link admits nobody, as the page may say it. */
 type NotWorking = "noSecret" | "doesNotWork" | "revoked" | "expired" | "used_up";
 
-/** What opening the link found: its offer, why it admits nobody, the address's lock with its
- * wait in whole minutes, or a failure the page does not word itself. */
-type Opened =
-  | { readonly offer: JoinLinkOffer }
+/** Why the page lets nobody in: the link does not work, the address is locked (its wait in
+ * whole minutes), or this account's join was refused. Kept as the reason and worded when shown,
+ * so it reads in the page's language now. */
+type Refusal =
   | { readonly notWorking: NotWorking }
-  | { readonly lockedForMinutes: number };
+  | { readonly lockedForMinutes: number }
+  | { readonly joinRefused: "usedBefore" | "alreadyIn" };
 
-async function openLink(secret: string, onBusy: (busy: boolean) => void): Promise<Opened> {
+/** What opening the link found: its offer, or why it admits nobody. */
+type Opened = { readonly offer: JoinLinkOffer } | Refusal;
+
+async function openLink(secret: string, onBusy: (busy: boolean) => void, signal: AbortSignal): Promise<Opened> {
   if (secret === "") return { notWorking: "noSecret" };
   let preview: JoinLinkPreview;
   try {
-    preview = await retryWhileBusy(() => previewJoinLink(secret), onBusy);
+    preview = await retryWhileBusy(() => previewJoinLink(secret, signal), onBusy, signal);
   } catch (caught) {
     const error = toUiError(caught);
     const lockedForMinutes = lockOf(error);
@@ -83,29 +89,18 @@ function lockOf(error: UiError): number | null {
 function JoinLink({ secret }: { secret: string }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
-  // One lookup per opening: a language change, or the development build's second run of the
-  // effect, reads its answer again, never the server, so the page spends no try of its holder's
-  // by itself. A lookup that failed for another reason (no answer) is asked again on Retry.
-  const lookup = useRef<Promise<Opened> | null>(null);
-  const load = useCallback(() => {
-    lookup.current ??= openLink(secret, setBusy).catch((caught: unknown) => {
-      lookup.current = null;
-      throw caught;
-    });
-    return lookup.current;
-  }, [secret]);
-  const { state: opened, reload } = useLoad(load);
+  // One lookup per opening, never repeated by the page itself: it counts against the address's lock.
+  const lookup = useCallback((signal: AbortSignal) => openLink(secret, setBusy, signal), [secret]);
+  const { state: opened, retry } = useSingleLoad(lookup);
 
   return (
     <AuthCardPage title={t("joinLink.title")}>
       {busy ? <StatusMessage tone="info">{t("joinLink.busy")}</StatusMessage> : null}
-      {opened.status !== "loaded" ? <LoadStatus state={opened} loadingLabel={t("common.loading")} onRetry={reload} /> : null}
+      {opened.status !== "loaded" ? <LoadStatus state={opened} loadingLabel={t("common.loading")} onRetry={retry} /> : null}
       {opened.status === "loaded" ? (
         "offer" in opened.value ? <Offer secret={secret} offer={opened.value.offer} /> : (
           <div className="space-y-4 text-sm">
-            <StatusMessage tone="info">
-              {"notWorking" in opened.value ? t(notWorkingText(opened.value.notWorking)) : t("joinLink.tooManyTries", { count: opened.value.lockedForMinutes })}
-            </StatusMessage>
+            <StatusMessage tone="info">{refusalText(t, opened.value, "")}</StatusMessage>
             <Onward />
           </div>
         )
@@ -114,8 +109,27 @@ function JoinLink({ secret }: { secret: string }) {
   );
 }
 
-function notWorkingText(notWorking: NotWorking): string {
-  return notWorking === "noSecret" || notWorking === "doesNotWork" ? `joinLink.${notWorking}` : `joinLink.notActive.${notWorking}`;
+function refusalText(t: TFunction, refusal: Refusal, group: string): string {
+  if ("lockedForMinutes" in refusal) return t("joinLink.tooManyTries", { count: refusal.lockedForMinutes });
+  if ("joinRefused" in refusal) return t(`joinLink.${refusal.joinRefused}`, { group });
+  const notWorking = refusal.notWorking;
+  return t(notWorking === "noSecret" || notWorking === "doesNotWork" ? `joinLink.${notWorking}` : `joinLink.notActive.${notWorking}`);
+}
+
+/** A refused join's reason, or `null` for a failure the page does not word itself. */
+function joinRefusalOf(error: UiError): Refusal | null {
+  const lockedForMinutes = lockOf(error);
+  if (lockedForMinutes !== null) return { lockedForMinutes };
+  if (error.kind !== "problem") return null;
+  const { code, details } = error.problem;
+  if (code === "resource_not_found") return { notWorking: "doesNotWork" };
+  if (code === "illegal_state_transition") {
+    // A link that ended meanwhile says how.
+    const state = details["state"];
+    return { notWorking: state === "expired" || state === "used_up" ? state : "revoked" };
+  }
+  if (code === "resource_already_exists") return { joinRefused: details["reason"] === "used_before" ? "usedBefore" : "alreadyIn" };
+  return null;
 }
 
 /** The way on from a link that admits nobody: into the app, or to sign in. */
@@ -134,7 +148,7 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
   const { session } = useSession();
   const signedIn = session.status === "signedIn" && sessionAllowsAppAccess(session);
   const { state, submit } = useSubmission();
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [busy, setBusy] = useState(false);
 
   const join = () => {
@@ -144,25 +158,10 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
       } catch (caught) {
         // A link that ended meanwhile, an account that used it before, or a person in the group
         // already, is said plainly.
-        const error = toUiError(caught);
-        const lockedForMinutes = lockOf(error);
-        if (lockedForMinutes !== null) {
-          setRefusal(t("joinLink.tooManyTries", { count: lockedForMinutes }));
-          return;
-        }
-        if (error.kind === "problem" && error.problem.code === "resource_not_found") {
-          setRefusal(t("joinLink.doesNotWork"));
-          return;
-        }
-        if (error.kind === "problem" && error.problem.code === "illegal_state_transition") {
-          setRefusal(t(`joinLink.notActive.${String(error.problem.details["state"])}`, { defaultValue: t("joinLink.notActive.revoked") }));
-          return;
-        }
-        if (error.kind === "problem" && error.problem.code === "resource_already_exists") {
-          setRefusal(error.problem.details["reason"] === "used_before" ? t("joinLink.usedBefore") : t("joinLink.alreadyIn", { group }));
-          return;
-        }
-        throw caught;
+        const refused = joinRefusalOf(toUiError(caught));
+        if (refused === null) throw caught;
+        setRefusal(refused);
+        return;
       }
       void navigate(appPaths.projects(), { replace: true });
     });
@@ -175,7 +174,7 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
         {offer.madeBy === "" ? null : `${t("joinLink.madeBy", { name: offer.madeBy })} `}
         {t("joinLink.holdsUntil", { at: formatDateTime(offer.expiresAt, i18n.language) })}
       </p>
-      {refusal !== null ? <StatusMessage tone="info">{refusal}</StatusMessage> : null}
+      {refusal !== null ? <StatusMessage tone="info">{refusalText(t, refusal, group)}</StatusMessage> : null}
       {busy ? <StatusMessage tone="info">{t("joinLink.busy")}</StatusMessage> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       {signedIn ? (

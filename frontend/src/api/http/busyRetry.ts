@@ -20,14 +20,17 @@ export function isBusyRefusal(error: UiError): boolean {
 /**
  * `request`, tried again after each pause while it is refused as busy; `onBusy(true)` while
  * waiting to try again, `onBusy(false)` once it is answered. Any other failure, or a busy one
- * after the last pause, is thrown.
+ * after the last pause, is thrown. Once `signal` is aborted, as when its page is left, it
+ * tries no more and throws the abort.
  */
 export async function retryWhileBusy<T>(
   request: () => Promise<T>,
   onBusy: (busy: boolean) => void,
+  signal?: AbortSignal,
   pause: (milliseconds: number) => Promise<void> = waitFor,
 ): Promise<T> {
   for (const pauseMs of [...BUSY_RETRY_PAUSES_MS, null]) {
+    signal?.throwIfAborted();
     try {
       const answer = await request();
       onBusy(false);

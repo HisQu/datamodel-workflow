@@ -129,3 +129,62 @@ it("says a link that stopped working before joining does not work, and offers th
   expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(i18n.t("joinLink.join", { group: i18n.t("access.systemGroups.readers") }));
   expect(onward()).toEqual([[i18n.t("joinLink.toProjects"), "/projects"]]);
 });
+
+// Spec: Sol re-review of ab4898b3f: a lookup that got no answer may still have counted on the
+// server, so only the person's own Retry asks again, never a language change.
+it("asks again after a lookup that got no answer only when the person presses Try again", async () => {
+  vi.mocked(previewJoinLink).mockRejectedValue(new UiErrorException({ kind: "serverUnreachable" }));
+  await open("/join#secret=dmwj_fictional-unanswered");
+  await act(async () => {
+    await i18n.changeLanguage("de");
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+  });
+  expect(previewJoinLink).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"))?.click();
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+  });
+  expect(previewJoinLink).toHaveBeenCalledTimes(2);
+});
+
+// Spec: Sol re-review of ab4898b3f: a page left while it waits to try a busy lookup again sends
+// nothing more, so a wrong secret spends no try of its holder's after they left.
+it("sends nothing more once the page is left while it waits to try again", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.mocked(previewJoinLink).mockRejectedValue(new UiErrorException({ kind: "unexpectedResponse", status: 429, reason: "notProblemDetails" }));
+    await open("/join#secret=dmwj_fictional-busy");
+    expect(container.textContent).toContain(i18n.t("joinLink.busy"));
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    root = createRoot(container);
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(previewJoinLink).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+// Spec: Sol re-review of ab4898b3f: a refused join kept the words of the language it was refused in.
+it("says why a join was refused in the language the page shows now", async () => {
+  fixture.signedIn = true;
+  vi.mocked(previewJoinLink).mockResolvedValue({
+    state: "active",
+    offer: { projectId: "fictional-project", projectName: "Fictional register", groupName: "Readers", groupSystem: "readers", madeBy: "Bruno Beispiel", expiresAt: "2026-11-23T19:45:00Z" },
+  });
+  vi.mocked(joinThroughLink).mockRejectedValue(refused("illegal_state_transition", 409, { state: "expired" }));
+  await open("/join#secret=dmwj_fictional-expiring");
+  await act(async () => {
+    [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("joinLink.join", { group: i18n.t("access.systemGroups.readers") }))?.click();
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+  });
+  expect(container.textContent).toContain(i18n.t("joinLink.notActive.expired"));
+
+  await act(async () => {
+    await i18n.changeLanguage("de");
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+  });
+  expect(container.textContent).toContain(i18n.t("joinLink.notActive.expired"));
+  expect(i18n.t("joinLink.notActive.expired")).toContain("abgelaufen");
+});

@@ -23,7 +23,7 @@ describe("a request refused as busy (#192.2: a seminar room joining through one 
     const pauses: number[] = [];
     const request = (): Promise<string> => { tries += 1; return tries < 3 ? Promise.reject(PROXY_BUSY) : Promise.resolve("joined"); };
 
-    const answer = await retryWhileBusy(request, (now) => { busy.push(now); }, (ms) => { pauses.push(ms); return Promise.resolve(); });
+    const answer = await retryWhileBusy(request, (now) => { busy.push(now); }, undefined, (ms) => { pauses.push(ms); return Promise.resolve(); });
 
     expect(answer).toBe("joined");
     expect(busy).toEqual([true, true, false]);
@@ -32,11 +32,11 @@ describe("a request refused as busy (#192.2: a seminar room joining through one 
 
   it("gives up after the last pause, and never retries a refusal that is not busy", async () => {
     let tries = 0;
-    await expect(retryWhileBusy(() => { tries += 1; return Promise.reject(PROXY_BUSY); }, unwatched, noPause)).rejects.toBe(PROXY_BUSY);
+    await expect(retryWhileBusy(() => { tries += 1; return Promise.reject(PROXY_BUSY); }, unwatched, undefined, noPause)).rejects.toBe(PROXY_BUSY);
     expect(tries).toBe(BUSY_RETRY_PAUSES_MS.length + 1);
 
     tries = 0;
-    await expect(retryWhileBusy(() => { tries += 1; return Promise.reject(REVOKED); }, unwatched, noPause)).rejects.toBe(REVOKED);
+    await expect(retryWhileBusy(() => { tries += 1; return Promise.reject(REVOKED); }, unwatched, undefined, noPause)).rejects.toBe(REVOKED);
     expect(tries).toBe(1);
   });
 
@@ -46,7 +46,7 @@ describe("a request refused as busy (#192.2: a seminar room joining through one 
   // past it reaches the server, is tried again.
   it("never retries the server's lock, which only the person's own tries may meet again", async () => {
     let tries = 0;
-    await expect(retryWhileBusy(() => { tries += 1; return Promise.reject(LOCKED); }, unwatched, noPause)).rejects.toBe(LOCKED);
+    await expect(retryWhileBusy(() => { tries += 1; return Promise.reject(LOCKED); }, unwatched, undefined, noPause)).rejects.toBe(LOCKED);
     expect(tries).toBe(1);
   });
 });
