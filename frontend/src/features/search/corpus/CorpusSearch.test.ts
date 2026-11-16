@@ -284,6 +284,6 @@ it("says the search index is being prepared, then shows the hits once it is", as
   await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
   expect(queriesSearched()).toEqual(["charter", "charter"]);
   expect(host.textContent).not.toContain("being prepared");
-  // The rows themselves: with the default "pick" action a row is a button, not a link.
-  expect([...host.querySelectorAll("li")].map((row) => row.textContent)).toEqual([expect.stringContaining("Letter 1")]);
+  // With the default "pick" action a row is a button, not a link; the help's list has no buttons.
+  expect([...host.querySelectorAll("li button")][0]?.textContent).toContain("Letter 1");
 });
