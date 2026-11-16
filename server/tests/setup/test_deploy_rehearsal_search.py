@@ -101,11 +101,13 @@ def test_an_index_never_prepared_fails_the_rehearsal(
 def test_an_index_ready_only_after_the_bound_fails_the_rehearsal(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Sol r3 R3-2: the search finds, but past READY_SECONDS."""
-    late = [(0.2, "preparing", False)] * (search.READY_SECONDS // search.POLL_SECONDS)
-    seed = _new_stack(
-        monkeypatch, tmp_path, [*late, (0.2, "preparing", False), (0.2, "ready", True)]
-    )
+    """Sol r3 R3-2: the search finds, but past READY_SECONDS. Each preparing answer and its
+    pause take 5.2 s, so the last one comes before the bound and the find just after it."""
+    step = 0.2 + search.POLL_SECONDS
+    preparing = int(search.READY_SECONDS // step)
+    found_after = search.READY_SECONDS - preparing * step + 1.0  # well within ANSWER_SECONDS
+    late = [(0.2, "preparing", False)] * preparing
+    seed = _new_stack(monkeypatch, tmp_path, [*late, (found_after, "ready", True)])
 
     with pytest.raises(sandbox.SandboxError, match="did not find within"):
         search.answered(ORIGIN, seed)
