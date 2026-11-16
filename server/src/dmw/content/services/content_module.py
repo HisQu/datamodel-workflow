@@ -69,7 +69,7 @@ class ContentModule:
     """DMW's one full-text search over corpus versions (D-16)."""
     search_preparation: SearchPreparation
     """Prepares corpus versions' search in the background; the server starts it with
-    `corpora.prepare_search` and waits for it, bounded, at shutdown."""
+    `request_latest` and waits for it, bounded, at shutdown."""
     source_scopes: SourceScopeService
     """Which documents or segments of a corpus version a source scope names (V-1)."""
     seed_sources: SeedSourceService

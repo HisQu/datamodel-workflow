@@ -125,17 +125,6 @@ class CorpusService:
             segmentation=segmentation,
         )
 
-    async def prepare_search(self) -> None:
-        """At the server's start: request the search of every live corpus's latest version,
-        in the background (`version_preparation.py`); a deploy that changes the index
-        definition is prepared here too. Returns once each is requested. An older version is
-        prepared when it is first searched."""
-        await self._context.records.ensure_ready()
-        for record in await self._context.records.collections.list_of_kind(CollectionKind.CORPUS):
-            if record.archived_at is None:
-                version = await self.latest_version(record.collection_id)
-                self._context.search_preparation.request(version)
-
     async def list_corpora(self, project_id: ProjectId) -> list[CollectionRecord]:
         await self._context.records.ensure_ready()
         return await self._context.records.collections.list_for_project(

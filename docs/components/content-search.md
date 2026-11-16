@@ -274,7 +274,7 @@ Johannes, 16 Nov: a search that builds its index when a person searches, "120 Se
 not usable (intent map IM-DOCUMENTS, Search). So each corpus version is prepared ahead of its
 searches, in the background, one at a time (`SearchPreparation`):
 
-- at the server's start, for every live corpus's latest version (`CorpusService.prepare_search`,
+- at the server's start, for every live corpus's latest version (`SearchPreparation.request_latest`,
   started by the application's lifespan). A deploy that changes the index definition is
   prepared here: MongoDB Search rebuilds the index from the records, which stay;
 - when a version becomes current: a committed import or a merged change set

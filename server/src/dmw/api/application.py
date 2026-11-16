@@ -155,7 +155,7 @@ async def prepare_search_in_background(content: ContentModule, stop: asyncio.Eve
     run in the content module's background work."""
     while not stop.is_set():
         try:
-            await content.corpora.prepare_search()
+            await content.search_preparation.request_latest()
         except DmwError as error:
             _logger.warning(
                 "The corpora's search was not requested; trying again",

@@ -149,7 +149,7 @@ async def test_an_index_of_the_previous_definition_is_upgraded_by_the_start_not_
         async with SearchModule(
             settings, connection=connection, recorded=Recorded(), records=records
         ) as after:
-            await after.corpora.prepare_search()
+            await after.search_preparation.request_latest()
             async with asyncio.timeout(AT_ONCE_SECONDS):
                 during = await _search(after, version, "Fabel")
             released.set()

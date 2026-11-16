@@ -161,7 +161,8 @@ class CorpusSearchService:
             raise refusal
         matches: list[DocumentMatch] = []
         stated: list[CorpusSearchHit] = []
-        index = await self._index_state(versions, parsed, target)
+        in_text = versions if parsed is not None and target is SearchTarget.TEXT else ()
+        index = await self._context.search_preparation.state(in_text)  # nobody waits (SG-8)
         parsed = None if index is SearchIndexState.PREPARING else parsed  # keys are still found
         if parsed is not None and target is SearchTarget.STATEMENTS:
             said = parsed
@@ -197,22 +198,6 @@ class CorpusSearchService:
             total = len(keyed) + sum(hit.document not in named for hit in stated)
         result = _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
         return replace(result, index=index)
-
-    async def _index_state(
-        self,
-        versions: Sequence[CollectionVersionRef],
-        parsed: SearchQuery | None,
-        target: SearchTarget,
-    ) -> SearchIndexState:
-        """`PREPARING` if the words are to be matched in a version's text that can't be
-        searched yet; each such version is then prepared in the background
-        (`version_preparation.py`), and this search doesn't wait for it."""
-        if parsed is None or target is not SearchTarget.TEXT:
-            return SearchIndexState.READY
-        waiting = await self._context.corpus_search.unprepared(versions)
-        for version in waiting:
-            self._context.search_preparation.request(version)
-        return SearchIndexState.PREPARING if waiting else SearchIndexState.READY
 
     async def _total(
         self,

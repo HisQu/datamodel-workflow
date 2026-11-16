@@ -234,7 +234,9 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         step_catalogue=step_catalogue,
         corpus_search=corpus_search,
         corpus_entry_index=corpus_entry_index,
-        search_preparation=SearchPreparation(corpus_search, provider.open),
+        search_preparation=SearchPreparation(
+            corpus_search, provider.open, records, branch_reference(settings.main_branch_name)
+        ),
         maximum_search_query_characters=settings.maximum_search_query_characters,
         maximum_listed_items=settings.maximum_listed_items,
         maximum_edits_per_commit=settings.maximum_edits_per_commit,
