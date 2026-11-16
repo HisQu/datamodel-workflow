@@ -19,7 +19,7 @@ const connection = {
 beforeEach(() => {
   vi.mocked(requestJson).mockImplementation(({ path, decodeResponse }) => Promise.resolve(decodeResponse(
     path.endsWith("/sources")
-      ? { sources: [{ repository_id: "source", name: "Fictional source", upstream_remote: null }] }
+      ? [{ repository_id: "source", name: "Fictional source", upstream_remote: null }]
       : [connection],
   )));
 });
