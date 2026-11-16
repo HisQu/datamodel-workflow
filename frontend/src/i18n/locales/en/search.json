@@ -26,9 +26,9 @@
     "noneTicked": "Tick at least one corpus to search."
   },
   "filters": {
-    "bestFirst": "Best match first",
+    "bestFirst": "Best first",
     "order": "Order",
-    "orderAbout": "Best match first (BM25): a document tends to rank higher the more often the words occur in it and the shorter the text they occur in. Unweighted: each matching word counts once, however often it occurs and however long the text; equal matches come in no particular order. Either way, a document whose key you typed comes first.",
+    "orderAbout": "Best first (BM25): a document tends to rank higher the more often the words occur in it and the shorter the text they occur in. Unweighted: each matching word counts once, however often it occurs and however long the text; equal matches come in no particular order. Either way, a document whose key you typed comes first.",
     "segment": "Search in",
     "segmentAbout": "Whole document: every segment of each document. A kind of segment, such as head: only the text in segments of that kind. Attached statements: what the statements attached to the documents say, instead of their text.",
     "statements": "Attached statements",

@@ -80,7 +80,7 @@ it("offers the order of the results by name, best match first by default, and co
   await openPanel();
   const order = host.querySelector("[role=group][aria-label='Order']");
   const options = [...order?.querySelectorAll("button") ?? []];
-  expect(options.map((option) => [option.textContent, option.getAttribute("aria-pressed")])).toEqual([["Best match first", "true"], ["Unweighted", "false"]]);
+  expect(options.map((option) => [option.textContent, option.getAttribute("aria-pressed")])).toEqual([["Best first", "true"], ["Unweighted", "false"]]);
   await act(async () => { options[1]?.click(); await Promise.resolve(); });
   expect(shown).toEqual({ ...NO_SEARCH_FILTERS, scoring: "constant" });
   await render(shown);

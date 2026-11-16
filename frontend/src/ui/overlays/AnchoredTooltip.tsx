@@ -2,12 +2,19 @@ import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { classNames } from "../styles/classNames";
 
-/** Below the anchor, growing away from the nearer window edge. */
+/** The room a tooltip keeps from the window's bottom edge, in pixels. */
+const WINDOW_MARGIN = 8;
+
+/**
+ * Below the anchor, growing away from the nearer window edge, and never past the window's
+ * bottom: a longer text scrolls inside it.
+ */
 function tooltipPosition(anchor: DOMRect): CSSProperties {
   const top = anchor.bottom;
+  const maxHeight = Math.max(window.innerHeight - top - WINDOW_MARGIN, 0);
   return anchor.left < window.innerWidth / 2
-    ? { top, left: anchor.left }
-    : { top, right: window.innerWidth - anchor.right };
+    ? { top, left: anchor.left, maxHeight }
+    : { top, right: window.innerWidth - anchor.right, maxHeight };
 }
 
 /**
