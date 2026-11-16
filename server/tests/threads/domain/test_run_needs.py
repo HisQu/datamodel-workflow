@@ -50,6 +50,15 @@ def test_a_tool_that_runs_on_a_connector_needs_one_but_no_llm() -> None:
     assert _needs(outline) == RunNeeds(connector=True, llm=False)
 
 
+def test_a_server_tool_that_runs_units_as_agent_sub_runs_needs_a_connector_and_an_llm() -> None:
+    # "Extraction: extract instance data": person and built-in tool steps only, but
+    # `run_plan_units` runs each unit as a sub-Run on the Run's connector with its LLM.
+    units = replace(_tool("run_units", runs_on_server=True), starts_sub_runs=True)
+    outline = replace(OUTLINE, steps=(_PERSON, units))
+
+    assert _needs(outline) == RunNeeds(connector=True, llm=True)
+
+
 def test_an_agent_step_after_person_steps_is_needed_from_the_start() -> None:
     # The mixed case: while the first person step waits, the later agent step can already be run
     # to (F100) and its LLM chosen for the Run (F106), so the Run says what it will need.

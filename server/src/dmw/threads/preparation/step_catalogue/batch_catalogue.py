@@ -23,6 +23,9 @@ RUN_PLAN_UNITS_WORKFLOW: Final = "workflow"
 so the definition's references read it (ADR-0032 D8)."""
 RUN_PLAN_UNITS_INTENT: Final = "intent"
 """The optional input every unit's Run starts with as its Workflow input of that name (R4)."""
+SUB_RUN_TOOLS: Final = frozenset({RUN_PLAN_UNITS})
+"""Built-in tools that run units as sub-Runs on the Run's connector with its LLM: the server
+runs the step, but the Run needs both (`run_needs`)."""
 _PARAMETER = TypeAdapter(ToolParameter)
 
 

@@ -24,10 +24,11 @@ class RunNeeds(ThreadsModel):
 
     connector: bool
     """A step runs on a DMW Connector: an agent works on it, or its tool is not built in
-    (processes.md P-3); or the Run follows no process schema, and its agent answers messages."""
+    (processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,
+    and its agent answers messages."""
     llm: bool
-    """An LLM carries out part of a step (`KIND_AXES`), or the Run follows no process schema:
-    the Run's LLM choice and the message field for an agent."""
+    """An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no
+    process schema: the Run's LLM choice and the message field for an agent."""
 
 
 CHAT_WITH_AGENT: Final = RunNeeds(connector=True, llm=True)
@@ -40,13 +41,13 @@ def run_needs_of(view: PathView, outline: WorkflowOutline | None) -> RunNeeds:
         return CHAT_WITH_AGENT
     return RunNeeds(
         connector=any(_runs_on_connector(step) for step in outline.steps),
-        llm=any(KIND_AXES[step.kind].uses_llm for step in outline.steps),
+        llm=any(KIND_AXES[step.kind].uses_llm or step.starts_sub_runs for step in outline.steps),
     )
 
 
 def _runs_on_connector(step: OutlineStep) -> bool:
     """An agent runs on its host's connector; a tool step there unless the server runs its
-    built-in tool; a person step nowhere."""
+    built-in tool and that tool starts no sub-Runs; a person step nowhere."""
     if step.kind == "tool":
-        return not step.runs_on_server
+        return not step.runs_on_server or step.starts_sub_runs
     return KIND_AXES[step.kind].uses_llm

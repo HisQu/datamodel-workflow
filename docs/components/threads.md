@@ -1479,7 +1479,9 @@ agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
 - **What a Run needs** (16 Nov, package run-needs-honest). The facts carry `needs`
   (`domain/run_needs.py`): `connector` when a step of the process schema followed now runs on a
   DMW Connector (an agent or talk step, or a tool step whose tool isn't built in), `llm` when
-  an LLM carries out part of a step (`KIND_AXES`); a Run that follows no process schema, or
+  an LLM carries out part of a step (`KIND_AXES`). A built-in tool that runs units as sub-Runs
+  (`batch_catalogue.SUB_RUN_TOOLS`, today `run_plan_units`) needs both: the server runs the
+  step, but its units run on the Run's connector with its LLM. A Run that follows no process schema, or
   left it, needs both. The answer is the process schema's, not the remaining steps': a later
   step can be run to (F100) and a finished one run again. The Run view shows where it runs
   only with `connector`, and the LLM choice and the message field for an agent only with
