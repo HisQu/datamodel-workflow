@@ -10,7 +10,11 @@ index serves (or, for a version, until it counts every document of it):
 2. the upgrade from it to today's definition, over the same records: the server's first start
    after the 15 Nov deploy;
 3. today's definition, fresh;
-4. one more corpus version over the prepared index: every record marked with a new version.
+4. one more corpus version over the prepared index: every record marked with a new version;
+5. then, in `search_prepare_bench_git.py`, the engine's own `prepare` on RG imported into a
+   corpus repository: the first time, a new version, and a second corpus of RG's size.
+
+mongot's memory is sampled throughout: its own (the JVM) apart from the page cache.
 
 RG's records come from RG_data through the RG tool's own reading and composition
 (`tools/rg/dmw_rg`), not through a DMW import: the texts are the same, the segment types
@@ -18,7 +22,7 @@ RG's records come from RG_data through the RG tool's own reading and composition
 like production's mongot (`scripts/mongo_search.py run --profile production ...`), from
 `server/` with the RG tool on the path:
 
-    PYTHONPATH=../tools/rg uv run python ../scripts/search_prepare_bench.py \
+    PYTHONPATH=../tools/rg:. uv run python ../scripts/search_prepare_bench.py \
         --rg-data <RG_data> --mongot-container <stack>-mongot --output <file.json>
 
 It reads DMW_TEST_MONGO_URL and prints and writes one JSON report.
@@ -27,6 +31,7 @@ It reads DMW_TEST_MONGO_URL and prints and writes one JSON report.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import os
 import re
 import subprocess
@@ -43,6 +48,7 @@ from dmw_rg.source import VolumeReader, find_volumes
 from pymongo import MongoClient
 from pymongo.collection import Collection
 from pymongo.operations import SearchIndexModel
+from search_prepare_bench_git import measure_from_git
 
 type Records = Collection[dict[str, object]]
 _FOLDED: Final = "dmw_folded"
@@ -75,6 +81,7 @@ _SAMPLE_SECONDS: Final = 1.0
 _DEADLINE_SECONDS: Final = 1800
 _FIRST_VERSION: Final = "rg-corpus@first"
 _NEXT_VERSION: Final = "rg-corpus@next"
+_MEMORY_STAT: Final = "/sys/fs/cgroup/memory.stat"
 _UNITS: Final = {
     "b": 1,
     "kib": 2**10,
@@ -116,13 +123,14 @@ def rg_records(rg_data: Path) -> list[dict[str, object]]:
 
 
 class MemorySampler:
-    """mongot's memory as Docker reports it, sampled each second; its peak, and per phase."""
+    """mongot's memory each second, per phase at its peak: what Docker reports (`usage`, page
+    cache included) and, from its cgroup's memory.stat, its own memory (`anon`: the JVM's heap
+    and native memory) apart from the page cache (`file`), which the kernel reclaims."""
 
     def __init__(self, container: str) -> None:
         self._container = container
         self._stop = threading.Event()
-        self.peak_bytes = 0
-        self.phase_peaks: dict[str, int] = {}
+        self.peaks: dict[str, dict[str, int]] = {}
         self.phase = "start"
         self.failures = 0
         self._thread = threading.Thread(target=self._run, daemon=True)
@@ -135,27 +143,71 @@ class MemorySampler:
         self._stop.set()
         self._thread.join()
 
+    def report(self) -> dict[str, dict[str, int]]:
+        """Each phase's peaks in MiB, and `all` across the phases."""
+        overall: dict[str, int] = {}
+        for peaks in self.peaks.values():
+            for name, value in peaks.items():
+                overall[name] = max(overall.get(name, 0), value)
+        by_phase = {"all": overall, **self.peaks}
+        return {
+            phase: {name: round(value / 2**20) for name, value in peaks.items()}
+            for phase, peaks in by_phase.items()
+        }
+
     def _run(self) -> None:
         while not self._stop.wait(_SAMPLE_SECONDS):
-            used = self._sample()
-            if used is None:
+            sample = self._sample()
+            if not sample:
                 self.failures += 1
                 continue
-            self.peak_bytes = max(self.peak_bytes, used)
-            self.phase_peaks[self.phase] = max(self.phase_peaks.get(self.phase, 0), used)
+            peaks = self.peaks.setdefault(self.phase, {})
+            for name, value in sample.items():
+                peaks[name] = max(peaks.get(name, 0), value)
 
-    def _sample(self) -> int | None:
-        answer = subprocess.run(  # noqa: S603 - fixed docker command
-            ["docker", "stats", "--no-stream", "--format", "{{.MemUsage}}", self._container],  # noqa: S607
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        )
-        match = re.match(r"\s*([\d.]+)\s*([A-Za-z]+)", answer.stdout)
-        if answer.returncode or match is None:
-            return None
-        return int(float(match[1]) * _UNITS.get(match[2].lower(), 1))
+    def _sample(self) -> dict[str, int]:
+        sample: dict[str, int] = {}
+        stats = _docker("stats", "--no-stream", "--format", "{{.MemUsage}}", self._container)
+        if match := re.match(r"\s*([\d.]+)\s*([A-Za-z]+)", stats):
+            sample["usage"] = int(float(match[1]) * _UNITS.get(match[2].lower(), 1))
+        # cgroup v2 names them anon and file; v1 rss and cache.
+        for line in _docker("exec", self._container, "cat", _MEMORY_STAT).splitlines():
+            name, _, value = line.partition(" ")
+            if name in {"anon", "rss"}:
+                sample["anon"] = int(value)
+            elif name in {"file", "cache"}:
+                sample["file"] = int(value)
+        return sample
+
+
+def _docker(*arguments: str, both_streams: bool = False) -> str:
+    """A Docker command's output (with `both_streams`, its errors too); empty if it failed."""
+    answer = subprocess.run(  # noqa: S603 - Docker with fixed arguments
+        ["docker", *arguments],  # noqa: S607
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if answer.returncode:
+        return ""
+    return answer.stdout + answer.stderr if both_streams else answer.stdout
+
+
+def mongot_facts(container: str) -> dict[str, object]:
+    """The JVM's heap limit as mongot's command line sets it, its data folder's size and
+    whether its log names an OutOfMemoryError."""
+    command_lines = _docker(
+        "exec", container, "sh", "-c", r"cat /proc/[0-9]*/cmdline | tr '\0' ' '"
+    )
+    logged = _docker("logs", container, both_streams=True)
+    return {
+        "jvm_heap_flags": sorted(
+            set(re.findall(r"-X(?:mx|ms)\S+|MaxRAMPercentage=\S+", command_lines))
+        ),
+        "data_size": _docker("exec", container, "du", "-sh", "/data/mongot").strip(),
+        "out_of_memory_logged": "OutOfMemoryError" in logged,
+    }
 
 
 def wait_serving(
@@ -233,7 +285,8 @@ def measure(rg_data: Path, container: str) -> dict[str, object]:
         for text in record["segments"]  # type: ignore[attr-defined]
     )
     report["seconds_reading_rg"] = round(time.monotonic() - started, 1)
-    client: MongoClient[dict[str, object]] = MongoClient(os.environ["DMW_TEST_MONGO_URL"])
+    url = os.environ["DMW_TEST_MONGO_URL"]
+    client: MongoClient[dict[str, object]] = MongoClient(url)
     database = client["search_prepare_bench"]
     database.drop_collection(_COLLECTION)
     collection = database[_COLLECTION]
@@ -288,19 +341,13 @@ def measure(rg_data: Path, container: str) -> dict[str, object]:
             "seconds_marking": round(marked, 1),
             "seconds_until_counted": round(visible, 1),
         }
-    report["mongot_peak_mib"] = round(memory.peak_bytes / 2**20)
-    report["mongot_peak_mib_by_phase"] = {
-        phase: round(peak / 2**20) for phase, peak in memory.phase_peaks.items()
-    }
+        database.drop_collection(_COLLECTION)
+        report["from_git"] = asyncio.run(
+            measure_from_git(rg_data, url, lambda phase: setattr(memory, "phase", phase))
+        )
+    report["mongot_memory_mib"] = memory.report()
     report["memory_samples_failed"] = memory.failures
-    report["mongot_data_size"] = subprocess.run(  # noqa: S603 - fixed docker command
-        ["docker", "exec", container, "du", "-sh", "/data/mongot"],  # noqa: S607
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    ).stdout.strip()
-    database.drop_collection(_COLLECTION)
+    report["mongot"] = mongot_facts(container)
     return report
 
 

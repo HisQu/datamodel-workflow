@@ -1,7 +1,9 @@
 """`CorpusSearch` over SQLite FTS5: light mode (content.md D-16), in the corpus's file.
 
-- A corpus version is indexed on its first search, from its document blobs. Blobs are
-  content hashes, so a document unchanged between versions is indexed once and shared.
+- A corpus version is prepared ahead of its searches (`prepare`, in the background), from
+  its document blobs; `indexed_versions` in the corpus's file records it. Blobs are content
+  hashes, so a document unchanged between versions is indexed once and shared. A search
+  indexes nothing.
 - A document is one row of its segments' own texts (`segment_texts.py`), and one row per
   segment type it holds, for searches limited to a type. Segments are joined with a token
   no query can name, so a phrase never spans two segments while AND spans the document.
@@ -134,7 +136,7 @@ class SqliteCorpusSearch:
 
         def search_each() -> list[list[DocumentMatch]]:
             return [
-                self._search_one(corpus.version, corpus.documents, searched) for corpus in corpora
+                self._search_one(corpus.version, searched) for corpus in corpora
             ]
 
         fused = fuse_by_reciprocal_rank(await asyncio.to_thread(search_each), limit=limit)
@@ -157,7 +159,6 @@ class SqliteCorpusSearch:
             for corpus in corpora:
                 commit = str(corpus.version.commit)
                 with self._files.open(corpus.version.collection_id, _prepare_schema) as connection:
-                    _index_version(connection, commit, corpus.documents)
                     statement, parameters = searched.statement(commit, counted=True)
                     (counted,) = connection.execute(statement, parameters).fetchone()
                     total += int(counted)
@@ -165,15 +166,29 @@ class SqliteCorpusSearch:
 
         return await asyncio.to_thread(count_each)
 
-    def _search_one(
-        self,
-        version: CollectionVersionRef,
-        documents: Callable[[], Sequence[IndexedDocument]],
-        searched: _Searched,
-    ) -> list[DocumentMatch]:
+    async def unprepared(
+        self, versions: Sequence[CollectionVersionRef]
+    ) -> frozenset[CollectionVersionRef]:
+        def unindexed() -> frozenset[CollectionVersionRef]:
+            missing: set[CollectionVersionRef] = set()
+            for version in versions:
+                with self._files.open(version.collection_id, _prepare_schema) as connection:
+                    if not _version_is_indexed(connection, str(version.commit)):
+                        missing.add(version)
+            return frozenset(missing)
+
+        return await asyncio.to_thread(unindexed)
+
+    async def prepare(self, corpus: SearchedCorpus) -> None:
+        def index() -> None:
+            with self._files.open(corpus.version.collection_id, _prepare_schema) as connection:
+                _index_version(connection, str(corpus.version.commit), corpus.documents)
+
+        await asyncio.to_thread(index)
+
+    def _search_one(self, version: CollectionVersionRef, searched: _Searched) -> list[DocumentMatch]:
         commit = str(version.commit)
         with self._files.open(version.collection_id, _prepare_schema) as connection:
-            _index_version(connection, commit, documents)
             ranked = connection.execute(*searched.statement(commit, counted=False)).fetchall()
             placeholders = ", ".join("?" * len(ranked))
             page = f"SELECT blob, item_id, document_key FROM indexed_documents WHERE blob IN ({placeholders})"  # noqa: S608, E501 - placeholders only

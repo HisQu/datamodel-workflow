@@ -48,6 +48,7 @@ from dmw.content.services.corpus.document_attachments import DocumentAttachments
 from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportService
 from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
+from dmw.content.services.corpus.version_preparation import SearchPreparation
 from dmw.content.services.process.library_updates import LibraryUpdates
 from dmw.content.services.process.maintained_items import MaintainedItemService
 from dmw.content.services.process.model_closure import ModelClosureService
@@ -233,6 +234,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         step_catalogue=step_catalogue,
         corpus_search=corpus_search,
         corpus_entry_index=corpus_entry_index,
+        search_preparation=SearchPreparation(corpus_search, provider.open),
         maximum_search_query_characters=settings.maximum_search_query_characters,
         maximum_listed_items=settings.maximum_listed_items,
         maximum_edits_per_commit=settings.maximum_edits_per_commit,
@@ -340,6 +342,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         version_labels=version_labels,
         corpora=corpora,
         corpus_search=CorpusSearchService(context, document_attachments),
+        search_preparation=context.search_preparation,
         seed_sources=seed_sources,
         source_scopes=SourceScopeService(context),
         collection_versions=CollectionVersionService(context, project_libraries),

@@ -32,7 +32,7 @@ from dmw.content.domain.segmentation import SegmentationConfiguration, check_seg
 from dmw.content.search.ports import EntryOrder
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus.derived_records import DerivedRecordService
-from dmw.content.services.corpus.entry_index import prepare_entry_index
+from dmw.content.services.corpus.version_preparation import prepare_new_version
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
@@ -124,6 +124,17 @@ class CorpusService:
             latest_version=CollectionVersionRef(collection_id=collection_id, commit=first_version),
             segmentation=segmentation,
         )
+
+    async def prepare_search(self) -> None:
+        """At the server's start: request the search of every live corpus's latest version,
+        in the background (`version_preparation.py`); a deploy that changes the index
+        definition is prepared here too. Returns once each is requested. An older version is
+        prepared when it is first searched."""
+        await self._context.records.ensure_ready()
+        for record in await self._context.records.collections.list_of_kind(CollectionKind.CORPUS):
+            if record.archived_at is None:
+                version = await self.latest_version(record.collection_id)
+                self._context.search_preparation.request(version)
 
     async def list_corpora(self, project_id: ProjectId) -> list[CollectionRecord]:
         await self._context.records.ensure_ready()
@@ -225,7 +236,7 @@ class CorpusService:
                     plan,
                 )
             )
-        await prepare_entry_index(
+        await prepare_new_version(
             self._context,
             CollectionVersionRef(corpus_id, version),
             superseded=planned.expected_head if plan.has_changes else None,

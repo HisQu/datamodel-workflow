@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
     from dmw.content.services.corpus.corpus_search import CorpusSearchService
+    from dmw.content.services.corpus.version_preparation import SearchPreparation
     from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
     from dmw.content.services.corpus.impact import ImpactReportService
     from dmw.content.services.corpus.seed_sources import SeedSourceService
@@ -66,6 +67,9 @@ class ContentModule:
     corpora: CorpusService
     corpus_search: CorpusSearchService
     """DMW's one full-text search over corpus versions (D-16)."""
+    search_preparation: SearchPreparation
+    """Prepares corpus versions' search in the background; the server starts it with
+    `corpora.prepare_search` and waits for it, bounded, at shutdown."""
     source_scopes: SourceScopeService
     """Which documents or segments of a corpus version a source scope names (V-1)."""
     seed_sources: SeedSourceService

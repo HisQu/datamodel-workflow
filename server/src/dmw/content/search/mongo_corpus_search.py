@@ -9,8 +9,13 @@ date and runs the search.
   as an array (a phrase stays within one element, AND spans the document, as in v1), the
   same texts by segment type, and the versions that hold the blob. It holds nothing that
   is not in the repositories.
-- A version is indexed on its first search. Its new blobs are written, every blob it
-  holds is marked with it, and the search waits until `mongot` counts all of them.
+- A version is prepared ahead of its searches, in the background (`prepare`): the index is
+  created or brought to today's definition, the version's new blobs are written, every blob
+  it holds is marked with it, and once `mongot` counts all of them the versions collection
+  records it. A search asks `unprepared` first and never waits for `mongot`.
+- What is prepared survives a restart: the versions collection says which versions, and
+  `mongot` says whether the index serves today's definition. A new definition makes every
+  version unprepared until `mongot` has rebuilt the index from the records, which stay.
 - One index serves every corpus, so several corpora share one BM25 ranking.
 """
 
@@ -63,7 +68,13 @@ _MATCH_FIELDS: Final = ("collection_id", "blob", "item_id", "document_key", "ver
 class MongoCorpusSearch:
     """`CorpusSearch` over MongoDB Search, through the kernel's document collections."""
 
-    __slots__ = ("_documents", "_index_ready", "_ready_timeout_seconds", "_versions")
+    __slots__ = (
+        "_documents",
+        "_index_serves",
+        "_prepared_keys",
+        "_ready_timeout_seconds",
+        "_versions",
+    )
 
     def __init__(
         self,
@@ -75,7 +86,10 @@ class MongoCorpusSearch:
         self._documents = documents
         self._versions = versions
         self._ready_timeout_seconds = ready_timeout_seconds
-        self._index_ready = False
+        # What `mongot` and the versions collection said yes to; neither ever turns back to no
+        # while this server runs, which serves one index definition.
+        self._index_serves = False
+        self._prepared_keys: set[str] = set()
 
     @property
     def description(self) -> SearchEngineDescription:
@@ -91,9 +105,6 @@ class MongoCorpusSearch:
         restriction: DocumentRestriction | None = None,
         scoring: SearchScoring = SearchScoring.BM25,
     ) -> list[DocumentMatch]:
-        await self._ensure_index()
-        for corpus in corpora:
-            await self._ensure_version(corpus)
         selected = {_version_key(corpus.version): corpus.version for corpus in corpora}
         operator = corpus_operator(
             query,
@@ -115,29 +126,46 @@ class MongoCorpusSearch:
         segment_type: str | None,
         restriction: DocumentRestriction | None = None,
     ) -> int:
-        await self._ensure_index()
-        for corpus in corpora:
-            await self._ensure_version(corpus)
         selected = {_version_key(corpus.version): corpus.version for corpus in corpora}
         operator = corpus_operator(
             query, segment_type=segment_type, version_keys=selected, restriction=restriction
         )
         return await self._documents.search_count(SEARCH_INDEX.name, operator)
 
-    async def _ensure_index(self) -> None:
-        if self._index_ready:
+    async def unprepared(
+        self, versions: Sequence[CollectionVersionRef]
+    ) -> frozenset[CollectionVersionRef]:
+        if not await self._serves():
+            return frozenset(versions)
+        unknown = {_version_key(version): version for version in versions}
+        for key in self._prepared_keys.intersection(unknown):
+            del unknown[key]
+        if unknown:
+            found = await self._versions.find_many(
+                {"_id": {"$in": list(unknown)}}, sort=(), limit=None, fields=("_id",)
+            )
+            for record in found:
+                self._prepared_keys.add(str(record["_id"]))
+                unknown.pop(str(record["_id"]), None)
+        return frozenset(unknown.values())
+
+    async def prepare(self, corpus: SearchedCorpus) -> None:
+        if not await self._serves():
+            await self._documents.ensure_search_index(SEARCH_INDEX)
+            await self._wait_until(self._serves, what="the search index")
+        if not await self.unprepared([corpus.version]):
             return
-        await self._documents.ensure_search_index(SEARCH_INDEX)
-        await self._wait_until(
-            lambda: self._documents.search_index_serves(SEARCH_INDEX),
-            what="the search index",
-        )
-        self._index_ready = True
+        await self._ensure_version(corpus)
+        self._prepared_keys.add(_version_key(corpus.version))
+
+    async def _serves(self) -> bool:
+        """Whether `mongot` serves today's definition, READY and queryable."""
+        if not self._index_serves:
+            self._index_serves = await self._documents.search_index_serves(SEARCH_INDEX)
+        return self._index_serves
 
     async def _ensure_version(self, corpus: SearchedCorpus) -> None:
         key = _version_key(corpus.version)
-        if await self._versions.find_one({"_id": key}) is not None:
-            return
         listed = await asyncio.to_thread(corpus.documents)
         collection_id = str(corpus.version.collection_id)
         for start in range(0, len(listed), _BATCH):
@@ -165,6 +193,7 @@ class MongoCorpusSearch:
             return await self._documents.search_count(SEARCH_INDEX.name, visible) >= expected
 
         await self._wait_until(all_visible, what=f"corpus version {corpus.version}")
+        # A duplicate is a second preparation of the same version that ended first.
         await self._versions.insert_one({"_id": key, "documents": expected})
 
     async def _wait_until(self, ready: _Check, *, what: str) -> None:

@@ -20,7 +20,7 @@ from dmw.content.corpus.corpus_repository import (
 )
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.document_keys import keys_written, short_key
-from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
+from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult, SearchIndexState
 from dmw.content.search.attached import OnlyDocuments
 from dmw.content.search.commands import (
     SearchCommands,
@@ -161,6 +161,9 @@ class CorpusSearchService:
             raise refusal
         matches: list[DocumentMatch] = []
         stated: list[CorpusSearchHit] = []
+        index = SearchIndexState.READY
+        if parsed is not None and target is SearchTarget.TEXT and await self._preparing(versions):
+            index, parsed = SearchIndexState.PREPARING, None  # its keys are still found
         if parsed is not None and target is SearchTarget.STATEMENTS:
             said = parsed
             accepted_only = attached is not None and attached.accepted_only
@@ -193,7 +196,16 @@ class CorpusSearchService:
             total = await self._total(corpora, parsed, segment_type, restriction, keyed)
         else:  # every key and statement hit is at hand, the page aside
             total = len(keyed) + sum(hit.document not in named for hit in stated)
-        return _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
+        result = _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
+        return replace(result, index=index)
+
+    async def _preparing(self, versions: Sequence[CollectionVersionRef]) -> bool:
+        """Whether a version's text can't be searched yet; each such version is then prepared
+        in the background (`version_preparation.py`), and this search doesn't wait for it."""
+        waiting = await self._context.corpus_search.unprepared(versions)
+        for version in waiting:
+            self._context.search_preparation.request(version)
+        return bool(waiting)
 
     async def _total(
         self,
