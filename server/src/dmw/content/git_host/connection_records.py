@@ -7,7 +7,7 @@ the cursor of the `ref_updated` events already read. It is written atomically.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
@@ -135,6 +135,48 @@ class ConnectionView:
 class ConnectionsFile:
     cursor: int
     connections: tuple[SourceConnection, ...]
+
+
+# How a request moves. `SourceConnectionService` applies these; nothing else changes its state.
+
+
+def with_request(
+    connection: SourceConnection, head: GitObjectId, old: GitObjectId | None
+) -> SourceConnection:
+    """The connection with a pending request for `head`, unless one exists already."""
+    if any(request.new_commit == head for request in connection.requests):
+        return connection
+    request = UpdateRequest(head, old, UpdateRequestState.PENDING)
+    return replace(connection, requests=(*connection.requests, request), available=None)
+
+
+def asked_again(connection: SourceConnection, head: GitObjectId) -> SourceConnection:
+    """The connection with its failed request for `head` pending again, if it has one."""
+    requests = tuple(
+        replace(request, state=UpdateRequestState.PENDING, detail=None)
+        if request.new_commit == head and request.state is UpdateRequestState.FAILED
+        else request
+        for request in connection.requests
+    )
+    return connection if requests == connection.requests else replace(connection, requests=requests)
+
+
+_REQUEST_ORDER: Final = {
+    UpdateRequestState.PENDING: 0,
+    UpdateRequestState.STARTED: 1,
+    UpdateRequestState.PROPOSED: 2,
+    UpdateRequestState.FAILED: 2,
+}
+
+
+def moves_forward(current: UpdateRequestState, new: UpdateRequestState) -> bool:
+    """Pending to started to proposed or failed; a failed request may be asked again, and a
+    started one may say more about why it waits."""
+    return (
+        _REQUEST_ORDER[new] > _REQUEST_ORDER[current]
+        or (current is UpdateRequestState.FAILED and new is UpdateRequestState.PENDING)
+        or current is new is UpdateRequestState.STARTED
+    )
 
 
 def _commit(text: str | None) -> GitObjectId | None:

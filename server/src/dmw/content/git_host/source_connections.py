@@ -31,7 +31,10 @@ from dmw.content.git_host.connection_records import (
     UpdatePolicy,
     UpdateRequest,
     UpdateRequestState,
+    asked_again,
+    moves_forward,
     read_connections,
+    with_request,
     write_connections,
 )
 from dmw.content.versioning.repository_layout import branch_reference
@@ -212,9 +215,9 @@ class SourceConnectionService:
                 raise _invalid(_Reason.NO_COMMIT)
             if head == connection.full_baseline:
                 return self._view(connection, head)
-            updated = _with_request(connection, head, connection.full_baseline)
+            updated = with_request(connection, head, connection.full_baseline)
             if updated is connection:
-                updated = _asked_again(connection, head)
+                updated = asked_again(connection, head)
             if updated is not connection:
                 await self._store(source_id, _replace(data, updated))
         return self._view(updated, head)
@@ -278,7 +281,7 @@ class SourceConnectionService:
             connection = _find(data, connection_id)
             requests = tuple(
                 replace(request, state=state, thread=thread or request.thread, detail=detail)
-                if request.new_commit == new_commit and _forward(request.state, state)
+                if request.new_commit == new_commit and moves_forward(request.state, state)
                 else request
                 for request in connection.requests
             )
@@ -373,7 +376,7 @@ class SourceConnectionService:
         if head is None or head == connection.full_baseline:
             return connection
         if connection.policy is UpdatePolicy.AUTOMATIC:
-            return _with_request(
+            return with_request(
                 connection,
                 head,
                 None
@@ -430,44 +433,6 @@ def _new_connection(  # noqa: PLR0913 - the facts of one connection, by keyword
         requests=(),
         available=None,
         imported_selection=None if baseline is None else baseline.selection,
-    )
-
-
-def _with_request(
-    connection: SourceConnection, head: GitObjectId, old: GitObjectId | None
-) -> SourceConnection:
-    if any(request.new_commit == head for request in connection.requests):
-        return connection
-    request = UpdateRequest(head, old, UpdateRequestState.PENDING)
-    return replace(connection, requests=(*connection.requests, request), available=None)
-
-
-def _asked_again(connection: SourceConnection, head: GitObjectId) -> SourceConnection:
-    """The connection with its failed request for `head` pending again, if it has one."""
-    requests = tuple(
-        replace(request, state=UpdateRequestState.PENDING, detail=None)
-        if request.new_commit == head and request.state is UpdateRequestState.FAILED
-        else request
-        for request in connection.requests
-    )
-    return connection if requests == connection.requests else replace(connection, requests=requests)
-
-
-_ORDER: Final = {
-    UpdateRequestState.PENDING: 0,
-    UpdateRequestState.STARTED: 1,
-    UpdateRequestState.PROPOSED: 2,
-    UpdateRequestState.FAILED: 2,
-}
-
-
-def _forward(current: UpdateRequestState, new: UpdateRequestState) -> bool:
-    """Pending to started to proposed or failed; a failed request may be asked again, and a
-    started one may say more about why it waits."""
-    return (
-        _ORDER[new] > _ORDER[current]
-        or (current is UpdateRequestState.FAILED and new is UpdateRequestState.PENDING)
-        or current is new is UpdateRequestState.STARTED
     )
 
 
