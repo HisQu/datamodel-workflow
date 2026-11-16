@@ -42,6 +42,7 @@ async def _register(content_module: ContentModule) -> CollectionVersionRef:
         expected_version=None,
         actor=ACTOR,
     )
+    await content_module.search_preparation.until_prepared()
     return result.version
 
 

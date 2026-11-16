@@ -4,7 +4,9 @@
 installation setting (`content.search_engine`): MongoDB Search, served by `mongot`, by
 default (`mongo_corpus_search.py`), or SQLite FTS5 in light mode
 (`sqlite_corpus_search.py`). Both take the same typed query (`query.py`); nothing outside
-this package knows which engine runs.
+this package knows which engine runs. Both prepare a version ahead of its searches and
+say which versions they can't answer for yet; the engine's own store records what is
+prepared, so it holds across restarts.
 
 `CorpusEntryIndex` lists a version's entries by key and title, for pickers. It is not a
 full-text search and runs on SQLite in both modes. Synchronous: callers run it in a worker
@@ -100,9 +102,25 @@ class CorpusSearch(Protocol):
         A document matches when one alternative's every term occurs in it, in any of its
         segments; a phrase stands within one segment. With `segment_type`, only segments of
         that type count; with `restriction`, only the documents it leaves (an
-        `OnlyDocuments` is never empty). A version is indexed on its first search; a
-        document blob indexed for one version is reused by the others. The caller checks
-        `query` against `description.features` first."""
+        `OnlyDocuments` is never empty). Every corpus is prepared (`unprepared` names none
+        of them); a search never indexes. The caller checks `query` against
+        `description.features` first."""
+        ...
+
+    async def unprepared(
+        self, versions: Sequence[CollectionVersionRef]
+    ) -> frozenset[CollectionVersionRef]:
+        """The versions a search can't answer for yet: never prepared, or prepared for an
+        index the engine no longer serves (a new index definition). Prepares nothing, so a
+        person's request may ask it."""
+        ...
+
+    async def prepare(self, corpus: SearchedCorpus) -> None:
+        """Make the version searchable: index what it lacks and wait until the engine
+        answers for all of its documents. It may take minutes, so it runs in the background
+        (`version_preparation.py`), never in a person's request. Repeating it is harmless,
+        and so is stopping it part way: a version is prepared only once all of it is. A
+        document blob indexed for one version is reused by the others."""
         ...
 
     async def count(

@@ -148,8 +148,9 @@ runtime-evaluated-base-classes = [
 python_version = "3.13"
 strict = true
 files = ["src", "tests"]
-# Stubs for libraries that ship none (google-re2, reasonable).
-mypy_path = "typings"
+# Stubs for libraries that ship none (google-re2, reasonable); the RG tool, which the
+# scripts' search bench reads RG with (`just check-scripts-types` uses this configuration).
+mypy_path = ["typings", "../tools/rg"]
 plugins = ["pydantic.mypy"]
 warn_unreachable = true
 disallow_any_explicit = true

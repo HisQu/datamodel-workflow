@@ -37,6 +37,7 @@ def test_a_segments_text_on_either_side_of_a_child_is_two_pieces(tmp_path: Path)
         version, lambda: [IndexedDocument(GitObjectId("b" * 40), lambda: DOCUMENT)]
     )
     search = SqliteCorpusSearch(CorpusIndexFiles(tmp_path))
+    asyncio.run(search.prepare(corpus))  # SG-8: prepared ahead, never by a search
 
     def keys(text: str) -> list[str]:
         query = parse_search_query(text)

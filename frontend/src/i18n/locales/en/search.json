@@ -30,6 +30,7 @@
     "wholeDocument": "Whole document"
   },
   "fuzzyRefused": "Fuzzy words such as word~1 need the full search. This installation runs the light search. Remove the ~ and search again.",
+  "indexPreparing": "The search index is being prepared. The search runs again shortly.",
   "library": {
     "artifactTypes": "Artifact types",
     "everything": "Everything",

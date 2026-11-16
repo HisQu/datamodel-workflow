@@ -32,6 +32,7 @@ Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../propos
 | Engine port | `content/search/ports.py` (`CorpusSearch`) | What an engine takes and returns |
 | MongoDB Search, what it is asked | `content/search/mongo_query.py`, `mongo_convert_query.py` | Index definition and analyzers; v1's mapping (`mongo_convert_query.py`) on DMW's fields, in the version and attached-data filters |
 | MongoDB Search, the adapter | `content/search/mongo_corpus_search.py` | The projection kept current; the search run |
+| Preparing ahead | `content/services/corpus/version_preparation.py` (`SearchPreparation`) | Each corpus version made searchable in the background (SG-8) |
 | Light mode, what it is asked | `content/search/sqlite_query.py` | The FTS5 `MATCH` expression |
 | Light mode, the adapter | `content/search/sqlite_corpus_search.py` | One FTS5 file per corpus; the search run |
 | Indexed texts | `content/search/segment_texts.py` (`indexed_texts`) | What both engines store per document |
@@ -88,6 +89,10 @@ flowchart LR
    The result carries `total`, how many documents match beyond the page (v1's total): the
    engine's count (`CorpusSearch.count`), the entry index's for labels alone, a document found
    by key counted once.
+   Before the words are matched in text, the engine says whether every version is prepared
+   (`CorpusSearch.unprepared`); if one is not, the result says `index: "preparing"`, lists
+   only key matches, and the version is prepared in the background (SG-8). The search never
+   waits for an index.
 4. Each key or text hit's document is read once to locate its segment and snippet (R-5). A
    statement hit's snippet is its best statement (`text_snippet`); no document is read.
 
@@ -262,6 +267,48 @@ flowchart TB
   Web["web app search"] --> API
   Cases["search_behaviour_cases.toml"] -. "runs on" .-> Mongo & Lite
 ```
+
+## SG-8 · Nobody waits for an index
+
+Johannes, 16 Nov: a search that builds its index when a person searches, "120 Sekunden", is
+not usable (intent map IM-DOCUMENTS, Search). So each corpus version is prepared ahead of its
+searches, in the background, one at a time (`SearchPreparation`):
+
+- at the server's start, for every live corpus's latest version (`SearchPreparation.request_latest`,
+  started by the application's lifespan). A deploy that changes the index definition is
+  prepared here: MongoDB Search rebuilds the index from the records, which stay;
+- when a version becomes current: a committed import or a merged change set
+  (`prepare_new_version`, which also prepares the entry summaries);
+- when a search meets a version that isn't prepared, an older one a Thread pins for example:
+  it asks for it and answers at once.
+
+The engine owns the answer to "is it prepared" and keeps it in its own store, so it holds
+across restarts: MongoDB's versions collection with `mongot` serving today's definition, or
+light mode's `indexed_versions`. A preparation that fails is logged; the version's next search
+asks again. `content.search_ready_timeout_seconds` bounds how long one waits for `mongot`.
+
+A search only asks, and only reads: light mode's file is never migrated by it, and `mongot`
+gets 2 s to say whether the index serves. If `mongot` hangs or is down, the search answers
+`preparing` with its key matches, and the preparation it asks for is logged as failed until
+`mongot` is back.
+
+While a version is being prepared, the web app says so and asks again every 5 s; the agents'
+`search_corpus` returns `index: "preparing"`, so an empty list proves nothing.
+
+Measured on RG's corpus (72,696 documents) with production's `mongot` (1 GiB, 2 CPUs;
+`scripts/search_prepare_bench.py`, fleet jobs of 16 Nov):
+
+| Step | Time |
+|---|---|
+| Reading a version's documents from git and cutting them | 3 s |
+| The first version, index created (`MongoCorpusSearch.prepare`) | 60 s |
+| An upgrade from the definition before 15 Nov; the old index answers meanwhile | 30 s |
+| A new version, 10 documents changed, until `mongot` counts it | 43 s |
+| A second corpus of RG's size beside it | 32 s |
+
+`mongot`'s own memory (cgroup `anon`) stayed at 450–470 MiB; the rest up to its 1 GiB cap was
+page cache, which the kernel gives back. No `OutOfMemoryError` was logged with two RG-sized
+corpora. The cap is `mongot`'s `mem_limit` in `compose.yaml`.
 
 ## SG-6 · Measure it
 

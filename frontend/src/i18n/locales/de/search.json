@@ -30,6 +30,7 @@
     "wholeDocument": "Ganzes Dokument"
   },
   "fuzzyRefused": "Unscharfe Wörter wie wort~1 brauchen die volle Suche. Diese Installation nutzt die leichte Suche. Entfernen Sie das ~ und suchen Sie noch einmal.",
+  "indexPreparing": "Der Suchindex wird vorbereitet. Die Suche läuft gleich noch einmal.",
   "library": {
     "artifactTypes": "Artefakttypen",
     "everything": "Alles",

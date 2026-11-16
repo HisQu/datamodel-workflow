@@ -185,6 +185,7 @@ def test_searches_read_an_indexed_version_while_another_request_holds_the_write_
     query = parse_search_query("invented")
     assert query is not None
     corpus = SearchedCorpus(version, lambda: [indexed])
+    asyncio.run(SqliteCorpusSearch(first).prepare(corpus))  # SG-8: prepared ahead
     assert asyncio.run(
         SqliteCorpusSearch(first).search([corpus], query, segment_type=None, limit=1)
     )

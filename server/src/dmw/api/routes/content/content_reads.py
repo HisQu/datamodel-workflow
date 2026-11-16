@@ -112,6 +112,12 @@ class CorpusSearchResultBody(_Body):
     total: int = Field(
         default=0, description="How many documents match in all, beyond these hits (v1's total)."
     )
+    index: Literal["ready", "preparing"] = Field(
+        default="ready",
+        description="`preparing`: a corpus version's search index is still being prepared in "
+        "the background, so the words were not searched; key matches are listed. Ask again "
+        "shortly.",
+    )
 
     @classmethod
     def of(cls, result: CorpusSearchResult, engine: SearchEngineDescription) -> Self:
@@ -120,6 +126,7 @@ class CorpusSearchResultBody(_Body):
             engine=SearchEngineBody.of(engine),
             cleared=result.cleared,
             total=result.total,
+            index=result.index.value,
             hits=[
                 CorpusSearchHitBody(
                     corpus_version=str(hit.corpus_version),

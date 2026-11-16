@@ -65,6 +65,12 @@ class InMemoryCollectionRecords:
     async def find(self, collection_id: CollectionId) -> CollectionRecord | None:
         return self.records.get(collection_id)
 
+    async def list_of_kind(self, kind: CollectionKind) -> list[CollectionRecord]:
+        return sorted(
+            (record for record in self.records.values() if record.kind is kind),
+            key=lambda record: record.created_at,
+        )
+
     async def list_for_project(
         self, project_id: ProjectId, kind: CollectionKind
     ) -> list[CollectionRecord]:
