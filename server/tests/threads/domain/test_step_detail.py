@@ -18,10 +18,10 @@ from dmw.threads.domain import status_projection
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import NO_PERSON_INPUTS, PartOutput, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
+from dmw.threads.domain.projected_values import projected_value
 from dmw.threads.domain.status_projection import (
     ProjectedStep,
     projected_groups,
-    projected_value,
     step_details,
 )
 from dmw.threads.domain.thread_status import (
