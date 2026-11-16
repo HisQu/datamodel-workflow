@@ -21,11 +21,11 @@ if TYPE_CHECKING:
     from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
     from dmw.content.services.corpus.corpus_search import CorpusSearchService
-    from dmw.content.services.corpus.version_preparation import SearchPreparation
     from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
     from dmw.content.services.corpus.impact import ImpactReportService
     from dmw.content.services.corpus.seed_sources import SeedSourceService
     from dmw.content.services.corpus.source_scopes import SourceScopeService
+    from dmw.content.services.corpus.version_preparation import SearchPreparation
     from dmw.content.services.process.library_updates import LibraryUpdates
     from dmw.content.services.process.maintained_items import MaintainedItemService
     from dmw.content.services.process.model_closure import ModelClosureService

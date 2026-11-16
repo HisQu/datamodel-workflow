@@ -349,7 +349,10 @@ stack stored in an older one, and none may be left in an older one (both stacks'
 their own server container); each staged Run's line in the Runs list must equal its overview,
 and every person staged must sign in. Each library project must pin the latest DMW library,
 with no offer waiting, and an offer the old stack left must be merged by the installation with
-a reason naming that version (ADR-0037 Amendment 3). A package that changes stored data proves
+a reason naming that version (ADR-0037 Amendment 3). On the old stack Ada also imports a
+small corpus and searches it until it finds; on the new one, right after its start, each search
+of it must answer within 10 s, while the index is being prepared or after, and find the same
+document within 300 s (`deploy_rehearsal_search`; the search guide's SG-8). A package that changes stored data proves
 its migration so; the job fails when any of these fails, and `logs/check.log` holds the check's
 lines.
 

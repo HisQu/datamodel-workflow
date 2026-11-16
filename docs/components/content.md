@@ -625,7 +625,10 @@ The engine sits behind the `CorpusSearch` port and is an installation setting,
   merged by reciprocal rank (k = 60).
 
 The start commands' `--light` option sets `sqlite_fts5`; nothing else chooses. A version is
-indexed on its first search; a document blob indexed for one version is reused by every other.
+prepared ahead of its searches, in the background: at the server's start, when it becomes
+current, or when a search first meets it, which then answers at once that the index is being
+prepared ([the search guide, SG-8](content-search.md#sg-8--nobody-waits-for-an-index)). A
+document blob indexed for one version is reused by every other.
 Each segment's own text (what no child covers) is indexed once. User input never reaches an
 engine as its own syntax. The indexes hold nothing that is not in the repositories. Entry
 keys and titles (`CorpusEntryIndex`, for pickers) stay in the SQLite file in both modes.

@@ -133,6 +133,7 @@ async def test_a_corpus_imported_without_key_forms_shows_them_once_an_import_dec
         expected_version=before.version.commit,
         actor=ACTOR,
     )
+    await search_module.search_preparation.until_prepared()
     assert after.created_version
     assert len(after.unchanged_item_ids) == len(_KEYED_RECORDS)
 

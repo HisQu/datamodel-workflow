@@ -35,6 +35,30 @@ if TYPE_CHECKING:
 ACTOR: Final = UserId.generate()
 LIGHT: Final = "sqlite_fts5"
 MONGODB_SEARCH: Final = "mongodb_search"
+_FOLDED: Final = "dmw_folded"
+PREVIOUS_SEARCH_INDEX_DEFINITION: Final[dict[str, object]] = {
+    "analyzer": _FOLDED,
+    "searchAnalyzer": _FOLDED,
+    "analyzers": [
+        {
+            "name": _FOLDED,
+            "charFilters": [],
+            "tokenizer": {"type": "standard"},
+            "tokenFilters": [{"type": "lowercase"}, {"type": "asciiFolding"}],
+        }
+    ],
+    "mappings": {
+        "dynamic": False,
+        "fields": {
+            "segments": {"type": "string", "analyzer": _FOLDED},
+            "segments_by_type": {"type": "document", "dynamic": True},
+            "version_keys": {"type": "token"},
+            "item_id": {"type": "token"},
+        },
+    },
+}
+"""The index definition the server ran until the 15 Nov deploy (`f58d9ba89`): one analyzer,
+no word starts. An installation upgraded from it holds this index and its records."""
 
 
 class Recorded:
@@ -76,19 +100,27 @@ class SearchModule:
     SearchModule(...) as module`."""
 
     def __init__(
-        self, settings: DmwSettings, *, connection: DatabaseConnection | None, recorded: Recorded
+        self,
+        settings: DmwSettings,
+        *,
+        connection: DatabaseConnection | None,
+        recorded: Recorded,
+        records: InMemoryContentRecords | None = None,
     ) -> None:
+        """`records`: the content records to keep, as a server restarted on them does."""
         self._settings = settings
         self._connection = connection
         self._recorded = recorded
+        self._records = records or InMemoryContentRecords()
         self._engine = build_check_engine(settings.data.checks)
+        self._module: ContentModule | None = None
 
     async def __aenter__(self) -> ContentModule:
         self._engine.start()
-        return build_content_module_from_parts(
+        self._module = build_content_module_from_parts(
             self._settings.content,
             provider=version_store_provider(self._settings.content.repositories_root_directory),
-            records=InMemoryContentRecords(),
+            records=self._records,
             check_engine=self._engine,
             step_catalogue=ThreadsStepCatalogue(),
             iri_base=self._settings.data.identifiers.iri_base,
@@ -97,8 +129,11 @@ class SearchModule:
             recorded_results=self._recorded,
             **_adapters(self._settings, self._connection),  # type: ignore[arg-type]
         )
+        return self._module
 
     async def __aexit__(self, *_: object) -> None:
+        if self._module is not None:
+            await self._module.search_preparation.until_prepared()
         await self._engine.stop()
 
 
@@ -107,7 +142,7 @@ async def make_corpus(
     records: tuple[CorpusImportRecord, ...],
     segmentation: SegmentationConfiguration,
 ) -> CollectionVersionRef:
-    """A new corpus of a new project holding `records` in one version."""
+    """A new corpus of a new project holding `records` in one version, prepared for search."""
     corpus = await module.corpora.create_corpus(
         project_id=ProjectId.generate(), name="Fictional", segmentation=segmentation, actor=ACTOR
     )
@@ -119,4 +154,6 @@ async def make_corpus(
         expected_version=None,
         actor=ACTOR,
     )
+    # The import asks for the version's search in the background; the tests search it next.
+    await module.search_preparation.until_prepared()
     return result.version

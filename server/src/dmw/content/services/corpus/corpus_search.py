@@ -161,9 +161,8 @@ class CorpusSearchService:
             raise refusal
         matches: list[DocumentMatch] = []
         stated: list[CorpusSearchHit] = []
-        index = SearchIndexState.READY
-        if parsed is not None and target is SearchTarget.TEXT and await self._preparing(versions):
-            index, parsed = SearchIndexState.PREPARING, None  # its keys are still found
+        index = await self._index_state(versions, parsed, target)
+        parsed = None if index is SearchIndexState.PREPARING else parsed  # keys are still found
         if parsed is not None and target is SearchTarget.STATEMENTS:
             said = parsed
             accepted_only = attached is not None and attached.accepted_only
@@ -199,13 +198,21 @@ class CorpusSearchService:
         result = _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
         return replace(result, index=index)
 
-    async def _preparing(self, versions: Sequence[CollectionVersionRef]) -> bool:
-        """Whether a version's text can't be searched yet; each such version is then prepared
-        in the background (`version_preparation.py`), and this search doesn't wait for it."""
+    async def _index_state(
+        self,
+        versions: Sequence[CollectionVersionRef],
+        parsed: SearchQuery | None,
+        target: SearchTarget,
+    ) -> SearchIndexState:
+        """`PREPARING` if the words are to be matched in a version's text that can't be
+        searched yet; each such version is then prepared in the background
+        (`version_preparation.py`), and this search doesn't wait for it."""
+        if parsed is None or target is not SearchTarget.TEXT:
+            return SearchIndexState.READY
         waiting = await self._context.corpus_search.unprepared(versions)
         for version in waiting:
             self._context.search_preparation.request(version)
-        return bool(waiting)
+        return SearchIndexState.PREPARING if waiting else SearchIndexState.READY
 
     async def _total(
         self,

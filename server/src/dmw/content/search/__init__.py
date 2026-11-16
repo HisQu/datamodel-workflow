@@ -17,8 +17,9 @@ agents' `search_corpus` tool call it.
   `SearchScoring` and `SearchTarget`; `CorpusEntryIndex`, keys and titles for pickers.
 - `mongo_query.py`, `sqlite_query.py`: what each engine is asked, pure, tested without one;
   MongoDB Search's query by v1's mapping (`mongo_convert_query.py`, CO-12), on DMW's index.
-- `mongo_corpus_search.py`, `sqlite_corpus_search.py`: the engines, which keep their
-  indexes current and run the query; `adapters.py` builds light mode's.
+- `mongo_corpus_search.py`, `sqlite_corpus_search.py`: the engines, which prepare each
+  corpus version ahead of its searches (SG-8) and run the query; `adapters.py` builds light
+  mode's.
 - `sqlite_files.py`: each corpus's SQLite file, shared by light mode and the entry index.
 - `segment_texts.py`: the texts every engine indexes, built once (`indexed_texts`).
 - `ranking.py`: the ranking order in one place.

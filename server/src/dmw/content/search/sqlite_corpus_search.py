@@ -135,9 +135,7 @@ class SqliteCorpusSearch:
         searched = _Searched(expression, segment_type, restriction, limit)
 
         def search_each() -> list[list[DocumentMatch]]:
-            return [
-                self._search_one(corpus.version, searched) for corpus in corpora
-            ]
+            return [self._search_one(corpus.version, searched) for corpus in corpora]
 
         fused = fuse_by_reciprocal_rank(await asyncio.to_thread(search_each), limit=limit)
         if scoring is SearchScoring.CONSTANT:
@@ -186,7 +184,9 @@ class SqliteCorpusSearch:
 
         await asyncio.to_thread(index)
 
-    def _search_one(self, version: CollectionVersionRef, searched: _Searched) -> list[DocumentMatch]:
+    def _search_one(
+        self, version: CollectionVersionRef, searched: _Searched
+    ) -> list[DocumentMatch]:
         commit = str(version.commit)
         with self._files.open(version.collection_id, _prepare_schema) as connection:
             ranked = connection.execute(*searched.statement(commit, counted=False)).fetchall()

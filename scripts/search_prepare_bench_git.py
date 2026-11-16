@@ -25,6 +25,13 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from dmw_rg.documents import compose_document
+from dmw_rg.source import VolumeReader, find_volumes
+from pymongo import AsyncMongoClient
+from tests.content.in_memory_records import InMemoryContentRecords
+from tests.content.support import FixedProjectCurators, version_store_provider
+from tests.support import settings_with_local_configuration
+
 from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.content.corpus.corpus_repository import indexed_documents
 from dmw.content.domain.segmentation import SegmentationConfiguration
@@ -41,12 +48,6 @@ from dmw.kernel.config import SearchEngine
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import MongoDatabaseConnection
 from dmw.threads import ThreadsStepCatalogue
-from dmw_rg.documents import compose_document
-from dmw_rg.source import VolumeReader, find_volumes
-from pymongo import AsyncMongoClient
-from tests.content.in_memory_records import InMemoryContentRecords
-from tests.content.support import FixedProjectCurators, version_store_provider
-from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

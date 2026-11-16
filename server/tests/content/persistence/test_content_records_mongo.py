@@ -159,6 +159,7 @@ async def test_corpus_import_and_lookup_over_mongodb(tmp_path: Path) -> None:
         assert [entry.key for entry in listing.documents] == ["1/1", "1/2", "1/3"]
         assert segment.text == "1. Asks for a benefice in Sonstwo; granted."
         assert (await content.corpora.corpus_of_item(first.reference.item_id)) == corpus.record
+        await content.search_preparation.until_prepared(0)  # nothing here searches
 
 
 async def test_proposal_key_uniqueness_and_round_trip_over_mongodb(tmp_path: Path) -> None:

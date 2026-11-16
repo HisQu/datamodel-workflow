@@ -30,7 +30,7 @@ async def mongo_content(tmp_path: Path) -> AsyncIterator[ContentModule]:
     check_engine.start()
     try:
         async with mongo_test_connection(settings) as connection:
-            yield build_content_module(
+            module = build_content_module(
                 settings.content,
                 connection,
                 check_engine=check_engine,
@@ -38,5 +38,8 @@ async def mongo_content(tmp_path: Path) -> AsyncIterator[ContentModule]:
                 iri_base=settings.data.identifiers.iri_base,
                 project_curators=FixedProjectCurators(),
             )
+            yield module
+            # No test here searches: a preparation still under way stops with the connection.
+            await module.search_preparation.until_prepared(0)
     finally:
         await check_engine.stop()

@@ -41,39 +41,19 @@ import time
 from pathlib import Path
 from typing import Final
 
-from dmw.content.search.mongo_query import SEARCH_INDEX_DEFINITION, SEARCH_INDEX_NAME
-from dmw.kernel.json_forms.readable import readable_json_text
 from dmw_rg.documents import compose_document
 from dmw_rg.source import VolumeReader, find_volumes
 from pymongo import MongoClient
 from pymongo.collection import Collection
 from pymongo.operations import SearchIndexModel
 from search_prepare_bench_git import measure_from_git
+from tests.content.search.corpus_search_support import PREVIOUS_SEARCH_INDEX_DEFINITION
+
+from dmw.content.search.mongo_query import SEARCH_INDEX_DEFINITION, SEARCH_INDEX_NAME
+from dmw.kernel.json_forms.readable import readable_json_text
 
 type Records = Collection[dict[str, object]]
-_FOLDED: Final = "dmw_folded"
-PREVIOUS_DEFINITION: Final[dict[str, object]] = {
-    "analyzer": _FOLDED,
-    "searchAnalyzer": _FOLDED,
-    "analyzers": [
-        {
-            "name": _FOLDED,
-            "charFilters": [],
-            "tokenizer": {"type": "standard"},
-            "tokenFilters": [{"type": "lowercase"}, {"type": "asciiFolding"}],
-        }
-    ],
-    "mappings": {
-        "dynamic": False,
-        "fields": {
-            "segments": {"type": "string", "analyzer": _FOLDED},
-            "segments_by_type": {"type": "document", "dynamic": True},
-            "version_keys": {"type": "token"},
-            "item_id": {"type": "token"},
-        },
-    },
-}
-"""The definition the server ran before the 15 Nov deploy (`f58d9ba89`)."""
+PREVIOUS_DEFINITION: Final = PREVIOUS_SEARCH_INDEX_DEFINITION
 _COLLECTION: Final = "content_search_documents"
 _BATCH: Final = 500
 _POLL_SECONDS: Final = 0.5
