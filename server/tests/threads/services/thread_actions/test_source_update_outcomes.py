@@ -148,10 +148,13 @@ async def test_a_failed_tool_step_keeps_its_update_waiting_for_a_rerun(
 async def test_removing_an_update_run_withdraws_its_request_once(
     world: World, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Reproduction (b), and a request a server holds already for a removed Run: the first
-    sweep of a started server settles it, and the next ones change nothing."""
+    """Reproduction (b), and requests a server holds already for removed Runs, two on one
+    connection as on the server: the first sweep of a started server settles them, and the
+    next ones change nothing."""
     initial, request = await _started(world, tmp_path)
     removed = ThreadId.parse(str(request.thread))
+    older = replace(request, new_commit=MISSING_COMMIT)
+    _rewrite(world, initial.connection, lambda c: replace(c, requests=(older, request)))
     await _remove_run(world, removed)
     with caplog.at_level(logging.INFO, logger=LOGGER):
         await world.restarted().source_updates.sweep()
@@ -160,7 +163,7 @@ async def test_removing_an_update_run_withdraws_its_request_once(
     assert _stored(world, initial.connection) == settled, "settled once"
     current = await connection_view(world, initial)
     assert current.connection.requests == ()
-    assert current.connection.available == request.new_commit
+    assert current.connection.available == request.new_commit, "the branch head"
     assert current.state is ConnectionState.UPDATE_AVAILABLE, "Update now is offered again"
     assert await world.threads.storage.threads.list_of_project(world.project_id, limit=50) == []
     assert _logged(caplog) == [
@@ -168,11 +171,12 @@ async def test_removing_an_update_run_withdraws_its_request_once(
             "INFO",
             {
                 "connection_id": initial.connection.connection_id,
-                "commit": str(request.new_commit),
+                "commit": str(withdrawn.new_commit),
                 "outcome": "withdrawn",
                 "resource_kind": "thread",
             },
         )
+        for withdrawn in (older, request)
     ]
     await world.content.source_connections.request_update(
         initial.connection.source_id, initial.connection.connection_id

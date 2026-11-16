@@ -290,17 +290,21 @@ class SourceConnectionService:
     async def withdraw(
         self, source_id: CollectionId, connection_id: str, new_commit: GitObjectId
     ) -> None:
-        """Module C found the request's Run removed: the request goes, and its commit waits
-        for a person's "Update now" (`available`), so nothing starts it again by itself.
-        Built provisionally, awaiting acceptance (the orchestrator, 16 Nov)."""
+        """Module C found the request's Run removed: the request goes, and nothing starts it
+        again by itself. A branch head left with no request waits for a person's "Update now"
+        (`available`). Built provisionally, awaiting acceptance (the orchestrator, 16 Nov)."""
         async with self._host.write_lock(source_id):
             data = await self._load(source_id)
             connection = _find(data, connection_id)
             kept = tuple(r for r in connection.requests if r.new_commit != new_commit)
             if kept == connection.requests:
                 return
+            head = await self._head(source_id, connection.branch)
+            unrequested = head is not None and all(r.new_commit != head for r in kept)
             withdrawn = replace(
-                connection, requests=kept, available=connection.available or new_commit
+                connection,
+                requests=kept,
+                available=head if unrequested else connection.available,
             )
             await self._store(source_id, _replace(data, withdrawn))
 
