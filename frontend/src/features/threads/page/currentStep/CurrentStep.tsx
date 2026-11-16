@@ -6,7 +6,6 @@ import { THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
 import { usePaneQuery } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
-import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { classNames } from "../../../../ui/styles/classNames";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import WorkflowEditButtons from "../../../versions/workflowEdit/WorkflowEditButtons";
@@ -18,6 +17,7 @@ import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import { namesText, reasonText } from "../../stepPlans/planText";
 import { usePromptParts } from "../../stepPlans/usePromptParts";
 import { useThreadContext } from "../threadPageContext";
+import { useRunRefusalText } from "../useRunRefusal";
 import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
 import RunsWithCard from "../../llmChoice/RunsWithCard";
@@ -54,7 +54,8 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, runner, draft, earlier }: CurrentStepProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, overview, viewerIsHost, openTurn, stepName, nameOf, currentStep: section, highlightedEntry } = useThreadContext();
+  const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section, highlightedEntry } = useThreadContext();
+  const refusalWords = useRunRefusalText();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [editing, setEditing] = useState(false);
@@ -97,9 +98,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const mayRun = running !== null && running.refusal === null;
   // A saved Run's step is run by whoever takes the Run over, so Run names that way. The shared saved-Run reason can't:
   // it also refuses Cancel, whose open turn keeps the Run from changing hands (taste round 3, R3-1). A Run that needs
-  // no DMW Connector (module C's `needs`) is taken over by no PC, so it names its owner only.
-  const savedNotHost = overview.needs.connector ? t("threads.current.runSavedNotHost") : t("threads.current.runNotHost", { host: nameOf(overview.host) });
-  const runUnavailable = running?.refusal == null ? undefined : running.refusal === "saved_not_host" ? savedNotHost : refusalText(t, running.refusal);
+  // no DMW Connector (module C's `needs`) is taken over by no PC, so the Run view's words name its owner only.
+  const pcTakeOver = running?.refusal === "saved_not_host" && overview.needs.connector;
+  const runUnavailable = running?.refusal == null ? undefined : pcTakeOver ? t("threads.current.runSavedNotHost") : refusalWords(running.refusal);
   // Skip refused for who the viewer is stays under Change step and says why; edit and swap stay the host's.
   const skipping = actionOffer(overview.viewer, "skip_step", current.stepKey);
   // Ready says itself by Run, and Needs input by its question; the other states name C's word, as the graph does.
@@ -207,7 +208,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               <ChangeStepMenu
                 failed={current.state === "failed"}
                 busy={busy}
-                skip={skipping === null ? null : { unavailable: skipping.refusal === null ? undefined : refusalText(t, skipping.refusal) }}
+                skip={skipping === null ? null : { unavailable: skipping.refusal === null ? undefined : refusalWords(skipping.refusal) }}
                 hostChanges={viewerIsHost}
                 earlier={earlier}
                 stepName={stepName}

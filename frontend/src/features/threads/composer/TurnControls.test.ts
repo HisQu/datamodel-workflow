@@ -10,8 +10,23 @@ const context = vi.hoisted(() => ({
   openTurn: null as OpenTurnView | null,
   runApprovals: new Map<string, ToolApproval>(),
   viewerIsHost: true,
+  cancelRefusal: null as "saved_not_host" | null,
+  needsConnector: true,
 }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ ...context, threadId: "fictional-thread", overview: { attachedConnector: "host-pc", viewer: { actions: ["tool-turn", "agent-turn"].map((target) => ({ action: "cancel_turn", target, refusal: null })) } }, stepName: () => "Prepare the entry" }) }));
+vi.mock("../page/threadPageContext", () => ({
+  useThreadContext: () => ({
+    ...context,
+    threadId: "fictional-thread",
+    overview: {
+      attachedConnector: "host-pc",
+      host: "Bruno",
+      needs: { connector: context.needsConnector, llm: context.needsConnector },
+      viewer: { actions: ["tool-turn", "agent-turn"].map((target) => ({ action: "cancel_turn", target, refusal: context.cancelRefusal })) },
+    },
+    nameOf: (id: string) => id,
+    stepName: () => "Prepare the entry",
+  }),
+}));
 vi.mock("../entries/useApprovalPage", () => ({ useApprovalTarget: (connector: string | null) => connector === null ? null : ({ connectorId: connector, pc: "Desk PC", pageServed: false, elsewhere: true }) }));
 
 const approval: ToolApproval = {
@@ -31,6 +46,8 @@ const approval: ToolApproval = {
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.viewerIsHost = true;
+  context.cancelRefusal = null;
+  context.needsConnector = true;
   context.openTurn = { turnId: "tool-turn", executor: "tool", runsOnServer: false, state: "queued", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "approval", waitingForSlotSince: null };
   context.runApprovals = new Map([["tool-turn", approval]]);
 });
@@ -85,4 +102,19 @@ it("says a turn of a Run whose host's PC is offline waits for it to reconnect, w
   expect(markup).toContain("Waiting for the PC this Run runs on to reconnect");
   expect(markup).not.toContain("Waiting for free capacity");
   expect(markup).not.toContain("animate-spin");
+});
+
+// Spec: package run-needs-honest, Sol r3: a Run that needs no PC shows no connector state, so someone who may not cancel
+// its built-in tool hears whose Run it is, never that it is not connected; a Run on a PC keeps that reason.
+it("says whose Run it is, not that it is unconnected, when Cancel is refused in a Run that needs no PC", () => {
+  context.viewerIsHost = false;
+  context.runApprovals = new Map();
+  context.cancelRefusal = "saved_not_host";
+  context.openTurn = { turnId: "tool-turn", executor: "tool", runsOnServer: true, state: "dispatched", stepKey: "prepare", requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "running", waitingForSlotSince: null };
+  context.needsConnector = false;
+  const noPc = renderToStaticMarkup(createElement(TurnControls));
+  expect(noPc).toContain("Only Bruno can run the steps of this Run.");
+  expect(noPc).not.toContain("not connected");
+  context.needsConnector = true;
+  expect(renderToStaticMarkup(createElement(TurnControls))).toContain("This Run is not connected");
 });
