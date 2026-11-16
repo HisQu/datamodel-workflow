@@ -11,12 +11,10 @@ vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await origina
 
 const seen: ShownState[] = [];
 
-/** A change's diff where a step's answer would hold it, and a retry as its Try again gives. */
-let retry: () => void = () => undefined;
+/** A change's diff where a step's answer would hold it, with a Try again as its view gives. */
 function Diff() {
   const { reload } = useItemVersionPair({ oldReference: "fictional-skill@a", newReference: "fictional-skill@b" });
-  retry = reload;
-  return null;
+  return createElement("button", { type: "button", onClick: reload }, "Try again");
 }
 function Answer() {
   const { shown, report } = useShownReports();
@@ -37,7 +35,7 @@ it("holds a step's Confirm while a change's two versions load, after their read 
     expect(seen).toContain("loading");
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(seen.at(-1)).toBe("failed");
-    await act(async () => { retry(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { host.querySelector("button")?.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(seen.at(-1)).toBe("shown");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });

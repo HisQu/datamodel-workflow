@@ -67,7 +67,7 @@ export default function TextWithStatements({ document, project, results, annotat
   const { byPart, unplaced } = useMemo(() => {
     // Each statement is laid out once, by its project's profile and its model version's terms
     // (AB-5); until both are read, the text shows without them, so nothing jumps when they come.
-    if (!laidOut || profile === null) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
+    if (!laidOut) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
     const layOut = (placed: PlacedStatement) => {
       const terms = cards.get(placed.modelCommit) ?? null;
       const descriptions = describeStatement(placed.statement, individuals, (iri) => terms?.has(iri) === true);
