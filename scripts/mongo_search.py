@@ -130,6 +130,9 @@ PROFILES: Final = {
     # peak, its cache 71 MiB, mongot 0.61 GiB. 2g leaves about half the peak as margin; it was
     # 5g with a 1 GB cache cap while every test dropped its own database (5.0 GiB, at the cap).
     "full-suite": Profile(mongod_memory="2g", mongot_memory="2g", cpus="2"),
+    # mongot as compose.yaml sizes it in production (1 GiB, 2 CPUs), for measuring how long it
+    # takes to make a corpus searchable there (scripts/search_prepare_bench.py).
+    "production": Profile(mongod_memory="2g", mongot_memory="1g", cpus="2"),
 }
 DEFAULT_PROFILE: Final = "focused"
 """What `run` and `up` start unless `--profile` names another, as `just check-visible-ids` does."""

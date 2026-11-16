@@ -1,12 +1,11 @@
 """DMW's typed view of the regest search language (content.md D-16). The language's own cases
-are in `language/test_regest_search_parser.py`; these cases
+are in `query_language/test_regest_search_parser.py`; these cases
 state what DMW reads from his tree, and the two leaves it reads as v2 did before."""
 
 from __future__ import annotations
 
 import pytest
 
-from dmw.content.search.language import parse_regest_search_query
 from dmw.content.search.query import (
     AllTerms,
     FuzzyTerm,
@@ -16,6 +15,7 @@ from dmw.content.search.query import (
     parse_search_query,
     to_v1_tree,
 )
+from dmw.content.search.query_language import parse_regest_search_query
 
 
 def test_bare_words_are_partial_quoted_words_whole_and_and_binds_tighter_than_or() -> None:

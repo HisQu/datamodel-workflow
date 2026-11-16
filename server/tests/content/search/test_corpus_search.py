@@ -105,6 +105,7 @@ async def test_a_search_sees_only_the_versions_it_names(search_module: ContentMo
         expected_version=first.commit,
         actor=ACTOR,
     )
+    await search_module.search_preparation.until_prepared()
 
     assert await _keys(search_module, [first], "scribe") == []
     assert await _keys(search_module, [second.version], "scribe") == ["1/4"]
@@ -301,6 +302,7 @@ async def test_the_total_counts_the_hits_listed_over_two_versions_of_one_corpus(
         expected_version=first.commit,
         actor=ACTOR,
     )
+    await search_module.search_preparation.until_prepared()
     searches = [(query, SearchTarget.TEXT) for query in ("1/3", "1/1", "cleric", "1/3 OR scribe")]
     for query, target in [*searches, ("1/3", SearchTarget.STATEMENTS)]:
         result = await search_module.corpus_search.search(

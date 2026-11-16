@@ -12,7 +12,9 @@ its stack starts on those volumes. Its `recover` must then have written in its s
 Thread and turn record OLD stored in an older one (deploy_rehearsal_world.STORED_KINDS), none
 may be left in an older one, each staged Run's list line must equal its overview, every person
 staged must sign in, and each library project must pin the latest DMW library with no offer
-waiting and the update recorded (logs/check.log). Then it holds
+waiting and the update recorded, and a corpus OLD searched must answer at once on the new stack
+and find within a bound, nobody's search preparing its index (deploy_rehearsal_search; all in
+logs/check.log). Then it holds
 the stack for `--hours` or until `fleet cancel`, sampling each container's memory, and takes it
 down with its volumes and built images on every way out. Its results: summary.json, ready.json,
 Caddy's root certificate, the staged people and Runs (seed/) and the logs.
@@ -34,6 +36,7 @@ from typing import TYPE_CHECKING, Final
 import deploy_installation
 import deploy_rehearsal_clone as clone
 import deploy_rehearsal_library as library
+import deploy_rehearsal_search as search
 import deploy_rehearsal_world as world
 import deploy_setup
 from deploy_rehearsal_stack import CERTIFICATE_FILE, RehearsalStack, declared, sample, tree
@@ -228,6 +231,8 @@ def _rehearse(
         _stage(installation, arguments.stage, old, results, certificate)
         if arguments.stage is None:
             summary["old_restart"] = _offered_on_restart(stack, old, arguments, results)
+            found = search.stage(installation.origin(), results / "seed")
+            _checked(results, f"{arguments.from_commit[:12]} {found}")
         stored_before = {}
         for kind in world.STORED_KINDS:
             stored_before[kind.label] = stored = world.stored_shapes(stack.compose, kind)
@@ -324,12 +329,19 @@ def _upgraded(
     """The commit's stack on OLD's data: its `recover` wrote in its shape every Thread and turn
     record OLD stored in an older one and left none there, each staged Run's list line equals
     its overview, every person staged signs in, and each project staged for the DMW library
-    pins its latest version with no offer waiting (deploy_rehearsal_library)."""
+    pins its latest version with no offer waiting (deploy_rehearsal_library). First, as people
+    would search right after the deploy: the old stack's corpus is searched, each search answers
+    at once, and it finds within a bound (deploy_rehearsal_search)."""
+    seed_files = results / "seed"
+    searched: list[str] = []
+    if search.staged(seed_files):
+        searched = search.answered(stack.installation.origin(), seed_files)
+        for line in searched:
+            _checked(results, f"{commit[:12]} search {line}")
     upgrades = {
         kind.label: _written(stack, commit, kind, stored_before[kind.label], results)
         for kind in world.STORED_KINDS
     }
-    seed_files = results / "seed"
     staged_runs = (seed_files / world.RUNS_FILE).is_file()
     runs = world.read_back(stack.installation.origin(), seed_files) if staged_runs else []
     listed = ", ".join(runs) or "none staged"
@@ -341,7 +353,13 @@ def _upgraded(
         updates = library.applied(stack.installation.origin(), seed_files)
         for line in updates:
             _checked(results, f"{commit[:12]} library {line}")
-    return {**upgrades, "runs": runs, "signed_in": signed_in, "library": updates}
+    return {
+        **upgrades,
+        "search": searched,
+        "runs": runs,
+        "signed_in": signed_in,
+        "library": updates,
+    }
 
 
 def _written(

@@ -257,8 +257,10 @@ search_engine = "mongodb_search"
 # index of keys and titles. Rebuilt from the repositories whenever missing. Relative paths
 # are relative to the working directory.
 search_index_directory = "data/search-indexes"
-# Longest wait for mongot to make a newly indexed corpus version searchable.
-search_ready_timeout_seconds = 120
+# Longest a background preparation waits for mongot to serve the index, or to count a corpus
+# version's documents, before it gives up; nobody's search waits for it, and the version's next
+# search asks again.
+search_ready_timeout_seconds = 900
 # Longest search query accepted.
 maximum_search_query_characters = 500
 # Findings one conflict check run lists; its counts are always complete (reviews.md R-5).

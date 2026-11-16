@@ -32,7 +32,7 @@ from dmw.content.domain.segmentation import SegmentationConfiguration, check_seg
 from dmw.content.search.ports import EntryOrder
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus.derived_records import DerivedRecordService
-from dmw.content.services.corpus.entry_index import prepare_entry_index
+from dmw.content.services.corpus.version_preparation import prepare_new_version
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
@@ -225,7 +225,7 @@ class CorpusService:
                     plan,
                 )
             )
-        await prepare_entry_index(
+        await prepare_new_version(
             self._context,
             CollectionVersionRef(corpus_id, version),
             superseded=planned.expected_head if plan.has_changes else None,

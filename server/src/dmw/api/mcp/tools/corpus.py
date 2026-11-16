@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, ClassVar, override
+from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, override
 
 from pydantic import Field
 
@@ -203,6 +203,11 @@ class CorpusHit(McpToolSchema):
 class SearchCorpusOutput(McpToolSchema):
     corpus_version: str
     hits: list[CorpusHit]
+    index: Literal["ready", "preparing"] = Field(
+        default="ready",
+        description="`preparing`: the version's search index is still being prepared, so its "
+        "words were not searched yet and an empty list proves nothing; search again in a minute.",
+    )
 
 
 class SearchCorpus(TypedTool[SearchCorpusInput]):
@@ -253,7 +258,9 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
             for hit in result.hits
         ]
         return ToolResult(
-            output=SearchCorpusOutput(corpus_version=corpus_text, hits=hits),
+            output=SearchCorpusOutput(
+                corpus_version=corpus_text, hits=hits, index=result.index.value
+            ),
             recorded_arguments={"query": arguments.query, "segment_type": arguments.segment_type},
             result_summary={"hits": len(hits)},
             references_read=(corpus_text,),

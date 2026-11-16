@@ -99,9 +99,12 @@ function SearchBody(props: CorpusSearchProps & { activate: (row: ResultRow) => v
       ) : results.status !== "loaded" ? (
         <LoadStatus state={results} loadingLabel={t("search.searching")} onRetry={search.reload} compact />
       ) : rows === null ? null : rows.length === 0 ? (
-        <EmptyState size="small">{t("search.noHits")}</EmptyState>
+        search.indexPreparing
+          ? <StatusMessage tone="info">{t("search.indexPreparing")}</StatusMessage>
+          : <EmptyState size="small">{t("search.noHits")}</EmptyState>
       ) : (
         <>
+          {search.indexPreparing ? <StatusMessage tone="info">{t("search.indexPreparing")}</StatusMessage> : null}
           {search.total === null ? null : <p className="app-text-muted text-xs">{t("search.total", { count: search.total })}</p>}
           <ul className="space-y-1">
             {rows.map((row) => (

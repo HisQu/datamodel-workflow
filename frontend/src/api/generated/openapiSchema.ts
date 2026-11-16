@@ -8378,6 +8378,13 @@ export interface components {
             /** Hits */
             hits: components["schemas"]["CorpusSearchHitBody"][];
             /**
+             * Index
+             * @description `preparing`: a corpus version's search index is still being prepared in the background, so the words were not searched; key matches are listed. Ask again shortly.
+             * @default ready
+             * @enum {string}
+             */
+            index: "ready" | "preparing";
+            /**
              * Total
              * @description How many documents match in all, beyond these hits (v1's total).
              * @default 0

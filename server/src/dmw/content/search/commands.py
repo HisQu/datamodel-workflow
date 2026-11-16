@@ -1,6 +1,6 @@
 """The search-field commands (`/type:raw`, `/scoring:constant`, `/search_ontology`,
 `/header_label:[person=Ada]`, `/clear`), read by the search language's command grammar
-(`language/search_query_directives.py`, carried over from v1, CO-12) and turned into what
+(`query_language/search_query_directives.py`, carried over from v1, CO-12) and turned into what
 DMW's one search takes. DMW has no grammar of its own for them: this module only types the
 grammar's result and says what each command means here.
 
@@ -16,8 +16,8 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.search.attached import AttachedKind, AttachedWith, LabelNamed, NothingAttached
-from dmw.content.search.language import parse_search_query_directives
 from dmw.content.search.ports import SearchScoring
+from dmw.content.search.query_language import parse_search_query_directives
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:

@@ -20,7 +20,7 @@ from dmw.content.corpus.corpus_repository import (
 )
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.document_keys import keys_written, short_key
-from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
+from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult, SearchIndexState
 from dmw.content.search.attached import OnlyDocuments
 from dmw.content.search.commands import (
     SearchCommands,
@@ -161,6 +161,9 @@ class CorpusSearchService:
             raise refusal
         matches: list[DocumentMatch] = []
         stated: list[CorpusSearchHit] = []
+        in_text = versions if parsed is not None and target is SearchTarget.TEXT else ()
+        index = await self._context.search_preparation.state(in_text)  # nobody waits (SG-8)
+        parsed = None if index is SearchIndexState.PREPARING else parsed  # keys are still found
         if parsed is not None and target is SearchTarget.STATEMENTS:
             said = parsed
             accepted_only = attached is not None and attached.accepted_only
@@ -193,7 +196,8 @@ class CorpusSearchService:
             total = await self._total(corpora, parsed, segment_type, restriction, keyed)
         else:  # every key and statement hit is at hand, the page aside
             total = len(keyed) + sum(hit.document not in named for hit in stated)
-        return _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
+        result = _result(versions, keys_first(hits, stated)[:page_size], attachments, total)
+        return replace(result, index=index)
 
     async def _total(
         self,
