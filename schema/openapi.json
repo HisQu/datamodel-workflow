@@ -10363,6 +10363,20 @@
         "title": "IssuedInvitationBody",
         "type": "object"
       },
+      "IssuedJoinLinkBody": {
+        "additionalProperties": false,
+        "properties": {
+          "link": {"$ref": "#/components/schemas/JoinLinkBody"},
+          "secret": {
+            "description": "Shown once; the server keeps only its digest.",
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": ["link", "secret"],
+        "title": "IssuedJoinLinkBody",
+        "type": "object"
+      },
       "ItemContent": {
         "discriminator": {
           "mapping": {
@@ -10766,6 +10780,132 @@
         },
         "required": ["items"],
         "title": "ItemsScope",
+        "type": "object"
+      },
+      "JoinLinkBody": {
+        "additionalProperties": false,
+        "description": "A link as the project's Access page lists it.",
+        "properties": {
+          "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
+          "group_id": {"title": "Group Id", "type": "string"},
+          "group_name": {
+            "description": "Empty if the group is gone.",
+            "title": "Group Name",
+            "type": "string"
+          },
+          "id": {"title": "Id", "type": "string"},
+          "made_at": {"format": "date-time", "title": "Made At", "type": "string"},
+          "made_by_name": {
+            "description": "Empty if the maker's account is gone.",
+            "title": "Made By Name",
+            "type": "string"
+          },
+          "maximum_uses": {"title": "Maximum Uses", "type": "integer"},
+          "project_id": {"title": "Project Id", "type": "string"},
+          "revoked_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Revoked At"
+          },
+          "state": {"$ref": "#/components/schemas/JoinLinkState"},
+          "uses": {"title": "Uses", "type": "integer"}
+        },
+        "required": [
+          "id",
+          "project_id",
+          "group_id",
+          "group_name",
+          "made_by_name",
+          "made_at",
+          "expires_at",
+          "maximum_uses",
+          "uses",
+          "state",
+          "revoked_at"
+        ],
+        "title": "JoinLinkBody",
+        "type": "object"
+      },
+      "JoinLinkOfferBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
+          "group_name": {"title": "Group Name", "type": "string"},
+          "made_by_name": {"title": "Made By Name", "type": "string"},
+          "project_id": {"title": "Project Id", "type": "string"},
+          "project_name": {"title": "Project Name", "type": "string"}
+        },
+        "required": ["project_id", "project_name", "group_name", "made_by_name", "expires_at"],
+        "title": "JoinLinkOfferBody",
+        "type": "object"
+      },
+      "JoinLinkPreviewBody": {
+        "additionalProperties": false,
+        "description": "What a link says to whoever holds it: its state, and while active what it offers.",
+        "properties": {
+          "offer": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/JoinLinkOfferBody"},
+              {"type": "null"}
+            ],
+            "description": "None unless the link is active."
+          },
+          "state": {"$ref": "#/components/schemas/JoinLinkState"}
+        },
+        "required": ["state", "offer"],
+        "title": "JoinLinkPreviewBody",
+        "type": "object"
+      },
+      "JoinLinkRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {
+            "description": "One of the project's own groups the caller may give.",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "lifetime_hours": {
+            "description": "Until when it holds, from now (≤ 90 days).",
+            "minimum": 1,
+            "title": "Lifetime Hours",
+            "type": "integer"
+          },
+          "maximum_uses": {
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Maximum Uses",
+            "type": "integer"
+          },
+          "project_id": {"title": "Project Id", "type": "string"}
+        },
+        "required": ["project_id", "group_id", "lifetime_hours", "maximum_uses"],
+        "title": "JoinLinkRequestBody",
+        "type": "object"
+      },
+      "JoinLinkSecretBody": {
+        "additionalProperties": false,
+        "description": "In a body, not the URL, so the secret stays out of logs and history.",
+        "properties": {
+          "secret": {"format": "password", "title": "Secret", "type": "string", "writeOnly": true}
+        },
+        "required": ["secret"],
+        "title": "JoinLinkSecretBody",
+        "type": "object"
+      },
+      "JoinLinkState": {
+        "enum": ["active", "revoked", "expired", "used_up"],
+        "title": "JoinLinkState",
+        "type": "string"
+      },
+      "JoinedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {"title": "Project Id", "type": "string"}
+        },
+        "required": ["project_id"],
+        "title": "JoinedBody",
         "type": "object"
       },
       "JsonValue": {},
@@ -13091,7 +13231,9 @@
           "group_included",
           "group_overrides_changed",
           "group_excluded",
-          "group_order_changed"
+          "group_order_changed",
+          "join_link_made",
+          "join_link_revoked"
         ],
         "title": "PermissionChange",
         "type": "string"
@@ -13181,6 +13323,14 @@
               {"type": "null"}
             ],
             "title": "Item Kind"
+          },
+          "join_link_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The join link made, revoked or joined through (#192.2); None otherwise.",
+            "title": "Join Link Id"
           },
           "overrides": {
             "anyOf": [
@@ -27807,6 +27957,344 @@
           }
         },
         "summary": "Revoke a pending invitation",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/join-links": {
+      "get": {
+        "operationId": "list_join_links_api_accounts_join_links_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/JoinLinkBody"},
+                  "title": "Response List Join Links Api Accounts Join Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A project's join links, newest first",
+        "tags": ["accounts"]
+      },
+      "post": {
+        "operationId": "make_join_link_api_accounts_join_links_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/JoinLinkRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/IssuedJoinLinkBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Make a link into one of a project's groups; its secret comes back once",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/join-links/join": {
+      "post": {
+        "operationId": "join_through_link_api_accounts_join_links_join_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/JoinLinkSecretBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/JoinedBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no link has this secret."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: revoked, expired or used up (`details.state`); `resource_already_exists`: in the group already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`rate_limited`: too many unknown secrets from here."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Join a link's group with the signed-in account",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/join-links/preview": {
+      "post": {
+        "operationId": "preview_join_link_api_accounts_join_links_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/JoinLinkSecretBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/JoinLinkPreviewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no link has this secret."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`rate_limited`: too many unknown secrets from here."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What a join link offers, for whoever holds its secret",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/join-links/{link_id}/revoke": {
+      "post": {
+        "operationId": "revoke_join_link_api_accounts_join_links__link_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {"title": "Link Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: not active any more."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Revoke a join link at once",
         "tags": ["accounts"]
       }
     },

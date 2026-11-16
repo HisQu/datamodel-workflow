@@ -505,6 +505,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/join-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A project's join links, newest first */
+        get: operations["list_join_links_api_accounts_join_links_get"];
+        put?: never;
+        /** Make a link into one of a project's groups; its secret comes back once */
+        post: operations["make_join_link_api_accounts_join_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/join-links/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a link's group with the signed-in account */
+        post: operations["join_through_link_api_accounts_join_links_join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/join-links/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a join link offers, for whoever holds its secret */
+        post: operations["preview_join_link_api_accounts_join_links_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/join-links/{link_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a join link at once */
+        post: operations["revoke_join_link_api_accounts_join_links__link_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/password-resets": {
         parameters: {
             query?: never;
@@ -11583,6 +11652,15 @@ export interface components {
             acceptance_token: string;
             invitation: components["schemas"]["InvitationResponseBody"];
         };
+        /** IssuedJoinLinkBody */
+        IssuedJoinLinkBody: {
+            link: components["schemas"]["JoinLinkBody"];
+            /**
+             * Secret
+             * @description Shown once; the server keeps only its digest.
+             */
+            secret: string;
+        };
         ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["FewShotExampleContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
         /** ItemCoverageBody */
         ItemCoverageBody: {
@@ -11797,6 +11875,108 @@ export interface components {
         /** ItemsScope */
         ItemsScope: {
             items: components["schemas"]["ItemsOf"];
+        };
+        /**
+         * JoinLinkBody
+         * @description A link as the project's Access page lists it.
+         */
+        JoinLinkBody: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Group Id */
+            group_id: string;
+            /**
+             * Group Name
+             * @description Empty if the group is gone.
+             */
+            group_name: string;
+            /** Id */
+            id: string;
+            /**
+             * Made At
+             * Format: date-time
+             */
+            made_at: string;
+            /**
+             * Made By Name
+             * @description Empty if the maker's account is gone.
+             */
+            made_by_name: string;
+            /** Maximum Uses */
+            maximum_uses: number;
+            /** Project Id */
+            project_id: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            state: components["schemas"]["JoinLinkState"];
+            /** Uses */
+            uses: number;
+        };
+        /** JoinLinkOfferBody */
+        JoinLinkOfferBody: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Group Name */
+            group_name: string;
+            /** Made By Name */
+            made_by_name: string;
+            /** Project Id */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+        };
+        /**
+         * JoinLinkPreviewBody
+         * @description What a link says to whoever holds it: its state, and while active what it offers.
+         */
+        JoinLinkPreviewBody: {
+            /** @description None unless the link is active. */
+            offer: components["schemas"]["JoinLinkOfferBody"] | null;
+            state: components["schemas"]["JoinLinkState"];
+        };
+        /** JoinLinkRequestBody */
+        JoinLinkRequestBody: {
+            /**
+             * Group Id
+             * @description One of the project's own groups the caller may give.
+             */
+            group_id: string;
+            /**
+             * Lifetime Hours
+             * @description Until when it holds, from now (≤ 90 days).
+             */
+            lifetime_hours: number;
+            /** Maximum Uses */
+            maximum_uses: number;
+            /** Project Id */
+            project_id: string;
+        };
+        /**
+         * JoinLinkSecretBody
+         * @description In a body, not the URL, so the secret stays out of logs and history.
+         */
+        JoinLinkSecretBody: {
+            /**
+             * Secret
+             * Format: password
+             */
+            secret: string;
+        };
+        /**
+         * JoinLinkState
+         * @enum {string}
+         */
+        JoinLinkState: "active" | "revoked" | "expired" | "used_up";
+        /** JoinedBody */
+        JoinedBody: {
+            /** Project Id */
+            project_id: string;
         };
         JsonValue: unknown;
         /**
@@ -13334,7 +13514,7 @@ export interface components {
          * PermissionChange
          * @enum {string}
          */
-        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked" | "group_curation_changed" | "project_deleted" | "project_restored" | "project_purged" | "group_made" | "group_changed" | "group_removed" | "group_grants_changed" | "group_member_added" | "group_member_removed" | "group_included" | "group_overrides_changed" | "group_excluded" | "group_order_changed";
+        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked" | "group_curation_changed" | "project_deleted" | "project_restored" | "project_purged" | "group_made" | "group_changed" | "group_removed" | "group_grants_changed" | "group_member_added" | "group_member_removed" | "group_included" | "group_overrides_changed" | "group_excluded" | "group_order_changed" | "join_link_made" | "join_link_revoked";
         /** PermissionEventBody */
         PermissionEventBody: {
             /** @description None for an event rebuilt from old records. */
@@ -13378,6 +13558,11 @@ export interface components {
             item_id: string | null;
             /** Item Kind */
             item_kind: string | null;
+            /**
+             * Join Link Id
+             * @description The join link made, revoked or joined through (#192.2); None otherwise.
+             */
+            join_link_id?: string | null;
             /**
              * Overrides
              * @description For an installation group the project included: what it switched on or off.
@@ -23095,6 +23280,357 @@ export interface operations {
                 };
             };
             /** @description `illegal_state_transition`: not pending any more. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_join_links_api_accounts_join_links_get: {
+        parameters: {
+            query: {
+                project_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinLinkBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    make_join_link_api_accounts_join_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinLinkRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedJoinLinkBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    join_through_link_api_accounts_join_links_join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinLinkSecretBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinedBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no link has this secret. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`: revoked, expired or used up (`details.state`); `resource_already_exists`: in the group already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `rate_limited`: too many unknown secrets from here. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    preview_join_link_api_accounts_join_links_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinLinkSecretBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinLinkPreviewBody"];
+                };
+            };
+            /** @description `resource_not_found`: no link has this secret. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `rate_limited`: too many unknown secrets from here. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    revoke_join_link_api_accounts_join_links__link_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`: not active any more. */
             409: {
                 headers: {
                     [name: string]: unknown;

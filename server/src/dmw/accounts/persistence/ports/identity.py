@@ -1,5 +1,5 @@
 """Record ports of accounts and what proves who someone is: users, sessions, invitations,
-email and scoped tokens, and avatars."""
+join links, email and scoped tokens, and avatars."""
 
 from __future__ import annotations
 
@@ -17,8 +17,9 @@ if TYPE_CHECKING:
     )
     from dmw.accounts.domain.credentials import PasswordHash, TokenDigest
     from dmw.accounts.domain.email_tokens import EmailToken, EmailTokenPurpose
-    from dmw.accounts.domain.identifiers import EmailTokenId, InvitationId, SessionId
+    from dmw.accounts.domain.identifiers import EmailTokenId, InvitationId, JoinLinkId, SessionId
     from dmw.accounts.domain.invitations import Invitation, InvitationState
+    from dmw.accounts.domain.join_links import JoinLink
     from dmw.accounts.domain.member_suggestions import SuggestionQuery
     from dmw.accounts.domain.preferences import (
         AutoSettleAfter,
@@ -221,6 +222,36 @@ class InvitationRecords(Protocol):
 
     async def delete_all_in(self, project_id: ProjectId) -> int:
         """The invitations into the project, at its purge (F121)."""
+        ...
+
+
+class JoinLinkRecords(Protocol):
+    async def insert(self, link: JoinLink, token_digest: TokenDigest) -> None: ...
+
+    async def find_by_token_digest(self, token_digest: TokenDigest) -> JoinLink | None: ...
+
+    async def find_by_id(self, link_id: JoinLinkId) -> JoinLink | None: ...
+
+    async def list_for(self, project_id: ProjectId) -> list[JoinLink]:
+        """The project's links, newest first."""
+        ...
+
+    async def join(self, link: JoinLink, user_id: UserId, *, now: datetime) -> bool:
+        """Add the account and count its use, only while the link is unrevoked, unexpired at
+        `now`, below its limit and the account has not joined through it: one conditional
+        write, the join's commit point, ordered against revoking on the link."""
+        ...
+
+    async def give_back(self, link_id: JoinLinkId, user_id: UserId) -> bool:
+        """Take the account out and give its use back; false if it has not joined."""
+        ...
+
+    async def revoke(self, link_id: JoinLinkId, *, by: UserId, now: datetime) -> bool:
+        """False if it is revoked already."""
+        ...
+
+    async def delete_all_in(self, project_id: ProjectId) -> int:
+        """The project's links, at its purge (F121)."""
         ...
 
 

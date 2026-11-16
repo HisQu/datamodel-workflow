@@ -23,6 +23,7 @@ class ResourceKindName(StrEnum):
     ACCOUNT = "account"
     SESSION = "session"
     INVITATION = "invitation"
+    JOIN_LINK = "join_link"
     PROJECT = "project"
     MEMBERSHIP = "membership"
     CURATOR_ASSIGNMENT = "curator_assignment"

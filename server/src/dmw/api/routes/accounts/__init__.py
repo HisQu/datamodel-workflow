@@ -13,6 +13,7 @@ from dmw.api.routes.accounts.connector_setup import connector_setup_router
 from dmw.api.routes.accounts.dependencies import CurrentPrincipal
 from dmw.api.routes.accounts.external_connections import external_connections_router
 from dmw.api.routes.accounts.invitations import invitations_router
+from dmw.api.routes.accounts.join_links import join_links_router
 from dmw.api.routes.accounts.permission_history import permission_history_router
 from dmw.api.routes.accounts.preferences import preferences_router
 from dmw.api.routes.accounts.project_lifecycle import (
@@ -29,6 +30,7 @@ ACCOUNTS_ROUTERS: Final = (
     sessions_router,
     registration_router,
     invitations_router,
+    join_links_router,
     preferences_router,
     connector_setup_router,
     avatars_router,

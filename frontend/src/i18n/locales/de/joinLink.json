@@ -1,0 +1,18 @@
+{
+  "alreadyIn": "Sie sind bereits in {{group}}.",
+  "busy": "Gerade treten viele gleichzeitig bei. Es wird erneut versucht …",
+  "holdsUntil": "Der Link gilt bis {{at}}.",
+  "join": "{{group}} beitreten",
+  "madeBy": "Erstellt von {{name}}.",
+  "newHere": "Noch kein Konto? Registrieren Sie sich; nach der Anmeldung kommen Sie hierher zurück.",
+  "noSecret": "Diese Adresse enthält keinen Beitrittslink. Öffnen Sie den Link, den Sie bekommen haben.",
+  "notActive": {
+    "expired": "Dieser Beitrittslink ist abgelaufen. Bitten Sie um einen neuen.",
+    "revoked": "Dieser Beitrittslink wurde widerrufen. Bitten Sie um einen neuen.",
+    "used_up": "Dieser Beitrittslink wurde so oft genutzt, wie er zulässt. Bitten Sie um einen neuen."
+  },
+  "offer": "Dieser Link bringt Sie in die Gruppe {{group}} des Projekts {{project}}.",
+  "signInToJoin": "Anmelden und beitreten",
+  "title": "Einem Projekt beitreten",
+  "usedBefore": "Sie haben diesen Link schon benutzt. Wenn Sie das Projekt nicht öffnen können, fragen Sie, wer Ihnen den Link geschickt hat."
+}

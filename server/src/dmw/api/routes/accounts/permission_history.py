@@ -81,6 +81,10 @@ class PermissionEventBody(ResponseBody):
     group_order: list[str] | None = Field(
         default=None, description="For a reorder: the list from then on, first on top."
     )
+    join_link_id: str | None = Field(
+        default=None,
+        description="The join link made, revoked or joined through (#192.2); None otherwise.",
+    )
 
 
 class HeldGrantsBody(ResponseBody):
@@ -242,4 +246,7 @@ def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionE
         if change is not None and change.overrides is not None
         else None,
         group_order=[str(group_id) for group_id in event.order] if event.order else None,
+        join_link_id=str(change.join_link_id)
+        if change is not None and change.join_link_id is not None
+        else None,
     )

@@ -375,6 +375,7 @@ RULES: Final = (
             "frontend/src/features/access/group/CurateKindsDialog.tsx",  # Kinds it curates.
             "frontend/src/features/access/changes/ReasonDialog.tsx",  # Why its keys (GS-4).
             "frontend/src/features/access/invitations/InviteDialog.tsx",  # Addresses (GS-7).
+            "frontend/src/features/access/joinLinks/NewJoinLinkDialog.tsx",  # Link terms.
             # Full-size readers of a text, which start no work (WA-11).
             "frontend/src/ui/content/source/SourceView.tsx",
             "frontend/src/ui/content/source/SourceDiff.tsx",

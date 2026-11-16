@@ -8,6 +8,7 @@ import {
   exclusionChange,
   GroupList,
   groupNamer,
+  JoinLinks,
   memberAdded,
   NewGroupDialog,
   PeopleList,
@@ -72,6 +73,7 @@ export default function ProjectAccessPage() {
   return (
     <div className="space-y-4">
       <RequestsToDecide projectId={projectId} namer={namer} onGranted={changed} />
+      {mayManage ? <JoinLinks projectId={projectId} /> : null}
       <SegmentedControl<"groups" | "people">
         className="lg:hidden"
         label={t("access.view")}

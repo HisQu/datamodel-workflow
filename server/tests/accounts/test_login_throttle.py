@@ -111,3 +111,25 @@ def test_free_failures_never_lock(failures: int) -> None:
         throttle.record_failure(ADA, HOME)
 
     assert _wait(throttle, ADA, HOME) is None
+
+
+def test_secret_lookups_lock_an_address_after_its_free_failures_and_successes_never_count() -> None:
+    """Join links (#192.2): only unknown secrets count, so many people joining from one network
+    through a real link are never held up, and guessing backs off as failed sign-ins do."""
+    clock = ControlledClock()
+    throttle = _throttle(clock)
+    for _ in range(50):
+        throttle.check_address(HOME)
+    for _ in range(5):
+        throttle.check_address(HOME)
+        throttle.record_address_failure(HOME)
+    throttle.check_address(HOME)
+    throttle.record_address_failure(HOME)
+
+    with pytest.raises(DmwError) as refused:
+        throttle.check_address(HOME)
+
+    assert refused.value.code is ErrorCode.RATE_LIMITED
+    throttle.check_address(ELSEWHERE)
+    clock.advance(timedelta(seconds=10))
+    throttle.check_address(HOME)
