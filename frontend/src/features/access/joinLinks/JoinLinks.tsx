@@ -15,8 +15,9 @@ import NewJoinLinkDialog from "./NewJoinLinkDialog";
 /**
  * Project › Access, for whoever manages its people (#192.2; Johannes, 13 Nov: "we should have
  * sth like github here for managing those too to be able to revoke later"): the project's join
- * links, newest first, each with its group, who made it and when, how many people joined of how
- * many and when the link expires. An active or used-up link is revoked at once; a used-up one
+ * links, newest first, each with its group, who made it and when, how many of its places are
+ * used (a use can stay spent when a join's membership write failed, so not "people joined") and
+ * when the link expires. An active or used-up link is revoked at once; a used-up one
  * still can be, since a use given back after a failed join could be taken again
  * (`JoinLinkRepository.give_back`). An expired one never admits again, so revoking it would
  * change nothing and is not offered. New link makes one. Groups are named as the project's list
@@ -69,7 +70,7 @@ function JoinLinkRow({ link, groupName, onRevoke }: { link: JoinLink; groupName:
         <p className="app-text-muted text-xs">
           {t("access.joinLinks.made", { name: link.madeBy === "" ? t("access.joinLinks.someone") : link.madeBy, at: formatDateTime(link.madeAt, i18n.language) })}
           {" · "}
-          {t("access.joinLinks.joined", { uses: link.uses, count: link.maximumUses })}
+          {t("access.joinLinks.placesUsed", { uses: link.uses, count: link.maximumUses })}
           {" · "}
           {stateAndExpiry}
         </p>

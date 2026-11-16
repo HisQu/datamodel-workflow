@@ -149,6 +149,7 @@ function Onward() {
 function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
   const { t, i18n } = useTranslation();
   const group = offer.groupSystem === null ? offer.groupName : systemGroupName(t, offer.groupSystem);
+  const navigate = useNavigate();
   const { session } = useSession();
   const signedIn = session.status === "signedIn" && sessionAllowsAppAccess(session);
   const { state, submit } = useSubmission();
@@ -177,9 +178,10 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
     return (
       <div className="space-y-4 text-sm">
         <StatusMessage tone={inGroup === "joined" ? "success" : "info"}>{t(`joinLink.${inGroup}`, { group, project: offer.projectName })}</StatusMessage>
-        <ButtonLink to={HOME_PATH} variant="primary" onClick={() => { rememberChosenProject(offer.projectId); }}>
+        {/* An action, not a link: opened in a new tab, a link would skip choosing the project. */}
+        <AppButton variant="primary" onClick={() => { rememberChosenProject(offer.projectId); void navigate(HOME_PATH); }}>
           {t("joinLink.open", { project: offer.projectName })}
-        </ButtonLink>
+        </AppButton>
       </div>
     );
   }

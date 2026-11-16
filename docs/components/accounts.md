@@ -796,8 +796,8 @@ same rule presets Add people) and says what joining through it gives. The link's
 page, like an invitation's page, name what it gives by the permissions' full names, a line each;
 the page has them from the preview, worked out as an invitation's offer is (F133). The issued
 link says apart the group it joins, how many people it admits and when the link expires, and a
-link's row how many joined of how many and the same expiry: the membership itself does not end
-then. Joined, or in the group already, the page says so once, naming the group and the project,
+link's row how many of its places are used (a use can stay spent without a membership, so not
+"people joined") and the same expiry: the membership itself does not end then. Joined, or in the group already, the page says so once, naming the group and the project,
 with the project to open. The groups offered to an
 invitation or a link are only those whose permissions their maker may give, as sending checks; links and the join page
 name DMW's own groups as the group list does. Making and revoking a link are

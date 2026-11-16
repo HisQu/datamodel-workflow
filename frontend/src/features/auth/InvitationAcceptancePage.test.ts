@@ -76,7 +76,7 @@ it("says which groups an invitation puts the person into, then what they may do 
   expect(join).toBeGreaterThan(-1);
   expect(lines[join + 1]).toBe(i18n.t("invitation.may"));
   expect([...container.querySelectorAll("li")].map((line) => line.textContent)).toEqual(
-    ["View, comment and clone", "Propose changes", expect.stringMatching(/^Curate /) as string]);
+    ["View, comment and clone", "Propose changes", expect.stringMatching(/^Curate: merge, send back or scrap \(/) as string]);
 });
 
 // Spec: an administrator's invitation is named by its group too: they join the installation's

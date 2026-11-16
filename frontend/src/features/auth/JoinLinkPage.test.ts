@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { joinThroughLink, previewJoinLink, type JoinLinkOffer } from "../../api/joinLinksApi";
 import { UiErrorException } from "../../errors/uiError";
@@ -58,12 +58,22 @@ async function open(address: string) {
     root.render(createElement(MemoryRouter, { initialEntries: [address] },
       createElement(Routes, null,
         createElement(Route, { path: "/join", element: createElement(JoinLinkPage) }),
-        createElement(Route, { path: "*", element: createElement("p", null, "elsewhere") }))));
+        createElement(Route, { path: "*", element: createElement(Elsewhere) }))));
     for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
   });
 }
+function Elsewhere() {
+  return createElement("p", null, `elsewhere ${useLocation().pathname}`);
+}
 const onward = () => [...container.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
 const readers = () => i18n.t("access.systemGroups.readers");
+/** Open the joined project with the page's own button, an action rather than a link (Sol review of e8eddaa72). */
+const openProject = () => act(async () => {
+  const open = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("joinLink.open", { project: "Fictional register" }));
+  expect(open).toBeDefined();
+  open?.click();
+  for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+});
 const pressJoin = () => act(async () => {
   [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("joinLink.join", { group: readers() }))?.click();
   for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
@@ -94,9 +104,9 @@ it("says which group of which project the person joined, and opens that project"
   await pressJoin();
 
   expect(container.textContent).toContain(i18n.t("joinLink.joined", { group: readers(), project: "Fictional register" }));
-  expect(onward()).toEqual([[i18n.t("joinLink.open", { project: "Fictional register" }), HOME_PATH]]);
-  await act(async () => { container.querySelector("a")?.click(); await Promise.resolve(); });
+  await openProject();
   expect(readStoredString(SELECTED_PROJECT_STORAGE_KEY)).toBe("fictional-project");
+  expect(container.textContent).toBe(`elsewhere ${HOME_PATH}`);
 });
 
 it("tells a person in the group already where they are, with the same way into the project", async () => {
@@ -108,7 +118,8 @@ it("tells a person in the group already where they are, with the same way into t
 
   expect(container.textContent).toContain(i18n.t("joinLink.alreadyIn", { group: readers(), project: "Fictional register" }));
   expect(i18n.t("joinLink.alreadyIn", { group: "G", project: "P" })).toContain("P");
-  expect(onward()).toEqual([[i18n.t("joinLink.open", { project: "Fictional register" }), HOME_PATH]]);
+  await openProject();
+  expect(readStoredString(SELECTED_PROJECT_STORAGE_KEY)).toBe("fictional-project");
 });
 
 // Spec: walk dmw-sandbox-join-links-bad88625-7b7d: a wrong secret showed the general "Not found …

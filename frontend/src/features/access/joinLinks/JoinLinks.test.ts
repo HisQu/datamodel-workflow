@@ -152,13 +152,15 @@ function linkIn(state: JoinLinkState, uses: number): JoinLink {
   return { ...linkInto(CONTRIBUTORS), linkId: `link-${state}`, state, uses, maximumUses: 5 };
 }
 
-it("says in a link's row how many people joined of how many, and when the link expires", async () => {
+// A use can stay spent when a join's membership write failed (JoinLinkService.join), so the row
+// counts places used, not people who joined (Sol review of e8eddaa72).
+it("says in a link's row how many of its places are used, and when the link expires", async () => {
   const list = listOf([CONTRIBUTORS, READERS]);
   vi.mocked(listJoinLinks).mockResolvedValue([linkIn("active", 2)]);
   await show(list, "en");
 
   const row = container.querySelector("li")?.textContent ?? "";
-  expect(row).toContain(i18n.t("access.joinLinks.joined", { uses: 2, count: 5 }));
+  expect(row).toContain(i18n.t("access.joinLinks.placesUsed", { uses: 2, count: 5 }));
   expect(row).toContain(i18n.t("access.joinLinks.expiresAt", { at: formatDateTime("2026-11-23T19:45:00Z", "en") }));
 });
 
