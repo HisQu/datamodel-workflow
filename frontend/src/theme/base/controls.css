@@ -121,6 +121,33 @@
   padding-right: 2.5rem;
 }
 
+/* Every choice's open list, in every theme (Johannes, 16 Nov): a native list takes the colours
+   of its options, and without these a select on a coloured or transparent ground opens white. */
+select option,
+select optgroup {
+  background-color: var(--app-surface-elevated);
+  color: var(--app-text);
+}
+
+/* A choice inside a line of text or a chip: no box of its own, the text's colour and size, and
+   never wider than its line. */
+.app-select-inline {
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.app-select-inline:focus-visible {
+  outline: 2px solid var(--app-focus-ring);
+  outline-offset: 1px;
+}
+
 .app-option-cards {
   gap: var(--app-space-2);
 }

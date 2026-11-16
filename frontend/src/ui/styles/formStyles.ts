@@ -8,6 +8,9 @@ export const FORM_COMPACT_CONTROL_CLASS = "app-input app-input-compact w-full";
 
 export const FORM_SELECT_CLASS = "app-input app-select w-full";
 
+/** A select inside a line of text or a chip, without a box of its own. */
+export const FORM_INLINE_SELECT_CLASS = "app-select-inline";
+
 export const FORM_HELP_TEXT_CLASS = "app-help-text";
 
 export const FORM_ERROR_TEXT_CLASS = "app-error-text";

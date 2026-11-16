@@ -8,10 +8,38 @@ function isHoverTarget(target: EventTarget | null, point: { clientX: number; cli
   const surface = tooltip?.firstElementChild;
   if (tooltip === undefined || surface === null || surface === undefined) return false;
   const bounds = tooltip.getBoundingClientRect();
-  const top = surface.getBoundingClientRect().top;
-  // This corridor keeps hover alive without putting a hit target over controls below it.
+  const text = surface.getBoundingClientRect();
+  // This corridor, between the anchor and the text above or below it, keeps hover alive
+  // without putting a hit target over the controls it covers.
   return point.clientX >= bounds.left && point.clientX < bounds.right
-    && point.clientY >= bounds.top && point.clientY < top;
+    && ((point.clientY >= bounds.top && point.clientY < text.top)
+      || (point.clientY >= text.bottom && point.clientY < bounds.bottom));
+}
+
+/** How far a key scrolls a tooltip's text: a line, or most of what it shows. */
+const LINE_SCROLL = 40;
+const PAGE_SCROLL_SHARE = 0.9;
+
+/** Where a key moves a tooltip's text, or `null` for a key that doesn't scroll. */
+function scrolledTop(key: string, surface: Element): number | null {
+  const page = surface.clientHeight * PAGE_SCROLL_SHARE;
+  switch (key) {
+    case "ArrowDown": return surface.scrollTop + LINE_SCROLL;
+    case "ArrowUp": return surface.scrollTop - LINE_SCROLL;
+    case "PageDown": return surface.scrollTop + page;
+    case "PageUp": return surface.scrollTop - page;
+    case "Home": return 0;
+    case "End": return surface.scrollHeight;
+    default: return null;
+  }
+}
+
+/** The text surface of the tooltip `owner` shows, if it is longer than its room and so scrolls. */
+function scrollingSurface(owner: string): Element | null {
+  const tooltip = [...document.querySelectorAll(".app-anchored-tooltip")]
+    .find((element) => element.getAttribute("data-tooltip-owner") === owner);
+  const surface = tooltip?.firstElementChild ?? null;
+  return surface !== null && surface.scrollHeight > surface.clientHeight ? surface : null;
 }
 
 export interface ShownTooltip<T> {
@@ -24,7 +52,9 @@ export interface ShownTooltip<T> {
  * When an `AnchoredTooltip` shows, and what it says: while its element is hovered or
  * focused, or while the pointer is over its tooltip. Hover wins over focus, and leaving
  * one keeps the other. It follows its element when a pane scrolls or the window resizes,
- * and Escape dismisses it (WCAG 1.4.13). An
+ * and Escape dismisses it (WCAG 1.4.13). A text longer than the window's room scrolls
+ * inside its tooltip: by wheel over it, and while its element has the focus, by the arrow,
+ * Page and Home and End keys, so the focus stays and the tooltip with it. An
  * element a render removes, such as an action that went away, takes its tooltip with it.
  * `content` says which element's text to show, for a tooltip shared by several; one
  * element alone needs none.
@@ -58,13 +88,19 @@ export function useAnchoredTooltip<T = void>() {
     if (!open || anchor === null) {
       return;
     }
-    const closeOnEscape = (event: KeyboardEvent) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         // This Escape dismissed the tooltip; nothing else acts on it, such as a page's Back (F87).
         event.preventDefault();
         setHovered(null);
         setFocused(null);
+        return;
       }
+      const surface = document.activeElement === anchor ? scrollingSurface(owner) : null;
+      const top = surface === null ? null : scrolledTop(event.key, surface);
+      if (surface === null || top === null) return;
+      event.preventDefault();
+      surface.scrollTop = top;
     };
     // Pointer events retain fractional CSS coordinates; compatibility mouse events don't.
     const leaveHoverArea = (event: globalThis.PointerEvent) => {
@@ -79,14 +115,14 @@ export function useAnchoredTooltip<T = void>() {
     // Capture, so scrolling any pane moves it along, not only the window.
     window.addEventListener("scroll", follow, true);
     window.addEventListener("resize", follow);
-    // Capture too, so the tooltip has Escape before window-wide keys do.
-    window.addEventListener("keydown", closeOnEscape, true);
+    // Capture too, so the tooltip has Escape and its scrolling keys before window-wide keys do.
+    window.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("pointerout", leaveHoverArea);
       document.removeEventListener("pointermove", leaveHoverArea);
       window.removeEventListener("scroll", follow, true);
       window.removeEventListener("resize", follow);
-      window.removeEventListener("keydown", closeOnEscape, true);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [open, anchor, owner]);
 

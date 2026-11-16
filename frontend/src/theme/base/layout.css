@@ -84,11 +84,6 @@
   border-radius: var(--app-radius-sm);
 }
 
-.app-topbar-select option {
-  color: var(--app-text);
-  background: var(--app-surface);
-}
-
 .app-topbar-control {
   display: inline-flex;
   align-items: center;
