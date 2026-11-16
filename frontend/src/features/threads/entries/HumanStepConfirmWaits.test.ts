@@ -11,6 +11,7 @@ import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoder
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
+import { ItemNameContext, type ItemNameCache } from "../../items";
 import { READ_THROUGH, SourceDocumentContext } from "../../sources";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepAnswer } from "./HumanStepEntries";
@@ -48,6 +49,9 @@ const RELEASE = reviewStep({
   value: { model_version: "c1", members: ["run-7#4"], expected_latest_version: 0, metadata: { title: "Fictional register", licence: "CC-BY-4.0", description: "", keywords: [] }, publish_to_researchspace: false },
 });
 
+/** The shell's item names, as a view of annotations reads its label list's name; fictional: none known. */
+const NAMES = { nameOf: () => Promise.resolve(null), clear: () => undefined } as unknown as ItemNameCache;
+
 async function render(payload: HumanStepRequestedPayload): Promise<{ host: HTMLElement; confirm: () => HTMLButtonElement | undefined; unmount: () => Promise<void> }> {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
@@ -55,7 +59,7 @@ async function render(payload: HumanStepRequestedPayload): Promise<{ host: HTMLE
   const host = document.createElement("div");
   const root = createRoot(host);
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 4 } as ThreadEntry, payload })))));
+    root.render(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: NAMES }, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 4 } as ThreadEntry, payload }))))));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   const confirm = () => [...host.querySelectorAll("button")].find((button) => button.textContent === i18n.t("threads.humanStep.confirm"));
