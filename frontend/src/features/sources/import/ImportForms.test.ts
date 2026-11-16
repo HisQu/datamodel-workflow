@@ -32,7 +32,9 @@ vi.mock("../../profile/preferences/userPreferences", async () => {
 vi.mock("../corpus/corpusSelectionContext", () => ({
   useCorpusSelection: () => ({ corpora: { status: "loaded", value: [corpus] }, selectedCorpus: corpus, selectCorpus: vi.fn(), reloadCorpora: vi.fn() }),
 }));
-vi.mock("../../../api/content/workflowsApi", () => ({
+// The listing is fictional; whether a project has content yet is the API's own check.
+vi.mock("../../../api/content/workflowsApi", async (importOriginal) => ({
+  ...await importOriginal<typeof workflowsApi>(),
   listWorkflows: vi.fn(() => Promise.resolve({ version: "content@v", workflows: [
     { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true },
     // Listed first, as an older library converter is; the project's bindings don't name it.
