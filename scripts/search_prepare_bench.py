@@ -22,7 +22,7 @@ RG's records come from RG_data through the RG tool's own reading and composition
 like production's mongot (`scripts/mongo_search.py run --profile production ...`), from
 `server/` with the RG tool on the path:
 
-    PYTHONPATH=../tools/rg:. uv run python ../scripts/search_prepare_bench.py \
+    PYTHONPATH=.:../tools/rg uv run python ../scripts/search_prepare_bench.py \
         --rg-data <RG_data> --mongot-container <stack>-mongot --output <file.json>
 
 It reads DMW_TEST_MONGO_URL and prints and writes one JSON report.

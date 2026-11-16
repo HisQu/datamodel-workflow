@@ -959,7 +959,7 @@ Section `content` in `configuration_defaults.toml`:
 | `maximum_prompt_characters` · `maximum_labels_per_list` · `maximum_workflow_steps` | 200000 · 2000 · 100 | ≥ 1 (workflows.md) |
 | `search_engine` | `mongodb_search` | `mongodb_search` or `sqlite_fts5` (light mode; `--light`) (D-16) |
 | `search_index_directory` | `data/search-indexes` | a writable directory (D-16) |
-| `search_ready_timeout_seconds` | 120 | ≥ 1; longest wait for `mongot` to see a new version |
+| `search_ready_timeout_seconds` | 900 | ≥ 1; longest a background preparation waits for `mongot` (index or version); no search waits |
 | `maximum_search_query_characters` | 500 | ≥ 1 |
 
 Review, discussion and conflict check settings: [reviews.md](reviews.md#configuration).
