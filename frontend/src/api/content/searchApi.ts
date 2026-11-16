@@ -179,7 +179,13 @@ export interface CorpusSearchResult {
   readonly cleared: boolean;
   /** How many documents match in all, beyond these hits (v1's total). */
   readonly total: number;
+  /** `preparing`: a corpus version's search index is still being prepared, so the words were not searched; key matches are listed. */
+  readonly index: SearchIndexState;
 }
+
+/** Whether the server could search the words: its index for every corpus version is ready, or one is being prepared. */
+export const SEARCH_INDEX_STATES = ["ready", "preparing"] as const;
+export type SearchIndexState = (typeof SEARCH_INDEX_STATES)[number];
 
 export interface LibrarySearchRequest {
   /** Blank lists the items of the kinds and content types named, by name. */
@@ -236,6 +242,7 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
         hits: readArray(result["hits"], "search hits", (value) => decodeHit(readObject(value, "search hit"))),
         cleared: result["cleared"] === true,
         total: readInteger(result, "total"),
+        index: readOneOf(result, "index", SEARCH_INDEX_STATES),
       };
     },
   });

@@ -90,7 +90,7 @@ async def content_module(
     check_engine = build_check_engine(settings.data.checks)
     check_engine.start()
     try:
-        yield build_content_module_from_parts(
+        module = build_content_module_from_parts(
             settings.content,
             provider=version_store_provider(settings.content.repositories_root_directory),
             records=content_records,
@@ -104,6 +104,9 @@ async def content_module(
             model_cores=model_cores,
             recorded_results=recorded_results,
         )
+        yield module
+        # Imports prepare their versions' search in the background; light mode's is quick.
+        await module.search_preparation.until_prepared()
     finally:
         await check_engine.stop()
 

@@ -81,6 +81,12 @@ class MongoCollectionRecords:
             {"_id": collection_id.value, "archived_at": None}, {"$set": {"archived_at": at}}
         )
 
+    async def list_of_kind(self, kind: CollectionKind) -> list[CollectionRecord]:
+        documents = await self._collection.find_many(
+            {"kind": kind.value}, sort=[("created_at", SortDirection.ASCENDING)], limit=None
+        )
+        return [_collection_record(document) for document in documents]
+
     async def list_for_project(
         self, project_id: ProjectId, kind: CollectionKind
     ) -> list[CollectionRecord]:

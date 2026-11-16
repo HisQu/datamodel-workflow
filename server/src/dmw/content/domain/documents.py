@@ -8,6 +8,7 @@ not overlap.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from dmw.kernel.refs import SegmentPath, SegmentStep
@@ -113,6 +114,14 @@ class CorpusSearchHit:
     """The key as the corpus version's first key form writes it short (F136), if one does."""
 
 
+class SearchIndexState(StrEnum):
+    """Whether the text search could answer: every corpus version searched is prepared, or
+    one is still being prepared in the background (D-16), and the words were not matched."""
+
+    READY = "ready"
+    PREPARING = "preparing"
+
+
 @dataclass(frozen=True, slots=True)
 class CorpusSearchResult:
     corpus_versions: tuple[CollectionVersionRef, ...]
@@ -124,6 +133,8 @@ class CorpusSearchResult:
     """The query was `/clear`: the screen clears its search settings; nothing was searched."""
     total: int = 0
     """How many documents match in all, beyond the page (v1's total)."""
+    index: SearchIndexState = SearchIndexState.READY
+    """`PREPARING`: the words were not searched yet; key matches are still listed."""
 
 
 @dataclass(frozen=True, slots=True)

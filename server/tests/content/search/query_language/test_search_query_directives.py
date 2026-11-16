@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from dmw.content.search.language.search_query_directives import (
+from dmw.content.search.query_language.search_query_directives import (
     parse_search_query_directives,
     resolve_annotation_labels,
 )

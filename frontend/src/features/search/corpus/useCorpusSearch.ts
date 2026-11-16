@@ -17,12 +17,15 @@ import {
 } from "../../../shared/references/contentReferences";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { NO_SEARCH_FILTERS, type SearchFilters } from "../filters/searchFilters";
 import type { FuzzySupport } from "../query/SearchSyntaxHelp";
 import { findNamedAddress, type NamedAddress } from "./documentAddress";
 
 /** Hits per "Show more". */
 const HITS_PER_STEP = 20;
+/** How soon a search whose index is being prepared runs again (the server prepares it in the background). */
+const PREPARING_RETRY_MS = 5000;
 const NO_CORPORA: readonly CorpusSummary[] = [];
 
 /** What a host may hold for the search; without it, the search keeps its own. */
@@ -80,6 +83,8 @@ export interface CorpusSearchState {
   readonly rows: readonly ResultRow[] | null;
   /** How many documents the search matches in all; `null` without hits to count. */
   readonly total: number | null;
+  /** The server is still preparing a corpus version's search index: only key matches are listed, and the search runs again by itself. */
+  readonly indexPreparing: boolean;
   readonly hasMore: boolean;
   readonly showMore: () => void;
   readonly reload: () => void;
@@ -163,10 +168,14 @@ export function useCorpusSearch(
     },
     [projectId, searched, scope, filters, limit, opensResults],
   );
-  const { state: results, reload } = useLoad(load);
+  const { state: results, reload, refresh } = useLoad(load);
   const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value) : null;
   const total = results.status === "loaded" && results.value?.kind === "hits" ? results.value.result.total : null;
   const hasMore = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.hits.length >= limit;
+  const indexPreparing = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.index === "preparing";
+  // Nobody waits on a request for the index (SG-8): the search asks again, keeping what it
+  // shows, until the server has prepared it.
+  useRefreshWhileVisible(refresh, indexPreparing ? PREPARING_RETRY_MS : null);
   const activateFirst = () => {
     const first = rows?.[0];
     if (first !== undefined) activate(first);
@@ -210,7 +219,8 @@ export function useCorpusSearch(
     fuzzy,
     results,
     rows,
-    total,
+    total: indexPreparing ? null : total,
+    indexPreparing,
     hasMore,
     showMore: () => { setLimit(limit + HITS_PER_STEP); },
     reload,

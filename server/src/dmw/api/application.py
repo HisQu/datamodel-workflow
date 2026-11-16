@@ -90,6 +90,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
     from dmw.api.dmw_library import DmwLibrarySeed
+    from dmw.content import ContentModule
     from dmw.content.public.git_host import GitRepositoryHost
     from dmw.data import KnowledgeData
     from dmw.kernel.config import DmwSettings
@@ -102,6 +103,9 @@ MAINTENANCE_INTERVAL_SECONDS: Final = 2.0
 turns whose lease ran out are taken over, and batch runs pause, resume and start items."""
 EMAIL_SHUTDOWN_GRACE_SECONDS: Final = 5.0
 """How long shutdown waits for mails still being sent."""
+SEARCH_SHUTDOWN_GRACE_SECONDS: Final = 1.0
+"""How long shutdown lets a search preparation run before stopping it, which leaves its
+version unprepared, never half-prepared; the next start prepares it again."""
 UNPURGED_PROJECT_DATA: Final = ("Threads", "content", "knowledge data")
 """What modules C, B and D hold for a project with no purger yet (F121): a purge refuses
 while any is listed, so a deleted project stays restorable. The list only shrinks."""
@@ -140,6 +144,25 @@ async def run_threads_in_background(
             )
         except Exception:
             _logger.exception("Threads background work failed unexpectedly; trying again")
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_INTERVAL_SECONDS)
+
+
+async def prepare_search_in_background(content: ContentModule, stop: asyncio.Event) -> None:
+    """Once MongoDB answers, request the search of every corpus's latest version (D-16;
+    `version_preparation.py`), so nobody's search waits for an index after a start or a
+    deploy. Tried again until it is requested or `stop` is set; the preparations themselves
+    run in the content module's background work."""
+    while not stop.is_set():
+        try:
+            await content.search_preparation.request_latest()
+        except DmwError as error:
+            _logger.warning(
+                "The corpora's search was not requested; trying again",
+                extra=log_fields(error_code=error.code.identifier),
+            )
+        else:
+            return
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_INTERVAL_SECONDS)
 
@@ -295,6 +318,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             background = asyncio.create_task(
                 run_threads_in_background(threads, data.knowledge, stop)
             )
+            searches = asyncio.create_task(prepare_search_in_background(content, stop))
             hosts = asyncio.create_task(server_keys.run(stop))
             revocations = asyncio.create_task(run_companion_revocation_retries(accounts, stop))
             deliveries = asyncio.create_task(run_companion_deliveries(companion_proposals, stop))
@@ -326,6 +350,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             finally:
                 stop.set()
                 await background
+                await searches
                 await hosts
                 await revocations
                 await deliveries
@@ -333,6 +358,10 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 await mirrors
                 await server_keys.close()
                 await threads.shut_down()
+                # Last of the content work: what requests a version (a start, an import, a
+                # merged change set) has stopped. A preparation cut here is left unprepared,
+                # never half-prepared (`until_prepared`), and is prepared at the next start.
+                await content.search_preparation.until_prepared(SEARCH_SHUTDOWN_GRACE_SECONDS)
                 await accounts.email_outbox.wait_until_sent(EMAIL_SHUTDOWN_GRACE_SECONDS)
 
     documentation = settings.server.api_documentation

@@ -8,7 +8,7 @@ Paths are under `server/src/dmw/` or `frontend/src/` unless written in full.
 D-16 records that tuning, prefix syntax, highlighting by the engine and vector search wait for
 the colleague who built v1's regest search. The search language (its parser and its
 search-field commands) and its MongoDB mapping came over from v1 as they were (CO-12) and live
-here: `content/search/language/` and `content/search/mongo_convert_query.py`. SG-7 says how to
+here: `content/search/query_language/` and `content/search/mongo_convert_query.py`. SG-7 says how to
 work on them. The design round of 13 Nov 2026 for regest search, a proposal awaiting
 Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../proposals/regest-search/):
 [the v1 inventory](../proposals/regest-search/inventory.md),
@@ -26,12 +26,13 @@ Johannes's decisions J-1 to J-4, is in [docs/proposals/regest-search/](../propos
 | Client | `api/content/searchApi.ts` (`searchCorpora`) | `GET /api/projects/{project}/search` and its decoding |
 | Route | `api/routes/content/content_reads.py` (`search_corpora`) | Permission, the versions searched, `SearchTarget` |
 | Operation | `content/services/corpus/corpus_search.py` (`CorpusSearchService.search`) | The three strategies and their merge |
-| The search language | `content/search/language/` | The query parser and the command grammar, engine-neutral (import contract `search-language-stands-alone`) |
+| The search language | `content/search/query_language/` | The query parser and the command grammar, engine-neutral (import contract `search-language-stands-alone`) |
 | Syntax | `content/search/query.py` | The typed query DMW reads from the parser's tree |
 | Search-field commands | `content/search/commands.py` | What `/type:`, `/scoring:`, `/search_ontology`, `/header_label:`, `/subentry_label:` and `/clear` mean here |
 | Engine port | `content/search/ports.py` (`CorpusSearch`) | What an engine takes and returns |
 | MongoDB Search, what it is asked | `content/search/mongo_query.py`, `mongo_convert_query.py` | Index definition and analyzers; v1's mapping (`mongo_convert_query.py`) on DMW's fields, in the version and attached-data filters |
 | MongoDB Search, the adapter | `content/search/mongo_corpus_search.py` | The projection kept current; the search run |
+| Preparing ahead | `content/services/corpus/version_preparation.py` (`SearchPreparation`) | Each corpus version made searchable in the background (SG-8) |
 | Light mode, what it is asked | `content/search/sqlite_query.py` | The FTS5 `MATCH` expression |
 | Light mode, the adapter | `content/search/sqlite_corpus_search.py` | One FTS5 file per corpus; the search run |
 | Indexed texts | `content/search/segment_texts.py` (`indexed_texts`) | What both engines store per document |
@@ -88,6 +89,10 @@ flowchart LR
    The result carries `total`, how many documents match beyond the page (v1's total): the
    engine's count (`CorpusSearch.count`), the entry index's for labels alone, a document found
    by key counted once.
+   Before the words are matched in text, the engine says whether every version is prepared
+   (`CorpusSearch.unprepared`); if one is not, the result says `index: "preparing"`, lists
+   only key matches, and the version is prepared in the background (SG-8). The search never
+   waits for an index.
 4. Each key or text hit's document is read once to locate its segment and snippet (R-5). A
    statement hit's snippet is its best statement (`text_snippet`); no document is read.
 
@@ -155,7 +160,7 @@ follows.
 
 From `server/`:
 
-- **Pure, no Docker, seconds:** the language's own cases (`tests/content/search/language/`),
+- **Pure, no Docker, seconds:** the language's own cases (`tests/content/search/query_language/`),
   the MongoDB mapping's (`test_mongo_convert_query.py`), what DMW reads from the parser's tree
   (`tests/content/search/test_search_query.py`),
   what each engine is asked
@@ -193,9 +198,9 @@ to corpora, filters and ranking. The behaviour cases say what every engine must 
    `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, then
    `cd dmw-v2/server` and `uv sync`.
 2. Run the language's and the mapping's own tests (seconds, no database):
-   `uv run pytest tests/content/search/language tests/content/search/test_mongo_convert_query.py`.
-3. Change the language or the mapping and its test beside it: `src/dmw/content/search/language/`
-   with `tests/content/search/language/`, or `src/dmw/content/search/mongo_convert_query.py`
+   `uv run pytest tests/content/search/query_language tests/content/search/test_mongo_convert_query.py`.
+3. Change the language or the mapping and its test beside it: `src/dmw/content/search/query_language/`
+   with `tests/content/search/query_language/`, or `src/dmw/content/search/mongo_convert_query.py`
    with `tests/content/search/test_mongo_convert_query.py`. Run step 2 again.
 4. Say what the search must now find: add a case to
    `tests/content/search/search_behaviour_cases.toml` (a query and its hits over the fictional
@@ -215,8 +220,8 @@ to corpora, filters and ranking. The behaviour cases say what every engine must 
 
 | Changed freely, with its tests | DMW's, changed with DMW's review |
 |---|---|
-| `language/regest_search_parser.py`: the query grammar | `query.py`, `commands.py`: what DMW reads from the tree and the commands |
-| `language/search_query_directives.py`: the command grammar | `mongo_query.py`: DMW's index, fields and filters around the mapping |
+| `query_language/regest_search_parser.py`: the query grammar | `query.py`, `commands.py`: what DMW reads from the tree and the commands |
+| `query_language/search_query_directives.py`: the command grammar | `mongo_query.py`: DMW's index, fields and filters around the mapping |
 | `mongo_convert_query.py`: the tree as a MongoDB Search operator | `sqlite_query.py`, the adapters, `ranking.py`, `attached.py` |
 | `search_behaviour_cases.toml`: new cases and `red` marks | the operation, the API and the web app |
 
@@ -228,7 +233,7 @@ their author's style; ruff and strict mypy leave them out (`server/pyproject.tom
 **A ready first task: C-11.** An unknown `/type:` value is read as `all` today. It should be
 refused with a plain message, and the type words (`raw`, `annotated`, `ontology`) should come in
 as a parameter rather than a constant. The case is in the table, red on both engines; it turns
-green with the change in `language/search_query_directives.py`. An unknown `/scoring:` value is
+green with the change in `query_language/search_query_directives.py`. An unknown `/scoring:` value is
 read as `constant` the same way. The test beside it checks `/type:` and `/scoring:` together
 today; replace the unknown-type expectation and keep the unknown-scoring one. Beside it, two
 input rules DMW still applies on top of the
@@ -245,7 +250,7 @@ prefix; `matching.py` marks it in the snippet.
 
 ```mermaid
 flowchart TB
-  subgraph lang["The search language, language/: engine-neutral"]
+  subgraph lang["The search language, query_language/: engine-neutral"]
     P["regest_search_parser.py"]
     Cmd["search_query_directives.py"]
   end
@@ -262,6 +267,48 @@ flowchart TB
   Web["web app search"] --> API
   Cases["search_behaviour_cases.toml"] -. "runs on" .-> Mongo & Lite
 ```
+
+## SG-8 · Nobody waits for an index
+
+Johannes, 16 Nov: a search that builds its index when a person searches, "120 Sekunden", is
+not usable (intent map IM-DOCUMENTS, Search). So each corpus version is prepared ahead of its
+searches, in the background, one at a time (`SearchPreparation`):
+
+- at the server's start, for every live corpus's latest version (`SearchPreparation.request_latest`,
+  started by the application's lifespan). A deploy that changes the index definition is
+  prepared here: MongoDB Search rebuilds the index from the records, which stay;
+- when a version becomes current: a committed import or a merged change set
+  (`prepare_new_version`, which also prepares the entry summaries);
+- when a search meets a version that isn't prepared, an older one a Thread pins for example:
+  it asks for it and answers at once.
+
+The engine owns the answer to "is it prepared" and keeps it in its own store, so it holds
+across restarts: MongoDB's versions collection with `mongot` serving today's definition, or
+light mode's `indexed_versions`. A preparation that fails is logged; the version's next search
+asks again. `content.search_ready_timeout_seconds` bounds how long one waits for `mongot`.
+
+A search only asks, and only reads: light mode's file is never migrated by it, and `mongot`
+gets 2 s to say whether the index serves. If `mongot` hangs or is down, the search answers
+`preparing` with its key matches, and the preparation it asks for is logged as failed until
+`mongot` is back.
+
+While a version is being prepared, the web app says so and asks again every 5 s; the agents'
+`search_corpus` returns `index: "preparing"`, so an empty list proves nothing.
+
+Measured on RG's corpus (72,696 documents) with production's `mongot` (1 GiB, 2 CPUs;
+`scripts/search_prepare_bench.py`, fleet jobs of 16 Nov):
+
+| Step | Time |
+|---|---|
+| Reading a version's documents from git and cutting them | 3 s |
+| The first version, index created (`MongoCorpusSearch.prepare`) | 60 s |
+| An upgrade from the definition before 15 Nov; the old index answers meanwhile | 30 s |
+| A new version, 10 documents changed, until `mongot` counts it | 43 s |
+| A second corpus of RG's size beside it | 32 s |
+
+`mongot`'s own memory (cgroup `anon`) stayed at 450–470 MiB; the rest up to its 1 GiB cap was
+page cache, which the kernel gives back. No `OutOfMemoryError` was logged with two RG-sized
+corpora. The cap is `mongot`'s `mem_limit` in `compose.yaml`.
 
 ## SG-6 · Measure it
 

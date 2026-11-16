@@ -14,7 +14,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("the corpus search request", () => {
   it("repeats corpus and version, and leaves out what is not asked", async () => {
-    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0 });
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, index: "ready" });
     await searchCorpora("project /", {
       query: '"fictional abbey" OR charter',
       scope: { corpusIds: ["letters", "charters"], versions: [{ collectionId: "rolls", commit: COMMIT }] },
@@ -36,7 +36,7 @@ describe("the corpus search request", () => {
   // Spec: Simeon's scoring choice: `constant` is sent; BM25, the server's default, is left out so the
   // field's `/scoring:` may choose; a `/clear` answer says so.
   it("sends constant scoring and reads a cleared answer", async () => {
-    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], cleared: true, total: 0 });
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], cleared: true, total: 0, index: "ready" });
     const result = await searchCorpora("project", { query: "/clear", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: ANY_ATTACHED, scoring: "constant", limit: 5 });
     expect(urlOf().searchParams.get("scoring")).toBe("constant");
     expect(result.cleared).toBe(true);
@@ -45,7 +45,7 @@ describe("the corpus search request", () => {
   // Spec: F141 with Simeon's "Search T-/A-boxes" (CO-12, amended 2 Nov): a search in attached statements
   // says so as the server takes it (`search_in=statements`), and names no kind of segment, which is the text's.
   it("sends a search in attached statements without a kind of segment", async () => {
-    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0 });
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, index: "ready" });
     await searchCorpora("project", { query: "abbess", scope: ALL_CORPORA, searchIn: { kind: "statements" }, attached: ANY_ATTACHED, scoring: "bm25", limit: 5 });
     expect(urlOf().searchParams.get("search_in")).toBe("statements");
     expect(urlOf().searchParams.has("segment_type")).toBe(false);
@@ -53,7 +53,7 @@ describe("the corpus search request", () => {
 
   // Spec: F88, F91: the search carries the attached-data filters, each named as the server takes it.
   it("sends the attached-data filter, and 'none' alone for nothing attached", async () => {
-    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0 });
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, index: "ready" });
     const annotation = "https://w3id.org/hisqu/dmw/process#Annotation";
     await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: { kind: "with", kinds: [annotation], labels: ["list-1#person"], terms: ["https://example.invalid/model#Abbot"], acceptedOnly: true }, scoring: "bm25", limit: 5 });
     await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: { kind: "nothing", acceptedOnly: false }, scoring: "bm25", limit: 5 });
@@ -71,6 +71,7 @@ describe("the corpus search request", () => {
         { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", short_key: null, snippet: "", score: 0.5, attached: [], by_key: false },
       ],
       total: 41,
+      index: "ready",
     });
     const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: { kind: "text", segmentType: "part" }, attached: ANY_ATTACHED, scoring: "bm25", limit: 5 });
     const url = urlOf();
@@ -86,6 +87,15 @@ describe("the corpus search request", () => {
     // F136: each hit carries its key's short form as the server writes it, or none.
     expect(result.hits.map((hit) => hit.shortKey)).toEqual(["L/1", null]);
     expect(result.hits.map((hit) => hit.attached)).toEqual([[{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], []]);
+    expect(result.index).toBe("ready");
+  });
+
+  // Spec: SG-8, Johannes 16 Nov ("120 Sekunden" is not usable): a search whose index the server is
+  // still preparing answers at once and says so, so the screen can say it instead of "Nothing found."
+  it("reads that the search index is being prepared", async () => {
+    stubFetch({ corpus_versions: [], engine: ENGINE, hits: [], total: 0, index: "preparing" });
+    const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, searchIn: WHOLE_TEXT, attached: ANY_ATTACHED, scoring: "bm25", limit: 5 });
+    expect(result.index).toBe("preparing");
   });
 });
 

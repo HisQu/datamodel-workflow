@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.api.resources import ApplicationResources
 from tests.api.account_signup import verify_and_approve
 from tests.content.mongo_support import (
     SETUP_TOKEN,
@@ -265,6 +266,11 @@ def test_project_search_needs_read_permission_and_the_projects_own_corpora(
         headers=administrator,
     )
     assert imported.status_code == 200, imported.text
+    # The import asks for the version's search in the background; this test searches it next.
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    client.portal.call(resources.content.search_preparation.until_prepared)
     outsider = _outsider(client, administrator)
 
     other = client.post("/api/projects", json={"name": "Other project"}, headers=administrator)
