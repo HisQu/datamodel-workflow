@@ -62,7 +62,7 @@ describe("a request sent once", () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const old = () => Promise.reject(new Error("no answer"));
-    let answerFresh = (_value: string) => undefined as void;
+    let answerFresh: (value: string) => void = () => undefined;
     const signals: AbortSignal[] = [];
     const fresh = (signal: AbortSignal) => { signals.push(signal); return new Promise<string>((resolve) => { answerFresh = resolve; }); };
     const container = document.createElement("div");
