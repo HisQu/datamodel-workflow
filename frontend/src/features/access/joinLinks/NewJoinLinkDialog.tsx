@@ -14,7 +14,8 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { PermissionChips } from "../list/GrantChips";
+import HeldPermissions from "../list/HeldPermissions";
+import { curatedKinds, permissionsOf } from "../model/grantSets";
 import type { GroupNamer } from "../model/groupNames";
 import { defaultGroupForNewMembers } from "../model/newMembers";
 
@@ -37,7 +38,9 @@ interface NewJoinLinkDialogProps {
  * Makes a join link into one of the project's groups the user may give (the same choice an
  * invitation offers, GS-7), until when and for how many people; then shows it once to copy.
  * It starts at the group new members join by default, never the most powerful (IM-PROJECTS
- * Permissions, F133), and says what joining through it gives.
+ * Permissions, F133), and says what joining through it gives, by the permissions' full names.
+ * The issued link says apart the group it joins, how many people it admits and when the link
+ * expires: the membership itself does not end then.
  */
 export default function NewJoinLinkDialog({ projectId, list, namer, onMade, onClose }: NewJoinLinkDialogProps) {
   const { t, i18n } = useTranslation();
@@ -96,10 +99,9 @@ export default function NewJoinLinkDialog({ projectId, list, namer, onMade, onCl
             )
           )}
           {chosenGroup === undefined ? null : (
-            <p className="flex flex-wrap items-center gap-1">
-              <span className="app-text-muted">{t("access.joinLinks.gives")}</span>
-              <PermissionChips grants={chosenGroup.effective} itemKinds={list.itemKinds} />
-            </p>
+            <HeldPermissions lead={t("access.joinLinks.gives")}
+              permissions={permissionsOf(chosenGroup.effective).filter((permission) => permission !== "curate")}
+              curatedKinds={curatedKinds(chosenGroup.effective, list.itemKinds)} />
           )}
           <Field label={t("access.joinLinks.holdsFor")}>
             {(control) => (
@@ -127,7 +129,14 @@ function IssuedLink({ issued, groupName, language }: { issued: IssuedJoinLink; g
   const address = joinLinkAddress(issued.secret, window.location.origin);
   return (
     <div className="app-card-muted space-y-2 p-3 text-sm" role="status">
-      <p>{t("access.joinLinks.issued", { group: groupName, at: formatDateTime(issued.link.expiresAt, language), count: issued.link.maximumUses })}</p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt className="app-text-muted">{t("access.joinLinks.group")}</dt>
+        <dd>{groupName}</dd>
+        <dt className="app-text-muted">{t("access.joinLinks.admits")}</dt>
+        <dd>{t("access.joinLinks.people", { count: issued.link.maximumUses })}</dd>
+        <dt className="app-text-muted">{t("access.joinLinks.expires")}</dt>
+        <dd>{formatDateTime(issued.link.expiresAt, language)}</dd>
+      </dl>
       <div className="flex items-center gap-2">
         <input className={FORM_CONTROL_CLASS} value={address} readOnly aria-label={t("access.joinLinks.address")} onFocus={(event) => { event.target.select(); }} />
         <CopyReference value={address} label={t("access.joinLinks.copy")} />

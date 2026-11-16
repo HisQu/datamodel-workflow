@@ -10847,6 +10847,14 @@
             ],
             "description": "Which of DMW's own groups it is, if any."
           },
+          "holding": {
+            "$ref": "#/components/schemas/OfferedHoldingBody",
+            "description": "What joining gives in the project (F133)."
+          },
+          "kind_words": {
+            "$ref": "#/components/schemas/ProcessTermsBody",
+            "description": "The process ontology's words for the kinds joining lets them curate, and only those: the holder may not be signed in, so their app has no words yet."
+          },
           "made_by_name": {"title": "Made By Name", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
           "project_name": {"title": "Project Name", "type": "string"}
@@ -10857,7 +10865,9 @@
           "group_name",
           "group_system",
           "made_by_name",
-          "expires_at"
+          "expires_at",
+          "holding",
+          "kind_words"
         ],
         "title": "JoinLinkOfferBody",
         "type": "object"
@@ -12547,7 +12557,7 @@
       },
       "OfferedHoldingBody": {
         "additionalProperties": false,
-        "description": "What an invitation's account will hold in the invited project (F133): through the\nstarter group of its role and its groups (permissions revision 3).",
+        "description": "What an invitation's account, or a join link's joiner, will hold in the project (F133):\nthrough the groups it puts them into (permissions revision 3).",
         "properties": {
           "curated_kinds": {
             "items": {"type": "string"},

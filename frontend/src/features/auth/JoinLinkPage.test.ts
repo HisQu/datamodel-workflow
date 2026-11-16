@@ -3,9 +3,12 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { joinThroughLink, previewJoinLink } from "../../api/joinLinksApi";
+import { joinThroughLink, previewJoinLink, type JoinLinkOffer } from "../../api/joinLinksApi";
 import { UiErrorException } from "../../errors/uiError";
 import i18n from "../../i18n";
+import { SELECTED_PROJECT_STORAGE_KEY } from "../../projects/projectContext";
+import { HOME_PATH } from "../../shared/routing/appPaths";
+import { readStoredString, writeStoredString } from "../../shared/storage/storedString";
 import JoinLinkPage from "./JoinLinkPage";
 
 const fixture = vi.hoisted(() => ({ signedIn: false }));
@@ -20,6 +23,13 @@ vi.mock("../../session/sessionContext", () => ({
 }));
 
 const REQUEST_ID = "01a1e5e4-0000-7000-8000-fictional00";
+/** An active link into a fictional project's Readers, which let them view, comment and clone. */
+const READERS_OFFER: JoinLinkOffer = {
+  projectId: "fictional-project", projectName: "Fictional register", groupName: "Readers", groupSystem: "readers",
+  madeBy: "Bruno Beispiel", expiresAt: "2026-11-23T19:45:00Z",
+  holding: { permissions: ["view"], curatedKinds: [], groups: ["Readers"] },
+  kindWords: { core: "dmw-process 1.0.0", terms: [], itemKinds: {}, stepKinds: {}, stepKindAxes: {} },
+};
 function refused(code: string, status: number, details: Record<string, unknown> = {}): UiErrorException {
   return new UiErrorException({
     kind: "problem",
@@ -53,6 +63,53 @@ async function open(address: string) {
   });
 }
 const onward = () => [...container.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
+const readers = () => i18n.t("access.systemGroups.readers");
+const pressJoin = () => act(async () => {
+  [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("joinLink.join", { group: readers() }))?.click();
+  for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+});
+
+// Spec: round 4 of 16 Nov, item 1: a link says what joining gives by the permissions' full names
+// (access.permissions), one a line, never the short names a group's chips use.
+it("says what joining gives by the permissions' full names", async () => {
+  vi.mocked(previewJoinLink).mockResolvedValue({
+    state: "active",
+    offer: { ...READERS_OFFER, groupName: "Contributors", groupSystem: "contributors", holding: { permissions: ["view", "propose", "release"], curatedKinds: [], groups: ["Contributors"] } },
+  });
+  await open("/join#secret=dmwj_fictional-contributors");
+
+  expect([...container.querySelectorAll("li")].map((line) => line.textContent)).toEqual(
+    ["view", "propose", "release"].map((permission) => i18n.t(`access.permissions.${permission}`)));
+});
+
+// Spec: round 4 of 16 Nov, item 3: after joining, the person landed on the Projects list with no
+// word. The page says once what happened, naming the group and the project, with the project to
+// open; a person in the group already reads the same words' kind, with the same way on.
+it("says which group of which project the person joined, and opens that project", async () => {
+  fixture.signedIn = true;
+  writeStoredString(SELECTED_PROJECT_STORAGE_KEY, "fictional-other-project");
+  vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
+  vi.mocked(joinThroughLink).mockResolvedValue({ projectId: "fictional-project" });
+  await open("/join#secret=dmwj_fictional-joining");
+  await pressJoin();
+
+  expect(container.textContent).toContain(i18n.t("joinLink.joined", { group: readers(), project: "Fictional register" }));
+  expect(onward()).toEqual([[i18n.t("joinLink.open", { project: "Fictional register" }), HOME_PATH]]);
+  await act(async () => { container.querySelector("a")?.click(); await Promise.resolve(); });
+  expect(readStoredString(SELECTED_PROJECT_STORAGE_KEY)).toBe("fictional-project");
+});
+
+it("tells a person in the group already where they are, with the same way into the project", async () => {
+  fixture.signedIn = true;
+  vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
+  vi.mocked(joinThroughLink).mockRejectedValue(refused("resource_already_exists", 409, { reason: "already_member" }));
+  await open("/join#secret=dmwj_fictional-member");
+  await pressJoin();
+
+  expect(container.textContent).toContain(i18n.t("joinLink.alreadyIn", { group: readers(), project: "Fictional register" }));
+  expect(i18n.t("joinLink.alreadyIn", { group: "G", project: "P" })).toContain("P");
+  expect(onward()).toEqual([[i18n.t("joinLink.open", { project: "Fictional register" }), HOME_PATH]]);
+});
 
 // Spec: walk dmw-sandbox-join-links-bad88625-7b7d: a wrong secret showed the general "Not found …
 // Check the link or the reference." with a raw request ID, and no way onward. The join page says
@@ -113,20 +170,14 @@ it("asks the server about a link once per opening, a language change too", async
 // error, the Join button and no way onward.
 it("says a link that stopped working before joining does not work, and offers the way into the app", async () => {
   fixture.signedIn = true;
-  vi.mocked(previewJoinLink).mockResolvedValue({
-    state: "active",
-    offer: { projectId: "fictional-project", projectName: "Fictional register", groupName: "Readers", groupSystem: "readers", madeBy: "Bruno Beispiel", expiresAt: "2026-11-23T19:45:00Z" },
-  });
+  vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
   vi.mocked(joinThroughLink).mockRejectedValue(refused("resource_not_found", 404));
   await open("/join#secret=dmwj_fictional-gone");
-  await act(async () => {
-    [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("joinLink.join", { group: i18n.t("access.systemGroups.readers") }))?.click();
-    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
-  });
+  await pressJoin();
 
   expect(container.textContent).toContain(i18n.t("joinLink.doesNotWork"));
   expect(container.textContent).not.toContain(REQUEST_ID);
-  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(i18n.t("joinLink.join", { group: i18n.t("access.systemGroups.readers") }));
+  expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(i18n.t("joinLink.join", { group: readers() }));
   expect(onward()).toEqual([[i18n.t("joinLink.toProjects"), "/projects"]]);
 });
 
@@ -169,16 +220,10 @@ it("sends nothing more once the page is left while it waits to try again", async
 // Spec: Sol re-review of ab4898b3f: a refused join kept the words of the language it was refused in.
 it("says why a join was refused in the language the page shows now", async () => {
   fixture.signedIn = true;
-  vi.mocked(previewJoinLink).mockResolvedValue({
-    state: "active",
-    offer: { projectId: "fictional-project", projectName: "Fictional register", groupName: "Readers", groupSystem: "readers", madeBy: "Bruno Beispiel", expiresAt: "2026-11-23T19:45:00Z" },
-  });
+  vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
   vi.mocked(joinThroughLink).mockRejectedValue(refused("illegal_state_transition", 409, { state: "expired" }));
   await open("/join#secret=dmwj_fictional-expiring");
-  await act(async () => {
-    [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("joinLink.join", { group: i18n.t("access.systemGroups.readers") }))?.click();
-    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
-  });
+  await pressJoin();
   expect(container.textContent).toContain(i18n.t("joinLink.notActive.expired"));
 
   await act(async () => {

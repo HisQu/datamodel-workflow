@@ -9,7 +9,8 @@ link gives nothing its group and its maker could not give. Revocation, expiry an
 ordered against joining on the link: a join commits in one conditional write, only while the
 link still holds. The secret is shown once and stored only as its
 SHA-256, as invitations' are; looking it up counts against the client's address with the
-sign-in backoff, so guessing is throttled as passwords are. Making, using and revoking a link is
+sign-in backoff's settings, in counts of its own (failed sign-ins and failed lookups do not add
+up), so guessing is throttled as passwords are. Making, using and revoking a link is
 in the project's permission history.
 """
 
@@ -20,6 +21,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, NoReturn, final
 
+from dmw.accounts.domain.access_views import offered_access
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
 from dmw.accounts.domain.identifiers import JoinLinkId
 from dmw.accounts.domain.invitations import InvitedMembership
@@ -48,6 +50,7 @@ from dmw.accounts.services.shared_lookups import (
     not_found,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import UserId
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
@@ -87,7 +90,16 @@ class IssuedJoinLink:
 
 @final
 class JoinLinkService:
-    __slots__ = ("_access", "_authority", "_clock", "_history", "_members", "_storage", "_throttle")
+    __slots__ = (
+        "_access",
+        "_authority",
+        "_clock",
+        "_history",
+        "_members",
+        "_reader",
+        "_storage",
+        "_throttle",
+    )
 
     def __init__(  # noqa: PLR0913 - the module's services, by keyword
         self,
@@ -101,6 +113,7 @@ class JoinLinkService:
         throttle: LoginThrottle,
     ) -> None:
         self._storage = storage
+        self._reader = reader
         self._access = access
         self._clock = clock
         self._history = history
@@ -196,8 +209,9 @@ class JoinLinkService:
     async def preview(
         self, secret: SecretToken, address: ClientAddress
     ) -> JoinLinkOffer | JoinLinkState:
-        """What an active link offers its holder: the project, the group and its maker. A
-        revoked, expired or used-up one tells only its state, and counts as a failed attempt."""
+        """What an active link offers its holder: the project, the group, what joining gives
+        there and its maker. A revoked, expired or used-up one tells only its state, and counts
+        as a failed attempt."""
         async with self._admission(address) as refusals:
             link, project = await self._held(secret)
             state = link.observed_state(self._clock.now())
@@ -207,12 +221,16 @@ class JoinLinkService:
             group = await self._project_group(link.project_id, link.group_id)
             permissions = await self._storage.group_permissions.list_for((group.id,))
             maker = await self._storage.users.find_by_id(link.made_by)
+            groups = await self._reader.whole()
+            holding = offered_access(groups, link.project_id, (group.id,), UserId.generate())
             return JoinLinkOffer(
                 link=link,
                 project_name=str(project.name),
                 group_name=group.name.text,
                 group_system=permissions[0].system if permissions else None,
                 made_by=str(maker.display_name) if maker is not None else "",
+                holding=holding,
+                names={g: groups.groups[g].name.text for g in holding.groups},
             )
 
     async def join(

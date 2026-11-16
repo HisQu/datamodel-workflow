@@ -22,12 +22,14 @@ from dmw.accounts import (
     SystemGroup,
 )
 from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.process_term_words import ProcessTermsBody
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
     client_address,
 )
+from dmw.api.routes.accounts.offered_holding import OfferedHoldingBody, kind_words_for
 from dmw.kernel.ids import ProjectId
 
 join_links_router = APIRouter(prefix="/accounts/join-links", tags=["accounts"])
@@ -100,6 +102,11 @@ class JoinLinkOfferBody(_Body):
     group_system: SystemGroup | None = Field(description="Which of DMW's own groups it is, if any.")
     made_by_name: str
     expires_at: datetime
+    holding: OfferedHoldingBody = Field(description="What joining gives in the project (F133).")
+    kind_words: ProcessTermsBody = Field(
+        description="The process ontology's words for the kinds joining lets them curate, and "
+        "only those: the holder may not be signed in, so their app has no words yet."
+    )
 
 
 class JoinLinkPreviewBody(_Body):
@@ -121,6 +128,8 @@ class JoinLinkPreviewBody(_Body):
                 group_system=preview.group_system,
                 made_by_name=preview.made_by,
                 expires_at=preview.link.expires_at,
+                holding=OfferedHoldingBody.of(preview.holding, preview.names),
+                kind_words=kind_words_for(preview.holding),
             ),
         )
 

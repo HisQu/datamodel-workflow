@@ -4,8 +4,7 @@ import { useLocation } from "react-router";
 import { acceptInvitation, type AccountWait } from "../../api/accountsApi";
 import { previewInvitation, type InvitationPreview } from "../../api/invitationsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { systemGroupName } from "../access";
-import { itemKindText } from "../workflows/inputCards/typeWords";
+import { HeldPermissions, systemGroupName } from "../access";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
@@ -71,15 +70,10 @@ function InvitationAcceptance({ linkToken }: { linkToken: string }) {
 function OfferSummary({ offer }: { offer: InvitationPreview }) {
   const { t } = useTranslation();
   const { holding } = offer;
-  // What they get, as the server works it out, a line each: the groups they join, an
-  // administrator's the installation's Administrators first (GS-7), then what those let them do
-  // there and what they curate.
+  // What they get, as the server works it out: the groups they join, an administrator's the
+  // installation's Administrators first (GS-7), then what those let them do there and curate, a
+  // line each by the permissions' full names, as a join link's page says it.
   const joins = offer.accountRole === "administrator" ? [systemGroupName(t, "administrators"), ...offer.joins] : offer.joins;
-  const gets = [
-    joins.length === 0 ? null : t("invitation.join", { groups: joins.join(", ") }),
-    holding === null || holding.permissions.length === 0 ? null : t("invitation.may", { permissions: holding.permissions.map((permission) => t(`access.permissions.${permission}`)).join(", ") }),
-    holding === null || holding.curatedKinds.length === 0 ? null : t("invitation.curates", { kinds: holding.curatedKinds.map((kind) => itemKindText(kind, t)).join(", ") }),
-  ].filter((part) => part !== null);
   return (
     <div className="mb-4 space-y-1 text-sm">
       <p>
@@ -87,7 +81,8 @@ function OfferSummary({ offer }: { offer: InvitationPreview }) {
           ? t("invitation.offer", { name: offer.invitedBy })
           : t("invitation.offerProject", { name: offer.invitedBy, project: offer.projectName })}
       </p>
-      {gets.map((line) => <p key={line}>{line}</p>)}
+      {joins.length === 0 ? null : <p>{t("invitation.join", { groups: joins.join(", ") })}</p>}
+      {holding === null ? null : <HeldPermissions lead={t("invitation.may")} permissions={holding.permissions} curatedKinds={holding.curatedKinds} />}
       <p className="app-text-muted">{t("invitation.forEmail", { email: offer.email })}</p>
     </div>
   );

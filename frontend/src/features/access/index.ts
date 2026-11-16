@@ -13,6 +13,7 @@ export { default as InvitationLink } from "./invitations/InvitationLink";
 export { default as InviteDialog } from "./invitations/InviteDialog";
 export { default as JoinLinks } from "./joinLinks/JoinLinks";
 export { default as GroupList } from "./list/GroupList";
+export { default as HeldPermissions } from "./list/HeldPermissions";
 export { default as StarterGroups } from "./list/StarterGroups";
 export { default as PersonSuggestField } from "./members/PersonSuggestField";
 export { groupNamer, systemGroupName, type GroupNamer } from "./model/groupNames";

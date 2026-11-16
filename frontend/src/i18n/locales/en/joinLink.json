@@ -1,9 +1,11 @@
 {
-  "alreadyIn": "You are in {{group}} already.",
+  "alreadyIn": "You are already in {{group}} in {{project}}.",
   "busy": "Many people are joining at once. Trying again …",
   "doesNotWork": "This join link does not work. Check that you opened the whole link, or ask whoever sent it for a new one.",
-  "holdsUntil": "The link holds until {{at}}.",
+  "gives": "Once you join, you may:",
+  "holdsUntil": "The link expires {{at}}.",
   "join": "Join {{group}}",
+  "joined": "You joined {{group}} in {{project}}.",
   "madeBy": "Made by {{name}}.",
   "newHere": "No account yet? Register; once you sign in, you come back here.",
   "noSecret": "This address has no join link in it. Open the link you were sent.",
@@ -13,6 +15,7 @@
     "used_up": "This join link has been used as often as it allows. Ask for a new one."
   },
   "offer": "This link puts you into the group {{group}} of the project {{project}}.",
+  "open": "Open {{project}}",
   "signIn": "Sign in",
   "signInToJoin": "Sign in to join",
   "title": "Join a project",

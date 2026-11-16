@@ -11933,6 +11933,10 @@ export interface components {
             group_name: string;
             /** @description Which of DMW's own groups it is, if any. */
             group_system: components["schemas"]["SystemGroup"] | null;
+            /** @description What joining gives in the project (F133). */
+            holding: components["schemas"]["OfferedHoldingBody"];
+            /** @description The process ontology's words for the kinds joining lets them curate, and only those: the holder may not be signed in, so their app has no words yet. */
+            kind_words: components["schemas"]["ProcessTermsBody"];
             /** Made By Name */
             made_by_name: string;
             /** Project Id */
@@ -13054,8 +13058,8 @@ export interface components {
         };
         /**
          * OfferedHoldingBody
-         * @description What an invitation's account will hold in the invited project (F133): through the
-         *     starter group of its role and its groups (permissions revision 3).
+         * @description What an invitation's account, or a join link's joiner, will hold in the project (F133):
+         *     through the groups it puts them into (permissions revision 3).
          */
         OfferedHoldingBody: {
             /** Curated Kinds */

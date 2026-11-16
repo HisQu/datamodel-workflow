@@ -15,9 +15,12 @@ import NewJoinLinkDialog from "./NewJoinLinkDialog";
 /**
  * Project › Access, for whoever manages its people (#192.2; Johannes, 13 Nov: "we should have
  * sth like github here for managing those too to be able to revoke later"): the project's join
- * links, newest first, each with its group, who made it and when, how often it was used and
- * until when it holds; any not revoked yet is revoked at once, used up or expired too. New link
- * makes one. Groups are named as the project's list names them (`groupNamer`).
+ * links, newest first, each with its group, who made it and when, how many people joined of how
+ * many and when the link expires. An active or used-up link is revoked at once; a used-up one
+ * still can be, since a use given back after a failed join could be taken again
+ * (`JoinLinkRepository.give_back`). An expired one never admits again, so revoking it would
+ * change nothing and is not offered. New link makes one. Groups are named as the project's list
+ * names them (`groupNamer`).
  */
 export default function JoinLinks({ projectId, list, namer }: { projectId: string; list: AccessList; namer: GroupNamer }) {
   const { t } = useTranslation();
@@ -42,7 +45,7 @@ export default function JoinLinks({ projectId, list, namer }: { projectId: strin
       {revoking === null ? null : (
         <ConfirmAction title={t("access.joinLinks.revokeTitle", { group: namer.name(revoking.groupId, revoking.groupName) })} confirmLabel={t("access.joinLinks.revoke")} tone="danger"
           onConfirm={async () => { await revokeJoinLink(revoking.linkId); refresh(); }} onClose={() => { setRevoking(null); }}>
-          <p>{t("access.joinLinks.revokeExplained")}</p>
+          <p>{t(revoking.state === "used_up" ? "access.joinLinks.revokeUsedUp" : "access.joinLinks.revokeExplained")}</p>
         </ConfirmAction>
       )}
     </Section>
@@ -51,7 +54,14 @@ export default function JoinLinks({ projectId, list, namer }: { projectId: strin
 
 function JoinLinkRow({ link, groupName, onRevoke }: { link: JoinLink; groupName: string; onRevoke: () => void }) {
   const { t, i18n } = useTranslation();
-  const active = link.state === "active";
+  const at = formatDateTime(link.expiresAt, i18n.language);
+  // Revoked, the expiry no longer matters; expired, it is when the link stopped.
+  const stateAndExpiry = {
+    active: t("access.joinLinks.expiresAt", { at }),
+    used_up: `${t("access.joinLinks.states.used_up")} · ${t("access.joinLinks.expiresAt", { at })}`,
+    expired: t("access.joinLinks.expiredAt", { at }),
+    revoked: t("access.joinLinks.states.revoked"),
+  }[link.state];
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div className="space-y-0.5">
@@ -59,13 +69,12 @@ function JoinLinkRow({ link, groupName, onRevoke }: { link: JoinLink; groupName:
         <p className="app-text-muted text-xs">
           {t("access.joinLinks.made", { name: link.madeBy === "" ? t("access.joinLinks.someone") : link.madeBy, at: formatDateTime(link.madeAt, i18n.language) })}
           {" · "}
-          {t("access.joinLinks.uses", { uses: link.uses, maximum: link.maximumUses })}
+          {t("access.joinLinks.joined", { uses: link.uses, count: link.maximumUses })}
           {" · "}
-          {active ? null : `${t(`access.joinLinks.states.${link.state}`)} · `}
-          {t(active ? "access.joinLinks.holdsUntil" : "access.joinLinks.heldUntil", { at: formatDateTime(link.expiresAt, i18n.language) })}
+          {stateAndExpiry}
         </p>
       </div>
-      {link.state === "revoked" ? null : <AppButton variant="secondary" size="sm" onClick={onRevoke}>{t("access.joinLinks.revoke")}</AppButton>}
+      {link.state === "active" || link.state === "used_up" ? <AppButton variant="secondary" size="sm" onClick={onRevoke}>{t("access.joinLinks.revoke")}</AppButton> : null}
     </li>
   );
 }

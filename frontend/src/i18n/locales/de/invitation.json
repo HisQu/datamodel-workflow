@@ -1,8 +1,7 @@
 {
-  "curates": "Kuratiert: {{kinds}}",
   "forEmail": "Für {{email}}",
   "join": "Sie kommen in {{groups}}",
-  "may": "Sie dürfen: {{permissions}}",
+  "may": "Sie dürfen:",
   "notPending": {
     "accepted": "Diese Einladung wurde schon angenommen. Melden Sie sich stattdessen an.",
     "expired": "Diese Einladung ist abgelaufen. Bitten Sie die einladende Person um eine neue.",
