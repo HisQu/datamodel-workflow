@@ -17,6 +17,7 @@ import {
 } from "../../../shared/references/contentReferences";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
+import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { NO_SEARCH_FILTERS, type SearchFilters } from "../filters/searchFilters";
 import type { FuzzySupport } from "../query/SearchSyntaxHelp";
 import { findNamedAddress, type NamedAddress } from "./documentAddress";
@@ -174,11 +175,7 @@ export function useCorpusSearch(
   const indexPreparing = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.index === "preparing";
   // Nobody waits on a request for the index (SG-8): the search asks again, keeping what it
   // shows, until the server has prepared it.
-  useEffect(() => {
-    if (!indexPreparing) return;
-    const again = setTimeout(refresh, PREPARING_RETRY_MS);
-    return () => { clearTimeout(again); };
-  }, [indexPreparing, refresh, results]);
+  useRefreshWhileVisible(refresh, indexPreparing ? PREPARING_RETRY_MS : null);
   const activateFirst = () => {
     const first = rows?.[0];
     if (first !== undefined) activate(first);
