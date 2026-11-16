@@ -44,12 +44,14 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.git_host import SourceConnection, UpdateRequest
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import GitObjectId
     from dmw.threads.ports import RemovedProjects
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
     from dmw.threads.services.turns.presence import ConnectorPresence
     from dmw.threads.services.turns.runner import Runner
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 _logger: Final = logging.getLogger(__name__)
 _LISTED_CHANGE_SETS: Final = 200
@@ -57,10 +59,15 @@ WAITING_FOR_HOST: Final = "Waiting for the host's connector to come online."
 _FAILURE_BY_MISSING: Final[Mapping[str, UpdateFailure]] = {
     "workflow": UpdateFailure.WORKFLOW_UNAVAILABLE,
     "item_version": UpdateFailure.WORKFLOW_UNAVAILABLE,
+    "version_reference": UpdateFailure.WORKFLOW_UNAVAILABLE,
     "corpus": UpdateFailure.CORPUS_MISSING,
     "source_version": UpdateFailure.SOURCE_COMMIT_MISSING,
 }
-"""What an update is bound to, by the `resource_kind` its lookup names when it is gone."""
+"""What an update is bound to, by the `resource_kind` its lookup names when it is gone: its
+Workflow version (the version, or the project's pins no longer allow it), its corpus, its
+source commit."""
+_REFUSED_WORKFLOW: Final = frozenset({ErrorCode.ITEM_RETIRED, ErrorCode.ITEM_WITHDRAWN})
+"""A Workflow whose item may start no new work (PG-6)."""
 
 type _RequestKey = tuple[str, GitObjectId]
 
@@ -83,6 +90,8 @@ class Settled:
 
 def settled_by(error: DmwError, *, started: bool) -> Settled | None:
     """How the error settles a request, by what is missing; `None`: the request waits."""
+    if error.code in _REFUSED_WORKFLOW:
+        return Settled("process_item", UpdateFailure.WORKFLOW_UNAVAILABLE)
     details = error.details or {}
     kind = details.get("resource_kind")
     if error.code is not ErrorCode.RESOURCE_NOT_FOUND or not isinstance(kind, str):
@@ -142,11 +151,33 @@ class SourceUpdates:
         removed = self._removed_projects
         if removed is not None and await removed.is_removed(source.project_id):
             return
+        key = creation_key(connection, request)
+        # A start cut off before its request said so is the Run it made, as it was meant,
+        # whatever the corpus or the project content did since.
+        loaded = await self._starts.resume(connection.host, key) or await self._new_run(
+            connection, request, source.project_id, key
+        )
+        await connections_mark(
+            content,
+            connection,
+            RequestProgress(
+                request.new_commit,
+                UpdateRequestState.STARTED,
+                thread=str(loaded.thread.thread_id),
+                detail=None,
+            ),
+        )
+        await self._follow(connection, request, thread_id=loaded.thread.thread_id)
+
+    async def _new_run(
+        self, connection: SourceConnection, request: UpdateRequest, project_id: ProjectId, key: str
+    ) -> LoadedThread:
+        content = self._content
         corpus = await content.corpora.corpus_overview(connection.corpus_id)
         title = f"Update {corpus.record.name} to {str(request.new_commit)[:12]}"
-        content_version = await content.project_content.latest_version(source.project_id)
-        loaded = await self._starts.start(
-            project_id=source.project_id,
+        content_version = await content.project_content.latest_version(project_id)
+        return await self._starts.start(
+            project_id=project_id,
             title=title,
             workflow=VersionRef.parse(connection.workflow),
             bindings=ThreadBindings(
@@ -161,19 +192,8 @@ class SourceUpdates:
             ),
             settings=None,
             actor=connection.host,
-            client_key=creation_key(connection, request),
+            client_key=key,
         )
-        await connections_mark(
-            content,
-            connection,
-            RequestProgress(
-                request.new_commit,
-                UpdateRequestState.STARTED,
-                thread=str(loaded.thread.thread_id),
-                detail=None,
-            ),
-        )
-        await self._follow(connection, request, thread_id=loaded.thread.thread_id)
 
     async def _follow(
         self,

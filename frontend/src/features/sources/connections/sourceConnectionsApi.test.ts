@@ -21,7 +21,7 @@ beforeEach(() => {
     path.endsWith("/sources")
       ? { sources: [{ repository_id: "source", name: "Fictional source", upstream_remote: null }] }
       : [connection],
-  )) as never);
+  )));
 });
 
 it("shows a connection whose current update Run was removed instead of failing the page", async () => {

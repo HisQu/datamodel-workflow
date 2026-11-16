@@ -191,7 +191,8 @@ async def test_removing_an_update_run_withdraws_its_request_once(
 @pytest.mark.parametrize(
     ("missing", "failure", "resource_kind"),
     [
-        ("workflow", "workflow_unavailable", "workflow"),
+        # Opening the gone version for its agent-step stop finds no such version.
+        ("workflow", "workflow_unavailable", "item_version"),
         ("corpus", "corpus_missing", "corpus"),
         ("commit", "source_commit_missing", "source_version"),
     ],
@@ -263,3 +264,19 @@ async def test_retrying_a_failed_update_starts_exactly_one_new_run(
     assert again.thread not in {None, failed}
     runs = await world.threads.storage.threads.list_of_project(world.project_id, limit=50)
     assert sorted(str(run.thread_id) for run in runs) == sorted([failed, str(again.thread)])
+
+
+async def test_a_start_cut_off_before_its_request_said_so_goes_on_with_its_run(
+    world: World, tmp_path: Path
+) -> None:
+    """A stop between the Run's start and the request's mark, then the project content moved
+    on: the next sweep follows the Run that start made, and starts no second one."""
+    initial, request = await _started(world, tmp_path)
+    cut_off = (replace(request, state=UpdateRequestState.PENDING, thread=None, detail=None),)
+    _rewrite(world, initial.connection, lambda c: replace(c, requests=cut_off))
+    await converter_workflow(world)  # a merged change: the latest project content moved on
+    await _sweeps(world.restarted())
+    (resumed,) = (await connection_view(world, initial)).connection.requests
+    assert (resumed.state, resumed.thread) == (UpdateRequestState.STARTED, request.thread)
+    runs = await world.threads.storage.threads.list_of_project(world.project_id, limit=50)
+    assert [str(run.thread_id) for run in runs] == [request.thread]

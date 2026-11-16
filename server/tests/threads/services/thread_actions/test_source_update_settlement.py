@@ -51,6 +51,8 @@ def test_a_wait_that_can_still_end_well_settles_nothing(error: DmwError, *, star
     [
         ("workflow", UpdateFailure.WORKFLOW_UNAVAILABLE),
         ("item_version", UpdateFailure.WORKFLOW_UNAVAILABLE),
+        # The version exists, but the project's library pins no longer allow it.
+        ("version_reference", UpdateFailure.WORKFLOW_UNAVAILABLE),
         ("corpus", UpdateFailure.CORPUS_MISSING),
         ("source_version", UpdateFailure.SOURCE_COMMIT_MISSING),
     ],
@@ -60,3 +62,11 @@ def test_a_gone_binding_fails_the_request_with_its_reason(
     kind: str, failure: UpdateFailure, *, started: bool
 ) -> None:
     assert settled_by(_missing(kind), started=started) == Settled(kind, failure)
+
+
+@pytest.mark.parametrize("code", [ErrorCode.ITEM_RETIRED, ErrorCode.ITEM_WITHDRAWN])
+def test_a_workflow_that_may_start_no_new_work_fails_the_request(code: ErrorCode) -> None:
+    refused = DmwError(code, "Fictional refusal.")
+    assert settled_by(refused, started=False) == Settled(
+        "process_item", UpdateFailure.WORKFLOW_UNAVAILABLE
+    )
