@@ -3,7 +3,7 @@
  * imports only what is exported here (DR-A-08).
  */
 /** Whether the starter may answer a Workflow's release steps, asked before the Run starts (12 Nov 10:38). */
-export { RELEASE_ACTION, useReleaseStartDecision } from "./releases/releasePermission";
+export { RELEASE_ACTION, useReleaseStartCheck } from "./releases/releasePermission";
 export { proposalPath } from "./extractions/proposalPath";
 /** The one view of instance data (F154), and a set not recorded as a result as it draws it. */
 export { default as ABoxView } from "./abox/ABoxView";

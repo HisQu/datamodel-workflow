@@ -13,7 +13,7 @@ import AppButton from "../../../../ui/buttons/AppButton";
 import BlockedState from "../../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
-import { useReleaseStartDecision } from "../../../knowledgeData";
+import { useReleaseStartCheck } from "../../../knowledgeData";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import EarlierRuns from "./EarlierRuns";
 import RunVersions from "./RunVersions";
@@ -164,7 +164,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
   const routeNeed = useStartRouteNeed(projectId, workflow?.reference ?? null, contentVersion);
   // A Run whose person steps its starter can't answer says so before it starts (Johannes, 12 Nov 10:38).
-  const unanswerable = useReleaseStartDecision(projectId, contentVersion, workflow?.reference ?? null);
+  const releaseCheck = useReleaseStartCheck(projectId, contentVersion, workflow?.reference ?? null);
   const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;
   // A free Thread may work on documents; a Workflow takes them where it binds a subject (F99).
   const takesEntries = workflow === null || (plan?.inputs.some((input) => input.binding === "subject") ?? false);
@@ -269,11 +269,12 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       {routeNeed.status === "failed" ? <ErrorNotice error={routeNeed.error} /> : null}
       <StartRoutes />
-      {unanswerable === null ? null : <BlockedState decision={unanswerable} />}
+      {releaseCheck.status === "refused" ? <BlockedState decision={releaseCheck.decision} /> : null}
+      {releaseCheck.status === "failed" ? <ErrorNotice error={releaseCheck.error} onRetry={releaseCheck.retry} /> : null}
       <div ref={startRef} className="flex flex-wrap items-center justify-end gap-3">
         {missing === null ? null : <p id={`${requestKey}-missing`} className={FORM_HELP_TEXT_CLASS}>{missing}</p>}
         {lacksLlm ? <ConnectorSetupButton inline={true} /> : null}
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing || !ready || unanswerable !== null} aria-describedby={missing === null ? undefined : `${requestKey}-missing`}>
+        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing || !ready || releaseCheck.status !== "clear"} aria-describedby={missing === null ? undefined : `${requestKey}-missing`}>
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
       </div>

@@ -1,18 +1,20 @@
 // @vitest-environment happy-dom
 import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
-import { act, createElement } from "react";
+import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { allowing, refused } from "../../../../api/access/decisionFixtures";
 import type { AccessDecisions } from "../../../../api/access/decisions";
+import { processTerm } from "../../../../api/content/processTerms";
 import { searchCorpora } from "../../../../api/content/searchApi";
+import { listWorkflowsThatGive } from "../../../../api/content/workflowsApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
 import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
 import { listStartWorkflows, prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
-import { ProjectContext, type ProjectContextValue } from "../../../../projects/projectContext";
+import { inChosenProject } from "../../../../projects/projectContextFixture";
 import RunPreparation from "./RunPreparation";
 
 /**
@@ -47,7 +49,7 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   }),
   openProjectContent: vi.fn(),
   // Module B's answer: the Workflows that give a release.
-  listWorkflowsGiving: vi.fn().mockResolvedValue(new Set(["guideline@1"])),
+  listWorkflowsThatGive: vi.fn().mockResolvedValue(new Set(["guideline@1"])),
 }));
 vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn().mockResolvedValue({ engine: "sqlite_fts5", features: [] }), searchCorpora: vi.fn() }));
 vi.mock("../../../../api/content/versionsApi", () => ({ getVersionLabels: vi.fn().mockResolvedValue([]) }));
@@ -123,26 +125,22 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await renderPreparation(allowing(["make_release"], "fictional-project"));
+  await renderPreparation();
 });
 
-/** The preparation in a project where the user's decisions are `decisions`. */
-async function renderPreparation(decisions: AccessDecisions): Promise<void> {
-  const projects: ProjectContextValue = {
-    projects: { status: "loaded", value: [] },
-    selectedProjectId: "fictional-project",
-    selectedProject: { status: "loaded", value: { project: { projectId: "fictional-project", name: "Fictional", installationOwned: false, basis: null }, decisions } },
-    selectProject: () => undefined,
-    mayChoose: () => true,
-    reloadProjects: () => undefined,
-    refreshSelectedProject: () => undefined,
-  };
+/** `preparation` in the chosen project, where the user's decisions are `decisions`. */
+function inProject(preparation: ReactElement, decisions: AccessDecisions = allowing(["make_release"], "fictional-project")): ReactElement {
+  return withWorkspace(createElement(MemoryRouter, null, inChosenProject(preparation, "fictional-project", decisions)));
+}
+
+/** The preparation started from nothing, in a project where the user's decisions are `decisions`. */
+async function renderPreparation(decisions?: AccessDecisions): Promise<void> {
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, createElement(RunPreparation, {
+    root.render(inProject(createElement(RunPreparation, {
       intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null },
       requestKey: "request-1",
       onStarted: vi.fn(),
-    })))));
+    }), decisions));
     await settle(0);
   });
 }
@@ -256,13 +254,37 @@ it("asks for no LLM and sends no routes where no step runs with one", async () =
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "guideline@1", routes: null }));
 });
 
+const MAY_NOT_RELEASE: AccessDecisions = new Map([["make_release", refused({ needs: "release", holders: [], deciders: [], canRequest: false }, "fictional-project")]]);
+
 // Spec: Johannes, 12 Nov 10:38 (todo 3.1.2): a Run whose first step its starter cannot answer says so before it starts.
 it("holds Start and names the refusal and the Access page where the starter can't answer the Workflow's steps", async () => {
-  await renderPreparation(new Map([["make_release", refused({ needs: "release", holders: [], deciders: [], canRequest: false }, "fictional-project")]]));
+  await renderPreparation(MAY_NOT_RELEASE);
   await choose("Fictional guideline");
+  expect(listWorkflowsThatGive).toHaveBeenCalledWith("fictional-project", "project@model", processTerm("Release"), expect.anything());
   expect(startButton().disabled).toBe(true);
   expect(container.textContent).toContain("refusals.blocked.need");
   expect(container.querySelector('a[href="/projects/fictional-project/settings/access"]')?.textContent).toBe("refusals.blocked.accessPage");
+});
+
+// Sol r1 R1: a refused starter's Start stays shut until the releasing Workflows are known.
+it("holds Start while it is unknown whether the Workflow releases", async () => {
+  vi.mocked(listWorkflowsThatGive).mockReturnValueOnce(new Promise(() => undefined));
+  await renderPreparation(MAY_NOT_RELEASE);
+  await choose("Fictional guideline");
+  expect(startButton().disabled).toBe(true);
+  expect(container.textContent).not.toContain("refusals.blocked.need");
+});
+
+// Sol r1 R1: and where they couldn't be read, it stays shut and offers to read them again.
+it("holds Start and offers a retry where the releasing Workflows couldn't be read", async () => {
+  vi.mocked(listWorkflowsThatGive).mockRejectedValueOnce(new Error("Fictional outage."));
+  await renderPreparation(MAY_NOT_RELEASE);
+  await choose("Fictional guideline");
+  expect(startButton().disabled).toBe(true);
+  const retry = [...container.querySelectorAll("button")].find((button) => button.textContent === "errors.retry");
+  expect(retry).toBeDefined();
+  await act(async () => { retry?.click(); await settle(); });
+  expect(container.textContent).toContain("refusals.blocked.need");
 });
 
 it("asks for no documents where the Workflow reads none", async () => {
@@ -297,12 +319,12 @@ it("starts a document's entry on the corpus it came with, whatever corpus is cho
   workedIn.corpusId = "charters";
   const prepareFromDocument = async () => {
     await act(async () => {
-      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunPreparation, {
+      root.render(inProject(createElement(RunPreparation, {
         key: "request-3",
         intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: HIT.document, label: "Charter 7" }], corpusVersion: `charters@${COMMIT}` },
         requestKey: "request-3",
         onStarted: vi.fn(),
-      }))));
+      })));
       await settle();
     });
   };
@@ -322,12 +344,12 @@ it("offers only the Workflows that take the document started from, each saying w
   expect(listStartWorkflows).not.toHaveBeenCalled();
   expect(container.querySelector("fieldset")?.textContent).toContain("Fictional guideline");
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunPreparation, {
+    root.render(inProject(createElement(RunPreparation, {
       key: "request-4",
       intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: HIT.document, label: "Charter 7" }], corpusVersion: `charters@${COMMIT}` },
       requestKey: "request-4",
       onStarted: vi.fn(),
-    }))));
+    })));
     await settle();
   });
   expect(listStartWorkflows).toHaveBeenCalledWith("fictional-project", expect.objectContaining({ subject: `charter-7@${"b".repeat(40)}` }), expect.anything());
