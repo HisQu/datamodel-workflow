@@ -354,6 +354,7 @@
     "reviewAnnotationsHint": "Markieren Sie Text, um eine Annotation hinzuzufügen, oder wählen Sie eine Annotation im Text, um ihr Label zu ändern oder sie zu entfernen. Um eine Spanne zu ändern, entfernen Sie sie und markieren Sie den richtigen Text. Bestätigen Sie die Annotationen unverändert oder senden Sie Ihre Änderungen.",
     "reviewHint": "Bestätigen Sie es so, wie es ist, bei Bedarf mit Kommentar.",
     "send": "Antworten",
+    "sentReleasePart": "hat gesendet: {{part}}",
     "sentResult": "hat das gesichtete Ergebnis gesendet",
     "sentSet": "Annotationen, wie gesendet",
     "submitEdited": "Änderungen senden",

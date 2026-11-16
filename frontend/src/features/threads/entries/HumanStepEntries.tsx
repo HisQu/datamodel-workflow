@@ -351,7 +351,11 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
   const choice = (payload.choice !== null ? labels?.[payload.choice] : null) ?? (choices?.kind === "choice" ? choices.options.find((option) => option.key === payload.choice)?.label : null) ?? null;
   const result = payload.result;
   const edited = result?.output_kind === "annotations" && reviewed?.output_kind === "annotations" ? !sameAnnotations(reviewed, result) : null;
-  const resultNote = edited === null ? t("threads.humanStep.sentResult") : edited ? t("threads.humanStep.editedResult") : t("threads.humanStep.confirmedResult");
+  // A release step's answer is its part of the release, not a reviewed result; the part is worded as the graph words it.
+  const releasePart = choices?.kind === "release_part" ? t(`workflows.node.releaseParts.${choices.part}`) : null;
+  const resultNote =
+    releasePart !== null ? t("threads.humanStep.sentReleasePart", { part: releasePart })
+    : edited === null ? t("threads.humanStep.sentResult") : edited ? t("threads.humanStep.editedResult") : t("threads.humanStep.confirmedResult");
   return (
     <div className="space-y-1 text-sm">
       <p className="app-text-muted text-xs">

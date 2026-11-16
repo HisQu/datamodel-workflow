@@ -4,7 +4,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AnnotationSet, HumanInputPayload } from "../../../api/threads/liveMessages";
+import type { AnnotationSet, HumanInputPayload, HumanStepRequestedPayload, StructuredOutput } from "../../../api/threads/liveMessages";
 import { HumanInputBody } from "./HumanStepEntries";
 
 // Fictional text and annotations.
@@ -88,4 +88,20 @@ describe("an answer to an annotation review", () => {
     expect(note).toContain("threads.humanStep.sentResult");
     expect({ open, spans }).toEqual({ open: true, spans: ["Ada Curator"] });
   });
+});
+
+// Spec: the DMW orchestrator, 16 Nov (walk of "Release the knowledge data"): an answer says what kind of answer it
+// was; "the reviewed result" only where a result was reviewed. A release step's answer is its part of the release.
+it("names a release step's answer by its part, not as a reviewed result", async () => {
+  const release = { output_kind: "value", value_kind: "release_request", value: {} } as unknown as StructuredOutput;
+  const request = {
+    kind: "human_step_requested", step: "describe@1", instructions: "", inputs: [],
+    response: { kind: "release_part", part: "metadata", input: "release" },
+  } as unknown as HumanStepRequestedPayload;
+  await act(async () => {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(HumanInputBody, { payload: { kind: "human_input", answers_entry: 3, comment: null, choice: null, result: release }, reviewed: release, request }))));
+    await Promise.resolve();
+  });
+  expect(shown().note).toContain("threads.humanStep.sentReleasePart");
+  expect(shown().note).not.toContain("threads.humanStep.sentResult");
 });
