@@ -114,6 +114,11 @@ def answered(origin: str, seed_files: Path) -> list[str]:
                 f"start; people's searches must not wait for the index ({ANSWER_SECONDS:.0f} s)"
             )
             raise SandboxError(message)
+        if waited > READY_SECONDS:  # a find after the bound fails too
+            message = (
+                f"the new stack's search did not find within {READY_SECONDS} s ({waited:.0f} s)"
+            )
+            raise SandboxError(message)
         if not lines or found.index == "ready":
             keys = ", ".join(found.keys) or "nothing"
             lines.append(
@@ -125,9 +130,6 @@ def answered(origin: str, seed_files: Path) -> list[str]:
                 message = f"the new stack's ready search found {list(found.keys)}, not {FOUND}"
                 raise SandboxError(message)
             return lines
-        if waited > READY_SECONDS:
-            message = f"the new stack's search index was still being prepared after {waited:.0f} s"
-            raise SandboxError(message)
         time.sleep(POLL_SECONDS)
 
 

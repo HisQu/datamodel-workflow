@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import os
 import re
 import subprocess
 import sys
@@ -48,6 +47,7 @@ from pymongo.collection import Collection
 from pymongo.operations import SearchIndexModel
 from search_prepare_bench_git import measure_from_git
 from tests.content.search.corpus_search_support import PREVIOUS_SEARCH_INDEX_DEFINITION
+from tests.mongo_databases import disposable_mongo_url, leased_database
 
 from dmw.content.search.mongo_query import SEARCH_INDEX_DEFINITION, SEARCH_INDEX_NAME
 from dmw.kernel.json_forms.readable import readable_json_text
@@ -265,12 +265,12 @@ def measure(rg_data: Path, container: str) -> dict[str, object]:
     report["segment_texts"] = len(texts)
     report["text_characters"] = sum(len(text) for text in texts)
     report["seconds_reading_rg"] = round(time.monotonic() - started, 1)
-    url = os.environ["DMW_TEST_MONGO_URL"]
+    # Only a disposable stack's MongoDB, in databases of this run's own, reset when given
+    # back (tests/mongo_databases.py, F144): nothing outside them is dropped.
+    url = disposable_mongo_url()
     client: MongoClient[dict[str, object]] = MongoClient(url)
-    database = client["search_prepare_bench"]
-    database.drop_collection(_COLLECTION)
-    collection = database[_COLLECTION]
-    with MemorySampler(container) as memory:
+    with MemorySampler(container) as memory, leased_database() as name, leased_database() as git:
+        collection = client[name][_COLLECTION]
         memory.phase = "insert"
         started = time.monotonic()
         for start in range(0, len(records), _BATCH):
@@ -321,10 +321,10 @@ def measure(rg_data: Path, container: str) -> dict[str, object]:
             "seconds_marking": round(marked, 1),
             "seconds_until_counted": round(visible, 1),
         }
-        database.drop_collection(_COLLECTION)
         report["from_git"] = asyncio.run(
-            measure_from_git(rg_data, url, lambda phase: setattr(memory, "phase", phase))
+            measure_from_git(rg_data, url, git, lambda phase: setattr(memory, "phase", phase))
         )
+    client.close()
     report["mongot_memory_mib"] = memory.report()
     report["memory_samples_failed"] = memory.failures
     report["mongot"] = mongot_facts(container)

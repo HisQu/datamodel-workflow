@@ -94,7 +94,20 @@ def test_an_index_never_prepared_fails_the_rehearsal(
     """Nobody's search prepares it, so a start that never does leaves search unusable."""
     seed = _new_stack(monkeypatch, tmp_path, [(0.2, "preparing", False)])
 
-    with pytest.raises(sandbox.SandboxError, match="still being prepared"):
+    with pytest.raises(sandbox.SandboxError, match="did not find within"):
+        search.answered(ORIGIN, seed)
+
+
+def test_an_index_ready_only_after_the_bound_fails_the_rehearsal(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Sol r3 R3-2: the search finds, but past READY_SECONDS."""
+    late = [(0.2, "preparing", False)] * (search.READY_SECONDS // search.POLL_SECONDS)
+    seed = _new_stack(
+        monkeypatch, tmp_path, [*late, (0.2, "preparing", False), (0.2, "ready", True)]
+    )
+
+    with pytest.raises(sandbox.SandboxError, match="did not find within"):
         search.answered(ORIGIN, seed)
 
 

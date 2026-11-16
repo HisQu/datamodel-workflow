@@ -121,8 +121,9 @@ async def _imported(
 
 
 async def measure_from_git(
-    rg_data: Path, url: str, phase: Callable[[str], None]
+    rg_data: Path, url: str, database_name: str, phase: Callable[[str], None]
 ) -> dict[str, object]:
+    """`database_name` is leased by the caller, which gives it back (resets it)."""
     report: dict[str, object] = {}
     records = rg_import_records(rg_data)
     with tempfile.TemporaryDirectory(prefix="spb-") as folder:
@@ -168,7 +169,7 @@ async def measure_from_git(
             }
 
             client: AsyncMongoClient[dict[str, object]] = AsyncMongoClient(url)
-            connection = MongoDatabaseConnection(client["search_prepare_bench_git"])
+            connection = MongoDatabaseConnection(client[database_name])
             engine = MongoCorpusSearch(
                 connection.document_collection(DOCUMENTS_COLLECTION),
                 connection.document_collection(VERSIONS_COLLECTION),
@@ -205,7 +206,6 @@ async def measure_from_git(
             twin = await _imported(module, "RG twin", records)
             await timed("seconds preparing a second corpus of RG's size", twin)
             report["unprepared_after"] = len(await engine.unprepared([rg, newer.version, twin]))
-            await client.drop_database("search_prepare_bench_git")
             await client.close()
         finally:
             await module.search_preparation.until_prepared(5)
