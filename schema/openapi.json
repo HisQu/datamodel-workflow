@@ -14926,6 +14926,11 @@
             "title": "Requested At",
             "type": "string"
           },
+          "runs_on_server": {
+            "description": "Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once\nthe server claimed it (`dispatched`).",
+            "title": "Runs On Server",
+            "type": "boolean"
+          },
           "state": {
             "anyOf": [
               {"$ref": "#/components/schemas/TurnState"},
@@ -14947,6 +14952,7 @@
           "turn_id",
           "turn_kind",
           "executor",
+          "runs_on_server",
           "step_key",
           "request_entry",
           "requested_at",

@@ -1021,6 +1021,11 @@ export type RequestEntry3 = number;
  * When it was requested: what the step's elapsed time counts from.
  */
 export type RequestedAt = string;
+/**
+ * Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once
+ * the server claimed it (`dispatched`).
+ */
+export type RunsOnServer = boolean;
 export type TurnState =
   "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
 export type StepKey8 = string | null;
@@ -2619,6 +2624,7 @@ export interface ProjectedTurn {
   executor: TurnExecutor;
   request_entry: RequestEntry3;
   requested_at: RequestedAt;
+  runs_on_server: RunsOnServer;
   /**
    * `None` while its record is being written.
    */

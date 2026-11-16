@@ -14426,6 +14426,12 @@ export interface components {
              * @description When it was requested: what the step's elapsed time counts from.
              */
             requested_at: string;
+            /**
+             * Runs On Server
+             * @description Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once
+             *     the server claimed it (`dispatched`).
+             */
+            runs_on_server: boolean;
             /** @description `None` while its record is being written. */
             state: components["schemas"]["TurnState"] | null;
             /** Step Key */

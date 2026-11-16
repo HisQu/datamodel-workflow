@@ -21726,6 +21726,7 @@ function validate148(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate148.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
+var schema201 = { "additionalProperties": false, "properties": { "display_state": { "$ref": "#/$defs/StepDisplayState", "description": "What it shows, by C's one turn rule (`turn_display_state`; WD-4 L-2a, D2-6): worked out\nat read time from its record and waits, never stored." }, "executor": { "$ref": "#/$defs/TurnExecutor", "description": "Who runs it: the agent, or a tool (no agent works on a tool step)." }, "request_entry": { "title": "Request Entry", "type": "integer" }, "requested_at": { "description": "When it was requested: what the step's elapsed time counts from.", "format": "date-time", "title": "Requested At", "type": "string" }, "runs_on_server": { "description": "Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once\nthe server claimed it (`dispatched`).", "title": "Runs On Server", "type": "boolean" }, "state": { "anyOf": [{ "$ref": "#/$defs/TurnState" }, { "type": "null" }], "description": "`None` while its record is being written." }, "step_key": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Step Key" }, "turn_id": { "title": "Turn Id", "type": "string" }, "turn_kind": { "$ref": "#/$defs/TurnKind" } }, "required": ["turn_id", "turn_kind", "executor", "runs_on_server", "step_key", "request_entry", "requested_at", "state", "display_state"], "title": "ProjectedTurn", "type": "object" };
 var schema203 = { "description": `What runs a turn: the host's agent, or a pinned tool on the host's PC or the server
 (processes.md P-1). A tool turn has no agent, so nobody says "Agent working" for it.`, "enum": ["agent", "tool"], "title": "TurnExecutor", "type": "string" };
 var schema204 = { "enum": ["queued", "dispatched", "running", "cancelling", "completed", "failed", "cancelled"], "title": "TurnState", "type": "string" };
@@ -21742,13 +21743,13 @@ function validate150(data, { instancePath = "", parentData, parentDataProperty, 
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.turn_id === void 0 && (missing0 = "turn_id") || data.turn_kind === void 0 && (missing0 = "turn_kind") || data.executor === void 0 && (missing0 = "executor") || data.step_key === void 0 && (missing0 = "step_key") || data.request_entry === void 0 && (missing0 = "request_entry") || data.requested_at === void 0 && (missing0 = "requested_at") || data.state === void 0 && (missing0 = "state") || data.display_state === void 0 && (missing0 = "display_state")) {
+      if (data.turn_id === void 0 && (missing0 = "turn_id") || data.turn_kind === void 0 && (missing0 = "turn_kind") || data.executor === void 0 && (missing0 = "executor") || data.runs_on_server === void 0 && (missing0 = "runs_on_server") || data.step_key === void 0 && (missing0 = "step_key") || data.request_entry === void 0 && (missing0 = "request_entry") || data.requested_at === void 0 && (missing0 = "requested_at") || data.state === void 0 && (missing0 = "state") || data.display_state === void 0 && (missing0 = "display_state")) {
         validate150.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!(key0 === "display_state" || key0 === "executor" || key0 === "request_entry" || key0 === "requested_at" || key0 === "state" || key0 === "step_key" || key0 === "turn_id" || key0 === "turn_kind")) {
+          if (!func1.call(schema201.properties, key0)) {
             validate150.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -21820,148 +21821,160 @@ function validate150(data, { instancePath = "", parentData, parentDataProperty, 
                   var valid0 = true;
                 }
                 if (valid0) {
-                  if (data.state !== void 0) {
-                    let data4 = data.state;
+                  if (data.runs_on_server !== void 0) {
                     const _errs12 = errors;
-                    const _errs13 = errors;
-                    let valid3 = false;
-                    const _errs14 = errors;
-                    if (typeof data4 !== "string") {
-                      const err0 = { instancePath: instancePath + "/state", schemaPath: "#/$defs/TurnState/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                      if (vErrors === null) {
-                        vErrors = [err0];
-                      } else {
-                        vErrors.push(err0);
-                      }
-                      errors++;
-                    }
-                    if (!(data4 === "queued" || data4 === "dispatched" || data4 === "running" || data4 === "cancelling" || data4 === "completed" || data4 === "failed" || data4 === "cancelled")) {
-                      const err1 = { instancePath: instancePath + "/state", schemaPath: "#/$defs/TurnState/enum", keyword: "enum", params: { allowedValues: schema204.enum }, message: "must be equal to one of the allowed values" };
-                      if (vErrors === null) {
-                        vErrors = [err1];
-                      } else {
-                        vErrors.push(err1);
-                      }
-                      errors++;
-                    }
-                    var _valid0 = _errs14 === errors;
-                    valid3 = valid3 || _valid0;
-                    const _errs17 = errors;
-                    if (data4 !== null) {
-                      const err2 = { instancePath: instancePath + "/state", schemaPath: "#/properties/state/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                      if (vErrors === null) {
-                        vErrors = [err2];
-                      } else {
-                        vErrors.push(err2);
-                      }
-                      errors++;
-                    }
-                    var _valid0 = _errs17 === errors;
-                    valid3 = valid3 || _valid0;
-                    if (!valid3) {
-                      const err3 = { instancePath: instancePath + "/state", schemaPath: "#/properties/state/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                      if (vErrors === null) {
-                        vErrors = [err3];
-                      } else {
-                        vErrors.push(err3);
-                      }
-                      errors++;
-                      validate150.errors = vErrors;
+                    if (typeof data.runs_on_server !== "boolean") {
+                      validate150.errors = [{ instancePath: instancePath + "/runs_on_server", schemaPath: "#/properties/runs_on_server/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                       return false;
-                    } else {
-                      errors = _errs13;
-                      if (vErrors !== null) {
-                        if (_errs13) {
-                          vErrors.length = _errs13;
-                        } else {
-                          vErrors = null;
-                        }
-                      }
                     }
                     var valid0 = _errs12 === errors;
                   } else {
                     var valid0 = true;
                   }
                   if (valid0) {
-                    if (data.step_key !== void 0) {
-                      let data5 = data.step_key;
-                      const _errs19 = errors;
-                      const _errs20 = errors;
-                      let valid5 = false;
-                      const _errs21 = errors;
+                    if (data.state !== void 0) {
+                      let data5 = data.state;
+                      const _errs14 = errors;
+                      const _errs15 = errors;
+                      let valid3 = false;
+                      const _errs16 = errors;
                       if (typeof data5 !== "string") {
-                        const err4 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        const err0 = { instancePath: instancePath + "/state", schemaPath: "#/$defs/TurnState/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                         if (vErrors === null) {
-                          vErrors = [err4];
+                          vErrors = [err0];
                         } else {
-                          vErrors.push(err4);
+                          vErrors.push(err0);
                         }
                         errors++;
                       }
-                      var _valid1 = _errs21 === errors;
-                      valid5 = valid5 || _valid1;
-                      const _errs23 = errors;
+                      if (!(data5 === "queued" || data5 === "dispatched" || data5 === "running" || data5 === "cancelling" || data5 === "completed" || data5 === "failed" || data5 === "cancelled")) {
+                        const err1 = { instancePath: instancePath + "/state", schemaPath: "#/$defs/TurnState/enum", keyword: "enum", params: { allowedValues: schema204.enum }, message: "must be equal to one of the allowed values" };
+                        if (vErrors === null) {
+                          vErrors = [err1];
+                        } else {
+                          vErrors.push(err1);
+                        }
+                        errors++;
+                      }
+                      var _valid0 = _errs16 === errors;
+                      valid3 = valid3 || _valid0;
+                      const _errs19 = errors;
                       if (data5 !== null) {
-                        const err5 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                        const err2 = { instancePath: instancePath + "/state", schemaPath: "#/properties/state/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                         if (vErrors === null) {
-                          vErrors = [err5];
+                          vErrors = [err2];
                         } else {
-                          vErrors.push(err5);
+                          vErrors.push(err2);
                         }
                         errors++;
                       }
-                      var _valid1 = _errs23 === errors;
-                      valid5 = valid5 || _valid1;
-                      if (!valid5) {
-                        const err6 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                      var _valid0 = _errs19 === errors;
+                      valid3 = valid3 || _valid0;
+                      if (!valid3) {
+                        const err3 = { instancePath: instancePath + "/state", schemaPath: "#/properties/state/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                         if (vErrors === null) {
-                          vErrors = [err6];
+                          vErrors = [err3];
                         } else {
-                          vErrors.push(err6);
+                          vErrors.push(err3);
                         }
                         errors++;
                         validate150.errors = vErrors;
                         return false;
                       } else {
-                        errors = _errs20;
+                        errors = _errs15;
                         if (vErrors !== null) {
-                          if (_errs20) {
-                            vErrors.length = _errs20;
+                          if (_errs15) {
+                            vErrors.length = _errs15;
                           } else {
                             vErrors = null;
                           }
                         }
                       }
-                      var valid0 = _errs19 === errors;
+                      var valid0 = _errs14 === errors;
                     } else {
                       var valid0 = true;
                     }
                     if (valid0) {
-                      if (data.turn_id !== void 0) {
-                        const _errs25 = errors;
-                        if (typeof data.turn_id !== "string") {
-                          validate150.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                          return false;
+                      if (data.step_key !== void 0) {
+                        let data6 = data.step_key;
+                        const _errs21 = errors;
+                        const _errs22 = errors;
+                        let valid5 = false;
+                        const _errs23 = errors;
+                        if (typeof data6 !== "string") {
+                          const err4 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                          if (vErrors === null) {
+                            vErrors = [err4];
+                          } else {
+                            vErrors.push(err4);
+                          }
+                          errors++;
                         }
-                        var valid0 = _errs25 === errors;
+                        var _valid1 = _errs23 === errors;
+                        valid5 = valid5 || _valid1;
+                        const _errs25 = errors;
+                        if (data6 !== null) {
+                          const err5 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                          if (vErrors === null) {
+                            vErrors = [err5];
+                          } else {
+                            vErrors.push(err5);
+                          }
+                          errors++;
+                        }
+                        var _valid1 = _errs25 === errors;
+                        valid5 = valid5 || _valid1;
+                        if (!valid5) {
+                          const err6 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                          if (vErrors === null) {
+                            vErrors = [err6];
+                          } else {
+                            vErrors.push(err6);
+                          }
+                          errors++;
+                          validate150.errors = vErrors;
+                          return false;
+                        } else {
+                          errors = _errs22;
+                          if (vErrors !== null) {
+                            if (_errs22) {
+                              vErrors.length = _errs22;
+                            } else {
+                              vErrors = null;
+                            }
+                          }
+                        }
+                        var valid0 = _errs21 === errors;
                       } else {
                         var valid0 = true;
                       }
                       if (valid0) {
-                        if (data.turn_kind !== void 0) {
-                          let data7 = data.turn_kind;
+                        if (data.turn_id !== void 0) {
                           const _errs27 = errors;
-                          if (typeof data7 !== "string") {
-                            validate150.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                            return false;
-                          }
-                          if (!(data7 === "reply" || data7 === "step")) {
-                            validate150.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/enum", keyword: "enum", params: { allowedValues: schema96.enum }, message: "must be equal to one of the allowed values" }];
+                          if (typeof data.turn_id !== "string") {
+                            validate150.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                             return false;
                           }
                           var valid0 = _errs27 === errors;
                         } else {
                           var valid0 = true;
+                        }
+                        if (valid0) {
+                          if (data.turn_kind !== void 0) {
+                            let data8 = data.turn_kind;
+                            const _errs29 = errors;
+                            if (typeof data8 !== "string") {
+                              validate150.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                              return false;
+                            }
+                            if (!(data8 === "reply" || data8 === "step")) {
+                              validate150.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/enum", keyword: "enum", params: { allowedValues: schema96.enum }, message: "must be equal to one of the allowed values" }];
+                              return false;
+                            }
+                            var valid0 = _errs29 === errors;
+                          } else {
+                            var valid0 = true;
+                          }
                         }
                       }
                     }
