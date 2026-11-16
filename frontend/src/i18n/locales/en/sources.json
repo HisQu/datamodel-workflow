@@ -7,7 +7,7 @@
     "failures": {
       "corpus_missing": "Its corpus no longer exists.",
       "source_commit_missing": "The source no longer holds this version.",
-      "workflow_unavailable": "Its Workflow version is no longer available in this project."
+      "workflow_unavailable": "Its process schema version is no longer available in this project."
     },
     "host": "Runs on the PC of",
     "loading": "Loading source connections…",
