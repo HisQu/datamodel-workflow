@@ -13,6 +13,7 @@ from __future__ import annotations
 import contextlib
 import sqlite3
 import threading
+import time
 import weakref
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Final, final
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import CollectionId
 
 _BUSY_TIMEOUT_MILLISECONDS: Final = 30_000
+_WAL_RETRY_SECONDS: Final = 0.01
 MAXIMUM_OPEN_FILES_PER_THREAD: Final = 8
 """Each open connection keeps its own page cache; the least recently used one closes."""
 
@@ -95,10 +97,26 @@ class CorpusIndexFiles:
         except (OSError, sqlite3.Error) as error:
             raise _index_failed(error) from error
         self._connections.add(connection)
-        connection.execute("PRAGMA journal_mode = WAL")
+        _switch_to_wal(connection)
         # An open connection keeps the WAL file at its largest; checkpoints truncate it.
         connection.execute("PRAGMA journal_size_limit = 0")
         return connection
+
+
+def _switch_to_wal(connection: sqlite3.Connection) -> None:
+    """SQLite doesn't wait for the lock this switch needs: while another connection reads
+    or writes, it fails at once with "database is locked". Tried again within the busy
+    timeout, as every other statement waits."""
+    deadline = time.monotonic() + _BUSY_TIMEOUT_MILLISECONDS / 1000
+    while True:
+        try:
+            connection.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.OperationalError as error:
+            if "locked" not in str(error) or time.monotonic() > deadline:
+                raise
+            time.sleep(_WAL_RETRY_SECONDS)
+        else:
+            return
 
 
 def _close_all(connections: set[sqlite3.Connection]) -> None:

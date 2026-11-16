@@ -70,8 +70,12 @@ def stage(origin: str, seed_files: Path) -> str:
     corpus = accounts.text_at(
         accounts.api(origin, "POST", f"/projects/{project}/corpora", corpus_body, token), "id"
     )
-    imported = {"mode": "replace_all", "expected_version": None, "segmentation": None}
-    imported["documents"] = [{**note, "metadata": {}} for note in _NOTES]
+    imported = {
+        "mode": "replace_all",
+        "expected_version": None,
+        "segmentation": None,
+        "documents": [{**note, "metadata": {}} for note in _NOTES],
+    }
     accounts.api(origin, "POST", f"/corpora/{corpus}/imports", imported, token)
     state = {"project": project, "corpus": corpus}
     (seed_files / SEARCH_FILE).write_text(json.dumps(state) + "\n", encoding="utf-8")  # noqa: TID251

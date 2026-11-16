@@ -351,7 +351,6 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 stop.set()
                 await background
                 await searches
-                await content.search_preparation.until_prepared(SEARCH_SHUTDOWN_GRACE_SECONDS)
                 await hosts
                 await revocations
                 await deliveries
@@ -359,6 +358,10 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 await mirrors
                 await server_keys.close()
                 await threads.shut_down()
+                # Last of the content work: what requests a version (a start, an import, a
+                # merged change set) has stopped. A preparation cut here is left unprepared,
+                # never half-prepared (`until_prepared`), and is prepared at the next start.
+                await content.search_preparation.until_prepared(SEARCH_SHUTDOWN_GRACE_SECONDS)
                 await accounts.email_outbox.wait_until_sent(EMAIL_SHUTDOWN_GRACE_SECONDS)
 
     documentation = settings.server.api_documentation

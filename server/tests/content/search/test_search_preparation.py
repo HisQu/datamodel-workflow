@@ -9,10 +9,14 @@ included, before anyone searches. All data is fictional."""
 from __future__ import annotations
 
 import asyncio
+import sqlite3
+from contextlib import closing
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.api.application import prepare_search_in_background
 from dmw.content.domain.documents import SearchIndexState
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.search.mongo_corpus_search import (
@@ -22,14 +26,18 @@ from dmw.content.search.mongo_corpus_search import (
 )
 from dmw.content.search.mongo_query import SEARCH_INDEX_NAME
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
-from dmw.kernel.ids import ProjectId
+from dmw.content.search.sqlite_files import CorpusIndexFiles, table_names
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.persistence.documents import SearchIndexDefinition
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from tests.content.conftest import settings_for
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.content.search.corpus_search_support import (
     ACTOR,
+    PREPARED_WITHIN_SECONDS,
     PREVIOUS_SEARCH_INDEX_DEFINITION,
     Recorded,
     SearchModule,
@@ -45,7 +53,6 @@ if TYPE_CHECKING:
     from dmw.content.public.corpus import CorpusSearchResult
     from dmw.content.search.ports import SearchedCorpus
     from dmw.kernel.persistence.documents import DocumentCollection
-    from dmw.kernel.refs import CollectionVersionRef
 
 pytestmark = pytest.mark.asyncio
 
@@ -64,27 +71,36 @@ def _keys(result: CorpusSearchResult) -> list[str]:
     return sorted(hit.document_key for hit in result.hits)
 
 
+@dataclass(frozen=True, slots=True)
+class _Held:
+    """The engine's preparations, held until `released`; `started` once one began."""
+
+    started: asyncio.Event = field(default_factory=asyncio.Event)
+    released: asyncio.Event = field(default_factory=asyncio.Event)
+
+
 def _hold_preparation(
     monkeypatch: pytest.MonkeyPatch, engine: type[SqliteCorpusSearch | MongoCorpusSearch]
-) -> asyncio.Event:
-    """Holds the engine's preparation until the returned event is set, so a search meets
-    its version while it is being prepared, however fast the preparation is."""
-    released = asyncio.Event()
+) -> _Held:
+    """Holds the engine's preparation, so a search meets its version while it is being
+    prepared, however fast the preparation is."""
+    held = _Held()
     prepare = engine.prepare
 
-    async def held(self: SqliteCorpusSearch | MongoCorpusSearch, corpus: SearchedCorpus) -> None:
-        await released.wait()
+    async def holding(self: SqliteCorpusSearch | MongoCorpusSearch, corpus: SearchedCorpus) -> None:
+        held.started.set()
+        await held.released.wait()
         await prepare(self, corpus)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(engine, "prepare", held)
-    return released
+    monkeypatch.setattr(engine, "prepare", holding)
+    return held
 
 
 async def test_a_search_answers_at_once_while_its_version_is_being_prepared(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     clear_dmw_environment(monkeypatch)
-    released = _hold_preparation(monkeypatch, SqliteCorpusSearch)
+    held = _hold_preparation(monkeypatch, SqliteCorpusSearch)
     async with SearchModule(settings_for(tmp_path), connection=None, recorded=Recorded()) as module:
         corpus = await module.corpora.create_corpus(
             project_id=ProjectId.generate(),
@@ -101,11 +117,13 @@ async def test_a_search_answers_at_once_while_its_version_is_being_prepared(
             actor=ACTOR,
         )
 
-        async with asyncio.timeout(AT_ONCE_SECONDS):
-            waiting = await _search(module, imported.version, "benefice")
-            by_key = await _search(module, imported.version, "1/2")
-        released.set()
-        await module.search_preparation.until_prepared()
+        try:
+            async with asyncio.timeout(AT_ONCE_SECONDS):
+                waiting = await _search(module, imported.version, "benefice")
+                by_key = await _search(module, imported.version, "1/2")
+        finally:
+            held.released.set()
+        await module.search_preparation.until_prepared(PREPARED_WITHIN_SECONDS)
         found = await _search(module, imported.version, "benefice")
 
     assert (waiting.index, waiting.hits, waiting.total) == (SearchIndexState.PREPARING, (), 0)
@@ -145,15 +163,19 @@ async def test_an_index_of_the_previous_definition_is_upgraded_by_the_start_not_
 
         # The deploy: a server with today's definition starts on them. Nobody searches to
         # start the upgrade; a search while it runs answers at once that it is under way.
-        released = _hold_preparation(monkeypatch, MongoCorpusSearch)
+        held = _hold_preparation(monkeypatch, MongoCorpusSearch)
         async with SearchModule(
             settings, connection=connection, recorded=Recorded(), records=records
         ) as after:
-            await after.search_preparation.request_latest()
-            async with asyncio.timeout(AT_ONCE_SECONDS):
-                during = await _search(after, version, "Fabel")
-            released.set()
-            await after.search_preparation.until_prepared()
+            try:
+                # What the application's start runs (its lifespan); no search yet.
+                await prepare_search_in_background(after, asyncio.Event())
+                async with asyncio.timeout(AT_ONCE_SECONDS):
+                    await held.started.wait()
+                    during = await _search(after, version, "Fabel")
+            finally:
+                held.released.set()
+            await after.search_preparation.until_prepared(PREPARED_WITHIN_SECONDS)
             async with asyncio.timeout(AT_ONCE_SECONDS):
                 afterwards = await _search(after, version, "Fabel")
             serves = await documents.search_index_serves(SEARCH_INDEX)
@@ -162,3 +184,47 @@ async def test_an_index_of_the_previous_definition_is_upgraded_by_the_start_not_
     assert serves
     # A word's start finds it: today's definition, which the previous one could not answer.
     assert (afterwards.index, _keys(afterwards)) == (SearchIndexState.READY, ["1/1"])
+
+
+class _Unanswering:
+    """A documents collection whose `mongot` never answers whether the index serves."""
+
+    async def search_index_serves(self, _index: SearchIndexDefinition) -> bool:
+        await asyncio.Event().wait()
+        return True
+
+
+class _Refusing:
+    """A documents collection whose `mongot` is down."""
+
+    async def search_index_serves(self, _index: SearchIndexDefinition) -> bool:
+        raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "mongot is down (fictional).")
+
+
+@pytest.mark.parametrize("documents", [_Unanswering(), _Refusing()])
+async def test_a_search_does_not_wait_for_mongot_to_say_whether_the_index_serves(
+    documents: object,
+) -> None:
+    """mongot hangs or is down: the search answers `preparing` with its key matches."""
+    version = CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40))
+    engine = MongoCorpusSearch(documents, documents, ready_timeout_seconds=900)  # type: ignore[arg-type]
+
+    async with asyncio.timeout(AT_ONCE_SECONDS):
+        waiting = await engine.unprepared([version])
+
+    assert waiting == {version}
+
+
+async def test_asking_whether_a_light_version_is_prepared_changes_nothing(tmp_path: Path) -> None:
+    """A search only reads: a file without today's tables is unprepared and stays as it
+    was, and `prepare` makes them."""
+    version = CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40))
+    sqlite3.connect(tmp_path / f"{version.collection_id}.sqlite").close()
+    engine = SqliteCorpusSearch(CorpusIndexFiles(tmp_path))
+
+    waiting = await engine.unprepared([version])
+
+    with closing(sqlite3.connect(tmp_path / f"{version.collection_id}.sqlite")) as connection:
+        tables = table_names(connection)
+    assert waiting == {version}
+    assert not tables

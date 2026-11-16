@@ -73,9 +73,11 @@ _UNITS: Final = {
 }
 
 
-def rg_records(rg_data: Path) -> list[dict[str, object]]:
-    """Each RG entry as the projection holds it, marked with the first version."""
+def rg_records(rg_data: Path) -> tuple[list[dict[str, object]], list[str]]:
+    """Each RG entry as the projection holds it, marked with the first version; and every
+    segment text."""
     records: list[dict[str, object]] = []
+    all_texts: list[str] = []
     for volume in find_volumes(rg_data):
         for read in VolumeReader(volume).entries():
             if (
@@ -84,6 +86,7 @@ def rg_records(rg_data: Path) -> list[dict[str, object]]:
             ):
                 continue
             texts = [document.text[segment.start : segment.end] for segment in document.segments]
+            all_texts.extend(texts)
             by_type: dict[str, list[str]] = {}
             for segment, text in zip(document.segments, texts, strict=True):
                 by_type.setdefault(segment.segment_type, []).append(text)
@@ -99,7 +102,7 @@ def rg_records(rg_data: Path) -> list[dict[str, object]]:
                     "version_keys": [_FIRST_VERSION],
                 }
             )
-    return records
+    return records, all_texts
 
 
 class MemorySampler:
@@ -226,7 +229,8 @@ def counted(collection: Records, operator: dict[str, object]) -> int:
             [{"$searchMeta": {"index": SEARCH_INDEX_NAME, **operator, "count": {"type": "total"}}}]
         )
     )
-    return int(found[0]["count"]["total"]) if found else 0
+    count = found[0]["count"] if found else {}
+    return int(count["total"]) if isinstance(count, dict) else 0
 
 
 def version_visible(collection: Records, key: str, expected: int) -> float:
@@ -256,14 +260,10 @@ def probes(collection: Records) -> dict[str, int]:
 def measure(rg_data: Path, container: str) -> dict[str, object]:
     report: dict[str, object] = {"mongot_container": container}
     started = time.monotonic()
-    records = rg_records(rg_data)
+    records, texts = rg_records(rg_data)
     report["records"] = len(records)
-    report["segment_texts"] = sum(len(record["segments"]) for record in records)  # type: ignore[arg-type]
-    report["text_characters"] = sum(
-        len(text)
-        for record in records
-        for text in record["segments"]  # type: ignore[attr-defined]
-    )
+    report["segment_texts"] = len(texts)
+    report["text_characters"] = sum(len(text) for text in texts)
     report["seconds_reading_rg"] = round(time.monotonic() - started, 1)
     url = os.environ["DMW_TEST_MONGO_URL"]
     client: MongoClient[dict[str, object]] = MongoClient(url)

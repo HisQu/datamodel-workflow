@@ -58,6 +58,8 @@ SEARCH_INDEX: Final = SearchIndexDefinition(
 VERSIONS_COLLECTION: Final = "content_search_versions"
 _BATCH: Final = 500
 _POLL_SECONDS: Final = 0.2
+_ASKED_AT_ONCE_SECONDS: Final = 2.0
+"""How long a search asks `mongot` whether the index serves (SG-8: nobody waits for it)."""
 _DESCRIPTION: Final = SearchEngineDescription(
     SearchEngine.MONGODB_SEARCH, frozenset({SearchFeature.FUZZY})
 )
@@ -135,7 +137,7 @@ class MongoCorpusSearch:
     async def unprepared(
         self, versions: Sequence[CollectionVersionRef]
     ) -> frozenset[CollectionVersionRef]:
-        if not await self._serves():
+        if not await self._serves_at_once():
             return frozenset(versions)
         unknown = {_version_key(version): version for version in versions}
         for key in self._prepared_keys.intersection(unknown):
@@ -163,6 +165,20 @@ class MongoCorpusSearch:
         if not self._index_serves:
             self._index_serves = await self._documents.search_index_serves(SEARCH_INDEX)
         return self._index_serves
+
+    async def _serves_at_once(self) -> bool:
+        """`_serves` for a search: `mongot` that doesn't answer within moments, or can't,
+        counts as not serving, so the search answers `preparing` with its key matches at
+        once and asks for the version again (SG-8)."""
+        try:
+            async with asyncio.timeout(_ASKED_AT_ONCE_SECONDS):
+                return await self._serves()
+        except TimeoutError:
+            return False
+        except DmwError as error:
+            if error.code is not ErrorCode.DEPENDENCY_UNAVAILABLE:
+                raise
+            return False
 
     async def _ensure_version(self, corpus: SearchedCorpus) -> None:
         key = _version_key(corpus.version)

@@ -287,7 +287,12 @@ across restarts: MongoDB's versions collection with `mongot` serving today's def
 light mode's `indexed_versions`. A preparation that fails is logged; the version's next search
 asks again. `content.search_ready_timeout_seconds` bounds how long one waits for `mongot`.
 
-While a version is being prepared, the web app says so and asks again shortly; the agents'
+A search only asks, and only reads: light mode's file is never migrated by it, and `mongot`
+gets 2 s to say whether the index serves. If `mongot` hangs or is down, the search answers
+`preparing` with its key matches, and the preparation it asks for is logged as failed until
+`mongot` is back.
+
+While a version is being prepared, the web app says so and asks again every 5 s; the agents'
 `search_corpus` returns `index: "preparing"`, so an empty list proves nothing.
 
 Measured on RG's corpus (72,696 documents) with production's `mongot` (1 GiB, 2 CPUs;

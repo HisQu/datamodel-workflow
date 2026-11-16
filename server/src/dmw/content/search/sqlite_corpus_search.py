@@ -27,6 +27,7 @@ from dmw.content.search.ranking import fuse_by_reciprocal_rank
 from dmw.content.search.segment_texts import indexed_texts
 from dmw.content.search.sqlite_files import (
     prepare_tables,
+    read_transaction,
     restriction_condition,
     table_names,
     write_transaction,
@@ -167,11 +168,19 @@ class SqliteCorpusSearch:
     async def unprepared(
         self, versions: Sequence[CollectionVersionRef]
     ) -> frozenset[CollectionVersionRef]:
+        # Only reads, so a search never migrates or waits behind a writer: an outdated
+        # schema is unprepared, and `prepare` migrates it.
         def unindexed() -> frozenset[CollectionVersionRef]:
             missing: set[CollectionVersionRef] = set()
             for version in versions:
-                with self._files.open(version.collection_id, _prepare_schema) as connection:
-                    if not _version_is_indexed(connection, str(version.commit)):
+                with (
+                    self._files.open(version.collection_id, _read_only) as connection,
+                    read_transaction(connection),
+                ):
+                    if not (
+                        _schema_is_current(connection)
+                        and _version_is_indexed(connection, str(version.commit))
+                    ):
                         missing.add(version)
             return frozenset(missing)
 
@@ -231,6 +240,10 @@ class _Searched:
 
 def _prepare_schema(connection: sqlite3.Connection) -> None:
     prepare_tables(connection, current=_schema_is_current, create=_create_schema)
+
+
+def _read_only(_connection: sqlite3.Connection) -> None:
+    """Prepares no tables: a readiness question only reads."""
 
 
 def _schema_is_current(connection: sqlite3.Connection) -> bool:

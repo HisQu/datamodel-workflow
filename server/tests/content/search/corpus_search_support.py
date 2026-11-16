@@ -34,6 +34,8 @@ if TYPE_CHECKING:
 
 ACTOR: Final = UserId.generate()
 LIGHT: Final = "sqlite_fts5"
+PREPARED_WITHIN_SECONDS: Final = 120.0
+"""How long a test waits for the background preparation it asked for."""
 MONGODB_SEARCH: Final = "mongodb_search"
 _FOLDED: Final = "dmw_folded"
 PREVIOUS_SEARCH_INDEX_DEFINITION: Final[dict[str, object]] = {
@@ -133,7 +135,8 @@ class SearchModule:
 
     async def __aexit__(self, *_: object) -> None:
         if self._module is not None:
-            await self._module.search_preparation.until_prepared()
+            # Bounded: a preparation a test holds is stopped, never waited for forever.
+            await self._module.search_preparation.until_prepared(PREPARED_WITHIN_SECONDS)
         await self._engine.stop()
 
 
@@ -155,5 +158,5 @@ async def make_corpus(
         actor=ACTOR,
     )
     # The import asks for the version's search in the background; the tests search it next.
-    await module.search_preparation.until_prepared()
+    await module.search_preparation.until_prepared(PREPARED_WITHIN_SECONDS)
     return result.version
