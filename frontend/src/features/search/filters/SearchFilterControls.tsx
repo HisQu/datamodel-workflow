@@ -2,17 +2,19 @@ import { ChevronDownIcon, ChevronUpDownIcon, ChevronUpIcon, FunnelIcon, XMarkIco
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { termLabel } from "../../../api/content/processTermWords";
-import type { AttachedFilter, SearchIn } from "../../../api/content/searchApi";
+import type { AttachedFilter, SearchIn, SearchScoring } from "../../../api/content/searchApi";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import SuggestionList from "../../../ui/forms/SuggestionList";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
-import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import SegmentedControl from "../../../ui/navigation/SegmentedControl";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_INLINE_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import {
   chosenFacets,
   facetsIn,
@@ -45,9 +47,11 @@ interface SearchFilterControlsProps {
 
 /**
  * The search's filters behind one button that counts them (F88, F91, F141; Simeon's expert
- * search): the kind of segment searched, how the words score (BM25, or each alike), which kind of data a document has (or none), accepted
- * data only, and the labels and model terms its data uses, chosen from a list that opens with
- * the field. Kinds are named by the DMW process ontology; segment types as the corpus names them.
+ * search): the kind of segment searched, the order of the results (best match first, or
+ * unweighted), which kind of data a document has (or none), accepted data only, and the labels
+ * and model terms its data uses, chosen from a list that opens with the field. Each says what it
+ * does in a mark beside its name (Johannes, 16 Nov). Kinds are named by the DMW process ontology;
+ * segment types as the corpus names them.
  */
 export default function SearchFilterControls({ projectId, filters, segmentTypes, onFiltersChange }: SearchFilterControlsProps) {
   const { t } = useTranslation();
@@ -87,10 +91,7 @@ function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: 
         <SearchInField segmentTypes={segmentTypes} offersStatements={offersStatements} searchIn={filters.searchIn} onChange={(searchIn) => { onFiltersChange({ ...filters, searchIn }); }} />
       )}
       {filters.searchIn.kind === "statements" ? null : (
-        <OptionLabel size="small">
-          <input type="checkbox" data-filter="scoring" checked={filters.scoring === "constant"} onChange={(event) => { onFiltersChange({ ...filters, scoring: event.target.checked ? "constant" : "bm25" }); }} />
-          {t("search.filters.constantScoring")}
-        </OptionLabel>
+        <OrderField scoring={filters.scoring} onChange={(scoring) => { onFiltersChange({ ...filters, scoring }); }} />
       )}
       {state.status !== "loaded" ? (
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />
@@ -128,7 +129,7 @@ function SearchInField({ segmentTypes, offersStatements, searchIn, onChange }: S
     onChange(value === STATEMENTS ? { kind: "statements" } : { kind: "text", segmentType: value === WHOLE_DOCUMENT ? null : value });
   };
   return (
-    <Field label={t("search.filters.segment")}>
+    <Field label={t("search.filters.segment")} explanation={t("search.filters.segmentAbout")}>
       {(control) => (
         <select {...control} data-filter="segment" value={chosen} className={FORM_COMPACT_CONTROL_CLASS} onChange={(event) => { choose(event.target.value); }}>
           <option value={WHOLE_DOCUMENT}>{t("search.filters.wholeDocument")}</option>
@@ -137,6 +138,30 @@ function SearchInField({ segmentTypes, offersStatements, searchIn, onChange }: S
         </select>
       )}
     </Field>
+  );
+}
+
+/**
+ * The order of the results (R-1): the best match first by BM25, or each match counting the same
+ * (Simeon's `constant`); both named in plain words, what each does beside them (Johannes, 16 Nov:
+ * the checkbox "jedes wort zählt gleich" was ambiguous).
+ */
+function OrderField({ scoring, onChange }: { scoring: SearchScoring; onChange: (scoring: SearchScoring) => void }) {
+  const { t } = useTranslation();
+  const name = t("search.filters.order");
+  return (
+    <FieldGroup legend={name} explanation={t("search.filters.orderAbout")}>
+      <SegmentedControl<SearchScoring>
+        label={name}
+        fill
+        selected={scoring}
+        onSelect={onChange}
+        options={[
+          { key: "bm25", label: t("search.filters.bestFirst") },
+          { key: "constant", label: t("search.filters.unranked") },
+        ]}
+      />
+    </FieldGroup>
   );
 }
 
@@ -149,7 +174,7 @@ function KindField({ choices, filter, onFilterChange }: { choices: AttachedFilte
     onFilterChange(withKindChoice(filter, next));
   };
   return (
-    <Field label={t("search.attached.kind")}>
+    <Field label={t("search.attached.kind")} explanation={t("search.attached.kindAbout")}>
       {(control) => (
         <select {...control} value={value} className={FORM_COMPACT_CONTROL_CLASS} onChange={(event) => { change(event.target.value); }}>
           <option value={ANY}>{t("search.attached.anyKind")}</option>
@@ -192,7 +217,7 @@ function FacetChooser({ facets, segmentType, filter, onFilterChange }: { facets:
   };
   return (
     <div className="space-y-2">
-      <Field label={t("search.attached.facets")}>
+      <Field label={t("search.attached.facets")} explanation={t("search.attached.facetsAbout")}>
         {(control) => (
           <div className="relative">
             <input
@@ -232,14 +257,15 @@ function FacetChooser({ facets, segmentType, filter, onFilterChange }: { facets:
       )}
       {chosen.length === 0 ? null : (
         <ul className="flex flex-wrap gap-1" aria-label={t("search.attached.chosen")}>
+          {/* A chip never reaches past the panel, however long its label: its parts wrap (Johannes, 16 Nov). */}
           {chosen.map(({ facet, value, segmentType: placed }) => (
-            <li key={`${facet.kind}:${value}`}>
-              <Chip size="small" tone="info" title={facet.kind === "term" ? facet.value : undefined}>
-                {facet.name}
+            <li key={`${facet.kind}:${value}`} className="min-w-0 max-w-full">
+              <Chip size="small" tone="info" title={facet.kind === "term" ? facet.value : undefined} className="max-w-full flex-wrap">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{facet.name}</span>
                 {Object.keys(facet.segments).length === 0 ? null : (
                   <select
                     aria-label={t("search.attached.labelPlace", { name: facet.name })}
-                    className="bg-transparent text-xs"
+                    className={FORM_INLINE_SELECT_CLASS}
                     value={placed ?? ""}
                     onChange={(event) => { onFilterChange(withLabelPlace(filter, value, event.target.value === "" ? null : event.target.value)); }}
                   >

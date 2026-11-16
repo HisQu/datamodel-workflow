@@ -72,15 +72,16 @@ it("limits the search to a kind of segment the corpora declare, and counts it", 
   expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
 });
 
-// Spec: Simeon's scoring choice (v1's expert search, `/scoring:constant`): the filter offers to score
-// every matching word alike; choosing it counts as a filter on the button.
-it("offers constant scoring, and counts it", async () => {
+// Spec: Simeon's scoring choice (v1's expert search, `/scoring:constant`), named as an order with both
+// of its orders in plain words (Johannes, 16 Nov: the checkbox "jedes wort zählt gleich" was ambiguous):
+// best match first by default; choosing unweighted is constant scoring and counts as a filter.
+it("offers the order of the results by name, best match first by default, and counts unweighted", async () => {
   await render(NO_SEARCH_FILTERS);
   await openPanel();
-  await act(async () => {
-    host.querySelector<HTMLInputElement>("input[data-filter=scoring]")?.click();
-    await Promise.resolve();
-  });
+  const order = host.querySelector("[role=group][aria-label='Order']");
+  const options = [...order?.querySelectorAll("button") ?? []];
+  expect(options.map((option) => [option.textContent, option.getAttribute("aria-pressed")])).toEqual([["Best match first", "true"], ["Unweighted", "false"]]);
+  await act(async () => { options[1]?.click(); await Promise.resolve(); });
   expect(shown).toEqual({ ...NO_SEARCH_FILTERS, scoring: "constant" });
   await render(shown);
   expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");

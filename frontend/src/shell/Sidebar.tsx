@@ -66,7 +66,9 @@ export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
             <ChevronLeftIcon className="h-5 w-5" />
           </IconButton>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        {/* The scrollbar's room is kept while the content is short, so the content's width never
+            changes as a search hides the lists and its results come (Johannes, 16 Nov). */}
+        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
           <SectionSidebar section={section} />
         </div>
         <ResizeHandle
