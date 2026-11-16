@@ -1096,6 +1096,16 @@ export type Host1 = string;
  */
 export type KeptInputChanges1 = KeptInputChange[];
 /**
+ * A step runs on a DMW Connector: an agent works on it, or its tool is not built in
+ * (processes.md P-3); or the Run follows no process schema, and its agent answers messages.
+ */
+export type Connector = boolean;
+/**
+ * An LLM carries out part of a step (`KIND_AXES`), or the Run follows no process schema:
+ * the Run's LLM choice and the message field for an agent.
+ */
+export type Llm = boolean;
+/**
  * The inputs a person gives first, while it needs input.
  */
 export type MissingInputs1 = string[];
@@ -2553,6 +2563,7 @@ export interface ThreadFacts {
    * What became of the latest change set the Thread proposed or reviews (ADR-0026-D4).
    */
   latest_outcome?: OutcomeNoticePayload | null;
+  needs: RunNeeds;
   projection: ThreadProjection;
   /**
    * Why the attached connector can't run the Thread's replies now, by its latest report,
@@ -2672,6 +2683,15 @@ export interface ProjectedToolRun {
   tool: Tool4;
   tool_name: ToolName1;
   turn_id: TurnId9;
+}
+/**
+ * Whether the Run needs a DMW Connector and an LLM, by the process schema it follows
+ * (`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an
+ * agent only where it does.
+ */
+export interface RunNeeds {
+  connector: Connector;
+  llm: Llm;
 }
 /**
  * A Thread's status, as its list line, overview and live state all carry it.

@@ -18047,6 +18047,25 @@
         "title": "RunErasureSummary",
         "type": "object"
       },
+      "RunNeeds": {
+        "additionalProperties": false,
+        "description": "What the Run needs, by the process schema it follows now.",
+        "properties": {
+          "connector": {
+            "description": "A step runs on a DMW Connector: an agent works on it, or its tool is not built in\n(processes.md P-3); or the Run follows no process schema, and its agent answers messages.",
+            "title": "Connector",
+            "type": "boolean"
+          },
+          "llm": {
+            "description": "An LLM carries out part of a step (`KIND_AXES`), or the Run follows no process schema:\nthe Run's LLM choice and the message field for an agent.",
+            "title": "Llm",
+            "type": "boolean"
+          }
+        },
+        "required": ["connector", "llm"],
+        "title": "RunNeeds",
+        "type": "object"
+      },
       "RunValues": {
         "additionalProperties": false,
         "description": "The values typed for one step's inputs, by name, sent with a run to a step (PC-3).",
@@ -21426,6 +21445,10 @@
             ],
             "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)."
           },
+          "needs": {
+            "$ref": "#/components/schemas/RunNeeds",
+            "description": "Whether the Run needs a DMW Connector and an LLM, by the process schema it follows\n(`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an\nagent only where it does."
+          },
           "projection": {"$ref": "#/components/schemas/ThreadProjection"},
           "route_unavailable_because": {
             "anyOf": [
@@ -21459,6 +21482,7 @@
           "settings",
           "bindings",
           "serves_participants",
+          "needs",
           "projection",
           "detail"
         ],
