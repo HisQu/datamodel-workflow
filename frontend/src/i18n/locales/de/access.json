@@ -111,7 +111,7 @@
     "placesUsed_other": "{{uses}} von {{count}} Plätzen genutzt",
     "revoke": "Widerrufen",
     "revokeExplained": "Niemand kann mehr darüber beitreten. Wer schon beigetreten ist, bleibt in der Gruppe.",
-    "revokeTitle": "Beitrittslink zu {{group}} widerrufen?",
+    "revokeTitle": "Beitrittslink zur Gruppe „{{group}}“ widerrufen?",
     "revokeUsedUp": "Widerrufen hält diesen Link geschlossen, auch wenn wieder ein Platz frei wird. Wer schon beigetreten ist, bleibt in der Gruppe.",
     "shownOnce": "Jetzt kopieren: Der Link wird nur einmal angezeigt.",
     "someone": "jemandem",
