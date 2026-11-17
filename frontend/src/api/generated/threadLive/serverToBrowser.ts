@@ -1352,7 +1352,8 @@ export type Name8 = string;
  */
 export type System = string | null;
 /**
- * The groups that hold it, each saying whether it is one of DMW's own.
+ * The groups that hold it, each saying whether it is one of DMW's own. Built without it,
+ * the remedy names `holders` as people's own groups, so the two never disagree.
  */
 export type HolderGroups = RemedyGroup[];
 /**
@@ -2900,7 +2901,7 @@ export interface ViewerAction {
 export interface AccessRemedy {
   can_request: CanRequest;
   deciders: Deciders;
-  holder_groups: HolderGroups;
+  holder_groups?: HolderGroups;
   holders: Holders;
   needs: Needs;
 }

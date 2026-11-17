@@ -26604,7 +26604,7 @@ function validate186(data, { instancePath = "", parentData, parentDataProperty, 
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.needs === void 0 && (missing0 = "needs") || data.holders === void 0 && (missing0 = "holders") || data.holder_groups === void 0 && (missing0 = "holder_groups") || data.deciders === void 0 && (missing0 = "deciders") || data.can_request === void 0 && (missing0 = "can_request")) {
+      if (data.needs === void 0 && (missing0 = "needs") || data.holders === void 0 && (missing0 = "holders") || data.deciders === void 0 && (missing0 = "deciders") || data.can_request === void 0 && (missing0 = "can_request")) {
         validate186.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {

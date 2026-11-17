@@ -5502,9 +5502,10 @@ export interface components {
             deciders: string[];
             /**
              * Holder Groups
-             * @description The groups that hold it, each saying whether it is one of DMW's own.
+             * @description The groups that hold it, each saying whether it is one of DMW's own. Built without it,
+             *     the remedy names `holders` as people's own groups, so the two never disagree.
              */
-            holder_groups: components["schemas"]["RemedyGroup"][];
+            holder_groups?: components["schemas"]["RemedyGroup"][];
             /**
              * Holders
              * @description The groups that hold it, by stored name; kept for web builds older than

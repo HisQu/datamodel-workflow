@@ -15,7 +15,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Final, override
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class RefusalConcern(StrEnum):
@@ -108,12 +108,23 @@ class AccessRemedy(BaseModel):
     holders: list[str]
     """The groups that hold it, by stored name; kept for web builds older than
     `holder_groups`, which names the same groups in the same order."""
-    holder_groups: list[RemedyGroup]
-    """The groups that hold it, each saying whether it is one of DMW's own."""
+    holder_groups: list[RemedyGroup] = Field(default_factory=list)
+    """The groups that hold it, each saying whether it is one of DMW's own. Built without it,
+    the remedy names `holders` as people's own groups, so the two never disagree."""
     deciders: list[str]
     """The people who can grant it."""
     can_request: bool
     """Whether the viewer may ask for it here."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _holder_groups_from_names(cls, data: object) -> object:
+        if not isinstance(data, dict) or "holder_groups" in data:
+            return data
+        names = data.get("holders")
+        if not isinstance(names, list):
+            return data
+        return data | {"holder_groups": [{"name": name, "system": None} for name in names]}
 
 
 class ActionDecision[NameT: StrEnum, RefusalT: DecisionRefusal](BaseModel):

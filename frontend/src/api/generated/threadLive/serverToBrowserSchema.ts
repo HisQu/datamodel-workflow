@@ -18,7 +18,7 @@ export const serverToBrowserSchema: object = {
           "type": "array"
         },
         "holder_groups": {
-          "description": "The groups that hold it, each saying whether it is one of DMW's own.",
+          "description": "The groups that hold it, each saying whether it is one of DMW's own. Built without it,\nthe remedy names `holders` as people's own groups, so the two never disagree.",
           "items": {"$ref": "#/$defs/RemedyGroup"},
           "title": "Holder Groups",
           "type": "array"
@@ -35,7 +35,7 @@ export const serverToBrowserSchema: object = {
           "type": "string"
         }
       },
-      "required": ["needs", "holders", "holder_groups", "deciders", "can_request"],
+      "required": ["needs", "holders", "deciders", "can_request"],
       "title": "AccessRemedy",
       "type": "object"
     },
