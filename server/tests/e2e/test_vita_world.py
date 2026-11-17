@@ -221,6 +221,11 @@ def test_only_people_who_may_release_start_the_library_release_and_answer_its_st
         allowed = client.post(f"{threads}/start-decision", json=question, headers=as_bruno)
         assert at(_ok(allowed), "allowed") is True
         reader = _bearer(client, accounts["reader"])
+        # The walk 4 on 07cdaf562, l-en-03: Clara lacks the start's right and releasing; the
+        # decision names releasing, what the start is about, not "Propose changes" first.
+        _refused_releasing(
+            _ok(client.post(f"{threads}/start-decision", json=question, headers=reader))
+        )
         by_reader = client.post(threads, json=start("reader"), headers=reader)
         assert by_reader.status_code == 403, by_reader.text
         by_konrad = client.post(threads, json=start("konrad"), headers=as_konrad)

@@ -12,9 +12,8 @@ import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision, actionOffer, forkAtLatestLacking, heldByItsHost, lackedRunPermission } from "../page/viewerActions";
 import { askToTakeOver, askToTakeOverAutomatically } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
-import HostOfferPanel from "./HostOfferPanel";
 import HostingRow from "./HostingRow";
-import { openHostOffers, shownHostOffer, useHostOfferInbox } from "./incomingHostOffers";
+import { useShownHostOffer } from "./incomingHostOffers";
 
 /** How often an open request looks for the host's answer. */
 const ANSWER_POLL_MILLISECONDS = 10_000;
@@ -31,7 +30,7 @@ const ANSWER_POLL_MILLISECONDS = 10_000;
 export default function TakeOver({ overview, lastEntryNumber }: { overview: ThreadOverview; lastEntryNumber: number }) {
   const { t } = useTranslation();
   const { nameOf, onForkAt, addressedHostOffer } = useThreadContext();
-  const offer = openHostOffers(useHostOfferInbox()).find((candidate) => candidate.threadId === overview.threadId && candidate.state === "pending") ?? null;
+  const shownOffer = useShownHostOffer(overview.threadId, addressedHostOffer);
   const request = useOwnRequest(overview.threadId);
   const [confirming, setConfirming] = useState(false);
   const host = nameOf(overview.host);
@@ -58,17 +57,12 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
     </AppButton>
   );
 
-  // An offer to you shows its card at once; the card's Take over accepts it, the only one shown (OW-09).
-  const shownOffer = shownHostOffer(addressedHostOffer, offer?.offerId ?? null);
+  // An offer to you shows its card beside this line (`ShownHostOffer`); its Accept is the only Take over (OW-09).
   if (shownOffer !== null) {
     return (
-      <>
-        <HostingRow>
-          <span>{where}</span>
-        </HostingRow>
-        {/* From the link, deciding leaves its address; from the inbox, the decided offer leaves it. */}
-        <HostOfferPanel offerId={shownOffer} lastEntryNumber={lastEntryNumber} leavesAddress={shownOffer === addressedHostOffer} />
-      </>
+      <HostingRow>
+        <span>{where}</span>
+      </HostingRow>
     );
   }
   if (request.open !== null) {

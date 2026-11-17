@@ -212,7 +212,7 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
       <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.run.title", { title })}</p>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={fork} disabled={starting || check.status !== "clear"}>{starting ? t("threads.prepare.starting") : t("threads.fork.submit")}</AppButton>
+        <AppButton variant="primary" size="sm" onClick={fork} disabled={starting || check.status !== "clear"} requires={check.status === "refused" ? check.decision : undefined}>{starting ? t("threads.prepare.starting") : t("threads.fork.submit")}</AppButton>
       </div>
     </div>
   );

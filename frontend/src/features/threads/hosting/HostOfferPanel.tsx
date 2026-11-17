@@ -11,7 +11,7 @@ import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision, lackedRunPermission } from "../page/viewerActions";
 import { takeOver, takeOverAutomatically } from "./automaticHosting";
-import { hostOfferDecided } from "./incomingHostOffers";
+import { hostOfferDecided, useShownHostOffer } from "./incomingHostOffers";
 import HostingChoiceForm from "./HostingChoiceForm";
 import type { HostingChoice } from "./routeChoices";
 
@@ -20,6 +20,17 @@ interface HostOfferPanelProps {
   lastEntryNumber: number;
   /** Opened by the offer's link: deciding leaves its address. From the inbox, the decided offer leaves on its own. */
   leavesAddress: boolean;
+}
+
+/**
+ * The card of the offer to you that the Run's page shows (OW-09), wherever the Run runs: also on a Run that runs on no
+ * DMW Connector, which has no hosting line (the orchestrator's walk 4 on 07cdaf562: Konrad's offer led to a bare Run).
+ */
+export function ShownHostOffer({ lastEntryNumber }: { lastEntryNumber: number }) {
+  const { threadId, addressedHostOffer } = useThreadContext();
+  const shown = useShownHostOffer(threadId, addressedHostOffer);
+  // From the link, deciding leaves its address; from the inbox, the decided offer leaves it.
+  return shown === null ? null : <HostOfferPanel offerId={shown} lastEntryNumber={lastEntryNumber} leavesAddress={shown === addressedHostOffer} />;
 }
 
 /**

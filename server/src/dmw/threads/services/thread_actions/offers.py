@@ -300,8 +300,9 @@ class Offers:
 
     async def open_offers_to(self, actor: UserId) -> list[OpenHostOffer]:
         """What waits for `actor` to decide, with its Thread: offers made to them, and
-        requests for their role (F55), oldest first; the API drops those in projects the actor
-        can no longer read (Q-60)."""
+        requests for their role (F55), oldest first; none on a closed Thread, which takes no
+        hand-off (the orchestrator's walk 4 on 07cdaf562); the API drops those in projects the
+        actor can no longer read (Q-60)."""
         context = self._context
         now = context.now()
         offers = sorted(
@@ -321,6 +322,7 @@ class Offers:
             OpenHostOffer(offer=offer, thread=threads[self._thread_of(offer)])
             for offer in offers
             if self._thread_of(offer) in threads
+            and threads[self._thread_of(offer)].state is not ThreadState.CLOSED
         ]
 
     async def open_offers_of_thread(

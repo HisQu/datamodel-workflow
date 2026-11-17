@@ -10,6 +10,7 @@ import IconButton from "../../../ui/buttons/IconButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import RenameThreadDialog from "../hosting/RenameThreadDialog";
 import HostingLine from "../hosting/HostingLine";
+import { ShownHostOffer } from "../hosting/HostOfferPanel";
 import RunGraphButton from "../runGraph/RunGraphButton";
 import { ThreadDefaultRunsWith } from "../llmChoice/RunsWithCard";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
@@ -53,6 +54,8 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {/* Where it runs, only where a step runs on a DMW Connector (module C's `needs`). */}
         {overview.needs.connector ? <HostingLine lastEntryNumber={lastEntryNumber} /> : null}
+        {/* An offer of its host role to you, wherever the Run runs. */}
+        <ShownHostOffer lastEntryNumber={lastEntryNumber} />
         <CopyReference value={formatThreadEntryRef({ threadId, number: lastEntryNumber })} label={t("threads.header.referenceHint")} />
         <WorkflowLink />
         {/* The Run's own graph, beside the Workflow it follows (F149, F131). */}

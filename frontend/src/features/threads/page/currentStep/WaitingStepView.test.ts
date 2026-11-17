@@ -45,11 +45,13 @@ let root: Root;
 
 /** Request 7 waits, entry 9 is the last; module C allows answering it, or refuses with `refusal` (and `remedy`), and asking the
  * agent with `replyRefusal`; `onForkAt` is there when the viewer may fork. */
-async function show(payload: HumanStepRequestedPayload, refusal: ViewerRefusal | null, replyRefusal: ActionRefusal | null = null, remedy: unknown = null, onForkAt: ((entryNumber: number) => void) | null = null, forks: unknown[] | null = null): Promise<void> {
-  const viewer = { actions: [{ action: "answer_request", target: "7", refusal, remedy }, { action: "request_reply", target: null, refusal: replyRefusal }] };
+async function show(payload: HumanStepRequestedPayload, refusal: ViewerRefusal | null, replyRefusal: ActionRefusal | null = null, remedy: unknown = null, onForkAt: ((entryNumber: number) => void) | null = null, forks: unknown[] | null = null, asHost = false): Promise<void> {
+  // The host is refused what the Run's process schema needs of its host; anyone else's refusal names no source here.
+  const source = asHost ? { concern: "viewer", permission_source: "process_schema" } : {};
+  const viewer = { actions: [{ action: "answer_request", target: "7", refusal, remedy, ...source }, { action: "request_reply", target: null, refusal: replyRefusal }] };
   const projection = { open_human_step: { request_entry: 7, step_key: "confirm", response_kind: "text", audience: "host" } };
   const overview = { projectId: "fictional-project", host: "host-1", viewer, projection, lastEntryNumber: 9, workflow: "release-workflow@0002" };
-  const context = { threadId: "thread-1", overview, nameOf: () => "Hanna", onForkAt, forks } as unknown as ThreadContextValue;
+  const context = { threadId: "thread-1", overview, nameOf: () => "Hanna", onForkAt, forks, viewerIsHost: asHost } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WaitingStepView, { entry, payload })));
     await Promise.resolve();
@@ -155,6 +157,17 @@ it("says a fork of the Run completed its process schema, with the way there, and
   await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, remedy, vi.fn(), elsewhere);
   expect(container.textContent).toBe("inputs, to read threads.waits.hostLacks threads.waits.forkYourselfthreads.header.forkAndRun");
   expect(container.querySelector("button")?.className).toContain("app-button-primary");
+});
+
+it("tells the held Run's own host too that a fork completed its process schema, beside what they lack", async () => {
+  // Spec: the orchestrator's walk 4 on 07cdaf562 (h-en-07, h-de-04): after Bruno's fork released, everyone reading
+  // held-release was told so but Konrad, its host, whose step says what he lacks. A reader who isn't held isn't told.
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  const released = [{ threadId: "fork-done", projection: { workflow: { reference: "release-workflow@0003", completed: true, active: false } } }];
+  await show(request({ kind: "release_part", part: "what" }), "missing_permission", null, remedy, null, released, true);
+  expect(container.textContent).toBe("inputs, to read threads.waits.completedInFork link to fork-doneneeds release in fictional-project");
+  await show(request({ kind: "release_part", part: "what" }), "missing_permission", null, remedy, null, released);
+  expect(container.textContent).toBe("inputs, to read needs release in fictional-project");
 });
 
 it("shows a memory's review to an approver who may not write, and its keep form only to someone who may (ADR-0031 D5)", async () => {

@@ -13,6 +13,7 @@ vi.mock("../status/ThreadStatusBadge", () => ({ default: ({ blocked }: { blocked
 vi.mock("../runGraph/RunGraphButton", () => ({ default: () => null }));
 // Where the Run runs and what it runs with are their own views; here only whether the header shows them.
 vi.mock("../hosting/HostingLine", () => ({ default: () => "where-it-runs" }));
+vi.mock("../hosting/HostOfferPanel", () => ({ ShownHostOffer: () => "offer-to-you" }));
 vi.mock("../llmChoice/RunsWithCard", () => ({ ThreadDefaultRunsWith: () => "runs-with" }));
 
 function header(needs: ThreadOverview["needs"], viewer: { actions: unknown[] } = { actions: [] }, viewerIsHost = true): string {
@@ -47,6 +48,13 @@ it("shows where it runs and its LLM only for a Run that needs a DMW Connector an
   const connectorTool = header({ connector: true, llm: false });
   expect(connectorTool).toContain("where-it-runs");
   expect(connectorTool).not.toContain("runs-with");
+});
+
+it("shows an offer of the host role to the viewer on a Run that needs no DMW Connector too", () => {
+  // Spec: the orchestrator's walk 4 on 07cdaf562 (o-en-02, o-en-03, o-de-01): Bruno offered his release Run's host role
+  // to Konrad, whose link opened the bare Run: the card lived in the hosting line, which such a Run doesn't show.
+  expect(header({ connector: false, llm: false })).toContain("offer-to-you");
+  expect(header({ connector: true, llm: true })).toContain("offer-to-you");
 });
 
 it("shows its badge blocked where the waiting step can't be answered, as the step says it to this viewer", () => {

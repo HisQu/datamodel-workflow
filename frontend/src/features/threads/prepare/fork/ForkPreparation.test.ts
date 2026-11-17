@@ -86,7 +86,9 @@ it("shows the server's refusal of the fork chosen, from its own plan, and starts
   expect(container.textContent).toContain("refusals.blocked.need");
   // The orchestrator's walk on d0763d1ea, fault 3: the refusal says why, in one line.
   expect(container.textContent).toContain("threads.fork.needsWhy");
-  expect(refusedFork.disabled).toBe(true);
+  // The walk 4 on 07cdaf562, l-en-01: the greyed Fork says on hover what the block above it says.
+  expect(refusedFork.getAttribute("aria-disabled")).toBe("true");
+  expect(document.getElementById(refusedFork.getAttribute("aria-describedby") ?? "")?.textContent).toContain("refusals.blocked.need");
   await act(async () => { refusedFork.click(); await settled(); });
   expect(startFork).not.toHaveBeenCalled();
 
