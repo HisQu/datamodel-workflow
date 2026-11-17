@@ -75,14 +75,10 @@
       "lastChange": "{{rule}}: geändert von {{name}}, {{at}}: „{{reason}}“",
       "names": {
         "installation_merges_system_changes": "DMW übernimmt seine eigenen Systemänderungen",
-        "merge_rules": "Wer die eigene Änderung übernehmen darf",
+        "merge_rules": "Werkzeuge und Skills mit Code brauchen eine zweite Freigabe",
         "new_member_group": "Gruppe für neue Mitglieder",
-        "new_member_role": "Standardgruppe beim Hinzufügen",
-        "personal_skills_in_shared_threads": "Persönliche Skills in geteilten Durchläufen",
         "pinning_projects": "Projekte, die diese Bibliothek festlegen dürfen",
-        "publish_to_researchspace": "Datenveröffentlichungen in ResearchSpace veröffentlichen",
-        "release_roles": "Wer Datenveröffentlichungen erstellen darf",
-        "server_key_groups": "Wer die API-Schlüssel des Servers nutzen darf"
+        "publish_to_researchspace": "Datenveröffentlichungen in ResearchSpace veröffentlichen"
       },
       "newMembersOnAccess": "Die Gruppe für neue Mitglieder wird auf der Seite „Zugriff“ festgelegt.",
       "otherAuthors": "Andere Autorinnen und Autoren",
@@ -91,7 +87,6 @@
       "pinningProjectsHint": "Aus: Wer diese Bibliothek lesen kann, darf sie in jedem Projekt festlegen, in dem er oder sie Änderungen vorschlagen darf. An: Nur die hier aufgeführten Projekte dürfen einen Pin hinzufügen oder auf eine andere Version setzen. Bestehende Pins behalten ihre Version und funktionieren weiter.",
       "pinningProjectsOnly": "Nur die hier aufgeführten Projekte dürfen dieses Projekt als Bibliothek festlegen",
       "publishToResearchSpaceHint": "Datenveröffentlichungen lassen sich dann im ResearchSpace der Installation veröffentlichen, wo das Projekt eigene Graphen und Seiten bekommt. Ausschalten nimmt die Seiten des Projekts heraus; seine veröffentlichten Graphen bleiben. Gilt, sobald die Administration ResearchSpace verbunden hat.",
-      "secondCurator": "Werkzeuge und Skills mit Code brauchen eine zweite Freigabe",
       "title": "Regeln"
     },
     "secondCurator": {

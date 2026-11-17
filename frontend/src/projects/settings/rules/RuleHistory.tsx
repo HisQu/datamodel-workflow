@@ -1,20 +1,22 @@
 import { useTranslation } from "react-i18next";
-import { PROJECT_RULE_NAMES, type ProjectRuleName, type ProjectSettings } from "../../../api/settingsApi";
+import { PROJECT_RULE_NAMES, type ProjectSettings } from "../../../api/settingsApi";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { personName, ruleName } from "../settingsTexts";
+import { isShownRule, type ShownRule } from "./shownRules";
 
 /**
  * Who changed each rule last, when and why (accounts.md ST-1), on demand (P-C): the rules still
- * as the installation set them when the project was created share one line.
+ * as the installation set them when the project was created share one line. Only the rules the
+ * screens show, by the names the Rules tab gives them (walk 5 of 17 Nov).
  */
 export default function RuleHistory({ lastChanges }: { lastChanges: ProjectSettings["lastChanges"] }) {
   const { t, i18n } = useTranslation();
   const at = (when: string) => formatDateTime(when, i18n.language);
-  const changes = PROJECT_RULE_NAMES.flatMap((name) => {
+  const changes = PROJECT_RULE_NAMES.filter(isShownRule).flatMap((name) => {
     const change = lastChanges[name];
     return change === undefined ? [] : [{ name, change }];
   });
-  const fromDefaults = new Map<string, ProjectRuleName[]>();
+  const fromDefaults = new Map<string, ShownRule[]>();
   for (const { name, change } of changes) {
     if (change.reason === "") fromDefaults.set(change.at, [...(fromDefaults.get(change.at) ?? []), name]);
   }

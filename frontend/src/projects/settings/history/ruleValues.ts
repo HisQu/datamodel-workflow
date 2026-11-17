@@ -1,8 +1,8 @@
 import type { TFunction } from "i18next";
 import type { ListedGroup } from "../../../api/access/accessModel";
-import type { MergeRule, ProjectRuleName, ProjectRules } from "../../../api/settingsApi";
+import type { MergeRule, ProjectRules } from "../../../api/settingsApi";
 import { newMemberGroupId, systemGroupName, type GroupNamer } from "../../../features/access";
-import { ENFORCED_CHANGE_KIND, isShownRule } from "../rules/shownRules";
+import { ENFORCED_CHANGE_KIND, type ShownRule } from "../rules/shownRules";
 
 /** What naming a rule's value needs: the words, the project's groups and the projects' names. */
 export interface RuleValueWords {
@@ -20,10 +20,9 @@ export interface RuleValueWords {
 /**
  * A rule's value as the history names it (walk 4 of 17 Nov: "from → to"), one formatter per kind
  * of value: a group by its name then, on or off, projects by name, the enforced merge row's
- * words. `null` for a rule the screens don't show (`isShownRule`), as the Rules tab hides it.
+ * words; `null` for an own-change rule without the enforced row.
  */
-export function ruleValue(rule: ProjectRuleName, rules: ProjectRules, words: RuleValueWords): string | null {
-  if (!isShownRule(rule)) return null;
+export function ruleValue(rule: ShownRule, rules: ProjectRules, words: RuleValueWords): string | null {
   const { t } = words;
   const onOff = (on: boolean) => t(on ? "permissionHistory.ruleOn" : "permissionHistory.ruleOff");
   switch (rule) {

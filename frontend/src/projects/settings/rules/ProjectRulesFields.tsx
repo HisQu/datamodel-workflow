@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ProjectSummary } from "../../../api/projectsApi";
-import type { ProjectRuleName, ProjectRules } from "../../../api/settingsApi";
+import type { ProjectRules } from "../../../api/settingsApi";
 import HoverHint from "../../../ui/feedback/HoverHint";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { ruleName } from "../settingsTexts";
@@ -56,7 +56,7 @@ function RuleField({ rule, rules, pinningChoices, onChange }: ProjectRulesFields
 }
 
 interface ToggleRuleProps {
-  name: ProjectRuleName;
+  name: RulesTabRule;
   /** The key under `projects.settings.rules` of what the rule does. */
   hint: string;
   checked: boolean;

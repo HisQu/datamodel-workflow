@@ -8,6 +8,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { itemKindText } from "../../../features/workflows/inputCards/typeWords";
 import { useProjects } from "../../projectContext";
+import { isShownRule } from "../rules/shownRules";
 import { personName, ruleName } from "../settingsTexts";
 import { historyLines, type HistoryLine } from "./historyLines";
 import { ruleValue, type RuleValueWords } from "./ruleValues";
@@ -66,8 +67,8 @@ function HistoryEntry({ line, namer, words }: { line: HistoryLine; namer: GroupN
       {itemKinds === null ? null : <p className="app-text-muted text-xs">{itemKinds.map((kind) => itemKindText(kind, t)).join(", ")}</p>}
       {event.reason === null || event.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: event.reason })}</p>}
       <p className="app-text-muted text-xs">
-        {formatDateTime(event.at, i18n.language)},{" "}
-        {event.actor === null ? t("permissionHistory.reconstructed") : t("permissionHistory.by", { name: personName(t, event.actor) })}
+        {formatDateTime(event.at, i18n.language)}
+        {joinLinkMaker(event) !== null ? null : <>, {event.actor === null ? t("permissionHistory.reconstructed") : t("permissionHistory.by", { name: personName(t, event.actor) })}</>}
       </p>
     </li>
   );
@@ -78,7 +79,7 @@ function RuleValues({ rules, words }: { rules: RulesRecord; words: RuleValueWord
   const { t } = words;
   const { after, before } = rules;
   if (after === null) return null;
-  const lines = rules.changed.flatMap((name) => {
+  const lines = rules.changed.filter(isShownRule).flatMap((name) => {
     const to = ruleValue(name, after, words);
     if (to === null) return [];
     const from = before === null ? null : ruleValue(name, before, words);
@@ -86,6 +87,12 @@ function RuleValues({ rules, words }: { rules: RulesRecord; words: RuleValueWord
     return [from === null || from === to ? t("permissionHistory.ruleSet", { rule, to }) : t("permissionHistory.ruleChanged", { rule, from, to })];
   });
   return lines.length === 0 ? null : <ul className="text-xs">{lines.map((text) => <li key={text}>{text}</li>)}</ul>;
+}
+
+/** For a join through a link: the link's maker, the event's actor, whose rights put the joiner in.
+ * The line names them as the link's maker, not as who acted (walk 5 of 17 Nov). */
+function joinLinkMaker(event: PermissionEvent): PermissionEvent["actor"] {
+  return event.change === "group_member_added" && event.joinLinkId !== null ? event.actor : null;
 }
 
 function EventText({ event, namer }: { event: PermissionEvent; namer: GroupNamer }) {
@@ -96,13 +103,15 @@ function EventText({ event, namer }: { event: PermissionEvent; namer: GroupNamer
     // With the values, each rule is named once, in its own line below (walk 5 of 17 Nov).
     return event.rules.after !== null
       ? <>{t("permissionHistory.rulesChangedHeadline")}</>
-      : <>{t("permissionHistory.rulesChanged", { rules: event.rules.changed.map((name) => ruleName(t, name)).join(", ") })}</>;
+      : <>{t("permissionHistory.rulesChanged", { rules: event.rules.changed.filter(isShownRule).map((name) => ruleName(t, name)).join(", ") })}</>;
   }
   if (event.curatedKinds !== null) {
     return event.curatedKinds.length === 0
       ? <>{t("permissionHistory.groupCurationTaken", { group })}</>
       : <>{t("permissionHistory.changes.group_curation_changed", { group, kinds: event.curatedKinds.map((kind) => itemKindText(kind, t)).join(", ") })}</>;
   }
+  const maker = joinLinkMaker(event);
+  if (maker !== null) return <>{t("permissionHistory.joinedThroughLinkOf", { group, maker: personName(t, maker) })}</>;
   if (event.change === "group_member_added" && event.joinLinkId !== null) {
     return <>{t("permissionHistory.joinedThroughLink", { group })}</>;
   }

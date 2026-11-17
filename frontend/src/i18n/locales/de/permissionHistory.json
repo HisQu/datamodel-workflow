@@ -35,6 +35,7 @@
   "groupCurationTaken": "Die Gruppe {{group}} kuratiert hier nichts mehr",
   "groupNameNow": "{{group}} (heutiger Name)",
   "joinedThroughLink": "ist über einen Beitrittslink der Gruppe {{group}} beigetreten",
+  "joinedThroughLinkOf": "ist der Gruppe {{group}} über einen Beitrittslink von {{maker}} beigetreten",
   "mergeRows": "{{administrators}}: {{administratorsValue}}; {{others}}: {{othersValue}}",
   "noProject": "kein Projekt",
   "oneItemOf": "eines einzelnen Elements der Art {{kind}}",

@@ -111,3 +111,19 @@ it("names no value of a rule the Rules tab hides", async () => {
   ]);
   await unmount();
 });
+
+// Spec: walk 5 of 17 Nov, fault 7: a join through a link read "… through a join link · by Bruno",
+// crediting the link's maker with the join. The joiner is the subject; the maker is named as the
+// link's maker, and the line credits nobody else.
+it("names a join through a link by its joiner, the link by its maker", async () => {
+  const joined: PermissionEvent = {
+    ...event(CONTRIBUTORS.groupId, "Contributors"), eventId: "joined", change: "group_member_added", joinLinkId: "fictional-link",
+    person: { userId: "fictional-nina", displayName: "Nina Neuling" }, actor: { userId: "fictional-bruno", displayName: "Bruno Beispiel" },
+  };
+  const { container, unmount } = await render([joined]);
+
+  const lines = [...container.querySelectorAll("li > p")].map((line) => line.textContent);
+  expect(lines[0]).toBe(`Nina Neuling ${i18n.t("permissionHistory.joinedThroughLinkOf", { group: i18n.t("access.systemGroups.contributors"), maker: "Bruno Beispiel" })}`);
+  expect(lines[1]).not.toContain(i18n.t("permissionHistory.by", { name: "Bruno Beispiel" }));
+  await unmount();
+});

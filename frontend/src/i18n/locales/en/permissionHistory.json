@@ -35,6 +35,7 @@
   "groupCurationTaken": "The group {{group}} no longer curates anything here",
   "groupNameNow": "{{group}} (today's name)",
   "joinedThroughLink": "joined the group {{group}} through a join link",
+  "joinedThroughLinkOf": "joined the group {{group}} through a join link {{maker}} made",
   "mergeRows": "{{administrators}}: {{administratorsValue}}; {{others}}: {{othersValue}}",
   "noProject": "no project",
   "oneItemOf": "one item of the kind {{kind}}",
