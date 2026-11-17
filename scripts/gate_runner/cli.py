@@ -199,7 +199,9 @@ def routed(arguments: argparse.Namespace) -> int:
         raise GateError(message)
     # Without an integration commit there is no change to classify: every lane runs.
     found = None if integration is None else levels.classified(ROOT, tip, integration)
-    units = plan.units_for(request, tip, found)
+    # What its checks compare with: the tip's merge base with the integration commit.
+    base = None if found is None else found.change.base
+    units = tuple(replace(unit, base=base) for unit in plan.units_for(request, tip, found))
     if arguments.local:
         return here(units, dry_run=arguments.dry_run)
     if (cli := fleet.fleet_cli()) is None:
@@ -212,7 +214,8 @@ def routed(arguments: argparse.Namespace) -> int:
         )
         raise GateError(message)
     gated = gated_commit(request.purpose, tip, integration)
-    units = tuple(replace(unit, revision=gated) for unit in units)
+    # The gated commit holds the integration commit, so that is its merge base with it.
+    units = tuple(replace(unit, revision=gated, base=integration) for unit in units)
     deadlines, again = bounds(arguments), asked_again(arguments)
     if arguments.dry_run:
         payload = fleet_set.gate_set(units, ROOT, deadlines, again=again)
@@ -220,7 +223,7 @@ def routed(arguments: argparse.Namespace) -> int:
         return 0
     if request.purpose is not plan.Purpose.MERGE:
         # A merge gate's branches passed these as builders' gates already.
-        quick_checks(tip)
+        quick_checks(tip, base)
     code = fleet_set.run_set(cli, units, ROOT, deadlines, again=again)
     if code is None:
         # Said aloud to run here instead: the same units, at the same commit.
@@ -309,7 +312,7 @@ def unknown_tests(tip: str, tests: tuple[str, ...]) -> list[str]:
     return unknown
 
 
-def quick_checks(tip: str) -> None:
+def quick_checks(tip: str, base: str | None) -> None:
     """The static leaves that take seconds and need no installed packages (QUICK_GROUP), on this
     PC against the committed tip, before a builder's gate submits anything: a failure costs no
     fleet round (four builders lost one each to check-file-size alone, 31 Oct 2026). In place
@@ -322,7 +325,7 @@ def quick_checks(tip: str) -> None:
         if status.returncode != 0 or status.stdout.strip() or tip != head(short=False):
             folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="dmw-quick-")))
             tree = folder / "tip"
-            prepare_snapshot(tree, tip)
+            prepare_snapshot(tree, tip, base)
         leaves = check_recipes(tree, group=QUICK_GROUP)
         phases = PhaseLog("quick-checks", tip[:9], Scope.STATIC_ONLY)
         try:
