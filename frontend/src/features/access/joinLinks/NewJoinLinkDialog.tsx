@@ -1,11 +1,9 @@
-import { useCallback, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AccessList } from "../../../api/access/accessModel";
-import { listInvitationGroups } from "../../../api/groupsApi";
 import { joinLinkAddress, makeJoinLink, type IssuedJoinLink } from "../../../api/joinLinksApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
-import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -14,6 +12,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { useGivableGroups } from "../invitations/useGivableGroups";
 import HeldPermissions from "../list/HeldPermissions";
 import { curatedKinds, permissionsOf } from "../model/grantSets";
 import type { GroupNamer } from "../model/groupNames";
@@ -47,12 +46,8 @@ interface NewJoinLinkDialogProps {
 export default function NewJoinLinkDialog({ projectId, list, namer, preset, onMade, onClose }: NewJoinLinkDialogProps) {
   const { t, i18n } = useTranslation();
   const formId = useId();
-  // The groups an invitation into the project may carry, the project's own only, in the list's order: a link joins one of those.
-  const loadGroups = useCallback(async (signal: AbortSignal) => {
-    const givable = new Set((await listInvitationGroups(projectId, signal)).map((group) => group.groupId));
-    return list.groups.filter((group) => group.projectId === projectId && givable.has(group.groupId));
-  }, [projectId, list]);
-  const { state: groups, reload } = useLoad(loadGroups);
+  // A link joins one of the groups an invitation into the project may carry.
+  const { state: groups, reload } = useGivableGroups(projectId, list);
   const [groupId, setGroupId] = useState("");
   const [days, setDays] = useState<number>(7);
   const [uses, setUses] = useState<number>(25);

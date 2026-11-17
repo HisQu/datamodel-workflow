@@ -717,7 +717,10 @@ set. "Default group when adding people" replaces `new_member_role`: the project'
 09:07: "I think those should be comfigurable by the project, i mean join links being reader by
 default makese sense b4 any adjustments, but you create them from within a group most of the
 times". Until the project chooses a group, and again once its chosen group is deleted, new
-members join its Readers; one rule presets both Add people and a new join link.
+members join its Readers; one rule presets both Add people and a new join link. Both start
+only at a group the maker may give a newcomer, as the server lists for an invitation (GS-7,
+GS-4), else at the least powerful such group. The rule shows on the Access page to whoever may
+manage the project's people or change its rules, editable only by the latter.
 
 ### GS-6 · One decision, with its reason
 

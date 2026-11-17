@@ -5,6 +5,9 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readAccessList } from "../../../api/access/accessApi";
 import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/accessModel";
+import type { Decision } from "../../../api/access/decisions";
+import { listInvitationGroups } from "../../../api/groupsApi";
+import type { PermittedAction } from "../../../api/permittedActions";
 import i18n from "../../../i18n";
 import ProjectAccessPage from "./ProjectAccessPage";
 
@@ -24,13 +27,15 @@ vi.mock("../../../api/access/accessApi", () => ({
   readAccessList: vi.fn(() => Promise.resolve(LIST)),
   readPersonPanel: vi.fn(() => new Promise(() => undefined)),
 }));
+vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../api/access/accessRequestsApi", () => ({ listRequestsToDecide: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
-/** The project's rule `new_member_group`, as the test sets it. */
+/** The project's rule `new_member_group`, and the viewer's decisions on the project, as each test sets them. */
 let newMemberGroup: string | null = null;
+let decisions = new Map<PermittedAction, Decision>();
 vi.mock("../projectSettingsContext", () => ({
   useProjectSettings: () => ({
-    overview: { project: { projectId: "fictional-project", name: "Fictional register" }, decisions: new Map() },
+    overview: { project: { projectId: "fictional-project", name: "Fictional register" }, decisions },
     settings: { rules: { newMemberGroup }, lastChanges: {} },
     permissionsChanged: () => undefined,
     settingsChanged: () => undefined,
@@ -50,6 +55,8 @@ afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
   container.remove();
   newMemberGroup = null;
+  decisions = new Map();
+  vi.resetAllMocks();
 });
 
 async function open(address: string) {
@@ -98,16 +105,20 @@ it("offers in Add people the installation groups the viewer may put people into"
 
 async function openAddPeople() {
   const add = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("access.addPeople"));
-  await act(async () => { add?.click(); await Promise.resolve(); });
+  await act(async () => { add?.click(); await new Promise((resolve) => { setTimeout(resolve, 0); }); });
 }
+const servedWith = (groups: readonly ListedGroup[]): AccessList => ({ ...LIST, groups, namedGroups: new Map(groups.map((listed) => [listed.groupId, listed])) });
+const offeredInInvitations = (groups: readonly ListedGroup[]) => groups.map(({ groupId, name, projectId, parentId }) => ({ groupId, name, projectId, parentId }));
+const chosenInAddPeople = () => container.querySelector("select")?.selectedOptions[0]?.textContent;
 
 // Spec: Johannes, 17 Nov 09:07: "join links being reader by default makese sense b4 any
 // adjustments"; accounts.md GS-5: one rule, the group new members join, presets Add people as it
 // presets a new join link.
 it("starts Add people at the project's Readers until the project chooses another group for new members", async () => {
   const groups = [group("helpers", "Fictional helpers", "fictional-project", true), group("readers", "Readers", "fictional-project", true, "readers")];
-  const served = { ...LIST, groups, namedGroups: new Map(groups.map((listed) => [listed.groupId, listed])) };
-  const chosen = () => container.querySelector("select")?.selectedOptions[0]?.textContent;
+  const served = servedWith(groups);
+  const chosen = chosenInAddPeople;
+  vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups));
 
   vi.mocked(readAccessList).mockResolvedValueOnce(served);
   await open("/access");
@@ -121,4 +132,36 @@ it("starts Add people at the project's Readers until the project chooses another
   await open("/access");
   await openAddPeople();
   expect(chosen()).toBe("Fictional helpers");
+});
+
+// Spec: Sol's round on b7ef5eb7f, P2 1: Change rules is its own permission. Whoever may change
+// the rule sees it, editable, without Manage people; whoever may do neither does not.
+it("shows the new-member group to whoever may change the project's rules, though they may not manage its people", async () => {
+  const groups = [group("readers", "Readers", "fictional-project", false, "readers")];
+  const allowed: Decision = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  await open("/access");
+  expect(container.textContent).not.toContain(i18n.t("access.newMembers.title"));
+
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  root = createRoot(container);
+  decisions = new Map([["manage_project_settings", allowed]]);
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  await open("/access");
+  expect(container.textContent).toContain(i18n.t("access.newMembers.title"));
+  expect(container.querySelector("select")?.selectedOptions[0]?.textContent).toBe(i18n.t("access.systemGroups.readers"));
+});
+
+// Spec: Sol's round on b7ef5eb7f, P2 2: Add people starts only at a group its maker may give a
+// newcomer, as the server says for a join link (GS-4): a lower group that gives Release, which
+// the maker lacks, is not preset though it is the project's new-member group.
+it("starts Add people at the least powerful group the maker may give where the project's new-member group is not one", async () => {
+  const groups = [group("helpers", "Fictional helpers", "fictional-project", true), group("releasers", "Fictional releasers", "fictional-project", true)];
+  newMemberGroup = "releasers";
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups.slice(0, 1)));
+  await open("/access");
+  await openAddPeople();
+
+  expect(chosenInAddPeople()).toBe("Fictional helpers");
 });
