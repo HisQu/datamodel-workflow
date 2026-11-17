@@ -187,7 +187,8 @@ def test_the_exchange_lane_builds_a_missing_nrese_before_its_databases(
     failure: str | None,
     expected: list[str],
 ) -> None:
-    unit = gate_unit(lane, tests=("tests/a.py",) if lane == "focused" else ())
+    # A named test, as the gate's own units carry: a whole-suite unit would install web packages.
+    unit = gate_unit(lane, tests=("tests/a.py",))
 
     dispatched, _pytest = server_lane(tmp_path, monkeypatch, unit, failure)
 
