@@ -14,7 +14,7 @@ import HandOffDialog from "../hosting/HandOffDialog";
 import RemoveRunDialog from "../removal/RemoveRunDialog";
 import { threadActionLayout, type ThreadAction } from "./threadActionLayout";
 import { useThreadContext } from "./threadPageContext";
-import { actionDecision, allows, heldByItsHost, lackedRunPermission } from "./viewerActions";
+import { allows, heldByItsHost } from "./viewerActions";
 import type { StepRunner } from "./useStepRunner";
 
 interface ThreadActionsProps {
@@ -54,14 +54,11 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
           connectorId: overview.attachedConnector,
         }
       : null;
-  // A fork module C refuses for what the Run's Workflow needs, such as a release the viewer may not make, stays in view,
-  // locked. A step its host can't answer offers the fork itself, so the header doesn't again.
-  const lockedFork = onForkAt === null ? lackedRunPermission(actionDecision(overview.viewer, "fork"), overview.projectId) : undefined;
-  const forkHere = heldByItsHost(overview.viewer) === null && (onForkAt !== null || lockedFork !== undefined);
+  // A step its host can't answer offers the fork itself, so the header doesn't again.
+  const forkHere = heldByItsHost(overview.viewer) === null && onForkAt !== null;
   const layout = threadActionLayout({
     reopen: may("reopen"),
     fork: forkHere,
-    mayFork: onForkAt !== null,
     saveAsWorkflow: may("save_as_workflow"),
     runOnManyDocuments: batchSource !== null,
     handOff: may("offer_hosting"),
@@ -106,8 +103,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
           variant={action === "remove" ? "danger" : layout.leading === action ? "primary" : "secondary"}
           size="xs"
           disabled={disabled(action)}
-          title={action === "fork" && lockedFork === undefined ? t("threads.fork.explanation") : undefined}
-          requires={action === "fork" ? lockedFork : undefined}
+          title={action === "fork" ? t("threads.fork.explanation") : undefined}
           onClick={() => { act(action); }}
         >
           {action === "fork" ? <ForkIcon /> : null}

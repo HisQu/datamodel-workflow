@@ -43,7 +43,7 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
     <AppButton variant="primary" size="xs" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
   );
   // Module C's decision (W-22 slice 4): asking needs permission to propose changes and what the Run's Workflow needs
-  // of its host (RunAdmission); the Workflow's need shows locked with module A's remedy, as Fork does.
+  // of its host (RunAdmission); the Workflow's need shows locked with module A's remedy, as the start does.
   const asking = actionOffer(overview.viewer, "request_hosting");
   const locked = lackedRunPermission(actionDecision(overview.viewer, "request_hosting"), overview.projectId);
   const takeOver = (

@@ -1306,6 +1306,12 @@ export const serverToBrowserSchema: object = {
       "title": "PermissionRefusal",
       "type": "string"
     },
+    "PermissionSource": {
+      "description": "Whose need a lacking permission is, so a screen says why it is asked for.",
+      "enum": ["action", "process_schema"],
+      "title": "PermissionSource",
+      "type": "string"
+    },
     "PersonalInstructionFile": {
       "properties": {
         "bytes": {"minimum": 0, "title": "Bytes", "type": "integer"},
@@ -4625,6 +4631,14 @@ export const serverToBrowserSchema: object = {
           ],
           "default": null,
           "description": "What the refusal is about: set from `refusal`, never on its own."
+        },
+        "permission_source": {
+          "anyOf": [
+            {"$ref": "#/$defs/PermissionSource"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Whose need the lacking permission is, on a refusal for one (`missing_permission`,\n`host_lacks_permission`); `None` on every other."
         },
         "refusal": {
           "anyOf": [

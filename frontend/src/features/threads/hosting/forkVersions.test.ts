@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ALLOWED } from "../../../api/access/decisionFixtures";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
 import type { ForkPreview } from "../../../api/threads/threadsApi";
 import { boundCorpusId, changesVersions, forkOntoNewest, keptNotesOf, otherCorpusVersion, previewStepName, stepOutcome, type ForkVersions } from "./forkVersions";
@@ -75,6 +76,7 @@ describe("the fork preview (D37)", () => {
       { stepKey: "quality_check", step: "check-step@v1", state: "not_due", kept: false },
     ],
     notes: [{ stepKey: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222222" }],
+    decision: ALLOWED,
   };
 
   it("names which steps keep their results and which run from the fork point", () => {

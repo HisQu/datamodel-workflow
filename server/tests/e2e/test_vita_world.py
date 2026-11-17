@@ -18,7 +18,7 @@ from tests.api.threads_setup import _ok
 from tests.e2e.acceptance_demo import waiting_step
 from tests.e2e.test_library_knowledge_runs import RELEASE
 from tests.e2e.vita_world import stage
-from tests.support import at, each
+from tests.support import at, each, through_entry
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -62,6 +62,61 @@ def _held_release_is_offered(
     assert at(to_releaser["fork"], "refusal") is None
 
 
+def _fork_decision(
+    client: TestClient, run: str, at_entry: int, headers: dict[str, str]
+) -> dict[str, JsonValue]:
+    preview = client.post(
+        f"/api/threads/{run}/fork-preview", json={"at_entry": at_entry}, headers=headers
+    )
+    decision = _ok(preview)["decision"]
+    assert isinstance(decision, dict)
+    return decision
+
+
+def _fork(client: TestClient, run: str, at_entry: int, headers: dict[str, str]) -> int:
+    body: JsonValue = {
+        "at_entry": at_entry,
+        "title": "Fork of the fictional register",
+        "bindings": None,
+        "workflow": None,
+        "continue_with_step": None,
+        "client_request_id": f"fork-{run}-{at_entry}",
+    }
+    return client.post(f"/api/threads/{run}/fork", json=body, headers=headers).status_code
+
+
+def _forks_are_decided_by_their_own_plan(
+    client: TestClient,
+    *,
+    threads: str,
+    start: JsonValue,
+    release: str,
+    as_releaser: dict[str, str],
+    as_contributor: dict[str, str],
+) -> None:
+    """Sol's round on 2912df2bd, P2 1: a Run started without release steps, then switched to the
+    release: a contributor may open its fork, and the preview decides each fork as the fork
+    route does, by its own plan's process schema: open at the entry before the switch, refused
+    with the remedy after it."""
+    started = _ok(client.post(threads, json=start, headers=as_releaser), 201)
+    run = str(at(started, "thread_id"))
+    switch: JsonValue = {
+        "event": "started",
+        "workflow": release,
+        "expected_last_entry_number": through_entry(started),
+    }
+    switched = _ok(
+        client.post(f"/api/threads/{run}/workflow-actions", json=switch, headers=as_releaser), 201
+    )
+    after = at(switched, "number")
+    assert isinstance(after, int)
+    assert at(_offered(client, run, as_contributor)["fork"], "refusal") is None
+    assert at(_fork_decision(client, run, 1, as_contributor), "allowed") is True
+    _refused_releasing(_fork_decision(client, run, after, as_contributor))
+    assert _fork(client, run, 1, as_contributor) == 201
+    assert _fork(client, run, after, as_contributor) == 403
+
+
 def test_only_people_who_may_release_start_the_library_release_and_answer_its_steps(
     tmp_path: Path,
 ) -> None:
@@ -71,10 +126,11 @@ def test_only_people_who_may_release_start_the_library_release_and_answer_its_st
     administrators may release (`release_roles`). Konrad contributes: the start's decision says
     beforehand that Konrad may not start it, and the start refuses Konrad, each for
     `make_release` with its remedy. On Bruno's Run the "what" step waits for Bruno, which is what
-    Konrad is told and what refuses Konrad's answer (the walk on ba58c3c7c, fault 1); its fork, a
-    start of the release, is refused with the remedy (fault 3). Bruno answers it; Clara, who
-    reads, starts nothing. On the Run Konrad hosts and may no longer answer, its host is given
-    the remedy, and Bruno, who may answer, is told to fork it."""
+    Konrad is told and what refuses Konrad's answer (the walk on ba58c3c7c, fault 1); Konrad may
+    open its fork, whose preview, a start of the release, refuses it with the remedy (fault 3;
+    Sol's round on 2912df2bd, P2 1). Bruno answers it; Clara, who reads, starts nothing. On the
+    Run Konrad hosts and may no longer answer, its host is given the remedy, and Bruno, who may
+    answer, is told to fork it."""
     with capture_database(tmp_path) as settings, TestClient(create_app(settings)) as client:
         world = stage(client)
         project = world.project
@@ -103,10 +159,10 @@ def test_only_people_who_may_release_start_the_library_release_and_answer_its_st
             "subject": None,
         }
 
-        def start(key: str) -> JsonValue:
+        def start(key: str, workflow: str | None = release) -> JsonValue:
             return {
                 "title": "Release the fictional register",
-                "workflow": release,
+                "workflow": workflow,
                 "bindings": bindings,
                 "settings": None,
                 "client_request_id": f"release-{key}",
@@ -133,7 +189,16 @@ def test_only_people_who_may_release_start_the_library_release_and_answer_its_st
         to_konrad = _offered(client, thread, as_konrad)
         assert at(to_konrad["answer_request"], "refusal") == "saved_not_host"
         assert at(to_konrad["answer_request"], "remedy") is None
-        _refused_releasing(to_konrad["fork"])
+        assert at(to_konrad["fork"], "refusal") is None
+        _refused_releasing(_fork_decision(client, thread, 1, as_konrad))
+        _forks_are_decided_by_their_own_plan(
+            client,
+            threads=threads,
+            start=start("switched", None),
+            release=release,
+            as_releaser=as_bruno,
+            as_contributor=as_konrad,
+        )
         _held_release_is_offered(client, world.held_release, as_konrad, as_bruno)
         what: JsonValue = {
             "model_version": content_version.split("@")[1],

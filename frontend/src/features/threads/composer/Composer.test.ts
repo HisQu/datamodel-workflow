@@ -25,8 +25,8 @@ vi.mock("../../search", async () => {
 
 const LIVE_AND_IDLE: ComposerFacts = {
   threadState: "live",
-  posting: { allowed: true, refusal: null, concern: null, remedy: null },
-  replying: { allowed: true, refusal: null, concern: null, remedy: null },
+  posting: { allowed: true, refusal: null, concern: null, remedy: null, source: null },
+  replying: { allowed: true, refusal: null, concern: null, remedy: null, source: null },
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
@@ -89,7 +89,7 @@ describe("a Run whose route the host's connector can't run now", () => {
 describe("references sent to the chat while this Thread takes no messages (TR-B3-01)", () => {
   it("stay in view in the saved Thread's composer, beside its Fork, and can be dropped", async () => {
     const onFork = vi.fn();
-    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, threadState: "saved", posting: { allowed: false, refusal: "saved_not_host", concern: "viewer", remedy: null } }, onFork })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, threadState: "saved", posting: { allowed: false, refusal: "saved_not_host", concern: "viewer", remedy: null, source: null } }, onFork })); await Promise.resolve(); });
     await act(async () => {
       sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: "A written message" });
       await Promise.resolve();

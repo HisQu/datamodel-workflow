@@ -156,6 +156,8 @@
       "noDataModel": "Noch nichts zu veröffentlichen: Dieses Projekt hat kein Datenmodell, und eine Datenveröffentlichung wird gegen eines geprüft."
     },
     "button": "Neue Datenveröffentlichung …",
+    "checkFailed": "Konnte nicht prüfen, ob Sie hier eine Datenveröffentlichung erstellen dürfen.",
+    "checking": "Es wird geprüft, ob Sie hier eine Datenveröffentlichung erstellen dürfen …",
     "currentVersion": "Aktuelle Inhaltsversion:",
     "download": "Herunterladen",
     "downloadAlways": "Jede Datenveröffentlichung lässt sich auch als Datei herunterladen (N-Quads oder TriG), jedes Mal genau dieselben Bytes.",

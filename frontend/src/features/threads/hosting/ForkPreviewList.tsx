@@ -1,7 +1,6 @@
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { previewFork, type ForkChoice, type ForkPreview } from "../../../api/threads/threadsApi";
-import { useLoad } from "../../../shared/loading/useLoad";
+import type { ForkPreview } from "../../../api/threads/threadsApi";
+import type { LoadState } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
@@ -13,14 +12,13 @@ import KeptInputNoteLine from "./KeptInputNoteLine";
  * What the fork would keep and run (D37), from the server's own fork plan, so the preview
  * and the fork cannot differ: the steps that keep their results, the one that runs from the
  * fork point, and a quiet note on a kept step that read an item which has a newer version now:
- * by the item's name, with the exact versions in the tooltip only.
+ * by the item's name, with the exact versions in the tooltip only. A preview that couldn't be read offers to read it
+ * again, since the fork waits for its decision.
  */
-export default function ForkPreviewList({ threadId, projectId, choice }: { threadId: string; projectId: string; choice: ForkChoice }) {
+export default function ForkPreviewList({ state, projectId, onRetry }: { state: LoadState<ForkPreview>; projectId: string; onRetry: () => void }) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => previewFork(threadId, choice, signal), [threadId, choice]);
-  const { state } = useLoad(load);
   if (state.status !== "loaded") {
-    return <LoadStatus state={state} loadingLabel={t("threads.fork.preview.loading")} compact={true} />;
+    return <LoadStatus state={state} loadingLabel={t("threads.fork.preview.loading")} onRetry={onRetry} compact={true} />;
   }
   return state.value.steps.length === 0 ? null : <PreviewSteps preview={state.value} projectId={projectId} />;
 }

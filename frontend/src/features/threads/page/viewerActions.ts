@@ -8,6 +8,9 @@ import type { ThreadViewer, ViewerAction, ViewerActionName } from "../../../api/
  * with A's remedy (SOT-02, GS-8).
  */
 export type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;
+/** Whose need a permission the viewer lacks is, as module C says: the action's own right, or what the Run's process
+ * schema needs of whoever answers or hosts it. */
+export type PermissionSource = NonNullable<ViewerAction["permission_source"]>;
 
 export interface ActionDecision {
   readonly allowed: boolean;
@@ -16,9 +19,11 @@ export interface ActionDecision {
   readonly concern: RefusalConcern | null;
   /** What would open it, for a permission the viewer lacks. */
   readonly remedy: AccessRemedy | null;
+  /** Whose need that permission is; `null` on any other answer. */
+  readonly source: PermissionSource | null;
 }
 
-const NOT_LISTED: ActionDecision = { allowed: false, refusal: null, concern: null, remedy: null };
+const NOT_LISTED: ActionDecision = { allowed: false, refusal: null, concern: null, remedy: null, source: null };
 
 function listed(viewer: ThreadViewer, action: ViewerActionName, target: string | null): ViewerAction | undefined {
   return (viewer.actions ?? []).find((candidate) => candidate.action === action && (target === null || candidate.target === target));
@@ -28,7 +33,7 @@ export function actionDecision(viewer: ThreadViewer, action: ViewerActionName, t
   const found = listed(viewer, action, target);
   if (found === undefined) return NOT_LISTED;
   const refusal = found.refusal ?? null;
-  return { allowed: refusal === null, refusal, concern: found.concern ?? null, remedy: readRemedy(found.remedy) };
+  return { allowed: refusal === null, refusal, concern: found.concern ?? null, remedy: readRemedy(found.remedy), source: found.permission_source ?? null };
 }
 
 export function allows(viewer: ThreadViewer, action: ViewerActionName, target: string | null = null): boolean {
@@ -40,17 +45,14 @@ export function asDecision(decision: ActionDecision, projectId: string): Decisio
   return { refusal: decision.refusal, concern: decision.concern, remedy: decision.remedy, projectId };
 }
 
-/** Module A's name for the right to propose changes: what forking and running a Run on one's own PC need first. */
-const PROPOSING = "propose";
-
 /**
- * A refusal for what the Run's Workflow needs of whoever runs it (`RunAdmission`), which the action's button shows locked
- * with module A's remedy, as the start does; `undefined` for any other answer. A person without the right to propose
- * changes never had these actions: the screen leaves them out, or says why its own way, as for every action they lack
- * (the orchestrator's walk on 710adf694: a reader's locked Fork named only Propose on a release Run).
+ * A refusal for what the Run's process schema needs of whoever runs it (`RunAdmission`), which the action's button shows
+ * locked with module A's remedy, as the start does; `undefined` for any other answer. Module C says which need it is
+ * (Sol's round on 2912df2bd, P2 3). A person without the action's own right never had it: the screen leaves it out, or
+ * says why its own way, as for every action they lack (the orchestrator's walk on 710adf694).
  */
 export function lackedRunPermission(decision: ActionDecision, projectId: string): Decision | undefined {
-  return decision.refusal === "missing_permission" && decision.remedy?.needs !== PROPOSING ? asDecision(decision, projectId) : undefined;
+  return decision.refusal === "missing_permission" && decision.source === "process_schema" ? asDecision(decision, projectId) : undefined;
 }
 
 /**

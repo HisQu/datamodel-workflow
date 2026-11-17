@@ -3,9 +3,10 @@ and of that person's live state, built for each caller and never broadcast. Pure
 
 Each action is decided by the same rule its command's guard raises from (`action_rules.py`), with
 module A's permission given as a value, so an offer and its command never disagree. A permission
-the person lacks is A's refusal, `missing_permission`, with A's remedy (SOT-02 slice 3). A refused
-action carries its reason and what the reason is about: the web keeps one refused for who the
-person is in view and says why, and leaves out one the Run's state refuses.
+the person lacks is A's refusal, `missing_permission`, with A's remedy (SOT-02 slice 3) and
+whose need it is (`PermissionSource`). A refused action carries its reason and what the reason is
+about: the web keeps one refused for who the person is in view and says why, and leaves out one
+the Run's state refuses.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from dmw.kernel.action_decisions import ActionDecision, PermissionRefusal
 from dmw.threads.domain.action_rules import (
@@ -82,7 +83,9 @@ class ViewerActionName(StrEnum):
     RUN_ON_MANY = "run_on_many"
     """Start this Run's setup on many documents, on the host's PC (UC-8)."""
     FORK = "fork"
-    """Fork the Run at an entry into a new Run of the same project; needs PROPOSE_CHANGE there."""
+    """Open the fork of the Run at an entry, which needs PROPOSE_CHANGE in its project. Whether a
+    given fork may start, its own plan's process schema decides (`RunAdmission`): the fork
+    preview serves that decision for the entry and Workflow chosen."""
     SAVE_AS_WORKFLOW = "save_as_workflow"
     """Propose a Workflow made from the Run's path; needs PROPOSE_CHANGE in its project."""
     REMOVE = "remove"
@@ -91,9 +94,35 @@ class ViewerActionName(StrEnum):
     says."""
 
 
+class PermissionSource(StrEnum):
+    """Whose need a lacking permission is, so a screen says why it is asked for."""
+
+    ACTION = "action"
+    """The action's own right in the project: COMMENT, PROPOSE_CHANGE or the erasure's."""
+    PROCESS_SCHEMA = "process_schema"
+    """What the Run's process schema needs (`WorkflowOutline.needs`) of whoever answers or
+    hosts it."""
+
+
+_FROM_PERMISSIONS: frozenset[object] = frozenset(
+    {PermissionRefusal.MISSING_PERMISSION, ActionRefusal.HOST_LACKS_PERMISSION}
+)
+
+
 class ViewerAction(ActionDecision[ViewerActionName, ActionRefusal | PermissionRefusal]):
     """One action of the Run and whether this person may take it now. `target` is the open
     turn's ID, the waiting request's entry number, or a step key."""
+
+    permission_source: PermissionSource | None = None
+    """Whose need the lacking permission is, on a refusal for one (`missing_permission`,
+    `host_lacks_permission`); `None` on every other."""
+
+    @model_validator(mode="after")
+    def _source_with_its_refusal(self) -> ViewerAction:
+        if (self.permission_source is not None) != (self.refusal in _FROM_PERMISSIONS):
+            message = "a permission refusal, and only one, says whose need it is"
+            raise ValueError(message)
+        return self
 
 
 class ThreadViewer(ThreadsModel):
@@ -141,26 +170,28 @@ class ViewerPermissions:
 
     @property
     def commenting(self) -> _Lacking | None:
-        return None if self.may_comment else _Lacking(self.comment_remedy)
+        return None if self.may_comment else _Lacking(self.comment_remedy, PermissionSource.ACTION)
 
     @property
     def proposing(self) -> _Lacking | None:
-        return None if self.may_propose else _Lacking(self.propose_remedy)
+        return None if self.may_propose else _Lacking(self.propose_remedy, PermissionSource.ACTION)
 
     @property
     def removing(self) -> _Lacking | None:
-        return None if self.may_remove else _Lacking(self.remove_remedy)
+        return None if self.may_remove else _Lacking(self.remove_remedy, PermissionSource.ACTION)
 
     @property
     def running(self) -> _Lacking | None:
-        return None if self.may_run else _Lacking(self.run_remedy)
+        return None if self.may_run else _Lacking(self.run_remedy, PermissionSource.PROCESS_SCHEMA)
 
 
 @dataclass(frozen=True, slots=True)
 class _Lacking:
-    """Module A's refusal of a permission the person lacks, with what would open it."""
+    """Module A's refusal of a permission the person lacks, with what would open it and whose
+    need it is."""
 
     remedy: AccessRemedy | None
+    source: PermissionSource
 
 
 type _Refusal = ActionRefusal | _Lacking | HostLacking | None
@@ -175,6 +206,7 @@ def _action(
             target=target,
             refusal=PermissionRefusal.MISSING_PERMISSION,
             remedy=refusal.remedy,
+            permission_source=refusal.source,
         )
     if isinstance(refusal, HostLacking):
         return ViewerAction(
@@ -182,6 +214,7 @@ def _action(
             target=target,
             refusal=ActionRefusal.HOST_LACKS_PERMISSION,
             remedy=refusal.remedy,
+            permission_source=PermissionSource.PROCESS_SCHEMA,
         )
     return ViewerAction(action=action, target=target, refusal=refusal)
 
@@ -237,8 +270,9 @@ def thread_viewer(
     proposing = permissions.proposing
     actions.extend(_hosting_actions(view, actor, proposing=proposing, running=permissions.running))
     actions += [
-        # A fork is a start of the Run's Workflow, admitted as every start is (`RunAdmission`).
-        _action(ViewerActionName.FORK, proposing or permissions.running),
+        # Opening a fork is the basic right; a fork's own plan is admitted as every start is
+        # (`RunAdmission`), and its preview says so for the entry chosen.
+        _action(ViewerActionName.FORK, proposing),
         _action(ViewerActionName.SAVE_AS_WORKFLOW, proposing),
         _action(ViewerActionName.REMOVE, permissions.removing),
     ]
@@ -302,7 +336,8 @@ def _hosting_actions(
     view: PathView, actor: str, *, proposing: _Lacking | None, running: _Lacking | None
 ) -> list[ViewerAction]:
     """The host's own actions and the way to them (P9): each listed where it applies to the Run
-    now, refused by the rule its command raises from; a batch's items start as every Run does."""
+    now, refused by the rule its command raises from; a batch's items start as every Run does,
+    by the batch route's PROPOSE_CHANGE and what the Run's Workflow needs."""
     hosting = hosting_refusal(view, actor)
     actions = [
         _action(ViewerActionName.RENAME, hosting),
@@ -326,7 +361,7 @@ def _hosting_actions(
     if closed_refusal(view) is not None:
         actions.append(_action(ViewerActionName.REOPEN, host_refusal(view, actor)))
     if view.workflow is not None:
-        actions.append(_action(ViewerActionName.RUN_ON_MANY, hosting or running))
+        actions.append(_action(ViewerActionName.RUN_ON_MANY, hosting or proposing or running))
         leaving = (
             ViewerActionName.LEAVE_WORKFLOW
             if view.workflow_active

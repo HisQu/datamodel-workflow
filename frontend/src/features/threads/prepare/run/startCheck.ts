@@ -23,7 +23,11 @@ const CHECKING: StartCheck = { status: "checking" };
 
 /** The check for `workflow` from the server's decision (`null`: not asked yet); a free Thread asks nothing. */
 export function startCheck(workflow: string | null, decision: LoadState<Decision | null>, retry: () => void): StartCheck {
-  if (workflow === null) return CLEAR;
+  return workflow === null ? CLEAR : decisionCheck(decision, retry);
+}
+
+/** The check from the server's decision on one start, as read (`null`: not asked yet), such as a fork preview's. */
+export function decisionCheck(decision: LoadState<Decision | null>, retry: () => void): StartCheck {
   if (decision.status === "failed") return { status: "failed", error: decision.error, retry };
   if (decision.status === "loading" || decision.value === null) return CHECKING;
   return decision.value.refusal === null ? CLEAR : { status: "refused", decision: decision.value };

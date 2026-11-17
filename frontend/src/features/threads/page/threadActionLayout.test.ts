@@ -11,11 +11,10 @@ const NONE: ThreadActionFacts = {
   resumeWorkflow: false,
   remove: false,
   mayWrite: false,
-  mayFork: false,
 };
 /** A live Run's host, with a Workflow followed and a batch possible. */
-const HOST_LIVE: ThreadActionFacts = { ...NONE, fork: true, mayFork: true, saveAsWorkflow: true, runOnManyDocuments: true, handOff: true, leaveWorkflow: true, mayWrite: true };
-const READER: ThreadActionFacts = { ...NONE, fork: true, mayFork: true };
+const HOST_LIVE: ThreadActionFacts = { ...NONE, fork: true, saveAsWorkflow: true, runOnManyDocuments: true, handOff: true, leaveWorkflow: true, mayWrite: true };
+const READER: ThreadActionFacts = { ...NONE, fork: true };
 
 describe("the header's actions", () => {
   // Who has which is module C's (W-22 slice 4, tests/threads/domain/test_viewer_actions.py); the header orders them.
@@ -35,12 +34,6 @@ describe("the header's actions", () => {
     expect(threadActionLayout(NONE)).toEqual({ actions: [], leading: null });
     expect(threadActionLayout(HOST_LIVE).leading).toBeNull();
     expect(threadActionLayout({ ...READER, reopen: true, saveAsWorkflow: true })).toEqual({ actions: ["reopen", "fork", "saveAsWorkflow"], leading: "reopen" });
-  });
-
-  it("keeps a Fork the viewer may not take in view, never as the leading action", () => {
-    // Spec: the orchestrator's walk on ba58c3c7c, fault 3: Konrad was offered a primary Fork of a release Run the
-    // server refuses him; a fork module C refuses for a missing permission stays in view, locked, not leading.
-    expect(threadActionLayout({ ...READER, mayFork: false })).toEqual({ actions: ["fork"], leading: null });
   });
 
   // Johannes, 3 Nov 23:45: he removes a broken Run himself in the app; the erasure is for who may delete the project.

@@ -41,20 +41,10 @@ async function show(fork: Record<string, unknown>, onForkAt: ((entryNumber: numb
   });
 }
 
-it("keeps a Fork the server refuses for a missing permission in view, locked and not leading; one it allows leads", async () => {
-  // Spec: the orchestrator's walk on ba58c3c7c, fault 3: on Bruno's release Run Konrad was offered a primary Fork that
-  // RunAdmission refuses; module C's fork decision carries that refusal with module A's remedy, so the header shows it.
-  const remedy = { needs: "release", holders: ["Administrators"], deciders: ["Bruno Beispiel"], can_request: false };
+it("leads with Fork for a viewer who may propose changes but not write in the Run, and forks at the latest entry", async () => {
+  // Spec: Sol's round on 2912df2bd, P2 1: opening a fork is the right to propose changes; whether a fork may start is its
+  // own plan's, which the fork preparation shows for the entry chosen (ForkPreparation.test.ts).
   const onForkAt = vi.fn();
-  await show({ refusal: "missing_permission", concern: "viewer", remedy }, null);
-  const locked = container.querySelector("button");
-  expect(locked?.textContent).toBe("threads.fork.atLatest");
-  expect(locked?.getAttribute("aria-disabled")).toBe("true");
-  expect(locked?.className).not.toContain("app-button-primary");
-  await act(async () => { locked?.click(); await Promise.resolve(); });
-  expect(onForkAt).not.toHaveBeenCalled();
-  expect(container.textContent).toContain("refusals.blocked.haveIt");
-
   await show({ refusal: null, concern: null, remedy: null }, onForkAt);
   const allowed = container.querySelector("button");
   expect(allowed?.hasAttribute("aria-disabled")).toBe(false);
