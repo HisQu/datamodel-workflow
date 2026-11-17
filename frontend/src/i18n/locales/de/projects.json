@@ -84,6 +84,7 @@
         "release_roles": "Wer Datenveröffentlichungen erstellen darf",
         "server_key_groups": "Wer die API-Schlüssel des Servers nutzen darf"
       },
+      "newMembersOnAccess": "Die Gruppe für neue Mitglieder wird auf der Seite „Zugriff“ festgelegt.",
       "otherAuthors": "Andere Autorinnen und Autoren",
       "pinningProjectOther": "Nicht verfügbares Projekt",
       "pinningProjectsDefaultsHint": "An: Ein neues Projekt beginnt mit einer leeren Liste. Niemand kann es als Bibliothek festlegen, bis seine Administration Projekte aufführt.",

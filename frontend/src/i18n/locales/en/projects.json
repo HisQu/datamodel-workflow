@@ -84,6 +84,7 @@
         "release_roles": "Who may make data releases",
         "server_key_groups": "Who may use the server's API keys"
       },
+      "newMembersOnAccess": "The group new members join is set on the Access page.",
       "otherAuthors": "Other authors",
       "pinningProjectOther": "Unavailable project",
       "pinningProjectsDefaultsHint": "On: a new project starts with an empty list, so nobody can pin it as a library until its administrators list projects.",

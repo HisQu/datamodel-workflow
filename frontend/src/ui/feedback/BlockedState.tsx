@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { Decision } from "../../api/access/decisions";
 import { appPaths } from "../../shared/routing/appPaths";
 import AskForAccess from "./AskForAccess";
@@ -17,6 +17,7 @@ import { decisionReason, needText } from "./refusalWords";
  */
 export default function BlockedState({ decision, children = null }: { decision: Decision; children?: ReactNode }) {
   const { t, i18n } = useTranslation();
+  const { pathname } = useLocation();
   const { remedy } = decision;
   if (decision.refusal === null) return children;
   if (decision.refusal !== "missing_permission" || remedy === null) return <p className="text-sm">{decisionReason(t, decision)}</p>;
@@ -31,7 +32,8 @@ export default function BlockedState({ decision, children = null }: { decision: 
     <div className="space-y-2 text-sm">
       <p className="font-semibold">{t("refusals.blocked.need", { permission: needText(t, remedy.needs) })}</p>
       <p className="app-text-muted">{who.join(" ")}</p>
-      {decision.projectId === null ? null : (
+      {/* Never a way to the page one is on (walk 4 of 17 Nov). */}
+      {decision.projectId === null || pathname === appPaths.projectSettingsAccess(decision.projectId) ? null : (
         <p><Link className="app-link" to={appPaths.projectSettingsAccess(decision.projectId)}>{t("refusals.blocked.accessPage")}</Link></p>
       )}
       {remedy.canRequest ? <AskForAccess projectId={decision.projectId} needs={remedy.needs} /> : null}

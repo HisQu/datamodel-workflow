@@ -721,7 +721,7 @@ members join its Readers; one rule presets both Add people and a new join link. 
 only at a group the maker may give a newcomer, as the server lists for an invitation (GS-7,
 GS-4), else at the least powerful such group. The rule shows on the Access page to whoever sees
 it, editable by whoever may change the project's rules, people managers or not; to the others
-with what they lack (GS-8).
+with what they lack (GS-8). It is edited there only; the Rules tab says where.
 
 ### GS-6 · One decision, with its reason
 
@@ -803,7 +803,8 @@ opening (`useLoad` with `once`): a change of language does not ask again, nor do
 no answer until the person presses Try again, and leaving the page stops one still waiting. A link that does not work, an address
 without one and the lock each have the page's own words and a way onward (sign-in, or the
 projects when signed in), with no request ID. A new link starts at the group new members join
-(GS-5), or at the group whose screen it is made from; where its maker may not give that group,
+(GS-5), or at the group whose screen it is made from, which lists that group's own links with
+Revoke as the Access page does; where its maker may not give that group,
 at the least powerful group they may give. It says what joining through it gives. The link's dialog and its
 page, like an invitation's page, name what it gives by the permissions' full names, a line each;
 the page has them from the preview, worked out as an invitation's offer is (F133). The issued

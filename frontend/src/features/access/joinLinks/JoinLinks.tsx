@@ -21,13 +21,15 @@ import NewJoinLinkDialog from "./NewJoinLinkDialog";
  * still can be, since a use given back after a failed join could be taken again
  * (`JoinLinkRepository.give_back`). An expired one never admits again, so revoking it would
  * change nothing and is not offered. New link makes one, starting at `preset`, the group the
- * project's new members join. Groups are named as the project's list
- * names them (`groupNamer`).
+ * project's new members join. With `group`, on a group's page (walk 4 of 17 Nov), only the links
+ * into that group, and a new one starts there. Groups are named as the project's list names them
+ * (`groupNamer`).
  */
-export default function JoinLinks({ projectId, list, namer, preset }: { projectId: string; list: AccessList; namer: GroupNamer; preset: string | undefined }) {
+export default function JoinLinks({ projectId, list, namer, preset, group }: JoinLinksProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listJoinLinks(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
+  const shown = state.status === "loaded" ? state.value.filter((link) => group === undefined || link.groupId === group) : [];
   const [making, setMaking] = useState(false);
   const [revoking, setRevoking] = useState<JoinLink | null>(null);
 
@@ -35,15 +37,15 @@ export default function JoinLinks({ projectId, list, namer, preset }: { projectI
     <Section title={t("access.joinLinks.title")} hint={t("access.joinLinks.hint")}
       actions={<AppButton variant="secondary" size="sm" onClick={() => { setMaking(true); }}>{t("access.joinLinks.new")}</AppButton>}>
       {state.status !== "loaded" ? <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} /> : (
-        state.value.length === 0 ? <EmptyState>{t("access.joinLinks.none")}</EmptyState> : (
+        shown.length === 0 ? <EmptyState>{t("access.joinLinks.none")}</EmptyState> : (
           <ul className="app-divide-y text-sm">
-            {state.value.map((link) => (
+            {shown.map((link) => (
               <JoinLinkRow key={link.linkId} link={link} groupName={namer.name(link.groupId, link.groupName)} onRevoke={() => { setRevoking(link); }} />
             ))}
           </ul>
         )
       )}
-      {making ? <NewJoinLinkDialog projectId={projectId} list={list} namer={namer} preset={preset} onMade={refresh} onClose={() => { setMaking(false); }} /> : null}
+      {making ? <NewJoinLinkDialog projectId={projectId} list={list} namer={namer} preset={group ?? preset} onMade={refresh} onClose={() => { setMaking(false); }} /> : null}
       {revoking === null ? null : (
         <ConfirmAction title={t("access.joinLinks.revokeTitle", { group: namer.name(revoking.groupId, revoking.groupName) })} confirmLabel={t("access.joinLinks.revoke")} tone="danger"
           onConfirm={async () => { await revokeJoinLink(revoking.linkId); refresh(); }} onClose={() => { setRevoking(null); }}>
@@ -52,6 +54,16 @@ export default function JoinLinks({ projectId, list, namer, preset }: { projectI
       )}
     </Section>
   );
+}
+
+interface JoinLinksProps {
+  projectId: string;
+  list: AccessList;
+  namer: GroupNamer;
+  /** Where a new link starts: the project's new-member group. */
+  preset?: string;
+  /** The group whose page this is: only its links, and a new one starts there. */
+  group?: string;
 }
 
 function JoinLinkRow({ link, groupName, onRevoke }: { link: JoinLink; groupName: string; onRevoke: () => void }) {

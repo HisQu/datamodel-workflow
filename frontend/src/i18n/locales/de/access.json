@@ -139,7 +139,7 @@
   "newGroupButton": "+ Neue Gruppe",
   "newGroupItem": "Neue Gruppe …",
   "newMembers": {
-    "hint": "„Personen hinzufügen“ und ein neuer Beitrittslink beginnen mit dieser Gruppe: mit der Gruppe „Lesende“, bis Sie eine andere wählen. Ein Link von der Seite einer Gruppe beginnt mit dieser Gruppe.",
+    "hint": "„Personen hinzufügen“ und ein neuer Beitrittslink beginnen mit dieser Gruppe. Ein Link von der Seite einer Gruppe beginnt mit dieser Gruppe.",
     "join": "Gruppe für neue Mitglieder",
     "title": "Neue Mitglieder"
   },

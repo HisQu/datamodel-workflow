@@ -16,6 +16,8 @@ export interface GroupNamer {
   readonly name: (groupId: string, served?: string) => string;
   /** A source's path: "Historians › Student assistants". */
   readonly path: (groupIds: readonly string[]) => string;
+  /** A group as a record named it then: DMW's own groups in the user's language, others by that name. */
+  readonly recorded: (groupId: string, then: string) => string;
 }
 
 /** Names from a scope's list, with any further groups a panel names. */
@@ -26,5 +28,9 @@ export function groupNamer(t: TFunction, list: AccessList, more: ReadonlyMap<str
     if (system !== undefined) return systemGroupName(t, system);
     return list.namedGroups.get(groupId)?.name ?? more.get(groupId)?.name ?? (served === undefined || served === "" ? t("access.removedGroup") : served);
   };
-  return { name, path: (groupIds) => groupIds.map((groupId) => name(groupId)).join(" › ") };
+  const recorded = (groupId: string, then: string) => {
+    const system = systems.get(groupId);
+    return system === undefined ? then : systemGroupName(t, system);
+  };
+  return { name, path: (groupIds) => groupIds.map((groupId) => name(groupId)).join(" › "), recorded };
 }

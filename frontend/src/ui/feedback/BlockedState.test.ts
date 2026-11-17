@@ -109,3 +109,16 @@ it("leads a project's refusal to that project's Access page, and an installation
   await act(async () => { root.render(routed(refused({ needs: "create_projects", holders: [], deciders: [], canRequest: false }))); await Promise.resolve(); });
   expect(container.querySelector("a")).toBeNull();
 });
+
+// Spec: walk 4 of 17 Nov, fault 3: on the project's Access page itself, a refusal's way to that
+// page led to the page the reader was on. No link to the page one is on.
+it("offers no way to the project's Access page on that page itself", async () => {
+  const access = "/projects/fictional-project/settings/access";
+  await act(async () => {
+    root.render(createElement(MemoryRouter, { initialEntries: [access] },
+      createElement(BlockedState, { decision: refused({ needs: "change_rules", holders: [], deciders: [], canRequest: false }, "fictional-project") })));
+    await Promise.resolve();
+  });
+  expect(container.querySelector(`a[href="${access}"]`)).toBeNull();
+  expect(container.textContent).toContain(i18n.t("refusals.blocked.administrator"));
+});

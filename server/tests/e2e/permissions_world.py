@@ -20,7 +20,9 @@ The group new members join (Johannes, 17 Nov 09:07): the register chose its Revi
 reason, so `project-settings` starts Add people and a new join link there; Letters of Sonstwo
 never chose, so `other-project-settings` starts them at its Readers; `project-group`'s own new
 join link starts at Contributors, the group it is made from; `join-link-contributors` is a
-ready link into Contributors, as one made there, for `third-joiner` to land in.
+ready link into Contributors, as one made there, for `third-joiner` to land in; it shows on
+`project-group` among Contributors' own links. `project-history` holds the register's rule
+changes and its groups' events, DMW's own groups named in the reader's language.
 
 Who may do what of it, each a persona with custom groups (no starter group holds these splits):
 `rule-keeper` is in the register's Rule keepers (View, Change rules) and changes the rule on
@@ -389,6 +391,7 @@ def stage(api: StackApi, setup_token: str) -> tuple[dict[str, dict[str, str]], d
         "included-group": f"{access}/groups/{historians}",
         "access-panel": f"{access}?person={users[BY_GROUP[0]]}",
         "project-rules": f"/projects/{register}/settings/rules",
+        "project-history": f"/projects/{register}/settings/history",
         "runs": "/threads",
         "invitation": f"/invitation#token={preview}",
         **{

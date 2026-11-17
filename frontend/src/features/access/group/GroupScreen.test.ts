@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/accessModel";
 import { listInvitationGroups } from "../../../api/groupsApi";
 import { invite } from "../../../api/invitationsApi";
+import { listJoinLinks, type JoinLink } from "../../../api/joinLinksApi";
 import type * as InvitationsApi from "../../../api/invitationsApi";
 import i18n from "../../../i18n";
 import type { AccessChanges } from "../changes/useAccessChanges";
@@ -14,6 +15,7 @@ import GroupScreen from "./GroupScreen";
 
 vi.mock("../../../api/access/accessApi", () => ({ suggestGroupMembers: vi.fn() }));
 vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn() }));
+vi.mock("../../../api/joinLinksApi", () => ({ listJoinLinks: vi.fn(), makeJoinLink: vi.fn(), revokeJoinLink: vi.fn(), joinLinkAddress: (secret: string) => secret }));
 vi.mock("../../../api/invitationsApi", async (importOriginal) => ({ ...(await importOriginal<typeof InvitationsApi>()), invite: vi.fn() }));
 
 const group = (groupId: string, system: SystemGroup | null): ListedGroup => ({
@@ -32,6 +34,7 @@ let root: Root;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
+  vi.mocked(listJoinLinks).mockResolvedValue([]);
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -119,4 +122,19 @@ it("starts a join link made from a group's screen at that group", async () => {
   await act(async () => { buttonNamed(i18n.t("access.joinLinks.new"))?.click(); await settle(); });
 
   expect(document.querySelector<HTMLSelectElement>("select")?.selectedOptions[0]?.textContent).toBe(i18n.t("access.systemGroups.curators"));
+});
+
+// Spec: walk 4 of 17 Nov, fault 7: a link made from a group's page showed only in the Access
+// page's list. The group's page lists its own links, with Revoke as the Access page has it.
+it("lists on a group's page the join links into that group only, with Revoke", async () => {
+  const link = (groupId: string): JoinLink => ({
+    linkId: `link-${groupId}`, groupId, groupName: groupId, madeBy: "Bruno Beispiel", madeAt: "2026-11-17T09:00:00Z",
+    expiresAt: "2026-11-24T09:00:00Z", maximumUses: 5, uses: 0, state: "active",
+  });
+  vi.mocked(listJoinLinks).mockResolvedValue([link("curators"), link("contributors")]);
+  await showGroup(LIST, "curators");
+  await act(async () => { await settle(); });
+
+  const rows = [...container.querySelectorAll("li")].filter((row) => row.textContent.includes(i18n.t("access.joinLinks.revoke")));
+  expect(rows.map((row) => row.querySelector("p")?.textContent)).toEqual([i18n.t("access.systemGroups.curators")]);
 });
