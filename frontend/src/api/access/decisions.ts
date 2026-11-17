@@ -2,6 +2,7 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { readStringList } from "../content/contentDecoders";
 import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { PERMITTED_ACTIONS, type PermittedAction } from "../permittedActions";
+import { SYSTEM_GROUPS, type SystemGroup } from "./accessModel";
 
 /**
  * One action's decision for the person (SOT-02), whichever module serves it: allowed, or refused
@@ -25,11 +26,18 @@ export type RefusalCode = AccessRefusal | ApiSchema<"ReviewRefusal"> | ApiSchema
 export interface AccessRemedy {
   /** The grant, as module A names it: `propose`, or `curate:<item kind>`. */
   readonly needs: string;
-  /** The groups that give it, by name; none where the person may not read them. */
-  readonly holders: readonly string[];
+  /** The groups that give it; none where the person may not read them. */
+  readonly holders: readonly RemedyGroup[];
   /** Who can grant it, by name; none: an administrator. */
   readonly deciders: readonly string[];
   readonly canRequest: boolean;
+}
+
+/** A group that gives a missing permission: its stored name, and which of DMW's own groups it
+ * is, which a screen names in the user's language (walk 4 of 17 Nov). */
+export interface RemedyGroup {
+  readonly name: string;
+  readonly system: SystemGroup | null;
 }
 
 export interface Decision<R extends RefusalCode = RefusalCode> {
@@ -55,7 +63,10 @@ export function readRemedy(value: unknown): AccessRemedy | null {
   const remedy = readObject(value, "remedy");
   return {
     needs: readString(remedy, "needs"),
-    holders: readStringList(remedy, "holders"),
+    holders: readArray(remedy["holder_groups"], "remedy groups", (item) => {
+      const group = readObject(item, "remedy group");
+      return { name: readString(group, "name"), system: group["system"] === null ? null : readOneOf(group, "system", SYSTEM_GROUPS) };
+    }),
     deciders: readStringList(remedy, "deciders"),
     canRequest: readBoolean(remedy, "can_request"),
   };

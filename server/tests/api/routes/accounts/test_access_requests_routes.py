@@ -120,6 +120,7 @@ def test_a_refusal_says_what_is_missing_and_names_people_only_to_readers(
         "remedy": {
             "needs": "change_rules",
             "holders": ["Administrators"],
+            "holder_groups": [{"name": "Administrators", "system": "project_administrators"}],
             "deciders": ["Lea Lead"],
             "can_request": True,
         },
@@ -127,12 +128,19 @@ def test_a_refusal_says_what_is_missing_and_names_people_only_to_readers(
     assert at(by_outsider, "remedy") == {
         "needs": "view",
         "holders": [],
+        "holder_groups": [],
         "deciders": [],
         "can_request": True,
     }, "someone who can't read the project hears no names"
     assert (at(at_installation, "resource_kind"), at(at_installation, "remedy")) == (
         "installation",
-        {"needs": "manage_accounts", "holders": [], "deciders": [], "can_request": False},
+        {
+            "needs": "manage_accounts",
+            "holders": [],
+            "holder_groups": [],
+            "deciders": [],
+            "can_request": False,
+        },
     )
 
 
@@ -159,6 +167,10 @@ def test_the_project_and_the_session_say_why_each_action_is_closed(client: TestC
     assert at(propose, "remedy") == {
         "needs": "propose",
         "holders": ["Administrators", "Contributors"],
+        "holder_groups": [
+            {"name": "Administrators", "system": "project_administrators"},
+            {"name": "Contributors", "system": "contributors"},
+        ],
         "deciders": ["Lea Lead"],
         "can_request": True,
     }

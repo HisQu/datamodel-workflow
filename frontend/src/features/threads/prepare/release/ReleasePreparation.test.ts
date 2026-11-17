@@ -60,7 +60,7 @@ it("tells someone who may not release what is missing, and asks for no Workflows
   // Spec: accounts.md GS-8 and redesign R3-5: a refusal names what is missing and who can add it,
   // with BlockedState, the one component for it; nothing is loaded for a start that can't happen.
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  fixture.releasing = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "release", holders: ["Administrators"], deciders: ["Ada Fiktiva"], canRequest: false }, projectId: "fictional-project" };
+  fixture.releasing = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "release", holders: [{ name: "Administrators", system: "project_administrators" }], deciders: ["Ada Fiktiva"], canRequest: false }, projectId: "fictional-project" };
   const fetched = vi.fn(() => Promise.resolve(Response.json({})));
   vi.stubGlobal("fetch", fetched);
   const container = document.createElement("div");

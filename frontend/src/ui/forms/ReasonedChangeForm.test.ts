@@ -16,7 +16,7 @@ const onSave = vi.fn<(draft: string, reason: string) => Promise<void>>();
 const field = (value: string, onChange?: (value: string) => void) =>
   createElement("input", { "aria-label": "Fictional setting", value, readOnly: onChange === undefined, onChange: (event: { target: { value: string } }) => { onChange?.(event.target.value); } });
 
-const CHANGE_RULES = refused({ needs: "change_rules", holders: ["Administrators"], deciders: ["Ada Fiktiva"], canRequest: false }, "fictional-project");
+const CHANGE_RULES = refused({ needs: "change_rules", holders: [{ name: "Administrators", system: "project_administrators" }], deciders: ["Ada Fiktiva"], canRequest: false }, "fictional-project");
 
 /** The form with the decision on changing it; none: whoever sees it may change it. */
 const show = (requires?: Decision) =>

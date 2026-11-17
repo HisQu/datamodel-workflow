@@ -22,7 +22,11 @@ never chose, so `other-project-settings` starts them at its Readers; `project-gr
 join link starts at Contributors, the group it is made from; `join-link-contributors` is a
 ready link into Contributors, as one made there, for `third-joiner` to land in; it shows on
 `project-group` among Contributors' own links. `project-history` holds the register's rule
-changes and its groups' events, DMW's own groups named in the reader's language.
+changes, each changed rule from its value before to its value after (the group new members
+join: Readers to Reviewers; the first record only the values it set), and its groups' events,
+DMW's own groups named in the reader's language. On `project-settings`, `reader`'s refusals
+name the groups that give what she lacks: DMW's own in the reader's language, the register's
+own groups by their name.
 
 Who may do what of it, each a persona with custom groups (no starter group holds these splits):
 `rule-keeper` is in the register's Rule keepers (View, Change rules) and changes the rule on

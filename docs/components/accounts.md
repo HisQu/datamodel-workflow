@@ -835,8 +835,11 @@ As built (slice 3, server):
 - **One refusal shape.** Module A's decisions are the kernel's `ActionDecision` (`AccessAction`):
   a block is A's own code (`project_not_active`, `not_deletable`, `dmw_core`, concern `state`),
   a missing grant the kernel's `missing_permission` (concern `viewer`) with A's remedy
-  `{needs, holders, deciders, can_request}`. Module C's two permission codes became
-  `missing_permission` too, with the remedy A names for each follower.
+  `{needs, holders, holder_groups, deciders, can_request}`. Module C's two permission codes
+  became `missing_permission` too, with the remedy A names for each follower.
+  `holder_groups` names the groups of `holders`, in the same order, each with which of DMW's
+  own groups it is (`system`), so a refusal names those in the reader's language (walk 4,
+  17 Nov 2026); `holders`, the stored names alone, stays for web builds older than it.
 - **The remedy** (`domain/access_remedies.py`): the groups of the scope that give the grant,
   the installation's Administrators and Everyone aside, and who may put the person into one,
   by the checks of adding a member: the scope's manage permission, the rank and the grant

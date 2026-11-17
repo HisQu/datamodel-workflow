@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal, RefusalConcern
+from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal, RefusalConcern, RemedyGroup
 from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.threads.domain.action_rules import ActionRefusal
 from dmw.threads.domain.path_view import fold_path
@@ -83,7 +83,11 @@ def test_a_missing_permission_carries_what_module_a_says_would_open_it() -> None
     """Spec: GS-8 and SOT-02 slice 3. A permission the reader lacks is module A's one refusal,
     `missing_permission`, about the viewer, with A's remedy; the Run's own refusals carry none."""
     remedy = AccessRemedy(
-        needs="view", holders=["Contributors"], deciders=["Ada Fictional"], can_request=True
+        needs="view",
+        holders=["Contributors"],
+        holder_groups=[RemedyGroup(name="Contributors", system="contributors")],
+        deciders=["Ada Fictional"],
+        can_request=True,
     )
     view = fold_path(_live_with_open_turn().entries, OUTLINE, first_own_number=1)
     permissions = ViewerPermissions(

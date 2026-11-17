@@ -85,6 +85,18 @@ class StepRefusal(DecisionRefusal):
         return RefusalConcern.STATE
 
 
+class RemedyGroup(BaseModel):
+    """A group that gives a refused action's missing grant, as its refusal names it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", use_attribute_docstrings=True)
+
+    name: str
+    """The group's name as stored: people's own name for it, DMW's English name for its own."""
+    system: str | None
+    """Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),
+    so a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own."""
+
+
 class AccessRemedy(BaseModel):
     """What would open a refused action, where the refusal is a permission the viewer lacks.
     Only module A fills it, cut to what the viewer may read."""
@@ -94,7 +106,10 @@ class AccessRemedy(BaseModel):
     needs: str
     """The missing grant, as module A names it."""
     holders: list[str]
-    """The groups that hold it."""
+    """The groups that hold it, by stored name; kept for web builds older than
+    `holder_groups`, which names the same groups in the same order."""
+    holder_groups: list[RemedyGroup]
+    """The groups that hold it, each saying whether it is one of DMW's own."""
     deciders: list[str]
     """The people who can grant it."""
     can_request: bool

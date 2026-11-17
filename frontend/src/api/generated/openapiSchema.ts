@@ -5501,8 +5501,14 @@ export interface components {
              */
             deciders: string[];
             /**
+             * Holder Groups
+             * @description The groups that hold it, each saying whether it is one of DMW's own.
+             */
+            holder_groups: components["schemas"]["RemedyGroup"][];
+            /**
              * Holders
-             * @description The groups that hold it.
+             * @description The groups that hold it, by stored name; kept for web builds older than
+             *     `holder_groups`, which names the same groups in the same order.
              */
             holders: string[];
             /**
@@ -15782,6 +15788,23 @@ export interface components {
              * @description A commit on the project content's `main` to check against; null: the newest model version.
              */
             model_version?: string | null;
+        };
+        /**
+         * RemedyGroup
+         * @description A group that gives a refused action's missing grant, as its refusal names it.
+         */
+        RemedyGroup: {
+            /**
+             * Name
+             * @description The group's name as stored: people's own name for it, DMW's English name for its own.
+             */
+            name: string;
+            /**
+             * System
+             * @description Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),
+             *     so a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own.
+             */
+            system: string | null;
         };
         /**
          * RemoteRevocation

@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
-import type { AccessList, NamedGroup, SystemGroup } from "../../../api/access/accessModel";
+import type { AccessList, NamedGroup } from "../../../api/access/accessModel";
+import { systemGroupName } from "../../../api/access/systemGroupWords";
 
 /**
  * Group names as the screens show them. DMW's own groups read in the user's language
@@ -7,9 +8,7 @@ import type { AccessList, NamedGroup, SystemGroup } from "../../../api/access/ac
  * name people gave them. A path joins a group and the groups around it, outermost first.
  */
 
-export function systemGroupName(t: TFunction, system: SystemGroup): string {
-  return t(`access.systemGroups.${system}`);
-}
+export { systemGroupName };
 
 export interface GroupNamer {
   /** The group's name; a group the list doesn't know by the name the server served with it, else (none, or empty) as "a removed group". */
