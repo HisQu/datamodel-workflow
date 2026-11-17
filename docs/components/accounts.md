@@ -591,7 +591,11 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   it (`rules_before`, none for the project's first) and the groups those name by their names
   at the record's time, from the project's own group events (`rule_groups`); nothing new is
   stored. The web shows each changed rule "from → to", the first record only the value it
-  set; a group with no name in that history reads by today's name, said so.
+  set; a group with no name in that history reads by today's name, said so. A page reads
+  no more than it needs: with a rules record, one query for the rules record before its
+  first, one for the names recorded for the groups its rules name (index
+  `project_group_order`); without one, nothing more. An event that records no name, such as
+  a join link revoked after its group, leaves the last name recorded.
 
 ### ST-2 · What is applied today, and the seams
 

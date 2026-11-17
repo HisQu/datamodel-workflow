@@ -34,6 +34,7 @@ from dmw.accounts.domain.project_settings import (
     ProjectSettingsChange,
 )
 from dmw.accounts.domain.projects import CurationScope, ProjectRole
+from dmw.accounts.domain.rule_history import RecordedGroupName
 from dmw.accounts.domain.users import AccountState
 from dmw.accounts.domain.values import ItemKindName
 from dmw.accounts.persistence.settings_documents import (
@@ -49,6 +50,8 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 PERMISSION_EVENTS_COLLECTION_NAME: Final = "accounts_permission_events"
@@ -57,6 +60,15 @@ PERMISSION_EVENT_INDEXES: Final = (
     IndexDefinition(
         name="project_order",
         keys=(("project_id", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)),
+    ),
+    # The names a project's events recorded for some of its groups, for its rule history.
+    IndexDefinition(
+        name="project_group_order",
+        keys=(
+            ("project_id", SortDirection.ASCENDING),
+            ("group_id", SortDirection.ASCENDING),
+            ("_id", SortDirection.ASCENDING),
+        ),
     ),
 )
 
@@ -91,6 +103,21 @@ class _PermissionEventDocument(StoredDocument):
     group_ids: list[uuid.UUID] | None = None
     # Join link events (#192.2), and a member added through a link; absent from all others.
     join_link_id: uuid.UUID | None = None
+
+
+class _GroupNameDocument(StoredDocument):
+    """A group event's group fields alone, for the rule history."""
+
+    id: uuid.UUID = Field(alias="_id")
+    group_id: uuid.UUID
+    group_name: str | None = None
+
+    def domain(self) -> RecordedGroupName:
+        return RecordedGroupName(
+            event_id=PermissionEventId(self.id),
+            group_id=GroupId(self.group_id),
+            name=self.group_name or "",
+        )
 
 
 def _group_records(
@@ -297,6 +324,37 @@ class PermissionEventRepository:
             limit=None,
         )
         return [_event_from(document) for document in documents]
+
+    async def settings_record_before(
+        self, project_id: ProjectId, before: PermissionEventId
+    ) -> PermissionEvent | None:
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "change": PermissionChange.PROJECT_SETTINGS_CHANGED.value,
+                "_id": {"$lt": before.value},
+            },
+            sort=(("_id", SortDirection.DESCENDING),),
+            limit=1,
+        )
+        return _event_from(documents[0]) if documents else None
+
+    async def recorded_group_names(
+        self, project_id: ProjectId, group_ids: Collection[GroupId], *, through: PermissionEventId
+    ) -> list[RecordedGroupName]:
+        if not group_ids:
+            return []
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "group_id": {"$in": sorted(group_id.value for group_id in group_ids)},
+                "_id": {"$lte": through.value},
+            },
+            sort=(("_id", SortDirection.ASCENDING),),
+            limit=None,
+            fields=("group_id", "group_name"),
+        )
+        return [_GroupNameDocument.from_document(document).domain() for document in documents]
 
     async def settings_in_force(
         self, project_id: ProjectId, at: datetime

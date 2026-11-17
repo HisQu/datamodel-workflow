@@ -141,7 +141,7 @@ async def list_permission_history(
 ) -> list[PermissionEventBody]:
     project = ProjectId.parse(project_id)
     events = await accounts.permission_history.history(principal, project, limit=limit)
-    rules = await accounts.permission_history.rule_record_changes(principal, project)
+    rules = await accounts.permission_history.rule_record_changes(principal, project, events)
     names = await display_names(
         accounts,
         [event.user_id for event in events if event.user_id is not None]

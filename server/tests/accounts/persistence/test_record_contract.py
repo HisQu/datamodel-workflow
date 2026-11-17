@@ -20,7 +20,8 @@ from dmw.accounts import (
     ProjectSettings,
     User,
 )
-from dmw.accounts.domain.identifiers import PermissionEventId
+from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
+from dmw.accounts.domain.permission_history import GroupChangeRecord
 from dmw.accounts.domain.project_settings import (
     ProjectRuleName,
     ProjectSettingsChange,
@@ -108,6 +109,58 @@ async def test_the_rules_in_force_are_the_last_record_made_by_then_as_the_histor
         assert await records.permission_events.settings_in_force(project, at) == expected
     assert await records.permission_events.settings_in_force(project, NOON - 2 * minute) is None
     assert len(history) == 5
+
+
+def _group_event(project_id: ProjectId, group: GroupId, name: str, at: datetime) -> PermissionEvent:
+    return PermissionEvent(
+        id=PermissionEventId.generate(),
+        project_id=project_id,
+        change=PermissionChange.GROUP_CHANGED,
+        user_id=None,
+        membership=None,
+        curation=None,
+        settings=None,
+        group_change=GroupChangeRecord(group_id=group, group_name=name),
+        actor=None,
+        at=at,
+        reconstructed=False,
+    )
+
+
+async def test_a_rule_history_page_reads_the_record_before_it_and_its_groups_names_alone(
+    records: AccountRecords, tmp_path: Path
+) -> None:
+    """Sol's round of 17 Nov, P2: a page of the history reads what its rules records need
+    through two queries: the last rule record before a record, and the names this project's
+    events recorded for some groups up to a record, in recorded order; never another
+    project's, another group's or a later one."""
+    defaults = ProjectSettings.from_defaults(
+        settings_with_local_configuration(tmp_path, "").accounts.project_defaults
+    )
+    project, other = ProjectId.generate(), ProjectId.generate()
+    seminar, readers = GroupId.generate(), GroupId.generate()
+    events = records.permission_events
+    first = _rule_record(project, defaults, NOON)
+    made = _group_event(project, seminar, "Seminar", NOON)
+    elsewhere = _group_event(other, seminar, "Not this project's", NOON)
+    unasked = _group_event(project, readers, "Readers", NOON)
+    second = _rule_record(project, _rules(defaults), NOON)
+    revoked = _group_event(project, seminar, "", NOON)
+    third = _rule_record(project, _rules(defaults), NOON)
+    later = _group_event(project, seminar, "Seminar 2027", NOON)
+    for event in (first, made, elsewhere, unasked, second, revoked, third, later):
+        await events.insert(event)
+
+    assert await events.settings_record_before(project, first.id) is None
+    before_third = await events.settings_record_before(project, third.id)
+    assert before_third is not None
+    assert before_third.id == second.id
+    names = await events.recorded_group_names(project, {seminar}, through=third.id)
+    assert [(name.event_id, name.group_id, name.name) for name in names] == [
+        (made.id, seminar, "Seminar"),
+        (revoked.id, seminar, ""),
+    ]
+    assert await events.recorded_group_names(project, set(), through=third.id) == []
 
 
 @pytest.mark.mongo_integration
