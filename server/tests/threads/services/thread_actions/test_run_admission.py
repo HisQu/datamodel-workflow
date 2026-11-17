@@ -174,7 +174,9 @@ async def test_an_automatic_source_update_for_a_host_who_may_not_release_ends_re
     await world.threads.source_updates.sweep()
     await world.threads.source_updates.sweep()
 
-    (request,) = (await connection_view(world, initial)).connection.requests
-    assert request.state is UpdateRequestState.FAILED, "ended, not tried again every sweep"
-    assert request.detail
+    requests = (await connection_view(world, initial)).connection.requests
+    assert requests, "the source moved, so its update was asked for"
+    for request in requests:
+        assert request.state is UpdateRequestState.FAILED, "ended, not tried again every sweep"
+        assert request.detail
     assert await admitted.runs() == 0

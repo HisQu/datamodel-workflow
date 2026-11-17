@@ -403,6 +403,8 @@ class Conversation:
                     "This entry is no human step waiting for an answer.",
                     details={"entry_number": answers_entry},
                 )
+            # Whoever answers holds what the Run's Workflow needs, said first as its viewer says it.
+            await RunAdmission(context.run_permissions).require_answer(loaded, actor)
             response_kind = request.payload.response.get("kind")
             if request_audience(str(response_kind), loaded.view.state).writes:
                 require_writer(loaded.view, actor)
@@ -410,8 +412,6 @@ class Conversation:
                 # The memories service, or the result's curators, decide who answers
                 # (ADR-0031 D5, ADR-0026 slice 3a), not the host.
                 require_not_closed(loaded.view)
-            # Whoever answers holds what the Run's Workflow needs, as its viewer offers.
-            await RunAdmission(context.run_permissions).require_answer(loaded, actor)
             if response_kind == WORKSPACE_FILE_RESPONSE:
                 result = workspace_file_result(request.payload, workspace_file, result)
             elif workspace_file is not None:

@@ -21,7 +21,7 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.api.threads_people import RUN_ERASURE_NEEDS, AccountsRunPermissions, run_actions
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, ThreadId
+from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.threads import (
     ThreadOverview,
     ThreadRecord,
@@ -104,12 +104,12 @@ class ThreadCaller:
             (decision for decision in others[len(RUN_ERASURE_NEEDS) :] if not decision.allowed),
             None,
         )
-        host = overview.loaded.thread.host
         host_refused = (
-            bool(running)
-            and host != self.principal.user_id
+            outline is not None
+            and bool(outline.needs)
+            and (host := UserId.parse(overview.loaded.view.host)) != self.principal.user_id
             and await AccountsRunPermissions(self.accounts).refusal(
-                overview.loaded.thread.project_id, host, () if outline is None else outline.needs
+                overview.loaded.thread.project_id, host, outline.needs
             )
             is not None
         )

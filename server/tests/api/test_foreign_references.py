@@ -213,7 +213,7 @@ def test_a_start_reads_what_its_workflow_needs_only_at_its_own_projects_content_
     b = _project_b(world)
     own = facts_of(world.thread_body)["bindings"]
     assert isinstance(own, dict)
-    absent = f"{CollectionId.generate()}@{'0' * 40}"
+    absent = f"{CollectionId.generate()}@{'1' * 40}"
     threads = f"/api/projects/{b['project_id']}/threads"
     for content_version in (str(own["content_version"]), absent):
         bindings: JsonValue = {
