@@ -6,7 +6,7 @@
     "empty": "Dieses Projekt hat keine Quellverbindungen.",
     "failures": {
       "corpus_missing": "Ihr Korpus existiert nicht mehr.",
-      "host_may_not_release": "Ihr Prozessschema erstellt eine Datenveröffentlichung, und die Person, auf deren PC es läuft, darf in diesem Projekt keine Datenveröffentlichungen erstellen. Sobald sie es darf, fragt „Jetzt aktualisieren“ erneut an.",
+      "host_may_not_release": "Die Person, für die diese Aktualisierung läuft, darf in diesem Projekt keine Veröffentlichungen erstellen. Sobald sie es darf, fragt „Jetzt aktualisieren“ erneut an.",
       "source_commit_missing": "Die Quelle enthält diese Version nicht mehr.",
       "workflow_unavailable": "Ihre Prozessschema-Version ist in diesem Projekt nicht mehr verfügbar."
     },
