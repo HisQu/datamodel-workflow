@@ -1,7 +1,7 @@
 import { createContext, useContext, type RefObject } from "react";
 import type { WorkflowInputSummary } from "../../../api/content/workflowsApi";
 import type { StepDisplayState } from "../../../api/threads/liveMessages";
-import type { ThreadOverview, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
+import type { ThreadOverview, ThreadSummary, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
 import type { DeclaredStepInput } from "../entries/startInputs";
 import type { ToolApproval } from "../entries/toolApproval";
 import type { TurnProgressMap, WorkProgress } from "../live/turnProgress";
@@ -44,6 +44,8 @@ export interface ThreadContextValue {
   readonly addressedHostOffer: string | null;
   /** Fork at an entry; `null` when the viewer may not fork in this project. */
   readonly onForkAt: ((entryNumber: number) => void) | null;
+  /** The Run's forks, read once per page (`useThreadForks`); `null` while unknown. */
+  readonly forks: readonly ThreadSummary[] | null;
   /** The human step waiting for an answer. */
   readonly openHumanStepEntry: number | null;
   /**

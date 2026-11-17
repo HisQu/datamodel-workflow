@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ALLOWED, refused } from "../../../../api/access/decisionFixtures";
 import type { Decision } from "../../../../api/access/decisions";
-import { previewFork, type ForkChoice, type ForkPreview } from "../../../../api/threads/threadsApi";
+import { previewFork, type ForkPreview } from "../../../../api/threads/forkReads";
+import type { ForkChoice } from "../../../../api/threads/threadsApi";
 import { UiErrorException } from "../../../../errors/uiError";
 import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
 import { startFork } from "../startCommands";
@@ -18,6 +19,8 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
   ENTRIES_PAGE_LIMIT: 100,
   readThread: vi.fn(() => Promise.resolve({ threadId: "thread-1", projectId: "fictional-project", title: "Fictional register", workflow: null, lastEntryNumber: 0 })),
   readEntries: vi.fn(() => Promise.resolve({ entries: [] })),
+}));
+vi.mock("../../../../api/threads/forkReads", () => ({
   readForkPoint: vi.fn((_thread: string, atEntry: number) => Promise.resolve({ atEntry, bindings: BINDINGS, workflow: null })),
   previewFork: vi.fn(),
 }));
@@ -51,7 +54,7 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** The fork's own plan as the server previews it: nothing to keep, and its decision. */
 const preview = (choice: ForkChoice, decision: Decision): ForkPreview =>
-  ({ atEntry: choice.atEntry, workflow: null, continueWithStep: null, steps: [], notes: [], decision }) as ForkPreview;
+  ({ atEntry: choice.atEntry, workflow: null, continueWithStep: null, steps: [], notes: [], decision, refusedForItsSteps: decision.refusal !== null }) as ForkPreview;
 
 function button(label: string): HTMLButtonElement {
   const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
@@ -81,12 +84,15 @@ it("shows the server's refusal of the fork chosen, from its own plan, and starts
 
   const refusedFork = await prepare(4);
   expect(container.textContent).toContain("refusals.blocked.need");
+  // The orchestrator's walk on d0763d1ea, fault 3: the refusal says why, in one line.
+  expect(container.textContent).toContain("threads.fork.needsWhy");
   expect(refusedFork.disabled).toBe(true);
   await act(async () => { refusedFork.click(); await settled(); });
   expect(startFork).not.toHaveBeenCalled();
 
   const allowedFork = await prepare(2);
   expect(container.textContent).not.toContain("refusals.blocked.need");
+  expect(container.textContent).not.toContain("threads.fork.needsWhy");
   expect(allowedFork.disabled).toBe(false);
   await act(async () => { allowedFork.click(); await settled(); });
   expect(startFork).toHaveBeenCalledWith(expect.objectContaining({ atEntry: 2, threadId: "thread-1" }));

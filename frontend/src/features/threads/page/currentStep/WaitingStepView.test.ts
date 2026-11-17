@@ -20,6 +20,7 @@ vi.mock("../../entries/HumanStepEntries", () => ({ HumanStepAnswer: () => "answe
 vi.mock("../../../memories/steps/KeepMemoryStep", () => ({ default: () => "keep form" }));
 vi.mock("../../../memories/steps/ReviewMemoryStep", () => ({ default: () => "memory review" }));
 vi.mock("./EditStepView", () => ({ default: () => "edit form" }));
+vi.mock("../ForkLink", () => ({ default: ({ fork }: { fork: { threadId: string } }) => `link to ${fork.threadId}` }));
 vi.mock("../../../../ui/feedback/BlockedState", () => ({ default: ({ decision }: { decision: { remedy: { needs: string } | null; projectId: string } }) => `needs ${decision.remedy?.needs ?? "?"} in ${decision.projectId}` }));
 vi.mock("../../talk/TalkWithAgent", () => ({
   default: ({ reviewEntry, reviewed, unavailable }: { reviewEntry: number; reviewed: string | null; unavailable?: string }) =>
@@ -44,10 +45,11 @@ let root: Root;
 
 /** Request 7 waits, entry 9 is the last; module C allows answering it, or refuses with `refusal` (and `remedy`), and asking the
  * agent with `replyRefusal`; `onForkAt` is there when the viewer may fork. */
-async function show(payload: HumanStepRequestedPayload, refusal: ViewerRefusal | null, replyRefusal: ActionRefusal | null = null, remedy: unknown = null, onForkAt: ((entryNumber: number) => void) | null = null): Promise<void> {
+async function show(payload: HumanStepRequestedPayload, refusal: ViewerRefusal | null, replyRefusal: ActionRefusal | null = null, remedy: unknown = null, onForkAt: ((entryNumber: number) => void) | null = null, forks: unknown[] | null = null): Promise<void> {
   const viewer = { actions: [{ action: "answer_request", target: "7", refusal, remedy }, { action: "request_reply", target: null, refusal: replyRefusal }] };
   const projection = { open_human_step: { request_entry: 7, step_key: "confirm", response_kind: "text", audience: "host" } };
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", host: "host-1", viewer, projection, lastEntryNumber: 9 }, nameOf: () => "Hanna", onForkAt } as unknown as ThreadContextValue;
+  const overview = { projectId: "fictional-project", host: "host-1", viewer, projection, lastEntryNumber: 9, workflow: "release-workflow@0002" };
+  const context = { threadId: "thread-1", overview, nameOf: () => "Hanna", onForkAt, forks } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WaitingStepView, { entry, payload })));
     await Promise.resolve();
@@ -125,18 +127,34 @@ it("offers who may answer a saved Run whose host lacks its permission a fork, ne
   // viewer is told why and offered Fork from the latest entry, worded for this case; without fork rights, only the why.
   const onForkAt = vi.fn();
   await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, null, onForkAt);
-  expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permissionthreads.header.forkAndRun");
+  expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permission threads.waits.forkYourselfthreads.header.forkAndRun");
   await act(async () => { container.querySelector("button")?.click(); await Promise.resolve(); });
   expect(onForkAt).toHaveBeenCalledWith(9);
   await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission");
-  expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permission");
+  expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permission threads.waits.othersForkUnnamed");
 });
 
 it("names the host and what they lack where module C says it, as the badge does", async () => {
   // Spec: the orchestrator's walk on 710adf694, fault 1: the line named neither Konrad nor the missing permission.
   const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
   await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, remedy);
-  expect(container.textContent).toBe("inputs, to read threads.waits.hostLacks");
+  expect(container.textContent).toBe("inputs, to read threads.waits.hostLacks threads.waits.othersFork");
+});
+
+it("says a fork of the Run completed its process schema, with the way there, and urges no other fork", async () => {
+  // Spec: the orchestrator's walk on d0763d1ea, fault 2: after Bruno's fork released, held-release still said "Fork it
+  // to go on yourself." with a primary "Fork and run it yourself"; only the header's "1 fork:" line said otherwise.
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  const fork = (threadId: string, reference: string, completed: boolean) => ({ threadId, projection: { workflow: { reference, completed, active: !completed } } });
+  const released = [fork("fork-open", "release-workflow@0002", false), fork("fork-done", "release-workflow@0003", true)];
+  await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, remedy, vi.fn(), released);
+  expect(container.textContent).toBe("inputs, to read threads.waits.completedInFork link to fork-donethreads.waits.hostLacksthreads.header.forkAndRun");
+  expect(container.querySelector("button")?.className).not.toContain("app-button-primary");
+
+  const elsewhere = [fork("fork-other", "other-workflow@0001", true)];
+  await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, remedy, vi.fn(), elsewhere);
+  expect(container.textContent).toBe("inputs, to read threads.waits.hostLacks threads.waits.forkYourselfthreads.header.forkAndRun");
+  expect(container.querySelector("button")?.className).toContain("app-button-primary");
 });
 
 it("shows a memory's review to an approver who may not write, and its keep form only to someone who may (ADR-0031 D5)", async () => {

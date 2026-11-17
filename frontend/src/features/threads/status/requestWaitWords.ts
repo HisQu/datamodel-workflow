@@ -19,19 +19,32 @@ export function requestWaitText(step: ProjectedHumanStep, refusal: ViewerRefusal
  * Why nobody answers the step where it waits: the Run runs on its host's PC, and the host lacks what its Workflow needs
  * (module C's `host_lacks_permission`, with the host's remedy), named as far as module A names it.
  */
-export function hostLacksText(answering: ActionDecision, hostName: string, t: TFunction): string {
+export function hostLacksReason(answering: ActionDecision, hostName: string, t: TFunction): string {
   const needs = answering.remedy?.needs;
   return needs === undefined ? refusalText(t, "host_lacks_permission") : t("threads.waits.hostLacks", { name: hostName, permission: needText(t, needs) });
 }
 
 /**
+ * Why nobody answers the step there, and who can go on: the viewer, by forking it, where they are offered that fork
+ * (`mayFork`); otherwise whoever holds what it needs (the orchestrator's walk on d0763d1ea, fault 1: a reader was told
+ * to fork).
+ */
+export function hostLacksText(answering: ActionDecision, hostName: string, mayFork: boolean, t: TFunction): string {
+  const needs = answering.remedy?.needs;
+  const next = mayFork ? t("threads.waits.forkYourself")
+    : needs === undefined ? t("threads.waits.othersForkUnnamed")
+    : t("threads.waits.othersFork", { permission: needText(t, needs) });
+  return `${hostLacksReason(answering, hostName, t)} ${next}`;
+}
+
+/**
  * Why the waiting step can't be answered where it waits, for this viewer (the orchestrator's walk on 710adf694): to the
  * host, their own missing permission, which their step shows; to others, the host's. `null` where it can, and the badge
- * says whom it waits for. `hostName` is `null` when the viewer hosts the Run.
+ * says whom it waits for. `hostName` is `null` when the viewer hosts the Run; `mayFork`: the viewer is offered its fork.
  */
-export function blockedWaitText(answering: ActionDecision, projectId: string, hostName: string | null, t: TFunction): string | null {
+export function blockedWaitText(answering: ActionDecision, projectId: string, hostName: string | null, mayFork: boolean, t: TFunction): string | null {
   if (hostName === null) return answering.refusal === "missing_permission" ? decisionReason(t, asDecision(answering, projectId)) : null;
-  return answering.refusal === "host_lacks_permission" ? hostLacksText(answering, hostName, t) : null;
+  return answering.refusal === "host_lacks_permission" ? hostLacksText(answering, hostName, mayFork, t) : null;
 }
 
 /**

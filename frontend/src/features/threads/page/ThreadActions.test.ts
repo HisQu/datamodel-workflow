@@ -29,9 +29,9 @@ afterEach(async () => {
 });
 
 /** A saved Run someone else hosts, which the viewer reads: module C's decision on its fork is `fork`. */
-async function show(fork: Record<string, unknown>, onForkAt: ((entryNumber: number) => void) | null, answer: Record<string, unknown> | null = null): Promise<void> {
+async function show(fork: Record<string, unknown>, onForkAt: ((entryNumber: number) => void) | null, answer: Record<string, unknown> | null = null, latest: Record<string, unknown> = fork): Promise<void> {
   const answering = answer === null ? [] : [{ action: "answer_request", target: "2", ...answer }];
-  const viewer = { actions: [{ action: "post_message", target: null, refusal: "saved_not_host", concern: "viewer" }, { action: "fork", target: null, ...fork }, ...answering] };
+  const viewer = { actions: [{ action: "post_message", target: null, refusal: "saved_not_host", concern: "viewer" }, { action: "fork", target: null, ...fork }, { action: "fork_at_latest", target: null, ...latest }, ...answering] };
   const overview = { projectId: "fictional-project", workflow: null, attachedConnector: null, bindings: {}, settings: {}, title: "Release the fictional register", viewer };
   const context = { threadId: "thread-1", overview, onForkAt } as unknown as ThreadContextValue;
   const runner = { state: { status: "idle" }, act: vi.fn() } as unknown as StepRunner;
@@ -68,4 +68,15 @@ it("shows no Fork to a reader without the right to propose changes, as before, o
   const remedy = { needs: "propose", holders: ["Administrators", "Contributors"], deciders: [], can_request: true };
   await show({ refusal: "missing_permission", concern: "viewer", remedy }, null);
   expect(container.textContent).not.toContain("threads.fork.atLatest");
+});
+
+it("keeps Fork, not leading, where a fork at the latest entry needs what the viewer lacks for the Run's process schema", async () => {
+  // Spec: the orchestrator's walk on d0763d1ea, fault 3: on Bruno's release Run, Konrad's primary Fork led only to
+  // "You need …"; module C's `fork_at_latest` says so, with its source, and an earlier entry may still need nothing.
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  await show({ refusal: null, concern: null, remedy: null }, vi.fn(), null, { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" });
+  const fork = container.querySelector("button");
+  expect(fork?.textContent).toBe("threads.fork.atLatest");
+  expect(fork?.hasAttribute("aria-disabled")).toBe(false);
+  expect(fork?.className).not.toContain("app-button-primary");
 });

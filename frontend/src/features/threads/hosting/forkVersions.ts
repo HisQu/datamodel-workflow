@@ -1,6 +1,6 @@
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
 import type { KeptInputNote } from "../../../api/threads/threadDecoders";
-import type { ForkPreview, ForkPreviewStep } from "../../../api/threads/threadsApi";
+import type { ForkPreview, ForkPreviewStep } from "../../../api/threads/forkReads";
 import type { StepNames } from "../data/stepNames";
 import type { ThreadBindings } from "../../../api/threads/liveMessages";
 import { parseCollectionVersionRef, VERSION_SEPARATOR } from "../../../shared/references/contentReferences";

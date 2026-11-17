@@ -86,6 +86,11 @@ class ViewerActionName(StrEnum):
     """Open the fork of the Run at an entry, which needs PROPOSE_CHANGE in its project. Whether a
     given fork may start, its own plan's process schema decides (`RunAdmission`): the fork
     preview serves that decision for the entry and Workflow chosen."""
+    FORK_AT_LATEST = "fork_at_latest"
+    """Fork the Run at its latest entry, as its header and fork offers do: PROPOSE_CHANGE, then
+    what the Run's process schema needs now, which that fork's plan follows (`RunAdmission`).
+    Refused for the process schema, Fork stays (an earlier entry may need nothing) but isn't
+    offered as the way on."""
     SAVE_AS_WORKFLOW = "save_as_workflow"
     """Propose a Workflow made from the Run's path; needs PROPOSE_CHANGE in its project."""
     REMOVE = "remove"
@@ -273,6 +278,7 @@ def thread_viewer(
         # Opening a fork is the basic right; a fork's own plan is admitted as every start is
         # (`RunAdmission`), and its preview says so for the entry chosen.
         _action(ViewerActionName.FORK, proposing),
+        _action(ViewerActionName.FORK_AT_LATEST, proposing or permissions.running),
         _action(ViewerActionName.SAVE_AS_WORKFLOW, proposing),
         _action(ViewerActionName.REMOVE, permissions.removing),
     ]

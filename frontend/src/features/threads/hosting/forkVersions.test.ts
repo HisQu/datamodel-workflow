@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALLOWED } from "../../../api/access/decisionFixtures";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
-import type { ForkPreview } from "../../../api/threads/threadsApi";
+import type { ForkPreview } from "../../../api/threads/forkReads";
 import { boundCorpusId, changesVersions, forkOntoNewest, keptNotesOf, otherCorpusVersion, previewStepName, stepOutcome, type ForkVersions } from "./forkVersions";
 import { processTerm } from "../../../api/content/processTerms";
 

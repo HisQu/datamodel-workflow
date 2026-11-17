@@ -74,6 +74,7 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   switch_workflow: true,
   run_on_many: true,
   fork: true,
+  fork_at_latest: true,
   save_as_workflow: true,
   remove: true,
 });

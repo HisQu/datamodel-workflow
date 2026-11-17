@@ -1,12 +1,11 @@
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
-import { useCallback, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { listForks } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
-import { useLoad } from "../../../shared/loading/useLoad";
 import { useTabTitle, WorkspaceLink } from "../../../shell/workspace";
 import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/references/threadReferences";
+import ForkLink from "./ForkLink";
 import IconButton from "../../../ui/buttons/IconButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import RenameThreadDialog from "../hosting/RenameThreadDialog";
@@ -17,7 +16,7 @@ import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
 import ThreadSubjectLink from "./ThreadSubjectLink";
 import { useThreadContext } from "./threadPageContext";
-import { actionDecision, allows } from "./viewerActions";
+import { actionDecision, allows, forkAtLatestLacking } from "./viewerActions";
 import { blockedWaitText } from "../status/requestWaitWords";
 
 interface ThreadHeaderProps {
@@ -32,14 +31,15 @@ interface ThreadHeaderProps {
  */
 export default function ThreadHeader({ status, lastEntryNumber, actions }: ThreadHeaderProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, overview, viewerIsHost, nameOf } = useThreadContext();
+  const { threadId, overview, viewerIsHost, nameOf, onForkAt } = useThreadContext();
   const waiting = overview.projection.open_human_step;
   const imported = overview.importedExample;
   const parent = overview.parent === null ? null : parseThreadEntryRef(overview.parent);
   useTabTitle({ kind: "thread", name: overview.title });
   const hostName = viewerIsHost ? null : nameOf(overview.host);
   // The badge says what the waiting step says to this viewer, where nobody answers it there.
-  const blocked = waiting == null ? null : blockedWaitText(actionDecision(overview.viewer, "answer_request"), overview.projectId, hostName, t);
+  const mayFork = onForkAt !== null && !forkAtLatestLacking(overview.viewer);
+  const blocked = waiting == null ? null : blockedWaitText(actionDecision(overview.viewer, "answer_request"), overview.projectId, hostName, mayFork, t);
 
   return (
     <header className="space-y-2">
@@ -77,7 +77,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
           </WorkspaceLink>
         </p>
       )}
-      <ForkLinks threadId={threadId} />
+      <ForkLinks />
     </header>
   );
 }
@@ -110,22 +110,16 @@ function WorkflowLink() {
   );
 }
 
-function ForkLinks({ threadId }: { threadId: string }) {
+function ForkLinks() {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => listForks(threadId, signal), [threadId]);
-  const { state } = useLoad(load);
-  if (state.status !== "loaded" || state.value.length === 0) {
+  const { forks } = useThreadContext();
+  if (forks == null || forks.length === 0) {
     return null;
   }
   return (
     <p className="app-text-muted flex flex-wrap gap-x-2 text-xs">
-      <span>{t("threads.header.forks", { count: state.value.length })}</span>
-      {state.value.map((fork) => (
-        <WorkspaceLink key={fork.threadId} route={appPaths.thread(fork.threadId)} className="app-link app-link-cue-away">
-          {fork.title}
-          {fork.parent === null ? null : ` (#${String(parseThreadEntryRef(fork.parent)?.number ?? "")})`}
-        </WorkspaceLink>
-      ))}
+      <span>{t("threads.header.forks", { count: forks.length })}</span>
+      {forks.map((fork) => <ForkLink key={fork.threadId} fork={fork} />)}
     </p>
   );
 }

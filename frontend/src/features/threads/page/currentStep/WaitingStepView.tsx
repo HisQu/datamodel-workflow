@@ -9,11 +9,13 @@ import ReviewMemoryStep from "../../../memories/steps/ReviewMemoryStep";
 import ReviewWorkspace from "../../../reviews/page/ReviewWorkspace";
 import { HumanStepAnswer, HumanStepInputs } from "../../entries/HumanStepEntries";
 import { responseDefinition, reviewedChangeSetOf, reviewPartOf } from "../../entries/humanStepResponse";
-import { hostLacksText, requestWaitText } from "../../status/requestWaitWords";
+import { hostLacksReason, hostLacksText, requestWaitText } from "../../status/requestWaitWords";
 import TalkWithAgent from "../../talk/TalkWithAgent";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
-import { actionDecision, asDecision } from "../viewerActions";
+import ForkLink from "../ForkLink";
+import { completedFork } from "../threadForks";
+import { actionDecision, asDecision, forkAtLatestLacking, type ActionDecision } from "../viewerActions";
 import EditStepView from "./EditStepView";
 
 interface WaitingStepViewProps {
@@ -32,7 +34,7 @@ interface WaitingStepViewProps {
  */
 export default function WaitingStepView({ entry, payload }: WaitingStepViewProps) {
   const { t } = useTranslation();
-  const { threadId, overview, nameOf, viewerIsHost, onForkAt } = useThreadContext();
+  const { threadId, overview, nameOf, viewerIsHost } = useThreadContext();
   const definition = responseDefinition(payload.response);
   const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
   const waiting = overview.projection.open_human_step;
@@ -45,14 +47,7 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
       <>
         <HumanStepInputs payload={payload} />
         {answering.refusal === "missing_permission" ? <BlockedState decision={asDecision(answering, overview.projectId)} />
-          : answering.refusal === "host_lacks_permission" ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <p className={FORM_HELP_TEXT_CLASS}>{hostLacksText(answering, nameOf(overview.host), t)}</p>
-              {onForkAt === null ? null : (
-                <AppButton variant="primary" size="xs" onClick={() => { onForkAt(overview.lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
-              )}
-            </div>
-          )
+          : answering.refusal === "host_lacks_permission" ? <HeldByItsHost answering={answering} />
           : waiting == null ? null
           : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
       </>
@@ -118,4 +113,36 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   if (definition.kind === "propose_change") return <EditStepView entry={entry} payload={payload} />;
   if (definition.kind === "keep_memory") return <KeepMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
   return <HumanStepAnswer entry={entry} payload={payload} />;
+}
+
+/**
+ * The step a saved Run's host can't answer (`host_lacks_permission`): why, and the viewer's way on, a fork, where they are
+ * offered it, else who can go on (the walk on d0763d1ea, fault 1). Where a fork of the Run completed its process schema,
+ * the step says so with the way to that fork, and a fork is no longer the way on it urges (fault 2).
+ */
+function HeldByItsHost({ answering }: { answering: ActionDecision }) {
+  const { t } = useTranslation();
+  const { overview, nameOf, onForkAt, forks } = useThreadContext();
+  const host = nameOf(overview.host);
+  const done = completedFork(forks, overview.workflow);
+  const fork = onForkAt === null || forkAtLatestLacking(overview.viewer) ? null : (
+    <AppButton variant={done === null ? "primary" : "secondary"} size="xs" onClick={() => { onForkAt(overview.lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
+  );
+  if (done !== null) {
+    return (
+      <div className="space-y-1">
+        <p className="text-sm">{t("threads.waits.completedInFork")} <ForkLink fork={done} /></p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className={FORM_HELP_TEXT_CLASS}>{hostLacksReason(answering, host, t)}</p>
+          {fork}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <p className={FORM_HELP_TEXT_CLASS}>{hostLacksText(answering, host, fork !== null, t)}</p>
+      {fork}
+    </div>
+  );
 }

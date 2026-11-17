@@ -14,7 +14,7 @@ import HandOffDialog from "../hosting/HandOffDialog";
 import RemoveRunDialog from "../removal/RemoveRunDialog";
 import { threadActionLayout, type ThreadAction } from "./threadActionLayout";
 import { useThreadContext } from "./threadPageContext";
-import { allows, heldByItsHost } from "./viewerActions";
+import { allows, forkAtLatestLacking, heldByItsHost } from "./viewerActions";
 import type { StepRunner } from "./useStepRunner";
 
 interface ThreadActionsProps {
@@ -66,6 +66,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
     resumeWorkflow: may("resume_workflow"),
     remove: may("remove"),
     mayWrite: may("post_message"),
+    forkAtLatestLacking: forkAtLatestLacking(overview.viewer),
   });
   const runnerBusy = runner.state.status === "submitting";
 

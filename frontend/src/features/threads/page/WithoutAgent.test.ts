@@ -12,10 +12,11 @@ vi.mock("../composer/TurnControls", () => ({ default: () => "turn-controls" }));
 
 const RELEASE_RUNNING: OpenTurnView = { turnId: "release-turn", executor: "tool", runsOnServer: true, state: "dispatched", stepKey: "release", requestedAt: "2026-11-16T22:00:00Z", work: null, modelBytes: null, displayState: "running", waitingForSlotSince: null };
 
-function panel(viewer: { host: boolean; mayFork: boolean; turn: OpenTurnView | null; held?: boolean }): string {
+function panel(viewer: { host: boolean; mayFork: boolean; turn: OpenTurnView | null; held?: boolean; latest?: Record<string, unknown> }): string {
   context.viewerIsHost = viewer.host;
   context.openTurn = viewer.turn;
-  context.viewer = { actions: viewer.held === true ? [{ action: "answer_request", target: "7", refusal: "host_lacks_permission" }] : [] };
+  const answering = viewer.held === true ? [{ action: "answer_request", target: "7", refusal: "host_lacks_permission" }] : [];
+  context.viewer = { actions: [...answering, ...(viewer.latest === undefined ? [] : [{ action: "fork_at_latest", target: null, ...viewer.latest }])] };
   return renderToStaticMarkup(createElement(WithoutAgent, { mayFork: viewer.mayFork, atEntry: 7, onFork: () => undefined }));
 }
 
@@ -38,4 +39,13 @@ it("offers a fork, saying what it starts with, only to someone else who may fork
 it("leaves the fork to the waiting step where its host can't answer it", () => {
   // Spec: the orchestrator's walk on 710adf694, fault 1: the step's "Fork and run it yourself" is the one Fork offered.
   expect(panel({ host: false, mayFork: true, turn: null, held: true })).toBe("");
+});
+
+it("offers no fork where module C refuses a fork at the latest entry for what the Run's process schema needs", () => {
+  // Spec: the orchestrator's walk on d0763d1ea, fault 3: on Bruno's release Run, Konrad's fork card led only to "You
+  // need …"; the server says so beforehand (`fork_at_latest`, its source the process schema).
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  const lacking = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" };
+  expect(panel({ host: false, mayFork: true, turn: null, latest: lacking })).toBe("");
+  expect(panel({ host: false, mayFork: true, turn: null, latest: { refusal: null } })).toContain("threads.fork.ownCopy");
 });

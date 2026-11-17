@@ -52,7 +52,20 @@ export function asDecision(decision: ActionDecision, projectId: string): Decisio
  * says why its own way, as for every action they lack (the orchestrator's walk on 710adf694).
  */
 export function lackedRunPermission(decision: ActionDecision, projectId: string): Decision | undefined {
-  return decision.refusal === "missing_permission" && decision.source === "process_schema" ? asDecision(decision, projectId) : undefined;
+  return lacksForProcessSchema(decision) ? asDecision(decision, projectId) : undefined;
+}
+
+function lacksForProcessSchema(decision: ActionDecision): boolean {
+  return decision.refusal === "missing_permission" && decision.source === "process_schema";
+}
+
+/**
+ * Module C refuses the viewer a fork at the Run's latest entry for what its process schema needs now
+ * (`fork_at_latest`): Fork stays, as an earlier entry's process schema may need nothing, but nothing offers it as the
+ * way on, which would end only in that refusal (the orchestrator's walk on d0763d1ea, fault 3).
+ */
+export function forkAtLatestLacking(viewer: ThreadViewer): boolean {
+  return lacksForProcessSchema(actionDecision(viewer, "fork_at_latest"));
 }
 
 /**

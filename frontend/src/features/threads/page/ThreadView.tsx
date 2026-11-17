@@ -30,6 +30,7 @@ import { lastNumberOf } from "../live/threadLog";
 import { NO_PROGRESS } from "../live/turnProgress";
 import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
+import { useThreadForks } from "./threadForks";
 import { ThreadContext, type OpenTurnView, type RunApprovals, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
 import { RUN_MARGINS_COLUMNS, RUN_MARGINS_GAP, RunMarginsContext, RunMarginsRequestContext, useElementHeight, useRunMarginsRoom, useScrollPaneHeight } from "./runMargins";
@@ -127,6 +128,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const viewerIsHost = people.currentUserId === overview.host;
   const runner = useStepRunner(threadId, lastEntryNumber);
   const mayFork = allows(overview.viewer, "fork");
+  const forks = useThreadForks(threadId);
   // A branch is prepared beside this Thread, so its history stays in view (SB-22, WA-11).
   const forkAt = (atEntry: number) => {
     preparation.prepare({ kind: "fork", projectId: overview.projectId, returnTo: appPaths.thread(threadId), threadId, atEntry });
@@ -209,6 +211,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     highlightedEntry,
     addressedHostOffer: hostOfferId,
     onForkAt: mayFork ? forkAt : null,
+    forks,
     openHumanStepEntry,
     requestInStep: requestInStep?.number ?? null,
     outputsInStep,

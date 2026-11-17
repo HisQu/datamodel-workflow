@@ -9,7 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { refusalText } from "../../../ui/feedback/refusalWords";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
-import { actionDecision, actionOffer, heldByItsHost, lackedRunPermission } from "../page/viewerActions";
+import { actionDecision, actionOffer, forkAtLatestLacking, heldByItsHost, lackedRunPermission } from "../page/viewerActions";
 import { askToTakeOver, askToTakeOverAutomatically } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
 import HostOfferPanel from "./HostOfferPanel";
@@ -38,8 +38,8 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
   const live = overview.state === "live";
   // "Runs on" says only where; what it runs with is the "Runs with" row's (W-07).
   const where = live ? t("threads.header.runsOn", { place: t("threads.header.theirPc", { host }) }) : t("threads.header.notRunningTheirs", { host });
-  // A step its host can't answer offers the fork itself, its one place.
-  const fork = onForkAt === null || heldByItsHost(overview.viewer) !== null ? null : (
+  // A step its host can't answer offers the fork itself, its one place; a fork module C refuses here isn't offered.
+  const fork = onForkAt === null || heldByItsHost(overview.viewer) !== null || forkAtLatestLacking(overview.viewer) ? null : (
     <AppButton variant="primary" size="xs" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
   );
   // Module C's decision (W-22 slice 4): asking needs permission to propose changes and what the Run's Workflow needs

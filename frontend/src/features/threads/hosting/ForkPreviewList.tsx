@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ForkPreview } from "../../../api/threads/threadsApi";
+import type { ForkPreview } from "../../../api/threads/forkReads";
 import type { LoadState } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";

@@ -5,7 +5,8 @@ import { listCorpusVersions } from "../../../../api/content/corporaApi";
 import { listWorkflows } from "../../../../api/content/workflowsApi";
 import type { ThreadEntry } from "../../../../api/threads/liveMessages";
 import type { ThreadOverview } from "../../../../api/threads/threadDecoders";
-import { ENTRIES_PAGE_LIMIT, previewFork, readEntries, readForkPoint, readThread, type ForkChoice } from "../../../../api/threads/threadsApi";
+import { previewFork, readForkPoint } from "../../../../api/threads/forkReads";
+import { ENTRIES_PAGE_LIMIT, readEntries, readThread, type ForkChoice } from "../../../../api/threads/threadsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { useSubmission } from "../../../../shared/state/useSubmission";
@@ -200,7 +201,12 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
         </Field>
       ) : null}
       <ForkPreviewList state={preview} projectId={projectId} onRetry={reloadPreview} />
-      {check.status === "refused" ? <BlockedState decision={check.decision} /> : null}
+      {check.status === "refused" ? (
+        <div className="space-y-1">
+          {preview.status === "loaded" && preview.value.refusedForItsSteps ? <p className="text-sm">{t("threads.fork.needsWhy")}</p> : null}
+          <BlockedState decision={check.decision} />
+        </div>
+      ) : null}
       {latest.status === "failed" ? <ErrorNotice error={latest.error} compact={true} /> : null}
       {corpusVersions.status === "failed" ? <ErrorNotice error={corpusVersions.error} compact={true} /> : null}
       <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.run.title", { title })}</p>

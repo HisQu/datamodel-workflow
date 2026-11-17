@@ -42,19 +42,34 @@ describe("a step nobody answers where it waits (the orchestrator's walk on 710ad
 
   it("names the host and what they lack to others, and their own missing permission to the host", () => {
     const held = answer("host_lacks_permission", releasing);
-    expect(blockedWaitText(held, "project-1", "Konrad Quellenfeld", en)).toBe(
+    expect(blockedWaitText(held, "project-1", "Konrad Quellenfeld", true, en)).toBe(
       "This Run runs on Konrad Quellenfeld's PC, but Konrad Quellenfeld lacks “Make and publish data releases”, which its process schema needs, so nobody can answer this step there. Fork it to go on yourself.",
     );
-    expect(blockedWaitText(held, "project-1", "Konrad Quellenfeld", de)).toBe(
+    expect(blockedWaitText(held, "project-1", "Konrad Quellenfeld", true, de)).toBe(
       "Dieser Durchlauf läuft auf dem PC von Konrad Quellenfeld, aber Konrad Quellenfeld fehlt „Datenveröffentlichungen erstellen und publizieren“, was sein Prozessschema braucht; dort kann also niemand diesen Schritt beantworten. Forken Sie ihn, um selbst weiterzumachen.",
     );
-    expect(blockedWaitText(answer("missing_permission", releasing), "project-1", null, en)).toBe("You need “Make and publish data releases”");
+    expect(blockedWaitText(answer("missing_permission", releasing), "project-1", null, false, en)).toBe("You need “Make and publish data releases”");
   });
 
   it("says nothing more where the step waits for someone who may answer it", () => {
     const reader = answer("missing_permission", { ...releasing, needs: "comment" });
-    expect(blockedWaitText(reader, "project-1", "Bruno Beispiel", en)).toBeNull();
-    expect(blockedWaitText(answer("saved_not_host", null), "project-1", "Bruno Beispiel", en)).toBeNull();
-    expect(blockedWaitText({ allowed: true, refusal: null, concern: null, remedy: null, source: null }, "project-1", null, en)).toBeNull();
+    expect(blockedWaitText(reader, "project-1", "Bruno Beispiel", true, en)).toBeNull();
+    expect(blockedWaitText(answer("saved_not_host", null), "project-1", "Bruno Beispiel", true, en)).toBeNull();
+    expect(blockedWaitText({ allowed: true, refusal: null, concern: null, remedy: null, source: null }, "project-1", null, true, en)).toBeNull();
+  });
+
+  it("tells someone who isn't offered the fork who can go on, never to fork it themselves", () => {
+    // Spec: the orchestrator's walk on d0763d1ea, fault 1: Clara, a reader, read "Fork it to go on yourself." on
+    // held-release, though she can't fork and is offered none.
+    const held = answer("host_lacks_permission", releasing);
+    expect(blockedWaitText(held, "project-1", "Konrad Quellenfeld", false, en)).toBe(
+      "This Run runs on Konrad Quellenfeld's PC, but Konrad Quellenfeld lacks “Make and publish data releases”, which its process schema needs, so nobody can answer this step there. Someone who has “Make and publish data releases” can fork it and go on.",
+    );
+    expect(blockedWaitText(held, "project-1", "Konrad Quellenfeld", false, de)).toBe(
+      "Dieser Durchlauf läuft auf dem PC von Konrad Quellenfeld, aber Konrad Quellenfeld fehlt „Datenveröffentlichungen erstellen und publizieren“, was sein Prozessschema braucht; dort kann also niemand diesen Schritt beantworten. Wer „Datenveröffentlichungen erstellen und publizieren“ hat, kann ihn forken und weitermachen.",
+    );
+    expect(blockedWaitText(answer("host_lacks_permission", null), "project-1", "Konrad Quellenfeld", false, en)).toBe(
+      "The person on whose PC this Run runs may not do what its process schema needs, so nobody can answer this step there. Someone who may do what its process schema needs can fork it and go on.",
+    );
   });
 });
