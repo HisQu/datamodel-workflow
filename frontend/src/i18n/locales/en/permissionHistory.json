@@ -31,8 +31,12 @@
   },
   "empty": "No permission has changed yet.",
   "everyItemOf": "every item of the kind {{kind}}",
+  "everyProject": "every project",
   "groupCurationTaken": "The group {{group}} no longer curates anything here",
+  "groupNameNow": "{{group}} (today's name)",
   "joinedThroughLink": "joined the group {{group}} through a join link",
+  "mergeRows": "{{administrators}}: {{administratorsValue}}; {{others}}: {{othersValue}}",
+  "noProject": "no project",
   "oneItemOf": "one item of the kind {{kind}}",
   "reason": "Reason: {{reason}}",
   "reconstructed": "from records older than the history",
@@ -42,6 +46,10 @@
     "project_administrator": "project administrator",
     "reader": "reader"
   },
+  "ruleChanged": "{{rule}}: {{from}} → {{to}}",
+  "ruleOff": "off",
+  "ruleOn": "on",
+  "ruleSet": "{{rule}}: {{to}}",
   "rulesChanged": "The project's rules changed: {{rules}}",
   "rulesFromDefaults": "The project's rules were set from the installation's defaults",
   "title": "Permission history"

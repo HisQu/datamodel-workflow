@@ -13636,6 +13636,15 @@ export interface components {
             /** Reconstructed */
             reconstructed: boolean;
             role: components["schemas"]["ProjectRole"] | null;
+            /**
+             * Rule Groups
+             * @description For a rule record: the project's groups its rules before and after name, by their names then; a group missing here has no name in the project's history.
+             */
+            rule_groups?: components["schemas"]["HistoryGroupBody"][] | null;
+            /** @description For a rule record: the rules it set, the whole set. */
+            rules_after?: components["schemas"]["ProjectRulesBody"] | null;
+            /** @description For a rule record after the project's first: the rules in force before it. */
+            rules_before?: components["schemas"]["ProjectRulesBody"] | null;
             /** @description None for a rule change. */
             user: components["schemas"]["PersonBody"] | null;
         };

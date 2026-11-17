@@ -586,6 +586,12 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   installation's settings read-only; `PUT` with `rules` and `reason`), and `GET`/`PUT
   /api/accounts/installation-settings` (the records, newest last; `PUT` with `settings` and
   `reason`).
+- The project's permission history (Q-67) names what each rules record changed (walk 4, 17 Nov
+  2026): its event carries the whole set it set (`rules_after`), the set of the record before
+  it (`rules_before`, none for the project's first) and the groups those name by their names
+  at the record's time, from the project's own group events (`rule_groups`); nothing new is
+  stored. The web shows each changed rule "from → to", the first record only the value it
+  set; a group with no name in that history reads by today's name, said so.
 
 ### ST-2 · What is applied today, and the seams
 

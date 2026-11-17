@@ -1,24 +1,29 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { readAccessList } from "../../../api/access/accessApi";
-import { listPermissionHistory, type PermissionEvent } from "../../../api/permissionHistoryApi";
+import { listPermissionHistory, type PermissionEvent, type RulesRecord } from "../../../api/permissionHistoryApi";
 import { groupNamer, type GroupNamer } from "../../../features/access";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { itemKindText } from "../../../features/workflows/inputCards/typeWords";
+import { useProjects } from "../../projectContext";
 import { personName, ruleName } from "../settingsTexts";
 import { historyLines, type HistoryLine } from "./historyLines";
+import { ruleValue, type RuleValueWords } from "./ruleValues";
 
 /**
  * Which permissions existed when in one project (Q-67): every change of a group, its set, its
  * members, an inclusion and the order, the grants of before the switch, and every rule change
  * with its reason, newest first. The project's History tab, for those who manage its people.
  * Review decisions keep counting after a revocation; this says what the reviewer held then.
- * Groups read as their records named them, DMW's own in the user's language (`groupNamer`).
+ * Groups read as their records named them, DMW's own in the user's language (`groupNamer`). A
+ * rules record names each changed rule's value before and after it (walk 4 of 17 Nov), the
+ * project's first only the value it set.
  */
 export default function PermissionHistoryPanel({ projectId }: { projectId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { projects } = useProjects();
   const load = useCallback(
     (signal: AbortSignal) => Promise.all([listPermissionHistory(projectId, signal), readAccessList(projectId, signal)]),
     [projectId],
@@ -31,16 +36,23 @@ export default function PermissionHistoryPanel({ projectId }: { projectId: strin
     return <p className="app-text-muted text-sm">{t("permissionHistory.empty")}</p>;
   }
   const namer = groupNamer(t, list);
+  const words: Omit<RuleValueWords, "groupNamesThen"> = {
+    t,
+    language: i18n.resolvedLanguage,
+    namer,
+    ownGroups: list.groups.filter((group) => group.projectId === projectId),
+    projectNames: new Map(projects.status === "loaded" ? projects.value.map((project) => [project.projectId, project.name]) : []),
+  };
   return (
     <ol className="app-divide-y text-sm">
       {historyLines(events).reverse().map((line) => (
-        <HistoryEntry key={line.first.eventId} line={line} namer={namer} />
+        <HistoryEntry key={line.first.eventId} line={line} namer={namer} words={words} />
       ))}
     </ol>
   );
 }
 
-function HistoryEntry({ line, namer }: { line: HistoryLine; namer: GroupNamer }) {
+function HistoryEntry({ line, namer, words }: { line: HistoryLine; namer: GroupNamer; words: Omit<RuleValueWords, "groupNamesThen"> }) {
   const { t, i18n } = useTranslation();
   const { first: event, itemKinds } = line;
 
@@ -50,6 +62,7 @@ function HistoryEntry({ line, namer }: { line: HistoryLine; namer: GroupNamer })
         {event.person === null ? null : <span className="font-semibold">{personName(t, event.person)} </span>}
         {itemKinds === null ? <EventText event={event} namer={namer} /> : t("permissionHistory.becameKindCurator", { count: itemKinds.length })}
       </p>
+      {event.rules === null ? null : <RuleValues rules={event.rules} words={{ ...words, groupNamesThen: event.rules.groupNamesThen }} />}
       {itemKinds === null ? null : <p className="app-text-muted text-xs">{itemKinds.map((kind) => itemKindText(kind, t)).join(", ")}</p>}
       {event.reason === null || event.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: event.reason })}</p>}
       <p className="app-text-muted text-xs">
@@ -58,6 +71,21 @@ function HistoryEntry({ line, namer }: { line: HistoryLine; namer: GroupNamer })
       </p>
     </li>
   );
+}
+
+/** Each changed rule's value: "from → to", or only the value the project's first record set. */
+function RuleValues({ rules, words }: { rules: RulesRecord; words: RuleValueWords }) {
+  const { t } = words;
+  const { after, before } = rules;
+  if (after === null) return null;
+  const lines = rules.changed.flatMap((name) => {
+    const to = ruleValue(name, after, words);
+    if (to === null) return [];
+    const from = before === null ? null : ruleValue(name, before, words);
+    const rule = ruleName(t, name);
+    return [from === null || from === to ? t("permissionHistory.ruleSet", { rule, to }) : t("permissionHistory.ruleChanged", { rule, from, to })];
+  });
+  return lines.length === 0 ? null : <ul className="text-xs">{lines.map((text) => <li key={text}>{text}</li>)}</ul>;
 }
 
 function EventText({ event, namer }: { event: PermissionEvent; namer: GroupNamer }) {

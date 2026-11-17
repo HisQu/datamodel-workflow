@@ -133,6 +133,7 @@ from dmw.accounts.domain.projects import (
     Project,
     ProjectRole,
 )
+from dmw.accounts.domain.rule_history import RuleRecordChange
 from dmw.accounts.domain.scoped_tokens import (
     ScopedToken,
     ScopedTokenState,
@@ -367,6 +368,7 @@ __all__ = [
     "ResolvedCompanionActor",
     "Resource",
     "RuleChange",
+    "RuleRecordChange",
     "ScopedToken",
     "ScopedTokenGrant",
     "ScopedTokenId",

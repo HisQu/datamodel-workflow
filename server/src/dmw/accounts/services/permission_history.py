@@ -34,6 +34,7 @@ from dmw.accounts.domain.permission_history import (
 from dmw.accounts.domain.permission_sets import SystemGroup
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.project_lifecycle import ProjectEvent
+from dmw.accounts.domain.rule_history import RuleRecordChange, rule_record_changes
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.structured_logging import log_fields
 
@@ -83,6 +84,16 @@ class PermissionHistoryService:
         """The project's newest `limit` events, oldest first. Needs `manage_members`."""
         await self._require_may_read(principal, project_id)
         return await self._storage.permission_events.list_for(project_id, limit=limit)
+
+    async def rule_record_changes(
+        self, principal: Principal, project_id: ProjectId
+    ) -> dict[PermissionEventId, RuleRecordChange]:
+        """What each of the project's rules records changed: the rules before it, and the
+        names its groups had then (walk 4 of 17 Nov). Needs `manage_members`."""
+        await self._require_may_read(principal, project_id)
+        return rule_record_changes(
+            await self._storage.permission_events.list_for(project_id, limit=None)
+        )
 
     async def permissions_at(
         self, principal: Principal, project_id: ProjectId, at: datetime

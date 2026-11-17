@@ -13411,6 +13411,31 @@
               {"type": "null"}
             ]
           },
+          "rule_groups": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/HistoryGroupBody"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a rule record: the project's groups its rules before and after name, by their names then; a group missing here has no name in the project's history.",
+            "title": "Rule Groups"
+          },
+          "rules_after": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "For a rule record: the rules it set, the whole set."
+          },
+          "rules_before": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "For a rule record after the project's first: the rules in force before it."
+          },
           "user": {
             "anyOf": [
               {"$ref": "#/components/schemas/PersonBody"},

@@ -5,7 +5,9 @@ import { expect, it, vi } from "vitest";
 import { readAccessList } from "../../../api/access/accessApi";
 import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import { listPermissionHistory, type PermissionEvent } from "../../../api/permissionHistoryApi";
+import type { ProjectRules } from "../../../api/settingsApi";
 import i18n from "../../../i18n";
+import { inChosenProject } from "../../projectContextFixture";
 import PermissionHistoryPanel from "./PermissionHistoryPanel";
 
 vi.mock("../../../api/access/accessApi", () => ({ readAccessList: vi.fn() }));
@@ -15,32 +17,75 @@ const CONTRIBUTORS: ListedGroup = {
   groupId: "fictional-contributors", name: "Contributors", parentId: null, projectId: "fictional-project", system: "contributors",
   grants: [], overrides: [], effective: [], fixed: [], memberIds: [], peopleIds: [], manageable: true, membersManageable: true, removableMemberIds: [],
 };
+const READERS: ListedGroup = { ...CONTRIBUTORS, groupId: "fictional-readers", name: "Readers", system: "readers" };
+const SEMINAR: ListedGroup = { ...CONTRIBUTORS, groupId: "fictional-seminar", name: "Seminar group", system: null };
 const LIST: AccessList = {
-  projectId: "fictional-project", revision: 1, groups: [CONTRIBUTORS], people: [], includableGroupIds: [], givable: new Set(), itemKinds: [],
-  namedGroups: new Map([[CONTRIBUTORS.groupId, CONTRIBUTORS]]), namedPeople: new Map(),
+  projectId: "fictional-project", revision: 1, groups: [CONTRIBUTORS, READERS, SEMINAR], people: [], includableGroupIds: [], givable: new Set(), itemKinds: [],
+  namedGroups: new Map([CONTRIBUTORS, READERS, SEMINAR].map((group) => [group.groupId, group])), namedPeople: new Map(),
 };
 const event = (groupId: string, name: string): PermissionEvent => ({
   eventId: `event-${groupId}`, change: "group_made", person: null, role: null, itemKind: null, itemId: null, actor: null,
   at: "2026-11-17T09:00:00Z", reconstructed: false, rules: null, reason: null, group: { groupId, name }, curatedKinds: null, joinLinkId: null,
 });
 
+const RULES: ProjectRules = {
+  mergeRules: { executable: { contributor: "never", projectAdministrator: "never" } }, personalSkillsInSharedThreads: false,
+  publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true, newMemberGroup: null,
+};
+const rulesEvent = (eventId: string, rules: NonNullable<PermissionEvent["rules"]>): PermissionEvent => ({
+  ...event("none", ""), eventId, change: "project_settings_changed", group: null, rules,
+});
+
+async function render(events: readonly PermissionEvent[]): Promise<{ container: HTMLElement; unmount: () => Promise<void> }> {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.mocked(readAccessList).mockResolvedValue(LIST);
+  vi.mocked(listPermissionHistory).mockResolvedValue(events);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const page = inChosenProject(createElement(PermissionHistoryPanel, { projectId: "fictional-project" }), "fictional-project", new Map());
+  await act(async () => { root.render(page); await Promise.resolve(); await Promise.resolve(); });
+  return { container, unmount: async () => { await act(async () => { root.unmount(); await Promise.resolve(); }); vi.unstubAllGlobals(); } };
+}
+
 // Spec: walk 4 of 17 Nov, fault 2: the German history named DMW's own groups in English
 // ("Gruppe Contributors") while the page calls them Mitwirkende. DMW's own groups read in the
 // user's language (PV3-8, `groupNamer`); others by the name their record gave them then.
 it("names DMW's own groups in the user's language and others as their records named them", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await i18n.changeLanguage("de");
-  vi.mocked(readAccessList).mockResolvedValue(LIST);
-  vi.mocked(listPermissionHistory).mockResolvedValue([event(CONTRIBUTORS.groupId, "Contributors"), event("fictional-seminar", "Seminar")]);
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  await act(async () => { root.render(createElement(PermissionHistoryPanel, { projectId: "fictional-project" })); await Promise.resolve(); await Promise.resolve(); });
+  const { container, unmount } = await render([event(CONTRIBUTORS.groupId, "Contributors"), event("fictional-seminar", "Seminar")]);
 
   expect([...container.querySelectorAll("li > p:first-child")].map((line) => line.textContent)).toEqual([
     i18n.t("permissionHistory.changes.group_made", { group: "Seminar" }),
     i18n.t("permissionHistory.changes.group_made", { group: i18n.t("access.systemGroups.contributors") }),
   ]);
-  await act(async () => { root.unmount(); await Promise.resolve(); });
+  await unmount();
   await i18n.changeLanguage("en");
-  vi.unstubAllGlobals();
+});
+
+// Spec: walk 4 of 17 Nov, fault 1: the history said the new-member rule changed, not to what. A
+// rules record names each changed rule's value before and after it, a group by its name at the
+// record's time (DMW's own in the user's language); the project's first record has nothing
+// before it and names only the value it set.
+it("names each changed rule's value before and after, the first record only the value it set", async () => {
+  const first = rulesEvent("first", {
+    changed: ["new_member_group", "publish_to_researchspace"], reason: "", before: null, after: RULES, groupNamesThen: new Map(),
+  });
+  const changed = rulesEvent("changed", {
+    changed: ["new_member_group", "publish_to_researchspace"], reason: "Seminar starts", before: RULES,
+    after: { ...RULES, newMemberGroup: SEMINAR.groupId, publishToResearchSpace: true }, groupNamesThen: new Map([[SEMINAR.groupId, "Seminar"]]),
+  });
+  const { container, unmount } = await render([first, changed]);
+
+  const values = (index: number) => [...container.querySelectorAll(":scope > ol > li")][index]?.querySelectorAll("ul > li") ?? [];
+  const group = i18n.t("projects.settings.rules.names.new_member_group");
+  const publish = i18n.t("projects.settings.rules.names.publish_to_researchspace");
+  expect([...values(0)].map((line) => line.textContent)).toEqual([
+    i18n.t("permissionHistory.ruleChanged", { rule: group, from: i18n.t("access.systemGroups.readers"), to: "Seminar" }),
+    i18n.t("permissionHistory.ruleChanged", { rule: publish, from: i18n.t("permissionHistory.ruleOff"), to: i18n.t("permissionHistory.ruleOn") }),
+  ]);
+  expect([...values(1)].map((line) => line.textContent)).toEqual([
+    i18n.t("permissionHistory.ruleSet", { rule: group, to: i18n.t("access.systemGroups.readers") }),
+    i18n.t("permissionHistory.ruleSet", { rule: publish, to: i18n.t("permissionHistory.ruleOff") }),
+  ]);
+  await unmount();
 });

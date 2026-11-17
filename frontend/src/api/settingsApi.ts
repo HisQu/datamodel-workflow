@@ -153,7 +153,8 @@ function decodeInstallation(settings: JsonObject): InstallationSettings {
   };
 }
 
-function decodeRules(rules: JsonObject): ProjectRules {
+/** A project's rules as the server sends them (`ProjectRulesBody`), also in its permission history. */
+export function decodeRules(rules: JsonObject): ProjectRules {
   const mergeRules = readObject(rules["merge_rules"], "merge rules");
   return {
     mergeRules: Object.fromEntries(
