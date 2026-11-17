@@ -89,6 +89,7 @@
     "runAgainFrom": "Run again from “{{step}}”",
     "runNotHost": "Only {{host}} can run the steps of this Run.",
     "runSavedNotHost": "While this Run is not connected, only the person on whose PC it runs can run this step. Run it on your PC to run the step yourself.",
+    "runTakeOver": "Only {{host}} can run the steps of this Run. Run it on your PC to run them yourself.",
     "skip": "Skip",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"

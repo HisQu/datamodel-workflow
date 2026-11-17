@@ -52,8 +52,8 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {/* Where it runs, only where a step runs on a DMW Connector (module C's `needs`). */}
-        {overview.needs.connector ? <HostingLine lastEntryNumber={lastEntryNumber} /> : null}
+        {/* Where it runs, and the host role's controls; the line says where only where a step runs on a DMW Connector. */}
+        <HostingLine lastEntryNumber={lastEntryNumber} />
         {/* An offer of its host role to you, wherever the Run runs. */}
         <ShownHostOffer lastEntryNumber={lastEntryNumber} />
         <CopyReference value={formatThreadEntryRef({ threadId, number: lastEntryNumber })} label={t("threads.header.referenceHint")} />

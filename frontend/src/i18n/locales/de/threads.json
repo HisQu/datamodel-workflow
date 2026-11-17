@@ -89,6 +89,7 @@
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "runNotHost": "Nur {{host}} kann die Schritte dieses Durchlaufs ausführen.",
     "runSavedNotHost": "Solange dieser Durchlauf nicht verbunden ist, kann nur die Person, auf deren PC er läuft, diesen Schritt ausführen. Führen Sie ihn auf Ihrem PC aus, um den Schritt selbst auszuführen.",
+    "runTakeOver": "Nur {{host}} kann die Schritte dieses Durchlaufs ausführen. Führen Sie ihn auf Ihrem PC aus, um sie selbst auszuführen.",
     "skip": "Überspringen",
     "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"

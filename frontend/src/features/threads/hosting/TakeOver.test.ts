@@ -48,7 +48,7 @@ async function show(decision: Record<string, unknown>, addressedHostOffer: strin
   };
   const context = { threadId: "thread-1", overview, currentUserId: "konrad", nameOf: () => "Bruno Beispiel", onForkAt: vi.fn(), addressedHostOffer } as unknown as ThreadContextValue;
   await act(async () => {
-    const view = shown === "line" ? createElement(TakeOver, { overview: overview as never, lastEntryNumber: 2 }) : createElement(ShownHostOffer, { lastEntryNumber: 2 });
+    const view = shown === "line" ? createElement(TakeOver, { overview: overview as never, lastEntryNumber: 2, placed: true }) : createElement(ShownHostOffer, { lastEntryNumber: 2 });
     root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, view)));
     await Promise.resolve();
   });

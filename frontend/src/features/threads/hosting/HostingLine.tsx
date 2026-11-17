@@ -26,17 +26,21 @@ import TakeOver from "./TakeOver";
  * Change for the PC; not running, "Run on ‹PC›" in one click, or the hosting form when there is
  * a choice to make. What it runs with is the "Runs with" row's (W-07);
  * with no connector of yours online, Set up my PC; a request for your role, to approve or
- * decline. Someone else's Thread: `TakeOver`.
+ * decline. Someone else's Thread: `TakeOver`. Where it runs (the PC, Run on, Change, Set up my PC) it says only where a
+ * step runs on a DMW Connector (module C's `needs`, package run-needs-honest); the host role's own controls, asking for
+ * it and answering a request for it, show on every Run, as the viewer's decisions offer them (the orchestrator, 17 Nov:
+ * on a release Run nobody could ask for the role, and its host couldn't answer a request).
  */
 export default function HostingLine({ lastEntryNumber }: { lastEntryNumber: number }) {
   const { overview, currentUserId } = useThreadContext();
+  const placed = overview.needs.connector;
   // Module C's decisions for this viewer (W-22 slice 4): the host runs it; someone else may ask to.
   if (!allows(overview.viewer, "attach")) {
-    return actionOffer(overview.viewer, "request_hosting") === null ? null : <TakeOver overview={overview} lastEntryNumber={lastEntryNumber} />;
+    return actionOffer(overview.viewer, "request_hosting") === null ? null : <TakeOver overview={overview} lastEntryNumber={lastEntryNumber} placed={placed} />;
   }
   return (
     <>
-      <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} currentUserId={currentUserId} />
+      {placed ? <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} currentUserId={currentUserId} /> : null}
       <RequestsForYourRole threadId={overview.threadId} lastEntryNumber={lastEntryNumber} />
     </>
   );

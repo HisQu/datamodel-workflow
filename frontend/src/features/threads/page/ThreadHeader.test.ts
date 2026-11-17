@@ -11,7 +11,8 @@ vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined, Works
 vi.mock("../../../api/threads/threadsApi", () => ({ listForks: () => new Promise(() => undefined) }));
 vi.mock("../status/ThreadStatusBadge", () => ({ default: ({ blocked }: { blocked: string | null }) => `badge blocked: ${blocked ?? "no"}` }));
 vi.mock("../runGraph/RunGraphButton", () => ({ default: () => null }));
-// Where the Run runs and what it runs with are their own views; here only whether the header shows them.
+// Where the Run runs, with the host role's controls, and what it runs with are their own views; here only whether the
+// header shows them. The hosting line leaves out where it runs on a Run that needs no connector (ThreadHeaderHosting.test.ts).
 vi.mock("../hosting/HostingLine", () => ({ default: () => "where-it-runs" }));
 vi.mock("../hosting/HostOfferPanel", () => ({ ShownHostOffer: () => "offer-to-you" }));
 vi.mock("../llmChoice/RunsWithCard", () => ({ ThreadDefaultRunsWith: () => "runs-with" }));
@@ -36,9 +37,10 @@ function header(needs: ThreadOverview["needs"], viewer: { actions: unknown[] } =
 // Spec: package run-needs-honest (16 Nov), from module C's `needs`: a Run whose process schema has only person steps
 // and server tool steps shows no connector state and no LLM choice; IM-THREAD: "without an agent, a connect button,
 // not a message" stays for a Run that has an agent.
-it("shows where it runs and its LLM only for a Run that needs a DMW Connector and an LLM", () => {
+it("shows its LLM only for a Run that needs one, and its hosting line on every Run", () => {
+  // The orchestrator, 17 Nov 23:15: the host role's controls are the hosting line's, on every Run.
   const personAndServerSteps = header({ connector: false, llm: false });
-  expect(personAndServerSteps).not.toContain("where-it-runs");
+  expect(personAndServerSteps).toContain("where-it-runs");
   expect(personAndServerSteps).not.toContain("runs-with");
 
   const withAgent = header({ connector: true, llm: true });
