@@ -13,10 +13,10 @@ const TOOL = vi.hoisted(() => ({ kind: "tool", reference: "0190c2d4-1c2a-7b1e-9f
 const KEYS = vi.hoisted(() => ({ made: 0 }));
 vi.mock("../../../api/threads/threadsApi", () => ({ postMessage: vi.fn(() => Promise.resolve()), newClientKey: () => `fictional-key-${String(++KEYS.made)}` }));
 /** The Run as the page has it: module C's viewer decisions, and the fork's way to its preparation where it is opened. */
-const PAGE = vi.hoisted(() => ({
-  onForkAt: (() => undefined) as ((entryNumber: number) => void) | null,
-  forkAtLatest: { refusal: null } as Record<string, unknown>,
-}));
+const PAGE = vi.hoisted(() => {
+  const page: { onForkAt: ((entryNumber: number) => void) | null; forkAtLatest: Record<string, unknown> } = { onForkAt: () => undefined, forkAtLatest: { refusal: null } };
+  return page;
+});
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
     threadId: "fictional-thread",

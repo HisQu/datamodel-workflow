@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING
 from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal, RefusalConcern
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.action_rules import ActionRefusal
+from dmw.threads.domain.fork_admission import PermissionSource
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.viewer_actions import (
     HostLacking,
-    PermissionSource,
     ViewerAction,
     ViewerActionName,
     ViewerPermissions,

@@ -266,11 +266,6 @@
       "reason": "itemIdOf slices a reference before @ to extract an item ID, preserving unversioned input. It is structural parsing rather than display shortening; shared/references/contentReferences.ts parseDocumentAddress should replace this duplicate when its invalid-input handling is reconciled."
     },
     {
-      "check": "reference-format",
-      "file": "features/threads/hosting/forkVersions.ts",
-      "reason": "Fork version matching has its own itemIdOf that slices before @ and keeps an unversioned reference whole. shared/references/contentReferences.ts parseDocumentAddress owns that structural extraction; migrate this copy while preserving the fork's item-matching behaviour."
-    },
-    {
       "check": "request-lifecycle",
       "file": "features/auth/AuthCubeShell.tsx",
       "reason": "The timeout clears the outgoing face after PAGE_TRANSITION_DURATION_MS plus a rendering margin. This animation clock belongs to AuthCubeShell and the auth/pageTransition owner; request reads continue to use shared/loading/useLoad."
