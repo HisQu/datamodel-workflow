@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { Decision } from "../../../../api/access/decisions";
 import type { ThreadBindings } from "../../../../api/threads/liveMessages";
-import { readStartDecision } from "../../../../api/threads/threadsApi";
+import { readStartDecision } from "../../../../api/threads/startDecisionApi";
 import type { UiError } from "../../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../../shared/loading/useLoad";
 

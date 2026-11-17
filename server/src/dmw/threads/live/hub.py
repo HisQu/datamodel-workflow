@@ -408,10 +408,8 @@ class LiveHub:
     async def _lacking_run(
         self, overview: ThreadOverview, followers: Sequence[LiveConnection]
     ) -> Mapping[UserId, AccessRemedy | None]:
-        """The followers who lack what the Run's Workflow needs of whoever answers it, with
-        what would open it; asked of module A only for a Workflow that needs something."""
-        outline = overview.loaded.outline
-        needs = frozenset() if outline is None else outline.needs
+        """The followers who lack what the Run's Workflow needs, with what would open it."""
+        needs = frozenset() if overview.loaded.outline is None else overview.loaded.outline.needs
         if self._permissions is None or not needs:
             return {}
         return await self._permissions.lacking_run(

@@ -9,7 +9,8 @@ import { searchCorpora } from "../../../../api/content/searchApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
 import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
-import { listStartWorkflows, prepareStart, readStartDecision, startThread } from "../../../../api/threads/threadsApi";
+import { readStartDecision } from "../../../../api/threads/startDecisionApi";
+import { listStartWorkflows, prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
 import type { ProjectContextValue } from "../../../../projects/projectContext";
 import { chosenProject, inProjects } from "../../../../projects/projectContextFixture";
@@ -57,8 +58,8 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
   prepareStart: vi.fn(),
   listStartWorkflows: vi.fn(),
-  readStartDecision: vi.fn(),
 }));
+vi.mock("../../../../api/threads/startDecisionApi", () => ({ readStartDecision: vi.fn() }));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn(), onThreadListChanged: () => () => undefined }));
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
