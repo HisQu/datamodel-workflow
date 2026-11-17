@@ -80,8 +80,7 @@ class ThreadStarts:
     async def needs_of(
         self, project_id: ProjectId, workflow: VersionRef, content_version: str
     ) -> frozenset[RunPermission]:
-        """What a Run of the Workflow needs beyond starting (`WorkflowOutline.needs`); another
-        project's Workflow is not found, as at its start."""
+        """What a Run of this project's Workflow needs beyond starting (`WorkflowOutline.needs`)."""
         await self.check_references(project_id, workflow)
         outline = await self._context.outlines.outline(str(workflow), content_version)
         return frozenset() if outline is None else outline.needs
