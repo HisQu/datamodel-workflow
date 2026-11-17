@@ -51,6 +51,7 @@
   "ruleOn": "an",
   "ruleSet": "{{rule}}: {{to}}",
   "rulesChanged": "Die Regeln des Projekts haben sich geändert: {{rules}}",
+  "rulesChangedHeadline": "Die Regeln des Projekts haben sich geändert",
   "rulesFromDefaults": "Die Regeln des Projekts wurden aus den Vorgaben der Installation übernommen",
   "title": "Verlauf der Berechtigungen"
 }

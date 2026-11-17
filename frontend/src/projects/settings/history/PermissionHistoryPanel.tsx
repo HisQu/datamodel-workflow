@@ -92,8 +92,10 @@ function EventText({ event, namer }: { event: PermissionEvent; namer: GroupNamer
   const { t } = useTranslation();
   const group = event.group === null ? "" : namer.recorded(event.group.groupId, event.group.name);
   if (event.rules !== null) {
-    return event.rules.reason === ""
-      ? <>{t("permissionHistory.rulesFromDefaults")}</>
+    if (event.rules.reason === "") return <>{t("permissionHistory.rulesFromDefaults")}</>;
+    // With the values, each rule is named once, in its own line below (walk 5 of 17 Nov).
+    return event.rules.after !== null
+      ? <>{t("permissionHistory.rulesChangedHeadline")}</>
       : <>{t("permissionHistory.rulesChanged", { rules: event.rules.changed.map((name) => ruleName(t, name)).join(", ") })}</>;
   }
   if (event.curatedKinds !== null) {

@@ -76,6 +76,10 @@ it("names each changed rule's value before and after, the first record only the 
   });
   const { container, unmount } = await render([first, changed]);
 
+  // Walk 5 of 17 Nov, fault 5: each rule is named once, in its line, not in the headline too.
+  expect([...container.querySelectorAll("li > p:first-child")].map((line) => line.textContent)).toEqual([
+    i18n.t("permissionHistory.rulesChangedHeadline"), i18n.t("permissionHistory.rulesFromDefaults"),
+  ]);
   const values = (index: number) => [...container.querySelectorAll(":scope > ol > li")][index]?.querySelectorAll("ul > li") ?? [];
   const group = i18n.t("projects.settings.rules.names.new_member_group");
   const publish = i18n.t("projects.settings.rules.names.publish_to_researchspace");
