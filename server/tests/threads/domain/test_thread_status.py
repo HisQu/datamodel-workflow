@@ -192,7 +192,9 @@ def test_a_waiting_review_names_the_change_set_it_decides() -> None:
     decided = []
     for log in (reviewing, asking):
         folded, _ = _status(log)
-        projection = thread_projection(folded, revision=1, open_turn_state=None, waits=())
+        projection = thread_projection(
+            folded, revision=1, open_turn_state=None, waits=(), open_turn_on_server=False
+        )
         assert projection.open_human_step is not None
         decided.append(projection.open_human_step.change_set_id)
     assert decided == [change_set.change_set_id, None]
@@ -272,6 +274,31 @@ def test_the_host_offline_comes_before_a_free_slot_and_an_approval_before_both()
         ThreadDisplayStatus.OFFLINE
     )
     assert step(TurnState.QUEUED, (_approval(turn, request),)) is StepDisplayState.APPROVAL
+
+
+def test_a_built_in_tool_works_on_the_server_while_the_run_has_no_pc() -> None:
+    """Package run-needs-honest, Sol r1 finding 2: the server runs a built-in tool (P-3), so a
+    saved Run's open turn of one works; only a turn on the host's PC waits for it offline."""
+    log = LogBuilder().started(workflow=True)
+    turn = TurnId.generate()
+    log.appended(built_in_tool_request(turn, step_key="annotate", based_on_entry=1))
+    folded, steps = _status(log)
+
+    def shown(*, on_server: bool) -> tuple[ThreadDisplayStatus, StepDisplayState]:
+        state = TurnState.DISPATCHED
+        return (
+            display_status(folded, open_turn_state=state, waits=(), open_turn_on_server=on_server),
+            step_display_state(
+                steps["annotate"],
+                folded,
+                open_turn_state=state,
+                waits=(),
+                open_turn_on_server=on_server,
+            ),
+        )
+
+    assert shown(on_server=True) == (ThreadDisplayStatus.WORKING, StepDisplayState.RUNNING)
+    assert shown(on_server=False) == (ThreadDisplayStatus.OFFLINE, StepDisplayState.OFFLINE)
 
 
 def test_a_run_says_its_progress_never_its_connection() -> None:

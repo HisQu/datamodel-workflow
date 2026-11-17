@@ -8,6 +8,7 @@ import { stepProgressOf, type ThreadOverview } from "../../../api/threads/thread
 import { isProblemWithCode } from "../../../errors/uiError";
 import { useOpenedProject } from "../../../projects/useOpenedProject";
 import Composer from "../composer/Composer";
+import WithoutAgent from "./WithoutAgent";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
 import ThreadMemories from "../../memories/ThreadMemories";
 import { agentMemorySave } from "../../memories/agentSave";
@@ -142,6 +143,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
           turnId: shownTurn.turn_id,
           state: shownTurn.state,
           executor: shownTurn.executor,
+          runsOnServer: shownTurn.runs_on_server,
           stepKey: shownTurn.step_key,
           requestedAt: shownTurn.requested_at,
           work: shownProgress?.work ?? null,
@@ -287,7 +289,10 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
             the middle column is, and the margins' panes beside it stay visible and clickable. */}
         <div ref={setComposer} className={withMargins ? "pointer-events-none sticky bottom-0 z-10 grid justify-center" : "sticky bottom-0 z-10"} style={marginsGrid}>
           <div className={withMargins ? "pointer-events-auto col-start-2 min-w-0 bg-[var(--app-bg)] pt-2 pb-2" : "bg-[var(--app-bg)] pt-2 pb-2"}>
-          <Composer
+          {/* The message field for an agent, only where an agent answers (module C's `needs`, IM-THREAD). */}
+          {!overview.needs.llm ? (
+            <WithoutAgent mayFork={mayFork} atEntry={lastEntryNumber} onFork={() => { forkAt(lastEntryNumber); }} />
+          ) : <Composer
             facts={{
               threadState: state,
               posting: actionDecision(overview.viewer, "post_message"),
@@ -301,7 +306,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
               openTurnWaitsForSlot: openTurn?.displayState === "slot",
             }}
             onFork={() => { forkAt(lastEntryNumber); }}
-          />
+          />}
           </div>
         </div>
       </div>

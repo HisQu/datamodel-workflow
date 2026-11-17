@@ -58,6 +58,8 @@ const overview = {
   workflowActive: true,
   workflowCompleted: false,
   state: "live",
+  host: "owner",
+  needs: { connector: true, llm: true },
   projectId: "fictional-project",
   bindings: { subject: "letter-1@v1", corpus_version: `corpus-1@${"c".repeat(40)}` },
   settings: { route: null },
@@ -152,6 +154,18 @@ it("tells a participant of a saved Run that taking the Run over lets them run it
   expect(tryAgain?.getAttribute("aria-disabled")).toBe("true");
   const reason = container.querySelector(`[id="${tryAgain?.getAttribute("aria-describedby") ?? ""}"]`);
   expect(reason?.textContent).toBe("threads.current.runSavedNotHost");
+});
+
+// Spec: package run-needs-honest, Sol r1 finding 3: a Run that needs no DMW Connector (module C's `needs`) is run by
+// its owner on no PC, so its refusal names the owner and asks for no PC.
+it("tells a participant of a Run that needs no PC that only its owner runs its steps", async () => {
+  const viewer = { actions: [{ action: "run_step", target: "extract", refusal: "saved_not_host", concern: "viewer" }] };
+  const noPc = { ...overview, state: "saved", viewer, needs: { connector: false, llm: false } };
+  const reader = { ...context, viewerIsHost: false, mayWrite: false, nameOf: (id: string) => id, overview: noPc } as unknown as ThreadContextValue;
+  await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" } }, reader);
+  const tryAgain = button("threads.current.tryAgain");
+  const reason = container.querySelector(`[id="${tryAgain?.getAttribute("aria-describedby") ?? ""}"]`);
+  expect(reason?.textContent).toBe("threads.current.runNotHost");
 });
 
 it("offers a closed Run's host no Try again: refused by where the Run is, not offered (W-22 slice 4, Sol r1 S2)", async () => {

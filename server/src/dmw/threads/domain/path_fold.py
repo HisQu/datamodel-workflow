@@ -265,6 +265,7 @@ class _Fold:
             requested_at=entry.at,
             turn_kind=turn_kind,
             executor=executor,
+            runs_on_server=isinstance(payload, ToolTurnRequestedPayload) and payload.runs_on_server,
             step_key=step_key,
             covers=covers,
         )

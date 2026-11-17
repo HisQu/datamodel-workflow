@@ -8,10 +8,10 @@ import { appPaths, THREAD_STEP_PARAMETER } from "../../../../shared/routing/appP
 import { usePaneQuery } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
-import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { jumpTo } from "../../../../ui/navigation/jumpTarget";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { useThreadContext } from "../threadPageContext";
+import { useRunRefusalText } from "../useRunRefusal";
 import type { StepRunner } from "../useStepRunner";
 import { RunAgainMenu } from "../currentStep/ChangeStepMenu";
 import CurrentStep from "../currentStep/CurrentStep";
@@ -56,6 +56,7 @@ const OUTCOME_TONES = { satisfied: "success", unsatisfied: "danger", undetermine
 export default function WorkflowSteps({ focus, progress, runTo, runner, listing, lastEntryNumber, addressKey }: WorkflowStepsProps) {
   const { t } = useTranslation();
   const { threadId, overview, openTurn, stepName, stepNameIn, workflowName, workflowNameOf } = useThreadContext();
+  const runRefusal = useRunRefusalText();
   const [switching, setSwitching] = useState(false);
   const switchOptions = useSwitchOptions(threadId, `${overview.workflow ?? ""} ${JSON.stringify(progress)}`);
   const order = Object.keys(progress);
@@ -114,7 +115,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   const submitting = runner.state.status === "submitting";
   // Module C's decisions for this viewer (W-22 slice 2): run, run to and stop; reach and readiness are the plans'. One
   // refused to this viewer stays in view and says why.
-  const refusalWords = (offer: ActionOffer) => (offer.refusal === null ? undefined : refusalText(t, offer.refusal));
+  const refusalWords = (offer: ActionOffer) => (offer.refusal === null ? undefined : runRefusal(offer.refusal));
   const runToOffer = (stepKey: string) => actionOffer(overview.viewer, "run_to", stepKey);
   const runAll = runTo === null && reach.runAll !== null ? reach.runAll : null;
   const runAllOffer = runAll === null ? null : runToOffer(runAll);

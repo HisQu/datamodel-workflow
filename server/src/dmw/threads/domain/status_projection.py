@@ -14,12 +14,14 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
-from dmw.content.public.process import KEY_SEPARATOR, ValueKind
+from dmw.content.public.process import KEY_SEPARATOR
 from dmw.threads.domain.answering import RequestAudience, request_audience
 from dmw.threads.domain.capability_basis import RouteUnavailability
 from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
 from dmw.threads.domain.path_types import TurnExecutor
+from dmw.threads.domain.projected_values import ProjectedValue, projected_value
+from dmw.threads.domain.run_needs import RunNeeds
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.domain.thread_status import (
     SETTLED_SHOWN,
@@ -31,7 +33,6 @@ from dmw.threads.domain.thread_status import (
     step_display_state,
     turn_display_state,
 )
-from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
 from dmw.threads.domain.values import ThreadsModel
 from dmw.threads.domain.workflow_outcome import NOT_DECLARED, WorkflowOutcome
 from dmw.threads.protocol.tool_approval_messages import PendingToolApproval
@@ -40,7 +41,7 @@ from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.threads.domain.path_types import PartOutput, PathView, ToolCall
+    from dmw.threads.domain.path_types import PathView, ToolCall
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep, TurnWait
 
 
@@ -105,27 +106,8 @@ class ProjectedStep(ThreadsModel):
     """The inputs a person gives first, while it needs input."""
 
 
-VALUE_TEXT_CHARACTERS: Final = 160
-"""How much of a text a value carries: a card's line; its entry in the Run view shows it all."""
 DETAIL_VALUES: Final = 400
 """How many values one detail carries at most, in the Workflow's order; the rest are counted."""
-_SHOWN_AS_TEXT: Final = frozenset({ValueKind.TEXT, ValueKind.CHOICE})
-"""The kinds whose value a card shows as words; any other kind it names."""
-
-
-class ProjectedValue(ThreadsModel):
-    """A value a step's attempt made, as a person reads it at a glance: how a text begins, or
-    how many a set holds. The entry that holds it shows all of it."""
-
-    name: str
-    """The output part."""
-    kind: ValueKind
-    entry: int
-    """The entry that holds it, where the Run view opens it."""
-    text: str | None = None
-    """A text's or a choice's beginning, cut to `VALUE_TEXT_CHARACTERS`."""
-    count: int | None = None
-    """How many a set holds: annotations, statements, text units, a list."""
 
 
 class StepAttempt(ThreadsModel):
@@ -199,6 +181,9 @@ class ProjectedTurn(ThreadsModel):
     turn_kind: TurnKind
     executor: TurnExecutor
     """Who runs it: the agent, or a tool (no agent works on a tool step)."""
+    runs_on_server: bool
+    """Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once
+    the server claimed it (`dispatched`)."""
     step_key: str | None
     request_entry: int
     requested_at: datetime
@@ -265,6 +250,10 @@ class ThreadFacts(ThreadsModel):
     serves_participants: bool
     """The attached connector also runs other participants' turns (a server host,
     ADR-0023); a PC's runs only its host's (R2)."""
+    needs: RunNeeds
+    """Whether the Run needs a DMW Connector and an LLM, by the process schema it follows
+    (`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an
+    agent only where it does."""
     waiting_for_sender: list[int] = Field(default_factory=list)
     """Messages, by entry number, that wait until their sender holds the Thread (T-6, R2)."""
     kept_input_changes: list[KeptInputChange] = Field(default_factory=list)
@@ -276,15 +265,17 @@ class ThreadFacts(ThreadsModel):
     detail: ThreadDetail
 
 
-def thread_projection(
+def thread_projection(  # noqa: PLR0913 - the fold, and what the open turn's record says
     folded: FoldedStatus,
     *,
     revision: int,
     open_turn_state: TurnState | None,
     waits: Sequence[TurnWait],
+    open_turn_on_server: bool,
     tools: Mapping[int, WaitingTool] | None = None,
 ) -> ThreadProjection:
-    """`open_turn_state`: the open turn's record's state, `None` while it is written; `waits`:
+    """`open_turn_state`: the open turn's record's state, `None` while it is written;
+    `open_turn_on_server`: its record says the server runs it; `waits`:
     the Thread's waiting turns; `tools`: each waiting turn's tool by its request entry, where
     the entries were read."""
     current = folded.current_step
@@ -293,7 +284,12 @@ def thread_projection(
     return ThreadProjection(
         revision=revision,
         through_entry=folded.through_entry,
-        display_status=display_status(folded, open_turn_state=open_turn_state, waits=waits),
+        display_status=display_status(
+            folded,
+            open_turn_state=open_turn_state,
+            waits=waits,
+            open_turn_on_server=open_turn_on_server,
+        ),
         waits=[
             ProjectedWait(
                 kind=wait.kind,
@@ -330,7 +326,13 @@ def thread_projection(
             else None
         ),
         current_step=(
-            projected_step(current, folded, open_turn_state=open_turn_state, waits=waits)
+            projected_step(
+                current,
+                folded,
+                open_turn_state=open_turn_state,
+                waits=waits,
+                open_turn_on_server=open_turn_on_server,
+            )
             if current is not None
             else None
         ),
@@ -343,24 +345,30 @@ def projected_step(
     *,
     open_turn_state: TurnState | None,
     waits: Sequence[TurnWait],
+    open_turn_on_server: bool,
 ) -> ProjectedStep:
     return ProjectedStep(
         step_key=step.step_key,
         progress=step.progress,
         missing_inputs=list(step.missing_inputs),
         display_state=step_display_state(
-            step, folded, open_turn_state=open_turn_state, waits=waits
+            step,
+            folded,
+            open_turn_state=open_turn_state,
+            waits=waits,
+            open_turn_on_server=open_turn_on_server,
         ),
     )
 
 
-def step_details(
+def step_details(  # noqa: PLR0913 - the fold, its steps, and what the turns' records say
     steps: Sequence[FoldedStep],
     folded: FoldedStatus,
     view: PathView,
     *,
     turn_states: Mapping[str, TurnState],
     waits: Sequence[TurnWait],
+    open_turn_on_server: bool,
 ) -> list[StepDetail]:
     """Each step with its latest attempt (WD-4): at most `DETAIL_VALUES` values and tool runs
     in all, in the Workflow's order, each attempt counting what it left out. The steps'
@@ -375,7 +383,13 @@ def step_details(
     room = DETAIL_VALUES
     details: list[StepDetail] = []
     for step in steps:
-        shown = projected_step(step, folded, open_turn_state=open_turn_state, waits=waits)
+        shown = projected_step(
+            step,
+            folded,
+            open_turn_state=open_turn_state,
+            waits=waits,
+            open_turn_on_server=open_turn_on_server,
+        )
         requested = view.step_requests.get(step.step_key)
         attempt: StepAttempt | None = None
         if requested is not None:
@@ -431,32 +445,6 @@ def _projected_run(
         display_state=state,
         finished_entry=call.finished_entry,
         left_open=call.left_open,
-    )
-
-
-def projected_value(name: str, output: PartOutput) -> ProjectedValue:
-    """A value as a card names it: a text's or a choice's beginning, or a set's size; read
-    from the output without rendering it. Another kind's string is an identifier, such as a
-    kept memory's, never shown: its kind says what it is (Sol design review r1-F3)."""
-    text: str | None = output.text if output.kind in _SHOWN_AS_TEXT else None
-    count: int | None = None
-    match output.structured:
-        case AnnotationSet(annotations=annotations):
-            count = len(annotations)
-        case InstanceDataSet(statements=statements):
-            count = len(statements)
-        case ToolValueOutput(value=str() as value) if output.kind in _SHOWN_AS_TEXT:
-            text = value
-        case ToolValueOutput(value=list() as value):
-            count = len(value)
-        case _:
-            pass
-    return ProjectedValue(
-        name=name,
-        kind=output.kind,
-        entry=output.entry,
-        text=None if text is None else text[:VALUE_TEXT_CHARACTERS],
-        count=count,
     )
 
 

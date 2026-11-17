@@ -18,10 +18,10 @@ from dmw.threads.domain import status_projection
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import NO_PERSON_INPUTS, PartOutput, WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
+from dmw.threads.domain.projected_values import projected_value
 from dmw.threads.domain.status_projection import (
     ProjectedStep,
     projected_groups,
-    projected_value,
     step_details,
 )
 from dmw.threads.domain.thread_status import (
@@ -82,7 +82,9 @@ def test_an_attempt_lists_its_own_agents_tool_runs_and_a_rerun_only_its_own() ->
         view = fold_path(builder.entries, OUTLINE, first_own_number=1)
         steps = folded_steps(view, OUTLINE, NO_PERSON_INPUTS)
         folded = folded_status(view, steps, OUTLINE)
-        details = step_details(steps, folded, view, turn_states={}, waits=())
+        details = step_details(
+            steps, folded, view, turn_states={}, waits=(), open_turn_on_server=False
+        )
         attempt = next(step.attempt for step in details if step.step_key == "annotate")
         assert attempt is not None
         return [(run.turn_id, run.display_state, run.finished_entry) for run in attempt.tool_runs]
@@ -150,7 +152,12 @@ def test_the_detail_carries_at_most_its_budget_of_values_and_counts_the_rest(
     monkeypatch.setattr(status_projection, "DETAIL_VALUES", 1)
 
     details = step_details(
-        steps, folded_status(view, steps, OUTLINE), view, turn_states={}, waits=()
+        steps,
+        folded_status(view, steps, OUTLINE),
+        view,
+        turn_states={},
+        waits=(),
+        open_turn_on_server=False,
     )
 
     attempts = [step.attempt for step in details if step.attempt is not None]
@@ -231,7 +238,12 @@ def test_a_finished_runs_part_done_group_shows_its_remainder_as_its_steps_show_i
     view = fold_path(log.entries, GROUPED, first_own_number=1)
     steps = folded_steps(view, GROUPED, NO_PERSON_INPUTS)
     details = step_details(
-        steps, folded_status(view, steps, GROUPED), view, turn_states={}, waits=()
+        steps,
+        folded_status(view, steps, GROUPED),
+        view,
+        turn_states={},
+        waits=(),
+        open_turn_on_server=False,
     )
 
     (group,) = projected_groups(details)

@@ -14664,6 +14664,12 @@ export interface components {
              * @description When it was requested: what the step's elapsed time counts from.
              */
             requested_at: string;
+            /**
+             * Runs On Server
+             * @description Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once
+             *     the server claimed it (`dispatched`).
+             */
+            runs_on_server: boolean;
             /** @description `None` while its record is being written. */
             state: components["schemas"]["TurnState"] | null;
             /** Step Key */
@@ -16666,6 +16672,25 @@ export interface components {
              * @description The named Runs and the Runs their batches started.
              */
             runs: number;
+        };
+        /**
+         * RunNeeds
+         * @description What the Run needs, by the process schema it follows now.
+         */
+        RunNeeds: {
+            /**
+             * Connector
+             * @description A step runs on a DMW Connector: an agent works on it, or its tool is not built in
+             *     (processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,
+             *     and its agent answers messages.
+             */
+            connector: boolean;
+            /**
+             * Llm
+             * @description An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no
+             *     process schema: the Run's LLM choice and the message field for an agent.
+             */
+            llm: boolean;
         };
         /**
          * RunValues
@@ -18710,6 +18735,12 @@ export interface components {
             kept_input_changes?: components["schemas"]["KeptInputChange"][];
             /** @description What became of the latest change set the Thread proposed or reviews (ADR-0026-D4). */
             latest_outcome?: components["schemas"]["OutcomeNoticePayload"] | null;
+            /**
+             * @description Whether the Run needs a DMW Connector and an LLM, by the process schema it follows
+             *     (`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an
+             *     agent only where it does.
+             */
+            needs: components["schemas"]["RunNeeds"];
             projection: components["schemas"]["ThreadProjection"];
             /**
              * @description Why the attached connector can't run the Thread's replies now, by its latest report,

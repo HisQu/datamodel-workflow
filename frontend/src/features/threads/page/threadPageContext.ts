@@ -13,6 +13,8 @@ export interface OpenTurnView {
   readonly state: TurnState | null;
   /** Who runs it: the agent, or a tool (no agent works on a tool step). */
   readonly executor: TurnExecutor;
+  /** The server runs it (a built-in tool, P-3): no PC is part of it, also once the server claimed it. */
+  readonly runsOnServer: boolean;
   readonly stepKey: string | null;
   /** When it was requested: what its elapsed time counts from. */
   readonly requestedAt: string;

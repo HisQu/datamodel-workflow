@@ -29,6 +29,7 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
 from dmw.threads.domain.turn_entries import StepPlacement
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
+from dmw.threads.preparation.step_catalogue.batch_catalogue import SUB_RUN_TOOLS
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -159,6 +160,8 @@ def _outline_step(
         ),
         runs_on_server=isinstance(definition, ToolStepDefinition)
         and isinstance(definition.tool_reference, BuiltinToolRef),
+        starts_sub_runs=isinstance(definition, ToolStepDefinition)
+        and definition.tool_reference in SUB_RUN_TOOLS,
         asks_for_workspace_file=isinstance(definition, HumanStepDefinition)
         and isinstance(definition.response, WorkspaceFileResponse),
         reviews=(
