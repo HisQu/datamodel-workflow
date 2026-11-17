@@ -7,6 +7,7 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict
 
+from dmw.accounts import AccessAction
 from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import (
@@ -77,9 +78,12 @@ class ForkPreviewBody(_Body):
     """The fork's Workflow steps in order; empty for a free Thread."""
     kept_input_changes: list[KeptInputChange]
     """Kept steps that read an item which has another version at the fork's content version."""
+    decision: AccessAction
+    """Whether the caller may make this fork, as the fork route decides: PROPOSE_CHANGE, then
+    what this fork's own Workflow needs (`RunAdmission`), with what would open the first lacked."""
 
     @classmethod
-    def of(cls, preview: ForkPreview) -> Self:
+    def of(cls, preview: ForkPreview, decision: AccessAction) -> Self:
         plan, view = preview.plan, preview.view
         steps = plan.outline.steps if plan.outline is not None else ()
         return cls(
@@ -106,6 +110,7 @@ class ForkPreviewBody(_Body):
                 if step.key in view.step_progress
             ],
             kept_input_changes=list(plan.kept_input_changes),
+            decision=decision,
         )
 
 

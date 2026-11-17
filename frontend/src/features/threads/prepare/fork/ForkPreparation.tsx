@@ -5,11 +5,12 @@ import { listCorpusVersions } from "../../../../api/content/corporaApi";
 import { listWorkflows } from "../../../../api/content/workflowsApi";
 import type { ThreadEntry } from "../../../../api/threads/liveMessages";
 import type { ThreadOverview } from "../../../../api/threads/threadDecoders";
-import { ENTRIES_PAGE_LIMIT, readEntries, readForkPoint, readThread, type ForkChoice } from "../../../../api/threads/threadsApi";
+import { ENTRIES_PAGE_LIMIT, previewFork, readEntries, readForkPoint, readThread, type ForkChoice } from "../../../../api/threads/threadsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import AppButton from "../../../../ui/buttons/AppButton";
+import BlockedState from "../../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import Field from "../../../../ui/forms/Field";
 import OptionLabel from "../../../../ui/forms/OptionLabel";
@@ -21,6 +22,7 @@ import { versionChoiceText } from "../../../versions/labels/versionChoiceText";
 import ForkPreviewList from "../../hosting/ForkPreviewList";
 import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, type ForkVersions } from "../../hosting/forkVersions";
 import type { PreparationViewProps } from "../preparationView";
+import { decisionCheck } from "../run/startCheck";
 import { startFork } from "../startCommands";
 import type { ForkIntent } from "../threadIntent";
 import { branchPointsOf } from "./branchPoints";
@@ -53,7 +55,8 @@ async function readForkSource(threadId: string, signal: AbortSignal): Promise<Fo
  * from a step…", R-7). The fork may run on the newest content and Workflow versions, and on
  * another version of its corpus. At a reviewed annotation set it may instead go on with
  * "Draft competency questions" from those entries (D-05). The server's fork preview says what
- * is kept and what runs.
+ * is kept and what runs, and whether this fork may start: its own plan's Workflow decides, at
+ * the entry chosen (Sol's round on 2912df2bd, P2 1), so a refused one shows why and doesn't start.
  */
 export default function ForkPreparation({ intent, requestKey, onStarted }: PreparationViewProps<ForkIntent>) {
   const { t } = useTranslation();
@@ -153,6 +156,9 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
     return { atEntry, ...(onto === undefined ? {} : { onto }), ...(onCorpus === undefined ? {} : { corpusVersion: onCorpus }) };
   }, [atEntry, toQuestions, questions, onNewest, newest, current, corpusVersion]);
   const starting = state.status === "submitting" || state.status === "succeeded";
+  const loadPreview = useCallback((signal: AbortSignal) => previewFork(threadId, projectId, choice, signal), [threadId, projectId, choice]);
+  const { state: preview, reload: reloadPreview } = useLoad(loadPreview);
+  const check = decisionCheck(preview.status === "loaded" ? { status: "loaded", value: preview.value.decision } : preview, reloadPreview);
 
   const fork = () => {
     submit(async () => {
@@ -193,13 +199,14 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
           )}
         </Field>
       ) : null}
-      <ForkPreviewList threadId={threadId} projectId={projectId} choice={choice} />
+      <ForkPreviewList state={preview} projectId={projectId} onRetry={reloadPreview} />
+      {check.status === "refused" ? <BlockedState decision={check.decision} /> : null}
       {latest.status === "failed" ? <ErrorNotice error={latest.error} compact={true} /> : null}
       {corpusVersions.status === "failed" ? <ErrorNotice error={corpusVersions.error} compact={true} /> : null}
       <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.run.title", { title })}</p>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={fork} disabled={starting}>{starting ? t("threads.prepare.starting") : t("threads.fork.submit")}</AppButton>
+        <AppButton variant="primary" size="sm" onClick={fork} disabled={starting || check.status !== "clear"}>{starting ? t("threads.prepare.starting") : t("threads.fork.submit")}</AppButton>
       </div>
     </div>
   );

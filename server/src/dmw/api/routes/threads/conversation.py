@@ -343,7 +343,9 @@ async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadB
 
 @threads_router.post(
     "/threads/{thread_id}/fork-preview",
-    summary="What a fork would keep and run, from the fork's own plan; writes nothing",
+    summary="What a fork would keep and run, from the fork's own plan, and whether the caller "
+    "may make it: refused for the first permission the fork or its Workflow's steps need that "
+    "they lack, with what would open it, as the fork route decides; writes nothing",
     responses=THREAD_RESPONSES,
 )
 async def preview_fork(thread_id: str, body: ForkRequestBody, caller: Caller) -> ForkPreviewBody:
@@ -351,7 +353,10 @@ async def preview_fork(thread_id: str, body: ForkRequestBody, caller: Caller) ->
     preview = await caller.threads.starts.preview_fork(
         thread.thread_id, body.request(), caller.principal.user_id
     )
-    return ForkPreviewBody.of(preview)
+    outline = preview.plan.outline
+    needs = run_actions(() if outline is None else outline.needs)
+    decision = await caller.decision(thread.project_id, (Action.PROPOSE_CHANGE, *needs))
+    return ForkPreviewBody.of(preview, decision)
 
 
 @threads_router.post(

@@ -15,6 +15,7 @@ from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.viewer_actions import (
     HostLacking,
+    PermissionSource,
     ThreadViewer,
     ViewerAction,
     ViewerActionName,
@@ -215,25 +216,72 @@ def test_a_step_its_host_may_not_answer_names_what_the_host_lacks() -> None:
     assert answering.remedy == remedy
 
 
-def test_a_fork_and_a_batch_are_offered_only_to_whoever_the_start_would_admit() -> None:
-    """Spec: the orchestrator's walk on ba58c3c7c, fault 3: a fork and a batch's items start the
-    Run's Workflow, which `RunAdmission` refuses to whoever lacks what it needs; the viewer offers
-    them by the same decision, with module A's remedy, and PROPOSE_CHANGE is said first."""
-    remedy = AccessRemedy(needs="release", holders=["Releasers"], deciders=[], can_request=False)
+_RELEASING = AccessRemedy(needs="release", holders=["Releasers"], deciders=[], can_request=False)
+_PROPOSING = AccessRemedy(needs="propose", holders=[], deciders=[], can_request=True)
+
+
+def _live_hosted() -> PathView:
     log = LogBuilder().started(workflow=True)
     log.attached()
-    view = fold_path(log.entries, OUTLINE, first_own_number=1)
-    lacking = replace(_WRITES, may_run=False, run_remedy=remedy)
+    return fold_path(log.entries, OUTLINE, first_own_number=1)
 
-    offered = _actions(view, HOST, lacking)
-    for action in (ViewerActionName.FORK, ViewerActionName.RUN_ON_MANY):
-        assert offered[action].refusal is PermissionRefusal.MISSING_PERMISSION, action
-        assert offered[action].remedy == remedy
-    assert _actions(view, HOST, _WRITES)[ViewerActionName.FORK].refusal is None
-    assert _actions(view, HOST, _WRITES)[ViewerActionName.RUN_ON_MANY].refusal is None
-    propose = AccessRemedy(needs="propose", holders=[], deciders=[], can_request=True)
-    neither = replace(lacking, may_propose=False, propose_remedy=propose)
-    assert _actions(view, HOST, neither)[ViewerActionName.FORK].remedy == propose
+
+def test_a_fork_opens_by_the_right_to_propose_and_its_own_plan_decides_the_rest() -> None:
+    """Spec: Sol's round on 2912df2bd, P2 1: a fork's admission is its own plan's, which can
+    follow another process schema than the Run does now, so the viewer's Fork is the basic
+    right only: opening the fork, at any entry, needs PROPOSE_CHANGE, and the fork preview
+    decides the chosen fork by what its own process schema needs."""
+    view = _live_hosted()
+    lacking = replace(_WRITES, may_run=False, run_remedy=_RELEASING)
+
+    assert _actions(view, HOST, lacking)[ViewerActionName.FORK].refusal is None
+    not_proposing = replace(lacking, may_propose=False, propose_remedy=_PROPOSING)
+    refused = _actions(view, HOST, not_proposing)[ViewerActionName.FORK]
+    assert refused.refusal is PermissionRefusal.MISSING_PERMISSION
+    assert refused.remedy == _PROPOSING
+
+
+def test_a_batch_is_offered_to_a_host_who_may_propose_and_do_what_its_workflow_needs() -> None:
+    """Spec: the orchestrator's walk on ba58c3c7c, fault 3, and Sol's round on 2912df2bd, P2 4: a
+    batch's items start the Run's Workflow, which `RunAdmission` refuses to whoever lacks what it
+    needs, through the batch route, which requires PROPOSE_CHANGE; the viewer offers it by both,
+    with module A's remedy, so a host who may release but not propose is refused it."""
+    view = _live_hosted()
+
+    def batch(permissions: ViewerPermissions) -> ViewerAction:
+        return _actions(view, HOST, permissions)[ViewerActionName.RUN_ON_MANY]
+
+    assert batch(_WRITES).refusal is None
+    not_running = batch(replace(_WRITES, may_run=False, run_remedy=_RELEASING))
+    assert not_running.refusal is PermissionRefusal.MISSING_PERMISSION
+    assert not_running.remedy == _RELEASING
+    releasing_only = batch(replace(_WRITES, may_propose=False, propose_remedy=_PROPOSING))
+    assert releasing_only.refusal is PermissionRefusal.MISSING_PERMISSION
+    assert releasing_only.remedy == _PROPOSING
+
+
+def test_a_lacking_permission_says_whether_the_action_or_the_runs_process_schema_needs_it() -> None:
+    """Spec: Sol's round on 2912df2bd, P2 3: where a missing grant comes from is the server's to
+    say, never the web's to guess from its name: the action's own right in the project, or what
+    the Run's process schema needs of whoever answers or hosts it. Other refusals say neither."""
+    view = _saved_waiting_for_its_host()
+    lacking = ViewerPermissions(
+        may_comment=False, may_propose=False, may_remove=False, may_run=False
+    )
+
+    def source(actor: UserId, permissions: ViewerPermissions, action: ViewerActionName) -> object:
+        return _actions(view, actor, permissions)[action].permission_source
+
+    assert source(HOST, lacking, ViewerActionName.POST_MESSAGE) is PermissionSource.ACTION
+    assert source(HOST, lacking, ViewerActionName.FORK) is PermissionSource.ACTION
+    assert source(HOST, lacking, ViewerActionName.REMOVE) is PermissionSource.ACTION
+    may_write = replace(lacking, may_comment=True)
+    answering = ViewerActionName.ANSWER_REQUEST
+    assert source(HOST, may_write, answering) is PermissionSource.PROCESS_SCHEMA
+    held = replace(_WRITES, host_lacking=HostLacking(_RELEASING))
+    assert source(OTHER, held, answering) is PermissionSource.PROCESS_SCHEMA
+    assert source(OTHER, _WRITES, answering) is None, "waiting for a host who may answer"
+    assert source(OTHER, _WRITES, ViewerActionName.RENAME) is None, "not the host"
 
 
 def test_the_host_role_is_offered_only_to_whoever_its_runs_workflow_would_admit() -> None:

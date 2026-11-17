@@ -1,3 +1,4 @@
+import { ACCESS_REFUSALS, readDecision, type AccessRefusal, type Decision } from "../access/decisions";
 import type { ApiSchema } from "../apiSchema";
 import { readPreparedWorkflow, readStepPlan, type PreparedWorkflow, type StepPlan } from "../content/stepPlans";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
@@ -268,7 +269,7 @@ export interface ForkPreviewStep {
   readonly kept: boolean;
 }
 
-/** What a fork would keep and run, from the fork's own plan (D37). */
+/** What a fork would keep and run, from the fork's own plan (D37), and whether the caller may make it. */
 export interface ForkPreview {
   readonly atEntry: number;
   /** The fork's Workflow, whose definitions name its steps. */
@@ -276,9 +277,12 @@ export interface ForkPreview {
   readonly continueWithStep: string | null;
   readonly steps: readonly ForkPreviewStep[];
   readonly notes: readonly KeptInputNote[];
+  /** The fork route's decision on this fork: the right to propose changes, then what the fork's own Workflow needs
+   * (`RunAdmission`), which can differ from what the Run follows now; refused with what would open it. */
+  readonly decision: Decision<AccessRefusal>;
 }
 
-export function previewFork(threadId: string, choice: ForkChoice, signal?: AbortSignal): Promise<ForkPreview> {
+export function previewFork(threadId: string, projectId: string, choice: ForkChoice, signal?: AbortSignal): Promise<ForkPreview> {
   return requestJson({
     method: "POST",
     path: threadPath(threadId, "/fork-preview"),
@@ -295,6 +299,7 @@ export function previewFork(threadId: string, choice: ForkChoice, signal?: Abort
           return { stepKey: readString(step, "step_key"), step: readString(step, "step"), state: readOneOf(step, "state", STEP_PROGRESS_STATES), kept: readBoolean(step, "kept") };
         }),
         notes: readKeptInputNotes(preview["kept_input_changes"]),
+        decision: readDecision(readObject(preview["decision"], "fork decision"), ACCESS_REFUSALS, projectId),
       };
     },
   });

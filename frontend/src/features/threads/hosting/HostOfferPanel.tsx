@@ -43,7 +43,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
   }
   // Module C's decision (W-22 slice 4): accepting runs it on your PC, which needs permission to propose changes and
   // what the Run's Workflow needs of its host (RunAdmission), and waits for an open turn; both Accepts say why, and a
-  // missing need of the Workflow shows locked with module A's remedy, as Fork does.
+  // missing need of the Workflow shows locked with module A's remedy, as the start does.
   const accepting = actionDecision(overview.viewer, "accept_hosting");
   const acceptRefused = accepting.refusal === null ? undefined : refusalText(t, accepting.refusal);
   const acceptLocked = lackedRunPermission(accepting, overview.projectId);

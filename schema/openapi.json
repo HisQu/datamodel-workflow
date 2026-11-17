@@ -7959,6 +7959,7 @@
             ],
             "title": "Continue With Step"
           },
+          "decision": {"$ref": "#/components/schemas/AccessAction"},
           "kept_input_changes": {
             "items": {"$ref": "#/components/schemas/KeptInputChange"},
             "title": "Kept Input Changes",
@@ -7983,7 +7984,8 @@
           "bindings",
           "continue_with_step",
           "steps",
-          "kept_input_changes"
+          "kept_input_changes",
+          "decision"
         ],
         "title": "ForkPreviewBody",
         "type": "object"
@@ -13472,6 +13474,12 @@
         "description": "Module A's refusal, served by every module that asks A (decided by A's access owner,\n1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here\nuntil A serves its own decisions (SOT-02 slice 3).",
         "enum": ["missing_permission"],
         "title": "PermissionRefusal",
+        "type": "string"
+      },
+      "PermissionSource": {
+        "description": "Whose need a lacking permission is, so a screen says why it is asked for.",
+        "enum": ["action", "process_schema"],
+        "title": "PermissionSource",
         "type": "string"
       },
       "PersonBody": {
@@ -25006,6 +25014,13 @@
               {"type": "null"}
             ],
             "description": "What the refusal is about: set from `refusal`, never on its own."
+          },
+          "permission_source": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PermissionSource"},
+              {"type": "null"}
+            ],
+            "description": "Whose need the lacking permission is, on a refusal for one (`missing_permission`,\n`host_lacks_permission`); `None` on every other."
           },
           "refusal": {
             "anyOf": [
@@ -51655,7 +51670,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "What a fork would keep and run, from the fork's own plan; writes nothing",
+        "summary": "What a fork would keep and run, from the fork's own plan, and whether the caller may make it: refused for the first permission the fork or its Workflow's steps need that they lack, with what would open it, as the fork route decides; writes nothing",
         "tags": ["threads"]
       }
     },

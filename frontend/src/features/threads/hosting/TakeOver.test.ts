@@ -32,7 +32,7 @@ afterEach(async () => {
 });
 
 const REMEDY = { needs: "release", holders: ["Administrators"], deciders: ["Bruno Beispiel"], can_request: false };
-const LACKS_RELEASING = { refusal: "missing_permission", concern: "viewer", remedy: REMEDY };
+const LACKS_RELEASING = { refusal: "missing_permission", concern: "viewer", remedy: REMEDY, permission_source: "process_schema" };
 const ALLOWED = { refusal: null, concern: null, remedy: null };
 
 /** Bruno's saved release Run, which Konrad reads: module C's decisions on taking its host role, with or without the host's offer. */

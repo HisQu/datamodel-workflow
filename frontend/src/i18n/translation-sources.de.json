@@ -1195,6 +1195,8 @@
   "data.release.blocked.noAccepted": "b4195f6b44ba3b43",
   "data.release.blocked.noDataModel": "023c460c5acc605d",
   "data.release.button": "8950c3716c2d1d6a",
+  "data.release.checkFailed": "7f6d6bf961fb9412",
+  "data.release.checking": "62bd5667f70cb46e",
   "data.release.currentVersion": "449c7cfb97bd4f57",
   "data.release.download": "d6eafe8235910042",
   "data.release.downloadAlways": "43397366ba945757",

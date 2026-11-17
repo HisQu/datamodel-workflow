@@ -4836,7 +4836,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** What a fork would keep and run, from the fork's own plan; writes nothing */
+        /** What a fork would keep and run, from the fork's own plan, and whether the caller may make it: refused for the first permission the fork or its Workflow's steps need that they lack, with what would open it, as the fork route decides; writes nothing */
         post: operations["preview_fork_api_threads__thread_id__fork_preview_post"];
         delete?: never;
         options?: never;
@@ -10225,6 +10225,7 @@ export interface components {
             bindings: components["schemas"]["ThreadBindings"];
             /** Continue With Step */
             continue_with_step: string | null;
+            decision: components["schemas"]["AccessAction"];
             /** Kept Input Changes */
             kept_input_changes: components["schemas"]["KeptInputChange"][];
             /** Steps */
@@ -13683,6 +13684,12 @@ export interface components {
          * @enum {string}
          */
         PermissionRefusal: "missing_permission";
+        /**
+         * PermissionSource
+         * @description Whose need a lacking permission is, so a screen says why it is asked for.
+         * @enum {string}
+         */
+        PermissionSource: "action" | "process_schema";
         /** PersonBody */
         PersonBody: {
             /**
@@ -20614,6 +20621,11 @@ export interface components {
             allowed: boolean;
             /** @description What the refusal is about: set from `refusal`, never on its own. */
             concern?: components["schemas"]["RefusalConcern"] | null;
+            /**
+             * @description Whose need the lacking permission is, on a refusal for one (`missing_permission`,
+             *     `host_lacks_permission`); `None` on every other.
+             */
+            permission_source?: components["schemas"]["PermissionSource"] | null;
             /**
              * Refusal
              * @description Why it is not open to this person now; `None` when it is.

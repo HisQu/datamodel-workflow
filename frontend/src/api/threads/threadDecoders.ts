@@ -77,6 +77,8 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   save_as_workflow: true,
   remove: true,
 });
+/** Whose need a permission the viewer lacks is: the action's own right, or what the Run's process schema needs. */
+const PERMISSION_SOURCES = enumMembers<NonNullable<ViewerAction["permission_source"]>>({ action: true, process_schema: true });
 /** Module C's refusals of a Run action, and module A's for a permission the viewer lacks. */
 type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;
 const VIEWER_REFUSALS = enumMembers<ViewerRefusal>({
@@ -277,7 +279,8 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
   return withFacts(identity, readThreadFacts(thread["facts"]), readThreadViewer(thread["viewer"]));
 }
 
-function readThreadViewer(value: unknown): ThreadViewer {
+/** The viewer section of the overview read, as the live state carries it. */
+export function readThreadViewer(value: unknown): ThreadViewer {
   const viewer = readObject(value, "viewer");
   return {
     actions: readArray(viewer["actions"] ?? [], "viewer actions", (item): ViewerAction => {
@@ -288,6 +291,7 @@ function readThreadViewer(value: unknown): ThreadViewer {
         target: action["target"] === undefined ? null : readNullableString(action, "target"),
         refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", VIEWER_REFUSALS),
         concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
+        permission_source: action["permission_source"] == null ? null : readOneOf(action, "permission_source", PERMISSION_SOURCES),
         remedy: remedy === null ? null : {
           needs: remedy.needs,
           holders: remedy.holders.map((group) => group.name),

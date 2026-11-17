@@ -1311,6 +1311,10 @@ export type Allowed = boolean;
  */
 export type RefusalConcern = "viewer" | "prerequisite" | "state";
 /**
+ * Whose need a lacking permission is, so a screen says why it is asked for.
+ */
+export type PermissionSource = "action" | "process_schema";
+/**
  * Why it is not open to this person now; `None` when it is.
  */
 export type Refusal = ActionRefusal | PermissionRefusal | null;
@@ -2888,6 +2892,11 @@ export interface ViewerAction {
    * What the refusal is about: set from `refusal`, never on its own.
    */
   concern?: RefusalConcern | null;
+  /**
+   * Whose need the lacking permission is, on a refusal for one (`missing_permission`,
+   * `host_lacks_permission`); `None` on every other.
+   */
+  permission_source?: PermissionSource | null;
   refusal?: Refusal;
   /**
    * What would open it, on a viewer refusal about a missing permission (module A only); on a

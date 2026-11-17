@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.accounts import AccessAction, Action
 from dmw.api.routes.threads.bodies import ThreadBody
 from dmw.api.routes.threads.fork_bodies import ForkPreviewBody
 from dmw.kernel.refs import VersionRef
@@ -55,9 +56,10 @@ def _assert_previewed(preview: ForkPreview, fork: LoadedThread) -> None:
     version the fork's Workflow runs under its key (R3-02)."""
     outline = preview.plan.outline
     assert outline is not None
-    assert [(step.step_key, step.step) for step in ForkPreviewBody.of(preview).steps] == [
-        (step.key, str(step.step)) for step in outline.steps
-    ]
+    assert [
+        (step.step_key, step.step)
+        for step in ForkPreviewBody.of(preview, AccessAction(action=Action.PROPOSE_CHANGE)).steps
+    ] == [(step.key, str(step.step)) for step in outline.steps]
     states = {key: progress.state for key, progress in fork.view.step_progress.items()}
     assert {key: progress.state for key, progress in preview.view.step_progress.items()} == states
     assert preview.plan.origin(title="x", by=preview.plan.point.source.thread.created_by) == (

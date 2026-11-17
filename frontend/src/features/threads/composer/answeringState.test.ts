@@ -3,7 +3,7 @@ import type { ActionDecision, ViewerRefusal } from "../page/viewerActions";
 import { describeComposer, type ComposerFacts } from "./answeringState";
 
 /** Module C's decision as served: allowed, or refused with why. */
-const decided = (refusal: ViewerRefusal | null): ActionDecision => ({ allowed: refusal === null, refusal, concern: refusal === null ? null : "viewer", remedy: null });
+const decided = (refusal: ViewerRefusal | null): ActionDecision => ({ allowed: refusal === null, refusal, concern: refusal === null ? null : "viewer", remedy: null, source: null });
 
 const LIVE_AND_IDLE: ComposerFacts = {
   threadState: "live",
