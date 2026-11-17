@@ -89,3 +89,21 @@ it("names each changed rule's value before and after, the first record only the 
   ]);
   await unmount();
 });
+
+// Spec: Sol's round of 17 Nov, P2: the history named on/off values of personal skills in shared
+// Runs, a rule the Rules tab hides as unbuilt. The history names the values of the rules the
+// screens show, one selection for both (`shownRules.ts`), and no others.
+it("names no value of a rule the Rules tab hides", async () => {
+  const changed = rulesEvent("changed", {
+    changed: ["personal_skills_in_shared_threads", "publish_to_researchspace"], reason: "Fictional.", before: RULES,
+    after: { ...RULES, personalSkillsInSharedThreads: true, publishToResearchSpace: true }, groupNamesThen: new Map(),
+  });
+  const { container, unmount } = await render([changed]);
+
+  expect([...container.querySelectorAll("ul > li")].map((line) => line.textContent)).toEqual([
+    i18n.t("permissionHistory.ruleChanged", {
+      rule: i18n.t("projects.settings.rules.names.publish_to_researchspace"), from: i18n.t("permissionHistory.ruleOff"), to: i18n.t("permissionHistory.ruleOn"),
+    }),
+  ]);
+  await unmount();
+});

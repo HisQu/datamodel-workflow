@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { ListedGroup } from "../../../api/access/accessModel";
 import type { MergeRule, ProjectRuleName, ProjectRules } from "../../../api/settingsApi";
 import { newMemberGroupId, systemGroupName, type GroupNamer } from "../../../features/access";
+import { ENFORCED_CHANGE_KIND, isShownRule } from "../rules/shownRules";
 
 /** What naming a rule's value needs: the words, the project's groups and the projects' names. */
 export interface RuleValueWords {
@@ -16,22 +17,18 @@ export interface RuleValueWords {
   readonly projectNames: ReadonlyMap<string, string>;
 }
 
-/** The one own-change row DMW enforces (ADR-0028), the one the history names. */
-const ENFORCED_CHANGE_KIND = "executable";
-
 /**
  * A rule's value as the history names it (walk 4 of 17 Nov: "from → to"), one formatter per kind
  * of value: a group by its name then, on or off, projects by name, the enforced merge row's
- * words. `null` for a retired rule, which has no value to show.
+ * words. `null` for a rule the screens don't show (`isShownRule`), as the Rules tab hides it.
  */
 export function ruleValue(rule: ProjectRuleName, rules: ProjectRules, words: RuleValueWords): string | null {
+  if (!isShownRule(rule)) return null;
   const { t } = words;
   const onOff = (on: boolean) => t(on ? "permissionHistory.ruleOn" : "permissionHistory.ruleOff");
   switch (rule) {
     case "new_member_group":
       return groupValue(rules.newMemberGroup, words);
-    case "personal_skills_in_shared_threads":
-      return onOff(rules.personalSkillsInSharedThreads);
     case "publish_to_researchspace":
       return onOff(rules.publishToResearchSpace);
     case "installation_merges_system_changes":
@@ -40,10 +37,6 @@ export function ruleValue(rule: ProjectRuleName, rules: ProjectRules, words: Rul
       return projectsValue(rules.pinningProjects, words);
     case "merge_rules":
       return mergeValue(rules.mergeRules[ENFORCED_CHANGE_KIND], t);
-    case "new_member_role":
-    case "release_roles":
-    case "server_key_groups":
-      return null;
   }
 }
 
