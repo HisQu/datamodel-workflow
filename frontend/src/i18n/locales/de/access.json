@@ -1,6 +1,7 @@
 {
   "add": "Hinzufügen",
   "addPeople": "Personen hinzufügen",
+  "addPeopleNoGroup": "Hier gibt es keine Gruppe, die Sie vergeben dürfen; Sie können niemanden hinzufügen.",
   "addTo": "Zu „{{group}}“ hinzufügen",
   "allowedBy": {
     "administrators": "Administration",
@@ -139,8 +140,9 @@
   "newGroupButton": "+ Neue Gruppe",
   "newGroupItem": "Neue Gruppe …",
   "newMembers": {
-    "hint": "„Personen hinzufügen“ und ein neuer Beitrittslink beginnen mit dieser Gruppe: mit der Gruppe „Lesende“, bis Sie eine andere wählen. Ein Link von der Seite einer Gruppe beginnt mit dieser Gruppe.",
+    "hint": "„Personen hinzufügen“ und ein neuer Beitrittslink beginnen mit dieser Gruppe. Ein Link von der Seite einer Gruppe beginnt mit dieser Gruppe.",
     "join": "Gruppe für neue Mitglieder",
+    "startsElsewhere": "Sie dürfen {{group}} nicht vergeben, daher beginnt es mit {{start}}.",
     "title": "Neue Mitglieder"
   },
   "noMembers": "Noch niemand.",

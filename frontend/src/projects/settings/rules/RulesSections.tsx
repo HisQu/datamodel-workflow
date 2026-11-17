@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type { Decision } from "../../../api/access/decisions";
 import { changeProjectRules, type ProjectSettings } from "../../../api/settingsApi";
 import ReasonedChangeForm from "../../../ui/forms/ReasonedChangeForm";
 import Section from "../../../ui/forms/Section";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useProjects } from "../../projectContext";
 import ProjectRulesFields from "./ProjectRulesFields";
 import RuleHistory from "./RuleHistory";
@@ -20,7 +22,8 @@ interface RulesSectionsProps {
  * each with who changed it last, when and why; changing them needs a reason. Publishing to
  * ResearchSpace (knowledge-data.md K-13) is one of these rules; module D applies it. A library
  * may list the projects that pin it from those the user can see (JD-2). What the installation
- * sets is the administrators' page, not repeated here.
+ * sets is the administrators' page, not repeated here. The group new members join is a rule
+ * too, set where the project's groups are (its Access page): one editor, named here.
  */
 export default function RulesSections({ projectId, settings, changing, onChanged }: RulesSectionsProps) {
   const { t } = useTranslation();
@@ -36,6 +39,7 @@ export default function RulesSections({ projectId, settings, changing, onChanged
         >
           {(rules, onChange) => <ProjectRulesFields rules={rules} pinningChoices={pinningChoices} onChange={onChange} />}
         </ReasonedChangeForm>
+        <p className="text-sm"><Link className="app-link" to={appPaths.projectSettingsAccess(projectId)}>{t("projects.settings.rules.newMembersOnAccess")}</Link></p>
         <RuleHistory lastChanges={settings.lastChanges} />
       </Section>
     </div>

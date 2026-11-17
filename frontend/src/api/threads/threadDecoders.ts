@@ -288,7 +288,13 @@ function readThreadViewer(value: unknown): ThreadViewer {
         target: action["target"] === undefined ? null : readNullableString(action, "target"),
         refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", VIEWER_REFUSALS),
         concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
-        remedy: remedy === null ? null : { needs: remedy.needs, holders: [...remedy.holders], deciders: [...remedy.deciders], can_request: remedy.canRequest },
+        remedy: remedy === null ? null : {
+          needs: remedy.needs,
+          holders: remedy.holders.map((group) => group.name),
+          holder_groups: remedy.holders.map((group) => ({ ...group })),
+          deciders: [...remedy.deciders],
+          can_request: remedy.canRequest,
+        },
       };
     }),
   };

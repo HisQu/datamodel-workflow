@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { askForAccess, listOwnRequests, withdrawRequest, type AccessRequest } from "../../api/access/accessRequestsApi";
 import { ALLOWED, refused } from "../../api/access/decisionFixtures";
-import type { Decision } from "../../api/access/decisions";
+import type { AccessRemedy, Decision } from "../../api/access/decisions";
 import i18n from "../../i18n";
 import BlockedState from "./BlockedState";
 
@@ -14,7 +14,7 @@ const routed = (...[decision, opened]: [Decision, ReactNode?]) => createElement(
 
 vi.mock("../../api/access/accessRequestsApi", () => ({ askForAccess: vi.fn(), listOwnRequests: vi.fn(), withdrawRequest: vi.fn() }));
 
-const PROPOSE = { needs: "propose", holders: ["Contributors", "Administrators"], deciders: ["Ada Fiktiva", "Bruno Beispiel"], canRequest: true };
+const PROPOSE: AccessRemedy = { needs: "propose", holders: [{ name: "Contributors", system: "contributors" }, { name: "Administrators", system: "project_administrators" }], deciders: ["Ada Fiktiva", "Bruno Beispiel"], canRequest: true };
 const request = (state: AccessRequest["state"]): AccessRequest => ({
   requestId: "fictional-request", projectId: "fictional-project", needs: "propose", reason: "", state, requestedAt: "2026-11-01T09:00:00Z",
 });
@@ -35,7 +35,7 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-const show = (remedy: typeof PROPOSE) =>
+const show = (remedy: AccessRemedy) =>
   act(async () => {
     root.render(routed(refused(remedy, "fictional-project")));
     await Promise.resolve();
@@ -79,6 +79,18 @@ it("says what is missing, who has it and who can add one, and asks for it with t
   expect(button("Ask for it")).toBeUndefined();
 });
 
+// Spec: walk 4 of 17 Nov, fault 2: a German refusal named DMW's own groups in English
+// ("Contributors haben es"). DMW's own groups read in the reader's language (PV3-8), people's own
+// groups by the name they gave them.
+it("names DMW's own groups in the reader's language and people's own groups by their name", async () => {
+  await i18n.changeLanguage("de");
+  await show({ ...PROPOSE, holders: [...PROPOSE.holders, { name: "Seminar leads", system: null }] });
+  const groups = new Intl.ListFormat("de", { type: "conjunction" })
+    .format([i18n.t("access.systemGroups.contributors"), i18n.t("access.systemGroups.project_administrators"), "Seminar leads"]);
+  expect(container.textContent).toContain(i18n.t("refusals.blocked.haveIt", { groups }));
+  expect(container.textContent).not.toContain("Contributors");
+});
+
 it("shows one's own waiting request with Withdraw, and asks again once it is withdrawn", async () => {
   vi.mocked(listOwnRequests).mockResolvedValue([request("pending")]);
   vi.mocked(withdrawRequest).mockResolvedValue(request("withdrawn"));
@@ -108,4 +120,17 @@ it("leads a project's refusal to that project's Access page, and an installation
 
   await act(async () => { root.render(routed(refused({ needs: "create_projects", holders: [], deciders: [], canRequest: false }))); await Promise.resolve(); });
   expect(container.querySelector("a")).toBeNull();
+});
+
+// Spec: walk 4 of 17 Nov, fault 3: on the project's Access page itself, a refusal's way to that
+// page led to the page the reader was on. No link to the page one is on.
+it("offers no way to the project's Access page on that page itself", async () => {
+  const access = "/projects/fictional-project/settings/access";
+  await act(async () => {
+    root.render(createElement(MemoryRouter, { initialEntries: [access] },
+      createElement(BlockedState, { decision: refused({ needs: "change_rules", holders: [], deciders: [], canRequest: false }, "fictional-project") })));
+    await Promise.resolve();
+  });
+  expect(container.querySelector(`a[href="${access}"]`)).toBeNull();
+  expect(container.textContent).toContain(i18n.t("refusals.blocked.administrator"));
 });

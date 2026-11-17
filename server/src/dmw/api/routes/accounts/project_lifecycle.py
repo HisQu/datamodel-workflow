@@ -12,13 +12,12 @@ from pydantic import Field
 
 from dmw.accounts import Project, ProjectName, ProjectState
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.accounts.access.bodies import PersonBody
+from dmw.api.routes.accounts.access.bodies import PersonBody, display_names, person_body
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.routes.accounts.permission_history import display_names, person_body
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ProjectBody, ResponseBody
 from dmw.kernel.errors import DmwError, ErrorCode

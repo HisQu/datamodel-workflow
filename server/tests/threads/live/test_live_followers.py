@@ -11,7 +11,7 @@ import pytest
 from pydantic import TypeAdapter
 
 from dmw.api.mcp.tools.item_tools import RunTool, RunToolInput
-from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal
+from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal, RemedyGroup
 from dmw.kernel.events import EventBus
 from dmw.kernel.ids import AgentSessionKey, UserId
 from dmw.threads.domain.entries import user_author
@@ -351,7 +351,11 @@ class _OnlyHostComments:
 
 
 _ASK_THE_HOST = AccessRemedy(
-    needs="view", holders=["Contributors"], deciders=["Host Fictional"], can_request=True
+    needs="view",
+    holders=["Contributors"],
+    holder_groups=[RemedyGroup(name="Contributors", system="contributors")],
+    deciders=["Host Fictional"],
+    can_request=True,
 )
 
 

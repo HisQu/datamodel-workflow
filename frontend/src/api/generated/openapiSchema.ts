@@ -5521,8 +5521,15 @@ export interface components {
              */
             deciders: string[];
             /**
+             * Holder Groups
+             * @description The groups that hold it, each saying whether it is one of DMW's own. Built without it,
+             *     the remedy names `holders` as people's own groups, so the two never disagree.
+             */
+            holder_groups?: components["schemas"]["RemedyGroup"][];
+            /**
              * Holders
-             * @description The groups that hold it.
+             * @description The groups that hold it, by stored name; kept for web builds older than
+             *     `holder_groups`, which names the same groups in the same order.
              */
             holders: string[];
             /**
@@ -13656,6 +13663,15 @@ export interface components {
             /** Reconstructed */
             reconstructed: boolean;
             role: components["schemas"]["ProjectRole"] | null;
+            /**
+             * Rule Groups
+             * @description For a rule record: the project's groups its rules before and after name, by their names then; a group missing here has no name in the project's history.
+             */
+            rule_groups?: components["schemas"]["HistoryGroupBody"][] | null;
+            /** @description For a rule record: the rules it set, the whole set. */
+            rules_after?: components["schemas"]["ProjectRulesBody"] | null;
+            /** @description For a rule record after the project's first: the rules in force before it. */
+            rules_before?: components["schemas"]["ProjectRulesBody"] | null;
             /** @description None for a rule change. */
             user: components["schemas"]["PersonBody"] | null;
         };
@@ -15793,6 +15809,23 @@ export interface components {
              * @description A commit on the project content's `main` to check against; null: the newest model version.
              */
             model_version?: string | null;
+        };
+        /**
+         * RemedyGroup
+         * @description A group that gives a refused action's missing grant, as its refusal names it.
+         */
+        RemedyGroup: {
+            /**
+             * Name
+             * @description The group's name as stored: people's own name for it, DMW's English name for its own.
+             */
+            name: string;
+            /**
+             * System
+             * @description Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),
+             *     so a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own.
+             */
+            system: string | null;
         };
         /**
          * RemoteRevocation

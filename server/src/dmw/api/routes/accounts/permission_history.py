@@ -5,7 +5,6 @@ administrators and administrators (`manage_members`).
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from collections.abc import Iterable
 from datetime import datetime
 from typing import Annotated, Final
 
@@ -20,14 +19,22 @@ from dmw.accounts import (
     ProjectPermissions,
     ProjectRole,
     ProjectRuleName,
+    RuleRecordChange,
 )
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.accounts.access.bodies import GrantBody, OverrideBody, PersonBody
+from dmw.api.routes.accounts.access.bodies import (
+    GrantBody,
+    OverrideBody,
+    PersonBody,
+    display_names,
+    person_body,
+)
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
 )
+from dmw.api.routes.accounts.project_settings import ProjectRulesBody
 from dmw.api.routes.accounts.responses import ResponseBody
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 
@@ -63,6 +70,18 @@ class PermissionEventBody(ResponseBody):
     )
     reason: str | None = Field(
         description="Why the rules were changed; empty for a project's first rules."
+    )
+    rules_before: ProjectRulesBody | None = Field(
+        default=None,
+        description="For a rule record after the project's first: the rules in force before it.",
+    )
+    rules_after: ProjectRulesBody | None = Field(
+        default=None, description="For a rule record: the rules it set, the whole set."
+    )
+    rule_groups: list[HistoryGroupBody] | None = Field(
+        default=None,
+        description="For a rule record: the project's groups its rules before and after name, by "
+        "their names then; a group missing here has no name in the project's history.",
     )
     group: HistoryGroupBody | None = Field(
         default=None,
@@ -120,15 +139,15 @@ async def list_permission_history(
     accounts: Accounts,
     limit: Annotated[int, Query(ge=1, le=MAXIMUM_HISTORY_LIMIT)] = DEFAULT_HISTORY_LIMIT,
 ) -> list[PermissionEventBody]:
-    events = await accounts.permission_history.history(
-        principal, ProjectId.parse(project_id), limit=limit
-    )
+    project = ProjectId.parse(project_id)
+    events = await accounts.permission_history.history(principal, project, limit=limit)
+    rules = await accounts.permission_history.rule_record_changes(principal, project, events)
     names = await display_names(
         accounts,
         [event.user_id for event in events if event.user_id is not None]
         + [event.actor for event in events if event.actor is not None],
     )
-    return [_event_body(event, names) for event in events]
+    return [_event_body(event, names, rules.get(event.id)) for event in events]
 
 
 @permission_history_router.get(
@@ -193,16 +212,9 @@ async def _permissions_body(
     )
 
 
-async def display_names(accounts: AccountsModule, user_ids: Iterable[UserId]) -> dict[UserId, str]:
-    """The current display names of these users, for `person_body`."""
-    return await accounts.users.display_names(set(user_ids))
-
-
-def person_body(user_id: UserId, names: dict[UserId, str]) -> PersonBody:
-    return PersonBody(user_id=str(user_id), display_name=names.get(user_id))
-
-
-def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionEventBody:
+def _event_body(
+    event: PermissionEvent, names: dict[UserId, str], rules: RuleRecordChange | None
+) -> PermissionEventBody:
     curation = event.curation
     settings = event.settings
     group = event.group or event.group_curation or event.group_change
@@ -225,6 +237,16 @@ def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionE
         at=event.at,
         reconstructed=event.reconstructed,
         changed_rules=sorted(settings.changed) if settings is not None else None,
+        rules_before=None
+        if rules is None or rules.before is None
+        else ProjectRulesBody.of(rules.before),
+        rules_after=ProjectRulesBody.of(settings.settings) if settings is not None else None,
+        rule_groups=None
+        if rules is None
+        else [
+            HistoryGroupBody(group_id=str(group_id), name=name)
+            for group_id, name in sorted(rules.group_names.items(), key=lambda item: str(item[0]))
+        ],
         reason=settings.reason if settings is not None else (change.reason if change else None),
         group=HistoryGroupBody(group_id=str(group.group_id), name=group.group_name)
         if group is not None

@@ -4,6 +4,7 @@ import { systemGroupName } from "../../../features/access";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import { ruleName } from "../settingsTexts";
 
 interface SecondCuratorRuleProps {
   /** The own-change rule of tools and skills with code. */
@@ -20,7 +21,7 @@ interface SecondCuratorRuleProps {
  */
 export default function SecondCuratorRule({ rule, onChange }: SecondCuratorRuleProps) {
   const { t } = useTranslation();
-  const name = t("projects.settings.rules.secondCurator");
+  const name = ruleName(t, "merge_rules");
   if (rule.contributor === rule.projectAdministrator) {
     return <Choice label={name} value={rule.contributor} onChange={onChange && ((value) => { onChange({ contributor: value, projectAdministrator: value }); })} />;
   }

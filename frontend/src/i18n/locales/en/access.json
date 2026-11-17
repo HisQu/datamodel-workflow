@@ -1,6 +1,7 @@
 {
   "add": "Add",
   "addPeople": "Add people",
+  "addPeopleNoGroup": "There is no group here you may give, so you can't add people.",
   "addTo": "Add to {{group}}",
   "allowedBy": {
     "administrators": "an administrator",
@@ -139,8 +140,9 @@
   "newGroupButton": "+ New group",
   "newGroupItem": "New group…",
   "newMembers": {
-    "hint": "Add people and a new join link start at this group: Readers until you choose another. A link made from a group's page starts at that group.",
+    "hint": "Add people and a new join link start at this group. A link made on a group's page starts at that group.",
     "join": "Group new members join",
+    "startsElsewhere": "You may not give {{group}}, so this starts at {{start}}.",
     "title": "New members"
   },
   "noMembers": "Nobody yet.",

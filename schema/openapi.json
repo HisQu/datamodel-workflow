@@ -379,8 +379,14 @@
             "title": "Deciders",
             "type": "array"
           },
+          "holder_groups": {
+            "description": "The groups that hold it, each saying whether it is one of DMW's own. Built without it,\nthe remedy names `holders` as people's own groups, so the two never disagree.",
+            "items": {"$ref": "#/components/schemas/RemedyGroup"},
+            "title": "Holder Groups",
+            "type": "array"
+          },
           "holders": {
-            "description": "The groups that hold it.",
+            "description": "The groups that hold it, by stored name; kept for web builds older than\n`holder_groups`, which names the same groups in the same order.",
             "items": {"type": "string"},
             "title": "Holders",
             "type": "array"
@@ -13412,6 +13418,31 @@
               {"type": "null"}
             ]
           },
+          "rule_groups": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/HistoryGroupBody"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a rule record: the project's groups its rules before and after name, by their names then; a group missing here has no name in the project's history.",
+            "title": "Rule Groups"
+          },
+          "rules_after": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "For a rule record: the rules it set, the whole set."
+          },
+          "rules_before": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "For a rule record after the project's first: the rules in force before it."
+          },
           "user": {
             "anyOf": [
               {"$ref": "#/components/schemas/PersonBody"},
@@ -16739,6 +16770,28 @@
         },
         "required": ["metadata", "members", "expected_latest_version"],
         "title": "ReleaseRequestBody",
+        "type": "object"
+      },
+      "RemedyGroup": {
+        "additionalProperties": false,
+        "description": "A group that gives a refused action's missing grant, as its refusal names it.",
+        "properties": {
+          "name": {
+            "description": "The group's name as stored: people's own name for it, DMW's English name for its own.",
+            "title": "Name",
+            "type": "string"
+          },
+          "system": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),\nso a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own.",
+            "title": "System"
+          }
+        },
+        "required": ["name", "system"],
+        "title": "RemedyGroup",
         "type": "object"
       },
       "RemoteRevocation": {

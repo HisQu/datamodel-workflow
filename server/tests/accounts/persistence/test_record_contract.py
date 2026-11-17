@@ -7,10 +7,11 @@ import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
 import pytest
 import pytest_asyncio
+from pymongo import MongoClient
 
 from dmw.accounts import (
     AccountRole,
@@ -20,7 +21,8 @@ from dmw.accounts import (
     ProjectSettings,
     User,
 )
-from dmw.accounts.domain.identifiers import PermissionEventId
+from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
+from dmw.accounts.domain.permission_history import GroupChangeRecord
 from dmw.accounts.domain.project_settings import (
     ProjectRuleName,
     ProjectSettingsChange,
@@ -35,6 +37,7 @@ from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.documents import SortDirection
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
+from tests.mongo_databases import disposable_mongo_url
 from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
@@ -108,6 +111,71 @@ async def test_the_rules_in_force_are_the_last_record_made_by_then_as_the_histor
         assert await records.permission_events.settings_in_force(project, at) == expected
     assert await records.permission_events.settings_in_force(project, NOON - 2 * minute) is None
     assert len(history) == 5
+
+
+def _group_event(project_id: ProjectId, group: GroupId, name: str, at: datetime) -> PermissionEvent:
+    return PermissionEvent(
+        id=PermissionEventId.generate(),
+        project_id=project_id,
+        change=PermissionChange.GROUP_CHANGED,
+        user_id=None,
+        membership=None,
+        curation=None,
+        settings=None,
+        group_change=GroupChangeRecord(group_id=group, group_name=name),
+        actor=None,
+        at=at,
+        reconstructed=False,
+    )
+
+
+@pytest.mark.mongo_integration
+async def test_a_rule_history_page_reads_one_event_per_question_however_long_the_history(
+    tmp_path: Path,
+) -> None:
+    """Sol's rounds of 17 Nov, P1 and P2. A group's name by a record is the last one this
+    project's events recorded for it by then: an event that recorded none (a join link revoked
+    once its group was gone) leaves it, and another project's never counts. The last rules
+    record before another and a group's name each examine one event through an index, however
+    many unrelated events lie between, as MongoDB's profiler counts the queries themselves."""
+    defaults = ProjectSettings.from_defaults(
+        settings_with_local_configuration(tmp_path, "").accounts.project_defaults
+    )
+    project, other = ProjectId.generate(), ProjectId.generate()
+    seminar, readers, never_named = GroupId.generate(), GroupId.generate(), GroupId.generate()
+    settings = mongo_test_settings(tmp_path)
+    async with mongo_test_connection(settings) as connection:
+        stores = MongoAccountRecords(connection)
+        await stores.ensure_ready()
+        events = stores.permission_events
+        first = _rule_record(project, defaults, NOON)
+        history = [first, _group_event(project, seminar, "Seminar", NOON)]
+        history += [_group_event(project, readers, "Readers", NOON) for _ in range(150)]
+        history += [_group_event(other, seminar, "Not this project's", NOON)]
+        history += [_group_event(project, seminar, "", NOON) for _ in range(60)]
+        last = _rule_record(project, _rules(defaults), NOON)
+        history += [last, _group_event(project, seminar, "Seminar 2027", NOON)]
+        for event in history:
+            await events.insert(event)
+
+        with MongoClient[dict[str, Any]](disposable_mongo_url()) as client:
+            database = client[settings.mongo.database_name]
+            database.command({"profile": 2})
+            assert await events.settings_record_before(project, first.id) is None
+            before_last = await events.settings_record_before(project, last.id)
+            assert await events.group_name_at(project, seminar, through=last.id) == "Seminar"
+            assert await events.group_name_at(project, never_named, through=last.id) is None
+            database.command({"profile": 0})
+            namespace = f"{settings.mongo.database_name}.{PERMISSION_EVENTS_COLLECTION_NAME}"
+            reads = list(database["system.profile"].find({"ns": namespace, "op": "query"}))
+
+    assert before_last is not None
+    assert before_last.id == first.id
+    # A read examines its one event, and at most one more where the planner tries a second index;
+    # without the indexes these reads examine the 200-odd events between.
+    examined = [(read["docsExamined"], read["keysExamined"]) for read in reads]
+    assert len(examined) == 4
+    assert all(documents <= 2 and keys <= 4 for documents, keys in examined), examined
 
 
 @pytest.mark.mongo_integration

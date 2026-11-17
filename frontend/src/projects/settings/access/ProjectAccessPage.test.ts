@@ -167,6 +167,29 @@ it("starts Add people at the least powerful group the maker may give where the p
   await openAddPeople();
 
   expect(chosenInAddPeople()).toBe("Fictional helpers");
+  // Walk 5 of 17 Nov, fault 3: the fallback was silent. One line says why it starts elsewhere.
+  expect(container.textContent).toContain(i18n.t("access.newMembers.startsElsewhere", { group: "Fictional releasers", start: "Fictional helpers" }));
+});
+
+// Spec: walk 5 of 17 Nov, fault 1: Add people offered by rank a group its maker may not give
+// (Transcribers, for Selma), and the server refused it once chosen. It offers the groups the
+// server says the maker may give, as a new join link does; with none, one plain line says so.
+it("offers in Add people only groups the maker may give, and says so where there is none", async () => {
+  const groups = [group("transcribers", "Fictional transcribers", "fictional-project", true), group("helpers", "Fictional helpers", "fictional-project", true)];
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups.slice(1)));
+  await open("/access");
+  await openAddPeople();
+  expect([...(container.querySelector("select")?.querySelectorAll("option") ?? [])].map((option) => option.textContent)).toEqual(["Fictional helpers"]);
+
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  root = createRoot(container);
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups.slice(0, 1)));
+  vi.mocked(listInvitationGroups).mockResolvedValue([]);
+  await open("/access");
+  await openAddPeople();
+  expect(container.querySelector("select")).toBeNull();
+  expect(container.textContent).toContain(i18n.t("access.addPeopleNoGroup"));
 });
 
 // Spec: Sol's fix check on 846410e45: with nothing preset, the select showed the first group while
@@ -174,7 +197,6 @@ it("starts Add people at the least powerful group the maker may give where the p
 // added. What the select shows is the group chosen: none, said so, until the person picks one.
 it.each([
   ["refuses to say which groups the viewer may give", () => Promise.reject(new TypeError("Fictional network failure"))],
-  ["names none the viewer may give", () => Promise.resolve([])],
 ])("lets Add people choose its only group where the server %s", async (_, answer) => {
   const groups = [group("helpers", "Fictional helpers", "fictional-project", true)];
   vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));

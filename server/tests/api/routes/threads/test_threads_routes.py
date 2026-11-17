@@ -465,6 +465,10 @@ def test_a_reader_is_told_what_opens_the_runs_actions_that_need_proposing(
         assert at(actions[name], "remedy") == {
             "needs": "propose",
             "holders": ["Administrators", "Contributors"],
+            "holder_groups": [
+                {"name": "Administrators", "system": "project_administrators"},
+                {"name": "Contributors", "system": "contributors"},
+            ],
             "deciders": ["Ada Fictional"],
             "can_request": True,
         }, name

@@ -1344,7 +1344,22 @@ export type CanRequest = boolean;
  */
 export type Deciders = string[];
 /**
- * The groups that hold it.
+ * The group's name as stored: people's own name for it, DMW's English name for its own.
+ */
+export type Name8 = string;
+/**
+ * Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),
+ * so a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own.
+ */
+export type System = string | null;
+/**
+ * The groups that hold it, each saying whether it is one of DMW's own. Built without it,
+ * the remedy names `holders` as people's own groups, so the two never disagree.
+ */
+export type HolderGroups = RemedyGroup[];
+/**
+ * The groups that hold it, by stored name; kept for web builds older than
+ * `holder_groups`, which names the same groups in the same order.
  */
 export type Holders = string[];
 /**
@@ -2888,8 +2903,16 @@ export interface ViewerAction {
 export interface AccessRemedy {
   can_request: CanRequest;
   deciders: Deciders;
+  holder_groups?: HolderGroups;
   holders: Holders;
   needs: Needs;
+}
+/**
+ * A group that gives a refused action's missing grant, as its refusal names it.
+ */
+export interface RemedyGroup {
+  name: Name8;
+  system: System;
 }
 /**
  * Ephemeral: kept in memory only; the result is the entry.

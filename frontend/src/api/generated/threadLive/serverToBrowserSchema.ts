@@ -17,8 +17,14 @@ export const serverToBrowserSchema: object = {
           "title": "Deciders",
           "type": "array"
         },
+        "holder_groups": {
+          "description": "The groups that hold it, each saying whether it is one of DMW's own. Built without it,\nthe remedy names `holders` as people's own groups, so the two never disagree.",
+          "items": {"$ref": "#/$defs/RemedyGroup"},
+          "title": "Holder Groups",
+          "type": "array"
+        },
         "holders": {
-          "description": "The groups that hold it.",
+          "description": "The groups that hold it, by stored name; kept for web builds older than\n`holder_groups`, which names the same groups in the same order.",
           "items": {"type": "string"},
           "title": "Holders",
           "type": "array"
@@ -1914,6 +1920,28 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["note", "version_bump"],
       "title": "ReleaseAnswer",
+      "type": "object"
+    },
+    "RemedyGroup": {
+      "additionalProperties": false,
+      "description": "A group that gives a refused action's missing grant, as its refusal names it.",
+      "properties": {
+        "name": {
+          "description": "The group's name as stored: people's own name for it, DMW's English name for its own.",
+          "title": "Name",
+          "type": "string"
+        },
+        "system": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),\nso a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own.",
+          "title": "System"
+        }
+      },
+      "required": ["name", "system"],
+      "title": "RemedyGroup",
       "type": "object"
     },
     "RequestAudience": {

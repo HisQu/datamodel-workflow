@@ -5,6 +5,7 @@ access panel, and the changes.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from collections.abc import Iterable
 from typing import Self
 
 from pydantic import Field
@@ -13,6 +14,7 @@ from dmw.accounts import (
     AccessDecision,
     AccessListView,
     AccessRefusal,
+    AccountsModule,
     AccountState,
     AllowedBy,
     Block,
@@ -31,11 +33,21 @@ from dmw.accounts import (
 from dmw.accounts import ListedGroup as ListedGroupValue
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
+from dmw.kernel.ids import UserId
 
 
 class PersonBody(ResponseBody):
     user_id: str
     display_name: str | None = Field(description="None if the account no longer exists.")
+
+
+async def display_names(accounts: AccountsModule, user_ids: Iterable[UserId]) -> dict[UserId, str]:
+    """The current display names of these users, for `person_body`."""
+    return await accounts.users.display_names(set(user_ids))
+
+
+def person_body(user_id: UserId, names: dict[UserId, str]) -> PersonBody:
+    return PersonBody(user_id=str(user_id), display_name=names.get(user_id))
 
 
 class GrantBody(ResponseBody):

@@ -31,8 +31,13 @@
   },
   "empty": "Noch hat sich keine Berechtigung geändert.",
   "everyItemOf": "jedes Elements der Art {{kind}}",
+  "everyProject": "jedes Projekt",
   "groupCurationTaken": "Die Gruppe {{group}} kuratiert hier nichts mehr",
+  "groupNameNow": "{{group}} (heutiger Name)",
   "joinedThroughLink": "ist über einen Beitrittslink der Gruppe {{group}} beigetreten",
+  "joinedThroughLinkOf": "ist der Gruppe {{group}} über einen Beitrittslink von {{maker}} beigetreten",
+  "mergeRows": "{{administrators}}: {{administratorsValue}}; {{others}}: {{othersValue}}",
+  "noProject": "kein Projekt",
   "oneItemOf": "eines einzelnen Elements der Art {{kind}}",
   "reason": "Begründung: {{reason}}",
   "reconstructed": "aus Einträgen, die älter sind als der Verlauf",
@@ -42,7 +47,12 @@
     "project_administrator": "Projektadministration",
     "reader": "Lesende Person"
   },
+  "ruleChanged": "{{rule}}: {{from}} → {{to}}",
+  "ruleOff": "aus",
+  "ruleOn": "an",
+  "ruleSet": "{{rule}}: {{to}}",
   "rulesChanged": "Die Regeln des Projekts haben sich geändert: {{rules}}",
+  "rulesChangedHeadline": "Die Regeln des Projekts haben sich geändert",
   "rulesFromDefaults": "Die Regeln des Projekts wurden aus den Vorgaben der Installation übernommen",
   "title": "Verlauf der Berechtigungen"
 }

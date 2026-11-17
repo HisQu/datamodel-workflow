@@ -14,7 +14,7 @@ const REFUSED_CREATION: ProblemDetails = {
   code: "project_creation_not_allowed", requestId: "fictional-request", detail: "You may not create projects here.",
   details: {
     action: "create_project", resource_kind: "installation", refusal: "missing_permission", concern: "viewer",
-    remedy: { needs: "create_projects", holders: [], deciders: [], can_request: true },
+    remedy: { needs: "create_projects", holders: [], holder_groups: [], deciders: [], can_request: true },
   },
 };
 

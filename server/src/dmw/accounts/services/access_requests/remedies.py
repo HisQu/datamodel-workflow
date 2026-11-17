@@ -7,13 +7,15 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.access_remedies import Person, reads_project, remedy
 from dmw.accounts.domain.users import AccountRole
-from dmw.kernel.action_decisions import AccessRemedy
+from dmw.accounts.services.permission_groups.guard import system_of
+from dmw.kernel.action_decisions import AccessRemedy, RemedyGroup
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from dmw.accounts.domain.access_remedies import Remedy
     from dmw.accounts.domain.assessment import ProjectFacts
+    from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_sets import Grant
     from dmw.accounts.domain.permission_state import PermissionState
     from dmw.accounts.persistence.ports.identity import UserRecords
@@ -73,9 +75,20 @@ class AccessRemedies:
 
 
 def _named(found: Remedy, state: PermissionState, names: dict[UserId, str]) -> AccessRemedy:
+    holders = [_holder(state, group_id) for group_id in found.holders]
     return AccessRemedy(
         needs=str(found.grant),
-        holders=[state.groups[group_id].name.text for group_id in found.holders],
+        holders=[holder.name for holder in holders],
+        holder_groups=holders,
         deciders=[names[user_id] for user_id in found.deciders],
         can_request=found.can_request,
+    )
+
+
+def _holder(state: PermissionState, group_id: GroupId) -> RemedyGroup:
+    """A group by its stored name, and which of DMW's own groups it is: a screen names those in
+    its reader's language (PV3-8, walk 4 of 17 Nov)."""
+    system = system_of(state, group_id)
+    return RemedyGroup(
+        name=state.groups[group_id].name.text, system=None if system is None else system.value
     )

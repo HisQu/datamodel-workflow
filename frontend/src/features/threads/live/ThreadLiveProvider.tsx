@@ -16,6 +16,8 @@ export default function ThreadLiveProvider({ children }: { children: ReactNode }
         onSessionEnded: reportEndedSession,
         // The server came back after a drop, as after a deploy: look for a newer build of the app at once (F164).
         onReopened: () => { void servedBuildIsNewer(); },
+        // A message this build cannot read: the server may run a newer one, so offer the reload (F89).
+        onUnreadableMessage: () => { void servedBuildIsNewer(); },
       }),
   );
 

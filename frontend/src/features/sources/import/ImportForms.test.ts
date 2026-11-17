@@ -22,7 +22,7 @@ vi.mock("../../../projects/projectContext", () => ({
   // Module A's decision as the project overview serves it: refused for a missing permission, with its remedy.
   chosenProjectDecision: (_projects: unknown, action: string) => (fixture.permissions.has(action)
     ? { refusal: null, concern: null, remedy: null, projectId: "project" }
-    : { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: ["Contributors"], deciders: [], canRequest: false }, projectId: "project" }),
+    : { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [{ name: "Contributors", system: "contributors" }], deciders: [], canRequest: false }, projectId: "project" }),
 }));
 // The field's help link opens help as Personal preferences say; their defaults will do.
 vi.mock("../../profile/preferences/userPreferences", async () => {

@@ -586,6 +586,22 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   installation's settings read-only; `PUT` with `rules` and `reason`), and `GET`/`PUT
   /api/accounts/installation-settings` (the records, newest last; `PUT` with `settings` and
   `reason`).
+- Rules › Rule history shows who changed each rule last and, on one line, the rules still at
+  the installation's defaults; it differs on purpose from the History tab's first rules entry,
+  which lists every rule the project's creation set.
+- The project's permission history (Q-67) names what each rules record changed (walk 4, 17 Nov
+  2026): its event carries the whole set it set (`rules_after`), the set of the record before
+  it (`rules_before`, none for the project's first) and the groups those name by their names
+  at the record's time, from the project's own group events (`rule_groups`); nothing new is
+  stored. The web shows each changed rule "from → to", the first record only the value it
+  set; a group with no name in that history reads by today's name, said so. A page reads
+  no more than it needs, never the history: with a rules record, one read of the rules record
+  before its first (index `project_change_order`), and for each rules record one read per
+  group its rules name, that group's last recorded name by then (index
+  `project_group_named_order`, of events that recorded a name); each read examines one event.
+  Without one, nothing more. An event that records no name, such as a join link revoked after
+  its group, leaves the last name recorded. Rules the screens hide (web `shownRules.ts`) are
+  named nowhere, and a record that changed only those makes no line.
 
 ### ST-2 · What is applied today, and the seams
 
@@ -721,7 +737,7 @@ members join its Readers; one rule presets both Add people and a new join link. 
 only at a group the maker may give a newcomer, as the server lists for an invitation (GS-7,
 GS-4), else at the least powerful such group. The rule shows on the Access page to whoever sees
 it, editable by whoever may change the project's rules, people managers or not; to the others
-with what they lack (GS-8).
+with what they lack (GS-8). It is edited there only; the Rules tab says where.
 
 ### GS-6 · One decision, with its reason
 
@@ -803,7 +819,8 @@ opening (`useLoad` with `once`): a change of language does not ask again, nor do
 no answer until the person presses Try again, and leaving the page stops one still waiting. A link that does not work, an address
 without one and the lock each have the page's own words and a way onward (sign-in, or the
 projects when signed in), with no request ID. A new link starts at the group new members join
-(GS-5), or at the group whose screen it is made from; where its maker may not give that group,
+(GS-5), or at the group whose screen it is made from, which lists that group's own links with
+Revoke as the Access page does; where its maker may not give that group,
 at the least powerful group they may give. It says what joining through it gives. The link's dialog and its
 page, like an invitation's page, name what it gives by the permissions' full names, a line each;
 the page has them from the preview, worked out as an invitation's offer is (F133). The issued
@@ -828,8 +845,11 @@ As built (slice 3, server):
 - **One refusal shape.** Module A's decisions are the kernel's `ActionDecision` (`AccessAction`):
   a block is A's own code (`project_not_active`, `not_deletable`, `dmw_core`, concern `state`),
   a missing grant the kernel's `missing_permission` (concern `viewer`) with A's remedy
-  `{needs, holders, deciders, can_request}`. Module C's two permission codes became
-  `missing_permission` too, with the remedy A names for each follower.
+  `{needs, holders, holder_groups, deciders, can_request}`. Module C's two permission codes
+  became `missing_permission` too, with the remedy A names for each follower.
+  `holder_groups` names the groups of `holders`, in the same order, each with which of DMW's
+  own groups it is (`system`), so a refusal names those in the reader's language (walk 4,
+  17 Nov 2026); `holders`, the stored names alone, stays for web builds older than it.
 - **The remedy** (`domain/access_remedies.py`): the groups of the scope that give the grant,
   the installation's Administrators and Everyone aside, and who may put the person into one,
   by the checks of adding a member: the scope's manage permission, the rank and the grant

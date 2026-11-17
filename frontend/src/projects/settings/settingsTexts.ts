@@ -1,9 +1,9 @@
 import type { TFunction } from "i18next";
 import type { HistoryPerson } from "../../api/people";
-import type { ProjectRuleName } from "../../api/settingsApi";
+import type { ShownRule } from "./rules/shownRules";
 
 /** The name of a project rule, as the settings page and the history show it. */
-export function ruleName(t: TFunction, rule: ProjectRuleName): string {
+export function ruleName(t: TFunction, rule: ShownRule): string {
   return t(`projects.settings.rules.names.${rule}`);
 }
 
