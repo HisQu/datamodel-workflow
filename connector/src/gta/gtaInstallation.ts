@@ -27,7 +27,7 @@ export function gtaCacheDirectory(dataDirectory: string): string {
  * Installs the pinned GTA (`[gta] requirement`) into a locked, cached environment with the
  * Python tool runtime's environment manager and uv settings (ADR-0020): the same installer,
  * so a changed pin gets a new environment and an unchanged one is installed once. `uv` is
- * the connector's one (`UvProgram`), fetched when GTA first needs it on a PC without one.
+ * the connector's pinned one (`UvProgram`), fetched when GTA first needs it.
  */
 export function gtaInstaller(configuration: ConnectorConfiguration, dataDirectory: string, logger: Logger, uv: UvCommand): GtaInstaller {
   const environments = pythonEnvironmentsOf(

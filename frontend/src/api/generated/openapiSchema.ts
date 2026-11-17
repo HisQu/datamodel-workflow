@@ -505,6 +505,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/join-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A project's join links, newest first */
+        get: operations["list_join_links_api_accounts_join_links_get"];
+        put?: never;
+        /** Make a link into one of a project's groups; its secret comes back once */
+        post: operations["make_join_link_api_accounts_join_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/join-links/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a link's group with the signed-in account */
+        post: operations["join_through_link_api_accounts_join_links_join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/join-links/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a join link offers, for whoever holds its secret */
+        post: operations["preview_join_link_api_accounts_join_links_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/join-links/{link_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a join link at once */
+        post: operations["revoke_join_link_api_accounts_join_links__link_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/password-resets": {
         parameters: {
             query?: never;
@@ -4505,7 +4574,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask for the import of the branch's current head (an on_demand update) */
+        /** Ask for the import of the branch's current head (an on_demand update or a retry) */
         post: operations["request_update_api_sources__source_id__connections__connection_id__update_post"];
         delete?: never;
         options?: never;
@@ -7810,6 +7879,11 @@ export interface components {
         };
         /** ConnectionBody */
         ConnectionBody: {
+            /**
+             * Available
+             * @description A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.
+             */
+            available?: string | null;
             /** Branch */
             branch: string;
             /** Connection Id */
@@ -7866,9 +7940,14 @@ export interface components {
          * ConnectionState
          * @enum {string}
          */
-        ConnectionState: "up_to_date" | "update_available" | "update_pending" | "update_running";
+        ConnectionState: "up_to_date" | "update_available" | "update_pending" | "update_running" | "update_failed";
         /** ConnectionStatusBody */
         ConnectionStatusBody: {
+            /**
+             * Available
+             * @description A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.
+             */
+            available?: string | null;
             /** Branch */
             branch: string;
             /** Connection Id */
@@ -11644,6 +11723,15 @@ export interface components {
             acceptance_token: string;
             invitation: components["schemas"]["InvitationResponseBody"];
         };
+        /** IssuedJoinLinkBody */
+        IssuedJoinLinkBody: {
+            link: components["schemas"]["JoinLinkBody"];
+            /**
+             * Secret
+             * @description Shown once; the server keeps only its digest.
+             */
+            secret: string;
+        };
         ItemContent: components["schemas"]["OntologyModuleContent"] | components["schemas"]["ShapesContent"] | components["schemas"]["CompetencyQuestionContent"] | components["schemas"]["FewShotExampleContent"] | components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
         /** ItemCoverageBody */
         ItemCoverageBody: {
@@ -11858,6 +11946,114 @@ export interface components {
         /** ItemsScope */
         ItemsScope: {
             items: components["schemas"]["ItemsOf"];
+        };
+        /**
+         * JoinLinkBody
+         * @description A link as the project's Access page lists it.
+         */
+        JoinLinkBody: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Group Id */
+            group_id: string;
+            /**
+             * Group Name
+             * @description Empty if the group is gone.
+             */
+            group_name: string;
+            /** Id */
+            id: string;
+            /**
+             * Made At
+             * Format: date-time
+             */
+            made_at: string;
+            /**
+             * Made By Name
+             * @description Empty if the maker's account is gone.
+             */
+            made_by_name: string;
+            /** Maximum Uses */
+            maximum_uses: number;
+            /** Project Id */
+            project_id: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            state: components["schemas"]["JoinLinkState"];
+            /** Uses */
+            uses: number;
+        };
+        /** JoinLinkOfferBody */
+        JoinLinkOfferBody: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Group Name */
+            group_name: string;
+            /** @description Which of DMW's own groups it is, if any. */
+            group_system: components["schemas"]["SystemGroup"] | null;
+            /** @description What joining gives in the project (F133). */
+            holding: components["schemas"]["OfferedHoldingBody"];
+            /** @description The process ontology's words for the kinds joining lets them curate, and only those: the holder may not be signed in, so their app has no words yet. */
+            kind_words: components["schemas"]["ProcessTermsBody"];
+            /** Made By Name */
+            made_by_name: string;
+            /** Project Id */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+        };
+        /**
+         * JoinLinkPreviewBody
+         * @description What a link says to whoever holds it: its state, and while active what it offers.
+         */
+        JoinLinkPreviewBody: {
+            /** @description None unless the link is active. */
+            offer: components["schemas"]["JoinLinkOfferBody"] | null;
+            state: components["schemas"]["JoinLinkState"];
+        };
+        /** JoinLinkRequestBody */
+        JoinLinkRequestBody: {
+            /**
+             * Group Id
+             * @description One of the project's own groups the caller may give.
+             */
+            group_id: string;
+            /**
+             * Lifetime Hours
+             * @description Until when it holds, from now (≤ 90 days).
+             */
+            lifetime_hours: number;
+            /** Maximum Uses */
+            maximum_uses: number;
+            /** Project Id */
+            project_id: string;
+        };
+        /**
+         * JoinLinkSecretBody
+         * @description In a body, not the URL, so the secret stays out of logs and history.
+         */
+        JoinLinkSecretBody: {
+            /**
+             * Secret
+             * Format: password
+             */
+            secret: string;
+        };
+        /**
+         * JoinLinkState
+         * @enum {string}
+         */
+        JoinLinkState: "active" | "revoked" | "expired" | "used_up";
+        /** JoinedBody */
+        JoinedBody: {
+            /** Project Id */
+            project_id: string;
         };
         JsonValue: unknown;
         /**
@@ -12926,8 +13122,8 @@ export interface components {
         };
         /**
          * OfferedHoldingBody
-         * @description What an invitation's account will hold in the invited project (F133): through the
-         *     starter group of its role and its groups (permissions revision 3).
+         * @description What an invitation's account, or a join link's joiner, will hold in the project (F133):
+         *     through the groups it puts them into (permissions revision 3).
          */
         OfferedHoldingBody: {
             /** Curated Kinds */
@@ -13395,7 +13591,7 @@ export interface components {
          * PermissionChange
          * @enum {string}
          */
-        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked" | "group_curation_changed" | "project_deleted" | "project_restored" | "project_purged" | "group_made" | "group_changed" | "group_removed" | "group_grants_changed" | "group_member_added" | "group_member_removed" | "group_included" | "group_overrides_changed" | "group_excluded" | "group_order_changed";
+        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_settings_changed" | "group_role_granted" | "group_role_changed" | "group_role_revoked" | "group_curation_changed" | "project_deleted" | "project_restored" | "project_purged" | "group_made" | "group_changed" | "group_removed" | "group_grants_changed" | "group_member_added" | "group_member_removed" | "group_included" | "group_overrides_changed" | "group_excluded" | "group_order_changed" | "join_link_made" | "join_link_revoked";
         /** PermissionEventBody */
         PermissionEventBody: {
             /** @description None for an event rebuilt from old records. */
@@ -13439,6 +13635,11 @@ export interface components {
             item_id: string | null;
             /** Item Kind */
             item_kind: string | null;
+            /**
+             * Join Link Id
+             * @description The join link made, revoked or joined through (#192.2); None otherwise.
+             */
+            join_link_id?: string | null;
             /**
              * Overrides
              * @description For an installation group the project included: what it switched on or off.
@@ -14314,7 +14515,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes" | "new_member_group";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -14332,6 +14533,11 @@ export interface components {
             merge_rules: {
                 [key: string]: components["schemas"]["MergeRuleBody"];
             };
+            /**
+             * New Member Group
+             * @description The ID of the project's own group a new join link and Add people start at; None: the project's Readers. Always None in the rules new projects start with.
+             */
+            new_member_group?: string | null;
             /** Personal Skills In Shared Threads */
             personal_skills_in_shared_threads: boolean;
             /**
@@ -14480,6 +14686,12 @@ export interface components {
              * @description When it was requested: what the step's elapsed time counts from.
              */
             requested_at: string;
+            /**
+             * Runs On Server
+             * @description Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once
+             *     the server claimed it (`dispatched`).
+             */
+            runs_on_server: boolean;
             /** @description `None` while its record is being written. */
             state: components["schemas"]["TurnState"] | null;
             /** Step Key */
@@ -16482,6 +16694,25 @@ export interface components {
              * @description The named Runs and the Runs their batches started.
              */
             runs: number;
+        };
+        /**
+         * RunNeeds
+         * @description What the Run needs, by the process schema it follows now.
+         */
+        RunNeeds: {
+            /**
+             * Connector
+             * @description A step runs on a DMW Connector: an agent works on it, or its tool is not built in
+             *     (processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,
+             *     and its agent answers messages.
+             */
+            connector: boolean;
+            /**
+             * Llm
+             * @description An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no
+             *     process schema: the Run's LLM choice and the message field for an agent.
+             */
+            llm: boolean;
         };
         /**
          * RunValues
@@ -18532,6 +18763,12 @@ export interface components {
             kept_input_changes?: components["schemas"]["KeptInputChange"][];
             /** @description What became of the latest change set the Thread proposed or reviews (ADR-0026-D4). */
             latest_outcome?: components["schemas"]["OutcomeNoticePayload"] | null;
+            /**
+             * @description Whether the Run needs a DMW Connector and an LLM, by the process schema it follows
+             *     (`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an
+             *     agent only where it does.
+             */
+            needs: components["schemas"]["RunNeeds"];
             projection: components["schemas"]["ThreadProjection"];
             /**
              * @description Why the attached connector can't run the Thread's replies now, by its latest report,
@@ -19933,6 +20170,13 @@ export interface components {
             /** Units */
             units: components["schemas"]["ReviewUnitBody"][];
         };
+        /**
+         * UpdateFailure
+         * @description Why an update request failed: what it needs and is gone. Safe to show; the web app
+         *     words each one.
+         * @enum {string}
+         */
+        UpdateFailure: "workflow_unavailable" | "corpus_missing" | "source_commit_missing" | "host_may_not_release";
         /** UpdateFromMainBody */
         UpdateFromMainBody: {
             /**
@@ -19948,6 +20192,8 @@ export interface components {
         UpdatePolicy: "automatic" | "on_demand";
         /** UpdateRequestBody */
         UpdateRequestBody: {
+            /** @description Why a failed request can't go on; 'Update now' asks again. */
+            failure?: components["schemas"]["UpdateFailure"] | null;
             /** New Commit */
             new_commit: string;
             /** Old Commit */
@@ -23162,6 +23408,357 @@ export interface operations {
                 };
             };
             /** @description `illegal_state_transition`: not pending any more. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_join_links_api_accounts_join_links_get: {
+        parameters: {
+            query: {
+                project_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinLinkBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    make_join_link_api_accounts_join_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinLinkRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedJoinLinkBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    join_through_link_api_accounts_join_links_join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinLinkSecretBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinedBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no link has this secret. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`: revoked, expired or used up (`details.state`); `resource_already_exists`: in the group already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `rate_limited`: too many unknown secrets from here. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    preview_join_link_api_accounts_join_links_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinLinkSecretBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinLinkPreviewBody"];
+                };
+            };
+            /** @description `resource_not_found`: no link has this secret. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `rate_limited`: too many unknown secrets from here. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    revoke_join_link_api_accounts_join_links__link_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`: not active any more. */
             409: {
                 headers: {
                     [name: string]: unknown;

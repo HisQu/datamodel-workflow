@@ -1,0 +1,50 @@
+// @vitest-environment happy-dom
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+import type { ThreadOverview } from "../../../api/threads/threadDecoders";
+import ThreadHeader from "./ThreadHeader";
+import { ThreadContext, type ThreadContextValue } from "./threadPageContext";
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
+vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined, WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
+vi.mock("../../../api/threads/threadsApi", () => ({ listForks: () => new Promise(() => undefined) }));
+vi.mock("../status/ThreadStatusBadge", () => ({ default: () => null }));
+vi.mock("../runGraph/RunGraphButton", () => ({ default: () => null }));
+// Where the Run runs and what it runs with are their own views; here only whether the header shows them.
+vi.mock("../hosting/HostingLine", () => ({ default: () => "where-it-runs" }));
+vi.mock("../llmChoice/RunsWithCard", () => ({ ThreadDefaultRunsWith: () => "runs-with" }));
+
+function header(needs: ThreadOverview["needs"]): string {
+  const overview = {
+    title: "Release the knowledge data",
+    state: "saved",
+    host: "owner",
+    workflow: null,
+    parent: null,
+    importedExample: null,
+    bindings: { subject: null },
+    projection: { open_human_step: null },
+    viewer: { actions: [] },
+    needs,
+  } as unknown as ThreadOverview;
+  const context = { threadId: "thread-1", overview, viewerIsHost: true, nameOf: (id: string) => id, workflowName: null } as unknown as ThreadContextValue;
+  return renderToStaticMarkup(createElement(ThreadContext.Provider, { value: context }, createElement(ThreadHeader, { status: "input", lastEntryNumber: 2, actions: null })));
+}
+
+// Spec: package run-needs-honest (16 Nov), from module C's `needs`: a Run whose process schema has only person steps
+// and server tool steps shows no connector state and no LLM choice; IM-THREAD: "without an agent, a connect button,
+// not a message" stays for a Run that has an agent.
+it("shows where it runs and its LLM only for a Run that needs a DMW Connector and an LLM", () => {
+  const personAndServerSteps = header({ connector: false, llm: false });
+  expect(personAndServerSteps).not.toContain("where-it-runs");
+  expect(personAndServerSteps).not.toContain("runs-with");
+
+  const withAgent = header({ connector: true, llm: true });
+  expect(withAgent).toContain("where-it-runs");
+  expect(withAgent).toContain("runs-with");
+
+  const connectorTool = header({ connector: true, llm: false });
+  expect(connectorTool).toContain("where-it-runs");
+  expect(connectorTool).not.toContain("runs-with");
+});

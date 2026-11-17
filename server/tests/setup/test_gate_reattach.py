@@ -287,13 +287,17 @@ def test_the_gate_moves_its_ref_and_declares_its_bounds(
     gta = pinned_fictional_gta(shared, tmp_path, monkeypatch)
     tip = git(shared, "rev-parse", "HEAD").strip()
     no_stage = SimpleNamespace(
-        packaged_in_full_gate=False, tray_in_full_gate=False, stages_at_tip=(), focused_tests=()
+        packaged_in_full_gate=False,
+        tray_in_full_gate=False,
+        stages_at_tip=(),
+        focused_tests=(),
+        change=SimpleNamespace(base=tip),
     )
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
     monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
-    monkeypatch.setattr(cli, "quick_checks", lambda _tip: None)
+    monkeypatch.setattr(cli, "quick_checks", lambda _tip, _base: None)
     fake = FakeFleet()
     ref_at_submit: list[str] = []
 

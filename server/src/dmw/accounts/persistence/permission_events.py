@@ -8,7 +8,12 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
-from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
+from dmw.accounts.domain.identifiers import (
+    CuratorAssignmentId,
+    GroupId,
+    JoinLinkId,
+    PermissionEventId,
+)
 from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
 from dmw.accounts.domain.permission_history import (
     GROUP_SET_CHANGES,
@@ -84,6 +89,8 @@ class _PermissionEventDocument(StoredDocument):
     grants: list[str] | None = None
     overrides: dict[str, Override] | None = None
     group_ids: list[uuid.UUID] | None = None
+    # Join link events (#192.2), and a member added through a link; absent from all others.
+    join_link_id: uuid.UUID | None = None
 
 
 def _group_records(
@@ -157,6 +164,7 @@ def _group_change(stored: _PermissionEventDocument) -> GroupChangeRecord | None:
         if stored.overrides is not None
         else None,
         reason=stored.reason,
+        join_link_id=JoinLinkId(stored.join_link_id) if stored.join_link_id is not None else None,
     )
 
 
@@ -223,8 +231,15 @@ class PermissionEventRepository:
             group_ids=[group_id.value for group_id in event.order]
             if event.order is not None
             else None,
+            join_link_id=change.join_link_id.value
+            if change is not None and change.join_link_id is not None
+            else None,
         )
-        if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
+        stored = document.to_document()
+        if stored["join_link_id"] is None:
+            # Only an event that came through a join link names it; others keep their shape.
+            del stored["join_link_id"]
+        if await self._collection.insert_one(stored) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
 
     async def insert_once(self, event: PermissionEvent) -> bool:

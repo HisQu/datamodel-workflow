@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
+from tests.setup.gate_support import FICTIONAL_COMMIT, REPOSITORY, gate_unit
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -325,6 +325,18 @@ def test_each_lane_is_a_dmw_job_that_runs_its_unit_at_the_gated_commit(
     assert "roles" not in spec["requires"]
     assert "hosts" not in spec["requires"]
     assert "prefer" not in spec
+
+
+# Spec: the gate-tool-truth brief (17 Nov 2026): of a full gate's lanes, the one shard whose
+# selection holds the tests that read TypeScript is the server lane that installs the web app's
+# packages (local_run.server_tests); each such test exists, so the list can't name nothing.
+def test_only_the_shard_holding_the_typescript_reading_tests_needs_the_web_packages() -> None:
+    request = plan.Request(purpose=plan.Purpose.MERGE, decides="a fictional merge")
+    units = plan.units_for(request, FICTIONAL_COMMIT, found())
+
+    assert {unit.label for unit in units if plan.needs_web_packages(unit)} == {"server-rest"}
+    for test in plan.WEB_PACKAGE_TESTS:
+        assert (REPOSITORY / "server" / test).is_file(), test
 
 
 # Spec: Sol r1 on slice 1 (31 Oct 2026): every lane's needs are a set one fleet kind takes.

@@ -9,7 +9,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useRefreshWhileVisible } from "../../../shared/loading/useRefreshWhileVisible";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { connectionStatus, latestUpdateRequest } from "./connectionState";
+import { connectionStatus, latestUpdateRequest, mayRequestUpdate } from "./connectionState";
 import { upstreamLink } from "./upstreamLink";
 import { listSourceConnections, requestSourceUpdate, type ConnectionStatusView } from "./sourceConnectionsApi";
 
@@ -71,9 +71,10 @@ function ConnectionRow({ view, corpusName, mayUpdate, refresh }: {
           ) : (
             <a className="app-link break-all underline" href={upstream.href} target="_blank" rel="noreferrer">{upstream.label}</a>
           )}
-          <span role="status">{request?.thread ? <WorkspaceLink className="app-link underline" route={appPaths.thread(request.thread)}>{label}</WorkspaceLink> : label}</span>
+          <span role="status">{request?.thread && request.state !== "pending" ? <WorkspaceLink className="app-link underline" route={appPaths.thread(request.thread)}>{label}</WorkspaceLink> : label}</span>
+          {request?.failure ? <span className="app-text-muted">{t(`sources.connections.failures.${request.failure}`)}</span> : null}
         </p>
-        {(status === "update_available" || status === "up_to_date") && mayUpdate ? <AppButton size="sm" disabled={state.status === "submitting"}
+        {mayRequestUpdate(connection, status) && mayUpdate ? <AppButton size="sm" disabled={state.status === "submitting"}
           onClick={() => { submit(async () => { await requestSourceUpdate(connection); refresh(); }); }}>{t("sources.connections.updateNow")}</AppButton> : null}
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

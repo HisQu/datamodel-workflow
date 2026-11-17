@@ -3,9 +3,16 @@ import { decisionOn, unlisted, type AccessRefusal, type Decision } from "../api/
 import type { PermittedAction } from "../api/permittedActions";
 import type { ProjectOverview, ProjectSummary } from "../api/projectsApi";
 import type { LoadState } from "../shared/loading/useLoad";
+import { writeStoredString } from "../shared/storage/storedString";
 
 /** Where the chosen project is kept in the browser. */
 export const SELECTED_PROJECT_STORAGE_KEY = "dmw.selectedProject";
+
+/** Keep `projectId` as the chosen project: the workspace opens in it. Outside the workspace (a
+ * join link's page) this is the way to choose it; inside, `selectProject` does it. */
+export function rememberChosenProject(projectId: string): void {
+  writeStoredString(SELECTED_PROJECT_STORAGE_KEY, projectId);
+}
 
 /**
  * The project the user works in. Corpora and all other content belong to one project. The

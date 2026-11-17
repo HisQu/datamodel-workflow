@@ -865,19 +865,22 @@ installer settings (platform, `python_preference`, the wheels in `find_links`, t
 backend), under `<data folder>/tool-environments/<key>/`. It runs `uv venv`, `uv pip compile
 --generate-hashes --exclude-newer`, `uv pip sync --require-hashes --compile-bytecode`, and
 writes `ready.json` last, so a half install is never used. uv gets the connector's paths and
-proxy variables only, never a key. `[tool_runtimes.python]`: `enabled`, `uv`,
+proxy variables only, never a key. `[tool_runtimes.python]`: `enabled`,
 `python_preference`, `find_links` (folders of first-party wheels such as the annual-report
 converter), `install_timeout_seconds`, `uv_cache_directory`, `torch_backend` (3 Nov, GPU-1;
 built provisionally): uv's `--torch-backend` for both steps, default `auto`, so a tool that
 needs PyTorch gets the build for this PC's graphics card from PyTorch's own index, and `cpu`
 opts out; any other value is refused when the file is read. Only PyTorch's own packages come from that index; wheels only and every hash checked
 stay. The CUDA build is a far larger first download, which `install_timeout_seconds` has to
-cover. A connector from before the setting installs each tool environment once more. Where the configured uv doesn't
-start, the connector downloads the uv `versions.toml` pins for this system when the first tool
-needs it, checked against its sha256 (`tools/python/uvProgram.ts`; plan CI-4.6); a packaged
-connector also carries the reviewed first-party wheels, each pinned to the carried bytes' digest.
-Without either uv the PC offers no
-Python, and its turns are refused with `tool_runtime_unavailable`.
+cover. A connector from before the setting installs each tool environment once more. The
+connector always runs its own uv, never the PC's (Johannes, 17 Nov 09:07): the one
+`versions.toml` pins for this system, downloaded when GTA or the first tool needs it and checked
+against its sha256 (`tools/python/uvProgram.ts`; plan CI-4.6, BA12-04). So the uv that builds an
+environment is the one DMW pins and tests. A `uv` key a connector.toml from before still holds is
+read and ignored; environments another uv finished are kept, and one it left unfinished is built
+again. A packaged connector also carries the reviewed first-party wheels, each pinned to the
+carried bytes' digest. Where DMW pins no uv for the system, the PC offers no Python, and its turns
+are refused with `tool_runtime_unavailable`.
 
 **Wheels only, no credentials (security review H-2).** Building a source distribution runs
 its `setup.py` or build backend as the user, outside the launcher. So tool environments

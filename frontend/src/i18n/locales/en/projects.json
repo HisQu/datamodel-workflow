@@ -28,8 +28,10 @@
     "add": {
       "chosen": "Adds {{name}} ({{emailHint}}).",
       "field": "Name or email",
+      "groupFirst": "Choose a group first, then type a name or an email address.",
       "help": "Type a name to find someone who has an account here, or an email address to invite someone new.",
       "invite": "Invite by email",
+      "noGroup": "No group chosen",
       "submit": "Add",
       "suggestions": "Accounts that match"
     }
@@ -74,6 +76,7 @@
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
         "merge_rules": "Who may merge their own change",
+        "new_member_group": "Group new members join",
         "new_member_role": "Default group when adding people",
         "personal_skills_in_shared_threads": "Personal skills in shared Runs",
         "pinning_projects": "Projects that may pin this library",

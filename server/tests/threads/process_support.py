@@ -199,3 +199,9 @@ def lookup_skill() -> SkillContent:
         files=(),
         body="# Ontology lookup\n\nSearch terms, then read their cards.\n",
     )
+
+
+async def merge_after_review(proposal: Proposal) -> list[JsonValue]:
+    """A merge step after the change set review keyed `review`, added to `proposal`."""
+    merge = await proposal.add(merge_step())
+    return [use("merge", merge, {"change_set": {"from_step": "review", "part": "result"}})]

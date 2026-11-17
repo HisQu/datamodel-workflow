@@ -49,6 +49,9 @@ class OutlineStep:
     """What an agent step requires of a model; `None` for a human or tool step."""
     runs_on_server: bool
     """A tool step with a built-in tool: it needs no connector (processes.md P-3)."""
+    starts_sub_runs: bool = False
+    """A built-in tool step that runs units as sub-Runs on the Run's connector, with the Run's
+    LLM (`batch_catalogue.SUB_RUN_TOOLS`): the server runs the step, but its units need both."""
     asks_for_workspace_file: bool = False
     """A human step whose answer names a file in the host's workspace (Q-81), which a later
     tool step reads there."""
@@ -135,6 +138,9 @@ class OpenTurn:
     """When the request entry was appended: what a step's elapsed time counts from."""
     turn_kind: TurnKind
     executor: TurnExecutor
+    runs_on_server: bool
+    """Its request says the server runs it (`ToolTurnRequestedPayload.runs_on_server`): known
+    from the request on, before its turn record is written."""
     step_key: str | None
     covers: tuple[int, ...]
 

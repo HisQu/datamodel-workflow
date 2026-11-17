@@ -9,6 +9,7 @@ import type { MenuItem } from "../../../ui/overlays/MenuButton";
 import { classNames } from "../../../ui/styles/classNames";
 import type { AccessChanges } from "../changes/useAccessChanges";
 import InviteDialog from "../invitations/InviteDialog";
+import NewJoinLinkDialog from "../joinLinks/NewJoinLinkDialog";
 import GroupMenu from "../list/GroupMenu";
 import { groupMenuSections } from "../list/groupMenuSections";
 import GroupMembers from "../members/GroupMembers";
@@ -34,12 +35,15 @@ interface GroupScreenProps {
  * A group on one screen (redesign R3-3 `group`, `included`, `admin-group`): what its members
  * get, and who they are. An installation group in a project shows the installation's part
  * locked and what the project switches on or off; its members stay the installation's. Whoever
- * manages the group invites people into it from here (R3-4).
+ * manages the group invites people into it from here (R3-4); a project group's own join link
+ * starts at the group (Johannes, 17 Nov 09:07: "you create them from within a group most of the
+ * times"), else at the least powerful group its maker may give.
  */
 export default function GroupScreen({ list, groupId, projectName, namer, changes, back, removal }: GroupScreenProps) {
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [linking, setLinking] = useState(false);
   const index = list.groups.findIndex((group) => group.groupId === groupId);
   const group = list.groups[index];
   if (group === undefined) return <EmptyState action={<Link to={back.path} className="underline">{back.label}</Link>}>{t("access.groupGone")}</EmptyState>;
@@ -74,6 +78,7 @@ export default function GroupScreen({ list, groupId, projectName, namer, changes
           <p className="app-text-muted text-xs"><Subtitle group={group} list={list} position={index + 1} included={included} /></p>
         </div>
         {included && removal !== null ? <AppButton variant="secondary" size="sm" disabled={changes.busy} onClick={removal.run}>{removal.label}</AppButton> : null}
+        {mayInvite && group.projectId !== null ? <AppButton variant="secondary" size="sm" onClick={() => { setLinking(true); }}>{t("access.joinLinks.new")}</AppButton> : null}
         {mayInvite ? <AppButton variant="primary" size="sm" onClick={() => { setInviting(true); }}>{t("access.invite.button")}</AppButton> : null}
         {sections.length === 0 ? null : <GroupMenu name={name} sections={sections} disabled={changes.busy} />}
       </header>
@@ -91,6 +96,9 @@ export default function GroupScreen({ list, groupId, projectName, namer, changes
         <InviteDialog title={t("access.invite.title", { group: name })}
           hint={projectName === null ? t("access.invite.joins", { groups: name }) : t("access.invite.joinsIn", { group: name, project: projectName })}
           carries={{ groups: [group.groupId], accountRole: "member" }} onClose={() => { setInviting(false); }} />
+      ) : null}
+      {linking && group.projectId !== null ? (
+        <NewJoinLinkDialog projectId={group.projectId} list={list} namer={namer} preset={group.groupId} onClose={() => { setLinking(false); }} />
       ) : null}
     </div>
   );

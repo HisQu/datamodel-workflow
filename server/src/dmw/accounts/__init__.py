@@ -63,6 +63,7 @@ from dmw.accounts.domain.identifiers import (
     DeviceAuthorizationId,
     GroupId,
     InvitationId,
+    JoinLinkId,
     PairingTicketId,
     PermissionEventId,
     ScopedTokenId,
@@ -81,6 +82,14 @@ from dmw.accounts.domain.invitations import (
     InvitationState,
     InvitationTerms,
     InvitedMembership,
+)
+from dmw.accounts.domain.join_links import (
+    MAXIMUM_JOIN_LINK_USES,
+    JoinLink,
+    JoinLinkOffer,
+    JoinLinkState,
+    JoinLinkTerms,
+    ListedJoinLink,
 )
 from dmw.accounts.domain.member_suggestions import AccountSuggestion
 from dmw.accounts.domain.permission_history import (
@@ -189,6 +198,7 @@ from dmw.accounts.services.connector_pairing import (
 from dmw.accounts.services.connector_policy import ConnectorPolicy
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
+from dmw.accounts.services.join_links import IssuedJoinLink
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
 from dmw.accounts.services.project_settings import ProjectRules, RuleChange
 from dmw.accounts.services.projects import ProjectOverview
@@ -211,6 +221,7 @@ __all__ = [
     "AVATAR_LIMIT_TEXT",
     "AVATAR_MAXIMUM_BYTES",
     "DELETED_PROJECT_RESTORE_DAYS_RANGE",
+    "MAXIMUM_JOIN_LINK_USES",
     "REASON_MAXIMUM_LENGTH",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",
@@ -293,12 +304,19 @@ __all__ = [
     "InvitationTerms",
     "InvitedMembership",
     "IssuedInvitation",
+    "IssuedJoinLink",
     "IssuedPairingTicket",
     "IssuedScopedToken",
     "ItemKindName",
     "ItemResource",
+    "JoinLink",
+    "JoinLinkId",
+    "JoinLinkOffer",
+    "JoinLinkState",
+    "JoinLinkTerms",
     "KeptMember",
     "ListedGroup",
+    "ListedJoinLink",
     "MembershipGrant",
     "MergeRule",
     "MessageLocale",

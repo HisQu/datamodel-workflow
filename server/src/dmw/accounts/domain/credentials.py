@@ -71,6 +71,9 @@ class TokenPurpose(StrEnum):
 
     SESSION = "dmws_"
     INVITATION = "dmwi_"
+    JOIN_LINK = "dmwj_"
+    """A shareable link into a project's group, used by many until it expires, is used up or
+    revoked (#192.2)."""
     DEVICE_CODE = "dmwd_"
     """A connector's proof, while it is being paired, that it asked for that pairing."""
     PAIRING_TICKET = "dmwp_"

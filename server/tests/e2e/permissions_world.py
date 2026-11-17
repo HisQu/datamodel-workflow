@@ -10,6 +10,16 @@ and `SANDBOX_SEED_OUT`, and writes `accounts.json` (the personas a walk signs in
 and needs nothing in the server's process: where the server sends no mail, an administrator's
 invitation is active at once (PP-D2), and a sign-up waits for an administrator. Fictional
 people, groups and projects only.
+
+Join links into the register's Readers (#192.2), made by its lead: `join-link` admits two
+people, for the walk's two joiners to use up; `join-link-used-up` was used up by a third;
+`join-link-revoked` was revoked. An expired link cannot be staged: a link holds an hour at
+least, and the server's clock is the system's.
+
+The group new members join (Johannes, 17 Nov 09:07): the register chose its Reviewers, with a
+reason, so `project-settings` starts Add people and a new join link there; Letters of Sonstwo
+never chose, so `other-project-settings` starts them at its Readers; `project-group`'s own new
+join link starts at Contributors, the group it is made from.
 """
 
 from __future__ import annotations
@@ -18,6 +28,7 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Final
@@ -39,6 +50,11 @@ SIGNED_UP: Final = ("frieda.neu@example.org", "Frieda Neu")
 """A sign-up waiting for an administrator; signed in by form, never as a persona."""
 INVITED_BY_LEAD: Final = ("pia.projekt@example.org", "Pia Projekt")
 """Accepted a project administrator's invitation; waits for an administrator."""
+FIRST_JOINER: Final = ("kai.kommend@example.org", "Kai Kommend")
+SECOND_JOINER: Final = ("lena.lernend@example.org", "Lena Lernend")
+"""In no project: the walk's two people who join through `join-link`."""
+USED_UP_BY: Final = ("max.mitglied@example.org", "Max Mitglied")
+"""Joined the register's Readers through `join-link-used-up`, its one use."""
 
 
 def _text(value: object) -> str:
@@ -193,6 +209,52 @@ def _groups(api: _Api, admin: str, register: str) -> dict[str, str]:
     return {**starter, "historians": historians, "assistants": assistants, "reviewers": reviewers}
 
 
+def _new_member_group(api: _Api, admin: str, register: str, group: str) -> None:
+    """The register's new members join `group`, chosen with a reason (accounts.md ST-1)."""
+    settings_path = f"/projects/{register}/settings"
+    rules = at(api.call("GET", settings_path, token=admin), "rules")
+    assert isinstance(rules, dict)
+    assert rules["new_member_group"] is None, rules
+    choice = {
+        "rules": {**rules, "new_member_group": group},
+        "reason": "Newcomers review first and move on once they know the register.",
+    }
+    api.call("PUT", settings_path, choice, token=admin)
+
+
+def _join_links(api: _Api, lead: str, admin: str, project: str, group: str) -> dict[str, str]:
+    """The join links the walks open, by page name: one that admits two people, one used up
+    and one revoked, each into `group` (a join page's address carries the secret in its
+    fragment, as the app's own addresses do)."""
+
+    def make(maximum_uses: int) -> tuple[str, str]:
+        body = {
+            "project_id": project,
+            "group_id": group,
+            "lifetime_hours": 7 * 24,
+            "maximum_uses": maximum_uses,
+        }
+        issued = api.call("POST", "/accounts/join-links", body, status=201, token=lead)
+        return _text(at(issued, "link", "id")), _text(at(issued, "secret"))
+
+    def address(secret: str) -> str:
+        return f"/join#{urllib.parse.urlencode({'secret': secret})}"
+
+    _, open_secret = make(2)
+    _, used_up_secret = make(1)
+    used_up_by = api.accept(api.invite(admin, USED_UP_BY[0]), USED_UP_BY[1])
+    assert at(used_up_by, "user", "state") == "active", used_up_by
+    joining = {"secret": used_up_secret}
+    api.call("POST", "/accounts/join-links/join", joining, token=api.sign_in(USED_UP_BY[0]))
+    revoked_id, revoked_secret = make(5)
+    api.call("POST", f"/accounts/join-links/{revoked_id}/revoke", token=lead)
+    return {
+        "join-link": address(open_secret),
+        "join-link-used-up": address(used_up_secret),
+        "join-link-revoked": address(revoked_secret),
+    }
+
+
 def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
     """The installation, then the personas and pages a walk uses."""
     administrator = {
@@ -209,12 +271,21 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
             "id",
         )
     )
-    api.call("POST", "/projects", {"name": "Letters of Sonstwo"}, status=201, token=admin)
+    other = api.call("POST", "/projects", {"name": "Letters of Sonstwo"}, status=201, token=admin)
     groups = _groups(api, admin, register)
+    _new_member_group(api, admin, register, groups["reviewers"])
 
     # People invited into no project, then put into groups through the group routes.
     users: dict[str, str] = {}
-    for email, name in (LEAD, READER, CONTRIBUTOR, BY_GROUP, INNER_GROUP):
+    for email, name in (
+        LEAD,
+        READER,
+        CONTRIBUTOR,
+        BY_GROUP,
+        INNER_GROUP,
+        FIRST_JOINER,
+        SECOND_JOINER,
+    ):
         accepted = api.accept(api.invite(admin, email), name)
         assert at(accepted, "user", "state") == "active", accepted
         users[email] = _text(at(accepted, "user", "id"))
@@ -272,7 +343,13 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
     def persona(person: tuple[str, str]) -> dict[str, str]:
         return {"email": person[0], "name": person[1], "password": PASSWORD}
 
-    accounts = {"admin": persona(ADMINISTRATOR), "lead": persona(LEAD), "reader": persona(READER)}
+    accounts = {
+        "admin": persona(ADMINISTRATOR),
+        "lead": persona(LEAD),
+        "reader": persona(READER),
+        "first-joiner": persona(FIRST_JOINER),
+        "second-joiner": persona(SECOND_JOINER),
+    }
     access = f"/projects/{register}/settings/access"
     pages = {
         "accounts": "/administration/accounts",
@@ -280,6 +357,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         "group": f"/administration/groups/{historians}",
         "installation": "/administration/installation",
         "project-settings": access,
+        "other-project-settings": f"/projects/{_text(at(other, 'id'))}/settings/access",
         "project-group": f"{access}/groups/{groups['contributors']}",
         "included-group": f"{access}/groups/{historians}",
         "access-panel": f"{access}?person={users[BY_GROUP[0]]}",
@@ -291,6 +369,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
             for language, token in to_accept.items()
         },
         "sign-in": "/login",
+        **_join_links(api, lead, admin, register, groups["readers"]),
     }
     return accounts, pages
 

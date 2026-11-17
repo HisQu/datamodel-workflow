@@ -163,6 +163,13 @@ async def _started(setup: ReleaseWorld) -> LoadedThread:
 async def release_pipeline(world: World) -> tuple[str, CollectionVersionRef]:
     """The library's release Workflow, merged into the world's project: it and that version."""
     proposal = Proposal(world)
+    pipeline = await proposal.add(workflow(await release_steps(proposal)))
+    return pipeline, await proposal.merge()
+
+
+async def release_steps(proposal: Proposal, prefix: str = "") -> list[JsonValue]:
+    """The library's release steps, added to `proposal` and wired as its release Workflow wires
+    them, each key after `prefix`."""
     refs = {
         key: await proposal.add(_library_step(name))
         for key, name in (
@@ -174,38 +181,22 @@ async def release_pipeline(world: World) -> tuple[str, CollectionVersionRef]:
             ("publish", "publish-to-researchspace"),
         )
     }
-    pipeline = await proposal.add(
-        workflow(
-            [
-                use("what", refs["what"]),
-                use(
-                    "metadata",
-                    refs["metadata"],
-                    {"release": {"from_step": "what", "part": "result"}},
-                ),
-                use(
-                    "where", refs["where"], {"release": {"from_step": "metadata", "part": "result"}}
-                ),
-                use(
-                    "review", refs["review"], {"release": {"from_step": "where", "part": "result"}}
-                ),
-                use(
-                    "release",
-                    refs["release"],
-                    {"request": {"from_step": "review", "part": "result"}},
-                ),
-                use(
-                    "publish",
-                    refs["publish"],
-                    {
-                        "release": {"from_step": "release", "part": "release"},
-                        "request": {"from_step": "review", "part": "result"},
-                    },
-                ),
-            ]
-        )
-    )
-    return pipeline, await proposal.merge()
+
+    def result(step: str, part: str = "result") -> JsonValue:
+        return {"from_step": f"{prefix}{step}", "part": part}
+
+    return [
+        use(f"{prefix}what", refs["what"]),
+        use(f"{prefix}metadata", refs["metadata"], {"release": result("what")}),
+        use(f"{prefix}where", refs["where"], {"release": result("metadata")}),
+        use(f"{prefix}review", refs["review"], {"release": result("where")}),
+        use(f"{prefix}release", refs["release"], {"request": result("review")}),
+        use(
+            f"{prefix}publish",
+            refs["publish"],
+            {"release": result("release", "release"), "request": result("review")},
+        ),
+    ]
 
 
 def _request(value: JsonValue) -> ToolValueOutput:

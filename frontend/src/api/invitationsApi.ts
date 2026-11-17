@@ -49,16 +49,20 @@ export interface InvitationOffer {
   readonly groupNames: readonly string[];
 }
 
+/** What someone gets in a project once in some groups, as the server works it out (F133): an
+ * invitation's offer, and a join link's. */
+export interface OfferedHolding {
+  /** What they may do there, Curate aside (accounts.md GS-2), in screen order. */
+  readonly permissions: readonly Permission[];
+  readonly curatedKinds: readonly string[];
+  /** The groups that give something there, by name. */
+  readonly groups: readonly string[];
+}
+
 /** What the invitation's link holder gets once active, as the server works it out (F133). */
 export interface InvitationPreview extends InvitationOffer {
   /** In the invited project; `null` without one. */
-  readonly holding: {
-    /** What they may do there, Curate aside (accounts.md GS-2), in screen order. */
-    readonly permissions: readonly Permission[];
-    readonly curatedKinds: readonly string[];
-    /** The groups that give something there, by name. */
-    readonly groups: readonly string[];
-  } | null;
+  readonly holding: OfferedHolding | null;
   /** Every group they join, the default ones included. */
   readonly joins: readonly string[];
   /** The ontology's words for the kinds they will curate: the holder isn't signed in yet. */
@@ -138,7 +142,7 @@ function decodeInvitationPreview(invitation: JsonObject): InvitationPreview {
   };
 }
 
-function decodeOfferedHolding(holding: JsonObject): NonNullable<InvitationPreview["holding"]> {
+export function decodeOfferedHolding(holding: JsonObject): OfferedHolding {
   const granted = new Set(readArray(holding["grants"], "offered grants", (item) => readOneOf(readObject(item, "offered grant"), "permission", PERMISSIONS)));
   return {
     permissions: PERMISSIONS.filter((permission) => permission !== "curate" && granted.has(permission)),

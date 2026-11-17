@@ -10,8 +10,8 @@ every permission change.
 
 A purge erases first what modules B, C and D hold, through each one's own purger, then the
 project's own records here: memberships, curators, groups with their grants, the groups it
-includes and its order, invitations, tokens and repository bindings. The project record and its
-history stay, so it is known who deleted and purged it.
+includes and its order, invitations, join links, tokens and repository bindings. The project
+record and its history stay, so it is known who deleted and purged it.
 """
 
 from __future__ import annotations
@@ -242,6 +242,7 @@ class ProjectLifecycle:
         await storage.group_inclusions.delete_all_in(project_id)
         await storage.group_orders.delete(project_id)
         await storage.invitations.delete_all_in(project_id)
+        await storage.join_links.delete_all_in(project_id)
         await storage.access_requests.delete_all_in(project_id)
         await storage.scoped_tokens.delete_all_in(project_id)
         await storage.external_connections.delete_bindings_in(project_id)

@@ -30,6 +30,11 @@ eine oder mehrere E-Mail-Adressen ein und senden Sie. Sie kommen in die Gruppe, 
 annehmen; niemand muss sie freigeben. DMW verschickt noch keine E-Mails: Der Link jeder
 Einladung erscheint einmal, damit Sie ihn selbst weitergeben.
 
+Damit ein ganzer Kurs oder ein Team beitreten kann, erstellen Sie unter **Zugriff** einen
+**Beitrittslink**: Wählen Sie die Gruppe, wie lange er gilt und wie viele Personen er zulässt.
+Wer ihn öffnet und sich anmeldet, tritt der Gruppe bei. Die Liste zeigt, wer jeden Link erstellt
+hat, wie oft er genutzt wurde und bis wann er gilt; **Widerrufen** stoppt einen Link sofort.
+
 Braucht etwas eine Berechtigung, die Ihnen fehlt, sagt es welche, wer sie hat und wer Sie
 hinzufügen kann, und **Anfragen** schickt diesen Ihre Anfrage. Anfragen, die Sie gewähren
 können, stehen oben unter **Zugriff**: Fügen Sie die Person der zuerst angebotenen Gruppe

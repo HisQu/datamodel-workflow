@@ -3,9 +3,9 @@
 A start writes the Thread record, then entry 1 (`thread_started`) with the frozen
 Workflow version, bindings and settings, and the values it gives the Workflow's step inputs
 as module B resolved them, by destination (ADR-0032 D7; built provisionally, awaiting
-acceptance). A fork at entry `n` refers to its parent instead
-of copying it: its own numbers continue at `n + 1`, its host is the forker, it starts
-saved, and nothing runs at a fork. Both are idempotent by the client's key.
+acceptance). A fork at entry `n` refers to its parent instead of copying it: its own
+numbers continue at `n + 1`, its host is the forker, it starts saved, and nothing runs at
+a fork. Both are idempotent by the client's key.
 
 The record and entry 1 are two writes. A start's record keeps what entry 1 is to say (its
 start intent), so this owner alone decides whether a keyed start is complete and completes
@@ -111,7 +111,6 @@ class ThreadStarts:
         (F106)."""
         context = self._context
         edited_item = await self._edited_item(project_id, workflow, bindings, input_values or {})
-
         edited = parse_edited_item(edited_item) if edited_item is not None else None
 
         async def edited_items() -> frozenset[ItemId]:
@@ -164,11 +163,8 @@ class ThreadStarts:
             start_intent=started,
             edited_item=edited_item,
         )
-        intent = (
-            await context.storage.threads.start_intent(record.thread_id)
-            if record.thread_id != thread_id
-            else None
-        )
+        reused = record.thread_id != thread_id
+        intent = await context.storage.threads.start_intent(record.thread_id) if reused else None
         if intent is not None and jcs_digest(intent) != jcs_digest(started.model_dump(mode="json")):
             # The key's earlier start was meant otherwise, whether or not its entry 1 is in;
             # compared as the log compares entries, so JSON's `true` is not `1` (Sol F1).
@@ -178,6 +174,11 @@ class ThreadStarts:
                 details={"thread_id": str(record.thread_id)},
             )
         return await self._complete(record, started)
+
+    async def made_by(self, actor: UserId, client_key: str) -> ThreadId | None:
+        """The Thread the actor's start with this key made, complete or cut off, if any."""
+        record = await self._context.storage.threads.find_by_creation_key(actor, client_key)
+        return None if record is None else record.thread_id
 
     async def resume(self, actor: UserId, client_key: str) -> LoadedThread | None:
         """The run the actor's start with this key made, loadable: a complete start as it was
@@ -386,9 +387,8 @@ class ThreadStarts:
     async def check_workflow_lifecycle(
         self, workflow: VersionRef | None, content_version: str, *, scope: RunScope
     ) -> None:
-        """`item_retired` or `item_withdrawn` if the Workflow, its pins resolved at the
-        bound `content_version`, runs an item that may not start this work (PG-6, Q-99
-        decided (c))."""
+        """`item_retired` or `item_withdrawn` if the Workflow, its pins resolved at the bound
+        `content_version`, runs an item that may not start this work (PG-6, Q-99 decided (c))."""
         if workflow is not None:
             await self._context.content.process_lifecycles.require_workflow_startable(
                 workflow, CollectionVersionRef.parse(content_version), scope=scope
@@ -431,7 +431,6 @@ class ThreadStarts:
                     field="source_version", rule="is not a hosted source of this project"
                 )
             await content.source_versions.tree(source_version, ())
-
         for reference in bindings.context_outputs:
             ref = ThreadEntryRef.parse(reference)
             thread = await self._context.storage.threads.find(ref.thread_id)

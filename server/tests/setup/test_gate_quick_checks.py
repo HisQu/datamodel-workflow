@@ -90,16 +90,18 @@ def test_quick_checks_run_on_the_committed_tip_and_refuse_on_a_failure(
             raise cli.GateError(message)
 
     monkeypatch.setattr(cli, "capture", lambda *_args, **_kwargs: completed(status))
-    monkeypatch.setattr(cli, "prepare_snapshot", lambda tree, tip: snapshots.append((tree, tip)))
+    monkeypatch.setattr(
+        cli, "prepare_snapshot", lambda tree, tip, _base: snapshots.append((tree, tip))
+    )
     monkeypatch.setattr(cli, "check_recipes", lambda _tree, **_kwargs: ["check-file-size"])
     monkeypatch.setattr(cli, "run_static_checks", run_static_checks)
 
     if fails:
         with pytest.raises(cli.GateError, match="nothing was submitted: 1 of 1 recipes failed"):
-            cli.quick_checks(FICTIONAL_COMMIT)
+            cli.quick_checks(FICTIONAL_COMMIT, None)
         assert "leaf by leaf" in capsys.readouterr().out
     else:
-        cli.quick_checks(FICTIONAL_COMMIT)
+        cli.quick_checks(FICTIONAL_COMMIT, None)
     if archived:
         ((tree, tip),) = snapshots
         assert (ran_in, tip) == ([tree], FICTIONAL_COMMIT)
@@ -123,13 +125,17 @@ def test_a_builders_fleet_gate_checks_before_it_submits(
     monkeypatch.setattr(cli, "contains", lambda *_args: True)
     monkeypatch.setattr(cli, "stale_gate_code", lambda *_args: [])
     found = SimpleNamespace(
-        stages_at_tip=set(), focused_tests=(), packaged_in_full_gate=False, tray_in_full_gate=False
+        stages_at_tip=set(),
+        focused_tests=(),
+        packaged_in_full_gate=False,
+        tray_in_full_gate=False,
+        change=SimpleNamespace(base="1" * 40),
     )
     monkeypatch.setattr(cli.levels, "classified", lambda *_args: found)
     monkeypatch.setattr(cli, "gated_commit", lambda *_args: FICTIONAL_COMMIT)
     monkeypatch.setattr(cli.fleet, "fleet_cli", lambda: "fleet")
 
-    def quick_checks(_tip: str) -> None:
+    def quick_checks(_tip: str, _base: str | None) -> None:
         events.append("quick checks")
         if fails:
             message = "the quick checks failed on this PC, so nothing was submitted"

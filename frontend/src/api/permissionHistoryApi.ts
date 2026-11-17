@@ -47,6 +47,8 @@ export const PERMISSION_CHANGES = enumMembers<PermissionChange>({
   group_overrides_changed: true,
   group_excluded: true,
   group_order_changed: true,
+  join_link_made: true,
+  join_link_revoked: true,
 });
 
 export interface PermissionEvent {
@@ -71,6 +73,8 @@ export interface PermissionEvent {
   readonly group: { readonly groupId: string; readonly name: string } | null;
   /** For a group's curation: the kinds it curates from then on; empty once taken. */
   readonly curatedKinds: readonly string[] | null;
+  /** The join link made, revoked or joined through (#192.2). */
+  readonly joinLinkId: string | null;
 }
 
 const HISTORY_LIMIT = 200;
@@ -108,6 +112,7 @@ function decodeEvent(event: JsonObject): PermissionEvent {
     reason: readNullableString(event, "reason"),
     group: decodeGroup(event["group"]),
     curatedKinds: event["curated_kinds"] === null || event["curated_kinds"] === undefined ? null : readStringList(event, "curated_kinds"),
+    joinLinkId: event["join_link_id"] === undefined ? null : readNullableString(event, "join_link_id"),
   };
 }
 

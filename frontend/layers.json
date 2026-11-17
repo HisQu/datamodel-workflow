@@ -258,11 +258,6 @@
         "reason": "import { useUnsavedDraft } from \"../processAuthoring/draft/useUnsavedDraft\"; export these bindings from features/processAuthoring/index.ts."
       },
       {
-        "file": "features/auth/InvitationAcceptancePage.tsx",
-        "imports": "features/workflows",
-        "reason": "import { itemKindText } from \"../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
-      },
-      {
         "file": "features/auth/LandingPage.tsx",
         "imports": "features/guide",
         "reason": "import GuideLink from \"../guide/GuideLink\"; export these bindings from features/guide/index.ts."

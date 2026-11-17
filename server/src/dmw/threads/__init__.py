@@ -88,9 +88,10 @@ from dmw.threads.domain.placements import (
     PlacementState,
     ThreadPlacement,
 )
+from dmw.threads.domain.projected_values import ProjectedValue
 from dmw.threads.domain.recordings import ImportedExample, RecordedThread
 from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
-from dmw.threads.domain.status_projection import ProjectedValue, ThreadFacts
+from dmw.threads.domain.status_projection import ThreadFacts
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     ChangeSetResult,

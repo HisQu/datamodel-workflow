@@ -82,6 +82,15 @@ class LoginThrottle:
         self._admit_keys((_address_key(address),))
         self._record_failure(_address_key(address), self._per_address)
 
+    def check_address(self, address: ClientAddress) -> None:
+        """Secret lookups (join links): `RATE_LIMITED` while the address is locked. Only
+        failures count (`record_address_failure`), so many people joining from one network
+        through a valid link are never held up."""
+        self._admit_keys((_address_key(address),))
+
+    def record_address_failure(self, address: ClientAddress) -> None:
+        self._record_failure(_address_key(address), self._per_address)
+
     def _admit_keys(self, keys: tuple[str, ...]) -> None:
         now = self._clock.now()
         locked_until = max(

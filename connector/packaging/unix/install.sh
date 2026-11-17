@@ -93,10 +93,24 @@ find_platform() {
     if [ "$os" = darwin ] && [ "$arch" = x86_64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ]; then
         arch=aarch64
     fi
-    if [ "$os" = linux ]; then
-        require_glibc
-    fi
+    case $os in
+        linux) require_glibc ;;
+        darwin) require_macos ;;
+    esac
     platform="$os-$arch"
+}
+
+# The connector's Mac minimum, as the tray's tauri.conf.json declares it: library tools' wheels
+# (faiss-cpu) need macOS 14.
+require_macos() {
+    macos=$(sw_vers -productVersion 2>/dev/null) || macos=
+    macos_major=${macos%%.*}
+    case $macos_major in
+        '' | *[!0-9]*) fail "the DMW Connector needs macOS 14 or newer; this Mac's version could not be read." ;;
+    esac
+    if [ "$macos_major" -lt 14 ]; then
+        fail "the DMW Connector needs macOS 14 or newer; this Mac has macOS $macos."
+    fi
 }
 
 # The connector carries Node 24, which needs glibc 2.28 or newer; musl systems such as Alpine have none.

@@ -27,7 +27,7 @@ from dmw.content.public.services import MadeOutput, PrepareIntent, RunScope
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import user_author
-from dmw.threads.domain.status_projection import projected_value
+from dmw.threads.domain.projected_values import projected_value
 from dmw.threads.domain.workflow_event_entries import (
     CarriedOutput,
     WorkflowEventKind,
@@ -52,7 +52,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import EarlierOutput, PathView
-    from dmw.threads.domain.status_projection import ProjectedValue
+    from dmw.threads.domain.projected_values import ProjectedValue
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 

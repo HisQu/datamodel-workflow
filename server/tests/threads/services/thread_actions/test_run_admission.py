@@ -4,7 +4,8 @@ admission decision for every start, fork and switch, on the effective process sc
 
 Each case sets a Run of the library's release Workflow going one way, by a person or for one.
 Module A then says that person may not release: the start is refused before any Run is made, and
-an automatic start's automation records why and stops asking. Fictional data only."""
+an automatic start's automation records why and stops asking; an answer is refused as the start
+is. Fictional data only."""
 
 from __future__ import annotations
 
@@ -14,14 +15,19 @@ from typing import TYPE_CHECKING
 import pytest
 import pytest_asyncio
 
+from dmw.api.routes.content.git_host.connections import ConnectionBody
 from dmw.content.public.git_host import UpdateRequestState
+from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import VersionRef
+from dmw.threads.domain.entries import HumanInputPayload
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.threads.batch_support import planned_batch, with_entries
 from tests.threads.hub_support import connected
-from tests.threads.services.tool_turns.test_release_workflow import release_pipeline
-from tests.threads.source_update_support import advance, connect, connection_view, source
+from tests.threads.services.thread_actions.test_change_set_reviews import _answer, _review_waiting
+from tests.threads.services.tool_turns.test_release_workflow import release_pipeline, release_steps
+from tests.threads.source_update_support import connect, connection_view, source
 from tests.threads.support import FakeRunPermissions, World, build_world, threads_settings_toml
 
 if TYPE_CHECKING:
@@ -162,21 +168,57 @@ async def test_a_release_run_is_refused_before_it_starts_to_anyone_who_may_not_r
     assert await admitted.runs() == admitted.runs_when_withdrawn, "the refusal made no Run"
 
 
-async def test_an_automatic_source_update_for_a_host_who_may_not_release_ends_refused(
+async def test_a_refused_source_update_says_which_permission_its_host_lacks_until_asked_again(
     admitted: Admitted, tmp_path: Path
 ) -> None:
+    # Spec: Sol's fix check on a0cf42063: the refusal is one of the update's typed outcomes, shown
+    # as the connection API serves it, and "Update now" starts the Run once the host may.
     world = admitted.world
-    upstream, version_a = await source(world, tmp_path)
-    initial = await connect(world, version_a, str(admitted.pipeline))
+    _, version = await source(world, tmp_path)
+    initial = await connect(world, version, str(admitted.pipeline))
     await admitted.withdraw()
-    await advance(world, upstream, version_a)
-
     await world.threads.source_updates.sweep()
     await world.threads.source_updates.sweep()
 
-    requests = (await connection_view(world, initial)).connection.requests
-    assert requests, "the source moved, so its update was asked for"
-    for request in requests:
-        assert request.state is UpdateRequestState.FAILED, "ended, not tried again every sweep"
-        assert request.detail
+    served = ConnectionBody.of(await connection_view(world, initial)).model_dump(mode="json")
+    assert [(request["state"], request["failure"]) for request in served["requests"]] == [
+        ("failed", "host_may_not_release")
+    ], "one typed outcome, not a free message, and not tried again"
     assert await admitted.runs() == 0
+
+    admitted.permissions.holders.add(world.host)
+    await world.content.source_connections.request_update(
+        version.collection_id, initial.connection.connection_id
+    )
+    await world.threads.source_updates.sweep()
+    (request,) = (await connection_view(world, initial)).connection.requests
+    assert request.state is UpdateRequestState.STARTED
+    assert request.thread is not None
+    assert await admitted.runs() == 1
+
+
+async def test_a_change_set_reviewer_who_may_not_release_is_refused_and_nothing_is_recorded(
+    admitted: Admitted,
+) -> None:
+    # Spec: Sol's round on 5beabbda8, P2-3: a review's curators answer by their own rules and by
+    # what the Run's Workflow needs; here a release follows the review.
+    world = admitted.world
+    loaded, request, change_set = await _review_waiting(
+        world, then=lambda proposal: release_steps(proposal, "release_")
+    )
+    curator = UserId.generate()
+    world.curation.curators.add(curator)
+    with pytest.raises(DmwError) as refused:
+        await _answer(
+            world, loaded, request, ReviewDecisionKind.APPROVE, change_set.head, by=curator
+        )
+
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert refused.value.details["action"] == "make_release"
+    review = await world.content.reviews.review_view(
+        ChangeSetId.parse(change_set.change_set_id), caller_covered=frozenset()
+    )
+    assert list(review.decisions) == [], "module B recorded no decision"
+    after = await world.threads.runner.load(loaded.thread.thread_id)
+    assert not any(isinstance(entry.payload, HumanInputPayload) for entry in after.path)
+    assert after.view.open_human_step is not None

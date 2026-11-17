@@ -3,17 +3,22 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { deleteGroup, readAccessList } from "../../../api/access/accessApi";
-import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
+import type { AccessList, AccountSuggestion, ListedGroup } from "../../../api/access/accessModel";
+import { overviewDecision } from "../../../api/projectsApi";
 import {
   exclusionChange,
   GroupList,
   groupNamer,
+  JoinLinks,
   memberAdded,
   NewGroupDialog,
   PeopleList,
   PersonPanel,
   RequestsToDecide,
+  defaultGroupForNewMembers,
+  newMemberGroupId,
   useAccessChanges,
+  useGivableGroups,
   type AccessChange,
   type GroupNamer,
 } from "../../../features/access";
@@ -28,17 +33,18 @@ import { classNames } from "../../../ui/styles/classNames";
 import AddMemberField from "../members/AddMemberField";
 import { useProjectSettings } from "../projectSettingsContext";
 import NewGroupButton from "./NewGroupButton";
+import NewMemberGroupSetting from "./NewMemberGroupSetting";
 
 /**
  * Project › Access (redesign R3-3 `access`, accounts.md GS-1 to GS-8): the requests one may
- * grant on top, then the project's groups in their order beside its people; one click on a
- * person opens their access panel. On a
- * narrow screen a Groups / People switch keeps both in one column (PV3-7).
+ * grant on top, the group new members join (GS-5) and the project's join links, then the
+ * project's groups in their order beside its people; one click on a person opens their access
+ * panel. On a narrow screen a Groups / People switch keeps both in one column (PV3-7).
  */
 export default function ProjectAccessPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { overview, permissionsChanged } = useProjectSettings();
+  const { overview, settings, permissionsChanged, settingsChanged } = useProjectSettings();
   const projectId = overview.project.projectId;
   const [params, setParams] = useSearchParams();
   const personId = params.get(ACCESS_PERSON_PARAMETER);
@@ -68,10 +74,16 @@ export default function ProjectAccessPage() {
   // Every group whose members the server lets the viewer change: the project's own, then the installation groups it includes.
   const addable = [...list.groups.filter((group) => group.projectId !== null), ...list.groups.filter((group) => group.projectId === null)]
     .filter((group) => group.membersManageable);
+  // One rule for both ways in: Add people and a new join link start at the project's new-member group.
+  const preset = newMemberGroupId(list.groups.filter((group) => group.projectId === projectId), settings.rules.newMemberGroup);
 
   return (
     <div className="space-y-4">
       <RequestsToDecide projectId={projectId} namer={namer} onGranted={changed} />
+      {/* Change rules is its own permission, apart from Manage people: the rule shows to all, editable by its decision. */}
+      <NewMemberGroupSetting projectId={projectId} rules={settings.rules} list={list} namer={namer}
+        changing={overviewDecision(overview, "manage_project_settings")} onChanged={settingsChanged} />
+      {mayManage ? <JoinLinks projectId={projectId} list={list} namer={namer} preset={preset} /> : null}
       <SegmentedControl<"groups" | "people">
         className="lg:hidden"
         label={t("access.view")}
@@ -99,11 +111,8 @@ export default function ProjectAccessPage() {
               ) : undefined}>
               {adding ? (
                 <div className="px-4 pb-3">
-                  <AddMemberField
-                    groups={addable.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
-                    defaultGroupId={addable.find((group) => group.system === "contributors")?.groupId ?? addable[0]?.groupId ?? ""}
-                    onAddToGroup={(groupId, person) => { changes.run(memberAdded(t, { groupId, name: namer.name(groupId) }, { userId: person.userId, name: person.displayName })); }}
-                  />
+                  <AddPeopleField projectId={projectId} list={list} namer={namer} addable={addable} preset={preset}
+                    onAdd={(groupId, person) => { changes.run(memberAdded(t, { groupId, name: namer.name(groupId) }, { userId: person.userId, name: person.displayName })); }} />
                 </div>
               ) : null}
             </PeopleList>
@@ -124,6 +133,35 @@ export default function ProjectAccessPage() {
         </ConfirmAction>
       )}
     </div>
+  );
+}
+
+interface AddPeopleFieldProps {
+  projectId: string;
+  list: AccessList;
+  namer: GroupNamer;
+  /** The groups whose members the viewer may change, the project's own first. */
+  addable: readonly ListedGroup[];
+  /** The project's new-member group. */
+  preset: string | undefined;
+  onAdd: (groupId: string, person: AccountSuggestion) => void;
+}
+
+/**
+ * Add people, starting at the project's new-member group where the viewer may give it a
+ * newcomer, else at the least powerful such group, as a new join link does: both ask the server
+ * which groups those are (`useGivableGroups`). Until it answers, or where it refuses, nothing is
+ * preset; the person chooses, and the server checks each addition.
+ */
+function AddPeopleField({ projectId, list, namer, addable, preset, onAdd }: AddPeopleFieldProps) {
+  const { state: givable } = useGivableGroups(projectId, list);
+  const offered = givable.status === "loaded" ? givable.value.filter((group) => group.membersManageable) : [];
+  return (
+    <AddMemberField
+      groups={addable.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
+      defaultGroupId={defaultGroupForNewMembers(offered, preset)?.groupId ?? ""}
+      onAddToGroup={onAdd}
+    />
   );
 }
 
