@@ -1,14 +1,18 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type { Decision } from "../../api/access/decisions";
+import { appPaths } from "../../shared/routing/appPaths";
 import AskForAccess from "./AskForAccess";
 import { decisionReason, needText } from "./refusalWords";
 
 /**
  * A refused action, said once for every screen (accounts.md GS-8, redesign R3-5 `blocked`): for a
  * permission one lacks, what is missing, the groups that give it and who can add one, as the
- * remedy names them ("an administrator" where it names nobody), and Ask where one may; for any
- * other refusal, its words. `children` are what the decision opens, such as a form or a page:
+ * remedy names them ("an administrator" where it names nobody), the way to the project's Access
+ * page, which shows who has it and where those who manage access give it (Johannes, 12 Nov 10:38,
+ * `docs/sources/johannes-intent-2026-10-27-frontend.md`), and Ask where one may; for any other
+ * refusal, its words. `children` are what the decision opens, such as a form or a page:
  * shown in its place once it is allowed, so a screen never branches on the decision itself.
  */
 export default function BlockedState({ decision, children = null }: { decision: Decision; children?: ReactNode }) {
@@ -27,6 +31,9 @@ export default function BlockedState({ decision, children = null }: { decision: 
     <div className="space-y-2 text-sm">
       <p className="font-semibold">{t("refusals.blocked.need", { permission: needText(t, remedy.needs) })}</p>
       <p className="app-text-muted">{who.join(" ")}</p>
+      {decision.projectId === null ? null : (
+        <p><Link className="app-link" to={appPaths.projectSettingsAccess(decision.projectId)}>{t("refusals.blocked.accessPage")}</Link></p>
+      )}
       {remedy.canRequest ? <AskForAccess projectId={decision.projectId} needs={remedy.needs} /> : null}
     </div>
   );

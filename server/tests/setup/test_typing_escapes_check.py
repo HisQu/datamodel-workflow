@@ -12,7 +12,6 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[3] / "scripts/check_typing_escapes.py"
-MISSING_TYPESCRIPT = importlib.import_module("check_typing_escapes").MISSING_TYPESCRIPT
 SDK_EXAMPLE = "server/src/dmw/threads/tool_runs/sdk/example.py"
 """A file in the tool SDK, where the check counts `Any` itself (mypy owns it elsewhere)."""
 
@@ -84,9 +83,9 @@ def test_only_requested_syntax_in_product_code_counts(
     write(repository, SDK_EXAMPLE, python)
     if typescript:
         write(repository, "frontend/src/example.tsx", typescript)
+    # Without the web app's packages this fails, naming them: a gate's lane installs them first
+    # (gate_runner.plan.WEB_PACKAGE_TESTS), so no case of it is skipped there.
     result = check(repository)
-    if typescript and result.stderr.strip() == MISSING_TYPESCRIPT:
-        pytest.skip(MISSING_TYPESCRIPT)
     assert result.returncode == (0 if kind is None else 1), result.stderr
     if kind is None:
         assert "0 escape(s)" in result.stdout

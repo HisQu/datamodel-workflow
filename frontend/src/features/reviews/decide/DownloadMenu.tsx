@@ -6,7 +6,7 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { useMemberNames } from "../../threads/data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import { downloadText } from "../../../shared/files/textDownload";
 import { proposalFileName, proposalMarkdown } from "./proposalMarkdown";
 

@@ -159,8 +159,9 @@ curl -fsSL https://dmw.example.org/connector/install.sh | sh -s -- --uninstall  
 
 - **The package** is the release's connector executable for that system, the one the tray
   carries elsewhere, packed alone as `dmw-connector-<version>-<os>-<arch>.tar.gz`: Linux
-  x86_64 and arm64 (glibc 2.28 or newer), macOS Apple Silicon. It carries its pinned Node
-  runtime and its native add-ons, so nothing else is installed. The release job builds each on
+  x86_64 and arm64 (glibc 2.28 or newer), macOS Apple Silicon (macOS 14 or newer, since
+  library tools' wheels need it). It carries its pinned Node runtime and its native add-ons, so
+  nothing else is installed. The release job builds each on
   its own runner (`executable`); `connector/packaging/unix/pack-unix-package.mjs` packs it and
   puts the install script beside it.
 - **The script** (`connector/packaging/unix/install.sh`, released as
@@ -171,7 +172,8 @@ curl -fsSL https://dmw.example.org/connector/install.sh | sh -s -- --uninstall  
   `curl -f` stops and a shell is never fed the web app's page. The server serves only a file
   that starts with the script's own two head lines, and nothing without a `public_origin`.
 - **What it does,** as the person who runs it, never as root and without sudo:
-  1. finds the system and the CPU (`uname`; Rosetta counts as Apple Silicon);
+  1. finds the system and the CPU (`uname`; Rosetta counts as Apple Silicon), and stops below
+     glibc 2.28 or macOS 14;
   2. downloads the package and the release's `SHA256SUMS` from the same server and stops
      unless they match;
   3. installs into `~/.local/share/dmw-connector/<version>/`, points `current` at it and links

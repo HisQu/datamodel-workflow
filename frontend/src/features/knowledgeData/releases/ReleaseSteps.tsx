@@ -1,34 +1,46 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import type { ContentVersion } from "../../../api/content/workflowsApi";
-import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import Field from "../../../ui/forms/Field";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { versionName } from "../../ontology/modelVersions";
-import type { AcceptedChoice } from "../datasets/acceptedResults";
-import AcceptedResultsPicker from "./AcceptedResultsPicker";
-import type { ReleaseDraft } from "./releaseRequest";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { processTerm } from "../../../api/content/processTerms";
+import type { DataModelChange } from "../../ontology/modelVersions";
 import { classText } from "../../workflows/inputCards/typeWords";
+import { ContentVersionName, versionOptionText } from "../../versions";
+import type { AcceptedChoice } from "../datasets/acceptedResults";
+import type { ResultSummary } from "../datasets/resultSummary";
+import AcceptedResultsPicker from "./AcceptedResultsPicker";
+import { dataModelRelation } from "./releaseContext";
+import type { ReleaseDraft } from "./releaseRequest";
 
 type DraftChange = (change: Partial<ReleaseDraft>) => void;
 
-/** Step 1: the content version whose data model the release is checked against, and the accepted results. */
+/**
+ * Step 1: the content version whose data model the release is checked against, offered only
+ * where the data model changed (Johannes, 12 Nov 11:42), and how it stands to the current content
+ * version, the Data model page's "Latest"; the accepted results; and what a release holds.
+ */
 export function WhatStep({
+  projectId,
   draft,
   onChange,
   versions,
+  current,
   choices,
+  summaries,
 }: {
+  projectId: string;
   draft: ReleaseDraft;
   onChange: DraftChange;
-  versions: readonly ContentVersion[];
+  versions: readonly DataModelChange[];
+  current: string | null;
   choices: readonly AcceptedChoice[];
+  summaries: ReadonlyMap<string, ResultSummary>;
 }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
+  const relation = dataModelRelation(versions, draft.modelVersion, current);
   if (versions.length === 0) {
     return <EmptyState size="small">{t("data.release.noModelVersion")}</EmptyState>;
   }
@@ -44,16 +56,22 @@ export function WhatStep({
           >
             {versions.map((version, index) => (
               <option key={version.commit} value={version.commit}>
-                {t(index === 0 ? "data.release.newestVersion" : "data.release.olderVersion", { name: versionName(version.message), time: formatTimeAgo(version.committedAt, i18n.resolvedLanguage) })}
+                {versionOptionText(t, null, version.label, index === 0 ? [t("data.release.latestChange")] : [], i18n.resolvedLanguage)}
               </option>
             ))}
           </select>
         )}
       </Field>
+      {current === null || relation === null ? null : (
+        <p className="app-text-muted text-sm">
+          {t("data.release.currentVersion")} <ContentVersionName projectId={projectId} reference={current} /> · {t(`data.release.relation.${relation}`)}
+        </p>
+      )}
       <section className="space-y-1" aria-labelledby={headingId}>
         <h4 id={headingId} className="app-subsection-title text-sm">{t("data.release.results")}</h4>
-        <AcceptedResultsPicker choices={choices} overrides={draft.overrides} onChange={(overrides) => { onChange({ overrides }); }} />
+        <AcceptedResultsPicker projectId={projectId} choices={choices} summaries={summaries} overrides={draft.overrides} onChange={(overrides) => { onChange({ overrides }); }} />
       </section>
+      <p className={FORM_HELP_TEXT_CLASS}>{t("data.release.holds")}</p>
     </div>
   );
 }

@@ -4325,6 +4325,14 @@
       "ConnectionBody": {
         "additionalProperties": false,
         "properties": {
+          "available": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.",
+            "title": "Available"
+          },
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
@@ -4409,13 +4417,27 @@
         "type": "object"
       },
       "ConnectionState": {
-        "enum": ["up_to_date", "update_available", "update_pending", "update_running"],
+        "enum": [
+          "up_to_date",
+          "update_available",
+          "update_pending",
+          "update_running",
+          "update_failed"
+        ],
         "title": "ConnectionState",
         "type": "string"
       },
       "ConnectionStatusBody": {
         "additionalProperties": false,
         "properties": {
+          "available": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.",
+            "title": "Available"
+          },
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
@@ -15109,6 +15131,11 @@
             "title": "Requested At",
             "type": "string"
           },
+          "runs_on_server": {
+            "description": "Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once\nthe server claimed it (`dispatched`).",
+            "title": "Runs On Server",
+            "type": "boolean"
+          },
           "state": {
             "anyOf": [
               {"$ref": "#/components/schemas/TurnState"},
@@ -15130,6 +15157,7 @@
           "turn_id",
           "turn_kind",
           "executor",
+          "runs_on_server",
           "step_key",
           "request_entry",
           "requested_at",
@@ -18228,6 +18256,25 @@
         },
         "required": ["runs", "batches", "results", "proposals", "kept"],
         "title": "RunErasureSummary",
+        "type": "object"
+      },
+      "RunNeeds": {
+        "additionalProperties": false,
+        "description": "What the Run needs, by the process schema it follows now.",
+        "properties": {
+          "connector": {
+            "description": "A step runs on a DMW Connector: an agent works on it, or its tool is not built in\n(processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,\nand its agent answers messages.",
+            "title": "Connector",
+            "type": "boolean"
+          },
+          "llm": {
+            "description": "An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no\nprocess schema: the Run's LLM choice and the message field for an agent.",
+            "title": "Llm",
+            "type": "boolean"
+          }
+        },
+        "required": ["connector", "llm"],
+        "title": "RunNeeds",
         "type": "object"
       },
       "RunValues": {
@@ -21609,6 +21656,10 @@
             ],
             "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)."
           },
+          "needs": {
+            "$ref": "#/components/schemas/RunNeeds",
+            "description": "Whether the Run needs a DMW Connector and an LLM, by the process schema it follows\n(`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an\nagent only where it does."
+          },
           "projection": {"$ref": "#/components/schemas/ThreadProjection"},
           "route_unavailable_because": {
             "anyOf": [
@@ -21642,6 +21693,7 @@
           "settings",
           "bindings",
           "serves_participants",
+          "needs",
           "projection",
           "detail"
         ],
@@ -24110,6 +24162,12 @@
         "title": "UnitsBody",
         "type": "object"
       },
+      "UpdateFailure": {
+        "description": "Why an update request failed: what it needs and is gone. Safe to show; the web app\nwords each one.",
+        "enum": ["workflow_unavailable", "corpus_missing", "source_commit_missing"],
+        "title": "UpdateFailure",
+        "type": "string"
+      },
       "UpdateFromMainBody": {
         "additionalProperties": false,
         "properties": {
@@ -24131,6 +24189,13 @@
       "UpdateRequestBody": {
         "additionalProperties": false,
         "properties": {
+          "failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpdateFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why a failed request can't go on; 'Update now' asks again."
+          },
           "new_commit": {"title": "New Commit", "type": "string"},
           "old_commit": {
             "anyOf": [
@@ -43133,6 +43198,115 @@
         "tags": ["project content"]
       }
     },
+    "/api/projects/{project_id}/content/workflows-giving": {
+      "get": {
+        "operationId": "list_workflows_giving_api_projects__project_id__content_workflows_giving_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "The data type's class IRI.",
+            "in": "query",
+            "name": "gives",
+            "required": true,
+            "schema": {
+              "description": "The data type's class IRI.",
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Gives",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Commit ID of the model version.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"type": "string"},
+                  "title": "Response List Workflows Giving Api Projects  Project Id  Content Workflows Giving Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The Workflows of a model version (the latest if none is named) whose outputs may give a data type or a kind of it, whatever they start from",
+        "tags": ["project content"]
+      }
+    },
     "/api/projects/{project_id}/content/workflows/{workflow}/step-plans": {
       "get": {
         "description": "Any reviewed Workflow version the project may name, an earlier one too, as module B plans\na run's steps (`step_plans`), not only one the project lists (`prepare`). It may name its\nown versions and what a library version it pins holds in its reviewed history, never a\nlibrary's drafts (`may_reference`, M-3, JD-2); and only a version merged into its\nproject's `main` (`is_reviewed`, P-5), since only reviewed items' pins were admitted (M-3:\n\"pins inside reviewed items are the project's own content or its libraries'\"). A draft's\nplans are the editor's (WD-1+3 slice 4).",
@@ -43762,6 +43936,95 @@
         },
         "summary": "Remove a curator assignment",
         "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/data-model-changes": {
+      "get": {
+        "description": "The content versions a release may be checked against (K-12); the first always counts.",
+        "operationId": "read_data_model_changes_api_projects__project_id__data_model_changes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {"default": 50, "minimum": 1, "title": "Limit", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/VersionLabelBody"},
+                  "title": "Response Read Data Model Changes Api Projects  Project Id  Data Model Changes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The project content's versions that changed its ontology modules or shapes",
+        "tags": ["versions"]
       }
     },
     "/api/projects/{project_id}/datasets": {
@@ -49831,7 +50094,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Ask for the import of the branch's current head (an on_demand update)",
+        "summary": "Ask for the import of the branch's current head (an on_demand update or a retry)",
         "tags": ["source connections"]
       }
     },

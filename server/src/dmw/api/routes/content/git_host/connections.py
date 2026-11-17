@@ -24,6 +24,7 @@ from dmw.api.routes.content.dependencies import (
 from dmw.content.public.git_host import (
     ConnectionState,
     ConnectionView,
+    UpdateFailure,
     UpdatePolicy,
     UpdateRequestState,
 )
@@ -51,6 +52,9 @@ class UpdateRequestBody(_Body):
     old_commit: str | None
     state: UpdateRequestState
     thread: str | None
+    failure: UpdateFailure | None = Field(
+        default=None, description="Why a failed request can't go on; 'Update now' asks again."
+    )
 
 
 class ConnectionBody(_Body):
@@ -63,6 +67,11 @@ class ConnectionBody(_Body):
     host: str = Field(description="Whose Threads run the updates.")
     upstream: str | None = Field(description="The source branch's head now.")
     imported: str | None = Field(description="The source commit of the last merged import.")
+    available: str | None = Field(
+        default=None,
+        description="A commit with no request that waits for 'Update now': an on_demand "
+        "connection's newest, or one whose update Run was removed.",
+    )
     imported_selection: list[str] | None = Field(
         default=None, description="Selected keys of a partial seed; null means a full import."
     )
@@ -82,6 +91,7 @@ class ConnectionBody(_Body):
             host=str(connection.host),
             upstream=None if view.upstream is None else str(view.upstream),
             imported=None if connection.last_imported is None else str(connection.last_imported),
+            available=None if connection.available is None else str(connection.available),
             imported_selection=None
             if connection.imported_selection is None
             else list(connection.imported_selection),
@@ -92,6 +102,7 @@ class ConnectionBody(_Body):
                     old_commit=None if request.old_commit is None else str(request.old_commit),
                     state=request.state,
                     thread=request.thread,
+                    failure=request.failure,
                 )
                 for request in connection.requests
             ],
@@ -154,7 +165,7 @@ async def list_connections(source_id: str, caller: Caller) -> list[ConnectionSta
 
 @connections_router.post(
     "/sources/{source_id}/connections/{connection_id}/update",
-    summary="Ask for the import of the branch's current head (an on_demand update)",
+    summary="Ask for the import of the branch's current head (an on_demand update or a retry)",
     responses=CONTENT_WRITE_RESPONSES,
 )
 async def request_update(source_id: str, connection_id: str, caller: Caller) -> ConnectionBody:

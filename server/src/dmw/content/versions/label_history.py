@@ -104,6 +104,9 @@ class LabelIndex:
     """Each main-branch commit's label of the whole; a commit that changed nothing has
     the label before it."""
     present: set[ItemId] = field(default_factory=set)
+    data_model_commits: set[GitObjectId] = field(default_factory=set)
+    """The main-branch commits that added, changed or removed an ontology module or shapes:
+    where the collection's own data model changed (K-12)."""
 
     def current(self, item_id: ItemId | None) -> VersionLabel | None:
         labels = self.whole if item_id is None else self.items.get(item_id, [])
@@ -124,6 +127,8 @@ class LabelIndex:
             if confirmation is not None and confirmation.change_line
             else step.change_line
         )
+        if any(item.kind.is_rdf_graph for item in step.items):
+            self.data_model_commits.add(step.commit)
         for item in step.items:
             if item.blob is None:
                 self.present.discard(item.item_id)

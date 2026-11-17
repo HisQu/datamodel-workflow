@@ -16,6 +16,7 @@ function facts(revision: number, through: number, state: ThreadFacts["state"], s
     settings: {} as ThreadSettings,
     bindings: {} as ThreadBindings,
     serves_participants: false,
+    needs: { connector: true, llm: true },
     projection: { revision, through_entry: through, display_status: status },
     detail: {},
   };

@@ -67,6 +67,10 @@ ADA: Final = Person("ada.curator@example.invalid", "Ada Curator")
 """The first administrator; the sandbox's own `rg-texts` seed makes her and Konrad too."""
 KONRAD: Final = Person("konrad.quellenfeld@example.invalid", "Konrad Quellenfeld")
 RITA: Final = Person("rita.lesefeld@example.invalid", "Rita Lesefeld")
+BRUNO: Final = Person("bruno.beispiel@example.invalid", "Bruno Beispiel")
+"""A project administrator, who may release under the shipped defaults (F17)."""
+CLARA: Final = Person("clara.muster@example.invalid", "Clara Muster")
+"""A reader of the project."""
 
 
 @dataclass(frozen=True, slots=True)

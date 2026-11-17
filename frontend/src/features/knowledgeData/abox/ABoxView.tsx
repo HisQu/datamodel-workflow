@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import { useReportShown } from "../../../shared/loading/shownToConfirm";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Tabs from "../../../ui/navigation/Tabs";
@@ -47,6 +48,8 @@ export default function ABoxView({ extraction, statementParts }: { extraction: A
 function ABoxRegest({ subject, statementParts }: { subject: ABoxSubject; statementParts: ((number: number) => ReactNode) | undefined }) {
   const { t } = useTranslation();
   const { state, reload } = useSourceDocument(parseDocumentVersionRef(subject.document));
+  // A step that asks to confirm these statements waits until their text is shown.
+  useReportShown(state);
   const accepted = "decisions" in subject ? subject.state === "accepted" : subject.accepted;
   const results = useMemo((): readonly RegestResult[] => [{
     source: subject.source,

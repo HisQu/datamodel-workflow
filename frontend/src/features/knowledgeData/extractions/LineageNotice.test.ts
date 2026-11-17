@@ -8,7 +8,7 @@ import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoder
 import LineageNotice from "./LineageNotice";
 import MergeActions from "./MergeActions";
 
-vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: (id: string) => id === "reviewer" ? "Ada Fictional" : "Bo Fictional" }) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: (id: string) => id === "reviewer" ? "Ada Fictional" : "Bo Fictional" }) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({
   i18n: { resolvedLanguage: "en" },
   t: (key: string, values?: Record<string, unknown>) => {
@@ -23,7 +23,7 @@ const extraction: Extraction = {
   source: "thread#7", iri: "https://example.invalid/result", provenanceGraph: "https://example.invalid/provenance",
   state: "proposed", recordedAt: "2026-10-21T12:00:00Z", projectId: "project", threadId: "thread", outputEntry: 7,
   document: "document@version", labelList: null,
-  generation: { kind: "human_review", stepRequestEntry: 6, stepKey: "review", step: "step@version", reviewer: "reviewer", reviewedOutput: "thread#4" },
+  generation: { kind: "human_review", stepRequestEntry: 6, stepKey: "review", step: "step@version", reviewer: "reviewer", reviewedOutput: "thread#4", placement: null },
   statements: [], instanceStatements: [], model: null, decisions: [], mappingVersion: "v1", assertionDigest: "sha256:a", provenanceDigest: "sha256:b", canDecide: true, review: null,
   lineage: { acceptedHead: "thread#4", pending: [{ source: "thread#9", by: "other", recordedAt: "2026-10-21T13:00:00Z", newer: true }] },
   workingStateOf: "reviewer", superseded: [], skipped: [],

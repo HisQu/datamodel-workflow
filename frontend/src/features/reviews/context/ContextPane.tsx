@@ -8,7 +8,7 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
-import { useMemberNames } from "../../threads/data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import ReviewRequests from "./ReviewRequests";
 import { unitSubject } from "./unitSubject";
 import Chip from "../../../ui/feedback/Chip";

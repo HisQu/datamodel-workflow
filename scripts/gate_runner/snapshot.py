@@ -5,18 +5,21 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import io
 import itertools
 import shutil
+import subprocess
 import sys
 import tarfile
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Final
 
+from tracked_files import GATE_BASE_FILES, GATE_CHANGED_FILES
+
 from .common import GateError, run, snapshot_slot, tool
 
 if TYPE_CHECKING:
-    import subprocess
     from collections.abc import Callable, Iterator, Sequence
 
     from .phases import Phase
@@ -114,6 +117,32 @@ def refresh_snapshot(snapshot: Path, kept: Path, archive: subprocess.Popen[bytes
     remove_tree(kept)
     for cache in UNKEPT_CACHES:
         remove_tree(snapshot / cache)
+
+
+def record_history(snapshot: Path, repository: Path, commit: str, base: str) -> None:
+    """What a check compares against the integration branch, taken here, where the history is
+    (tracked_files reads it): `base`, the paths changed from it to `commit`, and those paths'
+    files at `base`, one `git cat-file --batch` for them all."""
+    git = tool("git")
+    diff = [git, "diff", "--name-only", "--no-renames", "-z", base, commit]
+    paths = [path for path in run(diff, repository, quiet=True).split("\0") if path]
+    (snapshot / GATE_CHANGED_FILES).write_text("\0".join([base, *paths]), encoding="utf-8")
+    asked = "".join(f"{base}:{path}\n" for path in paths).encode()
+    batch = [git, "cat-file", "--batch"]
+    answer = subprocess.run(  # noqa: S603 - a fixed git command
+        batch, cwd=repository, input=asked, capture_output=True, check=True
+    )
+    blobs = io.BytesIO(answer.stdout)
+    with tarfile.open(snapshot / GATE_BASE_FILES, "w") as archive:
+        for path in paths:
+            header = blobs.readline().split()
+            if header[-1] == b"missing":  # added since the base
+                continue
+            data = blobs.read(int(header[2]))
+            blobs.readline()
+            entry = tarfile.TarInfo(path)
+            entry.size = len(data)
+            archive.addfile(entry, io.BytesIO(data))
 
 
 def remove_tree(path: Path) -> None:

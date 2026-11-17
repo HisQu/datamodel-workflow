@@ -11,7 +11,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import CopyReference from "../../../ui/content/CopyReference";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import { useMemberNames } from "../../threads/data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import ResearchSpaceLink from "../ResearchSpaceLink";
 import VersionChecks from "../datasets/VersionChecks";
 import PublishToResearchSpace from "./PublishToResearchSpace";

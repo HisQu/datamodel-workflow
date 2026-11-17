@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { getReview } from "../../../api/content/reviewsApi";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useReportShown } from "../../../shared/loading/shownToConfirm";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ItemUnit from "../focus/ItemUnit";
@@ -17,6 +18,8 @@ export default function ReviewedChangeSet({ changeSetId }: { changeSetId: string
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => getReview(changeSetId, signal), [changeSetId]);
   const { state, reload } = useLoad(load);
+  // A step that asks to confirm this change set waits until it is shown.
+  useReportShown(state);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const review = state.value;
   return (

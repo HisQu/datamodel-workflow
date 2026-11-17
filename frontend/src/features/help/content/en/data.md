@@ -24,18 +24,25 @@ Run entry, the LLM, and who looked through it in review and decided on it.
 
 ## Publish and download {#export}
 
-**New data release…** on the Data model page freezes accepted results in three
-steps:
+**New data release…** on the Data model page starts the Run "Release the knowledge data". Its
+steps come in this order:
 
-1. **What:** the accepted results, and the content version whose data model they are
-   checked against.
-2. **Where:** whether they are also published in ResearchSpace, where the project allows it.
-3. **Metadata:** a title, a licence (an SPDX identifier such as CC-BY-4.0) and a
+1. **What:** the content version whose data model the data release is checked against, and
+   the accepted results. Only the content versions that changed the data model, its ontology
+   modules or shapes, are offered. Each result shows its document, its size, who made it and who accepted it.
+2. **Describe:** a title, a licence (an SPDX identifier such as CC-BY-4.0) and a
    description. The first data release starts the series; later ones carry on the
    details of the last one.
+3. **Where:** whether it is also published in ResearchSpace, where the project allows it.
+4. **Review:** a person who may make data releases checks the whole request and confirms it.
 
-Check the selection and metadata before creating the data release. In ResearchSpace
-it appears in the project's graphs and pages, with search.
+A data release holds the statements of the chosen results with their provenance, the data
+model's modules at that content version, and the full text of every document the results come from.
+Release only texts that may be published. In ResearchSpace it appears in the project's graphs
+and pages, with search.
+
+Releasing needs "Make and publish data releases" in the project. Whoever lacks it is told so
+before the Run starts; the project's Access page shows who has it and who can give it.
 
 DMW checks the data release and freezes it. Every data release can be downloaded with the
 provenance of each statement, as N-Quads or TriG, the same bytes every time. Where

@@ -1,16 +1,16 @@
 {
-  "description": "A person picks the model version to release against and the accepted results that go into the release.",
+  "description": "A person picks the content version whose data model the release is checked against, and the accepted results that go into it.",
   "format": "dmw-step/2",
   "inputs": {},
-  "instructions": "Choose the **model version** to check the release against. The newest is preselected. Choose the **accepted results** to include; all are preselected.",
+  "instructions": "Choose the **content version** whose data model the release is checked against: only content versions that changed the data model are offered, the newest preselected. Choose the **accepted results** to include; the newest accepted revision of each is preselected. A release holds their statements, the data model and the full text of their documents.",
   "item_id": "01a17c97-5fc0-75e7-8343-9a481e1673f9",
   "kind": "human",
   "name": "Choose what to release",
   "response": {"input": null, "kind": "release_part", "part": "what"},
   "translations": {
     "de": {
-      "description": "Eine Person wählt die zugrunde liegende Modellversion und die freigegebenen Ergebnisse für die Veröffentlichung.",
-      "instructions": "Wählen Sie die **Modellversion**, gegen die die Veröffentlichung geprüft wird. Die neueste ist vorausgewählt. Wählen Sie die **freigegebenen Ergebnisse** aus; zunächst sind alle ausgewählt.",
+      "description": "Eine Person wählt die Inhaltsversion, gegen deren Datenmodell die Veröffentlichung geprüft wird, und die angenommenen Ergebnisse, die sie enthält.",
+      "instructions": "Wählen Sie die **Inhaltsversion**, gegen deren Datenmodell die Veröffentlichung geprüft wird: angeboten werden nur Inhaltsversionen, die das Datenmodell geändert haben, die neueste ist vorausgewählt. Wählen Sie die **angenommenen Ergebnisse** aus; von jedem ist die neueste angenommene Revision vorausgewählt. Eine Veröffentlichung enthält ihre Aussagen, das Datenmodell und den Volltext ihrer Dokumente.",
       "name": "Den Inhalt der Veröffentlichung wählen"
     }
   }

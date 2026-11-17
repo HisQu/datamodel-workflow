@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.ids import AgentSessionKey, TurnId
 from dmw.threads.domain.lifecycles import TurnState
-from dmw.threads.domain.tool_turn_entries import BuiltinToolRoute, ToolTurnRequestedPayload
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.persistence.turns import StoredTurn
 from dmw.threads.protocol.turns import AgentSessionMode
@@ -45,8 +45,7 @@ async def create_turn_record(
             connector_id=None,
             session_key=AgentSessionKey.parse(session.key).value if session is not None else None,
             session_mode=AgentSessionMode(session.mode) if session is not None else None,
-            runs_on_server=isinstance(payload, ToolTurnRequestedPayload)
-            and isinstance(payload.route, BuiltinToolRoute),
+            runs_on_server=isinstance(payload, ToolTurnRequestedPayload) and payload.runs_on_server,
             created_at=now,
             dispatched_at=None,
             accepted_at=None,

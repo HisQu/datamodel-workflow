@@ -3434,6 +3434,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/workflows-giving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Workflows of a model version (the latest if none is named) whose outputs may give a data type or a kind of it, whatever they start from */
+        get: operations["list_workflows_giving_api_projects__project_id__content_workflows_giving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/workflows/{workflow}/step-plans": {
         parameters: {
             query?: never;
@@ -3525,6 +3542,26 @@ export interface paths {
         post?: never;
         /** Remove a curator assignment */
         delete: operations["remove_curator_api_projects__project_id__curators__assignment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/data-model-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The project content's versions that changed its ontology modules or shapes
+         * @description The content versions a release may be checked against (K-12); the first always counts.
+         */
+        get: operations["read_data_model_changes_api_projects__project_id__data_model_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4520,7 +4557,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask for the import of the branch's current head (an on_demand update) */
+        /** Ask for the import of the branch's current head (an on_demand update or a retry) */
         post: operations["request_update_api_sources__source_id__connections__connection_id__update_post"];
         delete?: never;
         options?: never;
@@ -7825,6 +7862,11 @@ export interface components {
         };
         /** ConnectionBody */
         ConnectionBody: {
+            /**
+             * Available
+             * @description A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.
+             */
+            available?: string | null;
             /** Branch */
             branch: string;
             /** Connection Id */
@@ -7881,9 +7923,14 @@ export interface components {
          * ConnectionState
          * @enum {string}
          */
-        ConnectionState: "up_to_date" | "update_available" | "update_pending" | "update_running";
+        ConnectionState: "up_to_date" | "update_available" | "update_pending" | "update_running" | "update_failed";
         /** ConnectionStatusBody */
         ConnectionStatusBody: {
+            /**
+             * Available
+             * @description A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.
+             */
+            available?: string | null;
             /** Branch */
             branch: string;
             /** Connection Id */
@@ -14622,6 +14669,12 @@ export interface components {
              * @description When it was requested: what the step's elapsed time counts from.
              */
             requested_at: string;
+            /**
+             * Runs On Server
+             * @description Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once
+             *     the server claimed it (`dispatched`).
+             */
+            runs_on_server: boolean;
             /** @description `None` while its record is being written. */
             state: components["schemas"]["TurnState"] | null;
             /** Step Key */
@@ -16624,6 +16677,25 @@ export interface components {
              * @description The named Runs and the Runs their batches started.
              */
             runs: number;
+        };
+        /**
+         * RunNeeds
+         * @description What the Run needs, by the process schema it follows now.
+         */
+        RunNeeds: {
+            /**
+             * Connector
+             * @description A step runs on a DMW Connector: an agent works on it, or its tool is not built in
+             *     (processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,
+             *     and its agent answers messages.
+             */
+            connector: boolean;
+            /**
+             * Llm
+             * @description An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no
+             *     process schema: the Run's LLM choice and the message field for an agent.
+             */
+            llm: boolean;
         };
         /**
          * RunValues
@@ -18668,6 +18740,12 @@ export interface components {
             kept_input_changes?: components["schemas"]["KeptInputChange"][];
             /** @description What became of the latest change set the Thread proposed or reviews (ADR-0026-D4). */
             latest_outcome?: components["schemas"]["OutcomeNoticePayload"] | null;
+            /**
+             * @description Whether the Run needs a DMW Connector and an LLM, by the process schema it follows
+             *     (`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an
+             *     agent only where it does.
+             */
+            needs: components["schemas"]["RunNeeds"];
             projection: components["schemas"]["ThreadProjection"];
             /**
              * @description Why the attached connector can't run the Thread's replies now, by its latest report,
@@ -20069,6 +20147,13 @@ export interface components {
             /** Units */
             units: components["schemas"]["ReviewUnitBody"][];
         };
+        /**
+         * UpdateFailure
+         * @description Why an update request failed: what it needs and is gone. Safe to show; the web app
+         *     words each one.
+         * @enum {string}
+         */
+        UpdateFailure: "workflow_unavailable" | "corpus_missing" | "source_commit_missing";
         /** UpdateFromMainBody */
         UpdateFromMainBody: {
             /**
@@ -20084,6 +20169,8 @@ export interface components {
         UpdatePolicy: "automatic" | "on_demand";
         /** UpdateRequestBody */
         UpdateRequestBody: {
+            /** @description Why a failed request can't go on; 'Update now' asks again. */
+            failure?: components["schemas"]["UpdateFailure"] | null;
             /** New Commit */
             new_commit: string;
             /** Old Commit */
@@ -37983,6 +38070,92 @@ export interface operations {
             };
         };
     };
+    list_workflows_giving_api_projects__project_id__content_workflows_giving_get: {
+        parameters: {
+            query: {
+                /** @description The data type's class IRI. */
+                gives: string;
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_workflow_step_plans_api_projects__project_id__content_workflows__workflow__step_plans_get: {
         parameters: {
             query?: {
@@ -38548,6 +38721,89 @@ export interface operations {
                 };
             };
             /** @description `resource_not_found`: project, account or member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_data_model_changes_api_projects__project_id__data_model_changes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionLabelBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
             404: {
                 headers: {
                     [name: string]: unknown;

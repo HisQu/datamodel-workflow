@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { proposalPath } from "./proposalPath";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
-import { namedPerson } from "../../threads/data/namedPerson";
-import { useMemberNames } from "../../threads/data/useMemberNames";
+import { namedPerson } from "../../../projects/members/namedPerson";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 
 export default function LineageNotice({ extraction }: { extraction: Extraction }) {
   const { t, i18n } = useTranslation();

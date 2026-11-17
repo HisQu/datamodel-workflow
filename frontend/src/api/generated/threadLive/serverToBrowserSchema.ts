@@ -1708,6 +1708,11 @@ export const serverToBrowserSchema: object = {
           "title": "Requested At",
           "type": "string"
         },
+        "runs_on_server": {
+          "description": "Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once\nthe server claimed it (`dispatched`).",
+          "title": "Runs On Server",
+          "type": "boolean"
+        },
         "state": {
           "anyOf": [
             {"$ref": "#/$defs/TurnState"},
@@ -1729,6 +1734,7 @@ export const serverToBrowserSchema: object = {
         "turn_id",
         "turn_kind",
         "executor",
+        "runs_on_server",
         "step_key",
         "request_entry",
         "requested_at",
@@ -2132,6 +2138,25 @@ export const serverToBrowserSchema: object = {
       ],
       "title": "RouteUnavailability",
       "type": "string"
+    },
+    "RunNeeds": {
+      "additionalProperties": false,
+      "description": "What the Run needs, by the process schema it follows now.",
+      "properties": {
+        "connector": {
+          "description": "A step runs on a DMW Connector: an agent works on it, or its tool is not built in\n(processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,\nand its agent answers messages.",
+          "title": "Connector",
+          "type": "boolean"
+        },
+        "llm": {
+          "description": "An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no\nprocess schema: the Run's LLM choice and the message field for an agent.",
+          "title": "Llm",
+          "type": "boolean"
+        }
+      },
+      "required": ["connector", "llm"],
+      "title": "RunNeeds",
+      "type": "object"
     },
     "RunValues": {
       "additionalProperties": false,
@@ -2538,6 +2563,10 @@ export const serverToBrowserSchema: object = {
           "default": null,
           "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)."
         },
+        "needs": {
+          "$ref": "#/$defs/RunNeeds",
+          "description": "Whether the Run needs a DMW Connector and an LLM, by the process schema it follows\n(`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an\nagent only where it does."
+        },
         "projection": {"$ref": "#/$defs/ThreadProjection"},
         "route_unavailable_because": {
           "anyOf": [
@@ -2571,6 +2600,7 @@ export const serverToBrowserSchema: object = {
         "settings",
         "bindings",
         "serves_participants",
+        "needs",
         "projection",
         "detail"
       ],

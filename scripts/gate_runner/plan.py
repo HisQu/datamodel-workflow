@@ -20,12 +20,12 @@ from .common import EXCHANGE_TEST, GateError
 from .phases import Scope
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from .levels import Classification
 
 UNIT_VARIABLE: Final = "GATE_UNIT_JSON"
-UNIT_FORMAT: Final = "dmw-gate-unit/2"  # 2: a shard's name and ignores (slice 3)
+UNIT_FORMAT: Final = "dmw-gate-unit/3"  # 3: the merge base its checks compare with
 # A job's runner is the gated commit's gate, merged onto origin/v2; one that can't read what it
 # was given was planned by another (QL-3's and QL-12's jobs, 31 Oct 2026), and says the fix.
 OLDER_SUBMITTER: Final = (
@@ -215,6 +215,13 @@ OWN_CONTAINER_TESTS: Final = (
     "tests/setup/test_deploy_setup.py",
     "tests/setup/test_disposable_mongo.py",
 )
+# Server tests of checks that read TypeScript through the web app's compiler: a unit whose
+# selection reaches them installs the web app's packages first, so they never find them missing
+# (server-rest of merge gate b7ee0d6c6 failed 7 of them in a slot without them, 16 Nov 2026).
+WEB_PACKAGE_TESTS: Final = (
+    "tests/setup/test_test_waits.py",
+    "tests/setup/test_typing_escapes_check.py",
+)
 SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
     "api": ("tests/api",),  # 1,400 s
     "seeding": ("tests/seeding", "tests/seed"),  # 1,229 s
@@ -242,6 +249,19 @@ def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
         return mongo_search.PROFILES[lane.profile].declared()
     if lane.needs != {Need.DOCKER} or unit.stages - {Stage.PROOF} != {Stage.SERVER_TESTS}:
         return None
+    if selection_reaches(unit, OWN_CONTAINER_TESTS):
+        return None
+    return mongo_search.PROFILES[lane.profile].declared()
+
+
+def needs_web_packages(unit: GateUnit) -> bool:
+    """Whether a server-test unit's selection reaches a test of WEB_PACKAGE_TESTS."""
+    return Stage.SERVER_TESTS in unit.stages and selection_reaches(unit, WEB_PACKAGE_TESTS)
+
+
+def selection_reaches(unit: GateUnit, areas: Sequence[str]) -> bool:
+    """Whether the unit's server tests may include one of `areas`: its named tests, or, naming
+    none, the whole suite less its ignores."""
     # A proof names its tests from the repository root; the server's, as the others, under server/.
     tests = (
         tuple(test.removeprefix("server/") for test in unit.tests if test.startswith("server/"))
@@ -249,13 +269,8 @@ def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
         else unit.tests
     )
     if tests:
-        reached = any(reaches(test, area) for test in tests for area in OWN_CONTAINER_TESTS)
-    else:
-        reached = any(
-            not any(reaches(ignored, area) for ignored in unit.ignores)
-            for area in OWN_CONTAINER_TESTS
-        )
-    return None if reached else mongo_search.PROFILES[lane.profile].declared()
+        return any(reaches(test, area) for test in tests for area in areas)
+    return any(not any(reaches(ignored, area) for ignored in unit.ignores) for area in areas)
 
 
 def reaches(test: str, area: str) -> bool:
@@ -299,7 +314,8 @@ class GateUnit:
     """What one run of the gate does: the full commit it gates, its lane and stages, and its
     options. A fleet job runs exactly this; `workers` None means half this host's CPUs. A shard
     of the server suite names itself and carries its paths: `tests` to run, or for the `rest`
-    shard the other shards' folders to `ignore`."""
+    shard the other shards' folders to `ignore`. `base` is its merge base with the integration
+    branch, which its checks compare with (tracked_files); None when the gate has none."""
 
     revision: str
     lane: str
@@ -311,6 +327,7 @@ class GateUnit:
     clean: bool = False
     shard: str = ""
     ignores: tuple[str, ...] = ()
+    base: str | None = None
 
     @property
     def label(self) -> str:
@@ -357,6 +374,7 @@ class GateUnit:
             "clean": self.clean,
             "shard": self.shard,
             "ignores": list(self.ignores),
+            "base": self.base,
         }
         # The gate runs on bare Python, without the server's dmw.kernel.json_forms (Q-133).
         return json.dumps(unit, separators=(",", ":"))  # noqa: TID251
@@ -383,6 +401,7 @@ class GateUnit:
                 clean=unit["clean"] is True,
                 shard=str(unit["shard"]),
                 ignores=tuple(str(path) for path in unit["ignores"]),
+                base=None if unit["base"] is None else str(unit["base"]),
             )
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             message = f"the fleet job's gate unit doesn't read ({error}): {text[:200]!r}"

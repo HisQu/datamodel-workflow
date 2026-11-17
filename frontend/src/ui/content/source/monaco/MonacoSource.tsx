@@ -2,6 +2,7 @@ import { DiffEditor, Editor } from "@monaco-editor/react";
 import type * as MonacoApi from "monaco-editor/editor/editor.api";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useReportShown } from "../../../../shared/loading/shownToConfirm";
 import { useTheme } from "../../../../theme/themeContext";
 import AppButton from "../../../buttons/AppButton";
 import SegmentedControl from "../../../navigation/SegmentedControl";
@@ -110,6 +111,8 @@ function MonacoDiff({ language, label, original, modified, maxHeight, editorThem
   const { t } = useTranslation();
   const [layout, setLayout] = useState<"sideBySide" | "unified">("sideBySide");
   const [editor, setEditor] = useState<MonacoApi.editor.IStandaloneDiffEditor | null>(null);
+  // A step that asks to confirm this change waits until the diff is mounted, not only imported.
+  useReportShown({ status: editor === null ? "loading" : "loaded" });
   const { height, follow } = useContentHeight(maxHeight);
   return (
     <div className="space-y-1">

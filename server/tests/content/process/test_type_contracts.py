@@ -10,13 +10,15 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.datatypes.base_types import BaseType
+from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.workflows import InputBinding
 from dmw.content.public.project import (
     CreateItem,
     OntologyModuleContent,
     ProjectItemKind,
     ReplaceItem,
 )
-from dmw.content.public.services import TypeStatus
+from dmw.content.public.services import PrepareIntent, TypeStatus
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import fictional_library, merged, pinning_project
@@ -132,3 +134,32 @@ async def test_an_output_that_gives_a_list_of_the_type_gives_it(
     giving = [use for use in contract.giving_outputs if str(use.reference) == step]
     assert giving, "the library's annotation step gives a list of annotations"
     assert any(alternative.many for use in giving for alternative in use.alternatives)
+
+
+@pytest.mark.asyncio
+async def test_the_workflows_that_give_a_type_are_named_whatever_they_start_from(
+    content_module: ContentModule,
+) -> None:
+    # Spec: Johannes, 12 Nov 10:38 (todo 3.1.2): a Run whose steps its starter can't answer
+    # says so before it starts, so whether a Workflow releases can't depend on what is at
+    # hand. Preparing from nothing leaves out a Workflow that needs a document; this doesn't.
+    library, version, _step, flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, version)
+    # The project's own version of the library Workflow, which starts from a document, exports
+    # its annotating step's result: it gives annotations.
+    library_flow = await content_module.process_items.open_workflow(VersionRef.parse(flow))
+    exports = {"annotations": InputBinding(from_step="annotate", part="result")}
+    view = await merged(
+        content_module, project, [CreateItem(library_flow.model_copy(update={"exports": exports}))]
+    )
+    own = new_reference(view, ProjectItemKind.WORKFLOW, library_flow.name)
+    latest = await content_module.project_content.latest_version(project)
+    made = BaseType.ANNOTATION.value
+    from_nothing = PrepareIntent(
+        version=latest, available=(), wanted_output=TypeRef(type=made), workflow=None, values={}
+    )
+
+    assert (await content_module.process_contracts.prepare(from_nothing)).workflows == ()
+    giving = await content_module.type_contracts.workflows_giving(latest, made)
+    assert [str(reference) for reference in giving] == [own]
+    assert await content_module.type_contracts.workflows_giving(latest, f"{DMWP}Release") == ()

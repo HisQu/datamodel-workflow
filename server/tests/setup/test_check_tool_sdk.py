@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import io
 import sys
+import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -138,6 +140,40 @@ def test_a_version_still_being_built_is_recorded_again(guard: ModuleType) -> Non
     ):
         recorded = guard.recorded_lock(CHANGED_V2, lock, base)
         assert guard.problems(CHANGED_V2, recorded, base or None) == []
+
+
+# Spec: the gate-tool-truth brief (17 Nov 2026): inside a gate the history half compares with the
+# merge base the snapshot recorded (tracked_files), and a gate snapshot without that record fails
+# the check instead of passing with the history not compared, as every gate did until then.
+def test_inside_a_gate_the_recorded_base_is_compared_and_a_missing_one_fails(
+    guard: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    history = importlib.import_module("tracked_files")
+    folder = tmp_path / guard.SDK_RELATIVE
+    folder.mkdir(parents=True)
+    for name, data in CHANGED_V2.items():
+        (folder / name).write_bytes(data)
+    (folder / guard.LOCK_NAME).write_text(_lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": CHANGED_V2}))
+    (tmp_path / history.GATE_TRACKED_FILES).write_text("")
+    monkeypatch.setattr(guard, "REPOSITORY", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["check_tool_sdk.py"])
+
+    assert guard.main() == 1
+    assert "records no merge base" in capsys.readouterr().err
+
+    lock = f"{guard.SDK_RELATIVE}/{guard.LOCK_NAME}"
+    (tmp_path / history.GATE_CHANGED_FILES).write_text("\0".join(["b" * 40, lock]))
+    held = _lock("dmw-tool-sdk/2", {"dmw-tool-sdk/2": V2_FILES}).encode()
+    with tarfile.open(tmp_path / history.GATE_BASE_FILES, "w") as archive:
+        entry = tarfile.TarInfo(lock)
+        entry.size = len(held)
+        archive.addfile(entry, io.BytesIO(held))
+
+    assert guard.main() == 1
+    assert "dmw-tool-sdk/2, recorded on origin/v2, was changed" in capsys.readouterr().err
 
 
 def test_the_shipped_sdk_matches_its_lock(guard: ModuleType) -> None:

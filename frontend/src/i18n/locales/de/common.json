@@ -14,6 +14,10 @@
     "reasonHint": "Warum sich das ändert. Alle, die den Verlauf lesen, sehen sie.",
     "save": "Speichern"
   },
+  "shownToConfirm": {
+    "failed": "Was Sie bestätigen, konnte nicht angezeigt werden. Versuchen Sie es dort erneut, wo es fehlschlug.",
+    "loading": "Warten Sie, bis angezeigt ist, was Sie bestätigen."
+  },
   "source": {
     "copy": "Kopieren",
     "layout": "Darstellung",

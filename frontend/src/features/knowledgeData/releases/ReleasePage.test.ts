@@ -18,7 +18,7 @@ vi.mock("../../../api/knowledgeData/knowledgeDataApi", () => ({
     }),
 }));
 vi.mock("../../../api/knowledgeData/releasesApi", () => ({ getResearchSpaceProject: () => Promise.resolve({}), listReleases: () => Promise.resolve([]) }));
-vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: () => "Ada Fictional" }) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ nameOf: () => "Ada Fictional" }) }));
 // No project chosen: the decisions this page shows aren't known here, and nothing is offered.
 vi.mock("../../../projects/projectContext", async (importOriginal) => ({
   ...(await importOriginal<typeof ProjectContext>()),

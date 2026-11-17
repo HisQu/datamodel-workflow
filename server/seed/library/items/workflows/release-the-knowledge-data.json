@@ -14,7 +14,7 @@
       "key": "what",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a481e1673f9@d110e99ed3fa64e3078151e39efe8ed8ec288059"
+      "step": "01a17c97-5fc0-75e7-8343-9a481e1673f9@c96db31d6d8e4b7c790f5e758b9be65b998c906a"
     },
     {
       "input_bindings": {
@@ -41,7 +41,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17c97-5fc0-75e7-8343-9a4b71906c56@a0a087079c80bee449f0fadc3bb582bf9e6e4ca8"
+      "step": "01a17c97-5fc0-75e7-8343-9a4b71906c56@9bf7d01178d60c3da754e937f79c102fdf9f92c7"
     },
     {
       "input_bindings": {

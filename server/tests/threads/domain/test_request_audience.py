@@ -29,7 +29,9 @@ def _annotated(*, live: bool) -> LogBuilder:
 def _waiting(log: LogBuilder) -> ProjectedHumanStep:
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
     folded = folded_status(view, folded_steps(view, OUTLINE, NO_PERSON_INPUTS), OUTLINE)
-    projected = thread_projection(folded, revision=1, open_turn_state=None, waits=())
+    projected = thread_projection(
+        folded, revision=1, open_turn_state=None, waits=(), open_turn_on_server=False
+    )
     assert projected.open_human_step is not None
     return projected.open_human_step
 
