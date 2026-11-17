@@ -167,6 +167,8 @@ it("starts Add people at the least powerful group the maker may give where the p
   await openAddPeople();
 
   expect(chosenInAddPeople()).toBe("Fictional helpers");
+  // Walk 5 of 17 Nov, fault 3: the fallback was silent. One line says why it starts elsewhere.
+  expect(container.textContent).toContain(i18n.t("access.newMembers.startsElsewhere", { group: "Fictional releasers", start: "Fictional helpers" }));
 });
 
 // Spec: walk 5 of 17 Nov, fault 1: Add people offered by rank a group its maker may not give

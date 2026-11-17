@@ -11,6 +11,7 @@ export { default as GroupScreen } from "./group/GroupScreen";
 export { default as NewGroupDialog } from "./group/NewGroupDialog";
 export { default as InvitationLink } from "./invitations/InvitationLink";
 export { default as InviteDialog } from "./invitations/InviteDialog";
+export { default as StartsElsewhere } from "./invitations/StartsElsewhere";
 export { useGivableGroups } from "./invitations/useGivableGroups";
 export { default as JoinLinks } from "./joinLinks/JoinLinks";
 export { default as GroupList } from "./list/GroupList";

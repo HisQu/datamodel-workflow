@@ -142,6 +142,7 @@
   "newMembers": {
     "hint": "„Personen hinzufügen“ und ein neuer Beitrittslink beginnen mit dieser Gruppe. Ein Link von der Seite einer Gruppe beginnt mit dieser Gruppe.",
     "join": "Gruppe für neue Mitglieder",
+    "startsElsewhere": "Sie dürfen {{group}} nicht vergeben, daher beginnt es mit {{start}}.",
     "title": "Neue Mitglieder"
   },
   "noMembers": "Noch niemand.",

@@ -142,6 +142,7 @@
   "newMembers": {
     "hint": "Add people and a new join link start at this group. A link made on a group's page starts at that group.",
     "join": "Group new members join",
+    "startsElsewhere": "You may not give {{group}}, so this starts at {{start}}.",
     "title": "New members"
   },
   "noMembers": "Nobody yet.",

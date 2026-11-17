@@ -101,6 +101,8 @@ it("presets the least powerful group the maker may give where the preset group i
   await press(i18n.t("access.joinLinks.new"));
 
   expect(chosenGroup()).toBe("Seminar");
+  // Walk 5 of 17 Nov, fault 3: one line says why it starts elsewhere.
+  expect(document.body.textContent).toContain(i18n.t("access.newMembers.startsElsewhere", { group: i18n.t("access.systemGroups.readers"), start: "Seminar" }));
 });
 
 // Spec: one owner for a group's shown name (groupNamer). The walk's German page said

@@ -17,6 +17,7 @@ import {
   RequestsToDecide,
   defaultGroupForNewMembers,
   managesPeople,
+  StartsElsewhere,
   newMemberGroupId,
   useAccessChanges,
   useGivableGroups,
@@ -153,7 +154,7 @@ interface AddPeopleFieldProps {
  * Add people into the project's own groups the viewer may give a newcomer, as a new join link
  * offers them (walk 5 of 17 Nov: rank alone offered groups the server then refused), and the
  * included installation groups whose members they may change. It starts at the project's
- * new-member group where it is one of those, else at the least powerful. Both ask the
+ * new-member group where it is one of those, else at the least powerful, saying why. Both ask the
  * server which groups those are (`useGivableGroups`); where it fails to answer, the project's
  * groups are offered by rank with nothing preset. The server checks each addition.
  */
@@ -166,11 +167,14 @@ function AddPeopleField({ projectId, list, namer, addable, preset, onAdd }: AddP
   const groups = [...own, ...addable.filter((group) => group.projectId === null)];
   if (groups.length === 0) return <EmptyState>{t("access.addPeopleNoGroup")}</EmptyState>;
   return (
-    <AddMemberField
-      groups={groups.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
-      defaultGroupId={defaultGroupForNewMembers(offered, preset)?.groupId ?? ""}
-      onAddToGroup={onAdd}
-    />
+    <>
+      <AddMemberField
+        groups={groups.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
+        defaultGroupId={defaultGroupForNewMembers(offered, preset)?.groupId ?? ""}
+        onAddToGroup={onAdd}
+      />
+      <StartsElsewhere asked={preset} offered={offered} namer={namer} />
+    </>
   );
 }
 

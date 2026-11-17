@@ -12,6 +12,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import StartsElsewhere from "../invitations/StartsElsewhere";
 import { useGivableGroups } from "../invitations/useGivableGroups";
 import HeldPermissions from "../list/HeldPermissions";
 import { curatedKinds, permissionsOf } from "../model/grantSets";
@@ -95,6 +96,8 @@ export default function NewJoinLinkDialog({ projectId, list, namer, preset, onMa
               </Field>
             )
           )}
+          {/* While the start stands, why it is not the group asked for (walk 5 of 17 Nov). */}
+          {groupId === "" ? <StartsElsewhere asked={preset} offered={offered} namer={namer} /> : null}
           {chosenGroup === undefined ? null : (
             <HeldPermissions lead={t("access.joinLinks.gives")}
               permissions={permissionsOf(chosenGroup.effective).filter((permission) => permission !== "curate")}
