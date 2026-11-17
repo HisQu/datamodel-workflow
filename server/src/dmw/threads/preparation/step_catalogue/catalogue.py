@@ -58,7 +58,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.threads.domain.path_types import RunPermission
+    from dmw.threads.ports import RunPermission
 
 DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
     {

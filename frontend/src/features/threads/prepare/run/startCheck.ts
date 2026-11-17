@@ -29,10 +29,10 @@ export function startCheck(workflow: string | null, decision: LoadState<Decision
   return decision.value.refusal === null ? CLEAR : { status: "refused", decision: decision.value };
 }
 
-/** The check of a start of `workflow` in `projectId` on `bindings`. */
-export function useStartCheck(projectId: string, bindings: ThreadBindings, workflow: string | null): StartCheck {
+/** The check of a start of `workflow` in `projectId` on `bindings`; without bindings yet, still checking. */
+export function useStartCheck(projectId: string, bindings: ThreadBindings | null, workflow: string | null): StartCheck {
   const load = useCallback(
-    (signal: AbortSignal): Promise<Decision | null> => (workflow === null ? Promise.resolve(null) : readStartDecision(projectId, workflow, bindings, signal)),
+    (signal: AbortSignal): Promise<Decision | null> => (workflow === null || bindings === null ? Promise.resolve(null) : readStartDecision(projectId, workflow, bindings, signal)),
     [projectId, workflow, bindings],
   );
   const { state, reload } = useLoad(load);

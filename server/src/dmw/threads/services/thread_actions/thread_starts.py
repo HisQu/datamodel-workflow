@@ -51,9 +51,9 @@ if TYPE_CHECKING:
     from dmw.content.public.services import PreparedWorkflow
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.entries import CorrectionBase
-    from dmw.threads.domain.path_types import RunPermission
     from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
     from dmw.threads.persistence.thread_records import ThreadRecord
+    from dmw.threads.ports import RunPermission
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.fork_planning import ForkPoint, ForkPreview
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -78,10 +78,12 @@ class ThreadStarts:
         return (await self._context.content.process_items.open_workflow(workflow)).purpose
 
     async def needs_of(
-        self, workflow: VersionRef, content_version: str
+        self, project_id: ProjectId, workflow: VersionRef, content_version: str
     ) -> frozenset[RunPermission]:
         """What a Run of the Workflow, its pins at `content_version`, needs of its starter
-        beyond starting (`WorkflowOutline.needs`)."""
+        beyond starting (`WorkflowOutline.needs`); `RESOURCE_NOT_FOUND` for another project's
+        Workflow, as its start says (`check_references`)."""
+        await self.check_references(project_id, workflow)
         outline = await self._context.outlines.outline(str(workflow), content_version)
         return frozenset() if outline is None else outline.needs
 

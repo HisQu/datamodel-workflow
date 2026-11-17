@@ -36,13 +36,14 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.threads.domain.capability_basis import RouteUnavailability
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.path_types import PathView, RunPermission
+    from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.recordings import ImportedExample
     from dmw.threads.domain.settings import StepRoute
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.live.messages import ThreadListing
     from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing, KeptHtmlPage
     from dmw.threads.persistence.thread_records import ThreadRecord
+    from dmw.threads.ports import RunPermission
     from dmw.threads.preparation.prompt_parts import PromptParts
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.services.dependencies import ServiceContext

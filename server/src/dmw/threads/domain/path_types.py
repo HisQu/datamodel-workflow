@@ -30,19 +30,10 @@ if TYPE_CHECKING:
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StepPlacement, StructuredOutput
     from dmw.threads.domain.workflow_event_entries import RunValues
+    from dmw.threads.ports import RunPermission
     from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
 type StepKind = Literal["agent", "human", "tool"]
-
-
-class RunPermission(StrEnum):
-    """A project permission a built-in tool's effect runs under, for the person who confirmed
-    it; module A decides who holds it. A Run whose Workflow has such a step needs it of whoever
-    starts the Run or answers its person steps, so nobody finds out at its end (Johannes, 17 Nov
-    09:07, IM-DATA-MODEL; built provisionally, awaiting acceptance)."""
-
-    MAKE_RELEASE = "make_release"
-    """F17: make and publish a release."""
 
 
 @dataclass(frozen=True, slots=True)

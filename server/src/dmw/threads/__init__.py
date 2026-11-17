@@ -81,7 +81,7 @@ from dmw.threads.domain.lifecycles import (
 )
 from dmw.threads.domain.maintained_rebuilds import MaintainedRebuild, RebuildState
 from dmw.threads.domain.message_entries import EntryMention, Mention
-from dmw.threads.domain.path_types import RunPermission, TurnExecutor
+from dmw.threads.domain.path_types import TurnExecutor
 from dmw.threads.domain.placements import (
     PERSON_PLACEMENT_EVENTS,
     PlacementEvent,
@@ -156,6 +156,7 @@ from dmw.threads.ports import (
     PreferredReasoningLevels,
     ReleasePullRequest,
     RemovedProjects,
+    RunPermission,
     SessionTokens,
     ToolApprovalName,
     ToolUploadGrant,

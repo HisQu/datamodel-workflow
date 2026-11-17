@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta  # noqa: TC003 - used in runtime dataclass annotations
+from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, Protocol
 
@@ -26,7 +27,6 @@ if TYPE_CHECKING:
     from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.domain.path_types import RunPermission
 
 
 type PersonalMemoryPolicyName = Literal["keep", "confirm", "off"]
@@ -76,6 +76,16 @@ class ReasoningLevelPreferences(Protocol):
     installation's (Johannes, 3 Nov 16:51). Module C decides which applies."""
 
     async def preferred_levels(self, user: UserId) -> PreferredReasoningLevels: ...
+
+
+class RunPermission(StrEnum):
+    """A project permission a built-in tool's effect runs under, for the person who confirmed
+    it; module A decides who holds it. A Run whose Workflow has such a step needs it of whoever
+    starts the Run or answers its person steps, so nobody finds out at its end (Johannes, 17 Nov
+    09:07, IM-DATA-MODEL; built provisionally, awaiting acceptance)."""
+
+    MAKE_RELEASE = "make_release"
+    """F17: make and publish a release."""
 
 
 class ReleasePermission(Protocol):

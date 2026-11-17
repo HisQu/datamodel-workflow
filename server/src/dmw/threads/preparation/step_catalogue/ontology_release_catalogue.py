@@ -9,7 +9,7 @@ from types import MappingProxyType
 from typing import Final
 
 from dmw.content.public.process import BuiltinToolRef, ModelUse, ToolInput, ToolInterface, ValueKind
-from dmw.threads.domain.path_types import RunPermission
+from dmw.threads.ports import RunPermission
 
 PUBLISH_ONTOLOGY_RELEASE: Final = BuiltinToolRef(name="publish_ontology_release", version=1)
 CONFIRMED_DOCUMENTATION_INPUT: Final = "documentation"

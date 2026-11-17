@@ -84,7 +84,9 @@ async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -
     workflow = VersionRef.parse(body.workflow) if body.workflow is not None else None
     await caller.require(await _start_action(caller, workflow), project)
     if workflow is not None:
-        needs = await caller.threads.starts.needs_of(workflow, body.bindings.content_version)
+        needs = await caller.threads.starts.needs_of(
+            project, workflow, body.bindings.content_version
+        )
         await caller.require_running(project, needs)
     loaded = await caller.threads.starts.start(
         project_id=project,
@@ -186,7 +188,7 @@ async def start_decision(
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     workflow = VersionRef.parse(body.workflow)
-    needs = await caller.threads.starts.needs_of(workflow, body.bindings.content_version)
+    needs = await caller.threads.starts.needs_of(project, workflow, body.bindings.content_version)
     starting = await _start_action(caller, workflow)
     return await caller.decision(project, (starting, *run_actions(needs)))
 
