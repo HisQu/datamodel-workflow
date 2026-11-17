@@ -7,7 +7,7 @@ import ThreadActions from "./ThreadActions";
 import { ThreadContext, type ThreadContextValue } from "./threadPageContext";
 import type { StepRunner } from "./useStepRunner";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../hosting/HandOffDialog", () => ({ default: () => null }));
 vi.mock("../removal/RemoveRunDialog", () => ({ default: () => null }));
 vi.mock("../../../api/access/accessRequestsApi", () => ({ listOwnRequests: vi.fn(() => Promise.resolve([])) }));
