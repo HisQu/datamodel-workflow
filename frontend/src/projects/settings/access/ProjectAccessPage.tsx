@@ -16,6 +16,7 @@ import {
   PersonPanel,
   RequestsToDecide,
   defaultGroupForNewMembers,
+  managesPeople,
   newMemberGroupId,
   useAccessChanges,
   useGivableGroups,
@@ -66,7 +67,7 @@ export default function ProjectAccessPage() {
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const list = state.value;
   const namer = groupNamer(t, list);
-  const mayManage = list.givable.size > 0;
+  const mayManage = managesPeople(list);
   const openPerson = (userId: string | null) => {
     setNarrowView("people");
     setParams(userId === null ? {} : { [ACCESS_PERSON_PARAMETER]: userId });

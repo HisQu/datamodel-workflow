@@ -25,7 +25,7 @@ import NewJoinLinkDialog from "./NewJoinLinkDialog";
  * into that group, and a new one starts there. Groups are named as the project's list names them
  * (`groupNamer`).
  */
-export default function JoinLinks({ projectId, list, namer, preset, group }: JoinLinksProps) {
+export default function JoinLinks({ projectId, list, namer, preset, group, mayMake = true }: JoinLinksProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listJoinLinks(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
@@ -35,7 +35,7 @@ export default function JoinLinks({ projectId, list, namer, preset, group }: Joi
 
   return (
     <Section title={t("access.joinLinks.title")} hint={t("access.joinLinks.hint")}
-      actions={<AppButton variant="secondary" size="sm" onClick={() => { setMaking(true); }}>{t("access.joinLinks.new")}</AppButton>}>
+      actions={mayMake ? <AppButton variant="secondary" size="sm" onClick={() => { setMaking(true); }}>{t("access.joinLinks.new")}</AppButton> : undefined}>
       {state.status !== "loaded" ? <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact={true} /> : (
         shown.length === 0 ? <EmptyState>{t("access.joinLinks.none")}</EmptyState> : (
           <ul className="app-divide-y text-sm">
@@ -64,6 +64,8 @@ interface JoinLinksProps {
   preset?: string;
   /** The group whose page this is: only its links, and a new one starts there. */
   group?: string;
+  /** Whether New join link is offered: on a group's page, only for a group one may invite into. */
+  mayMake?: boolean;
 }
 
 function JoinLinkRow({ link, groupName, onRevoke }: { link: JoinLink; groupName: string; onRevoke: () => void }) {

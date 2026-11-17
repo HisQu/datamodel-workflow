@@ -18,6 +18,7 @@ export { default as HeldPermissions } from "./list/HeldPermissions";
 export { default as StarterGroups } from "./list/StarterGroups";
 export { default as PersonSuggestField } from "./members/PersonSuggestField";
 export { groupNamer, systemGroupName, type GroupNamer } from "./model/groupNames";
+export { managesPeople } from "./model/managesPeople";
 export { defaultGroupForNewMembers, newMemberGroupId } from "./model/newMembers";
 export { PROJECT_PERMISSIONS_BY_CATEGORY } from "./model/permissionCatalogue";
 export { default as PeopleList } from "./people/PeopleList";

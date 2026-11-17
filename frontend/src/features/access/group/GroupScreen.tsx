@@ -10,6 +10,7 @@ import { classNames } from "../../../ui/styles/classNames";
 import type { AccessChanges } from "../changes/useAccessChanges";
 import InviteDialog from "../invitations/InviteDialog";
 import JoinLinks from "../joinLinks/JoinLinks";
+import { managesPeople } from "../model/managesPeople";
 import GroupMenu from "../list/GroupMenu";
 import { groupMenuSections } from "../list/groupMenuSections";
 import GroupMembers from "../members/GroupMembers";
@@ -95,7 +96,8 @@ export default function GroupScreen({ list, groupId, projectName, namer, changes
           hint={projectName === null ? t("access.invite.joins", { groups: name }) : t("access.invite.joinsIn", { group: name, project: projectName })}
           carries={{ groups: [group.groupId], accountRole: "member" }} onClose={() => { setInviting(false); }} />
       ) : null}
-      {mayInvite && group.projectId !== null ? <JoinLinks projectId={group.projectId} list={list} namer={namer} group={group.groupId} /> : null}
+      {/* Listing and revoking follow managing the project's people, as on the Access page; making one, inviting (Sol, 17 Nov). */}
+      {managesPeople(list) && group.projectId !== null ? <JoinLinks projectId={group.projectId} list={list} namer={namer} group={group.groupId} mayMake={mayInvite} /> : null}
     </div>
   );
 }
