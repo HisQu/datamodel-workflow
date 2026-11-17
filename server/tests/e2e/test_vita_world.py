@@ -73,48 +73,88 @@ def _fork_decision(
     return decision
 
 
-def _fork(client: TestClient, run: str, at_entry: int, headers: dict[str, str]) -> int:
+type _Answer = tuple[bool, object]
+"""Whether a fork is allowed, and whose need its refusal is (`permission_source`)."""
+
+
+def _fork_answers(
+    client: TestClient, run: str, at_entry: int, headers: dict[str, str], key: str
+) -> list[_Answer]:
+    """The fork preview's answer on a fork, then the fork route's, which makes it if it may."""
+    preview = _ok(
+        client.post(
+            f"/api/threads/{run}/fork-preview", json={"at_entry": at_entry}, headers=headers
+        )
+    )
     body: JsonValue = {
         "at_entry": at_entry,
         "title": "Fork of the fictional register",
         "bindings": None,
         "workflow": None,
         "continue_with_step": None,
-        "client_request_id": f"fork-{run}-{at_entry}",
+        "client_request_id": f"fork-{key}",
     }
-    return client.post(f"/api/threads/{run}/fork", json=body, headers=headers).status_code
+    made = client.post(f"/api/threads/{run}/fork", json=body, headers=headers)
+    assert made.status_code in {201, 403}, made.text
+    refused = None if made.status_code == 201 else at(made.json(), "details")
+    return [
+        (at(preview, "decision", "allowed") is True, at(preview, "permission_source")),
+        (refused is None, None if refused is None else at(refused, "permission_source")),
+    ]
 
 
-def _forks_are_decided_by_their_own_plan(
+def _forks_are_decided_alike(
     client: TestClient,
     *,
     threads: str,
     start: JsonValue,
     release: str,
-    as_releaser: dict[str, str],
-    as_contributor: dict[str, str],
+    people: dict[str, dict[str, str]],
 ) -> None:
-    """Sol's round on 2912df2bd, P2 1: a Run started without release steps, then switched to the
-    release: a contributor may open its fork, and the preview decides each fork as the fork
-    route does, by its own plan's process schema: open at the entry before the switch, refused
-    with the remedy after it."""
-    started = _ok(client.post(threads, json=start, headers=as_releaser), 201)
+    """Sol's round on d0763d1ea..07cdaf562, P2 2: one rule decides a fork (`fork_refusal`), so
+    the fork the viewer is offered at the latest entry, the fork preview and the fork route
+    answer each fork alike, by the fork's own plan: on a Run without release steps, then after
+    a switch to the release, for a reader, a contributor and a releaser. The reader lacks the
+    right to open a fork; the contributor lacks what the release's process schema needs, at
+    the latest entry after the switch, never at the entry before it."""
+    started = _ok(client.post(threads, json=start, headers=people["releaser"]), 201)
     run = str(at(started, "thread_id"))
+    expected: dict[str, _Answer] = {
+        "reader": (False, "action"),
+        "contributor": (True, None),
+        "releaser": (True, None),
+    }
+
+    def answers(phase: str) -> None:
+        for name, headers in people.items():
+            overview = _ok(client.get(f"/api/threads/{run}", headers=headers))
+            offered = {
+                at(action, "action"): action for action in each(overview, "viewer", "actions")
+            }
+            viewer = offered["fork_at_latest"]
+            latest = through_entry(overview)
+            seen = [(at(viewer, "refusal") is None, at(viewer, "permission_source"))]
+            seen += _fork_answers(client, run, latest, headers, f"{phase}-{name}")
+            assert seen == [expected[name]] * 3, (phase, name, seen)
+
+    answers("free")
     switch: JsonValue = {
         "event": "started",
         "workflow": release,
-        "expected_last_entry_number": through_entry(started),
+        "expected_last_entry_number": through_entry(
+            _ok(client.get(f"/api/threads/{run}", headers=people["releaser"]))
+        ),
     }
-    switched = _ok(
-        client.post(f"/api/threads/{run}/workflow-actions", json=switch, headers=as_releaser), 201
+    _ok(
+        client.post(
+            f"/api/threads/{run}/workflow-actions", json=switch, headers=people["releaser"]
+        ),
+        201,
     )
-    after = at(switched, "number")
-    assert isinstance(after, int)
-    assert at(_offered(client, run, as_contributor)["fork"], "refusal") is None
-    assert at(_fork_decision(client, run, 1, as_contributor), "allowed") is True
-    _refused_releasing(_fork_decision(client, run, after, as_contributor))
-    assert _fork(client, run, 1, as_contributor) == 201
-    assert _fork(client, run, after, as_contributor) == 403
+    expected["contributor"] = (False, "process_schema")
+    answers("release")
+    before = _fork_answers(client, run, 1, people["contributor"], "before-switch")
+    assert before == [(True, None)] * 2, before
 
 
 def test_only_people_who_may_release_start_the_library_release_and_answer_its_steps(
@@ -191,13 +231,12 @@ def test_only_people_who_may_release_start_the_library_release_and_answer_its_st
         assert at(to_konrad["answer_request"], "remedy") is None
         assert at(to_konrad["fork"], "refusal") is None
         _refused_releasing(_fork_decision(client, thread, 1, as_konrad))
-        _forks_are_decided_by_their_own_plan(
+        _forks_are_decided_alike(
             client,
             threads=threads,
             start=start("switched", None),
             release=release,
-            as_releaser=as_bruno,
-            as_contributor=as_konrad,
+            people={"reader": reader, "contributor": as_konrad, "releaser": as_bruno},
         )
         _held_release_is_offered(client, world.held_release, as_konrad, as_bruno)
         what: JsonValue = {

@@ -102,6 +102,12 @@ class RunPermissions(Protocol):
         of the first they lack: the action, the refusal, its concern and its remedy."""
         ...
 
+    async def proposal_refusal(
+        self, project_id: ProjectId, actor: UserId
+    ) -> Mapping[str, JsonValue] | None:
+        """As `refusal`, for PROPOSE_CHANGE, the right to open a fork (`fork_refusal`)."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class ReleasePullRequest:

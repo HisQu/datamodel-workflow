@@ -11,7 +11,7 @@ import ForkIcon from "../../../ui/icons/ForkIcon";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
-import { asDecision } from "../page/viewerActions";
+import { asDecision, latestForkOffer } from "../page/viewerActions";
 import { describeComposer, type AgentOutlook, type ComposerFacts } from "./answeringState";
 import ComposerSuggestionList from "./ComposerSuggestionList";
 import { mentionsOf, toolsStillIn, type PickedTool } from "./mentions";
@@ -61,7 +61,7 @@ interface ComposerProps {
 export default function Composer({ facts, onFork }: ComposerProps) {
   const { t } = useTranslation();
   const suggestionListId = useId();
-  const { threadId, overview } = useThreadContext();
+  const { threadId, overview, onForkAt } = useThreadContext();
   const { projectId } = overview;
   const textArea = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
@@ -99,6 +99,8 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   });
 
   if (!outlook.availability.canWrite) {
+    // The fork at the latest entry, offered as the header offers it.
+    const forkOffer = latestForkOffer(overview.viewer, onForkAt !== null);
     return (
       <div className="app-surface space-y-2 rounded border p-3">
         {outlook.availability.reason === "missingPermission"
@@ -111,10 +113,12 @@ export default function Composer({ facts, onFork }: ComposerProps) {
             <p className="app-text-muted text-xs">{t("chatReferences.withFork")}</p>
           </>
         )}
-        <AppButton variant="secondary" size="sm" title={t("threads.fork.explanation")} onClick={onFork}>
-          <ForkIcon />
-          {t("threads.fork.atLatest")}
-        </AppButton>
+        {forkOffer === null ? null : (
+          <AppButton variant={forkOffer === "leading" ? "primary" : "secondary"} size="sm" title={t("threads.fork.explanation")} onClick={onFork}>
+            <ForkIcon />
+            {t("threads.fork.atLatest")}
+          </AppButton>
+        )}
         {outlook.agentBusy ? <TurnControls /> : null}
       </div>
     );

@@ -203,7 +203,7 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
       <ForkPreviewList state={preview} projectId={projectId} onRetry={reloadPreview} />
       {check.status === "refused" ? (
         <div className="space-y-1">
-          {preview.status === "loaded" && preview.value.refusedForItsSteps ? <p className="text-sm">{t("threads.fork.needsWhy")}</p> : null}
+          {preview.status === "loaded" && preview.value.permissionSource === "process_schema" ? <p className="text-sm">{t("threads.fork.needsWhy")}</p> : null}
           <BlockedState decision={check.decision} />
         </div>
       ) : null}

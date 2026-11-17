@@ -58,7 +58,7 @@ from dmw.api.threads_people import run_actions
 from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
-from dmw.threads import ThreadEntry, ThreadListing, TurnKind
+from dmw.threads import ThreadEntry, ThreadListing, TurnKind, fork_refusal
 
 DEFAULT_PAGE: Final = 100
 _HUMAN_INPUT_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
@@ -325,7 +325,8 @@ async def search_threads(
     responses=THREAD_WRITE_RESPONSES,
 )
 async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadBody:
-    thread = await caller.thread(ThreadId.parse(thread_id), Action.PROPOSE_CHANGE)
+    # The fork's start admits it by the one fork rule (`fork_refusal`), as its preview decides.
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     request = body.request()
     loaded = await caller.threads.starts.fork(
         thread.thread_id,
@@ -355,8 +356,11 @@ async def preview_fork(thread_id: str, body: ForkRequestBody, caller: Caller) ->
     )
     outline = preview.plan.outline
     needs = run_actions(() if outline is None else outline.needs)
-    decision = await caller.decision(thread.project_id, (Action.PROPOSE_CHANGE, *needs))
-    return ForkPreviewBody.of(preview, decision)
+    refused = fork_refusal(
+        await caller.refused(thread.project_id, (Action.PROPOSE_CHANGE,)),
+        await caller.refused(thread.project_id, needs),
+    )
+    return ForkPreviewBody.of(preview, refused)
 
 
 @threads_router.post(

@@ -3,7 +3,7 @@ import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 import { readThreadBindings, type ThreadBindings } from "./liveMessages";
-import { readKeptInputNotes, STEP_PROGRESS_STATES, type KeptInputNote } from "./threadDecoders";
+import { PERMISSION_SOURCES, readKeptInputNotes, STEP_PROGRESS_STATES, type KeptInputNote } from "./threadDecoders";
 import { forkChoiceBody, threadPath, type ForkChoice } from "./threadsApi";
 
 /**
@@ -31,12 +31,10 @@ export interface ForkPreview {
   /** The fork route's decision on this fork: the right to propose changes, then what the fork's own Workflow needs
    * (`RunAdmission`), which can differ from what the Run follows now; refused with what would open it. */
   readonly decision: Decision<AccessRefusal>;
-  /** Refused for what the fork's own process schema needs, not for the right to propose changes the fork itself needs. */
-  readonly refusedForItsSteps: boolean;
+  /** Whose need the refusal is, as the server's fork rule says (`permission_source`): the right to open a fork, or a
+   * step of the fork's own process schema; null when the fork is allowed. */
+  readonly permissionSource: ApiSchema<"PermissionSource"> | null;
 }
-
-/** The fork route's own right, which its decision names first (`preview_fork`). */
-const FORK_RIGHT = "propose_change";
 
 export function previewFork(threadId: string, projectId: string, choice: ForkChoice, signal?: AbortSignal): Promise<ForkPreview> {
   return requestJson({
@@ -46,7 +44,6 @@ export function previewFork(threadId: string, projectId: string, choice: ForkCho
     signal,
     decodeResponse: (body) => {
       const preview = readObject(body, "fork preview");
-      const decided = readObject(preview["decision"], "fork decision");
       return {
         atEntry: readInteger(preview, "at_entry"),
         workflow: readNullableString(preview, "workflow"),
@@ -56,8 +53,8 @@ export function previewFork(threadId: string, projectId: string, choice: ForkCho
           return { stepKey: readString(step, "step_key"), step: readString(step, "step"), state: readOneOf(step, "state", STEP_PROGRESS_STATES), kept: readBoolean(step, "kept") };
         }),
         notes: readKeptInputNotes(preview["kept_input_changes"]),
-        decision: readDecision(decided, ACCESS_REFUSALS, projectId),
-        refusedForItsSteps: decided["refusal"] != null && readString(decided, "action") !== FORK_RIGHT,
+        decision: readDecision(readObject(preview["decision"], "fork decision"), ACCESS_REFUSALS, projectId),
+        permissionSource: preview["permission_source"] == null ? null : readOneOf(preview, "permission_source", PERMISSION_SOURCES),
       };
     },
   });

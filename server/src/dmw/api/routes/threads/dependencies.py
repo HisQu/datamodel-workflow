@@ -140,6 +140,18 @@ class ThreadCaller:
             serves_participants=overview.serves_participants,
         )
 
+    async def refused(
+        self, project_id: ProjectId, actions: tuple[Action, ...]
+    ) -> AccessAction | None:
+        """Module A's refusal of the first of `actions` the caller may not take; None when they
+        may take every one, or none is asked."""
+        if not actions:
+            return None
+        decisions = await self.accounts.access.served_decisions(
+            self.principal, ProjectResource(project_id), actions
+        )
+        return next((decision for decision in decisions if not decision.allowed), None)
+
     async def decision(self, project_id: ProjectId, actions: tuple[Action, ...]) -> AccessAction:
         """Module A's decision on taking every one of `actions`: the first refused, else the
         first allowed."""

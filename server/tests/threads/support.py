@@ -230,6 +230,10 @@ class FakeRunPermissions:
             return None
         return {"action": min(needs).value, "refusal": "missing_permission", "remedy": None}
 
+    async def proposal_refusal(self, project_id: ProjectId, actor: UserId) -> None:
+        """Everyone opens forks here, as module C's own tests count them."""
+        del project_id, actor
+
 
 @dataclass
 class World:

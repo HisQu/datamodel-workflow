@@ -15,7 +15,7 @@ import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
 import ForkLink from "../ForkLink";
 import { completedFork } from "../threadForks";
-import { actionDecision, asDecision, forkAtLatestLacking, type ActionDecision } from "../viewerActions";
+import { actionDecision, asDecision, heldStepOffersFork, type ActionDecision } from "../viewerActions";
 import EditStepView from "./EditStepView";
 
 interface WaitingStepViewProps {
@@ -125,7 +125,7 @@ function HeldByItsHost({ answering }: { answering: ActionDecision }) {
   const { overview, nameOf, onForkAt, forks } = useThreadContext();
   const host = nameOf(overview.host);
   const done = completedFork(forks, overview.workflow);
-  const fork = onForkAt === null || forkAtLatestLacking(overview.viewer) ? null : (
+  const fork = onForkAt === null || !heldStepOffersFork(overview.viewer) ? null : (
     <AppButton variant={done === null ? "primary" : "secondary"} size="xs" onClick={() => { onForkAt(overview.lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
   );
   if (done !== null) {

@@ -7965,6 +7965,12 @@
             "title": "Kept Input Changes",
             "type": "array"
           },
+          "permission_source": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PermissionSource"},
+              {"type": "null"}
+            ]
+          },
           "steps": {
             "items": {"$ref": "#/components/schemas/ForkPreviewStepBody"},
             "title": "Steps",

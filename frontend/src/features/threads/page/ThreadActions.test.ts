@@ -80,3 +80,16 @@ it("keeps Fork, not leading, where a fork at the latest entry needs what the vie
   expect(fork?.hasAttribute("aria-disabled")).toBe(false);
   expect(fork?.className).not.toContain("app-button-primary");
 });
+
+it("keeps Fork, not leading, in the header of a Run its host can't answer where its step offers the viewer no fork", async () => {
+  // Spec: Sol's round on 07cdaf562, P2 1: a contributor could fork at an entry before a switch to a release process
+  // schema, but the held step offers no fork for what that schema needs, and the header had left Fork to the step.
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  const onForkAt = vi.fn();
+  await show({ refusal: null, concern: null, remedy: null }, onForkAt, { refusal: "host_lacks_permission", concern: "state", remedy }, { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" });
+  const fork = container.querySelector("button");
+  expect(fork?.textContent).toBe("threads.fork.atLatest");
+  expect(fork?.className).not.toContain("app-button-primary");
+  await act(async () => { fork?.click(); await Promise.resolve(); });
+  expect(onForkAt).toHaveBeenCalledWith(2);
+});

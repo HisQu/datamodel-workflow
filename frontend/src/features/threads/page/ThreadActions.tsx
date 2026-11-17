@@ -14,7 +14,7 @@ import HandOffDialog from "../hosting/HandOffDialog";
 import RemoveRunDialog from "../removal/RemoveRunDialog";
 import { threadActionLayout, type ThreadAction } from "./threadActionLayout";
 import { useThreadContext } from "./threadPageContext";
-import { allows, forkAtLatestLacking, heldByItsHost } from "./viewerActions";
+import { allows, latestForkOffer } from "./viewerActions";
 import type { StepRunner } from "./useStepRunner";
 
 interface ThreadActionsProps {
@@ -54,19 +54,17 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
           connectorId: overview.attachedConnector,
         }
       : null;
-  // A step its host can't answer offers the fork itself, so the header doesn't again.
-  const forkHere = heldByItsHost(overview.viewer) === null && onForkAt !== null;
+  const forkOffer = latestForkOffer(overview.viewer, onForkAt !== null);
   const layout = threadActionLayout({
     reopen: may("reopen"),
-    fork: forkHere,
+    fork: forkOffer !== null,
     saveAsWorkflow: may("save_as_workflow"),
     runOnManyDocuments: batchSource !== null,
     handOff: may("offer_hosting"),
     leaveWorkflow: may("leave_workflow"),
     resumeWorkflow: may("resume_workflow"),
     remove: may("remove"),
-    mayWrite: may("post_message"),
-    forkAtLatestLacking: forkAtLatestLacking(overview.viewer),
+    forkLeads: forkOffer === "leading",
   });
   const runnerBusy = runner.state.status === "submitting";
 

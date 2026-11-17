@@ -69,6 +69,28 @@ export function forkAtLatestLacking(viewer: ThreadViewer): boolean {
 }
 
 /**
+ * The step its host can't answer offers this viewer the fork at the latest entry, the one place it is then offered;
+ * where it offers none, the header keeps Fork, the way to a fork at an earlier entry (Sol's round on 07cdaf562, P2 1).
+ */
+export function heldStepOffersFork(viewer: ThreadViewer): boolean {
+  return heldByItsHost(viewer) !== null && !forkAtLatestLacking(viewer);
+}
+
+/** How the fork at the Run's latest entry is offered beside its step: as the way on, or as one more action. */
+export type LatestForkOffer = "leading" | "secondary";
+
+/**
+ * How the header and the message box offer the fork at the Run's latest entry, alike (Sol's round on 07cdaf562, P2 3):
+ * not at all to a viewer without the right to open a fork (`mayOpen`), nor where the held step offers it; as the way on
+ * to a viewer who can't write, where it would start; else as one more action, which also leads to a fork at an earlier
+ * entry where module C refuses this one for the Run's process schema (the orchestrator's walk on d0763d1ea, fault 3).
+ */
+export function latestForkOffer(viewer: ThreadViewer, mayOpen: boolean): LatestForkOffer | null {
+  if (!mayOpen || heldStepOffersFork(viewer)) return null;
+  return allows(viewer, "post_message") || forkAtLatestLacking(viewer) ? "secondary" : "leading";
+}
+
+/**
  * Module C's decision on answering the waiting step where a saved Run's host lacks what its Workflow needs, so nobody
  * answers it there (`host_lacks_permission`, with the host's remedy); `null` otherwise. The step says so and offers
  * the fork, its one place (the orchestrator's walk on 710adf694).

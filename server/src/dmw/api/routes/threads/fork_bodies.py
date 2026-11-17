@@ -7,13 +7,15 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict
 
-from dmw.accounts import AccessAction
+from dmw.accounts import AccessAction, Action
 from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import (
     ForkPreview,
     ForkRequest,
     KeptInputChange,
+    PermissionSource,
+    SourcedRefusal,
     StepProgressState,
     ThreadBindings,
 )
@@ -79,11 +81,15 @@ class ForkPreviewBody(_Body):
     kept_input_changes: list[KeptInputChange]
     """Kept steps that read an item which has another version at the fork's content version."""
     decision: AccessAction
-    """Whether the caller may make this fork, as the fork route decides: PROPOSE_CHANGE, then
-    what this fork's own Workflow needs (`RunAdmission`), with what would open the first lacked."""
+    """Whether the caller may make this fork, by the rule the fork route admits it by
+    (`fork_refusal`): PROPOSE_CHANGE, then what this fork's own Workflow needs, with what would
+    open the first lacked."""
+    permission_source: PermissionSource | None = None
+    """Whose need the refusal is: the right to open a fork, or a step of the fork's own process
+    schema; None when the fork is allowed."""
 
     @classmethod
-    def of(cls, preview: ForkPreview, decision: AccessAction) -> Self:
+    def of(cls, preview: ForkPreview, refused: SourcedRefusal[AccessAction] | None) -> Self:
         plan, view = preview.plan, preview.view
         steps = plan.outline.steps if plan.outline is not None else ()
         return cls(
@@ -110,7 +116,10 @@ class ForkPreviewBody(_Body):
                 if step.key in view.step_progress
             ],
             kept_input_changes=list(plan.kept_input_changes),
-            decision=decision,
+            decision=AccessAction(action=Action.PROPOSE_CHANGE)
+            if refused is None
+            else refused.refusal,
+            permission_source=None if refused is None else refused.source,
         )
 
 

@@ -41,8 +41,9 @@ def run_actions(needs: Collection[RunPermission]) -> tuple[Action, ...]:
 
 @final
 class AccountsRunPermissions:
-    """Module A's refusal of what a Run's Workflow needs (`RunPermission`), for one person while
-    they are active; an inactive person is refused the first need with no remedy."""
+    """Module A's refusal of what a Run's Workflow needs (`RunPermission`) and of the right to
+    open a fork, for one person while they are active; an inactive person is refused the first
+    with no remedy."""
 
     __slots__ = ("_accounts",)
 
@@ -52,7 +53,16 @@ class AccountsRunPermissions:
     async def refusal(
         self, project_id: ProjectId, actor: UserId, needs: Collection[RunPermission]
     ) -> Mapping[str, JsonValue] | None:
-        actions = run_actions(needs)
+        return await self._first_refused(project_id, actor, run_actions(needs))
+
+    async def proposal_refusal(
+        self, project_id: ProjectId, actor: UserId
+    ) -> Mapping[str, JsonValue] | None:
+        return await self._first_refused(project_id, actor, (Action.PROPOSE_CHANGE,))
+
+    async def _first_refused(
+        self, project_id: ProjectId, actor: UserId, actions: Sequence[Action]
+    ) -> Mapping[str, JsonValue] | None:
         principal = await self._accounts.users.active_principal(actor)
         if principal is None:
             return None if not actions else {"action": actions[0].value, "remedy": None}

@@ -54,7 +54,7 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** The fork's own plan as the server previews it: nothing to keep, and its decision. */
 const preview = (choice: ForkChoice, decision: Decision): ForkPreview =>
-  ({ atEntry: choice.atEntry, workflow: null, continueWithStep: null, steps: [], notes: [], decision, refusedForItsSteps: decision.refusal !== null }) as ForkPreview;
+  ({ atEntry: choice.atEntry, workflow: null, continueWithStep: null, steps: [], notes: [], decision, permissionSource: decision.refusal === null ? null : "process_schema" }) as ForkPreview;
 
 function button(label: string): HTMLButtonElement {
   const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);

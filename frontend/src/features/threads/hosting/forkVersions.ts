@@ -1,9 +1,10 @@
+import { itemIdOf } from "../../../api/content/processDefinitions";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
 import type { KeptInputNote } from "../../../api/threads/threadDecoders";
 import type { ForkPreview, ForkPreviewStep } from "../../../api/threads/forkReads";
 import type { StepNames } from "../data/stepNames";
 import type { ThreadBindings } from "../../../api/threads/liveMessages";
-import { parseCollectionVersionRef, VERSION_SEPARATOR } from "../../../shared/references/contentReferences";
+import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 
 /**
  * Forking onto other versions (FR-THREAD-2, T-10, D6): the fork keeps its history but may
@@ -73,9 +74,4 @@ export function previewStepName(names: StepNames, step: ForkPreviewStep): string
 /** The notes the Thread's fork recorded on a step, while it still holds the kept result. */
 export function keptNotesOf(notes: readonly KeptInputNote[], stepKey: string, state: string): readonly KeptInputNote[] {
   return state === "done" ? notes.filter((note) => note.stepKey === stepKey) : [];
-}
-
-function itemIdOf(reference: string): string {
-  const separator = reference.indexOf(VERSION_SEPARATOR);
-  return separator === -1 ? reference : reference.slice(0, separator);
 }

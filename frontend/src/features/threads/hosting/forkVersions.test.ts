@@ -77,7 +77,7 @@ describe("the fork preview (D37)", () => {
     ],
     notes: [{ stepKey: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222222" }],
     decision: ALLOWED,
-    refusedForItsSteps: false,
+    permissionSource: null,
   };
 
   it("names which steps keep their results and which run from the fork point", () => {

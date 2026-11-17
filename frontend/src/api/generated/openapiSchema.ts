@@ -10228,6 +10228,7 @@ export interface components {
             decision: components["schemas"]["AccessAction"];
             /** Kept Input Changes */
             kept_input_changes: components["schemas"]["KeptInputChange"][];
+            permission_source?: components["schemas"]["PermissionSource"] | null;
             /** Steps */
             steps: components["schemas"]["ForkPreviewStepBody"][];
             /** Workflow */
