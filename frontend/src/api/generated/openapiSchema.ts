@@ -5434,7 +5434,10 @@ export interface components {
              * @description Why it is not open to this person now; `None` when it is.
              */
             refusal?: components["schemas"]["PermissionRefusal"] | components["schemas"]["Block"] | null;
-            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            /**
+             * @description What would open it, on a viewer refusal about a missing permission (module A only); on a
+             *     step whose host lacks what it needs, what would open that for the host.
+             */
             remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
              * Target
@@ -16208,7 +16211,10 @@ export interface components {
              * @description Why it is not open to this person now; `None` when it is.
              */
             refusal?: components["schemas"]["ReviewRefusal"] | components["schemas"]["PermissionRefusal"] | components["schemas"]["StepRefusal"] | null;
-            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            /**
+             * @description What would open it, on a viewer refusal about a missing permission (module A only); on a
+             *     step whose host lacks what it needs, what would open that for the host.
+             */
             remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
              * Target
@@ -20580,7 +20586,10 @@ export interface components {
              * @description Why it is not open to this person now; `None` when it is.
              */
             refusal?: components["schemas"]["ActionRefusal"] | components["schemas"]["PermissionRefusal"] | null;
-            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            /**
+             * @description What would open it, on a viewer refusal about a missing permission (module A only); on a
+             *     step whose host lacks what it needs, what would open that for the host.
+             */
             remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
              * Target

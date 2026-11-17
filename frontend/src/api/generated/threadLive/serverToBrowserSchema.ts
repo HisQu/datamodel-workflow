@@ -4614,7 +4614,7 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "default": null,
-          "description": "What would open it, on a viewer refusal about a missing permission (module A only)."
+          "description": "What would open it, on a viewer refusal about a missing permission (module A only); on a\nstep whose host lacks what it needs, what would open that for the host."
         },
         "target": {
           "anyOf": [

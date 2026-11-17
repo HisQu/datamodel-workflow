@@ -2875,7 +2875,8 @@ export interface ViewerAction {
   concern?: RefusalConcern | null;
   refusal?: Refusal;
   /**
-   * What would open it, on a viewer refusal about a missing permission (module A only).
+   * What would open it, on a viewer refusal about a missing permission (module A only); on a
+   * step whose host lacks what it needs, what would open that for the host.
    */
   remedy?: AccessRemedy | null;
   target?: Target;
