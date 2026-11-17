@@ -26,6 +26,7 @@ import {
 import { ACCESS_PERSON_PARAMETER, appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
+import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
@@ -163,7 +164,7 @@ function AddPeopleField({ projectId, list, namer, addable, preset, onAdd }: AddP
   const offered = givable.status === "loaded" ? givable.value.filter((group) => group.membersManageable) : [];
   const own = givable.status === "loaded" ? offered : addable.filter((group) => group.projectId !== null);
   const groups = [...own, ...addable.filter((group) => group.projectId === null)];
-  if (groups.length === 0) return <p className="text-sm">{t("access.addPeopleNoGroup")}</p>;
+  if (groups.length === 0) return <EmptyState>{t("access.addPeopleNoGroup")}</EmptyState>;
   return (
     <AddMemberField
       groups={groups.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
