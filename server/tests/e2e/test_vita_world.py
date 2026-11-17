@@ -77,6 +77,12 @@ type _Answer = tuple[bool, object]
 """Whether a fork is allowed, and whose need its refusal is (`permission_source`)."""
 
 
+def _source(answer: object) -> object:
+    """An answer's `permission_source`; None where it names none."""
+    assert isinstance(answer, dict), answer
+    return answer.get("permission_source")
+
+
 def _fork_answers(
     client: TestClient, run: str, at_entry: int, headers: dict[str, str], key: str
 ) -> list[_Answer]:
@@ -98,8 +104,8 @@ def _fork_answers(
     assert made.status_code in {201, 403}, made.text
     refused = None if made.status_code == 201 else at(made.json(), "details")
     return [
-        (at(preview, "decision", "allowed") is True, at(preview, "permission_source")),
-        (refused is None, None if refused is None else at(refused, "permission_source")),
+        (at(preview, "decision", "allowed") is True, _source(preview)),
+        (refused is None, None if refused is None else _source(refused)),
     ]
 
 
@@ -133,7 +139,7 @@ def _forks_are_decided_alike(
             }
             viewer = offered["fork_at_latest"]
             latest = through_entry(overview)
-            seen = [(at(viewer, "refusal") is None, at(viewer, "permission_source"))]
+            seen = [(at(viewer, "refusal") is None, _source(viewer))]
             seen += _fork_answers(client, run, latest, headers, f"{phase}-{name}")
             assert seen == [expected[name]] * 3, (phase, name, seen)
 
