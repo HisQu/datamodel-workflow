@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { deleteGroup, readAccessList } from "../../../api/access/accessApi";
 import type { AccessList, AccountSuggestion, ListedGroup } from "../../../api/access/accessModel";
-import { isAllowed } from "../../../api/access/decisions";
 import { overviewDecision } from "../../../api/projectsApi";
 import {
   exclusionChange,
@@ -77,16 +76,13 @@ export default function ProjectAccessPage() {
     .filter((group) => group.membersManageable);
   // One rule for both ways in: Add people and a new join link start at the project's new-member group.
   const preset = newMemberGroupId(list.groups.filter((group) => group.projectId === projectId), settings.rules.newMemberGroup);
-  // The rule is its own permission: whoever may change it sees it, as does whoever adds people by it.
-  const changingRules = overviewDecision(overview, "manage_project_settings");
 
   return (
     <div className="space-y-4">
       <RequestsToDecide projectId={projectId} namer={namer} onGranted={changed} />
-      {mayManage || isAllowed(changingRules) ? (
-        <NewMemberGroupSetting projectId={projectId} rules={settings.rules} list={list} namer={namer}
-          changing={changingRules} onChanged={settingsChanged} />
-      ) : null}
+      {/* Change rules is its own permission, apart from Manage people: the rule shows to all, editable by its decision. */}
+      <NewMemberGroupSetting projectId={projectId} rules={settings.rules} list={list} namer={namer}
+        changing={overviewDecision(overview, "manage_project_settings")} onChanged={settingsChanged} />
       {mayManage ? <JoinLinks projectId={projectId} list={list} namer={namer} preset={preset} /> : null}
       <SegmentedControl<"groups" | "people">
         className="lg:hidden"

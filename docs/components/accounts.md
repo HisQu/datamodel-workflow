@@ -719,8 +719,9 @@ default makese sense b4 any adjustments, but you create them from within a group
 times". Until the project chooses a group, and again once its chosen group is deleted, new
 members join its Readers; one rule presets both Add people and a new join link. Both start
 only at a group the maker may give a newcomer, as the server lists for an invitation (GS-7,
-GS-4), else at the least powerful such group. The rule shows on the Access page to whoever may
-manage the project's people or change its rules, editable only by the latter.
+GS-4), else at the least powerful such group. The rule shows on the Access page to whoever sees
+it, editable by whoever may change the project's rules, people managers or not; to the others
+with what they lack (GS-8).
 
 ### GS-6 · One decision, with its reason
 

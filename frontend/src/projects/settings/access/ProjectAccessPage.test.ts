@@ -134,14 +134,16 @@ it("starts Add people at the project's Readers until the project chooses another
   expect(chosen()).toBe("Fictional helpers");
 });
 
-// Spec: Sol's round on b7ef5eb7f, P2 1: Change rules is its own permission. Whoever may change
-// the rule sees it, editable, without Manage people; whoever may do neither does not.
-it("shows the new-member group to whoever may change the project's rules, though they may not manage its people", async () => {
+// Spec: Sol's round on b7ef5eb7f, P2 1: Change rules is its own permission, apart from Manage
+// people. Whoever may change the rule may change it here without managing people; whoever may
+// not sees it as it stands (accounts.md GS-8: the decision is shown, not used to hide).
+it("lets whoever may change the project's rules change its new-member group, though they may not manage its people", async () => {
   const groups = [group("readers", "Readers", "fictional-project", false, "readers")];
   const allowed: Decision = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
   vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
   await open("/access");
-  expect(container.textContent).not.toContain(i18n.t("access.newMembers.title"));
+  expect(container.textContent).toContain(i18n.t("access.newMembers.title"));
+  expect(container.querySelector("select")).toBeNull();
 
   await act(async () => { root.unmount(); await Promise.resolve(); });
   root = createRoot(container);
