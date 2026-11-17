@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { UiErrorException } from "../../errors/uiError";
-import { previewFork, readForkPoint } from "./threadsApi";
+import { previewFork, readForkPoint } from "./forkReads";
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -31,6 +31,7 @@ it("previews a fork with the same request the fork sends, and reads what it keep
       steps: [{ step_key: "describe", step: "describe-step@v1", state: "done", kept: true }, { step_key: "confirm", step: "confirm-step@v2", state: "due", kept: false }],
       kept_input_changes: [{ step_key: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222" }],
       decision: { action: "make_release", target: null, allowed: false, refusal: "missing_permission", concern: "viewer", remedy: { needs: "release", holders: ["Administrators"], deciders: [], can_request: false } },
+      permission_source: "process_schema",
     }),
   );
   vi.stubGlobal("fetch", fetch);
@@ -46,6 +47,9 @@ it("previews a fork with the same request the fork sends, and reads what it keep
   expect(preview.notes).toEqual([{ stepKey: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222" }]);
   // Sol's round on 2912df2bd, P2 1: and whether this fork may start, by its own plan, asked in the Run's project.
   expect(preview.decision).toMatchObject({ refusal: "missing_permission", remedy: { needs: "release" }, projectId: "fictional-project" });
+  // The walk on d0763d1ea, fault 3, and Sol's round on 07cdaf562, P2 2: whose need the refusal is, as the server's fork
+  // rule says, which the preparation then says.
+  expect(preview.permissionSource).toBe("process_schema");
 });
 
 it("refuses a step state the API doesn't know instead of previewing it as later (C2-08)", async () => {

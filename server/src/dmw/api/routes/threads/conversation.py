@@ -58,7 +58,7 @@ from dmw.api.threads_people import run_actions
 from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
-from dmw.threads import ThreadEntry, ThreadListing, TurnKind
+from dmw.threads import ThreadEntry, ThreadListing, TurnKind, fork_refusal
 
 DEFAULT_PAGE: Final = 100
 _HUMAN_INPUT_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
@@ -173,8 +173,9 @@ async def recent_workflows(
 @threads_router.post(
     "/projects/{project_id}/threads/start-decision",
     summary="Whether the caller may start a Run of the Workflow on these bindings: allowed, or "
-    "refused for the first permission the start or the Workflow's steps need that they lack, "
-    "with what would open it, as the start route decides; writes nothing",
+    "refused, as the start route refuses the same people, for the first permission the "
+    "Workflow's steps need that they lack, else for the start's own, with what would open it; "
+    "writes nothing",
     responses=THREAD_RESPONSES,
 )
 async def start_decision(
@@ -185,7 +186,10 @@ async def start_decision(
     workflow = VersionRef.parse(body.workflow)
     starting = await _start_action(caller, project, workflow)
     needs = await caller.threads.starts.needs_of(project, workflow, body.bindings.content_version)
-    return await caller.decision(project, (starting, *run_actions(needs)))
+    # What the Workflow needs is named first: it is what the start is about, such as releasing,
+    # and a person lacking it and the start's own right learns the larger need, not the smaller
+    # one first (the orchestrator's walk 4 on 07cdaf562, l-en-03).
+    return await caller.decision(project, (*run_actions(needs), starting))
 
 
 async def _start_action(caller: Caller, project: ProjectId, workflow: VersionRef | None) -> Action:
@@ -325,7 +329,8 @@ async def search_threads(
     responses=THREAD_WRITE_RESPONSES,
 )
 async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadBody:
-    thread = await caller.thread(ThreadId.parse(thread_id), Action.PROPOSE_CHANGE)
+    # The fork's start admits it by the one fork rule (`fork_refusal`), as its preview decides.
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
     request = body.request()
     loaded = await caller.threads.starts.fork(
         thread.thread_id,
@@ -355,8 +360,11 @@ async def preview_fork(thread_id: str, body: ForkRequestBody, caller: Caller) ->
     )
     outline = preview.plan.outline
     needs = run_actions(() if outline is None else outline.needs)
-    decision = await caller.decision(thread.project_id, (Action.PROPOSE_CHANGE, *needs))
-    return ForkPreviewBody.of(preview, decision)
+    refused = fork_refusal(
+        await caller.refused(thread.project_id, (Action.PROPOSE_CHANGE,)),
+        await caller.refused(thread.project_id, needs),
+    )
+    return ForkPreviewBody.of(preview, refused)
 
 
 @threads_router.post(

@@ -4275,7 +4275,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Whether the caller may start a Run of the Workflow on these bindings: allowed, or refused for the first permission the start or the Workflow's steps need that they lack, with what would open it, as the start route decides; writes nothing */
+        /** Whether the caller may start a Run of the Workflow on these bindings: allowed, or refused, as the start route refuses the same people, for the first permission the Workflow's steps need that they lack, else for the start's own, with what would open it; writes nothing */
         post: operations["start_decision_api_projects__project_id__threads_start_decision_post"];
         delete?: never;
         options?: never;
@@ -10228,6 +10228,7 @@ export interface components {
             decision: components["schemas"]["AccessAction"];
             /** Kept Input Changes */
             kept_input_changes: components["schemas"]["KeptInputChange"][];
+            permission_source?: components["schemas"]["PermissionSource"] | null;
             /** Steps */
             steps: components["schemas"]["ForkPreviewStepBody"][];
             /** Workflow */
@@ -20646,7 +20647,7 @@ export interface components {
          * ViewerActionName
          * @enum {string}
          */
-        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many" | "fork" | "save_as_workflow" | "remove";
+        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many" | "fork" | "fork_at_latest" | "save_as_workflow" | "remove";
         /**
          * WaitKind
          * @enum {string}

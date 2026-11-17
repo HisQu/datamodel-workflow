@@ -74,11 +74,12 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   switch_workflow: true,
   run_on_many: true,
   fork: true,
+  fork_at_latest: true,
   save_as_workflow: true,
   remove: true,
 });
 /** Whose need a permission the viewer lacks is: the action's own right, or what the Run's process schema needs. */
-const PERMISSION_SOURCES = enumMembers<NonNullable<ViewerAction["permission_source"]>>({ action: true, process_schema: true });
+export const PERMISSION_SOURCES = enumMembers<NonNullable<ViewerAction["permission_source"]>>({ action: true, process_schema: true });
 /** Module C's refusals of a Run action, and module A's for a permission the viewer lacks. */
 type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;
 const VIEWER_REFUSALS = enumMembers<ViewerRefusal>({

@@ -12,7 +12,18 @@ const TOOL = vi.hoisted(() => ({ kind: "tool", reference: "0190c2d4-1c2a-7b1e-9f
 
 const KEYS = vi.hoisted(() => ({ made: 0 }));
 vi.mock("../../../api/threads/threadsApi", () => ({ postMessage: vi.fn(() => Promise.resolve()), newClientKey: () => `fictional-key-${String(++KEYS.made)}` }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadId: "fictional-thread", overview: { projectId: "fictional-project", title: "Fictional Thread" } }) }));
+/** The Run as the page has it: module C's viewer decisions, and the fork's way to its preparation where it is opened. */
+const PAGE = vi.hoisted(() => {
+  const page: { onForkAt: ((entryNumber: number) => void) | null; forkAtLatest: Record<string, unknown> } = { onForkAt: () => undefined, forkAtLatest: { refusal: null } };
+  return page;
+});
+vi.mock("../page/threadPageContext", () => ({
+  useThreadContext: () => ({
+    threadId: "fictional-thread",
+    onForkAt: PAGE.onForkAt,
+    overview: { projectId: "fictional-project", title: "Fictional Thread", viewer: { actions: [{ action: "post_message", target: null, refusal: "saved_not_host", concern: "viewer" }, { action: "fork_at_latest", target: null, ...PAGE.forkAtLatest }] } },
+  }),
+}));
 vi.mock("./useSuggestionSources", () => ({ useSuggestionSources: () => ({ catalogue: [TOOL], documents: [], someFailed: false }) }));
 // The library search finds the same tool; Add… is the picker's button.
 vi.mock("../../search", async () => {
@@ -48,6 +59,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
+  PAGE.onForkAt = () => undefined;
+  PAGE.forkAtLatest = { refusal: null };
   container.remove();
   sessionStorage.clear();
   vi.clearAllMocks();
@@ -98,6 +111,34 @@ describe("references sent to the chat while this Thread takes no messages (TR-B3
     expect(container.textContent).toContain(i18n.t("chatReferences.withFork"));
     expect(container.textContent).toContain(i18n.t("threads.fork.atLatest"));
     expect(container.querySelector("textarea")).toBeNull();
+  });
+});
+
+describe("the fork a Run's message box offers where the viewer can't write (Sol's round on 07cdaf562, P2 3)", () => {
+  // Spec: the message box of a Run with an agent offered Fork to everyone, also a fork the server refuses; it offers it as
+  // the header does, from module C's decisions: as the way on, as one more action, or not at all.
+  const SAVED: ComposerFacts = { ...LIVE_AND_IDLE, threadState: "saved", posting: { allowed: false, refusal: "saved_not_host", concern: "viewer", remedy: null, source: null } };
+  const fork = async (): Promise<HTMLButtonElement | undefined> => {
+    await act(async () => { root.render(createElement(Composer, { facts: SAVED, onFork: vi.fn() })); await Promise.resolve(); });
+    return button(i18n.t("threads.fork.atLatest"));
+  };
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+
+  it("leads with it where it would start", async () => {
+    expect((await fork())?.className).toContain("app-button-primary");
+  });
+
+  it("keeps it, not leading, where a fork at the latest entry needs what the viewer lacks for the Run's process schema", async () => {
+    PAGE.forkAtLatest = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" };
+    const offered = await fork();
+    expect(offered).toBeDefined();
+    expect(offered?.className).not.toContain("app-button-primary");
+  });
+
+  it("offers none to a viewer without the right to open a fork", async () => {
+    PAGE.onForkAt = null;
+    PAGE.forkAtLatest = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "action" };
+    expect(await fork()).toBeUndefined();
   });
 });
 

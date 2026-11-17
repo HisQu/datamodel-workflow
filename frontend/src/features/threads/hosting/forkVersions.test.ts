@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALLOWED } from "../../../api/access/decisionFixtures";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
-import type { ForkPreview } from "../../../api/threads/threadsApi";
+import type { ForkPreview } from "../../../api/threads/forkReads";
 import { boundCorpusId, changesVersions, forkOntoNewest, keptNotesOf, otherCorpusVersion, previewStepName, stepOutcome, type ForkVersions } from "./forkVersions";
 import { processTerm } from "../../../api/content/processTerms";
 
@@ -77,6 +77,7 @@ describe("the fork preview (D37)", () => {
     ],
     notes: [{ stepKey: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222222" }],
     decision: ALLOWED,
+    permissionSource: null,
   };
 
   it("names which steps keep their results and which run from the fork point", () => {

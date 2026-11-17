@@ -9,12 +9,11 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { refusalText } from "../../../ui/feedback/refusalWords";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
-import { actionDecision, actionOffer, heldByItsHost, lackedRunPermission } from "../page/viewerActions";
+import { actionDecision, actionOffer, forkAtLatestLacking, heldByItsHost, lackedRunPermission } from "../page/viewerActions";
 import { askToTakeOver, askToTakeOverAutomatically } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
-import HostOfferPanel from "./HostOfferPanel";
 import HostingRow from "./HostingRow";
-import { openHostOffers, shownHostOffer, useHostOfferInbox } from "./incomingHostOffers";
+import { useShownHostOffer } from "./incomingHostOffers";
 
 /** How often an open request looks for the host's answer. */
 const ANSWER_POLL_MILLISECONDS = 10_000;
@@ -26,20 +25,21 @@ const ANSWER_POLL_MILLISECONDS = 10_000;
  * host approves with one click. When the host doesn't hand it over, you fork it and run your
  * copy (Q-19: picking up "is a fork"); a saved Thread offers the fork at once, as its host may
  * be away, and asking still, as its host may only have stopped running it. An offer has one
- * confirmation, its card, never twice (OW-09).
+ * confirmation, its card, never twice (OW-09). On a Run that runs on no DMW Connector (`placed` false) it says nothing
+ * of a PC and leaves the fork to the Run's other ways to it (the header, `WithoutAgent`).
  */
-export default function TakeOver({ overview, lastEntryNumber }: { overview: ThreadOverview; lastEntryNumber: number }) {
+export default function TakeOver({ overview, lastEntryNumber, placed }: { overview: ThreadOverview; lastEntryNumber: number; placed: boolean }) {
   const { t } = useTranslation();
   const { nameOf, onForkAt, addressedHostOffer } = useThreadContext();
-  const offer = openHostOffers(useHostOfferInbox()).find((candidate) => candidate.threadId === overview.threadId && candidate.state === "pending") ?? null;
+  const shownOffer = useShownHostOffer(overview.threadId, addressedHostOffer);
   const request = useOwnRequest(overview.threadId);
   const [confirming, setConfirming] = useState(false);
   const host = nameOf(overview.host);
   const live = overview.state === "live";
   // "Runs on" says only where; what it runs with is the "Runs with" row's (W-07).
   const where = live ? t("threads.header.runsOn", { place: t("threads.header.theirPc", { host }) }) : t("threads.header.notRunningTheirs", { host });
-  // A step its host can't answer offers the fork itself, its one place.
-  const fork = onForkAt === null || heldByItsHost(overview.viewer) !== null ? null : (
+  // A step its host can't answer offers the fork itself, its one place; a fork module C refuses here isn't offered.
+  const fork = !placed || onForkAt === null || heldByItsHost(overview.viewer) !== null || forkAtLatestLacking(overview.viewer) ? null : (
     <AppButton variant="primary" size="xs" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
   );
   // Module C's decision (W-22 slice 4): asking needs permission to propose changes and what the Run's Workflow needs
@@ -58,18 +58,13 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
     </AppButton>
   );
 
-  // An offer to you shows its card at once; the card's Take over accepts it, the only one shown (OW-09).
-  const shownOffer = shownHostOffer(addressedHostOffer, offer?.offerId ?? null);
+  // An offer to you shows its card beside this line (`ShownHostOffer`); its Accept is the only Take over (OW-09).
   if (shownOffer !== null) {
-    return (
-      <>
-        <HostingRow>
-          <span>{where}</span>
-        </HostingRow>
-        {/* From the link, deciding leaves its address; from the inbox, the decided offer leaves it. */}
-        <HostOfferPanel offerId={shownOffer} lastEntryNumber={lastEntryNumber} leavesAddress={shownOffer === addressedHostOffer} />
-      </>
-    );
+    return placed ? (
+      <HostingRow>
+        <span>{where}</span>
+      </HostingRow>
+    ) : null;
   }
   if (request.open !== null) {
     return (
@@ -82,7 +77,7 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
   return (
     <>
       <HostingRow>
-        <span>{request.ended ? t("threads.header.notHandedOver", { host }) : where}</span>
+        {request.ended ? <span>{t("threads.header.notHandedOver", { host })}</span> : placed ? <span>{where}</span> : null}
         {request.ended || !live ? fork : null}
         {confirming ? null : takeOver}
       </HostingRow>

@@ -321,7 +321,7 @@ class ThreadStarts:
             ),
         )
         project_id = ProjectId.parse(plan.point.view.project_id)
-        await self.admission.require_start(project_id, plan.outline, actor)
+        await self.admission.require_fork(project_id, plan.outline, actor)
         # A fork of an edit Thread that keeps its Workflow edits the same item (ADR-0031 D2).
         parent = await context.storage.threads.find(plan.owner)
         record = await self._insert(

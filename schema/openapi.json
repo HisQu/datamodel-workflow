@@ -7965,6 +7965,12 @@
             "title": "Kept Input Changes",
             "type": "array"
           },
+          "permission_source": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PermissionSource"},
+              {"type": "null"}
+            ]
+          },
           "steps": {
             "items": {"$ref": "#/components/schemas/ForkPreviewStepBody"},
             "title": "Steps",
@@ -25075,6 +25081,7 @@
           "switch_workflow",
           "run_on_many",
           "fork",
+          "fork_at_latest",
           "save_as_workflow",
           "remove"
         ],
@@ -48704,7 +48711,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Whether the caller may start a Run of the Workflow on these bindings: allowed, or refused for the first permission the start or the Workflow's steps need that they lack, with what would open it, as the start route decides; writes nothing",
+        "summary": "Whether the caller may start a Run of the Workflow on these bindings: allowed, or refused, as the start route refuses the same people, for the first permission the Workflow's steps need that they lack, else for the start's own, with what would open it; writes nothing",
         "tags": ["threads"]
       }
     },

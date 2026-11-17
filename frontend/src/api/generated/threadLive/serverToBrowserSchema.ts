@@ -4696,6 +4696,7 @@ export const serverToBrowserSchema: object = {
         "switch_workflow",
         "run_on_many",
         "fork",
+        "fork_at_latest",
         "save_as_workflow",
         "remove"
       ],

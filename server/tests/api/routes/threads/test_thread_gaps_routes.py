@@ -146,6 +146,14 @@ def test_incoming_host_offers_follow_permissions_and_close_when_decided(
     assert _ok(world, "GET", "/api/host-offers", recipient_headers) == []
     assert _ok(world, "GET", f"/api/threads/{world.thread_id}/host-offers", world.headers) == []
 
+    # The orchestrator's walk 4 on 07cdaf562: an offer on a Run its host then closed can no
+    # longer be accepted, so it leaves the recipient's offers.
+    again: dict[str, JsonValue] = {"to_user": recipient}
+    _ok(world, "POST", f"/api/threads/{world.thread_id}/host-offers", world.headers, json=again)
+    assert len(each(_ok(world, "GET", "/api/host-offers", recipient_headers))) == 1
+    _ok(world, "POST", f"/api/threads/{world.thread_id}/close", world.headers)
+    assert _ok(world, "GET", "/api/host-offers", recipient_headers) == [], "its Run is closed"
+
 
 def test_list_thread_connector_address_and_last_seen(api_world: ApiWorld) -> None:
     world = api_world

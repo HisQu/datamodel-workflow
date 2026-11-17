@@ -125,3 +125,9 @@ export function useHostOfferInbox(): HostOfferInbox {
 export function shownHostOffer(addressed: string | null, inbox: string | null): string | null {
   return addressed ?? inbox;
 }
+
+/** The offer whose card a Run's page shows (`shownHostOffer`): the one its address names, else one to you waiting for this Run. */
+export function useShownHostOffer(threadId: string, addressed: string | null): string | null {
+  const waiting = openHostOffers(useHostOfferInbox()).find((candidate) => candidate.threadId === threadId && candidate.state === "pending") ?? null;
+  return shownHostOffer(addressed, waiting?.offerId ?? null);
+}

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
+import { ShownHostOffer } from "./HostOfferPanel";
 import type * as IncomingHostOffers from "./incomingHostOffers";
 import TakeOver from "./TakeOver";
 
@@ -13,6 +14,8 @@ vi.mock("../../../api/threads/threadHostingApi", () => ({ listThreadHostOffers: 
 vi.mock("./incomingHostOffers", async (importOriginal) => ({
   ...(await importOriginal<typeof IncomingHostOffers>()),
   useHostOfferInbox: () => ({ offers: [], checkedAt: null, error: null }),
+  // Nothing waits in the inbox: the page shows the offer its address names.
+  useShownHostOffer: (_threadId: string, addressed: string | null) => addressed,
 }));
 
 let container: HTMLDivElement;
@@ -36,7 +39,7 @@ const LACKS_RELEASING = { refusal: "missing_permission", concern: "viewer", reme
 const ALLOWED = { refusal: null, concern: null, remedy: null };
 
 /** Bruno's saved release Run, which Konrad reads: module C's decisions on taking its host role, with or without the host's offer. */
-async function show(decision: Record<string, unknown>, addressedHostOffer: string | null, held = false): Promise<void> {
+async function show(decision: Record<string, unknown>, addressedHostOffer: string | null, held = false, shown: "line" | "offer" = "line"): Promise<void> {
   const answering = held ? [{ action: "answer_request", target: "2", refusal: "host_lacks_permission", concern: "state", remedy: REMEDY }] : [];
   const actions = [{ action: "request_hosting", target: null, ...decision }, { action: "accept_hosting", target: null, ...decision }, ...answering];
   const overview = {
@@ -45,7 +48,8 @@ async function show(decision: Record<string, unknown>, addressedHostOffer: strin
   };
   const context = { threadId: "thread-1", overview, currentUserId: "konrad", nameOf: () => "Bruno Beispiel", onForkAt: vi.fn(), addressedHostOffer } as unknown as ThreadContextValue;
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(TakeOver, { overview: overview as never, lastEntryNumber: 2 }))));
+    const view = shown === "line" ? createElement(TakeOver, { overview: overview as never, lastEntryNumber: 2, placed: true }) : createElement(ShownHostOffer, { lastEntryNumber: 2 });
+    root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, view)));
     await Promise.resolve();
   });
 }
@@ -74,14 +78,17 @@ it("shows Take over locked with the remedy to a person the Run's Workflow would 
 });
 
 it("shows the offer's Accept locked with the remedy to a recipient the Run's Workflow would not admit as host", async () => {
-  await show(LACKS_RELEASING, "offer-1");
+  // Its card is the header's (ThreadHeader.test.ts), beside the hosting line, which then says only where it runs.
+  await show(LACKS_RELEASING, "offer-1", false, "offer");
   const locked = button("threads.hostOffer.accept");
   expect(locked.getAttribute("aria-disabled")).toBe("true");
   await act(async () => { locked.click(); await Promise.resolve(); });
   expect(container.textContent).toContain("refusals.blocked.haveIt");
 
-  await show(ALLOWED, "offer-1");
+  await show(ALLOWED, "offer-1", false, "offer");
   expect(button("threads.hostOffer.accept").hasAttribute("aria-disabled")).toBe(false);
+  await show(ALLOWED, "offer-1");
+  expect(container.textContent).not.toContain("threads.header.takeOver");
 });
 
 it("leaves the fork to the waiting step where its host can't answer it", async () => {

@@ -9,11 +9,13 @@ import ReviewMemoryStep from "../../../memories/steps/ReviewMemoryStep";
 import ReviewWorkspace from "../../../reviews/page/ReviewWorkspace";
 import { HumanStepAnswer, HumanStepInputs } from "../../entries/HumanStepEntries";
 import { responseDefinition, reviewedChangeSetOf, reviewPartOf } from "../../entries/humanStepResponse";
-import { hostLacksText, requestWaitText } from "../../status/requestWaitWords";
+import { hostLacksReason, hostLacksText, requestWaitText } from "../../status/requestWaitWords";
 import TalkWithAgent from "../../talk/TalkWithAgent";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
-import { actionDecision, asDecision } from "../viewerActions";
+import ForkLink from "../ForkLink";
+import { completedFork } from "../threadForks";
+import { actionDecision, asDecision, heldStepOffersFork, lackedRunPermission, type ActionDecision } from "../viewerActions";
 import EditStepView from "./EditStepView";
 
 interface WaitingStepViewProps {
@@ -32,11 +34,15 @@ interface WaitingStepViewProps {
  */
 export default function WaitingStepView({ entry, payload }: WaitingStepViewProps) {
   const { t } = useTranslation();
-  const { threadId, overview, nameOf, viewerIsHost, onForkAt } = useThreadContext();
+  const { threadId, overview, nameOf, viewerIsHost, forks } = useThreadContext();
   const definition = responseDefinition(payload.response);
   const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
   const waiting = overview.projection.open_human_step;
   if (!answering.allowed) {
+    // A step its host can't answer, as its host or anyone else reads it, says where a fork of the Run went on (walk 4 on
+    // 07cdaf562: Konrad, its host, alone wasn't told).
+    const held = answering.refusal === "host_lacks_permission" || (viewerIsHost && lackedRunPermission(answering, overview.projectId) !== undefined);
+    const done = held ? completedFork(forks, overview.workflow) : null;
     // Module C's decision comes first, also before an owner's own view (a review, a result, a memory) adds its rules: a
     // closed Run takes no answer. Its log entry leaves the inputs to this view (F104), so they show here, to read. A
     // permission the person lacks, such as releasing in a release Run (Johannes, 17 Nov 09:07), says what would open it. A
@@ -44,15 +50,9 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
     return (
       <>
         <HumanStepInputs payload={payload} />
+        {done === null ? null : <p className="text-sm">{t("threads.waits.completedInFork")} <ForkLink fork={done} /></p>}
         {answering.refusal === "missing_permission" ? <BlockedState decision={asDecision(answering, overview.projectId)} />
-          : answering.refusal === "host_lacks_permission" ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <p className={FORM_HELP_TEXT_CLASS}>{hostLacksText(answering, nameOf(overview.host), t)}</p>
-              {onForkAt === null ? null : (
-                <AppButton variant="primary" size="xs" onClick={() => { onForkAt(overview.lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
-              )}
-            </div>
-          )
+          : answering.refusal === "host_lacks_permission" ? <HeldByItsHost answering={answering} done={done !== null} />
           : waiting == null ? null
           : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
       </>
@@ -118,4 +118,32 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   if (definition.kind === "propose_change") return <EditStepView entry={entry} payload={payload} />;
   if (definition.kind === "keep_memory") return <KeepMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
   return <HumanStepAnswer entry={entry} payload={payload} />;
+}
+
+/**
+ * The step a saved Run's host can't answer (`host_lacks_permission`): why, and the viewer's way on, a fork, where they are
+ * offered it, else who can go on (the walk on d0763d1ea, fault 1). Where a fork of the Run completed its process schema
+ * (`done`, said above it), a fork is no longer the way on it urges (fault 2).
+ */
+function HeldByItsHost({ answering, done }: { answering: ActionDecision; done: boolean }) {
+  const { t } = useTranslation();
+  const { overview, nameOf, onForkAt } = useThreadContext();
+  const host = nameOf(overview.host);
+  const fork = onForkAt === null || !heldStepOffersFork(overview.viewer) ? null : (
+    <AppButton variant={done ? "secondary" : "primary"} size="xs" onClick={() => { onForkAt(overview.lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
+  );
+  if (done) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <p className={FORM_HELP_TEXT_CLASS}>{hostLacksReason(answering, host, t)}</p>
+        {fork}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <p className={FORM_HELP_TEXT_CLASS}>{hostLacksText(answering, host, fork !== null, t)}</p>
+      {fork}
+    </div>
+  );
 }

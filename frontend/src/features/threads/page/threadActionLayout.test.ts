@@ -10,11 +10,11 @@ const NONE: ThreadActionFacts = {
   leaveWorkflow: false,
   resumeWorkflow: false,
   remove: false,
-  mayWrite: false,
+  forkLeads: false,
 };
 /** A live Run's host, with a Workflow followed and a batch possible. */
-const HOST_LIVE: ThreadActionFacts = { ...NONE, fork: true, saveAsWorkflow: true, runOnManyDocuments: true, handOff: true, leaveWorkflow: true, mayWrite: true };
-const READER: ThreadActionFacts = { ...NONE, fork: true };
+const HOST_LIVE: ThreadActionFacts = { ...NONE, fork: true, saveAsWorkflow: true, runOnManyDocuments: true, handOff: true, leaveWorkflow: true };
+const READER: ThreadActionFacts = { ...NONE, fork: true, forkLeads: true };
 
 describe("the header's actions", () => {
   // Who has which is module C's (W-22 slice 4, tests/threads/domain/test_viewer_actions.py); the header orders them.

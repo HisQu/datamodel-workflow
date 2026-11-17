@@ -19,18 +19,18 @@ const ORDER: readonly ThreadAction[] = ["reopen", "fork", "saveAsWorkflow", "run
  * actions is the hosting line's Take over.
  */
 export type ThreadActionFacts = Readonly<Record<ThreadAction, boolean>> & {
-  /** Module C lets the viewer write in the Run now: one who can't is led to Fork. */
-  readonly mayWrite: boolean;
+  /** Fork is the way on (`latestForkOffer`). */
+  readonly forkLeads: boolean;
 };
 
 export interface ThreadActionLayout {
   readonly actions: readonly ThreadAction[];
-  /** The one action shown as primary: Reopen for a closed Thread's host; Fork for a viewer who can't write. */
+  /** The one action shown as primary: Reopen for a closed Thread's host; Fork for a viewer who can't write, where it would start. */
   readonly leading: ThreadAction | null;
 }
 
 export function threadActionLayout(facts: ThreadActionFacts): ThreadActionLayout {
   const actions = ORDER.filter((action) => facts[action]);
-  const leading = actions.includes("reopen") ? "reopen" : actions.includes("fork") && !facts.mayWrite ? "fork" : null;
+  const leading = actions.includes("reopen") ? "reopen" : actions.includes("fork") && facts.forkLeads ? "fork" : null;
   return { actions, leading };
 }

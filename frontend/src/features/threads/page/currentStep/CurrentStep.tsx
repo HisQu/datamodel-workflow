@@ -98,7 +98,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const mayRun = running !== null && running.refusal === null;
   // A saved Run's step is run by whoever takes the Run over, so Run names that way. The shared saved-Run reason can't:
   // it also refuses Cancel, whose open turn keeps the Run from changing hands (taste round 3, R3-1). A Run that needs
-  // no DMW Connector (module C's `needs`) is taken over by no PC, so the Run view's words name its owner only.
+  // no DMW Connector (module C's `needs`) isn't "connected": the Run view's words name its owner, and the take-over
+  // where the viewer is offered it.
   const pcTakeOver = running?.refusal === "saved_not_host" && overview.needs.connector;
   const runUnavailable = running?.refusal == null ? undefined : pcTakeOver ? t("threads.current.runSavedNotHost") : refusalWords(running.refusal);
   // Skip refused for who the viewer is stays under Change step and says why; edit and swap stay the host's.

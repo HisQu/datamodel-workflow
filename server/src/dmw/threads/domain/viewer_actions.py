@@ -34,6 +34,7 @@ from dmw.threads.domain.action_rules import (
     turn_refusal,
     write_refusal,
 )
+from dmw.threads.domain.fork_admission import PermissionSource, fork_refusal
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.values import ThreadsModel
 
@@ -86,22 +87,17 @@ class ViewerActionName(StrEnum):
     """Open the fork of the Run at an entry, which needs PROPOSE_CHANGE in its project. Whether a
     given fork may start, its own plan's process schema decides (`RunAdmission`): the fork
     preview serves that decision for the entry and Workflow chosen."""
+    FORK_AT_LATEST = "fork_at_latest"
+    """Fork the Run at its latest entry, as its header and fork offers do, decided as every fork
+    is (`fork_refusal`) with the process schema the Run follows now, which that fork's plan
+    keeps. Refused for the process schema, Fork stays (an earlier entry may need nothing) but
+    isn't offered as the way on."""
     SAVE_AS_WORKFLOW = "save_as_workflow"
     """Propose a Workflow made from the Run's path; needs PROPOSE_CHANGE in its project."""
     REMOVE = "remove"
     """Remove the Run with everything it wrote, through the erasure of Runs (F158 part 3;
     Johannes, 3 Nov 23:45); by the erasure route's own guard. What keeps the Run, its dry run
     says."""
-
-
-class PermissionSource(StrEnum):
-    """Whose need a lacking permission is, so a screen says why it is asked for."""
-
-    ACTION = "action"
-    """The action's own right in the project: COMMENT, PROPOSE_CHANGE or the erasure's."""
-    PROCESS_SCHEMA = "process_schema"
-    """What the Run's process schema needs (`WorkflowOutline.needs`) of whoever answers or
-    hosts it."""
 
 
 _FROM_PERMISSIONS: frozenset[object] = frozenset(
@@ -197,6 +193,12 @@ class _Lacking:
 type _Refusal = ActionRefusal | _Lacking | HostLacking | None
 
 
+def _forking(permissions: ViewerPermissions) -> _Lacking | None:
+    """A fork at the latest entry, whose plan follows the process schema the Run follows now."""
+    refused = fork_refusal(permissions.proposing, permissions.running)
+    return None if refused is None else _Lacking(refused.refusal.remedy, refused.source)
+
+
 def _action(
     action: ViewerActionName, refusal: _Refusal, *, target: str | None = None
 ) -> ViewerAction:
@@ -270,9 +272,10 @@ def thread_viewer(
     proposing = permissions.proposing
     actions.extend(_hosting_actions(view, actor, proposing=proposing, running=permissions.running))
     actions += [
-        # Opening a fork is the basic right; a fork's own plan is admitted as every start is
-        # (`RunAdmission`), and its preview says so for the entry chosen.
+        # Opening a fork is the basic right; each fork is decided by its own plan
+        # (`fork_refusal`), which its preview serves for the entry chosen.
         _action(ViewerActionName.FORK, proposing),
+        _action(ViewerActionName.FORK_AT_LATEST, _forking(permissions)),
         _action(ViewerActionName.SAVE_AS_WORKFLOW, proposing),
         _action(ViewerActionName.REMOVE, permissions.removing),
     ]

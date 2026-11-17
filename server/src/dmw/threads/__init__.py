@@ -73,6 +73,7 @@ from dmw.threads.domain.entries import (
     ReleaseAnswer,
     ThreadEntry,
 )
+from dmw.threads.domain.fork_admission import PermissionSource, SourcedRefusal, fork_refusal
 from dmw.threads.domain.lifecycles import (
     HostOfferState,
     StepProgressState,
@@ -367,6 +368,7 @@ __all__ = [
     "PauseReason",
     "PcRequestUnanswered",
     "PendingToolApproval",
+    "PermissionSource",
     "PersonalMemoryPolicyName",
     "PlaceholderUse",
     "PlacementEvent",
@@ -411,6 +413,7 @@ __all__ = [
     "SessionTools",
     "SocketClosed",
     "SourceDraft",
+    "SourcedRefusal",
     "SpendProvider",
     "StartRoutes",
     "StatementDraft",
@@ -477,6 +480,7 @@ __all__ = [
     "build_threads_module",
     "check_call_line",
     "fill_call_line",
+    "fork_refusal",
     "found_call_line",
     "is_release_version",
     "may_change",

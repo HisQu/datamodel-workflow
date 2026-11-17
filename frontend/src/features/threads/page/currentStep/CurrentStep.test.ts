@@ -168,6 +168,17 @@ it("tells a participant of a Run that needs no PC that only its owner runs its s
   expect(reason?.textContent).toBe("threads.current.runNotHost");
 });
 
+it("tells a participant of a Run that needs no PC, who may ask for its host role, how to take it over", async () => {
+  // Spec: the orchestrator, 17 Nov 23:15: the step's take-over showed only on a Run that needs a DMW Connector.
+  const viewer = { actions: [{ action: "run_step", target: "extract", refusal: "saved_not_host", concern: "viewer" }, { action: "request_hosting", target: null, refusal: null }] };
+  const noPc = { ...overview, state: "saved", viewer, needs: { connector: false, llm: false } };
+  const participant = { ...context, viewerIsHost: false, mayWrite: false, nameOf: (id: string) => id, overview: noPc } as unknown as ThreadContextValue;
+  await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" } }, participant);
+  const tryAgain = button("threads.current.tryAgain");
+  const reason = container.querySelector(`[id="${tryAgain?.getAttribute("aria-describedby") ?? ""}"]`);
+  expect(reason?.textContent).toBe("threads.current.runTakeOver");
+});
+
 it("offers a closed Run's host no Try again: refused by where the Run is, not offered (W-22 slice 4, Sol r1 S2)", async () => {
   const viewer = { actions: [{ action: "run_step", target: "extract", refusal: "closed", concern: "state" }] };
   const closed = { ...context, overview: { ...overview, state: "closed", viewer } } as unknown as ThreadContextValue;
