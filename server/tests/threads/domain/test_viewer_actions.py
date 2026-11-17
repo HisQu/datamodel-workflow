@@ -15,6 +15,7 @@ from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.viewer_actions import (
     ThreadViewer,
+    ViewerAction,
     ViewerActionName,
     ViewerPermissions,
     thread_viewer,
@@ -141,6 +142,33 @@ def test_a_saved_runs_request_is_its_hosts_and_a_review_its_curators_whoever_hos
     assert _viewer(reviewing, OTHER)[ViewerActionName.ANSWER_REQUEST] is None, (
         "its curators' own rules decide"
     )
+
+
+def test_a_writer_without_what_the_runs_workflow_needs_is_refused_its_answer_with_its_remedy() -> (
+    None
+):
+    """Spec: Johannes, 17 Nov 09:07 (IM-DATA-MODEL): only people who may release answer a
+    release Run's steps. The permission is the person's, so it is said before the Run's own
+    rules (here a saved Run someone else hosts), with module A's remedy; writing stays open."""
+    remedy = AccessRemedy(needs="release", holders=["Releasers"], deciders=[], can_request=False)
+    log = LogBuilder().started(workflow=True)
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"))
+    log.human_step("review")
+    view = fold_path(log.entries, OUTLINE, first_own_number=1)
+    lacking = replace(_WRITES, may_run=False, run_remedy=remedy)
+
+    def actions(actor: UserId) -> dict[ViewerActionName, ViewerAction]:
+        viewer = thread_viewer(
+            view, str(actor), OUTLINE, permissions=lacking, serves_participants=False
+        )
+        return {action.action: action for action in viewer.actions}
+
+    for actor in (HOST, OTHER):
+        answering = actions(actor)[ViewerActionName.ANSWER_REQUEST]
+        assert answering.refusal is PermissionRefusal.MISSING_PERMISSION, actor
+        assert answering.remedy == remedy
+    assert actions(HOST)[ViewerActionName.POST_MESSAGE].refusal is None
 
 
 def test_a_closed_run_refuses_every_write() -> None:

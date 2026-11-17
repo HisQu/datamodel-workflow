@@ -114,6 +114,10 @@ class ViewerPermissions:
     comment_remedy: AccessRemedy | None = None
     propose_remedy: AccessRemedy | None = None
     remove_remedy: AccessRemedy | None = None
+    may_run: bool = True
+    """Every permission the Run's Workflow needs (`WorkflowOutline.needs`), which the answer
+    route requires."""
+    run_remedy: AccessRemedy | None = None
 
     @property
     def commenting(self) -> _Lacking | None:
@@ -126,6 +130,10 @@ class ViewerPermissions:
     @property
     def removing(self) -> _Lacking | None:
         return None if self.may_remove else _Lacking(self.remove_remedy)
+
+    @property
+    def running(self) -> _Lacking | None:
+        return None if self.may_run else _Lacking(self.run_remedy)
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,7 +194,11 @@ def thread_viewer(
         actions.append(
             _action(
                 ViewerActionName.ANSWER_REQUEST,
-                written(answer_refusal(view, actor, request.response_kind)),
+                # A permission the Run's Workflow needs is the person's, whatever the Run's state.
+                _commented(
+                    commenting or permissions.running,
+                    answer_refusal(view, actor, request.response_kind),
+                ),
                 target=str(request.request_entry),
             )
         )

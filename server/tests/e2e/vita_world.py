@@ -9,7 +9,8 @@ change and an accepted result to show, as `just sandbox walk` found it lacking (
     python -m tests.e2e.vita_world --sandbox-stage
 
 Ada Fictional administers the project and hosts the Run; Bruno Beispiel administers it too and
-may release, Clara Muster reads it. Fictional people and texts only.
+may release, Konrad Quellenfeld contributes and may write but not release, Clara Muster reads it.
+Fictional people and texts only.
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ from tests.e2e.library_project import EXAMPLE, PinnedProject, current_connector,
 from tests.e2e.sandbox_seed import (
     BRUNO,
     CLARA,
+    KONRAD,
     Membership,
     Seed,
     administrator,
@@ -115,6 +117,7 @@ def stage(client: TestClient) -> VitaWorld:
     bruno = approved_member(
         demo.api, BRUNO, Membership(project_id, ProjectRole.PROJECT_ADMINISTRATOR)
     )
+    konrad = approved_member(demo.api, KONRAD, Membership(project_id, ProjectRole.CONTRIBUTOR))
     clara = approved_member(demo.api, CLARA, Membership(project_id, ProjectRole.READER))
     pages = {
         "vita": f"/threads/{thread}",
@@ -123,7 +126,7 @@ def stage(client: TestClient) -> VitaWorld:
         "data-model": "/data-model",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Run
-    people = {"administrator": ada, "releaser": bruno, "reader": clara}
+    people = {"administrator": ada, "releaser": bruno, "contributor": konrad, "reader": clara}
     return VitaWorld(Seed(people, pages), project, accepted)
 
 

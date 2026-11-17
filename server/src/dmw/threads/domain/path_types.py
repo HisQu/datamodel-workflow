@@ -35,6 +35,16 @@ if TYPE_CHECKING:
 type StepKind = Literal["agent", "human", "tool"]
 
 
+class RunPermission(StrEnum):
+    """A project permission a built-in tool's effect runs under, for the person who confirmed
+    it; module A decides who holds it. A Run whose Workflow has such a step needs it of whoever
+    starts the Run or answers its person steps, so nobody finds out at its end (Johannes, 17 Nov
+    09:07, IM-DATA-MODEL; built provisionally, awaiting acceptance)."""
+
+    MAKE_RELEASE = "make_release"
+    """F17: make and publish a release."""
+
+
 @dataclass(frozen=True, slots=True)
 class OutlineStep:
     key: str
@@ -57,6 +67,8 @@ class OutlineStep:
     placement: StepPlacement | None = None
     """Where the step is placed: the Workflow version that places it itself and its key
     there (`FlatWorkflow.placement`)."""
+    needs: RunPermission | None = None
+    """A built-in tool step's: the permission its tool runs under, if any."""
 
 
 type PersonInputs = Mapping[str, frozenset[str]]
@@ -81,6 +93,11 @@ class WorkflowOutline:
 
     def step(self, key: str) -> OutlineStep | None:
         return next((step for step in self.steps if step.key == key), None)
+
+    @property
+    def needs(self) -> frozenset[RunPermission]:
+        """What starting and answering a Run of it needs: its tool steps' permissions."""
+        return frozenset(step.needs for step in self.steps if step.needs is not None)
 
     @property
     def keys(self) -> tuple[str, ...]:

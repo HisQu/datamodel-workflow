@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
+import BlockedState from "../../../../ui/feedback/BlockedState";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import AcceptResultStep from "../../../knowledgeData/results/AcceptResultStep";
 import KeepMemoryStep from "../../../memories/steps/KeepMemoryStep";
@@ -11,7 +12,7 @@ import { requestWaitText } from "../../status/requestWaitWords";
 import TalkWithAgent from "../../talk/TalkWithAgent";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
-import { actionDecision } from "../viewerActions";
+import { actionDecision, asDecision } from "../viewerActions";
 import EditStepView from "./EditStepView";
 
 interface WaitingStepViewProps {
@@ -36,11 +37,14 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   const waiting = overview.projection.open_human_step;
   if (!answering.allowed) {
     // Module C's decision comes first, also before an owner's own view (a review, a result, a memory) adds its rules: a
-    // closed Run takes no answer. Its log entry leaves the inputs to this view (F104), so they show here, to read.
+    // closed Run takes no answer. Its log entry leaves the inputs to this view (F104), so they show here, to read. A
+    // permission the person lacks, such as releasing in a release Run (Johannes, 17 Nov 09:07), says what would open it.
     return (
       <>
         <HumanStepInputs payload={payload} />
-        {waiting == null ? null : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
+        {answering.refusal === "missing_permission" ? <BlockedState decision={asDecision(answering, overview.projectId)} />
+          : waiting == null ? null
+          : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
       </>
     );
   }

@@ -40,6 +40,7 @@ from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
 )
 from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
     ONTOLOGY_RELEASE_DESCRIPTIONS,
+    ONTOLOGY_RELEASE_PERMISSIONS,
     ONTOLOGY_RELEASE_TOOLS,
 )
 from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import (
@@ -48,6 +49,7 @@ from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import (
 )
 from dmw.threads.preparation.step_catalogue.release_catalogue import (
     RELEASE_DESCRIPTIONS,
+    RELEASE_PERMISSIONS,
     RELEASE_TOOLS,
 )
 
@@ -55,6 +57,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from pydantic import JsonValue
+
+    from dmw.threads.domain.path_types import RunPermission
 
 DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
     {
@@ -346,6 +350,14 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
         **DERIVED_RECORDS_DESCRIPTIONS,
     }
 )
+
+
+BUILTIN_TOOL_PERMISSIONS: Final[Mapping[BuiltinToolRef, RunPermission]] = MappingProxyType(
+    {**RELEASE_PERMISSIONS, **ONTOLOGY_RELEASE_PERMISSIONS}
+)
+"""The built-in tools whose effect runs under a project permission of the person who confirmed
+it, checked again when it runs (`release_effects`, `ontology_release_effects`); a Run of a
+Workflow with one needs it of whoever starts the Run or answers its steps (`RunPermission`)."""
 
 
 @final

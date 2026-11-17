@@ -19404,6 +19404,16 @@
         "title": "StarredRouteKind",
         "type": "string"
       },
+      "StartDecisionQuestionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "workflow": {"title": "Workflow", "type": "string"}
+        },
+        "required": ["workflow", "bindings"],
+        "title": "StartDecisionQuestionBody",
+        "type": "object"
+      },
       "StartPreparationBody": {
         "additionalProperties": false,
         "properties": {
@@ -47958,6 +47968,83 @@
           }
         },
         "summary": "Of the Workflow items named, those the project's Threads were started from, newest start first, each once: what a Workflow list offers as recently used; writes nothing",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/start-decision": {
+      "post": {
+        "operationId": "start_decision_api_projects__project_id__threads_start_decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StartDecisionQuestionBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AccessAction"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Whether the caller may start a Run of the Workflow on these bindings: allowed, or refused for the first permission the start or the Workflow's steps need that they lack, with what would open it, as the start route decides; writes nothing",
         "tags": ["threads"]
       }
     },

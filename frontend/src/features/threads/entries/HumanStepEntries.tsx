@@ -19,9 +19,6 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { answerProblems, NO_ANSWER_PROBLEMS, sameAnnotations } from "../../annotation/annotationEditing";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { useAnnotationSetEditing } from "../../annotation/useAnnotationSetEditing";
-import { useProjects } from "../../../projects/projectContext";
-import BlockedState from "../../../ui/feedback/BlockedState";
-import { releaseDecision } from "../../knowledgeData/releases/releasePermission";
 import ReleasePartAnswer from "../../knowledgeData/releases/ReleasePartAnswer";
 import { readReleaseRequest, type ReleasePart } from "../../knowledgeData/releases/releaseRequest";
 import ReleaseRequestSummary from "../../knowledgeData/releases/ReleaseRequestSummary";
@@ -199,15 +196,14 @@ export function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payloa
   return definition.kind === "release_part" ? <ReleaseStepAnswer entry={entry} payload={payload} part={definition.part} /> : <ResponseAnswer entry={entry} payload={payload} />;
 }
 
+/** Who may answer is the Run's viewer decision, which a release Run's needs refuse to whoever may not release. */
 function ReleaseStepAnswer({ entry, payload, part }: { entry: ThreadEntry; payload: HumanStepRequestedPayload; part: ReleasePart }) {
   const { threadId, overview } = useThreadContext();
   return (
-    <BlockedState decision={releaseDecision(useProjects(), overview.projectId)}>
-      <div className="app-surface-muted rounded p-3">
-        {/* Each request its own form: the next part's request may arrive with this answer. */}
-        <ReleasePartAnswer key={entry.number} projectId={overview.projectId} threadId={threadId} answersEntry={entry.number} part={part} earlier={readReleaseRequest(reviewedInputOf(payload)?.value)} />
-      </div>
-    </BlockedState>
+    <div className="app-surface-muted rounded p-3">
+      {/* Each request its own form: the next part's request may arrive with this answer. */}
+      <ReleasePartAnswer key={entry.number} projectId={overview.projectId} threadId={threadId} answersEntry={entry.number} part={part} earlier={readReleaseRequest(reviewedInputOf(payload)?.value)} />
+    </div>
   );
 }
 

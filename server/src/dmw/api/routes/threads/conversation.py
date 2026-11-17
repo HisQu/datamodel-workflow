@@ -9,7 +9,7 @@ from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
 
-from dmw.accounts import Action
+from dmw.accounts import AccessAction, Action
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.content.dependencies import RequestLanguage
 from dmw.api.routes.content.project_content.process_contracts import PreparedWorkflowBody
@@ -50,9 +50,11 @@ from dmw.api.routes.threads.tool_approval_bodies import (
 from dmw.api.routes.threads.workflow_choice_bodies import (
     RecentWorkflowsBody,
     RecentWorkflowsQuestionBody,
+    StartDecisionQuestionBody,
     StartWorkflowsBody,
     StartWorkflowsQuestionBody,
 )
+from dmw.api.threads_people import run_actions
 from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
@@ -81,6 +83,9 @@ async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -
     project = ProjectId.parse(project_id)
     workflow = VersionRef.parse(body.workflow) if body.workflow is not None else None
     await caller.require(await _start_action(caller, workflow), project)
+    if workflow is not None:
+        needs = await caller.threads.starts.needs_of(workflow, body.bindings.content_version)
+        await caller.require_running(project, needs)
     loaded = await caller.threads.starts.start(
         project_id=project,
         title=body.title,
@@ -166,6 +171,24 @@ async def recent_workflows(
         project, frozenset(ItemId.parse(item) for item in body.among), limit=body.limit
     )
     return RecentWorkflowsBody(workflows=[str(item) for item in items])
+
+
+@threads_router.post(
+    "/projects/{project_id}/threads/start-decision",
+    summary="Whether the caller may start a Run of the Workflow on these bindings: allowed, or "
+    "refused for the first permission the start or the Workflow's steps need that they lack, "
+    "with what would open it, as the start route decides; writes nothing",
+    responses=THREAD_RESPONSES,
+)
+async def start_decision(
+    project_id: str, body: StartDecisionQuestionBody, caller: Caller
+) -> AccessAction:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    workflow = VersionRef.parse(body.workflow)
+    needs = await caller.threads.starts.needs_of(workflow, body.bindings.content_version)
+    starting = await _start_action(caller, workflow)
+    return await caller.decision(project, (starting, *run_actions(needs)))
 
 
 async def _start_action(caller: Caller, workflow: VersionRef | None) -> Action:
@@ -438,6 +461,9 @@ async def answer_tool_approval(
 )
 async def answer_human_step(thread_id: str, body: HumanInputBody, caller: Caller) -> ThreadEntry:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.COMMENT)
+    await caller.require_running(
+        thread.project_id, await caller.threads.reads.run_needs(thread.thread_id)
+    )
     return await caller.threads.conversation.record_human_input(
         thread.thread_id,
         answers_entry=body.answers_entry,

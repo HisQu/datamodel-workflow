@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from dmw.content.public.services import PreparedWorkflow
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.entries import CorrectionBase
+    from dmw.threads.domain.path_types import RunPermission
     from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
@@ -75,6 +76,14 @@ class ThreadStarts:
     async def purpose_of(self, workflow: VersionRef) -> WorkflowPurpose | None:
         """The job a Workflow version does for the web app's entry points (ADR-0031 D3)."""
         return (await self._context.content.process_items.open_workflow(workflow)).purpose
+
+    async def needs_of(
+        self, workflow: VersionRef, content_version: str
+    ) -> frozenset[RunPermission]:
+        """What a Run of the Workflow, its pins at `content_version`, needs of its starter
+        beyond starting (`WorkflowOutline.needs`)."""
+        outline = await self._context.outlines.outline(str(workflow), content_version)
+        return frozenset() if outline is None else outline.needs
 
     async def start(  # noqa: PLR0913 - keyword-only facts of one start
         self,

@@ -346,6 +346,7 @@ class LiveHub:
             comment_remedies, propose_remedies = await self._remedies(
                 overview, followers, commenters, proposers
             )
+            lacking_run = await self._lacking_run(overview, followers)
             for connection in followers:
                 viewer = thread_viewer(
                     overview.loaded.view,
@@ -357,6 +358,8 @@ class LiveHub:
                         may_remove=connection.user_id in removers,
                         comment_remedy=comment_remedies.get(connection.user_id),
                         propose_remedy=propose_remedies.get(connection.user_id),
+                        may_run=connection.user_id not in lacking_run,
+                        run_remedy=lacking_run.get(connection.user_id),
                     ),
                     serves_participants=overview.serves_participants,
                 )
@@ -400,6 +403,21 @@ class LiveHub:
             overview.loaded.thread.project_id,
             lacking_comment=lacking_comment,
             lacking_propose=lacking_propose,
+        )
+
+    async def _lacking_run(
+        self, overview: ThreadOverview, followers: Sequence[LiveConnection]
+    ) -> Mapping[UserId, AccessRemedy | None]:
+        """The followers who lack what the Run's Workflow needs of whoever answers it, with
+        what would open it; asked of module A only for a Workflow that needs something."""
+        outline = overview.loaded.outline
+        needs = frozenset() if outline is None else outline.needs
+        if self._permissions is None or not needs:
+            return {}
+        return await self._permissions.lacking_run(
+            overview.loaded.thread.project_id,
+            frozenset(connection.user_id for connection in followers),
+            needs,
         )
 
     async def _thread_state(self, thread_id: ThreadId) -> ThreadOverview | None:

@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
+    from dmw.threads.domain.path_types import RunPermission
 
 
 type PersonalMemoryPolicyName = Literal["keep", "confirm", "off"]
@@ -246,6 +247,13 @@ class PeoplePermissions(Protocol):
     ) -> frozenset[UserId]:
         """The active ones among `people` who may erase the project's Runs with everything
         they wrote, as the erasure route admits them (F158 part 3)."""
+        ...
+
+    async def lacking_run(
+        self, project_id: ProjectId, people: Collection[UserId], needs: Collection[RunPermission]
+    ) -> Mapping[UserId, AccessRemedy | None]:
+        """Those among `people` who lack one of `needs`, what a Run's Workflow needs of whoever
+        answers it, each with what would open the first they lack, as module A names it."""
         ...
 
     async def missing_remedies(

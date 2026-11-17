@@ -13,7 +13,6 @@ import AppButton from "../../../../ui/buttons/AppButton";
 import BlockedState from "../../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
-import { useReleaseStartCheck } from "../../../knowledgeData";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import EarlierRuns from "./EarlierRuns";
 import RunVersions from "./RunVersions";
@@ -25,6 +24,7 @@ import { entryBindings } from "./entrySelection";
 import { runTitle } from "./runTitle";
 import StartPlan from "./StartPlan";
 import { startBlockers } from "./startBlockers";
+import { useStartCheck } from "./startCheck";
 import { useFocusOnInputs } from "./useFocusOnInputs";
 import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
@@ -163,8 +163,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
   const routeNeed = useStartRouteNeed(projectId, workflow?.reference ?? null, contentVersion);
-  // A Run whose person steps its starter can't answer says so before it starts (Johannes, 12 Nov 10:38).
-  const releaseCheck = useReleaseStartCheck(projectId, contentVersion, workflow?.reference ?? null);
+  // A Run whose person steps its starter can't answer says so before it starts, as the server decides (Johannes, 12 Nov 10:38, 17 Nov 09:07).
+  const startDecision = useStartCheck(projectId, bindings, workflow?.reference ?? null);
   const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;
   // A free Thread may work on documents; a Workflow takes them where it binds a subject (F99).
   const takesEntries = workflow === null || (plan?.inputs.some((input) => input.binding === "subject") ?? false);
@@ -269,12 +269,12 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       {routeNeed.status === "failed" ? <ErrorNotice error={routeNeed.error} /> : null}
       <StartRoutes />
-      {releaseCheck.status === "refused" ? <BlockedState decision={releaseCheck.decision} /> : null}
-      {releaseCheck.status === "failed" ? <ErrorNotice error={releaseCheck.error} onRetry={releaseCheck.retry} /> : null}
+      {startDecision.status === "refused" ? <BlockedState decision={startDecision.decision} /> : null}
+      {startDecision.status === "failed" ? <ErrorNotice error={startDecision.error} onRetry={startDecision.retry} /> : null}
       <div ref={startRef} className="flex flex-wrap items-center justify-end gap-3">
         {missing === null ? null : <p id={`${requestKey}-missing`} className={FORM_HELP_TEXT_CLASS}>{missing}</p>}
         {lacksLlm ? <ConnectorSetupButton inline={true} /> : null}
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing || !ready || releaseCheck.status !== "clear"} aria-describedby={missing === null ? undefined : `${requestKey}-missing`}>
+        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing || !ready || startDecision.status !== "clear"} aria-describedby={missing === null ? undefined : `${requestKey}-missing`}>
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
       </div>

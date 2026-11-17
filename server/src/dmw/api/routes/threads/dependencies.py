@@ -11,7 +11,7 @@ from typing import Annotated, Final
 
 from fastapi import Depends, Request
 
-from dmw.accounts import AccountsModule, Action, Principal, ProjectResource
+from dmw.accounts import AccessAction, AccountsModule, Action, Principal, ProjectResource
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import (
@@ -19,10 +19,11 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.threads_people import RUN_ERASURE_NEEDS
+from dmw.api.threads_people import RUN_ERASURE_NEEDS, run_actions
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.threads import (
+    RunPermission,
     ThreadOverview,
     ThreadRecord,
     ThreadsModule,
@@ -91,10 +92,19 @@ class ThreadCaller:
         caller's COMMENT, PROPOSE_CHANGE and erasure (`RUN_ERASURE_NEEDS`) permissions; built
         for this caller only."""
         project = ProjectResource(overview.loaded.thread.project_id)
-        commenting, proposing, *erasing = await self.accounts.access.served_decisions(
-            self.principal, project, (Action.COMMENT, Action.PROPOSE_CHANGE, *RUN_ERASURE_NEEDS)
+        outline = overview.loaded.outline
+        running = run_actions(() if outline is None else outline.needs)
+        commenting, proposing, *others = await self.accounts.access.served_decisions(
+            self.principal,
+            project,
+            (Action.COMMENT, Action.PROPOSE_CHANGE, *RUN_ERASURE_NEEDS, *running),
         )
+        erasing = others[: len(RUN_ERASURE_NEEDS)]
         refused_erasing = next((decision for decision in erasing if not decision.allowed), None)
+        refused_running = next(
+            (decision for decision in others[len(RUN_ERASURE_NEEDS) :] if not decision.allowed),
+            None,
+        )
         return thread_viewer(
             overview.loaded.view,
             str(self.principal.user_id),
@@ -106,9 +116,26 @@ class ThreadCaller:
                 comment_remedy=commenting.remedy,
                 propose_remedy=proposing.remedy,
                 remove_remedy=None if refused_erasing is None else refused_erasing.remedy,
+                may_run=refused_running is None,
+                run_remedy=None if refused_running is None else refused_running.remedy,
             ),
             serves_participants=overview.serves_participants,
         )
+
+    async def decision(self, project_id: ProjectId, actions: tuple[Action, ...]) -> AccessAction:
+        """Module A's decision on taking every one of `actions`: the first refused, else the
+        first allowed."""
+        decisions = await self.accounts.access.served_decisions(
+            self.principal, ProjectResource(project_id), actions
+        )
+        return next((decision for decision in decisions if not decision.allowed), decisions[0])
+
+    async def require_running(self, project_id: ProjectId, needs: frozenset[RunPermission]) -> None:
+        """Module A's refusal of the first permission a Run's Workflow needs that the caller
+        lacks (`WorkflowOutline.needs`): the start and the answer routes' guard, which the
+        start's decision and the Run's viewer offer by."""
+        for action in run_actions(needs):
+            await self.require(action, project_id)
 
     async def require_erasing_runs(self, project_id: ProjectId) -> None:
         """The erasure route's guard (F158 part 3): module A's refusal of the first action of

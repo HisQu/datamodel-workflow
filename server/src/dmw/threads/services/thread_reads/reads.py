@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.threads.domain.capability_basis import RouteUnavailability
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.path_types import PathView
+    from dmw.threads.domain.path_types import PathView, RunPermission
     from dmw.threads.domain.recordings import ImportedExample
     from dmw.threads.domain.settings import StepRoute
     from dmw.threads.domain.turn_record import TurnRecord
@@ -197,6 +197,12 @@ class ThreadReads:
         if stored is None:
             return None
         return turn_route_unavailability(routes, stored.capability_report())
+
+    async def run_needs(self, thread_id: ThreadId) -> frozenset[RunPermission]:
+        """What answering the Run's person steps needs beyond writing in it: its Workflow's
+        (`WorkflowOutline.needs`); nothing for a Run that follows none."""
+        outline = (await self._context.runner.load(thread_id)).outline
+        return frozenset() if outline is None else outline.needs
 
     async def step_plans(
         self,
