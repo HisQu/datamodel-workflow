@@ -37,7 +37,7 @@ describe("whom a waiting person step waits for (W-22 slice 1)", () => {
 describe("a step nobody answers where it waits (the orchestrator's walk on 710adf694)", () => {
   // Spec: on held-release, Bruno's badge and line agree that the Run waits on a host who may not do what it needs, and
   // name the host and the permission; Konrad, its host, is told his own missing permission, as his step shows it.
-  const releasing = { needs: "release", holders: ["Administrators"], deciders: ["Bruno Beispiel"], canRequest: false };
+  const releasing = { needs: "release", holders: [{ name: "Administrators", system: null }], deciders: ["Bruno Beispiel"], canRequest: false };
   const answer = (refusal: ActionDecision["refusal"], remedy: ActionDecision["remedy"]): ActionDecision => ({ allowed: false, refusal, concern: null, remedy });
 
   it("names the host and what they lack to others, and their own missing permission to the host", () => {

@@ -80,7 +80,7 @@ it("reads the start's decision on the release and shows a person who may not rel
   // and shows it as the start does: what is needed, the groups that have it and who can add it.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  fixture.decision = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "release", holders: ["Administrators"], deciders: ["Bruno Beispiel"], canRequest: false }, projectId: "fictional-project" };
+  fixture.decision = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "release", holders: [{ name: "Administrators", system: null }], deciders: ["Bruno Beispiel"], canRequest: false }, projectId: "fictional-project" };
   fixture.blocker = "noAccepted";
   fixture.blockerRead = 0;
   const host = document.createElement("div");
