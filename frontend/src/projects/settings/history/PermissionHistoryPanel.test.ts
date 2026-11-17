@@ -83,26 +83,36 @@ it("names each changed rule's value before and after, the first record only the 
   const values = (index: number) => [...container.querySelectorAll(":scope > ol > li")][index]?.querySelectorAll("ul > li") ?? [];
   const group = i18n.t("projects.settings.rules.names.new_member_group");
   const publish = i18n.t("projects.settings.rules.names.publish_to_researchspace");
+  // In the one selection's order, as Rules › Rule history lists them (walk 6 of 17 Nov).
   expect([...values(0)].map((line) => line.textContent)).toEqual([
-    i18n.t("permissionHistory.ruleChanged", { rule: group, from: i18n.t("access.systemGroups.readers"), to: "Seminar" }),
     i18n.t("permissionHistory.ruleChanged", { rule: publish, from: i18n.t("permissionHistory.ruleOff"), to: i18n.t("permissionHistory.ruleOn") }),
+    i18n.t("permissionHistory.ruleChanged", { rule: group, from: i18n.t("access.systemGroups.readers"), to: "Seminar" }),
   ]);
   expect([...values(1)].map((line) => line.textContent)).toEqual([
-    i18n.t("permissionHistory.ruleSet", { rule: group, to: i18n.t("access.systemGroups.readers") }),
     i18n.t("permissionHistory.ruleSet", { rule: publish, to: i18n.t("permissionHistory.ruleOff") }),
+    i18n.t("permissionHistory.ruleSet", { rule: group, to: i18n.t("access.systemGroups.readers") }),
   ]);
   await unmount();
 });
 
 // Spec: Sol's round of 17 Nov, P2: the history named on/off values of personal skills in shared
 // Runs, a rule the Rules tab hides as unbuilt. The history names the values of the rules the
-// screens show, one selection for both (`shownRules.ts`), and no others.
-it("names no value of a rule the Rules tab hides", async () => {
+// screens show, one selection for both (`shownRules.ts`), and no others. Walk 6 of 17 Nov: an
+// entry that changed only hidden rules showed a bare headline; it shows not at all, as Rules ›
+// Rule history leaves that change out.
+it("names no value of a rule the Rules tab hides, and no change of hidden rules alone", async () => {
+  const hiddenOnly = rulesEvent("hidden-only", {
+    changed: ["personal_skills_in_shared_threads"], reason: "Shared Threads use shared skills.", before: RULES,
+    after: { ...RULES, personalSkillsInSharedThreads: true }, groupNamesThen: new Map(),
+  });
   const changed = rulesEvent("changed", {
     changed: ["personal_skills_in_shared_threads", "publish_to_researchspace"], reason: "Fictional.", before: RULES,
     after: { ...RULES, personalSkillsInSharedThreads: true, publishToResearchSpace: true }, groupNamesThen: new Map(),
   });
-  const { container, unmount } = await render([changed]);
+  const { container, unmount } = await render([hiddenOnly, changed]);
+
+  expect(container.querySelectorAll(":scope > ol > li")).toHaveLength(1);
+  expect(container.textContent).not.toContain("Shared Threads use shared skills.");
 
   expect([...container.querySelectorAll("ul > li")].map((line) => line.textContent)).toEqual([
     i18n.t("permissionHistory.ruleChanged", {

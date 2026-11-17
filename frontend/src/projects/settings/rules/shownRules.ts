@@ -28,6 +28,12 @@ export function isShownRule(rule: ProjectRuleName): rule is ShownRule {
   return (SHOWN_RULES as readonly ProjectRuleName[]).includes(rule);
 }
 
+/** The shown rules among `rules`, in the selection's order, so both views list a record's rules
+ * alike (walk 6 of 17 Nov); empty where all are hidden, and then neither view shows the change. */
+export function shownOf(rules: readonly ProjectRuleName[]): ShownRule[] {
+  return SHOWN_RULES.filter((rule) => rules.includes(rule));
+}
+
 /**
  * The one own-change row DMW enforces today, of `merge_rules`: tools and skills with code
  * (ADR-0028; the other rows wait for ADR-0026 slice 2 and stay hidden, redesign R3-2 "Own changes").

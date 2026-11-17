@@ -8,7 +8,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { itemKindText } from "../../../features/workflows/inputCards/typeWords";
 import { useProjects } from "../../projectContext";
-import { isShownRule } from "../rules/shownRules";
+import { shownOf } from "../rules/shownRules";
 import { personName, ruleName } from "../settingsTexts";
 import { historyLines, type HistoryLine } from "./historyLines";
 import { ruleValue, type RuleValueWords } from "./ruleValues";
@@ -33,7 +33,8 @@ export default function PermissionHistoryPanel({ projectId }: { projectId: strin
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const [events, list] = state.value;
-  if (events.length === 0) {
+  const lines = historyLines(events);
+  if (lines.length === 0) {
     return <p className="app-text-muted text-sm">{t("permissionHistory.empty")}</p>;
   }
   const namer = groupNamer(t, list);
@@ -46,7 +47,7 @@ export default function PermissionHistoryPanel({ projectId }: { projectId: strin
   };
   return (
     <ol className="app-divide-y text-sm">
-      {historyLines(events).reverse().map((line) => (
+      {lines.reverse().map((line) => (
         <HistoryEntry key={line.first.eventId} line={line} namer={namer} words={words} />
       ))}
     </ol>
@@ -79,7 +80,7 @@ function RuleValues({ rules, words }: { rules: RulesRecord; words: RuleValueWord
   const { t } = words;
   const { after, before } = rules;
   if (after === null) return null;
-  const lines = rules.changed.filter(isShownRule).flatMap((name) => {
+  const lines = shownOf(rules.changed).flatMap((name) => {
     const to = ruleValue(name, after, words);
     if (to === null) return [];
     const from = before === null ? null : ruleValue(name, before, words);
@@ -103,7 +104,7 @@ function EventText({ event, namer }: { event: PermissionEvent; namer: GroupNamer
     // With the values, each rule is named once, in its own line below (walk 5 of 17 Nov).
     return event.rules.after !== null
       ? <>{t("permissionHistory.rulesChangedHeadline")}</>
-      : <>{t("permissionHistory.rulesChanged", { rules: event.rules.changed.filter(isShownRule).map((name) => ruleName(t, name)).join(", ") })}</>;
+      : <>{t("permissionHistory.rulesChanged", { rules: shownOf(event.rules.changed).map((name) => ruleName(t, name)).join(", ") })}</>;
   }
   if (event.curatedKinds !== null) {
     return event.curatedKinds.length === 0
