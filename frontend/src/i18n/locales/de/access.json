@@ -1,6 +1,7 @@
 {
   "add": "Hinzufügen",
   "addPeople": "Personen hinzufügen",
+  "addPeopleNoGroup": "Hier gibt es keine Gruppe, die Sie vergeben dürfen; Sie können niemanden hinzufügen.",
   "addTo": "Zu „{{group}}“ hinzufügen",
   "allowedBy": {
     "administrators": "Administration",

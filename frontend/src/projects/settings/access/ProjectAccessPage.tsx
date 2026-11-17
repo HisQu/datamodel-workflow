@@ -149,17 +149,24 @@ interface AddPeopleFieldProps {
 }
 
 /**
- * Add people, starting at the project's new-member group where the viewer may give it a
- * newcomer, else at the least powerful such group, as a new join link does: both ask the server
- * which groups those are (`useGivableGroups`). Until it answers, or where it refuses, nothing is
- * preset; the person chooses, and the server checks each addition.
+ * Add people into the project's own groups the viewer may give a newcomer, as a new join link
+ * offers them (walk 5 of 17 Nov: rank alone offered groups the server then refused), and the
+ * included installation groups whose members they may change. It starts at the project's
+ * new-member group where it is one of those, else at the least powerful. Both ask the
+ * server which groups those are (`useGivableGroups`); where it fails to answer, the project's
+ * groups are offered by rank with nothing preset. The server checks each addition.
  */
 function AddPeopleField({ projectId, list, namer, addable, preset, onAdd }: AddPeopleFieldProps) {
+  const { t } = useTranslation();
   const { state: givable } = useGivableGroups(projectId, list);
+  if (givable.status === "loading") return null;
   const offered = givable.status === "loaded" ? givable.value.filter((group) => group.membersManageable) : [];
+  const own = givable.status === "loaded" ? offered : addable.filter((group) => group.projectId !== null);
+  const groups = [...own, ...addable.filter((group) => group.projectId === null)];
+  if (groups.length === 0) return <p className="text-sm">{t("access.addPeopleNoGroup")}</p>;
   return (
     <AddMemberField
-      groups={addable.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
+      groups={groups.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
       defaultGroupId={defaultGroupForNewMembers(offered, preset)?.groupId ?? ""}
       onAddToGroup={onAdd}
     />
