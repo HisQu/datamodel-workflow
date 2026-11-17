@@ -23,7 +23,6 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
 }));
 vi.mock("../../../../api/content/workflowsApi", () => ({ listWorkflows: vi.fn(() => Promise.resolve({ version: BINDINGS.content_version, workflows: [] })) }));
 vi.mock("../../data/useThreadProcess", () => ({ useThreadProcess: () => ({ state: { status: "loaded", value: null } }) }));
-vi.mock("../../../versions/labels/useVersionLabels", () => ({ useVersionLabels: () => ({ status: "loaded", value: new Map() }), labelOf: () => null }));
 vi.mock("../startCommands", () => ({ startFork: vi.fn(() => Promise.resolve({ threadId: "fork-1" })) }));
 
 let container: HTMLDivElement;
