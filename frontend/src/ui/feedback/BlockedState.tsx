@@ -17,7 +17,6 @@ import { decisionReason, needText } from "./refusalWords";
  */
 export default function BlockedState({ decision, children = null }: { decision: Decision; children?: ReactNode }) {
   const { t, i18n } = useTranslation();
-  const { pathname } = useLocation();
   const { remedy } = decision;
   if (decision.refusal === null) return children;
   if (decision.refusal !== "missing_permission" || remedy === null) return <p className="text-sm">{decisionReason(t, decision)}</p>;
@@ -32,11 +31,16 @@ export default function BlockedState({ decision, children = null }: { decision: 
     <div className="space-y-2 text-sm">
       <p className="font-semibold">{t("refusals.blocked.need", { permission: needText(t, remedy.needs) })}</p>
       <p className="app-text-muted">{who.join(" ")}</p>
-      {/* Never a way to the page one is on (walk 4 of 17 Nov). */}
-      {decision.projectId === null || pathname === appPaths.projectSettingsAccess(decision.projectId) ? null : (
-        <p><Link className="app-link" to={appPaths.projectSettingsAccess(decision.projectId)}>{t("refusals.blocked.accessPage")}</Link></p>
-      )}
+      {decision.projectId === null ? null : <AccessPageLink projectId={decision.projectId} />}
       {remedy.canRequest ? <AskForAccess projectId={decision.projectId} needs={remedy.needs} /> : null}
     </div>
   );
+}
+
+/** The way to the project's Access page; never on that page itself (walk 4 of 17 Nov). */
+function AccessPageLink({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const path = appPaths.projectSettingsAccess(projectId);
+  return pathname === path ? null : <p><Link className="app-link" to={path}>{t("refusals.blocked.accessPage")}</Link></p>;
 }
