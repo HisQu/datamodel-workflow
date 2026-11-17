@@ -37,7 +37,10 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.values import ThreadsModel
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.kernel.action_decisions import AccessRemedy
+    from dmw.kernel.ids import UserId
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
 
 
@@ -100,6 +103,21 @@ class ThreadViewer(ThreadsModel):
 
 
 @dataclass(frozen=True, slots=True)
+class HostLacking:
+    """The Run's host lacks what its Workflow needs, so while it is saved nobody answers its
+    steps; module A's remedy for the host lets a step say what they lack."""
+
+    remedy: AccessRemedy | None
+
+    @classmethod
+    def among(
+        cls, lacking: Mapping[UserId, AccessRemedy | None], host: UserId
+    ) -> HostLacking | None:
+        """The host's lack among those who lack what the Workflow needs, with their remedy."""
+        return cls(lacking[host]) if host in lacking else None
+
+
+@dataclass(frozen=True, slots=True)
 class ViewerPermissions:
     """Module A's project permissions of the person reading, given as values, and what would
     open each one they lack."""
@@ -114,6 +132,12 @@ class ViewerPermissions:
     comment_remedy: AccessRemedy | None = None
     propose_remedy: AccessRemedy | None = None
     remove_remedy: AccessRemedy | None = None
+    may_run: bool = True
+    """Every permission the Run's Workflow needs (`WorkflowOutline.needs`), which the answer
+    route requires."""
+    run_remedy: AccessRemedy | None = None
+    host_lacking: HostLacking | None = None
+    """Set where the Run's host lacks what its Workflow needs: while saved, only they answer."""
 
     @property
     def commenting(self) -> _Lacking | None:
@@ -127,6 +151,10 @@ class ViewerPermissions:
     def removing(self) -> _Lacking | None:
         return None if self.may_remove else _Lacking(self.remove_remedy)
 
+    @property
+    def running(self) -> _Lacking | None:
+        return None if self.may_run else _Lacking(self.run_remedy)
+
 
 @dataclass(frozen=True, slots=True)
 class _Lacking:
@@ -135,7 +163,7 @@ class _Lacking:
     remedy: AccessRemedy | None
 
 
-type _Refusal = ActionRefusal | _Lacking | None
+type _Refusal = ActionRefusal | _Lacking | HostLacking | None
 
 
 def _action(
@@ -146,6 +174,13 @@ def _action(
             action=action,
             target=target,
             refusal=PermissionRefusal.MISSING_PERMISSION,
+            remedy=refusal.remedy,
+        )
+    if isinstance(refusal, HostLacking):
+        return ViewerAction(
+            action=action,
+            target=target,
+            refusal=ActionRefusal.HOST_LACKS_PERMISSION,
             remedy=refusal.remedy,
         )
     return ViewerAction(action=action, target=target, refusal=refusal)
@@ -186,7 +221,11 @@ def thread_viewer(
         actions.append(
             _action(
                 ViewerActionName.ANSWER_REQUEST,
-                written(answer_refusal(view, actor, request.response_kind)),
+                # Whose answer the step waits for comes first: only a person who could answer it
+                # is told what the Run's Workflow needs of them, with its remedy.
+                commenting
+                or _host_lacking(answer_refusal(view, actor, request.response_kind), permissions)
+                or permissions.running,
                 target=str(request.request_entry),
             )
         )
@@ -196,13 +235,25 @@ def thread_viewer(
         )
     )
     proposing = permissions.proposing
-    actions.extend(_hosting_actions(view, actor, proposing=proposing))
+    actions.extend(_hosting_actions(view, actor, proposing=proposing, running=permissions.running))
     actions += [
-        _action(ViewerActionName.FORK, proposing),
+        # A fork is a start of the Run's Workflow, admitted as every start is (`RunAdmission`).
+        _action(ViewerActionName.FORK, proposing or permissions.running),
         _action(ViewerActionName.SAVE_AS_WORKFLOW, proposing),
         _action(ViewerActionName.REMOVE, permissions.removing),
     ]
     return ThreadViewer(actions=actions)
+
+
+def _host_lacking(
+    refusal: ActionRefusal | None, permissions: ViewerPermissions
+) -> ActionRefusal | HostLacking | None:
+    """A saved Run's step waits for its host; one who lacks what its Workflow needs never
+    answers it, so the viewer is told what the host lacks and to fork rather than to wait
+    (Sol P2-4)."""
+    if refusal is ActionRefusal.SAVED_NOT_HOST and permissions.host_lacking is not None:
+        return permissions.host_lacking
+    return refusal
 
 
 def _commented(commenting: _Lacking | None, *refusals: ActionRefusal | None) -> _Refusal:
@@ -248,20 +299,24 @@ def _step_actions(
 
 
 def _hosting_actions(
-    view: PathView, actor: str, *, proposing: _Lacking | None
+    view: PathView, actor: str, *, proposing: _Lacking | None, running: _Lacking | None
 ) -> list[ViewerAction]:
     """The host's own actions and the way to them (P9): each listed where it applies to the Run
-    now, refused by the rule its command raises from."""
+    now, refused by the rule its command raises from; a batch's items start as every Run does."""
     hosting = hosting_refusal(view, actor)
     actions = [
         _action(ViewerActionName.RENAME, hosting),
         _action(ViewerActionName.CHANGE_SETTINGS, hosting),
         _action(ViewerActionName.OFFER_HOSTING, hosting),
         _action(ViewerActionName.ATTACH, hosting or proposing),
-        # The permission outlasts an open turn, so it is the reason shown first.
-        _action(ViewerActionName.ACCEPT_HOSTING, proposing or hand_off_refusal(view)),
+        # The permissions outlast an open turn, so they are the reason shown first. A host holds
+        # what the Run's Workflow needs, as `RunAdmission` decides at the hand-off.
+        _action(ViewerActionName.ACCEPT_HOSTING, proposing or running or hand_off_refusal(view)),
         _action(ViewerActionName.APPROVE_HOSTING, hand_off_refusal(view)),
-        _action(ViewerActionName.REQUEST_HOSTING, take_hosting_refusal(view, actor) or proposing),
+        _action(
+            ViewerActionName.REQUEST_HOSTING,
+            take_hosting_refusal(view, actor) or proposing or running,
+        ),
         _action(ViewerActionName.SWITCH_WORKFLOW, hosting or turn_refusal(view)),
     ]
     if view.state is ThreadState.LIVE:
@@ -271,7 +326,7 @@ def _hosting_actions(
     if closed_refusal(view) is not None:
         actions.append(_action(ViewerActionName.REOPEN, host_refusal(view, actor)))
     if view.workflow is not None:
-        actions.append(_action(ViewerActionName.RUN_ON_MANY, hosting))
+        actions.append(_action(ViewerActionName.RUN_ON_MANY, hosting or running))
         leaving = (
             ViewerActionName.LEAVE_WORKFLOW
             if view.workflow_active

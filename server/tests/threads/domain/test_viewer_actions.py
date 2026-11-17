@@ -14,7 +14,9 @@ from dmw.threads.domain.action_rules import ActionRefusal
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.viewer_actions import (
+    HostLacking,
     ThreadViewer,
+    ViewerAction,
     ViewerActionName,
     ViewerPermissions,
     thread_viewer,
@@ -24,7 +26,7 @@ from tests.threads.log_builder import HOST, OTHER, OUTLINE, LogBuilder
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import UserId
-    from dmw.threads.domain.path_types import WorkflowOutline
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
 
 
 _WRITES = ViewerPermissions(may_comment=True, may_propose=True, may_remove=False)
@@ -145,6 +147,108 @@ def test_a_saved_runs_request_is_its_hosts_and_a_review_its_curators_whoever_hos
     assert _viewer(reviewing, OTHER)[ViewerActionName.ANSWER_REQUEST] is None, (
         "its curators' own rules decide"
     )
+
+
+def _saved_waiting_for_its_host() -> PathView:
+    log = LogBuilder().started(workflow=True)
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"))
+    log.human_step("review")
+    return fold_path(log.entries, OUTLINE, first_own_number=1)
+
+
+def _actions(
+    view: PathView, actor: UserId, permissions: ViewerPermissions
+) -> dict[ViewerActionName, ViewerAction]:
+    viewer = thread_viewer(
+        view, str(actor), OUTLINE, permissions=permissions, serves_participants=False
+    )
+    return {action.action: action for action in viewer.actions}
+
+
+def test_only_a_person_who_could_answer_is_told_what_the_runs_workflow_needs_of_them() -> None:
+    """Spec: Johannes, 17 Nov 09:07 (IM-DATA-MODEL): only people who may release answer a
+    release Run's steps; and the orchestrator's walk on ba58c3c7c, fault 1: whose answer a step
+    waits for is said before a missing permission, so a person who isn't asked reads one line,
+    and only one who could otherwise answer gets module A's remedy. Writing stays open."""
+    remedy = AccessRemedy(needs="release", holders=["Releasers"], deciders=[], can_request=False)
+    view = _saved_waiting_for_its_host()
+    lacking = replace(_WRITES, may_run=False, run_remedy=remedy)
+
+    asked = _actions(view, HOST, lacking)[ViewerActionName.ANSWER_REQUEST]
+    assert asked.refusal is PermissionRefusal.MISSING_PERMISSION
+    assert asked.remedy == remedy
+    not_asked = _actions(view, OTHER, lacking)[ViewerActionName.ANSWER_REQUEST]
+    assert not_asked.refusal is ActionRefusal.SAVED_NOT_HOST
+    assert not_asked.remedy is None
+    assert _actions(view, HOST, lacking)[ViewerActionName.POST_MESSAGE].refusal is None
+
+
+def test_a_saved_runs_step_its_host_may_not_answer_tells_others_to_fork_not_to_wait() -> None:
+    """Spec: Sol's round on 5beabbda8, P2-4, and the orchestrator, 17 Nov: a saved Run waits for
+    its host; one who lacks what its Workflow needs never answers, so a person who may is told
+    to fork it, never given the host's PC. Nobody but the host is asked, so nobody else is told
+    their own missing permission there."""
+    view = _saved_waiting_for_its_host()
+
+    def answering(permissions: ViewerPermissions) -> object:
+        return _actions(view, OTHER, permissions)[ViewerActionName.ANSWER_REQUEST].refusal
+
+    host_lacking = replace(_WRITES, host_lacking=HostLacking(None))
+    assert answering(host_lacking) is ActionRefusal.HOST_LACKS_PERMISSION
+    assert ActionRefusal.HOST_LACKS_PERMISSION.concern is RefusalConcern.STATE
+    assert answering(_WRITES) is ActionRefusal.SAVED_NOT_HOST, "a host who may: wait"
+    assert answering(replace(host_lacking, may_run=False)) is ActionRefusal.HOST_LACKS_PERMISSION
+
+
+def test_a_step_its_host_may_not_answer_names_what_the_host_lacks() -> None:
+    """Spec: the orchestrator's walk on 710adf694, fault 1: on held-release the step's line named
+    neither its host nor the missing permission; module C's refusal carries module A's remedy for
+    the host, so the step can say what they lack."""
+    remedy = AccessRemedy(needs="release", holders=["Releasers"], deciders=[], can_request=False)
+    held = replace(_WRITES, host_lacking=HostLacking(remedy))
+
+    answering = _actions(_saved_waiting_for_its_host(), OTHER, held)[
+        ViewerActionName.ANSWER_REQUEST
+    ]
+    assert answering.refusal is ActionRefusal.HOST_LACKS_PERMISSION
+    assert answering.remedy == remedy
+
+
+def test_a_fork_and_a_batch_are_offered_only_to_whoever_the_start_would_admit() -> None:
+    """Spec: the orchestrator's walk on ba58c3c7c, fault 3: a fork and a batch's items start the
+    Run's Workflow, which `RunAdmission` refuses to whoever lacks what it needs; the viewer offers
+    them by the same decision, with module A's remedy, and PROPOSE_CHANGE is said first."""
+    remedy = AccessRemedy(needs="release", holders=["Releasers"], deciders=[], can_request=False)
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    view = fold_path(log.entries, OUTLINE, first_own_number=1)
+    lacking = replace(_WRITES, may_run=False, run_remedy=remedy)
+
+    offered = _actions(view, HOST, lacking)
+    for action in (ViewerActionName.FORK, ViewerActionName.RUN_ON_MANY):
+        assert offered[action].refusal is PermissionRefusal.MISSING_PERMISSION, action
+        assert offered[action].remedy == remedy
+    assert _actions(view, HOST, _WRITES)[ViewerActionName.FORK].refusal is None
+    assert _actions(view, HOST, _WRITES)[ViewerActionName.RUN_ON_MANY].refusal is None
+    propose = AccessRemedy(needs="propose", holders=[], deciders=[], can_request=True)
+    neither = replace(lacking, may_propose=False, propose_remedy=propose)
+    assert _actions(view, HOST, neither)[ViewerActionName.FORK].remedy == propose
+
+
+def test_the_host_role_is_offered_only_to_whoever_its_runs_workflow_would_admit() -> None:
+    """Spec: the orchestrator on 710adf694: taking the host role passes `RunAdmission` as a
+    start does, so the viewer offers asking for it and accepting it by that decision, with
+    module A's remedy; a person who may run the Workflow is offered both as before."""
+    remedy = AccessRemedy(needs="release", holders=["Releasers"], deciders=[], can_request=False)
+    view = fold_path(LogBuilder().started(workflow=True).entries, OUTLINE, first_own_number=1)
+    lacking = replace(_WRITES, may_run=False, run_remedy=remedy)
+
+    for action in (ViewerActionName.REQUEST_HOSTING, ViewerActionName.ACCEPT_HOSTING):
+        refused = _actions(view, OTHER, lacking)[action]
+        assert refused.refusal is PermissionRefusal.MISSING_PERMISSION, action
+        assert refused.remedy == remedy
+        assert _actions(view, OTHER, _WRITES)[action].refusal is None, action
 
 
 def test_a_closed_run_refuses_every_write() -> None:

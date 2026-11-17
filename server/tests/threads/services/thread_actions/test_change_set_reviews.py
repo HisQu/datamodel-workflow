@@ -37,7 +37,7 @@ from tests.threads.process_support import (
     change_set_review_step,
     check_step,
     guideline_tool,
-    merge_step,
+    merge_after_review,
     tool_step,
     use,
     workflow,
@@ -46,11 +46,15 @@ from tests.threads.tool_run_support import finish_run
 from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from pydantic import JsonValue
 
     from dmw.content.public.process import StepContent
     from dmw.threads import LoadedThread
     from tests.threads.support import World
+
+    type MoreSteps = Callable[[Proposal], Awaitable[list[JsonValue]]]
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -74,11 +78,11 @@ def world(processes_world: World) -> World:
 
 
 async def _review_waiting(
-    world: World, *, then_merge: bool = False, review_step: StepContent | None = None
+    world: World, *, review_step: StepContent | None = None, then: MoreSteps | None = None
 ) -> tuple[LoadedThread, int, ChangeSetResult]:
-    """Render proposes a change set, the checks run, and the curators' review waits; with
-    `then_merge`, a merge step follows the review. `review_step` is the review's own step,
-    if not the plain one."""
+    """Render proposes a change set, the checks run, and the curators' review waits; `then`
+    adds the steps that follow the review. `review_step` is the review's own step, if not the
+    plain one."""
     proposal = Proposal(world)
     tool = await proposal.add(guideline_tool())
     render = await proposal.add(
@@ -99,9 +103,7 @@ async def _review_waiting(
         use("check", check, from_render),
         use("review", review, from_render),
     ]
-    if then_merge:
-        merge = await proposal.add(merge_step())
-        steps.append(use("merge", merge, {"change_set": {"from_step": "review", "part": "result"}}))
+    steps += [] if then is None else await then(proposal)
     pipeline = await proposal.add(workflow(steps))
     version = await proposal.merge()
     loaded = await world.threads.starts.start(
@@ -252,7 +254,7 @@ async def _approve_and_ask_to_merge(
 
 async def test_the_merge_step_merges_as_the_curator_who_asked(world: World) -> None:
     """ADR-0026-D2 and D7: the built-in step merges after the answer, as its curator."""
-    loaded, request, change_set = await _review_waiting(world, then_merge=True)
+    loaded, request, change_set = await _review_waiting(world, then=merge_after_review)
     _, second = await _approve_and_ask_to_merge(world, loaded, request, change_set)
 
     change_set_id = ChangeSetId.parse(change_set.change_set_id)
@@ -276,7 +278,7 @@ async def _notices(world: World, loaded: LoadedThread) -> list[OutcomeNoticePayl
 async def test_the_thread_learns_the_merge_once_and_a_fork_cannot_answer(world: World) -> None:
     """ADR-0026-D3 and D4: the Thread that proposed and reviews the change set gets one
     notice of the merge; a fork of it shows the review read-only."""
-    loaded, request, change_set = await _review_waiting(world, then_merge=True)
+    loaded, request, change_set = await _review_waiting(world, then=merge_after_review)
     curator = UserId.generate()
     world.curation.curators.add(curator)
     fork = await world.threads.starts.fork(

@@ -4,15 +4,12 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
-import type { Decision } from "../../../../api/access/decisions";
 import type { ApiSchema } from "../../../../api/apiSchema";
 import { processTerm } from "../../../../api/content/processTerms";
 import ReleasePreparation from "./ReleasePreparation";
 
-const fixture = vi.hoisted((): { releasing: Decision } => ({ releasing: { refusal: null, concern: null, remedy: null, projectId: "fictional-project" } }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
-vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({}) }));
-vi.mock("../../../knowledgeData/releases/releasePermission", async (original) => ({ ...await original(), releaseDecision: () => fixture.releasing }));
+vi.mock("../../../../api/access/accessRequestsApi", () => ({ listOwnRequests: vi.fn(() => Promise.resolve([])) }));
 
 const MODULE_RELEASE = "https://example.org/fictional/process#ModuleRelease";
 /** A listed Workflow exporting one data type, in the shape `GET …/content/workflows` sends. */
@@ -56,13 +53,20 @@ it("offers the Workflows module B would start that give a release or a kind of o
   }
 });
 
-it("tells someone who may not release what is missing, and asks for no Workflows (GS-8)", async () => {
-  // Spec: accounts.md GS-8 and redesign R3-5: a refusal names what is missing and who can add it,
-  // with BlockedState, the one component for it; nothing is loaded for a start that can't happen.
+it("tells someone who may not release what is missing before any work, by the start route's decision (GS-8)", async () => {
+  // Spec: accounts.md GS-8 and redesign R3-5: a refusal names what is missing and who can add it, with
+  // BlockedState; and the orchestrator's walk on ba58c3c7c, fault 2: every release entry reads the start's
+  // decision on the Workflow it starts (`start-decision`), one source, so Start stays closed with its reason.
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  fixture.releasing = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "release", holders: [{ name: "Administrators", system: "project_administrators" }], deciders: ["Ada Fiktiva"], canRequest: false }, projectId: "fictional-project" };
-  const fetched = vi.fn(() => Promise.resolve(Response.json({})));
-  vi.stubGlobal("fetch", fetched);
+  const listing = { version: "content@c0ffee1", workflows: [listed("release@1", "Release the knowledge data", processTerm("Release"))] };
+  const refusal = { allowed: false, refusal: "missing_permission", concern: "viewer", remedy: { needs: "release", holders: ["Administrators"], deciders: ["Ada Fiktiva"], can_request: false } };
+  const decided: unknown[] = [];
+  vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+    if (url.endsWith("/content/prepare")) return Promise.resolve(Response.json({ version: listing.version, workflows: [{ reference: "release@1" }] }));
+    if (!url.endsWith("/threads/start-decision")) return Promise.resolve(Response.json(listing));
+    decided.push(typeof init?.body === "string" ? JSON.parse(init.body) as unknown : null);
+    return Promise.resolve(Response.json(refusal));
+  }));
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -72,7 +76,9 @@ it("tells someone who may not release what is missing, and asks for no Workflows
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(container.textContent).toContain("refusals.blocked.need");
-    expect(fetched).not.toHaveBeenCalled();
+    expect(decided).toEqual([{ workflow: "release@1", bindings: { content_version: "content@c0ffee1", corpus_version: null, subject: null } }]);
+    const start = [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.prepare.run.start");
+    expect(start?.disabled).toBe(true);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();
@@ -84,7 +90,6 @@ it("says a project without content has nothing to release, in its own words, not
   // general "Not found" with a raw reference, as `GET …/content/workflows` answers that the project has
   // no content. The preparation says what is missing instead, and offers no Start.
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  fixture.releasing = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
   const noContent = { status: 404, code: "resource_not_found", detail: "The project has no content yet.", details: { resource_kind: "project_content", project_id: "fictional-project" } };
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(Response.json(noContent, { status: 404, headers: { "Content-Type": "application/problem+json" } }))));
   const container = document.createElement("div");

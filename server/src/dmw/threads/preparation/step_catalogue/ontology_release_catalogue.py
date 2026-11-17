@@ -9,6 +9,7 @@ from types import MappingProxyType
 from typing import Final
 
 from dmw.content.public.process import BuiltinToolRef, ModelUse, ToolInput, ToolInterface, ValueKind
+from dmw.threads.ports import RunPermission
 
 PUBLISH_ONTOLOGY_RELEASE: Final = BuiltinToolRef(name="publish_ontology_release", version=1)
 CONFIRMED_DOCUMENTATION_INPUT: Final = "documentation"
@@ -59,6 +60,10 @@ ONTOLOGY_RELEASE_TOOLS: Final = MappingProxyType(
             limits=None,
         ),
     }
+)
+
+ONTOLOGY_RELEASE_PERMISSIONS: Final = MappingProxyType(
+    {PUBLISH_ONTOLOGY_RELEASE: RunPermission.MAKE_RELEASE}
 )
 
 ONTOLOGY_RELEASE_DESCRIPTIONS: Final = MappingProxyType(

@@ -34,7 +34,7 @@ export interface SourceConnection {
   }[];
 }
 
-export const UPDATE_FAILURES = ["workflow_unavailable", "corpus_missing", "source_commit_missing"] as const;
+export const UPDATE_FAILURES = ["workflow_unavailable", "corpus_missing", "source_commit_missing", "host_may_not_release"] as const;
 export type UpdateFailure = (typeof UPDATE_FAILURES)[number];
 
 export interface ConnectionStatusView {

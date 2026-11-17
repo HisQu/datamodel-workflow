@@ -1070,8 +1070,10 @@
     "workflow": "Process schema"
   },
   "waits": {
+    "blocked": "Blocked",
     "changeSetCurators": "Waits for a curator of the change.",
     "host": "Waits for {{name}}'s answer.",
+    "hostLacks": "This Run runs on {{name}}'s PC, but {{name}} lacks “{{permission}}”, which its process schema needs, so nobody can answer this step there. Fork it to go on yourself.",
     "hostTurn": "Waiting for {{name}}",
     "memoryOwner": "Waits for the memory's owner.",
     "participants": "Waits for an answer from someone who may write in this Run.",

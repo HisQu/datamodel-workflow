@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectedHumanStep } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
-import { requestWaitText, workflowLeftText } from "./requestWaitWords";
+import type { ActionDecision } from "../page/viewerActions";
+import { blockedWaitText, requestWaitText, workflowLeftText } from "./requestWaitWords";
 
 const en = i18n.getFixedT("en");
 const de = i18n.getFixedT("de");
@@ -30,5 +31,30 @@ describe("whom a waiting person step waits for (W-22 slice 1)", () => {
     expect(workflowLeftText(null, en)).toBe("Left the process schema; this step still waits. Resume the process schema to answer it.");
     expect(workflowLeftText("Hanna", de)).toBe("Wartet, bis Hanna das Prozessschema fortsetzt.");
     expect(workflowLeftText("Hanna", en)).toBe("Waits for Hanna to resume the process schema.");
+  });
+});
+
+describe("a step nobody answers where it waits (the orchestrator's walk on 710adf694)", () => {
+  // Spec: on held-release, Bruno's badge and line agree that the Run waits on a host who may not do what it needs, and
+  // name the host and the permission; Konrad, its host, is told his own missing permission, as his step shows it.
+  const releasing = { needs: "release", holders: ["Administrators"], deciders: ["Bruno Beispiel"], canRequest: false };
+  const answer = (refusal: ActionDecision["refusal"], remedy: ActionDecision["remedy"]): ActionDecision => ({ allowed: false, refusal, concern: null, remedy });
+
+  it("names the host and what they lack to others, and their own missing permission to the host", () => {
+    const held = answer("host_lacks_permission", releasing);
+    expect(blockedWaitText(held, "project-1", "Konrad Quellenfeld", en)).toBe(
+      "This Run runs on Konrad Quellenfeld's PC, but Konrad Quellenfeld lacks “Make and publish data releases”, which its process schema needs, so nobody can answer this step there. Fork it to go on yourself.",
+    );
+    expect(blockedWaitText(held, "project-1", "Konrad Quellenfeld", de)).toBe(
+      "Dieser Durchlauf läuft auf dem PC von Konrad Quellenfeld, aber Konrad Quellenfeld fehlt „Datenveröffentlichungen erstellen und publizieren“, was sein Prozessschema braucht; dort kann also niemand diesen Schritt beantworten. Forken Sie ihn, um selbst weiterzumachen.",
+    );
+    expect(blockedWaitText(answer("missing_permission", releasing), "project-1", null, en)).toBe("You need “Make and publish data releases”");
+  });
+
+  it("says nothing more where the step waits for someone who may answer it", () => {
+    const reader = answer("missing_permission", { ...releasing, needs: "comment" });
+    expect(blockedWaitText(reader, "project-1", "Bruno Beispiel", en)).toBeNull();
+    expect(blockedWaitText(answer("saved_not_host", null), "project-1", "Bruno Beispiel", en)).toBeNull();
+    expect(blockedWaitText({ allowed: true, refusal: null, concern: null, remedy: null }, "project-1", null, en)).toBeNull();
   });
 });

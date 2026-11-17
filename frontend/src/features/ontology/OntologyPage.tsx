@@ -3,12 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useParams } from "react-router";
 import { readModelVersionChecks, type ModelVersionChecks } from "../../api/content/ontologyApi";
 import type { ContentVersion } from "../../api/content/workflowsApi";
-import type { Decision } from "../../api/access/decisions";
 import { useProjects } from "../../projects/projectContext";
 import { useLoad, type LoadState } from "../../shared/loading/useLoad";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import ReleaseButton from "../knowledgeData/releases/ReleaseButton";
-import { releaseDecision } from "../knowledgeData/releases/releasePermission";
 import ReleasesMenu from "../knowledgeData/releases/ReleasesMenu";
 import { labelOf, useVersionLabels } from "../versions/labels/useVersionLabels";
 import { modelVersionName } from "../versions/labels/versionChoiceText";
@@ -46,13 +44,13 @@ export default function OntologyPage() {
           )}
         </>
       ) : (
-        <ProjectDataModel key={projectId} projectId={projectId} releasing={releaseDecision(projects, projectId)} />
+        <ProjectDataModel key={projectId} projectId={projectId} />
       )}
     </div>
   );
 }
 
-function ProjectDataModel({ projectId, releasing }: { projectId: string; releasing: Decision }) {
+function ProjectDataModel({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const { ontologyVersion } = useParams();
@@ -102,7 +100,7 @@ function ProjectDataModel({ projectId, releasing }: { projectId: string; releasi
         ) : null}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <ReleasesMenu projectId={projectId} />
-          <ReleaseButton projectId={projectId} decision={releasing} />
+          <ReleaseButton projectId={projectId} />
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">

@@ -44,6 +44,7 @@ export const serverToBrowserSchema: object = {
       "enum": [
         "closed",
         "saved_not_host",
+        "host_lacks_permission",
         "not_host",
         "not_own_route",
         "turn_open",
@@ -4641,7 +4642,7 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "default": null,
-          "description": "What would open it, on a viewer refusal about a missing permission (module A only)."
+          "description": "What would open it, on a viewer refusal about a missing permission (module A only); on a\nstep whose host lacks what it needs, what would open that for the host."
         },
         "target": {
           "anyOf": [

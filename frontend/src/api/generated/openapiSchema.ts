@@ -4266,6 +4266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/start-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Whether the caller may start a Run of the Workflow on these bindings: allowed, or refused for the first permission the start or the Workflow's steps need that they lack, with what would open it, as the start route decides; writes nothing */
+        post: operations["start_decision_api_projects__project_id__threads_start_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/start-preparation": {
         parameters: {
             query?: never;
@@ -5417,7 +5434,10 @@ export interface components {
              * @description Why it is not open to this person now; `None` when it is.
              */
             refusal?: components["schemas"]["PermissionRefusal"] | components["schemas"]["Block"] | null;
-            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            /**
+             * @description What would open it, on a viewer refusal about a missing permission (module A only); on a
+             *     step whose host lacks what it needs, what would open that for the host.
+             */
             remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
              * Target
@@ -5677,7 +5697,7 @@ export interface components {
          * @description Why an action is not open to a person now; the web says it, and where it can be done.
          * @enum {string}
          */
-        ActionRefusal: "closed" | "saved_not_host" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
+        ActionRefusal: "closed" | "saved_not_host" | "host_lacks_permission" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -16224,7 +16244,10 @@ export interface components {
              * @description Why it is not open to this person now; `None` when it is.
              */
             refusal?: components["schemas"]["ReviewRefusal"] | components["schemas"]["PermissionRefusal"] | components["schemas"]["StepRefusal"] | null;
-            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            /**
+             * @description What would open it, on a viewer refusal about a missing permission (module A only); on a
+             *     step whose host lacks what it needs, what would open that for the host.
+             */
             remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
              * Target
@@ -17561,6 +17584,12 @@ export interface components {
          * @enum {string}
          */
         StarredRouteKind: "agent" | "api_key";
+        /** StartDecisionQuestionBody */
+        StartDecisionQuestionBody: {
+            bindings: components["schemas"]["ThreadBindings"];
+            /** Workflow */
+            workflow: string;
+        };
         /** StartPreparationBody */
         StartPreparationBody: {
             bindings: components["schemas"]["ThreadBindings"];
@@ -20186,7 +20215,7 @@ export interface components {
          *     words each one.
          * @enum {string}
          */
-        UpdateFailure: "workflow_unavailable" | "corpus_missing" | "source_commit_missing";
+        UpdateFailure: "workflow_unavailable" | "corpus_missing" | "source_commit_missing" | "host_may_not_release";
         /** UpdateFromMainBody */
         UpdateFromMainBody: {
             /**
@@ -20590,7 +20619,10 @@ export interface components {
              * @description Why it is not open to this person now; `None` when it is.
              */
             refusal?: components["schemas"]["ActionRefusal"] | components["schemas"]["PermissionRefusal"] | null;
-            /** @description What would open it, on a viewer refusal about a missing permission (module A only). */
+            /**
+             * @description What would open it, on a viewer refusal about a missing permission (module A only); on a
+             *     step whose host lacks what it needs, what would open that for the host.
+             */
             remedy?: components["schemas"]["AccessRemedy"] | null;
             /**
              * Target
@@ -43002,6 +43034,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecentWorkflowsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    start_decision_api_projects__project_id__threads_start_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartDecisionQuestionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessAction"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

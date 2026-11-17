@@ -178,20 +178,6 @@ export function listWorkflowsGiving(projectId: string, version: string, wanted: 
   });
 }
 
-/**
- * The Workflows at a content version whose outputs give the type `wanted` or a kind of it, as module
- * B reads their outputs, whatever they start from; `listWorkflowsGiving` names only those it would
- * start from nothing.
- */
-export function listWorkflowsThatGive(projectId: string, version: string, wanted: string, signal?: AbortSignal): Promise<ReadonlySet<string>> {
-  return requestJson({
-    method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows-giving`, { version: parseCollectionVersionRef(version)?.commit ?? null, gives: wanted }),
-    signal,
-    decodeResponse: (body) => new Set(readArray(body, "Workflows that give a type", (item) => readString({ item }, "item"))),
-  });
-}
-
 function readGeneralWorkflow(general: JsonObject): GeneralWorkflow {
   return { reference: readString(general, "reference"), name: readNullableString(general, "name") };
 }

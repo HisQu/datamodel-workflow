@@ -18,7 +18,8 @@ Work that can never go on by itself leaves the sweep once, by what is missing
 (`settled_by`). A started request whose Run was removed is withdrawn, so its commit waits
 for a person's "Update now" (built provisionally, awaiting acceptance: the orchestrator,
 16 Nov). One whose Workflow version, corpus or source commit is gone fails with that
-reason, and "Update now" asks for it again. Anything else waits and is tried again at the
+reason, and "Update now" asks for it again; so does one whose host lacks a permission its
+Workflow needs (`RunAdmission`), by that permission. Anything else waits and is tried again at the
 next sweep, like a start still going on, a host offline or a removed project's request
 (F121); the log says why once per request, until the reason changes. A server's first
 sweep settles the requests it holds already the same way.
@@ -38,6 +39,7 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import ThreadBindings
+from dmw.threads.ports import RunPermission
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -93,6 +95,10 @@ def settled_by(error: DmwError, *, started: bool) -> Settled | None:
     if error.code in _REFUSED_WORKFLOW:
         return Settled("process_item", UpdateFailure.WORKFLOW_UNAVAILABLE)
     details = error.details or {}
+    if error.code is ErrorCode.PERMISSION_DENIED:
+        action = details.get("action")
+        lacked = next((need for need in RunPermission if need.value == action), None)
+        return None if lacked is None else Settled("permission", _host_lacks(lacked))
     kind = details.get("resource_kind")
     if error.code is not ErrorCode.RESOURCE_NOT_FOUND or not isinstance(kind, str):
         return None
@@ -101,6 +107,13 @@ def settled_by(error: DmwError, *, started: bool) -> Settled | None:
         return Settled(kind, None) if removed else None
     failure = _FAILURE_BY_MISSING.get(kind)
     return None if failure is None else Settled(kind, failure)
+
+
+def _host_lacks(permission: RunPermission) -> UpdateFailure:
+    """A start refused because the connection's host lacks what its Workflow needs, by name."""
+    match permission:
+        case RunPermission.MAKE_RELEASE:
+            return UpdateFailure.HOST_MAY_NOT_RELEASE
 
 
 @final

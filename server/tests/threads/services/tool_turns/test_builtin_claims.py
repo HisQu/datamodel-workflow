@@ -30,6 +30,7 @@ from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE
+from tests.threads.process_support import merge_after_review
 from tests.threads.services.thread_actions.test_change_set_reviews import (
     _approve_and_ask_to_merge,
     _review_waiting,
@@ -85,7 +86,7 @@ async def _stalled_merge(
     async def stall(runner: BuiltinToolRunner, claim: BuiltinTurnClaim) -> None:
         stalled.append((runner, claim))
 
-    loaded, request, change_set = await _review_waiting(world, then_merge=True)
+    loaded, request, change_set = await _review_waiting(world, then=merge_after_review)
     with monkeypatch.context() as patch:
         patch.setattr(BuiltinToolRunner, "_run", stall)
         await _approve_and_ask_to_merge(world, loaded, request, change_set)
@@ -102,7 +103,7 @@ async def test_two_processes_racing_for_a_queued_merge_turn_run_it_once(
         del runner, thread_id
         return False
 
-    loaded, request, change_set = await _review_waiting(world, then_merge=True)
+    loaded, request, change_set = await _review_waiting(world, then=merge_after_review)
     with monkeypatch.context() as patch:
         patch.setattr(BuiltinToolRunner, "run_queued", leave_queued)
         await _approve_and_ask_to_merge(world, loaded, request, change_set)
@@ -195,7 +196,7 @@ async def test_a_claim_and_a_cancel_reach_the_live_state_with_a_newer_revision(
         del runner
         claims.append(claim)
 
-    loaded, request, change_set = await _review_waiting(world, then_merge=True)
+    loaded, request, change_set = await _review_waiting(world, then=merge_after_review)
     thread_id = loaded.thread.thread_id
     browser = _Browser()
     live = world.threads.live

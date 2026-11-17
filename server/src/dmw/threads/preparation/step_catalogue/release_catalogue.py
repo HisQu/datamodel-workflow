@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import Final
 
 from dmw.content.public.process import BuiltinToolRef, ModelUse, ToolInput, ToolInterface, ValueKind
+from dmw.threads.ports import RunPermission
 
 RELEASE_DATASET: Final = BuiltinToolRef(name="release_dataset", version=1)
 EXPORT_RELEASE: Final = BuiltinToolRef(name="export_release", version=1)
@@ -59,6 +60,13 @@ RELEASE_TOOLS: Final = MappingProxyType(
             model_use=ModelUse.NONE,
             limits=None,
         ),
+    }
+)
+
+RELEASE_PERMISSIONS: Final = MappingProxyType(
+    {
+        RELEASE_DATASET: RunPermission.MAKE_RELEASE,
+        EXPORT_RELEASE: RunPermission.MAKE_RELEASE,
     }
 )
 

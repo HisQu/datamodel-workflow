@@ -30,6 +30,7 @@ from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
 from dmw.threads.domain.turn_entries import StepPlacement
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.preparation.step_catalogue.batch_catalogue import SUB_RUN_TOOLS
+from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOL_PERMISSIONS
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -174,5 +175,11 @@ def _outline_step(
             None
             if placement is None
             else StepPlacement(workflow=str(placement[0]), key=placement[1])
+        ),
+        needs=(
+            BUILTIN_TOOL_PERMISSIONS.get(definition.tool_reference)
+            if isinstance(definition, ToolStepDefinition)
+            and isinstance(definition.tool_reference, BuiltinToolRef)
+            else None
         ),
     )

@@ -241,10 +241,14 @@ class BatchPlanning:
     async def check_startable(self, batch: BatchRecord) -> None:
         """Starting a planned batch is new work: `item_retired` or `item_withdrawn` if its
         Workflow runs such an item. Once started, the batch runs as one job, so a later
-        retirement lets its remaining items run (PG-6, Q-99 decided (c))."""
+        retirement lets its remaining items run (PG-6, Q-99 decided (c)). Its starter must
+        still hold what its Workflow needs, as at its plan."""
+        workflow = VersionRef.parse(batch.workflow)
         await self._starts.check_workflow_lifecycle(
-            VersionRef.parse(batch.workflow), batch.content_version, scope=RunScope.NEW_WORK
+            workflow, batch.content_version, scope=RunScope.NEW_WORK
         )
+        outline = await self._context.outlines.outline(str(workflow), batch.content_version)
+        await self._starts.admission.require_start(batch.project_id, outline, batch.created_by)
 
     async def _check(self, request: BatchRequest) -> None:
         starts = self._starts
@@ -263,7 +267,10 @@ class BatchPlanning:
         await starts.check_workflow_lifecycle(
             request.workflow, content_version, scope=RunScope.NEW_WORK
         )
-        if await self._context.outlines.outline(str(request.workflow), content_version) is None:
+        outline = await self._context.outlines.outline(str(request.workflow), content_version)
+        # Its items run as its starter, so the batch is refused as one of them would be.
+        await starts.admission.require_start(request.project_id, outline, request.actor)
+        if outline is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "A batch runs a Workflow.",

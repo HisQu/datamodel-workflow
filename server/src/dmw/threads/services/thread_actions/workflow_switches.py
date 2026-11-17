@@ -171,7 +171,8 @@ class WorkflowSwitches:
         await self._starts.check_workflow_lifecycle(
             workflow, view.bindings.content_version, scope=RunScope.NEW_WORK
         )
-        await self._context.outlines.outline(str(workflow), view.bindings.content_version)
+        outline = await self._context.outlines.outline(str(workflow), view.bindings.content_version)
+        await self._starts.admission.require_start(loaded.thread.project_id, outline, actor)
         version = CollectionVersionRef.parse(view.bindings.content_version)
         start_values = await self._context.content.process_contracts.start_values(
             version, workflow, available_types(view.bindings), values

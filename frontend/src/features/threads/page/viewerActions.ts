@@ -40,6 +40,29 @@ export function asDecision(decision: ActionDecision, projectId: string): Decisio
   return { refusal: decision.refusal, concern: decision.concern, remedy: decision.remedy, projectId };
 }
 
+/** Module A's name for the right to propose changes: what forking and running a Run on one's own PC need first. */
+const PROPOSING = "propose";
+
+/**
+ * A refusal for what the Run's Workflow needs of whoever runs it (`RunAdmission`), which the action's button shows locked
+ * with module A's remedy, as the start does; `undefined` for any other answer. A person without the right to propose
+ * changes never had these actions: the screen leaves them out, or says why its own way, as for every action they lack
+ * (the orchestrator's walk on 710adf694: a reader's locked Fork named only Propose on a release Run).
+ */
+export function lackedRunPermission(decision: ActionDecision, projectId: string): Decision | undefined {
+  return decision.refusal === "missing_permission" && decision.remedy?.needs !== PROPOSING ? asDecision(decision, projectId) : undefined;
+}
+
+/**
+ * Module C's decision on answering the waiting step where a saved Run's host lacks what its Workflow needs, so nobody
+ * answers it there (`host_lacks_permission`, with the host's remedy); `null` otherwise. The step says so and offers
+ * the fork, its one place (the orchestrator's walk on 710adf694).
+ */
+export function heldByItsHost(viewer: ThreadViewer): ActionDecision | null {
+  const answering = actionDecision(viewer, "answer_request");
+  return answering.refusal === "host_lacks_permission" ? answering : null;
+}
+
 /** An action the screen shows: with the reason it is refused to this viewer, if it is. */
 export interface ActionOffer {
   readonly refusal: ViewerRefusal | null;

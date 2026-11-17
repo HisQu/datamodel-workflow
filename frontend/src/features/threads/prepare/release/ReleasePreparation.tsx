@@ -1,10 +1,7 @@
 import { WorkspaceLink } from "../../../../shell/workspace";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { hasNoContentYet, listWorkflows, listWorkflowsGiving, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
-import { toUiError } from "../../../../errors/uiError";
-import { useProjects } from "../../../../projects/projectContext";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
@@ -15,49 +12,32 @@ import StatusMessage from "../../../../ui/feedback/StatusMessage";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
-import { RELEASE_TYPE, releaseDecision } from "../../../knowledgeData/releases/releasePermission";
+import { releaseBindings, releaseOrder, releasingWorkflows } from "../../../knowledgeData/releases/releaseStart";
 import type { PreparationViewProps } from "../preparationView";
+import { useStartCheck } from "../run/startCheck";
 import { startRun } from "../startCommands";
 import type { ReleaseIntent } from "../threadIntent";
-
-/**
- * The listed Workflows module B would start from nothing at hand that give a release or a kind
- * of one; `null` for a project without content yet, which has nothing to release.
- */
-async function releasingWorkflows(projectId: string, signal: AbortSignal): Promise<WorkflowListing | null> {
-  let listing: WorkflowListing;
-  try {
-    listing = await listWorkflows(projectId, null, signal);
-  } catch (caught) {
-    if (hasNoContentYet(toUiError(caught))) return null;
-    throw caught;
-  }
-  const giving = await listWorkflowsGiving(projectId, listing.version, RELEASE_TYPE, signal);
-  return { ...listing, workflows: listing.workflows.filter((workflow) => giving.has(workflow.reference)) };
-}
 
 /**
  * "Release…" (K-12, F2, Johannes 27 Oct): releasing is a Workflow run in a Thread. The view
  * offers the Workflows module B would start that give a release, the DMW library's "Release
  * the knowledge data" first, and Start opens its Thread, whose steps ask what, the metadata
- * and where, then a review before the release is made. Whoever may not release sees why, with
- * BlockedState, and nothing is loaded for them.
+ * and where, then a review before the release is made. Start waits for the start route's
+ * decision on the chosen Workflow (`start-decision`), the one the Data model page's button
+ * reads: whoever may not start it, or not release, sees why with BlockedState before any work.
  */
-export default function ReleasePreparation(props: PreparationViewProps<ReleaseIntent>) {
-  return (
-    <BlockedState decision={releaseDecision(useProjects(), props.intent.projectId)}>
-      <ReleaseChoice {...props} />
-    </BlockedState>
-  );
-}
-
-function ReleaseChoice({ intent, requestKey, onStarted }: PreparationViewProps<ReleaseIntent>) {
+export default function ReleasePreparation({ intent, requestKey, onStarted }: PreparationViewProps<ReleaseIntent>) {
   const { t } = useTranslation();
   const { projectId } = intent;
   const load = useCallback((signal: AbortSignal) => releasingWorkflows(projectId, signal), [projectId]);
   const { state: listing, reload } = useLoad(load);
   const [picked, setPicked] = useState<string | null>(null);
   const { state: submission, submit } = useSubmission();
+  const loaded = listing.status === "loaded" ? listing.value : null;
+  const ordered = useMemo(() => (loaded === null ? [] : releaseOrder(loaded.workflows)), [loaded]);
+  const workflow = ordered.find((candidate) => candidate.reference === picked) ?? ordered[0];
+  const bindings = useMemo(() => (loaded === null ? null : releaseBindings(loaded.version)), [loaded]);
+  const startDecision = useStartCheck(projectId, bindings, workflow?.reference ?? null);
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   if (listing.value === null) {
@@ -67,16 +47,13 @@ function ReleaseChoice({ intent, requestKey, onStarted }: PreparationViewProps<R
       </StatusMessage>
     );
   }
-  const releasing = listing.value.workflows;
-  if (releasing.length === 0) {
+  if (ordered.length === 0) {
     return (
       <StatusMessage tone="info" title={t("threads.prepare.release.noWorkflowTitle")}>
         <p>{t("threads.prepare.release.noWorkflowBody")}</p>
       </StatusMessage>
     );
   }
-  const ordered = [...releasing].sort((left, right) => Number(right.runsInProject) - Number(left.runsInProject));
-  const workflow = ordered.find((candidate) => candidate.reference === picked) ?? ordered[0];
   const version = listing.value.version;
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   const start = () => {
@@ -111,9 +88,11 @@ function ReleaseChoice({ intent, requestKey, onStarted }: PreparationViewProps<R
           />
         ))}
       </FieldGroup>
+      {startDecision.status === "refused" ? <BlockedState decision={startDecision.decision} /> : null}
+      {startDecision.status === "failed" ? <ErrorNotice error={startDecision.error} onRetry={startDecision.retry} /> : null}
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting}>
+        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || startDecision.status !== "clear"}>
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
       </div>

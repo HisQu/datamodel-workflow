@@ -107,10 +107,10 @@ if TYPE_CHECKING:
         PeoplePermissions,
         ProjectReaders,
         ReasoningLevelPreferences,
-        ReleasePermission,
         ReleasePublisher,
         RemovedProjects,
         ResultCuration,
+        RunPermissions,
         RunResultErasure,
         SessionTokens,
         ToolUploadTokens,
@@ -145,7 +145,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     people_permissions: PeoplePermissions | None = None,
     auto_settle: AutoSettlePolicies | None = None,
     releases: KnowledgeReleases | None = None,
-    release_permission: ReleasePermission | None = None,
+    run_permissions: RunPermissions | None = None,
     release_publisher: ReleasePublisher | None = None,
     accepted_instance_data: AcceptedInstanceDataReads | None = None,
     removed_projects: RemovedProjects | None = None,
@@ -250,7 +250,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         curation=change_set_curation,
         claims=builtin_claims,
         releases=releases,
-        release_permission=release_permission,
+        run_permissions=run_permissions,
         release_publisher=release_publisher,
         server_version=server_version,
         now=now,
@@ -274,6 +274,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         events=events,
         now=now,
         removed_projects=removed_projects,
+        run_permissions=run_permissions,
     )
     starts = ThreadStarts(context)
     automatic_hosting = AutomaticHosting(

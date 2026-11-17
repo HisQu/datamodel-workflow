@@ -58,11 +58,15 @@ describe("requires", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it("locks a button refused for a missing permission, and opens what would open it on a press", async () => {
+  it("locks a button refused for a missing permission, says what it needs on hover, and opens what would open it on a press", async () => {
+    // Spec: the orchestrator's walk on ba58c3c7c, fault 2: a lock alone said nothing on hover.
     const onClick = vi.fn();
     await render(createElement(AppButton, { requires: refused(REMEDY, "fictional-project"), onClick }, "Release…"));
-    expect(container.textContent).not.toContain("You need");
-    await act(async () => { container.querySelector("button")?.click(); await Promise.resolve(); });
+    expect(container.textContent).not.toContain("Ada Fiktiva can add you.");
+    const button = container.querySelector("button");
+    await act(async () => { button?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+    expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("You need “Make and publish data releases”");
+    await act(async () => { button?.click(); await Promise.resolve(); });
     expect(onClick).not.toHaveBeenCalled();
     expect(container.textContent).toContain("You need “Make and publish data releases”");
     expect(container.textContent).toContain("Ada Fiktiva can add you.");

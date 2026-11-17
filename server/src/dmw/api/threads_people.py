@@ -1,6 +1,6 @@
-"""Module A behind module C's `PeoplePermissions` port: who among a Run's people may comment,
-propose or curate, and what would open what they lack (GS-8). Beside `threads_ports.py`, the
-other ports C's composition root fills from A."""
+"""Module A behind module C's `PeoplePermissions` and `RunPermissions` ports: who among a Run's
+people may comment, propose, curate or do what its Workflow needs, and what would open what they
+lack (GS-8). Beside `threads_ports.py`, the other ports C's composition root fills from A."""
 
 from __future__ import annotations
 
@@ -8,9 +8,12 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import Action, ProjectResource
 from dmw.api.threads_ports import people_curating
+from dmw.threads import RunPermission
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
+
+    from pydantic import JsonValue
 
     from dmw.accounts import AccountsModule, Principal
     from dmw.content import ContentModule
@@ -22,6 +25,44 @@ RUN_ERASURE_NEEDS: Final = (Action.MANAGE_MEMBERS, Action.DELETE_PROJECT)
 """Who may erase Runs with everything they wrote (F158 part 3): who manages the project's people
 and may delete it. The erasure route requires each (`ThreadCaller.require_erasing_runs`); a Run's
 viewer offers Remove by the same, in its overview and its live state."""
+
+
+def run_action(permission: RunPermission) -> Action:
+    """Module A's action for a permission a Run's Workflow needs (`RunPermission`)."""
+    match permission:
+        case RunPermission.MAKE_RELEASE:
+            return Action.MAKE_RELEASE
+
+
+def run_actions(needs: Collection[RunPermission]) -> tuple[Action, ...]:
+    """Module A's actions for what a Run's Workflow needs, in one order for every caller."""
+    return tuple(sorted({run_action(permission) for permission in needs}))
+
+
+@final
+class AccountsRunPermissions:
+    """Module A's refusal of what a Run's Workflow needs (`RunPermission`), for one person while
+    they are active; an inactive person is refused the first need with no remedy."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def refusal(
+        self, project_id: ProjectId, actor: UserId, needs: Collection[RunPermission]
+    ) -> Mapping[str, JsonValue] | None:
+        actions = run_actions(needs)
+        principal = await self._accounts.users.active_principal(actor)
+        if principal is None:
+            return None if not actions else {"action": actions[0].value, "remedy": None}
+        for action in actions:
+            details = await self._accounts.access.refusal_details(
+                principal, action, ProjectResource(project_id)
+            )
+            if details is not None:
+                return details
+        return None
 
 
 @final
@@ -52,6 +93,28 @@ class AccountsPeoplePermissions:
         for action in RUN_ERASURE_NEEDS:
             allowed &= await self._permitted(action, project_id, allowed)
         return allowed
+
+    async def lacking_run(
+        self, project_id: ProjectId, people: Collection[UserId], needs: Collection[RunPermission]
+    ) -> Mapping[UserId, AccessRemedy | None]:
+        refused: dict[Principal, list[Action]] = {}
+        lacking: dict[UserId, AccessRemedy | None] = {}
+        for user_id in people:
+            principal = await self._accounts.users.active_principal(user_id)
+            for action in run_actions(needs):
+                if principal is None or not await self._accounts.access.can(
+                    principal, action, ProjectResource(project_id)
+                ):
+                    lacking[user_id] = None
+                    if principal is not None:
+                        refused[principal] = [action]
+                    break
+        if refused:
+            remedies = await self._accounts.access.people_remedies(project_id, refused)
+            lacking |= {
+                user_id: next(iter(found.values()), None) for user_id, found in remedies.items()
+            }
+        return lacking
 
     async def missing_remedies(
         self,

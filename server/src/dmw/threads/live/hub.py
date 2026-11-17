@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.keyed_locks import KeyedLocks
-from dmw.threads.domain.viewer_actions import ViewerPermissions, thread_viewer
+from dmw.threads.domain.viewer_actions import HostLacking, ViewerPermissions, thread_viewer
 from dmw.threads.live.messages import (
     EntriesMessage,
     ResyncRequired,
@@ -346,6 +346,7 @@ class LiveHub:
             comment_remedies, propose_remedies = await self._remedies(
                 overview, followers, commenters, proposers
             )
+            lacking_run = await self._lacking_run(overview, followers)
             for connection in followers:
                 viewer = thread_viewer(
                     overview.loaded.view,
@@ -357,6 +358,9 @@ class LiveHub:
                         may_remove=connection.user_id in removers,
                         comment_remedy=comment_remedies.get(connection.user_id),
                         propose_remedy=propose_remedies.get(connection.user_id),
+                        may_run=connection.user_id not in lacking_run,
+                        run_remedy=lacking_run.get(connection.user_id),
+                        host_lacking=HostLacking.among(lacking_run, overview.loaded.thread.host),
                     ),
                     serves_participants=overview.serves_participants,
                 )
@@ -400,6 +404,19 @@ class LiveHub:
             overview.loaded.thread.project_id,
             lacking_comment=lacking_comment,
             lacking_propose=lacking_propose,
+        )
+
+    async def _lacking_run(
+        self, overview: ThreadOverview, followers: Sequence[LiveConnection]
+    ) -> Mapping[UserId, AccessRemedy | None]:
+        """Who of the followers and the host lacks what the Run's Workflow needs; their remedy."""
+        needs = frozenset() if overview.loaded.outline is None else overview.loaded.outline.needs
+        if self._permissions is None or not needs:
+            return {}
+        return await self._permissions.lacking_run(
+            overview.loaded.thread.project_id,
+            frozenset({overview.loaded.thread.host, *(each.user_id for each in followers)}),
+            needs,
         )
 
     async def _thread_state(self, thread_id: ThreadId) -> ThreadOverview | None:

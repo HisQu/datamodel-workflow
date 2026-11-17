@@ -3,9 +3,9 @@
 A start writes the Thread record, then entry 1 (`thread_started`) with the frozen
 Workflow version, bindings and settings, and the values it gives the Workflow's step inputs
 as module B resolved them, by destination (ADR-0032 D7; built provisionally, awaiting
-acceptance). A fork at entry `n` refers to its parent instead
-of copying it: its own numbers continue at `n + 1`, its host is the forker, it starts
-saved, and nothing runs at a fork. Both are idempotent by the client's key.
+acceptance). A fork at entry `n` refers to its parent instead of copying it: its own
+numbers continue at `n + 1`, its host is the forker, it starts saved, and nothing runs at
+a fork. Both are idempotent by the client's key.
 
 The record and entry 1 are two writes. A start's record keeps what entry 1 is to say (its
 start intent), so this owner alone decides whether a keyed start is complete and completes
@@ -37,6 +37,7 @@ from dmw.threads.services.thread_actions.fork_planning import (
     ForkRequest,
     invalid_binding,
 )
+from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_actions.start_settings import (
     default_settings,
     with_agent_step_stop,
@@ -53,6 +54,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import CorrectionBase
     from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
     from dmw.threads.persistence.thread_records import ThreadRecord
+    from dmw.threads.ports import RunPermission
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.fork_planning import ForkPoint, ForkPreview
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -63,18 +65,29 @@ FORK_ORIGIN_KEY: Final = "fork-origin"
 
 @final
 class ThreadStarts:
-    __slots__ = ("_context", "_planning")
+    __slots__ = ("_context", "_planning", "admission")
 
     def __init__(self, context: ServiceContext) -> None:
         self._context = context
         self._planning = ForkPlanning(context, self)
+        self.admission = RunAdmission(context.run_permissions)
 
     def default_settings(self) -> ThreadSettings:
         return default_settings(self._context.policy)
 
-    async def purpose_of(self, workflow: VersionRef) -> WorkflowPurpose | None:
-        """The job a Workflow version does for the web app's entry points (ADR-0031 D3)."""
+    async def purpose_of(self, project: ProjectId, workflow: VersionRef) -> WorkflowPurpose | None:
+        """The job this project's Workflow does for the web app's entry points (ADR-0031 D3)."""
+        await self.check_references(project, workflow)
         return (await self._context.content.process_items.open_workflow(workflow)).purpose
+
+    async def needs_of(
+        self, project_id: ProjectId, workflow: VersionRef, content_version: str
+    ) -> frozenset[RunPermission]:
+        """What a Run of this project's Workflow needs beyond starting (`WorkflowOutline.needs`)."""
+        await self.check_references(project_id, workflow)
+        await self.check_content_version(project_id, content_version)
+        outline = await self._context.outlines.outline(str(workflow), content_version)
+        return frozenset() if outline is None else outline.needs
 
     async def start(  # noqa: PLR0913 - keyword-only facts of one start
         self,
@@ -97,11 +110,12 @@ class ThreadStarts:
         start chose, over `settings` or the defaults, so the first agent step runs on them
         (F106)."""
         context = self._context
-        edited_item = await self._edited_item(workflow, bindings, input_values or {})
+        edited_item = await self._edited_item(project_id, workflow, bindings, input_values or {})
+        edited = parse_edited_item(edited_item) if edited_item is not None else None
 
         async def edited_items() -> frozenset[ItemId]:
-            item = _item_of(edited_item) if edited_item is not None else None
-            return frozenset({item}) if item is not None else frozenset()
+            # The item an edit names: the item, or a term's module (`edited_items.py`).
+            return frozenset() if edited is None else frozenset({edited.item.item_id})
 
         # A project held for the DMW process ontology 1.0.0 runs nothing but its repair (V21).
         await context.content.process_ontology.require_runnable(project_id, edited_items)
@@ -121,9 +135,10 @@ class ThreadStarts:
             bindings.content_version,
             scope=RunScope.RUNNING_WORK if continuing_job else RunScope.NEW_WORK,
         )
-        await context.outlines.outline(
+        outline = await context.outlines.outline(
             str(workflow) if workflow is not None else None, bindings.content_version
         )
+        await self.admission.require_start(project_id, outline, actor)
         start_values = await self._start_values(workflow, bindings, input_values or {})
         started = ThreadStartedPayload(
             kind="thread_started",
@@ -148,11 +163,8 @@ class ThreadStarts:
             start_intent=started,
             edited_item=edited_item,
         )
-        intent = (
-            await context.storage.threads.start_intent(record.thread_id)
-            if record.thread_id != thread_id
-            else None
-        )
+        reused = record.thread_id != thread_id
+        intent = await context.storage.threads.start_intent(record.thread_id) if reused else None
         if intent is not None and jcs_digest(intent) != jcs_digest(started.model_dump(mode="json")):
             # The key's earlier start was meant otherwise, whether or not its entry 1 is in;
             # compared as the log compares entries, so JSON's `true` is not `1` (Sol F1).
@@ -164,8 +176,7 @@ class ThreadStarts:
         return await self._complete(record, started)
 
     async def made_by(self, actor: UserId, client_key: str) -> ThreadId | None:
-        """The Thread the actor's start with this key made, complete or cut off; `None` when
-        no start used the key."""
+        """The Thread the actor's start with this key made, complete or cut off, if any."""
         record = await self._context.storage.threads.find_by_creation_key(actor, client_key)
         return None if record is None else record.thread_id
 
@@ -244,6 +255,7 @@ class ThreadStarts:
 
     async def _edited_item(
         self,
+        project_id: ProjectId,
         workflow: VersionRef | None,
         bindings: ThreadBindings,
         values: Mapping[str, JsonValue],
@@ -252,7 +264,7 @@ class ThreadStarts:
         `item`; `None` for any other Thread (ADR-0031 D2)."""
         if workflow is None or not values:
             return None
-        if await self.purpose_of(workflow) is not WorkflowPurpose.EDIT_ITEM:
+        if await self.purpose_of(project_id, workflow) is not WorkflowPurpose.EDIT_ITEM:
             return None
         named = await self._start_values(workflow, bindings, values)
         return next((value for value in named.values() if isinstance(value, str)), None)
@@ -308,11 +320,13 @@ class ThreadStarts:
                 corpus_version=corpus_version,
             ),
         )
+        project_id = ProjectId.parse(plan.point.view.project_id)
+        await self.admission.require_start(project_id, plan.outline, actor)
         # A fork of an edit Thread that keeps its Workflow edits the same item (ADR-0031 D2).
         parent = await context.storage.threads.find(plan.owner)
         record = await self._insert(
             thread_id=ThreadId.generate(),
-            project_id=ProjectId.parse(plan.point.view.project_id),
+            project_id=project_id,
             title=title,
             parent=ThreadEntryRef(thread_id=plan.owner, entry_number=at_entry),
             first_own_number=at_entry + 1,
@@ -373,9 +387,8 @@ class ThreadStarts:
     async def check_workflow_lifecycle(
         self, workflow: VersionRef | None, content_version: str, *, scope: RunScope
     ) -> None:
-        """`item_retired` or `item_withdrawn` if the Workflow, its pins resolved at the
-        bound `content_version`, runs an item that may not start this work (PG-6, Q-99
-        decided (c))."""
+        """`item_retired` or `item_withdrawn` if the Workflow, its pins resolved at the bound
+        `content_version`, runs an item that may not start this work (PG-6, Q-99 decided (c))."""
         if workflow is not None:
             await self._context.content.process_lifecycles.require_workflow_startable(
                 workflow, CollectionVersionRef.parse(content_version), scope=scope
@@ -383,11 +396,8 @@ class ThreadStarts:
 
     async def check_content_version(self, project_id: ProjectId, content_version: str) -> None:
         """`content_version` is a version of this project's own content."""
-        project_content = await self._context.content.project_content.project_content(project_id)
-        if (
-            project_content.collection_id
-            != CollectionVersionRef.parse(content_version).collection_id
-        ):
+        content = await self._context.content.project_content.project_content(project_id)
+        if content.collection_id != CollectionVersionRef.parse(content_version).collection_id:
             raise invalid_binding(field="content_version", rule="is not this project's content")
 
     async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None:
@@ -421,7 +431,6 @@ class ThreadStarts:
                     field="source_version", rule="is not a hosted source of this project"
                 )
             await content.source_versions.tree(source_version, ())
-
         for reference in bindings.context_outputs:
             ref = ThreadEntryRef.parse(reference)
             thread = await self._context.storage.threads.find(ref.thread_id)
@@ -488,10 +497,3 @@ class ThreadStarts:
         if record is None:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new Thread record vanished.")
         return record
-
-
-def _item_of(value: str) -> ItemId | None:
-    """The item an edit names (`edited_items.py`): the item, or a term's module; `None` for any
-    other value."""
-    edited = parse_edited_item(value)
-    return None if edited is None else edited.item.item_id

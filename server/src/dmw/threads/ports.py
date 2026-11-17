@@ -5,11 +5,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta  # noqa: TC003 - used in runtime dataclass annotations
+from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
+
+    from pydantic import JsonValue
 
     from dmw.content.public.project import ItemLocation, PreparedRelease
     from dmw.content.public.reviews import ReviewDecisionKind
@@ -77,11 +80,27 @@ class ReasoningLevelPreferences(Protocol):
     async def preferred_levels(self, user: UserId) -> PreferredReasoningLevels: ...
 
 
-class ReleasePermission(Protocol):
-    """Module A's `make_release` for the person who confirmed a release, asked afresh when
-    the release and its publication run (F17, built provisionally, awaiting acceptance)."""
+class RunPermission(StrEnum):
+    """A project permission a built-in tool's effect runs under, for the person who confirmed
+    it; module A decides who holds it. A Run whose Workflow has such a step needs it of whoever
+    starts the Run or answers its person steps, so nobody finds out at its end (Johannes, 17 Nov
+    09:07, IM-DATA-MODEL; built provisionally, awaiting acceptance)."""
 
-    async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool: ...
+    MAKE_RELEASE = "make_release"
+    """F17: make and publish a release."""
+
+
+class RunPermissions(Protocol):
+    """Module A's decision on a `RunPermission` for one person: asked when a Run starts, is
+    forked or switched, when its person steps are answered and afresh when the built-in step
+    runs under it (F17)."""
+
+    async def refusal(
+        self, project_id: ProjectId, actor: UserId, needs: Collection[RunPermission]
+    ) -> Mapping[str, JsonValue] | None:
+        """None when the active `actor` holds every one of `needs`; otherwise module A's refusal
+        of the first they lack: the action, the refusal, its concern and its remedy."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,6 +265,13 @@ class PeoplePermissions(Protocol):
     ) -> frozenset[UserId]:
         """The active ones among `people` who may erase the project's Runs with everything
         they wrote, as the erasure route admits them (F158 part 3)."""
+        ...
+
+    async def lacking_run(
+        self, project_id: ProjectId, people: Collection[UserId], needs: Collection[RunPermission]
+    ) -> Mapping[UserId, AccessRemedy | None]:
+        """Those among `people` who lack one of `needs`, what a Run's Workflow needs of whoever
+        answers it, each with what would open the first they lack, as module A names it."""
         ...
 
     async def missing_remedies(

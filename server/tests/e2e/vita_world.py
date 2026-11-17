@@ -9,7 +9,10 @@ change and an accepted result to show, as `just sandbox walk` found it lacking (
     python -m tests.e2e.vita_world --sandbox-stage
 
 Ada Fictional administers the project and hosts the Run; Bruno Beispiel administers it too and
-may release, Clara Muster reads it. Fictional people and texts only.
+may release, Konrad Quellenfeld contributes and may write but not release, Clara Muster reads it.
+Konrad also hosts a saved release Run started while Konrad administered the project
+(`held-release`): its first step waits for its host, who may no longer answer it, so a walk sees
+the host's remedy there and Bruno's "Fork and run it yourself". Fictional people and texts only.
 """
 
 from __future__ import annotations
@@ -19,8 +22,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.accounts import ProjectRole
+from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
 from dmw.kernel.json_forms import compact_json_text
 from tests.api.library_extraction import seed_library
+from tests.api.project_groups import starter_group_in
 from tests.api.routes.data.test_instance_data_routes import MODEL, PREFIX_LINES, _statement
 from tests.api.threads_setup import accept_turn, build_api_world
 from tests.e2e.acceptance_demo import (
@@ -36,13 +41,17 @@ from tests.e2e.library_project import EXAMPLE, PinnedProject, current_connector,
 from tests.e2e.sandbox_seed import (
     BRUNO,
     CLARA,
+    KONRAD,
+    Account,
     Membership,
     Seed,
     administrator,
     approved_member,
+    signed_in,
     staged_in_process,
+    text_at,
 )
-from tests.e2e.test_library_knowledge_runs import _accepted, _own_extraction
+from tests.e2e.test_library_knowledge_runs import RELEASE, _accepted, _own_extraction
 from tests.e2e.test_library_redesign_knowledge_runs import (
     EXTRACTION,
     INTENT,
@@ -69,6 +78,8 @@ class VitaWorld:
     seed: Seed
     project: PinnedProject
     accepted: str
+    held_release: str
+    """The saved release Run Konrad hosts and may no longer answer."""
 
 
 def stage(client: TestClient) -> VitaWorld:
@@ -115,6 +126,7 @@ def stage(client: TestClient) -> VitaWorld:
     bruno = approved_member(
         demo.api, BRUNO, Membership(project_id, ProjectRole.PROJECT_ADMINISTRATOR)
     )
+    konrad = approved_member(demo.api, KONRAD, Membership(project_id, ProjectRole.CONTRIBUTOR))
     clara = approved_member(demo.api, CLARA, Membership(project_id, ProjectRole.READER))
     pages = {
         "vita": f"/threads/{thread}",
@@ -122,9 +134,42 @@ def stage(client: TestClient) -> VitaWorld:
         # "New data release…" is at the top of the Data model page.
         "data-model": "/data-model",
     }
+    held_release = _held_release(project, konrad)
+    pages["held-release"] = f"/threads/{held_release}"
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Run
-    people = {"administrator": ada, "releaser": bruno, "reader": clara}
-    return VitaWorld(Seed(people, pages), project, accepted)
+    people = {"administrator": ada, "releaser": bruno, "contributor": konrad, "reader": clara}
+    return VitaWorld(Seed(people, pages), project, accepted, held_release)
+
+
+def _held_release(project: PinnedProject, konrad: Account) -> str:
+    """A release Run Konrad starts while in the project's Administrators, who may release, then
+    leaves: saved, hosted by Konrad, its first step waiting for an answer its host may not give."""
+    demo = project.demo
+    admin = demo.api
+    access = admin.json("GET", f"/projects/{demo.project_id}/access")
+    administrators = starter_group_in(
+        access, STARTER_GROUP_OF_ROLE[ProjectRole.PROJECT_ADMINISTRATOR]
+    )
+    members = f"/accounts/groups/{administrators}/members"
+    admin.json("POST", members, json_body={"user_id": konrad.user_id})
+    bindings: JsonValue = {
+        "content_version": demo.latest(),
+        "corpus_version": None,
+        "subject": None,
+    }
+    started = signed_in(admin, konrad).json(
+        "POST",
+        f"/projects/{demo.project_id}/threads",
+        json_body={
+            "title": "Release the knowledge data",
+            "workflow": project.library_reference(RELEASE),
+            "bindings": bindings,
+            "settings": None,
+            "client_request_id": "held-release",
+        },
+    )
+    admin.json("DELETE", f"{members}/{konrad.user_id}")
+    return text_at(started, "thread_id")
 
 
 def _stage(client: TestClient) -> Seed:

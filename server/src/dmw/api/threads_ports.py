@@ -119,23 +119,6 @@ class AccountsReasoningLevels:
 
 
 @final
-class AccountsReleasePermission:
-    """`make_release` (F17), checked afresh when a release Workflow's release or publication
-    runs, for the person who confirmed it while they are still active."""
-
-    __slots__ = ("_accounts",)
-
-    def __init__(self, accounts: AccountsModule) -> None:
-        self._accounts = accounts
-
-    async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool:
-        principal = await self._accounts.users.active_principal(actor)
-        return principal is not None and await self._accounts.access.can(
-            principal, Action.MAKE_RELEASE, ProjectResource(project_id)
-        )
-
-
-@final
 class GitHubReleasePublisher:
     """Module A's GitHub App writes a confirmed ontology release for the release Workflow's
     publish step, as the installation (ADR-0037 D8; built provisionally, awaiting acceptance).

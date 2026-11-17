@@ -332,6 +332,13 @@ class _OnlyHostComments:
         del project_id, people, items
         return frozenset()
 
+    async def lacking_run(
+        self, project_id: ProjectId, people: Collection[UserId], needs: object
+    ) -> dict[UserId, AccessRemedy | None]:
+        """Its Runs follow Workflows that need nothing beyond writing."""
+        del project_id, people, needs
+        return {}
+
     async def missing_remedies(
         self,
         project_id: ProjectId,

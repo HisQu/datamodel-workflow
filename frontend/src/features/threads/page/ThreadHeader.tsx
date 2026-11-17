@@ -17,7 +17,8 @@ import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
 import ThreadSubjectLink from "./ThreadSubjectLink";
 import { useThreadContext } from "./threadPageContext";
-import { allows } from "./viewerActions";
+import { actionDecision, allows } from "./viewerActions";
+import { blockedWaitText } from "../status/requestWaitWords";
 
 interface ThreadHeaderProps {
   status: ThreadDisplayStatus;
@@ -36,6 +37,9 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
   const imported = overview.importedExample;
   const parent = overview.parent === null ? null : parseThreadEntryRef(overview.parent);
   useTabTitle({ kind: "thread", name: overview.title });
+  const hostName = viewerIsHost ? null : nameOf(overview.host);
+  // The badge says what the waiting step says to this viewer, where nobody answers it there.
+  const blocked = waiting == null ? null : blockedWaitText(actionDecision(overview.viewer, "answer_request"), overview.projectId, hostName, t);
 
   return (
     <header className="space-y-2">
@@ -43,7 +47,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         <h2 className="app-title min-w-0 flex-1 text-xl font-bold">{overview.title}</h2>
         {allows(overview.viewer, "rename") ? <RenameButton lastEntryNumber={lastEntryNumber} /> : null}
         {/* Its connection the hosting line says in its own words (F55). */}
-        <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={viewerIsHost ? null : nameOf(overview.host)} />
+        <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={hostName} blocked={blocked} />
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

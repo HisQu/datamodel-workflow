@@ -39,6 +39,11 @@ vi.mock("../../../api/threads/threadsApi", async () => ({
   prepareStart: vi.fn().mockResolvedValue((await import("./preparedFixtures")).preparedWorkflow("edit")),
   forkThread: vi.fn(),
 }));
+// The server allows each start these fictional Workflows ask for.
+vi.mock("../../../api/threads/startDecisionApi", async () => {
+  const { ALLOWED } = await import("../../../api/access/decisionFixtures");
+  return { readStartDecision: () => Promise.resolve(ALLOWED) };
+});
 vi.mock("../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: () => Promise.resolve() }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn(), onThreadListChanged: () => () => undefined }));
 vi.mock("../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "cs-1" }) }));

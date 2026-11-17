@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StepPlacement, StructuredOutput
     from dmw.threads.domain.workflow_event_entries import RunValues
+    from dmw.threads.ports import RunPermission
     from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
 type StepKind = Literal["agent", "human", "tool"]
@@ -60,6 +61,8 @@ class OutlineStep:
     placement: StepPlacement | None = None
     """Where the step is placed: the Workflow version that places it itself and its key
     there (`FlatWorkflow.placement`)."""
+    needs: RunPermission | None = None
+    """A built-in tool step's: the permission its tool runs under, if any."""
 
 
 type PersonInputs = Mapping[str, frozenset[str]]
@@ -84,6 +87,11 @@ class WorkflowOutline:
 
     def step(self, key: str) -> OutlineStep | None:
         return next((step for step in self.steps if step.key == key), None)
+
+    @property
+    def needs(self) -> frozenset[RunPermission]:
+        """What starting and answering a Run of it needs: its tool steps' permissions."""
+        return frozenset(step.needs for step in self.steps if step.needs is not None)
 
     @property
     def keys(self) -> tuple[str, ...]:

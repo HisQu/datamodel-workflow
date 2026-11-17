@@ -4,17 +4,14 @@ import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { allowing, refused } from "../../../../api/access/decisionFixtures";
-import type { AccessDecisions } from "../../../../api/access/decisions";
-import { processTerm } from "../../../../api/content/processTerms";
+import { ALLOWED, allowing, refused } from "../../../../api/access/decisionFixtures";
 import { searchCorpora } from "../../../../api/content/searchApi";
-import { listWorkflowsThatGive } from "../../../../api/content/workflowsApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
 import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
+import { readStartDecision } from "../../../../api/threads/startDecisionApi";
 import { listStartWorkflows, prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
-import { readProject } from "../../../../api/projectsApi";
 import type { ProjectContextValue } from "../../../../projects/projectContext";
 import { chosenProject, inProjects } from "../../../../projects/projectContextFixture";
 import RunPreparation from "./RunPreparation";
@@ -50,11 +47,8 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
     ],
   }),
   openProjectContent: vi.fn(),
-  // Module B's answer: the Workflows that give a release.
-  listWorkflowsThatGive: vi.fn().mockResolvedValue(new Set(["guideline@1"])),
 }));
 vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn().mockResolvedValue({ engine: "sqlite_fts5", features: [] }), searchCorpora: vi.fn() }));
-vi.mock("../../../../api/projectsApi", async (original) => ({ ...await original(), readProject: vi.fn() }));
 vi.mock("../../../../api/content/versionsApi", () => ({ getVersionLabels: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadsApi", () => ({
   newClientKey: () => "fresh-key",
@@ -65,6 +59,7 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
   prepareStart: vi.fn(),
   listStartWorkflows: vi.fn(),
 }));
+vi.mock("../../../../api/threads/startDecisionApi", () => ({ readStartDecision: vi.fn() }));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn(), onThreadListChanged: () => () => undefined }));
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
@@ -121,6 +116,8 @@ beforeEach(async () => {
   starred.add("guideline");
   agentStep.llmRequirements = false;
   workedIn.corpusId = "letters";
+  // The server's decision on each start: allowed, unless a test says otherwise.
+  vi.mocked(readStartDecision).mockResolvedValue(ALLOWED);
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, index: "ready", hits: [HIT] });
   // Module B's answer for a start from documents: only the annotation takes one.
@@ -257,63 +254,34 @@ it("asks for no LLM and sends no routes where no step runs with one", async () =
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "guideline@1", routes: null }));
 });
 
-const MAY_NOT_RELEASE: AccessDecisions = new Map([["make_release", refused({ needs: "release", holders: [], deciders: [], canRequest: false }, "fictional-project")]]);
+const MAY_NOT_RELEASE = refused({ needs: "release", holders: [], deciders: [], canRequest: false }, "fictional-project");
 
-// Spec: Johannes, 12 Nov 10:38 (todo 3.1.2): a Run whose first step its starter cannot answer says so before it starts.
-it("holds Start and names the refusal and the Access page where the starter can't answer the Workflow's steps", async () => {
-  await renderPreparation(chosenProject("fictional-project", MAY_NOT_RELEASE));
+// Spec: Johannes, 12 Nov 10:38 and 17 Nov 09:07: only people who may release start a release Run; the
+// start says so before it starts, by the server's decision on the start's own project and bindings.
+it("holds Start and names the refusal and the Access page where the server refuses the start", async () => {
+  vi.mocked(readStartDecision).mockResolvedValue(MAY_NOT_RELEASE);
   await choose("Fictional guideline");
-  expect(listWorkflowsThatGive).toHaveBeenCalledWith("fictional-project", "project@model", processTerm("Release"), expect.anything());
+  expect(readStartDecision).toHaveBeenCalledWith("fictional-project", "guideline@1", expect.objectContaining({ content_version: "project@model" }), expect.anything());
   expect(startButton().disabled).toBe(true);
   expect(container.textContent).toContain("refusals.blocked.need");
   expect(container.querySelector('a[href="/projects/fictional-project/settings/access"]')?.textContent).toBe("refusals.blocked.accessPage");
 });
 
-// Sol r1 R1: a refused starter's Start stays shut until the releasing Workflows are known.
-it("holds Start while it is unknown whether the Workflow releases", async () => {
-  vi.mocked(listWorkflowsThatGive).mockReturnValueOnce(new Promise(() => undefined));
-  await renderPreparation(chosenProject("fictional-project", MAY_NOT_RELEASE));
+// Sol r1 R1 of 12 Nov: Start stays shut until the decision is known.
+it("holds Start while the server's decision on the start is unknown", async () => {
+  vi.mocked(readStartDecision).mockReturnValueOnce(new Promise(() => undefined));
   await choose("Fictional guideline");
   expect(startButton().disabled).toBe(true);
   expect(container.textContent).not.toContain("refusals.blocked.need");
 });
 
-// Sol r1 R1: and where they couldn't be read, it stays shut and offers to read them again.
-it("holds Start and offers a retry where the releasing Workflows couldn't be read", async () => {
-  vi.mocked(listWorkflowsThatGive).mockRejectedValueOnce(new Error("Fictional outage."));
-  await renderPreparation(chosenProject("fictional-project", MAY_NOT_RELEASE));
+// Sol r1 R1 of 12 Nov: and where it couldn't be read, it stays shut and offers to read it again.
+it("holds Start and offers a retry where the decision couldn't be read", async () => {
+  vi.mocked(readStartDecision).mockRejectedValueOnce(new Error("Fictional outage.")).mockResolvedValue(MAY_NOT_RELEASE);
   await choose("Fictional guideline");
   expect(startButton().disabled).toBe(true);
   const retry = [...container.querySelectorAll("button")].find((button) => button.textContent === "errors.retry");
   expect(retry).toBeDefined();
-  await act(async () => { retry?.click(); await settle(); });
-  expect(container.textContent).toContain("refusals.blocked.need");
-});
-
-// Sol r2 R1: the start's own project decides, not the one chosen in the menu, which may change while it stays open.
-it("keeps a start refused for releasing when another project is chosen meanwhile", async () => {
-  await renderPreparation(chosenProject("fictional-project", MAY_NOT_RELEASE));
-  await choose("Fictional guideline");
-  expect(container.textContent).toContain("refusals.blocked.need");
-  const own = { project: { projectId: "fictional-project", name: "Fictional project", installationOwned: false, basis: null }, decisions: MAY_NOT_RELEASE };
-  vi.mocked(readProject).mockResolvedValueOnce(own);
-  await renderPreparation(chosenProject("other-project", allowing(["make_release"], "other-project")));
-  await act(async () => { await settle(); });
-  expect(readProject).toHaveBeenCalledWith("fictional-project", expect.anything());
-  expect(startButton().disabled).toBe(true);
-  expect(container.textContent).toContain("refusals.blocked.need");
-});
-
-// Sol r2 R1: where the chosen project's overview failed, the start reads its decisions itself, and holds Start until it has.
-it("holds Start and offers a retry where the start's project couldn't be read", async () => {
-  const failed: ProjectContextValue = { ...chosenProject("fictional-project", MAY_NOT_RELEASE), selectedProject: { status: "failed", error: { kind: "serverUnreachable" } } };
-  vi.mocked(readProject).mockRejectedValueOnce(new Error("Fictional outage."));
-  await renderPreparation(failed);
-  await choose("Fictional guideline");
-  expect(startButton().disabled).toBe(true);
-  const retry = [...container.querySelectorAll("button")].find((button) => button.textContent === "errors.retry");
-  expect(retry).toBeDefined();
-  vi.mocked(readProject).mockResolvedValueOnce({ project: { projectId: "fictional-project", name: "Fictional project", installationOwned: false, basis: null }, decisions: MAY_NOT_RELEASE });
   await act(async () => { retry?.click(); await settle(); });
   expect(startButton().disabled).toBe(true);
   expect(container.textContent).toContain("refusals.blocked.need");

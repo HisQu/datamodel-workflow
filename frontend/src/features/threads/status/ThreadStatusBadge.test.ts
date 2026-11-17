@@ -117,3 +117,14 @@ it("shows Input for a ready Run whose item waits for the person, and leaves othe
   expect(rowStatus("ready", false)).toBe("ready");
   expect((["working", "approval", "failed", "done"] as const).map((status) => rowStatus(status, true))).toEqual(["working", "approval", "failed", "done"]);
 });
+
+describe("a Run whose waiting step can't be answered where it waits", () => {
+  // Spec: the orchestrator's walk on 710adf694, faults 1 and 2: the badge says the step is blocked, with why on hover,
+  // never Input or "Waiting for" a host who may not answer.
+  it("reads Blocked, with why on hover, over Input and whom it waits for", async () => {
+    await i18n.changeLanguage("en");
+    const shown = renderToStaticMarkup(createElement(ThreadStatusBadge, { status: "input", waiting: waiting("host"), hostName: "Konrad", blocked: "Why it is blocked" }));
+    expect(shown.replace(/<[^>]*>/g, "")).toBe("Blocked");
+    expect(shown).toContain('title="Why it is blocked"');
+  });
+});

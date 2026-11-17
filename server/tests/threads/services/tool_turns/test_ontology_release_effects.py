@@ -24,6 +24,7 @@ from dmw.threads.domain.entries import UserAuthor
 from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.services.tool_turns import ontology_release_effects
 from dmw.threads.services.tool_turns.ontology_release_effects import OntologyReleaseEffects
+from tests.threads.support import FakeRunPermissions
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -95,15 +96,6 @@ class FakePublisher:
         )
 
 
-@dataclass
-class FakePermission:
-    releasers: set[UserId]
-
-    async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool:
-        del project_id
-        return actor in self.releasers
-
-
 def _confirmed(user: UserId, page_sha: str) -> SimpleNamespace:
     """The review step's answer: the confirmed page, by whom, and where it was read from."""
     page: JsonValue = {
@@ -167,7 +159,7 @@ async def _run(
         ),
         cast("ThreadLog", SimpleNamespace(entry_on_path=entry_on_path)),
         cast("ContentModule", SimpleNamespace(ontology_releases=releases)),
-        FakePermission({RELEASER}),
+        FakeRunPermissions({RELEASER}),
         publisher,
     )
     inputs = {

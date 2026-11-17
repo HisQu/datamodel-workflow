@@ -9,7 +9,7 @@ from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
 
-from dmw.accounts import Action
+from dmw.accounts import AccessAction, Action
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.content.dependencies import RequestLanguage
 from dmw.api.routes.content.project_content.process_contracts import PreparedWorkflowBody
@@ -50,9 +50,11 @@ from dmw.api.routes.threads.tool_approval_bodies import (
 from dmw.api.routes.threads.workflow_choice_bodies import (
     RecentWorkflowsBody,
     RecentWorkflowsQuestionBody,
+    StartDecisionQuestionBody,
     StartWorkflowsBody,
     StartWorkflowsQuestionBody,
 )
+from dmw.api.threads_people import run_actions
 from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
@@ -80,7 +82,7 @@ threads_router = APIRouter(tags=["threads"])
 async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -> ThreadBody:
     project = ProjectId.parse(project_id)
     workflow = VersionRef.parse(body.workflow) if body.workflow is not None else None
-    await caller.require(await _start_action(caller, workflow), project)
+    await caller.require(await _start_action(caller, project, workflow), project)
     loaded = await caller.threads.starts.start(
         project_id=project,
         title=body.title,
@@ -168,13 +170,33 @@ async def recent_workflows(
     return RecentWorkflowsBody(workflows=[str(item) for item in items])
 
 
-async def _start_action(caller: Caller, workflow: VersionRef | None) -> Action:
+@threads_router.post(
+    "/projects/{project_id}/threads/start-decision",
+    summary="Whether the caller may start a Run of the Workflow on these bindings: allowed, or "
+    "refused for the first permission the start or the Workflow's steps need that they lack, "
+    "with what would open it, as the start route decides; writes nothing",
+    responses=THREAD_RESPONSES,
+)
+async def start_decision(
+    project_id: str, body: StartDecisionQuestionBody, caller: Caller
+) -> AccessAction:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    workflow = VersionRef.parse(body.workflow)
+    starting = await _start_action(caller, project, workflow)
+    needs = await caller.threads.starts.needs_of(project, workflow, body.bindings.content_version)
+    return await caller.decision(project, (starting, *run_actions(needs)))
+
+
+async def _start_action(caller: Caller, project: ProjectId, workflow: VersionRef | None) -> Action:
     """Starting a Thread needs `propose_change`; starting "Keep a memory" needs reading
     only, because its keep step's answer is decided by the memories service, by scope
-    (ADR-0031 D5: every member may keep by default, a personal memory with reading)."""
+    (ADR-0031 D5: every member may keep by default, a personal memory with reading). Its
+    Workflow is read only after the caller may read the project and it is the project's."""
     if workflow is None:
         return Action.PROPOSE_CHANGE
-    purpose = await caller.threads.starts.purpose_of(workflow)
+    await caller.require(Action.READ_PROJECT, project)
+    purpose = await caller.threads.starts.purpose_of(project, workflow)
     return Action.READ_PROJECT if purpose is WorkflowPurpose.KEEP_MEMORY else Action.PROPOSE_CHANGE
 
 

@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { ProjectedHumanStep, RequestAudience } from "../../../api/threads/liveMessages";
-import { refusalText } from "../../../ui/feedback/refusalWords";
-import type { ViewerRefusal } from "../page/viewerActions";
+import { decisionReason, needText, refusalText } from "../../../ui/feedback/refusalWords";
+import { asDecision, type ActionDecision, type ViewerRefusal } from "../page/viewerActions";
 import type { ThreadDisplayStatus } from "./threadStatus";
 
 /**
@@ -13,6 +13,25 @@ export function requestWaitText(step: ProjectedHumanStep, refusal: ViewerRefusal
   if (refusal === "closed" || refusal === "missing_permission") return refusalText(t, refusal);
   if (step.audience === "host") return hostName === null ? t("threads.waits.yours") : t("threads.waits.host", { name: hostName });
   return t(WAITS_FOR[step.audience]);
+}
+
+/**
+ * Why nobody answers the step where it waits: the Run runs on its host's PC, and the host lacks what its Workflow needs
+ * (module C's `host_lacks_permission`, with the host's remedy), named as far as module A names it.
+ */
+export function hostLacksText(answering: ActionDecision, hostName: string, t: TFunction): string {
+  const needs = answering.remedy?.needs;
+  return needs === undefined ? refusalText(t, "host_lacks_permission") : t("threads.waits.hostLacks", { name: hostName, permission: needText(t, needs) });
+}
+
+/**
+ * Why the waiting step can't be answered where it waits, for this viewer (the orchestrator's walk on 710adf694): to the
+ * host, their own missing permission, which their step shows; to others, the host's. `null` where it can, and the badge
+ * says whom it waits for. `hostName` is `null` when the viewer hosts the Run.
+ */
+export function blockedWaitText(answering: ActionDecision, projectId: string, hostName: string | null, t: TFunction): string | null {
+  if (hostName === null) return answering.refusal === "missing_permission" ? decisionReason(t, asDecision(answering, projectId)) : null;
+  return answering.refusal === "host_lacks_permission" ? hostLacksText(answering, hostName, t) : null;
 }
 
 /**

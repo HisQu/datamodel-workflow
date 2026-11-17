@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.ports import RemovedProjects
+    from dmw.threads.ports import RemovedProjects, RunPermissions
     from dmw.threads.protocol.server_messages import AgentSessionCloseReason
     from dmw.threads.screening import SecretScreening
     from dmw.threads.services.thread_log.log import ThreadLog
@@ -102,6 +102,9 @@ class ServiceContext:
     """Connected after the hub is built."""
     removed_projects: RemovedProjects | None = None
     """Module A's deleted projects (F121); without it, no project counts as deleted."""
+    run_permissions: RunPermissions | None = None
+    """Module A's decision on what a Run's Workflow needs; without it, a Run that needs anything
+    is refused (`RunAdmission`)."""
 
     async def project_removed(self, project_id: ProjectId) -> bool:
         """Whether work nobody asked for, such as a batch's next round, skips the project."""

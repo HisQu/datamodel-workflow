@@ -47,6 +47,7 @@ from dmw.threads.services.thread_actions.release_parts import (
     require_destination,
 )
 from dmw.threads.services.thread_actions.rerun_rules import names_human_step, withdrawn_by_rerun
+from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
@@ -75,10 +76,7 @@ if TYPE_CHECKING:
         ChangeSetReviewAnswers,
         ReviewAnswer,
     )
-    from dmw.threads.services.thread_actions.memory_answers import (
-        KeepMemoryAnswer,
-        MemoryAnswering,
-    )
+    from dmw.threads.services.thread_actions.memory_answers import KeepMemoryAnswer, MemoryAnswering
     from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
     from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -412,6 +410,8 @@ class Conversation:
                 # The memories service, or the result's curators, decide who answers
                 # (ADR-0031 D5, ADR-0026 slice 3a), not the host.
                 require_not_closed(loaded.view)
+            # Who may answer holds what the Run's Workflow needs, said after whose answer it is.
+            await RunAdmission(context.run_permissions).require_taking_part(loaded, actor)
             if response_kind == WORKSPACE_FILE_RESPONSE:
                 result = workspace_file_result(request.payload, workspace_file, result)
             elif workspace_file is not None:

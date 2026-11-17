@@ -1,6 +1,6 @@
 """The vita walk's fictional world (tests/e2e/vita_world.py) as its release step finds it: the
-library's "Release the knowledge data" is offered, and whoever may release, may not, or only
-reads gets what today's server gives them. Fictional people and content only."""
+library's "Release the knowledge data" is offered, and only whoever may release starts it and
+answers its steps. Fictional people and content only."""
 
 from __future__ import annotations
 
@@ -10,14 +10,12 @@ from urllib.parse import urlencode
 import pytest
 from fastapi.testclient import TestClient
 
-from dmw.accounts import ProjectRole
 from dmw.api.application import create_app
 from dmw.content.public.process import BaseType
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from tests.api.companion_captures_setup import capture_database
 from tests.api.threads_setup import _ok
 from tests.e2e.acceptance_demo import waiting_step
-from tests.e2e.sandbox_seed import KONRAD, Account, Membership, approved_member
 from tests.e2e.test_library_knowledge_runs import RELEASE
 from tests.e2e.vita_world import stage
 from tests.support import at, each
@@ -26,6 +24,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from pydantic import JsonValue
+
+    from tests.e2e.sandbox_seed import Account
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -36,17 +36,45 @@ def _bearer(client: TestClient, account: Account) -> dict[str, str]:
     return {"Authorization": f"Bearer {at(started, 'session_token')}"}
 
 
-def test_the_release_step_offers_the_library_release_and_today_lets_a_contributor_answer_it(
+def _refused_releasing(details: object) -> None:
+    assert at(details, "refusal") == "missing_permission", details
+    assert at(details, "remedy", "needs") == "release", details
+
+
+def _offered(client: TestClient, run: str, headers: dict[str, str]) -> dict[object, object]:
+    """The Run's viewer actions for whoever `headers` sign in, by name."""
+    seen = _ok(client.get(f"/api/threads/{run}", headers=headers))
+    return {at(action, "action"): action for action in each(seen, "viewer", "actions")}
+
+
+def _held_release_is_offered(
+    client: TestClient, run: str, as_host: dict[str, str], as_releaser: dict[str, str]
+) -> None:
+    """The staged Run whose host may no longer release: the host, who is asked, gets the
+    remedy; a releaser, who isn't, is told the host can't answer, and what the host lacks (the
+    walk on 710adf694, fault 1), and may fork it."""
+    to_host = _offered(client, run, as_host)
+    _refused_releasing(to_host["answer_request"])
+    assert at(to_host["post_message"], "refusal") is None, "the host writes in it"
+    to_releaser = _offered(client, run, as_releaser)
+    assert at(to_releaser["answer_request"], "refusal") == "host_lacks_permission"
+    assert at(to_releaser["answer_request"], "remedy", "needs") == "release"
+    assert at(to_releaser["fork"], "refusal") is None
+
+
+def test_only_people_who_may_release_start_the_library_release_and_answer_its_steps(
     tmp_path: Path,
 ) -> None:
-    """Spec: the release walk of 16 Nov reached no release step. Here module B names the
-    library's release Workflow as one that gives a release, Bruno may release and Clara starts
-    nothing. Today's gap, found by the release screen's package: module A's `make_release` is
-    asked when the release itself runs (F17; test_release_workflow.py), not when a Run that
-    gives one starts or a person answers its release steps. Under the shipped defaults only
-    project administrators may release (`release_roles`); a contributor still starts the
-    release over the API and answers its "what" step, which the web app refuses before the
-    start (`useReleaseStartCheck`)."""
+    """Spec: Johannes, 17 Nov 09:07 (IM-DATA-MODEL, Releasing): only people who may release may
+    start and answer a release Run; nobody finds out at its end. Module B names the library's
+    release Workflow as one that gives a release; under the shipped defaults only project
+    administrators may release (`release_roles`). Konrad contributes: the start's decision says
+    beforehand that Konrad may not start it, and the start refuses Konrad, each for
+    `make_release` with its remedy. On Bruno's Run the "what" step waits for Bruno, which is what
+    Konrad is told and what refuses Konrad's answer (the walk on ba58c3c7c, fault 1); its fork, a
+    start of the release, is refused with the remedy (fault 3). Bruno answers it; Clara, who
+    reads, starts nothing. On the Run Konrad hosts and may no longer answer, its host is given
+    the remedy, and Bruno, who may answer, is told to fork it."""
     with capture_database(tmp_path) as settings, TestClient(create_app(settings)) as client:
         world = stage(client)
         project = world.project
@@ -57,6 +85,7 @@ def test_the_release_step_offers_the_library_release_and_today_lets_a_contributo
         query = urlencode({"version": content_version.split("@")[1], "gives": BaseType.RELEASE})
         giving = demo.get(f"/projects/{project_id}/content/workflows-giving?{query}")
         assert release in giving, giving
+        accounts = world.seed.accounts
 
         def may_release(account: Account) -> bool:
             overview = _ok(
@@ -64,16 +93,17 @@ def test_the_release_step_offers_the_library_release_and_today_lets_a_contributo
             )
             return "make_release" in each(overview, "permitted_actions")
 
-        konrad = approved_member(demo.api, KONRAD, Membership(project_id, ProjectRole.CONTRIBUTOR))
-        assert may_release(world.seed.accounts["releaser"])
-        assert not may_release(konrad)
+        assert may_release(accounts["releaser"])
+        assert not may_release(accounts["contributor"])
+        as_bruno = _bearer(client, accounts["releaser"])
+        as_konrad = _bearer(client, accounts["contributor"])
+        bindings: dict[str, JsonValue] = {
+            "content_version": content_version,
+            "corpus_version": None,
+            "subject": None,
+        }
 
         def start(key: str) -> JsonValue:
-            bindings: dict[str, JsonValue] = {
-                "content_version": content_version,
-                "corpus_version": None,
-                "subject": None,
-            }
             return {
                 "title": "Release the fictional register",
                 "workflow": release,
@@ -83,31 +113,48 @@ def test_the_release_step_offers_the_library_release_and_today_lets_a_contributo
             }
 
         threads = f"/api/projects/{project_id}/threads"
-        reader = _bearer(client, world.seed.accounts["reader"])
+        question: JsonValue = {"workflow": release, "bindings": bindings}
+        decided = client.post(f"{threads}/start-decision", json=question, headers=as_konrad)
+        _refused_releasing(_ok(decided))
+        allowed = client.post(f"{threads}/start-decision", json=question, headers=as_bruno)
+        assert at(_ok(allowed), "allowed") is True
+        reader = _bearer(client, accounts["reader"])
         by_reader = client.post(threads, json=start("reader"), headers=reader)
         assert by_reader.status_code == 403, by_reader.text
-        as_konrad = _bearer(client, konrad)
-        started = _ok(client.post(threads, json=start("konrad"), headers=as_konrad), 201)
-        thread = str(at(started, "thread_id"))
+        by_konrad = client.post(threads, json=start("konrad"), headers=as_konrad)
+        assert by_konrad.status_code == 403, by_konrad.text
+        _refused_releasing(at(by_konrad.json(), "details"))
+
+        thread = str(
+            at(_ok(client.post(threads, json=start("bruno"), headers=as_bruno), 201), "thread_id")
+        )
         step = waiting_step(demo, thread)
         assert at(step, "step_key") == "what"
+        to_konrad = _offered(client, thread, as_konrad)
+        assert at(to_konrad["answer_request"], "refusal") == "saved_not_host"
+        assert at(to_konrad["answer_request"], "remedy") is None
+        _refused_releasing(to_konrad["fork"])
+        _held_release_is_offered(client, world.held_release, as_konrad, as_bruno)
         what: JsonValue = {
             "model_version": content_version.split("@")[1],
             "members": [world.accepted],
             "expected_latest_version": 0,
         }
-        result = {
-            "output_kind": "value",
-            "value_kind": "release_request",
-            "value": what,
-            "digest": jcs_digest(what),
-        }
-        answer = {
-            "answers_entry": step["request_entry"],
-            "result": result,
-            "client_request_id": "what-konrad",
-        }
-        answered = client.post(
-            f"/api/threads/{thread}/human-inputs", json=answer, headers=as_konrad
-        )
+
+        def answer(key: str) -> JsonValue:
+            return {
+                "answers_entry": step["request_entry"],
+                "result": {
+                    "output_kind": "value",
+                    "value_kind": "release_request",
+                    "value": what,
+                    "digest": jcs_digest(what),
+                },
+                "client_request_id": f"what-{key}",
+            }
+
+        inputs = f"/api/threads/{thread}/human-inputs"
+        by_konrad = client.post(inputs, json=answer("konrad"), headers=as_konrad)
+        assert by_konrad.status_code == 409, by_konrad.text
+        answered = client.post(inputs, json=answer("bruno"), headers=as_bruno)
         assert answered.status_code == 201, answered.text

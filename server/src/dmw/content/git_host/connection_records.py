@@ -47,6 +47,9 @@ class UpdateFailure(StrEnum):
     """The connection's Workflow version is gone or no longer usable in the project."""
     CORPUS_MISSING = "corpus_missing"
     SOURCE_COMMIT_MISSING = "source_commit_missing"
+    HOST_MAY_NOT_RELEASE = "host_may_not_release"
+    """The connection's host may not make releases in the project, which its Workflow needs;
+    once they may, "Update now" asks again."""
 
 
 @dataclass(frozen=True, slots=True)

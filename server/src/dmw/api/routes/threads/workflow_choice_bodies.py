@@ -30,6 +30,11 @@ class StartWorkflowsBody(_Body):
     )
 
 
+class StartDecisionQuestionBody(_Body):
+    workflow: reference_texts.VersionRefText
+    bindings: ThreadBindings
+
+
 class RecentWorkflowsQuestionBody(_Body):
     among: list[reference_texts.ItemIdText] = Field(
         max_length=MAXIMUM_RECENT_CANDIDATES,

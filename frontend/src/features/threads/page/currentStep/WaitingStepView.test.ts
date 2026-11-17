@@ -3,6 +3,7 @@ import { act, createElement, Fragment, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ActionRefusal, HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
+import type { ViewerRefusal } from "../viewerActions";
 import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
 import WaitingStepView from "./WaitingStepView";
 
@@ -19,6 +20,7 @@ vi.mock("../../entries/HumanStepEntries", () => ({ HumanStepAnswer: () => "answe
 vi.mock("../../../memories/steps/KeepMemoryStep", () => ({ default: () => "keep form" }));
 vi.mock("../../../memories/steps/ReviewMemoryStep", () => ({ default: () => "memory review" }));
 vi.mock("./EditStepView", () => ({ default: () => "edit form" }));
+vi.mock("../../../../ui/feedback/BlockedState", () => ({ default: ({ decision }: { decision: { remedy: { needs: string } | null; projectId: string } }) => `needs ${decision.remedy?.needs ?? "?"} in ${decision.projectId}` }));
 vi.mock("../../talk/TalkWithAgent", () => ({
   default: ({ reviewEntry, reviewed, unavailable }: { reviewEntry: number; reviewed: string | null; unavailable?: string }) =>
     ` talk about ${reviewed ?? "?"} at ${String(reviewEntry)}${unavailable === undefined ? "" : `, not now: ${unavailable}`}`,
@@ -40,11 +42,12 @@ const changeSetInput = {
 let container: HTMLDivElement;
 let root: Root;
 
-/** Request 7 waits; module C allows answering it, or refuses with `refusal`, and asking the agent with `replyRefusal`. */
-async function show(payload: HumanStepRequestedPayload, refusal: ActionRefusal | null, replyRefusal: ActionRefusal | null = null): Promise<void> {
-  const viewer = { actions: [{ action: "answer_request", target: "7", refusal }, { action: "request_reply", target: null, refusal: replyRefusal }] };
+/** Request 7 waits, entry 9 is the last; module C allows answering it, or refuses with `refusal` (and `remedy`), and asking the
+ * agent with `replyRefusal`; `onForkAt` is there when the viewer may fork. */
+async function show(payload: HumanStepRequestedPayload, refusal: ViewerRefusal | null, replyRefusal: ActionRefusal | null = null, remedy: unknown = null, onForkAt: ((entryNumber: number) => void) | null = null): Promise<void> {
+  const viewer = { actions: [{ action: "answer_request", target: "7", refusal, remedy }, { action: "request_reply", target: null, refusal: replyRefusal }] };
   const projection = { open_human_step: { request_entry: 7, step_key: "confirm", response_kind: "text", audience: "host" } };
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", host: "host-1", viewer, projection }, nameOf: () => "Hanna" } as unknown as ThreadContextValue;
+  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", host: "host-1", viewer, projection, lastEntryNumber: 9 }, nameOf: () => "Hanna", onForkAt } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WaitingStepView, { entry, payload })));
     await Promise.resolve();
@@ -107,6 +110,33 @@ it("shows any other person step as its answer form, only to someone who may writ
   expect(container.textContent).toBe("answer form");
   await show(request({ kind: "text" }), "saved_not_host");
   expect(container.textContent).toBe("inputs, to read threads.waits.host");
+});
+
+it("shows a person who lacks a permission the Run needs what would open it, beside its inputs, never the answer form", async () => {
+  // Spec: Johannes, 17 Nov 09:07 (IM-DATA-MODEL): only people who may release answer a release Run's steps; module C
+  // refuses the others with module A's remedy, which the step shows as every missing permission is shown (GS-8).
+  const remedy = { needs: "release", holders: ["Releasers"], deciders: [], can_request: false };
+  await show(request({ kind: "release_part", part: "what" }), "missing_permission", null, remedy);
+  expect(container.textContent).toBe("inputs, to read needs release in fictional-project");
+});
+
+it("offers who may answer a saved Run whose host lacks its permission a fork, never the host's PC", async () => {
+  // Spec: Sol's round on 5beabbda8, P2-4, and the orchestrator, 17 Nov: the step never gets its answer there, so the
+  // viewer is told why and offered Fork from the latest entry, worded for this case; without fork rights, only the why.
+  const onForkAt = vi.fn();
+  await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, null, onForkAt);
+  expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permissionthreads.header.forkAndRun");
+  await act(async () => { container.querySelector("button")?.click(); await Promise.resolve(); });
+  expect(onForkAt).toHaveBeenCalledWith(9);
+  await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission");
+  expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permission");
+});
+
+it("names the host and what they lack where module C says it, as the badge does", async () => {
+  // Spec: the orchestrator's walk on 710adf694, fault 1: the line named neither Konrad nor the missing permission.
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, remedy);
+  expect(container.textContent).toBe("inputs, to read threads.waits.hostLacks");
 });
 
 it("shows a memory's review to an approver who may not write, and its keep form only to someone who may (ADR-0031 D5)", async () => {

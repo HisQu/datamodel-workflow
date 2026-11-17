@@ -53,7 +53,7 @@ from dmw.api.routes.server_keys import SERVER_KEYS_ROUTERS
 from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.security_headers import SecurityHeadersMiddleware
 from dmw.api.server_keys_ports import AccountsServerHostAccounts
-from dmw.api.threads_people import AccountsPeoplePermissions
+from dmw.api.threads_people import AccountsPeoplePermissions, AccountsRunPermissions
 from dmw.api.threads_ports import (
     AccountsAutoSettlePolicies,
     AccountsChangeSetCuration,
@@ -63,7 +63,6 @@ from dmw.api.threads_ports import (
     AccountsParticipantDirectory,
     AccountsProjectReaders,
     AccountsReasoningLevels,
-    AccountsReleasePermission,
     AccountsRemovedProjects,
     AccountsResultCuration,
     AccountsSessionTokens,
@@ -270,7 +269,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 project_readers=AccountsProjectReaders(accounts),
                 # The release Workflow's built-in steps act through D, as A permits (K-12).
                 releases=KnowledgeDataReleases(data.knowledge),
-                release_permission=AccountsReleasePermission(accounts),
+                run_permissions=AccountsRunPermissions(accounts),
                 # An ontology release's publish step writes through A's GitHub App (V14).
                 release_publisher=(
                     GitHubReleasePublisher(writer)
