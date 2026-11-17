@@ -586,6 +586,9 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   installation's settings read-only; `PUT` with `rules` and `reason`), and `GET`/`PUT
   /api/accounts/installation-settings` (the records, newest last; `PUT` with `settings` and
   `reason`).
+- Rules › Rule history shows who changed each rule last and, on one line, the rules still at
+  the installation's defaults; it differs on purpose from the History tab's first rules entry,
+  which lists every rule the project's creation set.
 - The project's permission history (Q-67) names what each rules record changed (walk 4, 17 Nov
   2026): its event carries the whole set it set (`rules_after`), the set of the record before
   it (`rules_before`, none for the project's first) and the groups those name by their names

@@ -25,9 +25,8 @@ afterEach(async () => {
 });
 
 // Walk 5 of 17 Nov: the retired new-member role and the rules the Rules tab hides show nowhere, and
-// a rule reads by the one name the Rules tab gives it. Walk 6: the defaults line lists the rules
-// the project's creation set, as History's entry of that record does: a rule changed since too.
-it("lists a reasoned change on its own and the rules the installation's defaults set on one line", async () => {
+// a rule reads by the one name the Rules tab gives it.
+it("lists a reasoned change on its own and the rules still at the installation's defaults on one line", async () => {
   const lastChanges = {
     new_member_role: { actor: null, at: created, reason: "" },
     merge_rules: { actor: null, at: created, reason: "" },
@@ -41,5 +40,5 @@ it("lists a reasoned change on its own and the rules the installation's defaults
   expect(lines).toHaveLength(2);
   expect(lines[0]).toContain("Publish data releases to ResearchSpace: changed by Ada Fiktiva");
   expect(lines[0]).toContain("Releases go out.");
-  expect(lines[1]).toMatch(/^The installation's defaults when the project was created \(.+\): Tools and skills with code need a second curator, Publish data releases to ResearchSpace$/);
+  expect(lines[1]).toMatch(/^The installation's defaults when the project was created \(.+\): Tools and skills with code need a second curator$/);
 });
