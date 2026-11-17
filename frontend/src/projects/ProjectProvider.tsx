@@ -4,8 +4,8 @@ import { useSession } from "../session/sessionContext";
 import { isAllowed } from "../api/access/decisions";
 import { sessionDecision } from "../session/sessionMachine";
 import { useLoad } from "../shared/loading/useLoad";
-import { readStoredString, writeStoredString } from "../shared/storage/storedString";
-import { ProjectContext, SELECTED_PROJECT_STORAGE_KEY, type ProjectContextValue } from "./projectContext";
+import { readStoredString } from "../shared/storage/storedString";
+import { ProjectContext, rememberChosenProject, SELECTED_PROJECT_STORAGE_KEY, type ProjectContextValue } from "./projectContext";
 
 const noProject = (): Promise<null> => Promise.resolve(null);
 
@@ -34,7 +34,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
   const { state: selectedProjectState, refresh: refreshSelectedProject } = useLoad(loadSelectedProject);
 
   const selectProject = useCallback((projectId: string) => {
-    writeStoredString(SELECTED_PROJECT_STORAGE_KEY, projectId);
+    rememberChosenProject(projectId);
     setStoredProjectId(projectId);
   }, []);
 

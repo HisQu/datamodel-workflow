@@ -1,7 +1,9 @@
 import { SYSTEM_GROUPS, type SystemGroup } from "./access/accessModel";
 import { enumMembers, type ApiSchema } from "./apiSchema";
+import { addProcessTerms, readProcessTerms, type ProcessTerms } from "./content/processTermWords";
 import { jsonBody, requestJson, withQuery } from "./http/httpClient";
 import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { decodeOfferedHolding, type OfferedHolding } from "./invitationsApi";
 import { appPaths } from "../shared/routing/appPaths";
 
 /**
@@ -44,7 +46,7 @@ export interface IssuedJoinLink {
   readonly secret: string;
 }
 
-/** What an active link offers its holder. */
+/** What an active link offers its holder: the project, the group, and what joining gives there. */
 export interface JoinLinkOffer {
   readonly projectId: string;
   readonly projectName: string;
@@ -53,6 +55,9 @@ export interface JoinLinkOffer {
   readonly groupSystem: SystemGroup | null;
   readonly madeBy: string;
   readonly expiresAt: string;
+  readonly holding: OfferedHolding;
+  /** The ontology's words for the kinds joining lets them curate: the holder may not be signed in yet. */
+  readonly kindWords: ProcessTerms;
 }
 
 export interface JoinLinkPreview {
@@ -111,6 +116,10 @@ export function previewJoinLink(secret: string, signal?: AbortSignal): Promise<J
         offer: offer === null || offer === undefined ? null : decodeOffer(readObject(offer, "join link offer")),
       };
     },
+  }).then((preview) => {
+    // Its kinds by the ontology's names, as everywhere else, before the app reads all of them.
+    if (preview.offer !== null) addProcessTerms(preview.offer.kindWords);
+    return preview;
   });
 }
 
@@ -157,5 +166,7 @@ function decodeOffer(offer: JsonObject): JoinLinkOffer {
     groupSystem: readNullableString(offer, "group_system") === null ? null : readOneOf(offer, "group_system", SYSTEM_GROUPS),
     madeBy: readString(offer, "made_by_name"),
     expiresAt: readString(offer, "expires_at"),
+    holding: decodeOfferedHolding(readObject(offer["holding"], "offered holding")),
+    kindWords: readProcessTerms(offer["kind_words"]),
   };
 }

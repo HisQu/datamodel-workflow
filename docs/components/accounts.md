@@ -762,7 +762,9 @@ first wins; of two people at the limit one gets in, and one account takes one us
 membership is written. Only the request that committed may give the use back, and only on a
 definite non-write (the person was put in meanwhile); a write that fails may have landed, so its
 use stays spent and the failure is logged. Any link not revoked yet can be revoked, used up or
-expired too. So a link gives nothing its group and its maker could not.
+expired too; the Access page offers it for an active or used-up link, since a use given back
+makes a used-up link admit again, and not for an expired one, which never does. So a link gives
+nothing its group and its maker could not.
 
 Known limits: a crash between the commit and the membership leaves the use spent and the person
 outside the group, and a manager adds them by hand or makes a new link; the commit compares the
@@ -775,7 +777,8 @@ and a history write can fail after the change it records.
 
 Signed out, the page offers sign-in or registration where the installation allows it, both of
 which come back to it, through an account that waits for confirmation or approval too.
-Previewing and joining take the sign-in backoff per client address: an unknown secret, a
+Previewing and joining take the sign-in backoff per client address, with its settings but
+counts of their own, so failed sign-ins and failed lookups do not add up: an unknown secret, a
 revoked, expired or used-up link and a refused join count; admissions don't, nor does a valid
 link's refusal only because this account used it or is in the group already. The web container
 gives the two routes their own request bucket, apart from sign-in's, with room for a seminar
@@ -789,7 +792,13 @@ no answer until the person presses Try again, and leaving the page stops one sti
 without one and the lock each have the page's own words and a way onward (sign-in, or the
 projects when signed in), with no request ID. A new link starts at the group new members join
 by default (the project's Contributors, else the least powerful group its maker may give; the
-same rule presets Add people) and says what joining through it gives. The groups offered to an
+same rule presets Add people) and says what joining through it gives. The link's dialog and its
+page, like an invitation's page, name what it gives by the permissions' full names, a line each;
+the page has them from the preview, worked out as an invitation's offer is (F133). The issued
+link says apart the group it joins, how many people it admits and when the link expires, and a
+link's row how many of its places are used (a use can stay spent without a membership, so not
+"people joined") and the same expiry: the membership itself does not end then. Joined, or in the group already, the page says so once, naming the group and the project,
+with the project to open. The groups offered to an
 invitation or a link are only those whose permissions their maker may give, as sending checks; links and the join page
 name DMW's own groups as the group list does. Making and revoking a link are
 `join_link_made` and `join_link_revoked` in the permission history, by the group's identity even

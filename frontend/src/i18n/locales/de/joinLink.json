@@ -1,9 +1,11 @@
 {
-  "alreadyIn": "Sie sind bereits in {{group}}.",
+  "alreadyIn": "Sie sind bereits in {{group}} in {{project}}.",
   "busy": "Gerade treten viele gleichzeitig bei. Es wird erneut versucht …",
   "doesNotWork": "Dieser Beitrittslink funktioniert nicht. Prüfen Sie, ob Sie den ganzen Link geöffnet haben, oder bitten Sie, wer ihn geschickt hat, um einen neuen.",
-  "holdsUntil": "Der Link gilt bis {{at}}.",
+  "gives": "Nach dem Beitritt dürfen Sie:",
+  "holdsUntil": "Der Link läuft ab: {{at}}.",
   "join": "{{group}} beitreten",
+  "joined": "Sie sind {{group}} in {{project}} beigetreten.",
   "madeBy": "Erstellt von {{name}}.",
   "newHere": "Noch kein Konto? Registrieren Sie sich; nach der Anmeldung kommen Sie hierher zurück.",
   "noSecret": "Diese Adresse enthält keinen Beitrittslink. Öffnen Sie den Link, den Sie bekommen haben.",
@@ -13,6 +15,7 @@
     "used_up": "Dieser Beitrittslink wurde so oft genutzt, wie er zulässt. Bitten Sie um einen neuen."
   },
   "offer": "Dieser Link bringt Sie in die Gruppe {{group}} des Projekts {{project}}.",
+  "open": "{{project}} öffnen",
   "signIn": "Anmelden",
   "signInToJoin": "Anmelden und beitreten",
   "title": "Einem Projekt beitreten",

@@ -7,12 +7,13 @@ import { retryWhileBusy } from "../../api/http/busyRetry";
 import { joinThroughLink, previewJoinLink, secretFromFragment, type JoinLinkOffer, type JoinLinkPreview } from "../../api/joinLinksApi";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { toUiError, type UiError } from "../../errors/uiError";
-import { systemGroupName } from "../access";
+import { HeldPermissions, systemGroupName } from "../access";
+import { rememberChosenProject } from "../../projects/projectContext";
 import { useSession } from "../../session/sessionContext";
 import { sessionAllowsAppAccess } from "../../session/sessionMachine";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
-import { appPaths } from "../../shared/routing/appPaths";
+import { appPaths, HOME_PATH } from "../../shared/routing/appPaths";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ButtonLink from "../../ui/buttons/ButtonLink";
@@ -22,8 +23,10 @@ import AuthCardPage from "./AuthCardPage";
 import { forgetHeldJoinSecret, heldJoinSecret, holdJoinSecret } from "./joinLinkFlow";
 
 /**
- * `/join#secret=…`: a join link (#192.2). It says which project and group it joins and who made
- * it; a revoked, expired or used-up link says only that. A link that does not work says so in
+ * `/join#secret=…`: a join link (#192.2). It says which project and group it joins, what joining
+ * gives there by the permissions' full names, and who made it; a revoked, expired or used-up link
+ * says only that. Joined, or in the group already, it says so once, naming the group and the
+ * project, with the project to open. A link that does not work says so in
  * its own words, with a way onward: no secret in the address, no link with this secret (one
  * text for a mistyped, made-up or deleted project's link, so it tells a guesser nothing), or
  * too many such tries from this address. Revoked, expired and used up are told apart only to
@@ -56,7 +59,10 @@ type NotWorking = "noSecret" | "doesNotWork" | "revoked" | "expired" | "used_up"
 type Refusal =
   | { readonly notWorking: NotWorking }
   | { readonly lockedForMinutes: number }
-  | { readonly joinRefused: "usedBefore" | "alreadyIn" };
+  | { readonly joinRefused: "usedBefore" };
+
+/** In the link's group now: joined just now, or in it before. */
+type InGroup = "joined" | "alreadyIn";
 
 /** What opening the link found: its offer, or why it admits nobody. */
 type Opened = { readonly offer: JoinLinkOffer } | Refusal;
@@ -99,7 +105,7 @@ function JoinLink({ secret }: { secret: string }) {
       {opened.status === "loaded" ? (
         "offer" in opened.value ? <Offer secret={secret} offer={opened.value.offer} /> : (
           <div className="space-y-4 text-sm">
-            <StatusMessage tone="info">{refusalText(t, opened.value, "")}</StatusMessage>
+            <StatusMessage tone="info">{refusalText(t, opened.value)}</StatusMessage>
             <Onward />
           </div>
         )
@@ -108,15 +114,15 @@ function JoinLink({ secret }: { secret: string }) {
   );
 }
 
-function refusalText(t: TFunction, refusal: Refusal, group: string): string {
+function refusalText(t: TFunction, refusal: Refusal): string {
   if ("lockedForMinutes" in refusal) return t("joinLink.tooManyTries", { count: refusal.lockedForMinutes });
-  if ("joinRefused" in refusal) return t(`joinLink.${refusal.joinRefused}`, { group });
+  if ("joinRefused" in refusal) return t(`joinLink.${refusal.joinRefused}`);
   const notWorking = refusal.notWorking;
   return t(notWorking === "noSecret" || notWorking === "doesNotWork" ? `joinLink.${notWorking}` : `joinLink.notActive.${notWorking}`);
 }
 
-/** A refused join's reason, or `null` for a failure the page does not word itself. */
-function joinRefusalOf(error: UiError): Refusal | null {
+/** A refused join's reason, `alreadyIn` for a person in the group already, or `null` for a failure the page does not word itself. */
+function joinRefusalOf(error: UiError): Refusal | "alreadyIn" | null {
   const lockedForMinutes = lockOf(error);
   if (lockedForMinutes !== null) return { lockedForMinutes };
   if (error.kind !== "problem") return null;
@@ -127,7 +133,7 @@ function joinRefusalOf(error: UiError): Refusal | null {
     const state = details["state"];
     return { notWorking: state === "expired" || state === "used_up" ? state : "revoked" };
   }
-  if (code === "resource_already_exists") return { joinRefused: details["reason"] === "used_before" ? "usedBefore" : "alreadyIn" };
+  if (code === "resource_already_exists") return details["reason"] === "used_before" ? { joinRefused: "usedBefore" } : "alreadyIn";
   return null;
 }
 
@@ -148,6 +154,7 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
   const signedIn = session.status === "signedIn" && sessionAllowsAppAccess(session);
   const { state, submit } = useSubmission();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const [inGroup, setInGroup] = useState<InGroup | null>(null);
   const [busy, setBusy] = useState(false);
 
   const join = () => {
@@ -159,21 +166,35 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
         // already, is said plainly.
         const refused = joinRefusalOf(toUiError(caught));
         if (refused === null) throw caught;
-        setRefusal(refused);
+        if (refused === "alreadyIn") setInGroup("alreadyIn");
+        else setRefusal(refused);
         return;
       }
-      void navigate(appPaths.projects(), { replace: true });
+      setInGroup("joined");
     });
   };
+
+  if (inGroup !== null) {
+    return (
+      <div className="space-y-4 text-sm">
+        <StatusMessage tone={inGroup === "joined" ? "success" : "info"}>{t(`joinLink.${inGroup}`, { group, project: offer.projectName })}</StatusMessage>
+        {/* An action, not a link: opened in a new tab, a link would skip choosing the project. */}
+        <AppButton variant="primary" onClick={() => { rememberChosenProject(offer.projectId); void navigate(HOME_PATH); }}>
+          {t("joinLink.open", { project: offer.projectName })}
+        </AppButton>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 text-sm">
       <p>{t("joinLink.offer", { project: offer.projectName, group })}</p>
+      <HeldPermissions lead={t("joinLink.gives")} permissions={offer.holding.permissions} curatedKinds={offer.holding.curatedKinds} />
       <p className="app-text-muted">
         {offer.madeBy === "" ? null : `${t("joinLink.madeBy", { name: offer.madeBy })} `}
         {t("joinLink.holdsUntil", { at: formatDateTime(offer.expiresAt, i18n.language) })}
       </p>
-      {refusal !== null ? <StatusMessage tone="info">{refusalText(t, refusal, group)}</StatusMessage> : null}
+      {refusal !== null ? <StatusMessage tone="info">{refusalText(t, refusal)}</StatusMessage> : null}
       {busy ? <StatusMessage tone="info">{t("joinLink.busy")}</StatusMessage> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       {signedIn ? (

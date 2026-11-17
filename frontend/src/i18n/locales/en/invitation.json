@@ -1,8 +1,7 @@
 {
-  "curates": "Curates: {{kinds}}",
   "forEmail": "For {{email}}",
   "join": "You join {{groups}}",
-  "may": "You may: {{permissions}}",
+  "may": "You may:",
   "notPending": {
     "accepted": "This invitation was used already. Sign in instead.",
     "expired": "This invitation has expired. Ask whoever invited you for a new one.",

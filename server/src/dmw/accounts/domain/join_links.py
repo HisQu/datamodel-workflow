@@ -18,8 +18,10 @@ from dmw.accounts.domain.values import invalid_value
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from datetime import datetime
 
+    from dmw.accounts.domain.access_views import OfferedAccess
     from dmw.accounts.domain.identifiers import GroupId, JoinLinkId
     from dmw.accounts.domain.permission_sets import SystemGroup
     from dmw.kernel.ids import ProjectId, UserId
@@ -122,7 +124,8 @@ class ListedJoinLink:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class JoinLinkOffer:
-    """What an active link offers its holder, before joining: the project and the group."""
+    """What an active link offers its holder, before joining: the project, the group and what
+    joining gives there, worked out as for an invitation (F133)."""
 
     link: JoinLink
     project_name: str
@@ -130,3 +133,7 @@ class JoinLinkOffer:
     group_system: SystemGroup | None
     """Which of DMW's own groups it is, for the page to name it in its reader's language."""
     made_by: str
+    holding: OfferedAccess
+    """What the joiner would hold in the project through the group, as someone in no group yet."""
+    names: Mapping[GroupId, str]
+    """The names of the groups `holding` names."""
