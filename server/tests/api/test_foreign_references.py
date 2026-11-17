@@ -12,6 +12,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.kernel.ids import CollectionId, ItemId
+from tests.api.account_signup import signed_in_invitee
 from tests.api.routes.threads.test_threads_routes import _problem_code, _started_turn, _tool
 from tests.api.threads_setup import (
     ENTRY,
@@ -199,6 +201,64 @@ def test_thread_start_refuses_another_projects_workflow_and_instructions(
     )
     own = world.client.post(url, json=_start_body(world), headers=world.headers)
     assert own.status_code == 201, own.text
+
+
+def test_a_start_reads_what_its_workflow_needs_only_at_its_own_projects_content_version(
+    api_world: ApiWorld,
+) -> None:
+    """Spec: security review M-3 and Sol's P1 on 5beabbda8: what a start's Workflow needs is
+    read at a content version of the start's own project only, so another project's existing
+    content version is refused as an absent one is, by the start and by its decision."""
+    world = api_world
+    b = _project_b(world)
+    own = facts_of(world.thread_body)["bindings"]
+    assert isinstance(own, dict)
+    absent = f"{CollectionId.generate()}@{'0' * 40}"
+    threads = f"/api/projects/{b['project_id']}/threads"
+    for content_version in (str(own["content_version"]), absent):
+        bindings: JsonValue = {
+            "content_version": content_version,
+            "corpus_version": None,
+            "subject": None,
+        }
+        question: JsonValue = {"workflow": b["workflow"], "bindings": bindings}
+        start = _start_body(world, workflow=b["workflow"], bindings=bindings, settings=None)
+        for answer in (
+            world.client.post(f"{threads}/start-decision", json=question, headers=world.headers),
+            world.client.post(threads, json=start, headers=world.headers),
+        ):
+            assert answer.status_code == 422, answer.text
+            assert at(answer.json(), "details", "field") == "bindings.content_version"
+
+
+def test_a_start_reads_no_workflow_before_its_project_and_reference_admit_it(
+    api_world: ApiWorld,
+) -> None:
+    """Spec: security review M-3, inherited fault Sol found on 5beabbda8: a start's Workflow is
+    read only once the caller may read the project and the Workflow is the project's, so
+    another project's private Workflow and one that doesn't exist answer alike, for a member
+    and for someone outside the project."""
+    world = api_world
+    b = _project_b(world)
+    missing = f"{ItemId.generate()}@{'a' * 40}"
+    url = f"/api/projects/{world.project_id}/threads"
+    for workflow in (b["workflow"], missing):
+        _assert_foreign(
+            world.client.post(
+                url, json=_start_body(world, workflow=workflow), headers=world.headers
+            )
+        )
+    outsider, _ = signed_in_invitee(
+        world.client, world.headers, "cai.outsider@example.invalid", "Cai Outsider"
+    )
+    answers = {
+        workflow: world.client.post(
+            url, json=_start_body(world, workflow=workflow), headers=outsider
+        )
+        for workflow in (b["workflow"], missing)
+    }
+    refused = {(answer.status_code, at(answer.json(), "code")) for answer in answers.values()}
+    assert len(refused) == 1, {workflow: answer.text for workflow, answer in answers.items()}
 
 
 def test_fork_and_attaching_a_workflow_refuse_another_projects_workflow(

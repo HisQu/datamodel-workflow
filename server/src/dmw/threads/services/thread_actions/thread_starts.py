@@ -73,8 +73,9 @@ class ThreadStarts:
     def default_settings(self) -> ThreadSettings:
         return default_settings(self._context.policy)
 
-    async def purpose_of(self, workflow: VersionRef) -> WorkflowPurpose | None:
-        """The job a Workflow version does for the web app's entry points (ADR-0031 D3)."""
+    async def purpose_of(self, project: ProjectId, workflow: VersionRef) -> WorkflowPurpose | None:
+        """The job this project's Workflow does for the web app's entry points (ADR-0031 D3)."""
+        await self.check_references(project, workflow)
         return (await self._context.content.process_items.open_workflow(workflow)).purpose
 
     async def needs_of(
@@ -82,6 +83,7 @@ class ThreadStarts:
     ) -> frozenset[RunPermission]:
         """What a Run of this project's Workflow needs beyond starting (`WorkflowOutline.needs`)."""
         await self.check_references(project_id, workflow)
+        await self.check_content_version(project_id, content_version)
         outline = await self._context.outlines.outline(str(workflow), content_version)
         return frozenset() if outline is None else outline.needs
 
@@ -106,7 +108,7 @@ class ThreadStarts:
         start chose, over `settings` or the defaults, so the first agent step runs on them
         (F106)."""
         context = self._context
-        edited_item = await self._edited_item(workflow, bindings, input_values or {})
+        edited_item = await self._edited_item(project_id, workflow, bindings, input_values or {})
 
         async def edited_items() -> frozenset[ItemId]:
             item = _item_of(edited_item) if edited_item is not None else None
@@ -247,6 +249,7 @@ class ThreadStarts:
 
     async def _edited_item(
         self,
+        project_id: ProjectId,
         workflow: VersionRef | None,
         bindings: ThreadBindings,
         values: Mapping[str, JsonValue],
@@ -255,7 +258,7 @@ class ThreadStarts:
         `item`; `None` for any other Thread (ADR-0031 D2)."""
         if workflow is None or not values:
             return None
-        if await self.purpose_of(workflow) is not WorkflowPurpose.EDIT_ITEM:
+        if await self.purpose_of(project_id, workflow) is not WorkflowPurpose.EDIT_ITEM:
             return None
         named = await self._start_values(workflow, bindings, values)
         return next((value for value in named.values() if isinstance(value, str)), None)
@@ -386,11 +389,8 @@ class ThreadStarts:
 
     async def check_content_version(self, project_id: ProjectId, content_version: str) -> None:
         """`content_version` is a version of this project's own content."""
-        project_content = await self._context.content.project_content.project_content(project_id)
-        if (
-            project_content.collection_id
-            != CollectionVersionRef.parse(content_version).collection_id
-        ):
+        content = await self._context.content.project_content.project_content(project_id)
+        if content.collection_id != CollectionVersionRef.parse(content_version).collection_id:
             raise invalid_binding(field="content_version", rule="is not this project's content")
 
     async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None:
