@@ -126,6 +126,14 @@ class AccessRemedy(BaseModel):
             return data
         return data | {"holder_groups": [{"name": name, "system": None} for name in names]}
 
+    @model_validator(mode="after")
+    def _holders_agree(self) -> AccessRemedy:
+        """Given both, they name the same groups in the same order (Sol, 17 Nov)."""
+        if self.holders != [group.name for group in self.holder_groups]:
+            message = "holders and holder_groups name different groups"
+            raise ValueError(message)
+        return self
+
 
 class ActionDecision[NameT: StrEnum, RefusalT: DecisionRefusal](BaseModel):
     """Whether the person may take `action` now and, if not, why."""

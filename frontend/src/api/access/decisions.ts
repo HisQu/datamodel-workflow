@@ -58,15 +58,21 @@ export function unlisted(projectId: string | null): Decision<AccessRefusal> {
   return { refusal: "missing_permission", concern: "state", remedy: null, projectId };
 }
 
+/**
+ * A served remedy. Its holders come from `holder_groups`; a remedy that carries only the older
+ * `holders`, as the schema allows, names them as recorded, as people's own groups (Sol, 17 Nov).
+ */
 export function readRemedy(value: unknown): AccessRemedy | null {
   if (value === null || value === undefined) return null;
   const remedy = readObject(value, "remedy");
   return {
     needs: readString(remedy, "needs"),
-    holders: readArray(remedy["holder_groups"], "remedy groups", (item) => {
-      const group = readObject(item, "remedy group");
-      return { name: readString(group, "name"), system: group["system"] === null ? null : readOneOf(group, "system", SYSTEM_GROUPS) };
-    }),
+    holders: remedy["holder_groups"] === undefined
+      ? readStringList(remedy, "holders").map((name) => ({ name, system: null }))
+      : readArray(remedy["holder_groups"], "remedy groups", (item) => {
+        const group = readObject(item, "remedy group");
+        return { name: readString(group, "name"), system: group["system"] === null ? null : readOneOf(group, "system", SYSTEM_GROUPS) };
+      }),
     deciders: readStringList(remedy, "deciders"),
     canRequest: readBoolean(remedy, "can_request"),
   };
