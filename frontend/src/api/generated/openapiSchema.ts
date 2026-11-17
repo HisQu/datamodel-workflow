@@ -4275,7 +4275,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Whether the caller may start a Run of the Workflow on these bindings: allowed, or refused for the first permission the start or the Workflow's steps need that they lack, with what would open it, as the start route decides; writes nothing */
+        /** Whether the caller may start a Run of the Workflow on these bindings: allowed, or refused, as the start route refuses the same people, for the first permission the Workflow's steps need that they lack, else for the start's own, with what would open it; writes nothing */
         post: operations["start_decision_api_projects__project_id__threads_start_decision_post"];
         delete?: never;
         options?: never;
