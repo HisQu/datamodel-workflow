@@ -82,6 +82,7 @@ type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;
 const VIEWER_REFUSALS = enumMembers<ViewerRefusal>({
   closed: true,
   saved_not_host: true,
+  host_lacks_permission: true,
   not_host: true,
   not_own_route: true,
   turn_open: true,

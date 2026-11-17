@@ -30,6 +30,9 @@ class ActionRefusal(DecisionRefusal):
     """The Run is closed: fork it to go on."""
     SAVED_NOT_HOST = "saved_not_host"
     """The Run is saved: only its host writes until it is live again."""
+    HOST_LACKS_PERMISSION = "host_lacks_permission"
+    """The Run is saved and its host lacks a permission its Workflow needs, so nobody may answer
+    its step as it is: fork it to go on as its host. No one answers on another person's PC."""
     NOT_HOST = "not_host"
     """Only the Run's host does this."""
     NOT_OWN_ROUTE = "not_own_route"

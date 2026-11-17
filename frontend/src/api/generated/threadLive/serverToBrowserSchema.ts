@@ -38,6 +38,7 @@ export const serverToBrowserSchema: object = {
       "enum": [
         "closed",
         "saved_not_host",
+        "host_lacks_permission",
         "not_host",
         "not_own_route",
         "turn_open",

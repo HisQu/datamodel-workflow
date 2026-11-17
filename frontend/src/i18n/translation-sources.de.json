@@ -2085,6 +2085,7 @@
   "refusals.closed": "51236be62eb6a871",
   "refusals.curates_none": "b7d609209ccf0f11",
   "refusals.dmw_core": "07a60926ba45fa48",
+  "refusals.host_lacks_permission": "5d9012676a1fa9fd",
   "refusals.merge_blocked": "4540b23544218aff",
   "refusals.missing_permission": "b1e66c89cf90a5fb",
   "refusals.no_active_workflow": "a55c21a33ba615d4",

@@ -18,6 +18,7 @@
   "curates_none": "You don't curate what this changes.",
   "dmw_core": "DMW's own project is read-only.",
   "merge_blocked": "Something blocks merging it.",
+  "host_lacks_permission": "The person on whose PC this Run runs may not do what its process schema needs, so nobody can answer this step there. Fork it to go on yourself.",
   "missing_permission": "You don't have the permission this needs.",
   "no_active_workflow": "This Run follows no process schema now.",
   "not_deletable": "This project can't be deleted.",

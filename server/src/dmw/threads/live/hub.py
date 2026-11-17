@@ -360,6 +360,7 @@ class LiveHub:
                         propose_remedy=propose_remedies.get(connection.user_id),
                         may_run=connection.user_id not in lacking_run,
                         run_remedy=lacking_run.get(connection.user_id),
+                        host_may_run=overview.loaded.thread.host not in lacking_run,
                     ),
                     serves_participants=overview.serves_participants,
                 )
@@ -408,13 +409,13 @@ class LiveHub:
     async def _lacking_run(
         self, overview: ThreadOverview, followers: Sequence[LiveConnection]
     ) -> Mapping[UserId, AccessRemedy | None]:
-        """The followers who lack what the Run's Workflow needs, with what would open it."""
+        """Who of the followers and the host lacks what the Run's Workflow needs; their remedy."""
         needs = frozenset() if overview.loaded.outline is None else overview.loaded.outline.needs
         if self._permissions is None or not needs:
             return {}
         return await self._permissions.lacking_run(
             overview.loaded.thread.project_id,
-            frozenset(connection.user_id for connection in followers),
+            frozenset({overview.loaded.thread.host, *(each.user_id for each in followers)}),
             needs,
         )
 

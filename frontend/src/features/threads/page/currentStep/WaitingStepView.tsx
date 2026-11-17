@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
+import AppButton from "../../../../ui/buttons/AppButton";
 import BlockedState from "../../../../ui/feedback/BlockedState";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import AcceptResultStep from "../../../knowledgeData/results/AcceptResultStep";
@@ -31,18 +32,27 @@ interface WaitingStepViewProps {
  */
 export default function WaitingStepView({ entry, payload }: WaitingStepViewProps) {
   const { t } = useTranslation();
-  const { threadId, overview, nameOf, viewerIsHost } = useThreadContext();
+  const { threadId, overview, nameOf, viewerIsHost, onForkAt } = useThreadContext();
   const definition = responseDefinition(payload.response);
   const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
   const waiting = overview.projection.open_human_step;
   if (!answering.allowed) {
     // Module C's decision comes first, also before an owner's own view (a review, a result, a memory) adds its rules: a
     // closed Run takes no answer. Its log entry leaves the inputs to this view (F104), so they show here, to read. A
-    // permission the person lacks, such as releasing in a release Run (Johannes, 17 Nov 09:07), says what would open it.
+    // permission the person lacks, such as releasing in a release Run (Johannes, 17 Nov 09:07), says what would open it. A
+    // saved Run whose host lacks it never gets its answer, so who may is offered a fork, never the host's PC (Sol P2-4).
     return (
       <>
         <HumanStepInputs payload={payload} />
         {answering.refusal === "missing_permission" ? <BlockedState decision={asDecision(answering, overview.projectId)} />
+          : answering.refusal === "host_lacks_permission" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className={FORM_HELP_TEXT_CLASS}>{refusalText(t, answering.refusal)}</p>
+              {onForkAt === null ? null : (
+                <AppButton variant="primary" size="xs" onClick={() => { onForkAt(overview.lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
+              )}
+            </div>
+          )
           : waiting == null ? null
           : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
       </>

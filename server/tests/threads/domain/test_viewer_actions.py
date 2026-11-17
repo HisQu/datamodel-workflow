@@ -171,6 +171,31 @@ def test_a_writer_without_what_the_runs_workflow_needs_is_refused_its_answer_wit
     assert actions(HOST)[ViewerActionName.POST_MESSAGE].refusal is None
 
 
+def test_a_saved_runs_step_its_host_may_not_answer_tells_others_to_fork_not_to_wait() -> None:
+    """Spec: Sol's round on 5beabbda8, P2-4, and the orchestrator, 17 Nov: a saved Run waits for
+    its host; one who lacks what its Workflow needs never answers, so a person who may is told
+    to fork it, never given the host's PC. The host is still told their own missing permission."""
+    log = LogBuilder().started(workflow=True)
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"))
+    log.human_step("review")
+    view = fold_path(log.entries, OUTLINE, first_own_number=1)
+
+    def answering(actor: UserId, permissions: ViewerPermissions) -> object:
+        viewer = thread_viewer(
+            view, str(actor), OUTLINE, permissions=permissions, serves_participants=False
+        )
+        (answer,) = (a for a in viewer.actions if a.action is ViewerActionName.ANSWER_REQUEST)
+        return answer.refusal
+
+    host_lacking = replace(_WRITES, host_may_run=False)
+    assert answering(OTHER, host_lacking) is ActionRefusal.HOST_LACKS_PERMISSION
+    assert ActionRefusal.HOST_LACKS_PERMISSION.concern is RefusalConcern.STATE
+    assert answering(OTHER, _WRITES) is ActionRefusal.SAVED_NOT_HOST, "a host who may: wait"
+    lacking_too = replace(host_lacking, may_run=False)
+    assert answering(OTHER, lacking_too) is PermissionRefusal.MISSING_PERMISSION
+
+
 def test_a_closed_run_refuses_every_write() -> None:
     log = LogBuilder().started(workflow=True)
     log.closed()

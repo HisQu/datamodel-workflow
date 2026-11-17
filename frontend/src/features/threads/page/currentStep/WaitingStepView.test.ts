@@ -42,11 +42,12 @@ const changeSetInput = {
 let container: HTMLDivElement;
 let root: Root;
 
-/** Request 7 waits; module C allows answering it, or refuses with `refusal` (and `remedy`), and asking the agent with `replyRefusal`. */
-async function show(payload: HumanStepRequestedPayload, refusal: ViewerRefusal | null, replyRefusal: ActionRefusal | null = null, remedy: unknown = null): Promise<void> {
+/** Request 7 waits, entry 9 is the last; module C allows answering it, or refuses with `refusal` (and `remedy`), and asking the
+ * agent with `replyRefusal`; `onForkAt` is there when the viewer may fork. */
+async function show(payload: HumanStepRequestedPayload, refusal: ViewerRefusal | null, replyRefusal: ActionRefusal | null = null, remedy: unknown = null, onForkAt: ((entryNumber: number) => void) | null = null): Promise<void> {
   const viewer = { actions: [{ action: "answer_request", target: "7", refusal, remedy }, { action: "request_reply", target: null, refusal: replyRefusal }] };
   const projection = { open_human_step: { request_entry: 7, step_key: "confirm", response_kind: "text", audience: "host" } };
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", host: "host-1", viewer, projection }, nameOf: () => "Hanna" } as unknown as ThreadContextValue;
+  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", host: "host-1", viewer, projection, lastEntryNumber: 9 }, nameOf: () => "Hanna", onForkAt } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WaitingStepView, { entry, payload })));
     await Promise.resolve();
@@ -117,6 +118,18 @@ it("shows a person who lacks a permission the Run needs what would open it, besi
   const remedy = { needs: "release", holders: ["Releasers"], deciders: [], can_request: false };
   await show(request({ kind: "release_part", part: "what" }), "missing_permission", null, remedy);
   expect(container.textContent).toBe("inputs, to read needs release in fictional-project");
+});
+
+it("offers who may answer a saved Run whose host lacks its permission a fork, never the host's PC", async () => {
+  // Spec: Sol's round on 5beabbda8, P2-4, and the orchestrator, 17 Nov: the step never gets its answer there, so the
+  // viewer is told why and offered Fork from the latest entry, worded for this case; without fork rights, only the why.
+  const onForkAt = vi.fn();
+  await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, null, onForkAt);
+  expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permissionthreads.header.forkAndRun");
+  await act(async () => { container.querySelector("button")?.click(); await Promise.resolve(); });
+  expect(onForkAt).toHaveBeenCalledWith(9);
+  await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission");
+  expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permission");
 });
 
 it("shows a memory's review to an approver who may not write, and its keep form only to someone who may (ADR-0031 D5)", async () => {

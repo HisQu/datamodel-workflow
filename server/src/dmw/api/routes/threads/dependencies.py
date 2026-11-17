@@ -19,7 +19,7 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.threads_people import RUN_ERASURE_NEEDS, run_actions
+from dmw.api.threads_people import RUN_ERASURE_NEEDS, AccountsRunPermissions, run_actions
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.threads import (
@@ -104,6 +104,15 @@ class ThreadCaller:
             (decision for decision in others[len(RUN_ERASURE_NEEDS) :] if not decision.allowed),
             None,
         )
+        host = overview.loaded.thread.host
+        host_refused = (
+            bool(running)
+            and host != self.principal.user_id
+            and await AccountsRunPermissions(self.accounts).refusal(
+                overview.loaded.thread.project_id, host, () if outline is None else outline.needs
+            )
+            is not None
+        )
         return thread_viewer(
             overview.loaded.view,
             str(self.principal.user_id),
@@ -117,6 +126,7 @@ class ThreadCaller:
                 remove_remedy=None if refused_erasing is None else refused_erasing.remedy,
                 may_run=refused_running is None,
                 run_remedy=None if refused_running is None else refused_running.remedy,
+                host_may_run=not host_refused,
             ),
             serves_participants=overview.serves_participants,
         )

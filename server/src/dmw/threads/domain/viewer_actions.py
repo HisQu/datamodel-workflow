@@ -118,6 +118,8 @@ class ViewerPermissions:
     """Every permission the Run's Workflow needs (`WorkflowOutline.needs`), which the answer
     route requires."""
     run_remedy: AccessRemedy | None = None
+    host_may_run: bool = True
+    """Whether the Run's host holds what its Workflow needs: while it is saved, only they answer."""
 
     @property
     def commenting(self) -> _Lacking | None:
@@ -197,7 +199,7 @@ def thread_viewer(
                 # A permission the Run's Workflow needs is the person's, whatever the Run's state.
                 _commented(
                     commenting or permissions.running,
-                    answer_refusal(view, actor, request.response_kind),
+                    _host_lacking(answer_refusal(view, actor, request.response_kind), permissions),
                 ),
                 target=str(request.request_entry),
             )
@@ -215,6 +217,16 @@ def thread_viewer(
         _action(ViewerActionName.REMOVE, permissions.removing),
     ]
     return ThreadViewer(actions=actions)
+
+
+def _host_lacking(
+    refusal: ActionRefusal | None, permissions: ViewerPermissions
+) -> ActionRefusal | None:
+    """A saved Run's step waits for its host; one who lacks what its Workflow needs never
+    answers it, so the viewer is told to fork rather than to wait (Sol P2-4)."""
+    if refusal is ActionRefusal.SAVED_NOT_HOST and not permissions.host_may_run:
+        return ActionRefusal.HOST_LACKS_PERMISSION
+    return refusal
 
 
 def _commented(commenting: _Lacking | None, *refusals: ActionRefusal | None) -> _Refusal:
