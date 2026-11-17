@@ -7,14 +7,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
     from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
     from dmw.accounts.domain.permission_history import AccountStateChange, PermissionEvent
     from dmw.accounts.domain.project_settings import ProjectSettings
-    from dmw.accounts.domain.rule_history import RecordedGroupName
     from dmw.kernel.ids import ProjectId
 
 
@@ -50,11 +48,13 @@ class PermissionEventRecords(Protocol):
         it. None before the project's first. Reads that one record."""
         ...
 
-    async def recorded_group_names(
-        self, project_id: ProjectId, group_ids: Collection[GroupId], *, through: PermissionEventId
-    ) -> list[RecordedGroupName]:
-        """The names the project's events recorded for `group_ids`, up to and including
-        `through`, in recorded order. Reads those events' group fields only."""
+    async def group_name_at(
+        self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
+    ) -> str | None:
+        """The last name the project's events recorded for the group, up to and including
+        `through`; an event that recorded none (a join link revoked once its group was gone)
+        leaves it. None where no event of the project named it. Reads one event through an
+        index, however many the group has."""
         ...
 
     async def settings_in_force(

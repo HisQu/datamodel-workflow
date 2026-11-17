@@ -34,12 +34,12 @@ from dmw.accounts.domain.permission_history import (
 from dmw.accounts.domain.permission_sets import SystemGroup
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.project_lifecycle import ProjectEvent
-from dmw.accounts.domain.rule_history import groups_named_by, rule_record_changes
+from dmw.accounts.domain.rule_history import RuleRecordChange, named_groups, rules_before_each
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Sequence
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId
@@ -47,7 +47,6 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.project_lifecycle import ProjectTransition
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
-    from dmw.accounts.domain.rule_history import RecordedGroupName, RuleRecordChange
     from dmw.accounts.domain.users import AccountState, User
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
@@ -91,8 +90,8 @@ class PermissionHistoryService:
         self, principal: Principal, project_id: ProjectId, page: Sequence[PermissionEvent]
     ) -> dict[PermissionEventId, RuleRecordChange]:
         """What each rules record of `page`, a run of the project's `history`, changed: the
-        rules before it, and the names its groups had then (walk 4 of 17 Nov). Reads two
-        bounded queries at most. Needs `manage_members`."""
+        rules before it, and the names its groups had then (walk 4 of 17 Nov). Reads bounded by
+        the page (`page_rule_changes`). Needs `manage_members`."""
         await self._require_may_read(principal, project_id)
         return await page_rule_changes(self._storage.permission_events, project_id, page)
 
@@ -319,31 +318,43 @@ class PermissionHistoryService:
 
 
 class RuleHistoryReads(Protocol):
-    """The two reads of the permission history a page's rule changes need
-    (`PermissionEventRecords`)."""
+    """The reads of the permission history a page's rule changes need
+    (`PermissionEventRecords`), each one indexed event."""
 
     async def settings_record_before(
         self, project_id: ProjectId, before: PermissionEventId
     ) -> PermissionEvent | None: ...
 
-    async def recorded_group_names(
-        self, project_id: ProjectId, group_ids: Collection[GroupId], *, through: PermissionEventId
-    ) -> list[RecordedGroupName]: ...
+    async def group_name_at(
+        self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
+    ) -> str | None: ...
 
 
 async def page_rule_changes(
     history: RuleHistoryReads, project_id: ProjectId, page: Sequence[PermissionEvent]
 ) -> dict[PermissionEventId, RuleRecordChange]:
     """What each rules record of `page`, a run of the project's events in recorded order,
-    changed, with work bounded by the page (Sol, 17 Nov): one query for the record before its
-    first rules record, one for the names recorded for the groups its rules name. A page with
-    no rules record reads nothing more."""
+    changed, with work bounded by the page, never by the history (Sol, 17 Nov): one read of the
+    record before its first rules record, and for each rules record one read per group its rules
+    before and after name (today at most two), each a single indexed event. A page with no rules
+    record reads nothing more."""
     records = [event for event in page if event.settings is not None]
     if not records:
         return {}
     previous = await history.settings_record_before(project_id, records[0].id)
-    before_first = previous.settings.settings if previous and previous.settings else None
-    names = await history.recorded_group_names(
-        project_id, groups_named_by(records, before_first), through=records[-1].id
+    befores = rules_before_each(
+        records, previous.settings.settings if previous and previous.settings else None
     )
-    return rule_record_changes(records, before_first=before_first, names=names)
+    changes: dict[PermissionEventId, RuleRecordChange] = {}
+    for record in records:
+        before = befores[record.id]
+        named = frozenset() if before is None else named_groups(before)
+        if record.settings is not None:
+            named |= named_groups(record.settings.settings)
+        names: dict[GroupId, str] = {}
+        for group_id in sorted(named, key=str):
+            name = await history.group_name_at(project_id, group_id, through=record.id)
+            if name is not None:
+                names[group_id] = name
+        changes[record.id] = RuleRecordChange(before=before, group_names=names)
+    return changes

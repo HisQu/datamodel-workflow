@@ -1,6 +1,7 @@
 """What each rules record of a project changed, for its history (accounts.md ST-1; walk 4 of
-17 Nov: the history named a changed rule but not its value): the pure fold, and the read for a
-page of the history, which stores nothing new and reads no more than the page needs."""
+17 Nov: the history named a changed rule but not its value): the rules before each record, and
+the read for a page of the history, which stores nothing new and reads no more than the page
+needs. The names' own query is proven against MongoDB (test_record_contract.py)."""
 
 from __future__ import annotations
 
@@ -12,13 +13,12 @@ import pytest
 
 from dmw.accounts import GroupId, PermissionChange, PermissionEvent, PermissionEventId
 from dmw.accounts.domain.project_settings import ProjectSettings, ProjectSettingsChange
-from dmw.accounts.domain.rule_history import RecordedGroupName, rule_record_changes
+from dmw.accounts.domain.rule_history import rules_before_each
 from dmw.accounts.services.permission_history import page_rule_changes
 from dmw.kernel.ids import ProjectId
 from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
     from pathlib import Path
 
 START = datetime(2026, 11, 17, 9, 0, tzinfo=UTC)
@@ -54,76 +54,26 @@ def _rules(settings: ProjectSettings, minutes: int) -> PermissionEvent:
     )
 
 
-def _named(event: PermissionEvent, group: GroupId, name: str) -> RecordedGroupName:
-    return RecordedGroupName(event_id=event.id, group_id=group, name=name)
-
-
-def test_a_group_keeps_the_last_name_recorded_when_a_later_event_records_none(
-    tmp_path: Path,
-) -> None:
-    """Sol's round of 17 Nov, P1: Seminar is chosen for new members, then removed; revoking
-    its outstanding join link records no name; then Contributors is chosen. The record that
-    left Seminar still names it "Seminar", the last name recorded, never a blank."""
+def test_each_record_reads_the_rules_the_record_before_it_set(tmp_path: Path) -> None:
+    """The rules before a record are the record before it; the first's are those in force
+    before the page, none for the project's first."""
     defaults = _defaults(tmp_path)
-    seminar, contributors = GroupId.generate(), GroupId.generate()
-    made = _event(0)
-    chose_seminar = _rules(replace(defaults, new_member_group=seminar), 1)
-    removed = _event(2)
-    revoked = _event(3)
-    chose_contributors = _rules(replace(defaults, new_member_group=contributors), 4)
+    to_seminar = replace(defaults, new_member_group=GroupId.generate())
+    first, chose_seminar, between = _rules(defaults, 1), _rules(to_seminar, 2), _event(3)
 
-    changes = rule_record_changes(
-        [chose_seminar, chose_contributors],
-        before_first=defaults,
-        names=[
-            _named(made, seminar, "Seminar"),
-            _named(removed, seminar, "Seminar"),
-            _named(revoked, seminar, ""),
-        ],
-    )
-
-    assert changes[chose_contributors.id].group_names == {seminar: "Seminar"}
-
-
-def test_a_record_reads_the_rules_before_it_and_its_groups_by_their_names_then(
-    tmp_path: Path,
-) -> None:
-    """The rules before a record are the record before it, none for the project's first. A
-    group the rules name reads by the name recorded by the record's time, not today's; a group
-    no event of the project names stays unnamed, so a value never shows another project's."""
-    defaults = _defaults(tmp_path)
-    seminar, elsewhere = GroupId.generate(), GroupId.generate()
-    to_seminar = replace(defaults, new_member_group=seminar)
-    made, first = _event(0), _rules(defaults, 1)
-    renamed, chose_seminar = _event(2), _rules(to_seminar, 3)
-    renamed_again, chose_elsewhere = (
-        _event(4),
-        _rules(replace(defaults, new_member_group=elsewhere), 5),
-    )
-
-    changes = rule_record_changes(
-        [first, chose_seminar, chose_elsewhere],
-        before_first=None,
-        names=[
-            _named(made, seminar, "Seminar"),
-            _named(renamed, seminar, "Seminar 2025"),
-            _named(renamed_again, seminar, "Seminar 2026"),
-        ],
-    )
-
-    assert (changes[first.id].before, changes[first.id].group_names) == (None, {})
-    assert changes[chose_seminar.id].before == defaults
-    assert changes[chose_seminar.id].group_names == {seminar: "Seminar 2025"}
-    assert changes[chose_elsewhere.id].before == to_seminar
-    assert changes[chose_elsewhere.id].group_names == {seminar: "Seminar 2026"}
+    assert rules_before_each([first, chose_seminar, between], None) == {
+        first.id: None,
+        chose_seminar.id: defaults,
+    }
+    assert rules_before_each([chose_seminar], defaults) == {chose_seminar.id: defaults}
 
 
 @dataclass
 class _History:
-    """The two reads of the history, answering as the store would, and what was asked."""
+    """The reads of the history, answering as the store would, and what was asked."""
 
     previous: PermissionEvent | None
-    names: list[RecordedGroupName]
+    names: dict[tuple[GroupId, PermissionEventId], str]
     asked: list[tuple[str, ProjectId, object]] = field(default_factory=list)
 
     async def settings_record_before(
@@ -132,36 +82,49 @@ class _History:
         self.asked.append(("before", project_id, before))
         return self.previous
 
-    async def recorded_group_names(
-        self, project_id: ProjectId, group_ids: Collection[GroupId], *, through: PermissionEventId
-    ) -> list[RecordedGroupName]:
-        self.asked.append(("names", project_id, (frozenset(group_ids), through)))
-        return self.names
+    async def group_name_at(
+        self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
+    ) -> str | None:
+        self.asked.append(("name", project_id, (group_id, through)))
+        return self.names.get((group_id, through))
 
 
 @pytest.mark.asyncio
-async def test_a_page_reads_its_first_records_predecessor_and_its_groups_names_only(
+async def test_a_page_reads_one_record_before_it_and_each_records_groups_by_their_names_then(
     tmp_path: Path,
 ) -> None:
-    """Sol's round of 17 Nov, P2: a bounded history request read the whole history. A page
-    asks for the rules record before its first and for the names of the groups its rules
-    name, up to its last; a page without a rules record asks for nothing."""
+    """Sol's rounds of 17 Nov, P2: a bounded history request read the whole history, then every
+    earlier event of the named groups. A page asks for the rules record before its first, and
+    for each rules record the name of each group its rules before and after name, as of that
+    record; a group no event named stays unnamed. A page without a rules record asks nothing."""
     defaults = _defaults(tmp_path)
-    seminar = GroupId.generate()
+    seminar, elsewhere = GroupId.generate(), GroupId.generate()
     previous, made = _rules(defaults, 0), _event(1)
     chose_seminar = _rules(replace(defaults, new_member_group=seminar), 2)
-    left_alone = _rules(defaults, 3)
-    history = _History(previous=previous, names=[_named(made, seminar, "Seminar")])
+    chose_elsewhere = _rules(replace(defaults, new_member_group=elsewhere), 3)
+    history = _History(
+        previous=previous,
+        names={
+            (seminar, chose_seminar.id): "Seminar",
+            (seminar, chose_elsewhere.id): "Seminar 2026",
+        },
+    )
 
-    changes = await page_rule_changes(history, PROJECT, [made, chose_seminar, left_alone])
+    changes = await page_rule_changes(history, PROJECT, [made, chose_seminar, chose_elsewhere])
 
-    assert history.asked == [
-        ("before", PROJECT, chose_seminar.id),
-        ("names", PROJECT, (frozenset({seminar}), left_alone.id)),
-    ]
+    assert history.asked[0] == ("before", PROJECT, chose_seminar.id)
+    assert sorted(history.asked[1:], key=str) == sorted(
+        [
+            ("name", PROJECT, (seminar, chose_seminar.id)),
+            ("name", PROJECT, (seminar, chose_elsewhere.id)),
+            ("name", PROJECT, (elsewhere, chose_elsewhere.id)),
+        ],
+        key=str,
+    )
     assert changes[chose_seminar.id].before == defaults
-    assert changes[left_alone.id].group_names == {seminar: "Seminar"}
+    assert changes[chose_seminar.id].group_names == {seminar: "Seminar"}
+    assert changes[chose_elsewhere.id].group_names == {seminar: "Seminar 2026"}
 
-    quiet = _History(previous=None, names=[])
+    quiet = _History(previous=None, names={})
     assert await page_rule_changes(quiet, PROJECT, [made, _event(4)]) == {}
     assert quiet.asked == []
