@@ -14,7 +14,7 @@ import HandOffDialog from "../hosting/HandOffDialog";
 import RemoveRunDialog from "../removal/RemoveRunDialog";
 import { threadActionLayout, type ThreadAction } from "./threadActionLayout";
 import { useThreadContext } from "./threadPageContext";
-import { allows } from "./viewerActions";
+import { actionDecision, allows, asDecision } from "./viewerActions";
 import type { StepRunner } from "./useStepRunner";
 
 interface ThreadActionsProps {
@@ -54,9 +54,13 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
           connectorId: overview.attachedConnector,
         }
       : null;
+  // A fork module C refuses for a missing permission, such as a release the viewer may not make, stays in view, locked.
+  const forking = actionDecision(overview.viewer, "fork");
+  const lockedFork = onForkAt === null && forking.refusal === "missing_permission" ? asDecision(forking, overview.projectId) : undefined;
   const layout = threadActionLayout({
     reopen: may("reopen"),
-    fork: onForkAt !== null,
+    fork: onForkAt !== null || lockedFork !== undefined,
+    mayFork: onForkAt !== null,
     saveAsWorkflow: may("save_as_workflow"),
     runOnManyDocuments: batchSource !== null,
     handOff: may("offer_hosting"),
@@ -101,7 +105,8 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
           variant={action === "remove" ? "danger" : layout.leading === action ? "primary" : "secondary"}
           size="xs"
           disabled={disabled(action)}
-          title={action === "fork" ? t("threads.fork.explanation") : undefined}
+          title={action === "fork" && lockedFork === undefined ? t("threads.fork.explanation") : undefined}
+          requires={action === "fork" ? lockedFork : undefined}
           onClick={() => { act(action); }}
         >
           {action === "fork" ? <ForkIcon /> : null}

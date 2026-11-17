@@ -35,7 +35,7 @@ function RefusedAppButton({ decision, variant = "secondary", size = "md", fullWi
   const requirement = requirementOf(t, decision);
   if (!requirement.shown) return null;
   if (requirement.blocked !== null) {
-    return <LockedButton decision={requirement.blocked} className={classNames(buttonClassName(variant, size), fullWidth && "w-full", className)} {...props} />;
+    return <LockedButton decision={requirement.blocked} reason={requirement.reason ?? ""} className={classNames(buttonClassName(variant, size), fullWidth && "w-full", className)} {...props} />;
   }
   return <PlainAppButton variant={variant} size={size} fullWidth={fullWidth} className={className} {...props} unavailable={requirement.reason} />;
 }

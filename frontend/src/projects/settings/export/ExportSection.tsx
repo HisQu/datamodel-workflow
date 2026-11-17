@@ -35,7 +35,7 @@ export default function ExportSection({ projectId, releasing, downloading }: { p
       {noReleaseToShow ? null : (
         <>
           <ExportRow title={t("projects.settings.export.latestRelease")}>
-            <ReleaseButton projectId={projectId} decision={releasing} />
+            <ReleaseButton projectId={projectId} />
           </ExportRow>
           <LatestRelease releases={releases} />
         </>
