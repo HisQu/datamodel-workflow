@@ -9,7 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { refusalText } from "../../../ui/feedback/refusalWords";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
-import { actionOffer } from "../page/viewerActions";
+import { actionDecision, actionOffer, lackedPermission } from "../page/viewerActions";
 import { askToTakeOver, askToTakeOverAutomatically } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
 import HostOfferPanel from "./HostOfferPanel";
@@ -41,13 +41,16 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
   const fork = onForkAt === null ? null : (
     <AppButton variant="primary" size="xs" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
   );
-  // Module C's decision (W-22 slice 4): asking needs permission to propose changes, which it names when missing.
+  // Module C's decision (W-22 slice 4): asking needs permission to propose changes and what the Run's Workflow needs
+  // of its host (RunAdmission); a missing one shows locked with module A's remedy, as Fork does.
   const asking = actionOffer(overview.viewer, "request_hosting");
+  const locked = lackedPermission(actionDecision(overview.viewer, "request_hosting"), overview.projectId);
   const takeOver = (
     <AppButton
       variant={request.ended ? "secondary" : "primary"}
       size="xs"
-      unavailable={asking?.refusal == null ? undefined : refusalText(t, asking.refusal)}
+      requires={locked}
+      unavailable={locked !== undefined || asking?.refusal == null ? undefined : refusalText(t, asking.refusal)}
       onClick={() => { setConfirming(true); }}
     >
       {t(request.ended ? "threads.header.askAgain" : "threads.header.takeOver")}

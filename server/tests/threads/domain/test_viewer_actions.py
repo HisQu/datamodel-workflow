@@ -217,6 +217,21 @@ def test_a_fork_and_a_batch_are_offered_only_to_whoever_the_start_would_admit() 
     assert _actions(view, HOST, neither)[ViewerActionName.FORK].remedy == propose
 
 
+def test_the_host_role_is_offered_only_to_whoever_its_runs_workflow_would_admit() -> None:
+    """Spec: the orchestrator on 710adf694: taking the host role passes `RunAdmission` as a
+    start does, so the viewer offers asking for it and accepting it by that decision, with
+    module A's remedy; a person who may run the Workflow is offered both as before."""
+    remedy = AccessRemedy(needs="release", holders=["Releasers"], deciders=[], can_request=False)
+    view = fold_path(LogBuilder().started(workflow=True).entries, OUTLINE, first_own_number=1)
+    lacking = replace(_WRITES, may_run=False, run_remedy=remedy)
+
+    for action in (ViewerActionName.REQUEST_HOSTING, ViewerActionName.ACCEPT_HOSTING):
+        refused = _actions(view, OTHER, lacking)[action]
+        assert refused.refusal is PermissionRefusal.MISSING_PERMISSION, action
+        assert refused.remedy == remedy
+        assert _actions(view, OTHER, _WRITES)[action].refusal is None, action
+
+
 def test_a_closed_run_refuses_every_write() -> None:
     log = LogBuilder().started(workflow=True)
     log.closed()

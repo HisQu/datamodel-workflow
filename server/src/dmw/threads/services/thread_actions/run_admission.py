@@ -3,8 +3,10 @@ people who may release may start and answer a release Run; nobody finds out at i
 
 A Run's Workflow needs what any of its built-in steps runs under (`WorkflowOutline.needs`, the
 union over the flattened process schema, fixed when the Run starts; built provisionally, awaiting
-acceptance). This is the one admission for it: every start, fork and switch, and every answer to
-a person step, asks it before any work, and module A decides (`RunPermissions`). An automatic
+acceptance). This is the one admission for it: every start, fork and switch, every answer to a
+person step, and every way a person becomes a Run's host (asking for the role, accepting an
+offer of it, the host approving a request) asks it before any work, and module A decides
+(`RunPermissions`); a host who may not answer is never made. An automatic
 start runs as the person it stands for, so it is refused here the same way, and its automation
 records the refusal where it already reports. The built-in step still checks afresh when it runs
 (`require_tool_permission`).
@@ -39,15 +41,26 @@ class RunAdmission:
         runs for holds what the Workflow needs."""
         await self._require(project_id, actor, () if outline is None else outline.needs)
 
-    async def require_answer(self, loaded: LoadedThread, actor: UserId) -> None:
-        """Before a person answers one of the Run's steps, beside the answer's own rules."""
-        outline = loaded.outline
+    async def require_taking_part(self, loaded: LoadedThread, actor: UserId) -> None:
+        """Before a person answers one of the Run's steps, or asks for its host role, beside
+        those actions' own rules."""
+        await self._require(loaded.thread.project_id, actor, _needs(loaded))
+
+    async def require_host(self, loaded: LoadedThread, taker: UserId) -> None:
+        """Before the host role passes to `taker`, whoever decides it."""
         await self._require(
-            loaded.thread.project_id, actor, () if outline is None else outline.needs
+            loaded.thread.project_id,
+            taker,
+            _needs(loaded),
+            "The person who would host this Run may not do a step its Workflow has here.",
         )
 
     async def _require(
-        self, project_id: ProjectId, actor: UserId, needs: Collection[RunPermission]
+        self,
+        project_id: ProjectId,
+        actor: UserId,
+        needs: Collection[RunPermission],
+        message: str = "This Run's Workflow has a step you may not do in this project.",
     ) -> None:
         if not needs:
             return
@@ -57,8 +70,9 @@ class RunAdmission:
             else await self._permissions.refusal(project_id, actor, needs)
         )
         if refusal is not None:
-            raise DmwError(
-                ErrorCode.PERMISSION_DENIED,
-                "This Run's Workflow has a step you may not do in this project.",
-                details=dict(refusal),
-            )
+            raise DmwError(ErrorCode.PERMISSION_DENIED, message, details=dict(refusal))
+
+
+def _needs(loaded: LoadedThread) -> Collection[RunPermission]:
+    outline = loaded.outline
+    return () if outline is None else outline.needs

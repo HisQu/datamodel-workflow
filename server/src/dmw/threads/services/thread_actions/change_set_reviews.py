@@ -98,7 +98,7 @@ class ChangeSetReviewAnswers:
             request, change_set_id = await self._reviewed_request(
                 loaded, answers_entry, change_set_id
             )
-            await RunAdmission(context.run_permissions).require_answer(loaded, actor)
+            await RunAdmission(context.run_permissions).require_taking_part(loaded, actor)
             _check_merge_parts(answer)
             if (missing := comment_rule_problem(request, answer.comment)) is not None:
                 raise DmwError(ErrorCode.OUTPUT_INVALID, missing, details={"field": "comment"})

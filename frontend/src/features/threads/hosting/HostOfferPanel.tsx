@@ -9,7 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { refusalText } from "../../../ui/feedback/refusalWords";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
-import { actionDecision } from "../page/viewerActions";
+import { actionDecision, lackedPermission } from "../page/viewerActions";
 import { takeOver, takeOverAutomatically } from "./automaticHosting";
 import { hostOfferDecided } from "./incomingHostOffers";
 import HostingChoiceForm from "./HostingChoiceForm";
@@ -41,10 +41,12 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
   if (overview.host === currentUserId) {
     return null;
   }
-  // Module C's decision (W-22 slice 4): accepting runs it on your PC, which needs permission to propose changes, and
-  // waits for an open turn; both Accepts say why.
+  // Module C's decision (W-22 slice 4): accepting runs it on your PC, which needs permission to propose changes and
+  // what the Run's Workflow needs of its host (RunAdmission), and waits for an open turn; both Accepts say why, and a
+  // missing permission shows locked with module A's remedy, as Fork does.
   const accepting = actionDecision(overview.viewer, "accept_hosting");
   const acceptRefused = accepting.refusal === null ? undefined : refusalText(t, accepting.refusal);
+  const acceptLocked = lackedPermission(accepting, overview.projectId);
 
   const takeOverNow = () => {
     submit(async () => {
@@ -79,7 +81,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
           />
         ) : (
           <div className="flex gap-2">
-            <AppButton variant="primary" size="sm" disabled={state.status === "submitting"} unavailable={acceptRefused} onClick={takeOverNow}>{t("threads.hostOffer.accept")}</AppButton>
+            <AppButton variant="primary" size="sm" disabled={state.status === "submitting"} requires={acceptLocked} unavailable={acceptLocked === undefined ? acceptRefused : undefined} onClick={takeOverNow}>{t("threads.hostOffer.accept")}</AppButton>
             <AppButton
               variant="secondary"
               size="sm"

@@ -4,8 +4,8 @@ admission decision for every start, fork and switch, on the effective process sc
 
 Each case sets a Run of the library's release Workflow going one way, by a person or for one.
 Module A then says that person may not release: the start is refused before any Run is made, and
-an automatic start's automation records why and stops asking; an answer is refused as the start
-is. Fictional data only."""
+an automatic start's automation records why and stops asking; an answer, and every way to become
+the Run's host, is refused as the start is. Fictional data only."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from dmw.api.routes.content.git_host.connections import ConnectionBody
 from dmw.content.public.git_host import UpdateRequestState
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, UserId
+from dmw.kernel.ids import ChangeSetId, ConnectorId, HostOfferId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanInputPayload
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
@@ -222,3 +222,98 @@ async def test_a_change_set_reviewer_who_may_not_release_is_refused_and_nothing_
     after = await world.threads.runner.load(loaded.thread.thread_id)
     assert not any(isinstance(entry.payload, HumanInputPayload) for entry in after.path)
     assert after.view.open_human_step is not None
+
+
+type HostingPath = Callable[[Admitted, LoadedThread, UserId, ConnectorId], Awaitable[None]]
+"""One way a person becomes a Run's host."""
+
+
+async def _asks_for_the_host_role(
+    admitted: Admitted, run: LoadedThread, taker: UserId, connector: ConnectorId
+) -> None:
+    await admitted.world.threads.offers.request_host(
+        run.thread.thread_id, connector_id=connector, settings=None, actor=taker
+    )
+
+
+async def _accepts_the_hosts_offer(
+    admitted: Admitted, run: LoadedThread, taker: UserId, connector: ConnectorId
+) -> None:
+    offers = admitted.world.threads.offers
+    offer = await offers.offer_host(run.thread.thread_id, taker, admitted.world.host)
+    await offers.accept(
+        HostOfferId(offer.offer_id),
+        connector_id=connector,
+        expected_last_entry=run.view.last_number,
+        actor=taker,
+    )
+
+
+async def _host_approves_a_request(
+    admitted: Admitted, run: LoadedThread, taker: UserId, connector: ConnectorId
+) -> None:
+    """The person could answer when they asked; by the approval they no longer may."""
+    offers = admitted.world.threads.offers
+    admitted.permissions.holders.add(taker)
+    request = await offers.request_host(
+        run.thread.thread_id, connector_id=connector, settings=None, actor=taker
+    )
+    admitted.permissions.holders.discard(taker)
+    await offers.approve(
+        HostOfferId(request.offer_id),
+        expected_last_entry=run.view.last_number,
+        actor=admitted.world.host,
+    )
+
+
+async def _becomes_host_by(
+    admitted: Admitted,
+    workflow: VersionRef | None,
+    path: HostingPath,
+) -> tuple[LoadedThread, UserId]:
+    world = admitted.world
+    run = await admitted.start(workflow, "hosted")
+    taker = UserId.generate()
+    connector = ConnectorId.generate()
+    world.identity.connectors[connector] = taker
+    async with connected(world, connector_id=connector):
+        await path(admitted, run, taker, connector)
+    return run, taker
+
+
+@pytest.mark.parametrize(
+    "hosting_path",
+    [_asks_for_the_host_role, _accepts_the_hosts_offer, _host_approves_a_request],
+)
+async def test_nobody_becomes_a_release_runs_host_who_may_not_release(
+    admitted: Admitted,
+    hosting_path: HostingPath,
+) -> None:
+    # Spec: the orchestrator on 710adf694: taking the host role, by asking, by accepting an offer
+    # or by the host's approval, passes RunAdmission for the Run's Workflow and the person who
+    # would become host, so no Run gets a host who may not answer its steps.
+    world = admitted.world
+    with pytest.raises(DmwError) as refused:
+        await _becomes_host_by(admitted, admitted.pipeline, hosting_path)
+
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert refused.value.details["action"] == "make_release"
+    (run_id,) = [
+        thread.thread_id
+        for thread in await world.threads.storage.threads.list_of_project(
+            world.project_id, limit=50
+        )
+    ]
+    after = await world.threads.runner.load(run_id)
+    assert after.view.host == str(world.host), "the host role stayed where it was"
+
+
+@pytest.mark.parametrize("hosting_path", [_accepts_the_hosts_offer, _host_approves_a_request])
+async def test_a_run_that_needs_nothing_passes_to_any_participant_as_before(
+    admitted: Admitted,
+    hosting_path: HostingPath,
+) -> None:
+    run, taker = await _becomes_host_by(admitted, None, hosting_path)
+
+    after = await admitted.world.threads.runner.load(run.thread.thread_id)
+    assert after.view.host == str(taker)

@@ -285,10 +285,14 @@ def _hosting_actions(
         _action(ViewerActionName.CHANGE_SETTINGS, hosting),
         _action(ViewerActionName.OFFER_HOSTING, hosting),
         _action(ViewerActionName.ATTACH, hosting or proposing),
-        # The permission outlasts an open turn, so it is the reason shown first.
-        _action(ViewerActionName.ACCEPT_HOSTING, proposing or hand_off_refusal(view)),
+        # The permissions outlast an open turn, so they are the reason shown first. A host holds
+        # what the Run's Workflow needs, as `RunAdmission` decides at the hand-off.
+        _action(ViewerActionName.ACCEPT_HOSTING, proposing or running or hand_off_refusal(view)),
         _action(ViewerActionName.APPROVE_HOSTING, hand_off_refusal(view)),
-        _action(ViewerActionName.REQUEST_HOSTING, take_hosting_refusal(view, actor) or proposing),
+        _action(
+            ViewerActionName.REQUEST_HOSTING,
+            take_hosting_refusal(view, actor) or proposing or running,
+        ),
         _action(ViewerActionName.SWITCH_WORKFLOW, hosting or turn_refusal(view)),
     ]
     if view.state is ThreadState.LIVE:

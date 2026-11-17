@@ -13,6 +13,9 @@
   ways: `from_user` gives the role, `to_user` takes it.
 - **Offer a fork:** the host appends `fork_offered`; the recipient forks at that entry in
   one action, and their `fork_origin` names the offer.
+
+Whoever would become host holds what the Run's Workflow needs (`RunAdmission`): asked when
+they ask, and again at every hand-off, an offer's acceptance or a request's approval.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ from dmw.threads.domain.lifecycles import (
 from dmw.threads.persistence.sessions_offers import StoredHostOffer
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
+from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
 from dmw.threads.services.thread_log.log import EntryDraft
 
@@ -141,6 +145,7 @@ class Offers:
                 "The Thread is closed; fork it to carry on.",
                 details={"thread_id": str(thread_id), "state": loaded.view.state.value},
             )
+        await RunAdmission(context.run_permissions).require_taking_part(loaded, actor)
         if settings is not None:
             check_preamble_method(settings.history_preamble)
             await self._starts.check_references(loaded.thread.project_id, settings=settings)
@@ -213,6 +218,7 @@ class Offers:
         require_no_open_turn(loaded.view)
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.HAND_OFF_ACCEPTED)
         taker = UserId(offer.to_user)
+        await RunAdmission(context.run_permissions).require_host(loaded, taker)
         self._require_online(connector_id, taker, "The connector that would run it is not online.")
         source = offer.observed_state(context.now())
         decided = await self._decide(offer, event, connector_id)

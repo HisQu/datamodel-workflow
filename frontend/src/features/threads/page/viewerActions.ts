@@ -40,6 +40,12 @@ export function asDecision(decision: ActionDecision, projectId: string): Decisio
   return { refusal: decision.refusal, concern: decision.concern, remedy: decision.remedy, projectId };
 }
 
+/** A refusal for a permission the viewer lacks, which the action's button shows locked with module A's remedy (as the
+ * start does); `undefined` for any other answer, which the screen says its own way. */
+export function lackedPermission(decision: ActionDecision, projectId: string): Decision | undefined {
+  return decision.refusal === "missing_permission" ? asDecision(decision, projectId) : undefined;
+}
+
 /** An action the screen shows: with the reason it is refused to this viewer, if it is. */
 export interface ActionOffer {
   readonly refusal: ViewerRefusal | null;

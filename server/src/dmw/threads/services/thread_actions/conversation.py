@@ -411,7 +411,7 @@ class Conversation:
                 # (ADR-0031 D5, ADR-0026 slice 3a), not the host.
                 require_not_closed(loaded.view)
             # Who may answer holds what the Run's Workflow needs, said after whose answer it is.
-            await RunAdmission(context.run_permissions).require_answer(loaded, actor)
+            await RunAdmission(context.run_permissions).require_taking_part(loaded, actor)
             if response_kind == WORKSPACE_FILE_RESPONSE:
                 result = workspace_file_result(request.payload, workspace_file, result)
             elif workspace_file is not None:
