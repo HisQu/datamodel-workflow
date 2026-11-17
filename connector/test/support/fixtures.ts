@@ -11,9 +11,8 @@ import { parseConfiguration, type ConnectorConfiguration } from "../../src/confi
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { newMessageId } from "../../src/protocol/identifiers.js";
-import { silentLogger } from "../../src/logging/logger.js";
-import { PinnedDownloads } from "../../src/packaged/pinnedDownloads.js";
-import { UvProgram } from "../../src/tools/python/uvProgram.js";
+import type { UvCommand } from "../../src/tools/python/pythonEnvironments.js";
+import type { UvProgram } from "../../src/tools/python/uvProgram.js";
 import type { InputBlock, ServerMessageOfType, TurnStart } from "../../src/protocol/messages.js";
 import type { AgentSlots } from "../../src/routes/sessionDirectory.js";
 
@@ -39,9 +38,13 @@ export const testServerOrigin = parseServerOrigin("https://dmw.example.invalid")
 
 const createdDirectories: string[] = [];
 
-/** The PC's own uv, as the connector finds it (`UvProgram`); the Python runtime's tests run with it. */
-export function systemUv(): Promise<UvProgram> {
-  return UvProgram.find({ configured: "uv", pinned: null, downloads: new PinnedDownloads({ logger: silentLogger }) });
+/**
+ * The test host's uv on PATH, standing in for the connector's pinned one (`UvProgram`), which a
+ * test would otherwise download; the Python runtime's and GTA's tests run with it.
+ */
+export function systemUv(): Promise<UvCommand & Pick<UvProgram, "runtimeVersion">> {
+  const version = execFileSync("uv", ["--version"], { encoding: "utf8", windowsHide: true }).trim();
+  return Promise.resolve({ ensure: () => Promise.resolve("uv"), runtimeVersion: version });
 }
 
 /** Whether uv runs on this PC: the Python runtime's and GTA's tests need it. */

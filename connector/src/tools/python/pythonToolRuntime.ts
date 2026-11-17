@@ -53,8 +53,8 @@ export class PythonToolRuntime implements ToolRuntime {
   }
 
   /**
-   * The runtime, or `null` when this PC has no uv and DMW pins none for it: then this PC
-   * offers no Python. A pinned uv not downloaded yet comes when the first tool needs it,
+   * The runtime, or `null` when DMW pins no uv for this system: then this PC offers no
+   * Python. A pinned uv not downloaded yet comes when the first tool needs it,
    * before the tool's time starts (`environments` ask `uv` for it).
    */
   static offer(uv: Pick<UvProgram, "runtimeVersion">, environments: PythonEnvironments): PythonToolRuntime | null {

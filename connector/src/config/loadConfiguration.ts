@@ -69,8 +69,9 @@ const isTable = (value: unknown): value is Record<string, unknown> => value !== 
  * is read as `permission_mode`, and `[tool_consent]` `mode`, `trusted_projects` and
  * `auto_approve` are dropped, since the mode now decides whether a run asks (a run they let
  * through unasked is asked again). `[tool_consent] web_app_answers` is dropped too: the web app
- * is where a waiting tool is answered (Johannes, 3 Nov 18:47). The one writer never writes
- * them. Remove once no such file is in use.
+ * is where a waiting tool is answered (Johannes, 3 Nov 18:47). `[tool_runtimes.python] uv`
+ * is dropped: the connector always runs its own pinned uv, never the PC's (Johannes, 17 Nov
+ * 09:07). The one writer never writes them. Remove once no such file is in use.
  */
 function withRetiredKeysRead(table: Record<string, unknown>): Record<string, unknown> {
   const agents = isTable(table["agents"])
@@ -83,11 +84,15 @@ function withRetiredKeysRead(table: Record<string, unknown>): Record<string, unk
   const consent = table["tool_consent"];
   const toolConsent = isTable(consent) ? Object.fromEntries(Object.entries(consent).filter(([key]) => !["mode", "trusted_projects", "auto_approve", "web_app_answers"].includes(key))) : consent;
   const limits = isTable(table["limits"]) ? withRetiredLimitsRead(table["limits"]) : table["limits"];
+  const runtimes = table["tool_runtimes"];
+  const python = isTable(runtimes) ? runtimes["python"] : undefined;
+  const toolRuntimes = isTable(runtimes) && isTable(python) ? { ...runtimes, python: Object.fromEntries(Object.entries(python).filter(([key]) => key !== "uv")) } : runtimes;
   return {
     ...table,
     ...(agents === undefined ? {} : { agents }),
     ...(toolConsent === undefined ? {} : { tool_consent: toolConsent }),
     ...(limits === undefined ? {} : { limits }),
+    ...(toolRuntimes === undefined ? {} : { tool_runtimes: toolRuntimes }),
   };
 }
 
