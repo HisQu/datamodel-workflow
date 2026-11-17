@@ -92,6 +92,7 @@ const group = (groupId: string, name: string, projectId: string | null, membersM
 it("offers in Add people the installation groups the viewer may put people into", async () => {
   const groups = [group("register", "Fictional register", null, true), group("leads", "Fictional leads", "fictional-project", false), group("helpers", "Fictional helpers", "fictional-project", true)];
   vi.mocked(readAccessList).mockResolvedValueOnce({ ...LIST, groups, namedGroups: new Map(groups.map((listed) => [listed.groupId, listed])) });
+  vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups.slice(2)));
   await open("/access");
   await openAddPeople();
 
@@ -166,4 +167,32 @@ it("starts Add people at the least powerful group the maker may give where the p
   await openAddPeople();
 
   expect(chosenInAddPeople()).toBe("Fictional helpers");
+});
+
+// Spec: Sol's fix check on 846410e45: with nothing preset, the select showed the first group while
+// none was chosen, the name field asked about an empty group, and with one group nobody could be
+// added. What the select shows is the group chosen: none, said so, until the person picks one.
+it.each([
+  ["refuses to say which groups the viewer may give", () => Promise.reject(new TypeError("Fictional network failure"))],
+  ["names none the viewer may give", () => Promise.resolve([])],
+])("lets Add people choose its only group where the server %s", async (_, answer) => {
+  const groups = [group("helpers", "Fictional helpers", "fictional-project", true)];
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  vi.mocked(listInvitationGroups).mockImplementation(answer);
+  await open("/access");
+  await openAddPeople();
+
+  const select = container.querySelector("select");
+  expect(select?.selectedOptions[0]?.textContent).toBe(i18n.t("projects.members.add.noGroup"));
+  expect(container.querySelector("form input")).toBeNull();
+  expect(container.textContent).toContain(i18n.t("projects.members.add.groupFirst"));
+  await act(async () => {
+    if (select === null) return;
+    select.value = "helpers";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await Promise.resolve();
+  });
+  expect(container.querySelector("select")?.selectedOptions[0]?.textContent).toBe("Fictional helpers");
+  expect(container.querySelector("form input")).not.toBeNull();
+  expect(container.textContent).toContain(i18n.t("projects.members.add.help"));
 });

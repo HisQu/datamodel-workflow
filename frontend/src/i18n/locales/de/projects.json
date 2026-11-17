@@ -28,8 +28,10 @@
     "add": {
       "chosen": "Fügt {{name}} ({{emailHint}}) hinzu.",
       "field": "Name oder E-Mail-Adresse",
+      "groupFirst": "Wählen Sie zuerst eine Gruppe, dann geben Sie einen Namen oder eine E-Mail-Adresse ein.",
       "help": "Geben Sie einen Namen ein, um jemanden mit Konto hier zu finden, oder eine E-Mail-Adresse, um jemand Neues einzuladen.",
       "invite": "Per E-Mail einladen",
+      "noGroup": "Keine Gruppe gewählt",
       "submit": "Hinzufügen",
       "suggestions": "Passende Konten"
     }

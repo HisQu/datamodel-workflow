@@ -28,8 +28,10 @@
     "add": {
       "chosen": "Adds {{name}} ({{emailHint}}).",
       "field": "Name or email",
+      "groupFirst": "Choose a group first, then type a name or an email address.",
       "help": "Type a name to find someone who has an account here, or an email address to invite someone new.",
       "invite": "Invite by email",
+      "noGroup": "No group chosen",
       "submit": "Add",
       "suggestions": "Accounts that match"
     }
