@@ -1,5 +1,5 @@
-# ruff: noqa: S603, S607, T201
-# Fixed git commands and CLI output; standard library only, like every quick check.
+# ruff: noqa: T201
+# CLI output; standard library only, like every quick check.
 """`just check-tool-sdk`: a tool SDK version names exactly one set of bytes.
 
 The server sends the tool SDK with every tool run (server/src/dmw/threads/tool_runs/). Its lock,
@@ -11,7 +11,8 @@ The server sends the tool SDK with every tool run (server/src/dmw/threads/tool_r
 - the folder's files and the current version's files differ;
 - a file does not declare the current version (`sdk_version` / `sdkVersion`), once;
 - a version recorded in the lock at the merge base with the integration branch is changed or
-  removed. This half needs git and the integration ref; a snapshot without them runs the rest.
+  removed. The base comes from git, or inside a gate from the snapshot's records (tracked_files);
+  a working tree without the integration ref runs the rest, a gate without the records fails.
 
 `--record` writes the lock for the version the files declare; it refuses to rewrite a version
 the integration branch recorded, so only a version still being built is recorded again. The
@@ -24,16 +25,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 import re
-import subprocess
 import sys
 import tomllib
 from pathlib import Path
 from typing import Final
 
+from tracked_files import INTEGRATION_REF, base_text, in_gate_snapshot
+
 REPOSITORY: Final = Path(__file__).resolve().parents[1]
 SDK_RELATIVE: Final = "server/src/dmw/threads/tool_runs/sdk"
 LOCK_NAME: Final = "tool-sdk.lock.toml"
-INTEGRATION_REF: Final = "origin/v2"
 SDK_SUFFIXES: Final = (".py", ".mjs")
 DECLARATION: Final = re.compile(
     r'^(?:sdk_version: Final = |export const sdkVersion = )"(?P<version>[^"]+)";?$', re.MULTILINE
@@ -131,34 +132,6 @@ def history_problems(versions: Versions, base_lock_text: str) -> list[str]:
     ]
 
 
-def base_lock(repository: Path) -> str | None:
-    """The lock at the merge base with the integration branch: `""` when the lock did not exist
-    there yet, `None` without git or without the ref (then the history is unknown)."""
-    relative = f"{SDK_RELATIVE}/{LOCK_NAME}"
-    try:
-        base = subprocess.run(
-            ["git", "merge-base", "HEAD", INTEGRATION_REF],
-            cwd=repository,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,
-        )
-        if base.returncode != 0:
-            return None
-        shown = subprocess.run(
-            ["git", "show", f"{base.stdout.strip()}:{relative}"],
-            cwd=repository,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return shown.stdout if shown.returncode == 0 else ""
-
-
 def recorded_lock(files: dict[str, bytes], lock_text: str, base_lock_text: str | None) -> str:
     """The lock with the version every file declares as current, with their digests. A version
     the integration branch has not recorded yet may be recorded again while it is built; one it
@@ -198,7 +171,7 @@ def main() -> int:
     folder = REPOSITORY / SDK_RELATIVE
     lock = folder / LOCK_NAME
     files = sdk_files(folder)
-    base = base_lock(REPOSITORY)
+    base = base_text(REPOSITORY, f"{SDK_RELATIVE}/{LOCK_NAME}")
     if arguments.record:
         try:
             lock.write_text(
@@ -212,11 +185,16 @@ def main() -> int:
         print(f"check-tool-sdk: recorded {lock.relative_to(REPOSITORY).as_posix()}")
         return 0
     found = problems(files, lock.read_text(encoding="utf-8"), base)
+    if base is None and in_gate_snapshot(REPOSITORY):
+        found.append(
+            f"the gate's snapshot records no merge base with {INTEGRATION_REF}, so the versions it "
+            "recorded can't be compared: the gate must hand its jobs that base"
+        )
     for problem in found:
         print(f"check-tool-sdk: {problem}", file=sys.stderr)
     if not found and base is None:
         print(
-            f"check-tool-sdk: ok (no lock at the merge base with {INTEGRATION_REF}: history not compared)"
+            f"check-tool-sdk: ok (no merge base with {INTEGRATION_REF} here: history not compared)"
         )
     elif not found:
         print("check-tool-sdk: ok")
