@@ -20,7 +20,6 @@ export function isOtherBuild(running: string, served: string | null): boolean {
   return running !== "" && served !== null && served !== running;
 }
 
-let newerBuildSeen = false;
 const listeners = new Set<() => void>();
 
 /** Called once the served build is found to differ; it stays found until the page reloads. */
@@ -29,22 +28,63 @@ export function onNewerBuild(listener: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
-/**
- * Reads the served build and compares it with this tab's. A failed read is no evidence of a
- * newer build, so it answers `false`, and the caller keeps the error it had.
- */
-export async function servedBuildIsNewer(): Promise<boolean> {
-  if (newerBuildSeen) return true;
-  if (RUNNING_BUILD === "") return false;
-  let served: string | null;
-  try {
-    const response = await fetch(`${import.meta.env.BASE_URL}build.json`, { cache: "no-store", credentials: "same-origin" });
-    served = response.ok ? buildIdOf(await response.json()) : null;
-  } catch {
-    return false;
-  }
-  if (!isOtherBuild(RUNNING_BUILD, served)) return false;
-  newerBuildSeen = true;
-  for (const listener of listeners) listener();
-  return true;
+/** After an answer, the shortest time before the served build is read again: a burst of answers or
+ * live messages this tab cannot read asks once, not once each (Sol, 17 Nov). */
+export const READ_AGAIN_AFTER_MILLISECONDS = 10_000;
+
+/** What the check needs: this tab's build, a read of the served one, and the clock. */
+export interface BuildCheckSource {
+  readonly running: string;
+  /** The served build's id; `null` or a throw when it could not be read. */
+  readonly read: () => Promise<string | null>;
+  readonly now: () => number;
+  /** Told once, when a newer build is found. */
+  readonly onFound: () => void;
 }
+
+/**
+ * Whether the served build is newer, bounded for every caller: one read in flight at a time, which
+ * concurrent callers share; after an answer, a same build or a failed read, no new read for
+ * `READ_AGAIN_AFTER_MILLISECONDS` (the answer then is `false`). A newer build found stays found
+ * until the page reloads. A failed read is no evidence of a newer build, so it answers `false`, and
+ * the caller keeps the error it had.
+ */
+export function boundedBuildCheck({ running, read, now, onFound }: BuildCheckSource): () => Promise<boolean> {
+  let found = false;
+  let inFlight: Promise<boolean> | null = null;
+  let answeredAt = Number.NEGATIVE_INFINITY;
+  const look = async (): Promise<boolean> => {
+    let served: string | null;
+    try {
+      served = await read();
+    } catch {
+      served = null;
+    }
+    if (!isOtherBuild(running, served)) return false;
+    found = true;
+    onFound();
+    return true;
+  };
+  return () => {
+    if (found) return Promise.resolve(true);
+    if (running === "") return Promise.resolve(false);
+    if (inFlight !== null) return inFlight;
+    if (now() - answeredAt < READ_AGAIN_AFTER_MILLISECONDS) return Promise.resolve(false);
+    inFlight = look().finally(() => {
+      inFlight = null;
+      answeredAt = now();
+    });
+    return inFlight;
+  };
+}
+
+/** Reads the served build and compares it with this tab's (`boundedBuildCheck`). */
+export const servedBuildIsNewer = boundedBuildCheck({
+  running: RUNNING_BUILD,
+  read: async () => {
+    const response = await fetch(`${import.meta.env.BASE_URL}build.json`, { cache: "no-store", credentials: "same-origin" });
+    return response.ok ? buildIdOf(await response.json()) : null;
+  },
+  now: () => Date.now(),
+  onFound: () => { for (const listener of listeners) listener(); },
+});
