@@ -14907,7 +14907,8 @@
           "pinning_projects",
           "release_roles",
           "server_key_groups",
-          "installation_merges_system_changes"
+          "installation_merges_system_changes",
+          "new_member_group"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -14927,6 +14928,14 @@
             "propertyNames": {"$ref": "#/components/schemas/ChangeKind"},
             "title": "Merge Rules",
             "type": "object"
+          },
+          "new_member_group": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The ID of the project's own group a new join link and Add people start at; None: the project's Readers. Always None in the rules new projects start with.",
+            "title": "New Member Group"
           },
           "personal_skills_in_shared_threads": {
             "title": "Personal Skills In Shared Threads",

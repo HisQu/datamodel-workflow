@@ -20,10 +20,11 @@ import NewJoinLinkDialog from "./NewJoinLinkDialog";
  * when the link expires. An active or used-up link is revoked at once; a used-up one
  * still can be, since a use given back after a failed join could be taken again
  * (`JoinLinkRepository.give_back`). An expired one never admits again, so revoking it would
- * change nothing and is not offered. New link makes one. Groups are named as the project's list
+ * change nothing and is not offered. New link makes one, starting at `preset`, the group the
+ * project's new members join. Groups are named as the project's list
  * names them (`groupNamer`).
  */
-export default function JoinLinks({ projectId, list, namer }: { projectId: string; list: AccessList; namer: GroupNamer }) {
+export default function JoinLinks({ projectId, list, namer, preset }: { projectId: string; list: AccessList; namer: GroupNamer; preset: string | undefined }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listJoinLinks(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
@@ -42,7 +43,7 @@ export default function JoinLinks({ projectId, list, namer }: { projectId: strin
           </ul>
         )
       )}
-      {making ? <NewJoinLinkDialog projectId={projectId} list={list} namer={namer} onMade={refresh} onClose={() => { setMaking(false); }} /> : null}
+      {making ? <NewJoinLinkDialog projectId={projectId} list={list} namer={namer} preset={preset} onMade={refresh} onClose={() => { setMaking(false); }} /> : null}
       {revoking === null ? null : (
         <ConfirmAction title={t("access.joinLinks.revokeTitle", { group: namer.name(revoking.groupId, revoking.groupName) })} confirmLabel={t("access.joinLinks.revoke")} tone="danger"
           onConfirm={async () => { await revokeJoinLink(revoking.linkId); refresh(); }} onClose={() => { setRevoking(null); }}>

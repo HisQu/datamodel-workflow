@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/accessModel";
+import { listInvitationGroups } from "../../../api/groupsApi";
 import { invite } from "../../../api/invitationsApi";
 import type * as InvitationsApi from "../../../api/invitationsApi";
 import i18n from "../../../i18n";
@@ -12,6 +13,7 @@ import { groupNamer } from "../model/groupNames";
 import GroupScreen from "./GroupScreen";
 
 vi.mock("../../../api/access/accessApi", () => ({ suggestGroupMembers: vi.fn() }));
+vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn() }));
 vi.mock("../../../api/invitationsApi", async (importOriginal) => ({ ...(await importOriginal<typeof InvitationsApi>()), invite: vi.fn() }));
 
 const group = (groupId: string, system: SystemGroup | null): ListedGroup => ({
@@ -107,4 +109,14 @@ it("sends one invitation per address carrying the group, shows each link, and ke
   expect(links.map((link) => link.value)).toEqual([expect.stringContaining("fictional-token")]);
   expect(buttonNamed(i18n.t("access.invite.send", { count: 1 }))).toBeDefined();
   expect(document.querySelector(`button[aria-label="${i18n.t("access.invite.removeAddress", { address: "ida@example.org" })}"]`)).not.toBeNull();
+});
+
+// Spec: Johannes, 17 Nov 09:07: "you create them from within a group most of the times": a join
+// link made from a project group's screen starts at that group, not at the project's new-member group.
+it("starts a join link made from a group's screen at that group", async () => {
+  vi.mocked(listInvitationGroups).mockResolvedValue(GROUPS.map(({ groupId, name, projectId, parentId }) => ({ groupId, name, projectId, parentId })));
+  await showGroup(LIST, "curators");
+  await act(async () => { buttonNamed(i18n.t("access.joinLinks.new"))?.click(); await settle(); });
+
+  expect(document.querySelector<HTMLSelectElement>("select")?.selectedOptions[0]?.textContent).toBe(i18n.t("access.systemGroups.curators"));
 });

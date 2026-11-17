@@ -4,7 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readAccessList } from "../../../api/access/accessApi";
-import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
+import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/accessModel";
+import type { Decision } from "../../../api/access/decisions";
+import { listInvitationGroups } from "../../../api/groupsApi";
+import type { PermittedAction } from "../../../api/permittedActions";
 import i18n from "../../../i18n";
 import ProjectAccessPage from "./ProjectAccessPage";
 
@@ -24,11 +27,16 @@ vi.mock("../../../api/access/accessApi", () => ({
   readAccessList: vi.fn(() => Promise.resolve(LIST)),
   readPersonPanel: vi.fn(() => new Promise(() => undefined)),
 }));
+vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../api/access/accessRequestsApi", () => ({ listRequestsToDecide: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
+/** The project's rule `new_member_group`, and the viewer's decisions on the project, as each test sets them. */
+let newMemberGroup: string | null = null;
+let decisions = new Map<PermittedAction, Decision>();
 vi.mock("../projectSettingsContext", () => ({
   useProjectSettings: () => ({
-    overview: { project: { projectId: "fictional-project", name: "Fictional register" }, decisions: new Map() },
+    overview: { project: { projectId: "fictional-project", name: "Fictional register" }, decisions },
+    settings: { rules: { newMemberGroup }, lastChanges: {} },
     permissionsChanged: () => undefined,
     settingsChanged: () => undefined,
   }),
@@ -46,6 +54,9 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
   container.remove();
+  newMemberGroup = null;
+  decisions = new Map();
+  vi.resetAllMocks();
 });
 
 async function open(address: string) {
@@ -70,8 +81,8 @@ it("opens on Groups without a person", async () => {
   expect(pressed()).toEqual([i18n.t("access.groups")]);
 });
 
-const group = (groupId: string, name: string, projectId: string | null, membersManageable: boolean): ListedGroup => ({
-  groupId, name, parentId: null, projectId, system: null, grants: [], overrides: [], effective: [], fixed: [],
+const group = (groupId: string, name: string, projectId: string | null, membersManageable: boolean, system: SystemGroup | null = null): ListedGroup => ({
+  groupId, name, parentId: null, projectId, system, grants: [], overrides: [], effective: [], fixed: [],
   memberIds: [], peopleIds: [], manageable: true, membersManageable, removableMemberIds: [],
 });
 
@@ -81,10 +92,9 @@ const group = (groupId: string, name: string, projectId: string | null, membersM
 it("offers in Add people the installation groups the viewer may put people into", async () => {
   const groups = [group("register", "Fictional register", null, true), group("leads", "Fictional leads", "fictional-project", false), group("helpers", "Fictional helpers", "fictional-project", true)];
   vi.mocked(readAccessList).mockResolvedValueOnce({ ...LIST, groups, namedGroups: new Map(groups.map((listed) => [listed.groupId, listed])) });
+  vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups.slice(2)));
   await open("/access");
-
-  const add = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("access.addPeople"));
-  await act(async () => { add?.click(); await Promise.resolve(); });
+  await openAddPeople();
 
   const select = container.querySelector("select");
   const options = [...(select?.querySelectorAll("option") ?? [])].map((option) => ({ name: option.textContent, heading: option.closest("optgroup")?.label ?? null }));
@@ -92,4 +102,97 @@ it("offers in Add people the installation groups the viewer may put people into"
     { name: "Fictional helpers", heading: null },
     { name: "Fictional register", heading: i18n.t("access.installationGroups") },
   ]);
+});
+
+async function openAddPeople() {
+  const add = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("access.addPeople"));
+  await act(async () => { add?.click(); await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+}
+const servedWith = (groups: readonly ListedGroup[]): AccessList => ({ ...LIST, groups, namedGroups: new Map(groups.map((listed) => [listed.groupId, listed])) });
+const offeredInInvitations = (groups: readonly ListedGroup[]) => groups.map(({ groupId, name, projectId, parentId }) => ({ groupId, name, projectId, parentId }));
+const chosenInAddPeople = () => container.querySelector("select")?.selectedOptions[0]?.textContent;
+
+// Spec: Johannes, 17 Nov 09:07: "join links being reader by default makese sense b4 any
+// adjustments"; accounts.md GS-5: one rule, the group new members join, presets Add people as it
+// presets a new join link.
+it("starts Add people at the project's Readers until the project chooses another group for new members", async () => {
+  const groups = [group("helpers", "Fictional helpers", "fictional-project", true), group("readers", "Readers", "fictional-project", true, "readers")];
+  const served = servedWith(groups);
+  const chosen = chosenInAddPeople;
+  vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups));
+
+  vi.mocked(readAccessList).mockResolvedValueOnce(served);
+  await open("/access");
+  await openAddPeople();
+  expect(chosen()).toBe(i18n.t("access.systemGroups.readers"));
+
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  root = createRoot(container);
+  newMemberGroup = "helpers";
+  vi.mocked(readAccessList).mockResolvedValueOnce(served);
+  await open("/access");
+  await openAddPeople();
+  expect(chosen()).toBe("Fictional helpers");
+});
+
+// Spec: Sol's round on b7ef5eb7f, P2 1: Change rules is its own permission, apart from Manage
+// people. Whoever may change the rule may change it here without managing people; whoever may
+// not sees it as it stands (accounts.md GS-8: the decision is shown, not used to hide).
+it("lets whoever may change the project's rules change its new-member group, though they may not manage its people", async () => {
+  const groups = [group("readers", "Readers", "fictional-project", false, "readers")];
+  const allowed: Decision = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  await open("/access");
+  expect(container.textContent).toContain(i18n.t("access.newMembers.title"));
+  expect(container.querySelector("select")).toBeNull();
+
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  root = createRoot(container);
+  decisions = new Map([["manage_project_settings", allowed]]);
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  await open("/access");
+  expect(container.textContent).toContain(i18n.t("access.newMembers.title"));
+  expect(container.querySelector("select")?.selectedOptions[0]?.textContent).toBe(i18n.t("access.systemGroups.readers"));
+});
+
+// Spec: Sol's round on b7ef5eb7f, P2 2: Add people starts only at a group its maker may give a
+// newcomer, as the server says for a join link (GS-4): a lower group that gives Release, which
+// the maker lacks, is not preset though it is the project's new-member group.
+it("starts Add people at the least powerful group the maker may give where the project's new-member group is not one", async () => {
+  const groups = [group("helpers", "Fictional helpers", "fictional-project", true), group("releasers", "Fictional releasers", "fictional-project", true)];
+  newMemberGroup = "releasers";
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups.slice(0, 1)));
+  await open("/access");
+  await openAddPeople();
+
+  expect(chosenInAddPeople()).toBe("Fictional helpers");
+});
+
+// Spec: Sol's fix check on 846410e45: with nothing preset, the select showed the first group while
+// none was chosen, the name field asked about an empty group, and with one group nobody could be
+// added. What the select shows is the group chosen: none, said so, until the person picks one.
+it.each([
+  ["refuses to say which groups the viewer may give", () => Promise.reject(new TypeError("Fictional network failure"))],
+  ["names none the viewer may give", () => Promise.resolve([])],
+])("lets Add people choose its only group where the server %s", async (_, answer) => {
+  const groups = [group("helpers", "Fictional helpers", "fictional-project", true)];
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  vi.mocked(listInvitationGroups).mockImplementation(answer);
+  await open("/access");
+  await openAddPeople();
+
+  const select = container.querySelector("select");
+  expect(select?.selectedOptions[0]?.textContent).toBe(i18n.t("projects.members.add.noGroup"));
+  expect(container.querySelector("form input")).toBeNull();
+  expect(container.textContent).toContain(i18n.t("projects.members.add.groupFirst"));
+  await act(async () => {
+    if (select === null) return;
+    select.value = "helpers";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await Promise.resolve();
+  });
+  expect(container.querySelector("select")?.selectedOptions[0]?.textContent).toBe("Fictional helpers");
+  expect(container.querySelector("form input")).not.toBeNull();
+  expect(container.textContent).toContain(i18n.t("projects.members.add.help"));
 });

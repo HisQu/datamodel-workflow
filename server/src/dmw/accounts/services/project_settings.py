@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
 
+    from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.installation_settings import InstallationSettings
     from dmw.accounts.domain.permission_history import PermissionEvent
     from dmw.accounts.domain.permissions import Principal
@@ -116,6 +117,11 @@ class ProjectSettingsService:
         reason = checked_reason(reason)
         current = await self.in_force(project_id)
         settings = settings.with_retired_from(current)
+        # Checked only when chosen: a chosen group deleted since reads as the Readers, and must
+        # not block a change of the other rules, which sends it back unchanged.
+        chosen = settings.new_member_group
+        if chosen is not None and chosen != current.new_member_group:
+            await self._require_own_group(project_id, chosen)
         changed = current.changed_rules(settings)
         if not changed:
             raise invalid_value(
@@ -206,6 +212,17 @@ class ProjectSettingsService:
         """The project's rules now, also for other modules through their ports. The caller
         has checked access to the project."""
         return await self._rules_in_force.of(project_id)
+
+    async def _require_own_group(self, project_id: ProjectId, group_id: GroupId) -> None:
+        """New members join one of the project's own groups, never another project's or an
+        installation group."""
+        group = (await self._reader.whole()).groups.get(group_id)
+        if group is None or group.project_id != project_id:
+            raise invalid_value(
+                field="new_member_group",
+                rule="project_group",
+                message="New members join one of this project's own groups.",
+            )
 
     async def _rules(self, project_id: ProjectId) -> ProjectRules:
         records = await self._storage.permission_events.settings_records(project_id)
