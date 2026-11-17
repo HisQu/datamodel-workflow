@@ -14,7 +14,6 @@ import { temporaryDirectory } from "../support/fixtures.js";
 
 const tar = process.platform === "win32" ? path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "tar.exe") : "tar";
 const uvName = process.platform === "win32" ? "uv.exe" : "uv";
-const missingUv = "dmw-fictional-uv-that-is-not-installed";
 
 /** A fictional uv release archive for this system, as uv's GitHub release would serve it. */
 function fictionalRelease(): Buffer {
@@ -67,7 +66,7 @@ describe("uv on demand (plan CI-4.6)", () => {
     const dataDirectory = temporaryDirectory("uv-on-demand");
     const bytes = fictionalRelease();
     const fetchRelease = serving(bytes);
-    const uv = await UvProgram.find({ configured: missingUv, pinned: pinnedUvOf(dataDirectory, versionsPinning(bytes)), downloads: new PinnedDownloads({ logger: silentLogger, fetch: fetchRelease, tar }) });
+    const uv = new UvProgram(pinnedUvOf(dataDirectory, versionsPinning(bytes)), new PinnedDownloads({ logger: silentLogger, fetch: fetchRelease, tar }));
     expect(uv.runtimeVersion).toBe("uv 0.0.1");
     expect(uv.readiness()).toMatchObject({ kind: "not_downloaded", version: "uv 0.0.1" });
     const program = await uv.ensure(new AbortController().signal);
@@ -83,26 +82,29 @@ describe("uv on demand (plan CI-4.6)", () => {
     const dataDirectory = temporaryDirectory("uv-mismatch");
     const bytes = fictionalRelease();
     const pinned = pinnedUvOf(dataDirectory, versionsPinning(bytes, "0".repeat(64)));
-    const uv = await UvProgram.find({ configured: missingUv, pinned, downloads: new PinnedDownloads({ logger: silentLogger, fetch: serving(bytes), tar }) });
+    const uv = new UvProgram(pinned, new PinnedDownloads({ logger: silentLogger, fetch: serving(bytes), tar }));
     await expect(uv.ensure(new AbortController().signal)).rejects.toThrow(/does not match its pinned digest/);
     expect(uv.readiness()).toMatchObject({ kind: "failed", problem: expect.stringMatching(/does not match its pinned digest/) as unknown });
     expect(fs.existsSync(pinned?.folder ?? "")).toBe(false);
   });
 
-  it("installs GTA with the connector's uv, fetched on demand on a PC without one (BA12-04)", async () => {
+  // Johannes, 17 Nov 09:07: the connector always uses its own pinned uv, never the PC's.
+  it("installs GTA with the pinned uv; a connector.toml from before that names the PC's own uv still loads (BA12-04)", async () => {
     const dataDirectory = temporaryDirectory("gta-uv-on-demand");
     const bytes = fictionalRelease();
     const fetchRelease = serving(bytes);
-    const uv = await UvProgram.find({ configured: missingUv, pinned: pinnedUvOf(dataDirectory, versionsPinning(bytes)), downloads: new PinnedDownloads({ logger: silentLogger, fetch: fetchRelease, tar }) });
-    const configuration = parseConfiguration(`[tool_runtimes.python]\nenabled = false\nuv = "${missingUv}"\n`, "fictional.toml");
-    // The fictional uv is no program, so the install fails after the download; before, it ran the missing configured uv.
+    const uv = new UvProgram(pinnedUvOf(dataDirectory, versionsPinning(bytes)), new PinnedDownloads({ logger: silentLogger, fetch: fetchRelease, tar }));
+    // A file from before names a uv that starts; it loads without it, and nothing reads it.
+    const configuration = parseConfiguration(`[tool_runtimes.python]\nenabled = false\nuv = '${process.execPath}'\n`, "fictional.toml");
+    expect(configuration.tool_runtimes.python).not.toHaveProperty("uv");
+    // The fictional uv is no program, so the install fails after the download.
     await expect(gtaInstaller(configuration, dataDirectory, silentLogger, uv)(new AbortController().signal)).rejects.toThrow();
     expect(vi.mocked(fetchRelease).mock.calls.filter(([, init]) => init?.method !== "HEAD")).toHaveLength(1);
     expect(uv.readiness()).toEqual({ kind: "ready", version: "uv 0.0.1" });
   });
 
-  it("offers no Python where the PC has no uv and none is pinned for it", async () => {
-    const uv = await UvProgram.find({ configured: missingUv, pinned: null, downloads: new PinnedDownloads({ logger: silentLogger }) });
+  it("offers no Python where DMW pins no uv for the system", async () => {
+    const uv = new UvProgram(null, new PinnedDownloads({ logger: silentLogger }));
     expect(uv.runtimeVersion).toBeNull();
     expect(uv.readiness()).toEqual({ kind: "unavailable" });
     expect(uv.download()).toBe(false);

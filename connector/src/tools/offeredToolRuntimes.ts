@@ -22,10 +22,10 @@ export interface OfferedToolRuntimes {
 
 /**
  * The tool runtimes this PC offers: Node always (the connector's own), Python when
- * `[tool_runtimes.python]` is enabled and the PC has a uv (the connector's `uv`), its own or
- * the one versions.toml pins for this system, downloaded when the first tool needs it (plan
- * CI-4.6). A packaged connector's tools install its carried first-party wheels. A PC with
- * neither uv offers no Python; its turns are refused with `tool_runtime_unavailable`.
+ * `[tool_runtimes.python]` is enabled and versions.toml pins a uv for this system (the
+ * connector's `uv`), downloaded when the first tool needs it (plan CI-4.6). A packaged
+ * connector's tools install its carried first-party wheels. Where no uv is pinned, the PC
+ * offers no Python; its turns are refused with `tool_runtime_unavailable`.
  */
 export function offeredToolRuntimes(configuration: ConnectorConfiguration, dataDirectory: string, logger: Logger, uv: UvProgram): OfferedToolRuntimes {
   const node = new NodeToolRuntime();
@@ -34,7 +34,7 @@ export function offeredToolRuntimes(configuration: ConnectorConfiguration, dataD
   const environments = pythonEnvironmentsOf(python, toolEnvironmentsDirectory(dataDirectory), logger.child({ component: "python_environments" }), "tools", { uv, carriedWheels: carriedWheels() });
   const runtime = PythonToolRuntime.offer(uv, environments);
   if (runtime === null) {
-    logger.log("warn", "python_runtime_unavailable", { reason: "uv_not_found" });
+    logger.log("warn", "python_runtime_unavailable", { reason: "no_pinned_uv" });
     return { runtimes: [node], uv };
   }
   logger.log("info", "python_runtime_offered", { uv: runtime.identity.runtime_version, ready: uv.readiness().kind === "ready" });

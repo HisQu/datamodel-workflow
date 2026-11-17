@@ -22,7 +22,7 @@ export interface PythonEnvironmentSpecification extends PythonScriptMetadata {
   readonly hashCheck?: "require" | "verify";
 }
 
-/** The uv that installs environments, found or fetched once an install needs it (`UvProgram`). */
+/** The uv that installs environments, the connector's pinned one, fetched once an install needs it (`UvProgram`). */
 export interface UvCommand {
   ensure(signal: AbortSignal): Promise<string>;
 }

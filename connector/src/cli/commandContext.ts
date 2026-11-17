@@ -96,7 +96,7 @@ export async function withCommandGta<T>(
 ): Promise<T> {
   // The command's own process gets its own uv owner; a pinned uv's folder appears whole or not at all.
   const downloads = new PinnedDownloads({ logger: context.logger.child({ component: "downloads" }) });
-  const uv = await UvProgram.ofConnector(routes.configuration.tool_runtimes.python, context.paths.dataDirectory, downloads);
+  const uv = UvProgram.ofConnector(context.paths.dataDirectory, downloads);
   const gta = createConnectorGta(routes.configuration, context.paths.dataDirectory, routes.apiKeys, context.logger, uv);
   try {
     return await use(gta);

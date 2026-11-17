@@ -1,10 +1,8 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
 import { parse as parseToml } from "smol-toml";
 
-import type { PythonRuntimeConfiguration } from "../../config/generated/connectorConfiguration.js";
 import { bundledFilePath } from "../../packaged/bundledFiles.js";
 import { pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../../packaged/pinnedDownloads.js";
 import type { UvCommand } from "./pythonEnvironments.js";
@@ -49,50 +47,39 @@ export type UvReadiness =
   | { readonly kind: "not_downloaded"; readonly version: string; readonly sizeBytes: number | null }
   | { readonly kind: "downloading"; readonly version: string; readonly receivedBytes: number; readonly totalBytes: number | null }
   | { readonly kind: "failed"; readonly version: string; readonly problem: string }
-  /** No uv on this PC, and DMW pins none for this system. */
+  /** DMW pins no uv for this system. */
   | { readonly kind: "unavailable" };
 
 /**
- * The uv that installs Python tools' environments (plan CI-4.6): the person's own when the
- * configured `uv` starts, else the release versions.toml pins, which a connector downloads
- * when a tool first needs it, or when the PC owner asks on the PC's page. Nobody is told to
- * install a development toolchain.
+ * The connector's one uv (plan CI-4.6, BA12-04), for GTA and Python tools alike: the release
+ * versions.toml pins for this system, which a connector downloads when a tool first needs it,
+ * or when the PC owner asks on the PC's page. A uv of the PC's own is never looked for, so the
+ * uv that builds an environment is the one DMW pins and tests (Johannes, 17 Nov 09:07). Nobody
+ * is told to install a development toolchain.
  */
 export class UvProgram implements UvCommand {
-  private constructor(
-    private readonly configured: string,
-    /** The person's own uv's `--version` line; `null` when the configured one doesn't start. */
-    private readonly ownVersion: string | null,
+  constructor(
+    /** `null` where DMW pins no uv for this system: then this PC offers no Python. */
     private readonly pinned: PinnedDownload | null,
     private readonly downloads: PinnedDownloads,
   ) {}
 
-  /**
-   * Looks for the configured uv once; a PC that has none gets the pinned one on demand,
-   * through the running connector's one owner of pinned downloads.
-   */
-  static async find(input: { readonly configured: string; readonly pinned: PinnedDownload | null; readonly downloads: PinnedDownloads }): Promise<UvProgram> {
-    return new UvProgram(input.configured, await versionOf(input.configured), input.pinned, input.downloads);
-  }
-
-  /** The connector's one uv (BA12-04): the configured `[tool_runtimes.python] uv`, else the pinned release, for GTA and Python tools alike. */
-  static ofConnector(python: PythonRuntimeConfiguration, dataDirectory: string, downloads: PinnedDownloads): Promise<UvProgram> {
-    return UvProgram.find({ configured: python.uv, pinned: pinnedUvOf(dataDirectory), downloads });
+  /** The running connector's uv, fetched through its one owner of pinned downloads. */
+  static ofConnector(dataDirectory: string, downloads: PinnedDownloads): UvProgram {
+    return new UvProgram(pinnedUvOf(dataDirectory), downloads);
   }
 
   /** What tool runs report as their runtime before an environment exists; `null` when this PC can get no uv. */
   get runtimeVersion(): string | null {
-    if (this.ownVersion !== null) return this.ownVersion;
     return this.pinned === null ? null : `uv ${this.pinned.version}`;
   }
 
   readiness(): UvReadiness {
-    if (this.ownVersion !== null) return { kind: "ready", version: this.ownVersion };
     const pinned = this.pinned;
     if (pinned === null) return { kind: "unavailable" };
-    if (pinnedProgramPath(pinned) !== null) return { kind: "ready", version: `uv ${pinned.version}` };
-    const status = this.downloads.status(pinned);
     const version = `uv ${pinned.version}`;
+    if (pinnedProgramPath(pinned) !== null) return { kind: "ready", version };
+    const status = this.downloads.status(pinned);
     switch (status.state) {
       case "downloading":
         return { kind: "downloading", version, receivedBytes: status.receivedBytes, totalBytes: status.totalBytes };
@@ -106,15 +93,14 @@ export class UvProgram implements UvCommand {
   /** Starts downloading the pinned uv now, as the PC owner asked; whether it started. */
   download(): boolean {
     const pinned = this.pinned;
-    if (this.ownVersion !== null || pinned === null || pinnedProgramPath(pinned) !== null) return false;
+    if (pinned === null || pinnedProgramPath(pinned) !== null) return false;
     return this.downloads.start(pinned, () => undefined);
   }
 
-  /** The uv to run: the person's own, or the pinned one, downloaded first if it isn't here. */
+  /** The pinned uv to run, downloaded first if it isn't here. */
   async ensure(signal: AbortSignal): Promise<string> {
-    if (this.ownVersion !== null) return this.configured;
     const pinned = this.pinned;
-    if (pinned === null) throw new Error(`uv (${this.configured}) does not start, and DMW pins no uv for this system.`);
+    if (pinned === null) throw new Error("DMW pins no uv for this system.");
     const present = pinnedProgramPath(pinned);
     if (present !== null) return present;
     this.download();
@@ -132,14 +118,5 @@ function untilAborted(task: Promise<void>, signal: AbortSignal): Promise<void> {
     const aborted = (): void => { reject(signal.reason as Error); };
     signal.addEventListener("abort", aborted, { once: true });
     void task.finally(() => { signal.removeEventListener("abort", aborted); }).then(resolve);
-  });
-}
-
-function versionOf(uv: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    execFile(uv, ["--version"], { windowsHide: true, timeout: 10_000 }, (error, stdout) => {
-      const version = stdout.trim();
-      resolve(error === null && version !== "" ? version : null);
-    });
   });
 }
