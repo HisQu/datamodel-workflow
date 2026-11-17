@@ -36,6 +36,30 @@ def _bearer(client: TestClient, account: Account) -> dict[str, str]:
     return {"Authorization": f"Bearer {at(started, 'session_token')}"}
 
 
+def _refused_releasing(details: object) -> None:
+    assert at(details, "refusal") == "missing_permission", details
+    assert at(details, "remedy", "needs") == "release", details
+
+
+def _offered(client: TestClient, run: str, headers: dict[str, str]) -> dict[object, object]:
+    """The Run's viewer actions for whoever `headers` sign in, by name."""
+    seen = _ok(client.get(f"/api/threads/{run}", headers=headers))
+    return {at(action, "action"): action for action in each(seen, "viewer", "actions")}
+
+
+def _held_release_is_offered(
+    client: TestClient, run: str, as_host: dict[str, str], as_releaser: dict[str, str]
+) -> None:
+    """The staged Run whose host may no longer release: the host, who is asked, gets the
+    remedy; a releaser, who isn't, is told the host can't answer and may fork it."""
+    to_host = _offered(client, run, as_host)
+    _refused_releasing(to_host["answer_request"])
+    assert at(to_host["post_message"], "refusal") is None, "the host writes in it"
+    to_releaser = _offered(client, run, as_releaser)
+    assert at(to_releaser["answer_request"], "refusal") == "host_lacks_permission"
+    assert at(to_releaser["fork"], "refusal") is None
+
+
 def test_only_people_who_may_release_start_the_library_release_and_answer_its_steps(
     tmp_path: Path,
 ) -> None:
@@ -43,9 +67,12 @@ def test_only_people_who_may_release_start_the_library_release_and_answer_its_st
     start and answer a release Run; nobody finds out at its end. Module B names the library's
     release Workflow as one that gives a release; under the shipped defaults only project
     administrators may release (`release_roles`). Konrad contributes: the start's decision says
-    before that he may not start it, the start refuses him, and on Bruno's Run its viewer and the
-    answer route refuse him the "what" step, each for `make_release` with its remedy. Bruno
-    answers it; Clara, who reads, starts nothing."""
+    beforehand that Konrad may not start it, and the start refuses Konrad, each for
+    `make_release` with its remedy. On Bruno's Run the "what" step waits for Bruno, which is what
+    Konrad is told and what refuses Konrad's answer (the walk on ba58c3c7c, fault 1); its fork, a
+    start of the release, is refused with the remedy (fault 3). Bruno answers it; Clara, who
+    reads, starts nothing. On the Run Konrad hosts and may no longer answer, its host is given
+    the remedy, and Bruno, who may answer, is told to fork it."""
     with capture_database(tmp_path) as settings, TestClient(create_app(settings)) as client:
         world = stage(client)
         project = world.project
@@ -83,14 +110,10 @@ def test_only_people_who_may_release_start_the_library_release_and_answer_its_st
                 "client_request_id": f"release-{key}",
             }
 
-        def refused_releasing(details: object) -> None:
-            assert at(details, "refusal") == "missing_permission", details
-            assert at(details, "remedy", "needs") == "release", details
-
         threads = f"/api/projects/{project_id}/threads"
         question: JsonValue = {"workflow": release, "bindings": bindings}
         decided = client.post(f"{threads}/start-decision", json=question, headers=as_konrad)
-        refused_releasing(_ok(decided))
+        _refused_releasing(_ok(decided))
         allowed = client.post(f"{threads}/start-decision", json=question, headers=as_bruno)
         assert at(_ok(allowed), "allowed") is True
         reader = _bearer(client, accounts["reader"])
@@ -98,16 +121,18 @@ def test_only_people_who_may_release_start_the_library_release_and_answer_its_st
         assert by_reader.status_code == 403, by_reader.text
         by_konrad = client.post(threads, json=start("konrad"), headers=as_konrad)
         assert by_konrad.status_code == 403, by_konrad.text
-        refused_releasing(at(by_konrad.json(), "details"))
+        _refused_releasing(at(by_konrad.json(), "details"))
 
         thread = str(
             at(_ok(client.post(threads, json=start("bruno"), headers=as_bruno), 201), "thread_id")
         )
         step = waiting_step(demo, thread)
         assert at(step, "step_key") == "what"
-        seen = _ok(client.get(f"/api/threads/{thread}", headers=as_konrad))
-        offered = {at(action, "action"): action for action in each(seen, "viewer", "actions")}
-        refused_releasing(offered["answer_request"])
+        to_konrad = _offered(client, thread, as_konrad)
+        assert at(to_konrad["answer_request"], "refusal") == "saved_not_host"
+        assert at(to_konrad["answer_request"], "remedy") is None
+        _refused_releasing(to_konrad["fork"])
+        _held_release_is_offered(client, world.held_release, as_konrad, as_bruno)
         what: JsonValue = {
             "model_version": content_version.split("@")[1],
             "members": [world.accepted],
@@ -128,7 +153,6 @@ def test_only_people_who_may_release_start_the_library_release_and_answer_its_st
 
         inputs = f"/api/threads/{thread}/human-inputs"
         by_konrad = client.post(inputs, json=answer("konrad"), headers=as_konrad)
-        assert by_konrad.status_code == 403, by_konrad.text
-        refused_releasing(at(by_konrad.json(), "details"))
+        assert by_konrad.status_code == 409, by_konrad.text
         answered = client.post(inputs, json=answer("bruno"), headers=as_bruno)
         assert answered.status_code == 201, answered.text

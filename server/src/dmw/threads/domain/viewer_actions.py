@@ -196,11 +196,13 @@ def thread_viewer(
         actions.append(
             _action(
                 ViewerActionName.ANSWER_REQUEST,
-                # A permission the Run's Workflow needs is the person's, whatever the Run's state.
+                # Whose answer the step waits for comes first: only a person who could answer it
+                # is told what the Run's Workflow needs of them, with its remedy.
                 _commented(
-                    commenting or permissions.running,
+                    commenting,
                     _host_lacking(answer_refusal(view, actor, request.response_kind), permissions),
-                ),
+                )
+                or permissions.running,
                 target=str(request.request_entry),
             )
         )
@@ -210,9 +212,10 @@ def thread_viewer(
         )
     )
     proposing = permissions.proposing
-    actions.extend(_hosting_actions(view, actor, proposing=proposing))
+    actions.extend(_hosting_actions(view, actor, proposing=proposing, running=permissions.running))
     actions += [
-        _action(ViewerActionName.FORK, proposing),
+        # A fork is a start of the Run's Workflow, admitted as every start is (`RunAdmission`).
+        _action(ViewerActionName.FORK, proposing or permissions.running),
         _action(ViewerActionName.SAVE_AS_WORKFLOW, proposing),
         _action(ViewerActionName.REMOVE, permissions.removing),
     ]
@@ -272,10 +275,10 @@ def _step_actions(
 
 
 def _hosting_actions(
-    view: PathView, actor: str, *, proposing: _Lacking | None
+    view: PathView, actor: str, *, proposing: _Lacking | None, running: _Lacking | None
 ) -> list[ViewerAction]:
     """The host's own actions and the way to them (P9): each listed where it applies to the Run
-    now, refused by the rule its command raises from."""
+    now, refused by the rule its command raises from; a batch's items start as every Run does."""
     hosting = hosting_refusal(view, actor)
     actions = [
         _action(ViewerActionName.RENAME, hosting),
@@ -295,7 +298,7 @@ def _hosting_actions(
     if closed_refusal(view) is not None:
         actions.append(_action(ViewerActionName.REOPEN, host_refusal(view, actor)))
     if view.workflow is not None:
-        actions.append(_action(ViewerActionName.RUN_ON_MANY, hosting))
+        actions.append(_action(ViewerActionName.RUN_ON_MANY, hosting or running))
         leaving = (
             ViewerActionName.LEAVE_WORKFLOW
             if view.workflow_active
