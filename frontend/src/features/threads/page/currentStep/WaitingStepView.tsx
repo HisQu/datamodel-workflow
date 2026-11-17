@@ -9,7 +9,7 @@ import ReviewMemoryStep from "../../../memories/steps/ReviewMemoryStep";
 import ReviewWorkspace from "../../../reviews/page/ReviewWorkspace";
 import { HumanStepAnswer, HumanStepInputs } from "../../entries/HumanStepEntries";
 import { responseDefinition, reviewedChangeSetOf, reviewPartOf } from "../../entries/humanStepResponse";
-import { requestWaitText } from "../../status/requestWaitWords";
+import { hostLacksText, requestWaitText } from "../../status/requestWaitWords";
 import TalkWithAgent from "../../talk/TalkWithAgent";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
@@ -47,7 +47,7 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
         {answering.refusal === "missing_permission" ? <BlockedState decision={asDecision(answering, overview.projectId)} />
           : answering.refusal === "host_lacks_permission" ? (
             <div className="flex flex-wrap items-center gap-2">
-              <p className={FORM_HELP_TEXT_CLASS}>{refusalText(t, answering.refusal)}</p>
+              <p className={FORM_HELP_TEXT_CLASS}>{hostLacksText(answering, nameOf(overview.host), t)}</p>
               {onForkAt === null ? null : (
                 <AppButton variant="primary" size="xs" onClick={() => { onForkAt(overview.lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
               )}

@@ -36,13 +36,14 @@ const LACKS_RELEASING = { refusal: "missing_permission", concern: "viewer", reme
 const ALLOWED = { refusal: null, concern: null, remedy: null };
 
 /** Bruno's saved release Run, which Konrad reads: module C's decisions on taking its host role, with or without the host's offer. */
-async function show(decision: Record<string, unknown>, addressedHostOffer: string | null): Promise<void> {
-  const actions = [{ action: "request_hosting", target: null, ...decision }, { action: "accept_hosting", target: null, ...decision }];
+async function show(decision: Record<string, unknown>, addressedHostOffer: string | null, held = false): Promise<void> {
+  const answering = held ? [{ action: "answer_request", target: "2", refusal: "host_lacks_permission", concern: "state", remedy: REMEDY }] : [];
+  const actions = [{ action: "request_hosting", target: null, ...decision }, { action: "accept_hosting", target: null, ...decision }, ...answering];
   const overview = {
     threadId: "thread-1", projectId: "fictional-project", host: "bruno", state: "saved", viewer: { actions },
     settings: { route: null, fallback_routes: [], permission_profile: "default" },
   };
-  const context = { threadId: "thread-1", overview, currentUserId: "konrad", nameOf: () => "Bruno Beispiel", onForkAt: null, addressedHostOffer } as unknown as ThreadContextValue;
+  const context = { threadId: "thread-1", overview, currentUserId: "konrad", nameOf: () => "Bruno Beispiel", onForkAt: vi.fn(), addressedHostOffer } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(TakeOver, { overview: overview as never, lastEntryNumber: 2 }))));
     await Promise.resolve();
@@ -51,7 +52,7 @@ async function show(decision: Record<string, unknown>, addressedHostOffer: strin
 
 function button(label: string): HTMLButtonElement {
   const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
-  if (found === undefined) throw new Error(`no ${label} button in ${container.textContent ?? ""}`);
+  if (found === undefined) throw new Error(`no ${label} button in ${container.textContent}`);
   return found;
 }
 
@@ -81,4 +82,12 @@ it("shows the offer's Accept locked with the remedy to a recipient the Run's Wor
 
   await show(ALLOWED, "offer-1");
   expect(button("threads.hostOffer.accept").hasAttribute("aria-disabled")).toBe(false);
+});
+
+it("leaves the fork to the waiting step where its host can't answer it", async () => {
+  // Spec: the orchestrator's walk on 710adf694, fault 1: the step's "Fork and run it yourself" is the one Fork offered.
+  await show(ALLOWED, null);
+  expect(container.textContent).toContain("threads.header.forkAndRun");
+  await show(ALLOWED, null, true);
+  expect(container.textContent).not.toContain("threads.header.forkAndRun");
 });

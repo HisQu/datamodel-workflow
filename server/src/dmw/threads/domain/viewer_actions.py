@@ -37,7 +37,10 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.values import ThreadsModel
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.kernel.action_decisions import AccessRemedy
+    from dmw.kernel.ids import UserId
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
 
 
@@ -100,6 +103,21 @@ class ThreadViewer(ThreadsModel):
 
 
 @dataclass(frozen=True, slots=True)
+class HostLacking:
+    """The Run's host lacks what its Workflow needs, so while it is saved nobody answers its
+    steps; module A's remedy for the host lets a step say what they lack."""
+
+    remedy: AccessRemedy | None
+
+    @classmethod
+    def among(
+        cls, lacking: Mapping[UserId, AccessRemedy | None], host: UserId
+    ) -> HostLacking | None:
+        """The host's lack among those who lack what the Workflow needs, with their remedy."""
+        return cls(lacking[host]) if host in lacking else None
+
+
+@dataclass(frozen=True, slots=True)
 class ViewerPermissions:
     """Module A's project permissions of the person reading, given as values, and what would
     open each one they lack."""
@@ -118,8 +136,8 @@ class ViewerPermissions:
     """Every permission the Run's Workflow needs (`WorkflowOutline.needs`), which the answer
     route requires."""
     run_remedy: AccessRemedy | None = None
-    host_may_run: bool = True
-    """Whether the Run's host holds what its Workflow needs: while it is saved, only they answer."""
+    host_lacking: HostLacking | None = None
+    """Set where the Run's host lacks what its Workflow needs: while saved, only they answer."""
 
     @property
     def commenting(self) -> _Lacking | None:
@@ -145,7 +163,7 @@ class _Lacking:
     remedy: AccessRemedy | None
 
 
-type _Refusal = ActionRefusal | _Lacking | None
+type _Refusal = ActionRefusal | _Lacking | HostLacking | None
 
 
 def _action(
@@ -156,6 +174,13 @@ def _action(
             action=action,
             target=target,
             refusal=PermissionRefusal.MISSING_PERMISSION,
+            remedy=refusal.remedy,
+        )
+    if isinstance(refusal, HostLacking):
+        return ViewerAction(
+            action=action,
+            target=target,
+            refusal=ActionRefusal.HOST_LACKS_PERMISSION,
             remedy=refusal.remedy,
         )
     return ViewerAction(action=action, target=target, refusal=refusal)
@@ -198,10 +223,8 @@ def thread_viewer(
                 ViewerActionName.ANSWER_REQUEST,
                 # Whose answer the step waits for comes first: only a person who could answer it
                 # is told what the Run's Workflow needs of them, with its remedy.
-                _commented(
-                    commenting,
-                    _host_lacking(answer_refusal(view, actor, request.response_kind), permissions),
-                )
+                commenting
+                or _host_lacking(answer_refusal(view, actor, request.response_kind), permissions)
                 or permissions.running,
                 target=str(request.request_entry),
             )
@@ -224,11 +247,12 @@ def thread_viewer(
 
 def _host_lacking(
     refusal: ActionRefusal | None, permissions: ViewerPermissions
-) -> ActionRefusal | None:
+) -> ActionRefusal | HostLacking | None:
     """A saved Run's step waits for its host; one who lacks what its Workflow needs never
-    answers it, so the viewer is told to fork rather than to wait (Sol P2-4)."""
-    if refusal is ActionRefusal.SAVED_NOT_HOST and not permissions.host_may_run:
-        return ActionRefusal.HOST_LACKS_PERMISSION
+    answers it, so the viewer is told what the host lacks and to fork rather than to wait
+    (Sol P2-4)."""
+    if refusal is ActionRefusal.SAVED_NOT_HOST and permissions.host_lacking is not None:
+        return permissions.host_lacking
     return refusal
 
 

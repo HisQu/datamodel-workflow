@@ -29,8 +29,9 @@ afterEach(async () => {
 });
 
 /** A saved Run someone else hosts, which the viewer reads: module C's decision on its fork is `fork`. */
-async function show(fork: Record<string, unknown>, onForkAt: ((entryNumber: number) => void) | null): Promise<void> {
-  const viewer = { actions: [{ action: "post_message", target: null, refusal: "saved_not_host", concern: "viewer" }, { action: "fork", target: null, ...fork }] };
+async function show(fork: Record<string, unknown>, onForkAt: ((entryNumber: number) => void) | null, answer: Record<string, unknown> | null = null): Promise<void> {
+  const answering = answer === null ? [] : [{ action: "answer_request", target: "2", ...answer }];
+  const viewer = { actions: [{ action: "post_message", target: null, refusal: "saved_not_host", concern: "viewer" }, { action: "fork", target: null, ...fork }, ...answering] };
   const overview = { projectId: "fictional-project", workflow: null, attachedConnector: null, bindings: {}, settings: {}, title: "Release the fictional register", viewer };
   const context = { threadId: "thread-1", overview, onForkAt } as unknown as ThreadContextValue;
   const runner = { state: { status: "idle" }, act: vi.fn() } as unknown as StepRunner;
@@ -60,4 +61,21 @@ it("keeps a Fork the server refuses for a missing permission in view, locked and
   expect(allowed?.className).toContain("app-button-primary");
   await act(async () => { allowed?.click(); await Promise.resolve(); });
   expect(onForkAt).toHaveBeenCalledWith(2);
+});
+
+it("leaves Fork out of the header where the waiting step offers it, its host unable to answer", async () => {
+  // Spec: the orchestrator's walk on 710adf694, fault 1: on held-release Bruno was offered Fork three times; the step's
+  // "Fork and run it yourself" is the one place.
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  await show({ refusal: null, concern: null, remedy: null }, vi.fn(), { refusal: "host_lacks_permission", concern: "state", remedy });
+  expect(container.textContent).not.toContain("threads.fork.atLatest");
+});
+
+it("shows no Fork to a reader without the right to propose changes, as before, on a release Run too", async () => {
+  // Spec: the orchestrator's walk on 710adf694, fault 3: Clara's locked Fork named only "Propose changes" on a release
+  // Run. Like Create a process schema from this Run and Remove, which the header leaves out for whoever lacks them, a
+  // Fork she never had isn't shown; only what the Run's Workflow needs is shown locked.
+  const remedy = { needs: "propose", holders: ["Administrators", "Contributors"], deciders: [], can_request: true };
+  await show({ refusal: "missing_permission", concern: "viewer", remedy }, null);
+  expect(container.textContent).not.toContain("threads.fork.atLatest");
 });

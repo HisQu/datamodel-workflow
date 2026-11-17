@@ -14,6 +14,7 @@ from dmw.threads.domain.action_rules import ActionRefusal
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.viewer_actions import (
+    HostLacking,
     ThreadViewer,
     ViewerAction,
     ViewerActionName,
@@ -189,11 +190,25 @@ def test_a_saved_runs_step_its_host_may_not_answer_tells_others_to_fork_not_to_w
     def answering(permissions: ViewerPermissions) -> object:
         return _actions(view, OTHER, permissions)[ViewerActionName.ANSWER_REQUEST].refusal
 
-    host_lacking = replace(_WRITES, host_may_run=False)
+    host_lacking = replace(_WRITES, host_lacking=HostLacking(None))
     assert answering(host_lacking) is ActionRefusal.HOST_LACKS_PERMISSION
     assert ActionRefusal.HOST_LACKS_PERMISSION.concern is RefusalConcern.STATE
     assert answering(_WRITES) is ActionRefusal.SAVED_NOT_HOST, "a host who may: wait"
     assert answering(replace(host_lacking, may_run=False)) is ActionRefusal.HOST_LACKS_PERMISSION
+
+
+def test_a_step_its_host_may_not_answer_names_what_the_host_lacks() -> None:
+    """Spec: the orchestrator's walk on 710adf694, fault 1: on held-release the step's line named
+    neither its host nor the missing permission; module C's refusal carries module A's remedy for
+    the host, so the step can say what they lack."""
+    remedy = AccessRemedy(needs="release", holders=["Releasers"], deciders=[], can_request=False)
+    held = replace(_WRITES, host_lacking=HostLacking(remedy))
+
+    answering = _actions(_saved_waiting_for_its_host(), OTHER, held)[
+        ViewerActionName.ANSWER_REQUEST
+    ]
+    assert answering.refusal is ActionRefusal.HOST_LACKS_PERMISSION
+    assert answering.remedy == remedy
 
 
 def test_a_fork_and_a_batch_are_offered_only_to_whoever_the_start_would_admit() -> None:

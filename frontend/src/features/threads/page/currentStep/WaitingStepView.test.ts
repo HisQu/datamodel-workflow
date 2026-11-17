@@ -132,6 +132,13 @@ it("offers who may answer a saved Run whose host lacks its permission a fork, ne
   expect(container.textContent).toBe("inputs, to read refusals.host_lacks_permission");
 });
 
+it("names the host and what they lack where module C says it, as the badge does", async () => {
+  // Spec: the orchestrator's walk on 710adf694, fault 1: the line named neither Konrad nor the missing permission.
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  await show(request({ kind: "release_part", part: "what" }), "host_lacks_permission", null, remedy);
+  expect(container.textContent).toBe("inputs, to read threads.waits.hostLacks");
+});
+
 it("shows a memory's review to an approver who may not write, and its keep form only to someone who may (ADR-0031 D5)", async () => {
   await show(request({ kind: "review_memory", input: "memory" }), null);
   expect(container.textContent).toBe("memory review");

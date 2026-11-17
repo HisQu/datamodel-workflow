@@ -9,13 +9,13 @@ import { ThreadContext, type ThreadContextValue } from "./threadPageContext";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined, WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 vi.mock("../../../api/threads/threadsApi", () => ({ listForks: () => new Promise(() => undefined) }));
-vi.mock("../status/ThreadStatusBadge", () => ({ default: () => null }));
+vi.mock("../status/ThreadStatusBadge", () => ({ default: ({ blocked }: { blocked: string | null }) => `badge blocked: ${blocked ?? "no"}` }));
 vi.mock("../runGraph/RunGraphButton", () => ({ default: () => null }));
 // Where the Run runs and what it runs with are their own views; here only whether the header shows them.
 vi.mock("../hosting/HostingLine", () => ({ default: () => "where-it-runs" }));
 vi.mock("../llmChoice/RunsWithCard", () => ({ ThreadDefaultRunsWith: () => "runs-with" }));
 
-function header(needs: ThreadOverview["needs"]): string {
+function header(needs: ThreadOverview["needs"], viewer: { actions: unknown[] } = { actions: [] }, viewerIsHost = true): string {
   const overview = {
     title: "Release the knowledge data",
     state: "saved",
@@ -24,11 +24,11 @@ function header(needs: ThreadOverview["needs"]): string {
     parent: null,
     importedExample: null,
     bindings: { subject: null },
-    projection: { open_human_step: null },
-    viewer: { actions: [] },
+    projection: { open_human_step: viewer.actions.length === 0 ? null : { request_entry: 2, audience: "host" } },
+    viewer,
     needs,
   } as unknown as ThreadOverview;
-  const context = { threadId: "thread-1", overview, viewerIsHost: true, nameOf: (id: string) => id, workflowName: null } as unknown as ThreadContextValue;
+  const context = { threadId: "thread-1", overview, viewerIsHost, nameOf: (id: string) => id, workflowName: null } as unknown as ThreadContextValue;
   return renderToStaticMarkup(createElement(ThreadContext.Provider, { value: context }, createElement(ThreadHeader, { status: "input", lastEntryNumber: 2, actions: null })));
 }
 
@@ -47,4 +47,16 @@ it("shows where it runs and its LLM only for a Run that needs a DMW Connector an
   const connectorTool = header({ connector: true, llm: false });
   expect(connectorTool).toContain("where-it-runs");
   expect(connectorTool).not.toContain("runs-with");
+});
+
+it("shows its badge blocked where the waiting step can't be answered, as the step says it to this viewer", () => {
+  // Spec: the orchestrator's walk on 710adf694, faults 1 and 2: on held-release Bruno's badge read "Waiting for Konrad"
+  // while the step said nobody can answer there, and Konrad's read Input as if he could answer.
+  const releasing = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  const answering = (refusal: string) => ({ actions: [{ action: "answer_request", target: "2", refusal, concern: "viewer", remedy: releasing }] });
+  const needs = { connector: false, llm: false };
+  expect(header(needs, answering("host_lacks_permission"), false)).toContain("badge blocked: threads.waits.hostLacks");
+  expect(header(needs, answering("missing_permission"), true)).toContain("badge blocked: refusals.blocked.need");
+  expect(header(needs, answering("saved_not_host"), false)).toContain("badge blocked: no");
+  expect(header(needs)).toContain("badge blocked: no");
 });

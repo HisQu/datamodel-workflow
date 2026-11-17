@@ -12,6 +12,8 @@ interface ThreadStatusBadgeProps {
   waiting?: ProjectedHumanStep | null;
   /** The host's name, `null` when the viewer hosts: where the turn is the host's, the badge names them. */
   hostName?: string | null;
+  /** Why the waiting step can't be answered where it waits (`blockedWaitText`): the badge says Blocked, this on hover. */
+  blocked?: string | null;
   /** The viewer has opened the Run since it last changed (T3 Code's `hasUnseenCompletion`); unknown reads as seen. */
   seen?: boolean;
   compact?: boolean;
@@ -22,8 +24,11 @@ interface ThreadStatusBadgeProps {
  * One status per Thread, the same in the list and on the page: module C's status, shown as the one table of Run state
  * labels says (`RUN_STATE_LABELS`); nothing where it shows no label. The hover keeps module C's exact explanation.
  */
-export default function ThreadStatusBadge({ status, waiting = null, hostName = null, seen = true, compact = false, className }: ThreadStatusBadgeProps) {
+export default function ThreadStatusBadge({ status, waiting = null, hostName = null, blocked = null, seen = true, compact = false, className }: ThreadStatusBadgeProps) {
   const { t } = useTranslation();
+  if (blocked !== null) {
+    return <Chip tone="warning" size={compact ? "compact" : "small"} title={blocked} className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}>{t("threads.waits.blocked")}</Chip>;
+  }
   const label = RUN_STATE_LABELS[status];
   const shown = label === null || (label.unseenOnly === true && seen) ? null : label;
   const turn = hostTurnText(status, waiting, hostName, t);

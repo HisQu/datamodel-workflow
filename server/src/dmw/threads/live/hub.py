@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.keyed_locks import KeyedLocks
-from dmw.threads.domain.viewer_actions import ViewerPermissions, thread_viewer
+from dmw.threads.domain.viewer_actions import HostLacking, ViewerPermissions, thread_viewer
 from dmw.threads.live.messages import (
     EntriesMessage,
     ResyncRequired,
@@ -360,7 +360,7 @@ class LiveHub:
                         propose_remedy=propose_remedies.get(connection.user_id),
                         may_run=connection.user_id not in lacking_run,
                         run_remedy=lacking_run.get(connection.user_id),
-                        host_may_run=overview.loaded.thread.host not in lacking_run,
+                        host_lacking=HostLacking.among(lacking_run, overview.loaded.thread.host),
                     ),
                     serves_participants=overview.serves_participants,
                 )

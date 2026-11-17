@@ -1077,8 +1077,10 @@
     "workflow": "Prozessschema"
   },
   "waits": {
+    "blocked": "Blockiert",
     "changeSetCurators": "Wartet auf die Kuration der Änderung.",
     "host": "Wartet auf die Antwort von {{name}}.",
+    "hostLacks": "Dieser Durchlauf läuft auf dem PC von {{name}}, aber {{name}} fehlt „{{permission}}“, was sein Prozessschema braucht; dort kann also niemand diesen Schritt beantworten. Forken Sie ihn, um selbst weiterzumachen.",
     "hostTurn": "Wartet auf {{name}}",
     "memoryOwner": "Wartet auf die Person, der die Erinnerung gehört.",
     "participants": "Wartet auf eine Antwort von jemandem, der in diesem Durchlauf schreiben darf.",

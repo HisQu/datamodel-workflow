@@ -51,12 +51,14 @@ def _held_release_is_offered(
     client: TestClient, run: str, as_host: dict[str, str], as_releaser: dict[str, str]
 ) -> None:
     """The staged Run whose host may no longer release: the host, who is asked, gets the
-    remedy; a releaser, who isn't, is told the host can't answer and may fork it."""
+    remedy; a releaser, who isn't, is told the host can't answer, and what the host lacks (the
+    walk on 710adf694, fault 1), and may fork it."""
     to_host = _offered(client, run, as_host)
     _refused_releasing(to_host["answer_request"])
     assert at(to_host["post_message"], "refusal") is None, "the host writes in it"
     to_releaser = _offered(client, run, as_releaser)
     assert at(to_releaser["answer_request"], "refusal") == "host_lacks_permission"
+    assert at(to_releaser["answer_request"], "remedy", "needs") == "release"
     assert at(to_releaser["fork"], "refusal") is None
 
 

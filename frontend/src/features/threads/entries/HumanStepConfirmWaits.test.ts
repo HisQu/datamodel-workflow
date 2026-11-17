@@ -9,6 +9,7 @@ import { readSourceDocument, type SourceDocument } from "../../../api/content/so
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
+import { answerHumanStep } from "../../../api/threads/threadsApi";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
 import { ItemNameContext, type ItemNameCache } from "../../items";
@@ -20,6 +21,7 @@ vi.mock("../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ..
 vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...await original(), getReview: vi.fn() }));
 vi.mock("../../../api/content/sourcesApi", async (original) => ({ ...await original(), readSourceDocument: vi.fn() }));
 vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
+vi.mock("../../../api/threads/threadsApi", async (original) => ({ ...await original(), answerHumanStep: vi.fn(() => Promise.resolve()) }));
 vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
 vi.mock("../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
@@ -48,6 +50,8 @@ const RELEASE = reviewStep({
   output_kind: "value", value_kind: "release_request", digest: "d",
   value: { model_version: "c1", members: ["run-7#4"], expected_latest_version: 0, metadata: { title: "Fictional register", licence: "CC-BY-4.0", description: "", keywords: [] }, publish_to_researchspace: false },
 });
+
+const pending = <T,>() => new Promise<T>(() => undefined);
 
 /** The shell's item names, as a view of annotations reads its label list's name; fictional: none known. */
 const NAMES = { nameOf: () => Promise.resolve(null), clear: () => undefined } as unknown as ItemNameCache;
@@ -99,6 +103,29 @@ it("shows a failed load with Try again and no Confirm, and allows Confirm once t
   } finally { await unmount(); }
 });
 
+it("sends no answer for a press on Confirm while the results load or after they failed to, and one once they are shown", async () => {
+  // Spec: the orchestrator, 17 Nov (Sol r7/r8 P1, and the walk on 710adf694, which could not catch the moment): a press
+  // while the summary loads or failed does nothing; the answer goes only once the person saw what they confirm.
+  vi.mocked(answerHumanStep).mockClear();
+  vi.mocked(getExtraction).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" })).mockReturnValueOnce(pending()).mockResolvedValue(RESULT);
+  const failed = await render(RELEASE);
+  try {
+    await act(async () => { failed.confirm()?.click(); await Promise.resolve(); });
+    expect(failed.host.textContent).toContain(i18n.t("common.shownToConfirm.failed"));
+    const retry = [...failed.host.querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
+    await act(async () => { retry?.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(failed.host.textContent).toContain(i18n.t("common.shownToConfirm.loading"));
+    await act(async () => { failed.confirm()?.click(); await Promise.resolve(); });
+    expect(answerHumanStep).not.toHaveBeenCalled();
+  } finally { await failed.unmount(); }
+
+  const shown = await render(RELEASE);
+  try {
+    await act(async () => { shown.confirm()?.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(answerHumanStep).toHaveBeenCalledTimes(1);
+  } finally { await shown.unmount(); }
+});
+
 it("leaves a step that embeds nothing that loads ready as before", async () => {
   // Spec: as above; the rule binds only what reports itself, so a plain text review is confirmed at once.
   const { confirm, unmount } = await render(reviewStep({ output_kind: "value", value_kind: "text", value: "A fictional note." }));
@@ -108,7 +135,6 @@ it("leaves a step that embeds nothing that loads ready as before", async () => {
   } finally { await unmount(); }
 });
 
-const pending = <T,>() => new Promise<T>(() => undefined);
 const TEXT = "Ortwin Fabelmann, cleric of Sonstwo.";
 const DOCUMENT: SourceDocument = {
   ref: { documentId: "fictional", version: "v1" }, corpusId: "fictional-corpus", key: "1/1", metadata: {},

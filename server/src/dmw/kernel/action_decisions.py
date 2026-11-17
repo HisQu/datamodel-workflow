@@ -116,7 +116,8 @@ class ActionDecision[NameT: StrEnum, RefusalT: DecisionRefusal](BaseModel):
     concern: RefusalConcern | None = None
     """What the refusal is about: set from `refusal`, never on its own."""
     remedy: AccessRemedy | None = None
-    """What would open it, on a viewer refusal about a missing permission (module A only)."""
+    """What would open it, on a viewer refusal about a missing permission (module A only); on a
+    step whose host lacks what it needs, what would open that for the host."""
 
     @model_validator(mode="before")
     @classmethod

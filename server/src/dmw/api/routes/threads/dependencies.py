@@ -20,9 +20,11 @@ from dmw.api.routes.accounts.dependencies import (
     CurrentPrincipal,
 )
 from dmw.api.threads_people import RUN_ERASURE_NEEDS, AccountsRunPermissions, run_actions
+from dmw.kernel.action_decisions import AccessRemedy
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.threads import (
+    HostLacking,
     ThreadOverview,
     ThreadRecord,
     ThreadsModule,
@@ -104,14 +106,21 @@ class ThreadCaller:
             (decision for decision in others[len(RUN_ERASURE_NEEDS) :] if not decision.allowed),
             None,
         )
+        host = UserId.parse(overview.loaded.view.host)
         host_refused = (
-            outline is not None
-            and bool(outline.needs)
-            and (host := UserId.parse(overview.loaded.view.host)) != self.principal.user_id
-            and await AccountsRunPermissions(self.accounts).refusal(
+            None
+            if outline is None or not outline.needs or host == self.principal.user_id
+            else await AccountsRunPermissions(self.accounts).refusal(
                 overview.loaded.thread.project_id, host, outline.needs
             )
-            is not None
+        )
+        host_remedy = None if host_refused is None else host_refused.get("remedy")
+        host_lacking = (
+            None
+            if host_refused is None
+            else HostLacking(
+                None if host_remedy is None else AccessRemedy.model_validate(host_remedy)
+            )
         )
         return thread_viewer(
             overview.loaded.view,
@@ -126,7 +135,7 @@ class ThreadCaller:
                 remove_remedy=None if refused_erasing is None else refused_erasing.remedy,
                 may_run=refused_running is None,
                 run_remedy=None if refused_running is None else refused_running.remedy,
-                host_may_run=not host_refused,
+                host_lacking=host_lacking,
             ),
             serves_participants=overview.serves_participants,
         )
