@@ -140,7 +140,9 @@ it("stays unavailable where the decision couldn't be read, and reads it again on
   const root = createRoot(host);
   try {
     await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReleaseButton, { projectId: "fictional-project" })))); await new Promise((resolve) => setTimeout(resolve, 0)); });
-    const [release, retry] = host.querySelectorAll("button");
+    const shown = host.querySelectorAll("button");
+    const release = shown[0];
+    const retry = shown[1];
     expect(release?.getAttribute("aria-disabled")).toBe("true");
     await act(async () => { release?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
     expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe(i18n.t("data.release.checkFailed"));
