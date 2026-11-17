@@ -43,7 +43,6 @@ if TYPE_CHECKING:
     from dmw.threads.live.messages import ThreadListing
     from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing, KeptHtmlPage
     from dmw.threads.persistence.thread_records import ThreadRecord
-    from dmw.threads.ports import RunPermission
     from dmw.threads.preparation.prompt_parts import PromptParts
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.services.dependencies import ServiceContext
@@ -198,12 +197,6 @@ class ThreadReads:
         if stored is None:
             return None
         return turn_route_unavailability(routes, stored.capability_report())
-
-    async def run_needs(self, thread_id: ThreadId) -> frozenset[RunPermission]:
-        """What answering the Run's person steps needs beyond writing in it: its Workflow's
-        (`WorkflowOutline.needs`); nothing for a Run that follows none."""
-        outline = (await self._context.runner.load(thread_id)).outline
-        return frozenset() if outline is None else outline.needs
 
     async def step_plans(
         self,

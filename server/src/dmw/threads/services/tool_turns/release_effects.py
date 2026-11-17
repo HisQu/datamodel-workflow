@@ -30,7 +30,10 @@ from dmw.threads.preparation.step_catalogue.release_catalogue import (
     RELEASE_OUTPUT,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
-from dmw.threads.services.tool_turns.authorizing_answers import authorizing_answer
+from dmw.threads.services.tool_turns.authorizing_answers import (
+    authorizing_answer,
+    require_tool_permission,
+)
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -41,7 +44,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.ports import ReleasePermission
+    from dmw.threads.ports import RunPermissions
     from dmw.threads.services.thread_log.log import ThreadLog
 
 REVIEW_RESPONSE: Final = "review_output"
@@ -77,7 +80,7 @@ class ReleaseEffects:
         storage: ThreadsStorage,
         log: ThreadLog,
         knowledge: KnowledgeReleases | None,
-        permission: ReleasePermission | None,
+        permission: RunPermissions | None,
     ) -> None:
         self._storage = storage
         self._log = log
@@ -87,7 +90,7 @@ class ReleaseEffects:
     async def run(
         self, tool: BuiltinToolRef, turn: TurnRecord, request: ToolTurnRequestedPayload
     ) -> dict[str, ToolValue]:
-        confirmed, actor = await self._confirmed_request(turn, request)
+        confirmed, actor = await self._confirmed_request(tool, turn, request)
         knowledge = self._knowledge
         if knowledge is None:
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Releases are not connected.")
@@ -100,7 +103,7 @@ class ReleaseEffects:
         raise DmwError(ErrorCode.TOOL_RUNTIME_UNAVAILABLE, "This server has no such built-in tool.")
 
     async def _confirmed_request(
-        self, turn: TurnRecord, request: ToolTurnRequestedPayload
+        self, tool: BuiltinToolRef, turn: TurnRecord, request: ToolTurnRequestedPayload
     ) -> tuple[ReleaseRequestValue, UserId]:
         """The request as the review step's answer confirmed it, and who confirmed it, if they
         may still make releases."""
@@ -125,14 +128,7 @@ class ReleaseEffects:
                 details={"input": CONFIRMED_REQUEST_INPUT},
             )
         actor = UserId.parse(found.author.user_id)
-        if self._permission is None or not await self._permission.may_make_release(
-            turn.project_id, actor
-        ):
-            raise DmwError(
-                ErrorCode.PERMISSION_DENIED,
-                "The person who confirmed this release may no longer make releases in the project.",
-                details={"action": "make_release"},
-            )
+        await require_tool_permission(self._permission, turn, tool, actor)
         return confirmed, actor
 
 

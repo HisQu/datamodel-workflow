@@ -8,13 +8,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, UserAuthor
+from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOL_PERMISSIONS
 
 if TYPE_CHECKING:
+    from dmw.content.public.process import BuiltinToolRef
+    from dmw.kernel.ids import UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.ports import RunPermissions
     from dmw.threads.services.thread_log.log import ThreadLog
 
 
@@ -51,3 +56,28 @@ async def authorizing_answer(
     ):
         return None
     return AuthorizingAnswer(answer=payload, author=entry.author, request=request_entry.payload)
+
+
+async def require_tool_permission(
+    permissions: RunPermissions | None,
+    turn: TurnRecord,
+    tool: BuiltinToolRef,
+    actor: UserId | None,
+) -> None:
+    """The run-time check of a built-in step that runs under a permission: what its tool declares
+    (`BUILTIN_TOOL_PERMISSIONS`), asked afresh of the person whose answer it acts on, so a right
+    withdrawn since the Run started is still refused."""
+    need = BUILTIN_TOOL_PERMISSIONS.get(tool)
+    if need is None:
+        return
+    refusal = (
+        {"action": need.value}
+        if actor is None or permissions is None
+        else await permissions.refusal(turn.project_id, actor, (need,))
+    )
+    if refusal is not None:
+        raise DmwError(
+            ErrorCode.PERMISSION_DENIED,
+            "The person who confirmed this step may not do what it does in the project.",
+            details=dict(refusal),
+        )

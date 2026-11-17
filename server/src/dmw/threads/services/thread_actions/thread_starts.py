@@ -37,6 +37,7 @@ from dmw.threads.services.thread_actions.fork_planning import (
     ForkRequest,
     invalid_binding,
 )
+from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_actions.start_settings import (
     default_settings,
     with_agent_step_stop,
@@ -64,11 +65,12 @@ FORK_ORIGIN_KEY: Final = "fork-origin"
 
 @final
 class ThreadStarts:
-    __slots__ = ("_context", "_planning")
+    __slots__ = ("_context", "_planning", "admission")
 
     def __init__(self, context: ServiceContext) -> None:
         self._context = context
         self._planning = ForkPlanning(context, self)
+        self.admission = RunAdmission(context.run_permissions)
 
     def default_settings(self) -> ThreadSettings:
         return default_settings(self._context.policy)
@@ -110,9 +112,11 @@ class ThreadStarts:
         context = self._context
         edited_item = await self._edited_item(project_id, workflow, bindings, input_values or {})
 
+        edited = parse_edited_item(edited_item) if edited_item is not None else None
+
         async def edited_items() -> frozenset[ItemId]:
-            item = _item_of(edited_item) if edited_item is not None else None
-            return frozenset({item}) if item is not None else frozenset()
+            # The item an edit names: the item, or a term's module (`edited_items.py`).
+            return frozenset() if edited is None else frozenset({edited.item.item_id})
 
         # A project held for the DMW process ontology 1.0.0 runs nothing but its repair (V21).
         await context.content.process_ontology.require_runnable(project_id, edited_items)
@@ -132,9 +136,10 @@ class ThreadStarts:
             bindings.content_version,
             scope=RunScope.RUNNING_WORK if continuing_job else RunScope.NEW_WORK,
         )
-        await context.outlines.outline(
+        outline = await context.outlines.outline(
             str(workflow) if workflow is not None else None, bindings.content_version
         )
+        await self.admission.require_start(project_id, outline, actor)
         start_values = await self._start_values(workflow, bindings, input_values or {})
         started = ThreadStartedPayload(
             kind="thread_started",
@@ -314,11 +319,13 @@ class ThreadStarts:
                 corpus_version=corpus_version,
             ),
         )
+        project_id = ProjectId.parse(plan.point.view.project_id)
+        await self.admission.require_start(project_id, plan.outline, actor)
         # A fork of an edit Thread that keeps its Workflow edits the same item (ADR-0031 D2).
         parent = await context.storage.threads.find(plan.owner)
         record = await self._insert(
             thread_id=ThreadId.generate(),
-            project_id=ProjectId.parse(plan.point.view.project_id),
+            project_id=project_id,
             title=title,
             parent=ThreadEntryRef(thread_id=plan.owner, entry_number=at_entry),
             first_own_number=at_entry + 1,
@@ -491,10 +498,3 @@ class ThreadStarts:
         if record is None:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new Thread record vanished.")
         return record
-
-
-def _item_of(value: str) -> ItemId | None:
-    """The item an edit names (`edited_items.py`): the item, or a term's module; `None` for any
-    other value."""
-    edited = parse_edited_item(value)
-    return None if edited is None else edited.item.item_id

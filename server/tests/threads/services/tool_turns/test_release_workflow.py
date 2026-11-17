@@ -1,8 +1,9 @@
 """Spec: ADR-0026 slice 3b and Johannes, 27 Oct ("we will make release a thread step"). The
 library Workflow "Release the knowledge data" runs in a Thread: three person steps fill the
 release request part by part, a review confirms it, and the built-in steps release it and
-publish it as the person who confirmed, after module A says they may make releases. A step
-that changes another step's part is refused. Fictional data only."""
+publish it as the person who confirmed, after module A says they may make releases. Only people
+who may release answer its steps (Johannes, 17 Nov 09:07, IM-DATA-MODEL). A step that changes
+another step's part is refused. Fictional data only."""
 
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import ToolValueOutput
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
-from tests.threads.support import FakeParticipants
+from tests.threads.support import FakeParticipants, FakeRunPermissions
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.data import DatasetMetadata, DatasetVersion, VersionRequest
     from dmw.kernel.ids import ProjectId
+    from dmw.kernel.refs import CollectionVersionRef
     from dmw.threads import LoadedThread, ThreadsModule
     from tests.threads.support import World
 
@@ -101,29 +103,18 @@ def _version(project_id: ProjectId, *, number: int) -> DatasetVersion:
 
 
 @dataclass
-class FakeReleasePermission:
-    """Module A's `make_release`: only the listed people may."""
-
-    releasers: set[UserId] = field(default_factory=set)
-
-    async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool:
-        del project_id
-        return actor in self.releasers
-
-
-@dataclass
 class ReleaseWorld:
     world: World
     threads: ThreadsModule
     releases: FakeReleases
-    permission: FakeReleasePermission
+    permission: FakeRunPermissions
 
 
 @pytest_asyncio.fixture
 async def release_world(processes_world: World) -> AsyncIterator[ReleaseWorld]:
     world = processes_world
     releases = FakeReleases(world.project_id, world.clock.now)
-    permission = FakeReleasePermission({world.host})
+    permission = FakeRunPermissions({world.host})
     threads = build_threads_module(
         world.connection,
         world.dmw_settings.threads,
@@ -141,7 +132,7 @@ async def release_world(processes_world: World) -> AsyncIterator[ReleaseWorld]:
         memory_permissions=world.memory_permissions,
         project_readers=world.project_readers,
         releases=releases,
-        release_permission=permission,
+        run_permissions=permission,
     )
     await threads.ensure_storage_ready()
     try:
@@ -157,6 +148,20 @@ def _library_step(name: str) -> ProcessContent:
 
 async def _started(setup: ReleaseWorld) -> LoadedThread:
     world = setup.world
+    pipeline, version = await release_pipeline(world)
+    return await setup.threads.starts.start(
+        project_id=world.project_id,
+        title="Release the fictional register",
+        workflow=VersionRef.parse(pipeline),
+        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="start",
+    )
+
+
+async def release_pipeline(world: World) -> tuple[str, CollectionVersionRef]:
+    """The library's release Workflow, merged into the world's project: it and that version."""
     proposal = Proposal(world)
     refs = {
         key: await proposal.add(_library_step(name))
@@ -200,16 +205,7 @@ async def _started(setup: ReleaseWorld) -> LoadedThread:
             ]
         )
     )
-    version = await proposal.merge()
-    return await setup.threads.starts.start(
-        project_id=world.project_id,
-        title="Release the fictional register",
-        workflow=VersionRef.parse(pipeline),
-        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
-        settings=world.settings(),
-        actor=world.host,
-        client_key="start",
-    )
+    return pipeline, await proposal.merge()
 
 
 def _request(value: JsonValue) -> ToolValueOutput:
@@ -261,7 +257,7 @@ async def test_a_confirmed_release_is_made_and_published_as_the_person_who_confi
 ) -> None:
     setup = release_world
     reviewer = UserId.generate()
-    setup.permission.releasers.add(reviewer)
+    setup.permission.holders.add(reviewer)
     thread_id, chosen = await _until_review(setup, publish=True)
     loaded = await setup.threads.runner.load(thread_id)
     assert loaded.view.step_progress["release"].state is StepProgressState.NOT_DUE, (
@@ -321,16 +317,23 @@ async def test_a_step_that_changes_an_earlier_part_is_refused(release_world: Rel
         await _answer(setup, thread_id, early, by=host, key="metadata-early")
 
 
-async def test_a_reviewer_who_may_not_release_makes_no_release(release_world: ReleaseWorld) -> None:
+async def test_a_reviewer_who_may_not_release_cannot_confirm_it_and_nothing_is_released(
+    release_world: ReleaseWorld,
+) -> None:
+    # Spec: Johannes, 17 Nov 09:07 (IM-DATA-MODEL): only people who may release answer a release
+    # Run's steps; nobody finds out at its end. The review is refused, so it still waits.
     setup = release_world
     thread_id, chosen = await _until_review(setup, publish=True)
-    setup.permission.releasers.clear()
-    await _answer(setup, thread_id, chosen, by=setup.world.host, key="review")
+    setup.permission.holders.clear()
+    with pytest.raises(DmwError) as refused:
+        await _answer(setup, thread_id, chosen, by=setup.world.host, key="review")
 
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert refused.value.details["action"] == "make_release"
     assert setup.releases.released == []
     after = await setup.threads.runner.load(thread_id)
-    assert after.view.step_progress["release"].state is StepProgressState.FAILED
-    assert after.view.step_progress["publish"].state is StepProgressState.NOT_DUE
+    assert after.view.open_human_step is not None
+    assert after.view.step_progress["release"].state is StepProgressState.NOT_DUE
 
 
 async def test_a_review_that_alters_the_request_under_its_digest_is_refused(

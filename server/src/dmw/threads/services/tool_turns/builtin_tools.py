@@ -109,8 +109,8 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import (
         ChangeSetCuration,
-        ReleasePermission,
         ReleasePublisher,
+        RunPermissions,
     )
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.batch_steps import BatchSteps
@@ -168,7 +168,7 @@ class BuiltinToolRunner:
         curation: ChangeSetCuration | None,
         claims: BuiltinTurnClaims,
         releases: KnowledgeReleases | None,
-        release_permission: ReleasePermission | None,
+        run_permissions: RunPermissions | None,
         release_publisher: ReleasePublisher | None,
         server_version: str,
         now: Callable[[], datetime],
@@ -176,9 +176,9 @@ class BuiltinToolRunner:
         self._batch = BatchTools(content, storage, source_inputs)
         self._claims = claims
         self._merges = ChangeSetMerges(content, storage, log, curation)
-        self._releases = ReleaseEffects(storage, log, releases, release_permission)
+        self._releases = ReleaseEffects(storage, log, releases, run_permissions)
         self._ontology_releases = OntologyReleaseEffects(
-            storage, log, content, release_permission, release_publisher
+            storage, log, content, run_permissions, release_publisher
         )
         self._storage = storage
         self._content = content

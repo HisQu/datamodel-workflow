@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Literal, Protocol
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
 
+    from pydantic import JsonValue
+
     from dmw.content.public.project import ItemLocation, PreparedRelease
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import (
@@ -88,11 +90,17 @@ class RunPermission(StrEnum):
     """F17: make and publish a release."""
 
 
-class ReleasePermission(Protocol):
-    """Module A's `make_release` for the person who confirmed a release, asked afresh when
-    the release and its publication run (F17, built provisionally, awaiting acceptance)."""
+class RunPermissions(Protocol):
+    """Module A's decision on a `RunPermission` for one person: asked when a Run starts, is
+    forked or switched, when its person steps are answered and afresh when the built-in step
+    runs under it (F17)."""
 
-    async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool: ...
+    async def refusal(
+        self, project_id: ProjectId, actor: UserId, needs: Collection[RunPermission]
+    ) -> Mapping[str, JsonValue] | None:
+        """None when the active `actor` holds every one of `needs`; otherwise module A's refusal
+        of the first they lack: the action, the refusal, its concern and its remedy."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

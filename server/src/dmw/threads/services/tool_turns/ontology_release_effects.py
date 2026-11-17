@@ -28,10 +28,14 @@ from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
     DRY_RUN_MARK,
     PUBLICATION_OUTPUT,
     PUBLICATION_TARGET_INPUT,
+    PUBLISH_ONTOLOGY_RELEASE,
     RELEASED_MODULE_INPUT,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
-from dmw.threads.services.tool_turns.authorizing_answers import authorizing_answer
+from dmw.threads.services.tool_turns.authorizing_answers import (
+    authorizing_answer,
+    require_tool_permission,
+)
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -39,7 +43,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.ports import ReleasePermission, ReleasePublisher, ReleasePullRequest
+    from dmw.threads.ports import ReleasePublisher, ReleasePullRequest, RunPermissions
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.authorizing_answers import AuthorizingAnswer
 
@@ -58,7 +62,7 @@ class OntologyReleaseEffects:
         storage: ThreadsStorage,
         log: ThreadLog,
         content: ContentModule,
-        permission: ReleasePermission | None,
+        permission: RunPermissions | None,
         publisher: ReleasePublisher | None,
     ) -> None:
         self._storage = storage
@@ -75,16 +79,7 @@ class OntologyReleaseEffects:
         )
         confirmed = _confirmed_page(found)
         actor = UserId.parse(found.author.user_id) if found is not None else None
-        if (
-            actor is None
-            or self._permission is None
-            or not await self._permission.may_make_release(turn.project_id, actor)
-        ):
-            raise DmwError(
-                ErrorCode.PERMISSION_DENIED,
-                "The person who confirmed this release may not make releases in the project.",
-                details={"action": "make_release"},
-            )
+        await require_tool_permission(self._permission, turn, PUBLISH_ONTOLOGY_RELEASE, actor)
         version = CollectionVersionRef.parse(request.versions_used.content_version)
         documentation = await self._documentation(turn, found, confirmed, version)
         prepared = await self._content.ontology_releases.prepare(

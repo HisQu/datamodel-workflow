@@ -23,7 +23,6 @@ from dmw.api.threads_people import RUN_ERASURE_NEEDS, run_actions
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.threads import (
-    RunPermission,
     ThreadOverview,
     ThreadRecord,
     ThreadsModule,
@@ -129,13 +128,6 @@ class ThreadCaller:
             self.principal, ProjectResource(project_id), actions
         )
         return next((decision for decision in decisions if not decision.allowed), decisions[0])
-
-    async def require_running(self, project_id: ProjectId, needs: frozenset[RunPermission]) -> None:
-        """Module A's refusal of the first permission a Run's Workflow needs that the caller
-        lacks (`WorkflowOutline.needs`): the start and the answer routes' guard, which the
-        start's decision and the Run's viewer offer by."""
-        for action in run_actions(needs):
-            await self.require(action, project_id)
 
     async def require_erasing_runs(self, project_id: ProjectId) -> None:
         """The erasure route's guard (F158 part 3): module A's refusal of the first action of

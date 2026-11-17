@@ -60,12 +60,14 @@ from tests.threads.removed_projects import FakeProjectReaders, FakeRemovedProjec
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
+    from pydantic import JsonValue
+
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
     from dmw.data import EmbeddedCheckEngine
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
-    from dmw.threads import ThreadsModule
+    from dmw.threads import RunPermission, ThreadsModule
 
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 VALID_SIGNATURE: Final = "valid-fictional-signature"
@@ -214,6 +216,22 @@ def _new(view: ChangeSetView, kind: ProjectItemKind) -> str:
 
 
 @dataclass
+class FakeRunPermissions:
+    """Module A's decision on what a Run's Workflow needs (`RunPermissions`): only `holders`
+    hold any of it."""
+
+    holders: set[UserId] = field(default_factory=set)
+
+    async def refusal(
+        self, project_id: ProjectId, actor: UserId, needs: Collection[RunPermission]
+    ) -> Mapping[str, JsonValue] | None:
+        del project_id
+        if not needs or actor in self.holders:
+            return None
+        return {"action": min(needs).value, "refusal": "missing_permission", "remedy": None}
+
+
+@dataclass
 class World:
     """Everything a test of module C needs, built over one disposable database."""
 
@@ -249,8 +267,9 @@ class World:
         for module in modules.values():  # by identity: a module holds unhashable fakes
             await module.shut_down()
 
-    def restarted(self) -> ThreadsModule:
-        """A new module over the same database and fakes: the server after a restart."""
+    def restarted(self, *, run_permissions: FakeRunPermissions | None = None) -> ThreadsModule:
+        """A new module over the same database and fakes: the server after a restart; with
+        `run_permissions`, one where module A decides what a Run's Workflow needs."""
         module = build_threads_module(
             self.connection,
             self.dmw_settings.threads,
@@ -270,6 +289,7 @@ class World:
             memory_permissions=self.memory_permissions,
             removed_projects=self.removed_projects,
             project_readers=self.project_readers,
+            run_permissions=run_permissions,
         )
         self.restarts.append(module)
         return module

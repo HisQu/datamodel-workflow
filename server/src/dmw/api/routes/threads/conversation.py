@@ -83,11 +83,6 @@ async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -
     project = ProjectId.parse(project_id)
     workflow = VersionRef.parse(body.workflow) if body.workflow is not None else None
     await caller.require(await _start_action(caller, project, workflow), project)
-    if workflow is not None:
-        needs = await caller.threads.starts.needs_of(
-            project, workflow, body.bindings.content_version
-        )
-        await caller.require_running(project, needs)
     loaded = await caller.threads.starts.start(
         project_id=project,
         title=body.title,
@@ -465,9 +460,6 @@ async def answer_tool_approval(
 )
 async def answer_human_step(thread_id: str, body: HumanInputBody, caller: Caller) -> ThreadEntry:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.COMMENT)
-    await caller.require_running(
-        thread.project_id, await caller.threads.reads.run_needs(thread.thread_id)
-    )
     return await caller.threads.conversation.record_human_input(
         thread.thread_id,
         answers_entry=body.answers_entry,

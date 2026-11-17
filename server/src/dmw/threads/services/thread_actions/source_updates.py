@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.git_host import RequestProgress, UpdateRequestState
 from dmw.content.public.versioning import ChangeSetState
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.kernel.structured_logging import log_fields
@@ -89,24 +89,38 @@ class SourceUpdates:
         corpus = await content.corpora.corpus_overview(connection.corpus_id)
         title = f"Update {corpus.record.name} to {str(request.new_commit)[:12]}"
         content_version = await content.project_content.latest_version(source.project_id)
-        loaded = await self._starts.start(
-            project_id=source.project_id,
-            title=title,
-            workflow=VersionRef.parse(connection.workflow),
-            bindings=ThreadBindings(
-                content_version=str(content_version),
-                corpus_version=str(corpus.latest_version),
-                subject=None,
-                source_version=str(
-                    CollectionVersionRef(
-                        collection_id=connection.source_id, commit=request.new_commit
-                    )
+        try:
+            loaded = await self._starts.start(
+                project_id=source.project_id,
+                title=title,
+                workflow=VersionRef.parse(connection.workflow),
+                bindings=ThreadBindings(
+                    content_version=str(content_version),
+                    corpus_version=str(corpus.latest_version),
+                    subject=None,
+                    source_version=str(
+                        CollectionVersionRef(
+                            collection_id=connection.source_id, commit=request.new_commit
+                        )
+                    ),
                 ),
-            ),
-            settings=None,
-            actor=connection.host,
-            client_key=creation_key(connection, request),
-        )
+                settings=None,
+                actor=connection.host,
+                client_key=creation_key(connection, request),
+            )
+        except DmwError as error:
+            if error.code is not ErrorCode.PERMISSION_DENIED:
+                raise
+            # The host lacks what the Workflow needs (`RunAdmission`): the request ends, refused,
+            # instead of being tried every sweep.
+            await connections_mark(
+                content,
+                connection,
+                RequestProgress(
+                    request.new_commit, UpdateRequestState.FAILED, detail=error.message
+                ),
+            )
+            return
         await connections_mark(
             content,
             connection,
