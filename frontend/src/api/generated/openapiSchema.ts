@@ -14451,7 +14451,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "server_key_groups" | "installation_merges_system_changes" | "new_member_group";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -14469,6 +14469,11 @@ export interface components {
             merge_rules: {
                 [key: string]: components["schemas"]["MergeRuleBody"];
             };
+            /**
+             * New Member Group
+             * @description The ID of the project's own group a new join link and Add people start at; None: the project's Readers. Always None in the rules new projects start with.
+             */
+            new_member_group?: string | null;
             /** Personal Skills In Shared Threads */
             personal_skills_in_shared_threads: boolean;
             /**

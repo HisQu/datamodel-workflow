@@ -144,6 +144,13 @@ class InstallationSettingsService:
             raise invalid_value(
                 field="settings", rule="changed", message="The settings already have these values."
             )
+        if settings.new_projects.new_member_group is not None:
+            # A new project's groups are made after its first rules: it starts with its Readers.
+            raise invalid_value(
+                field="new_projects.new_member_group",
+                rule="none",
+                message="A new project's new members join its Readers until it chooses a group.",
+            )
         if settings.deleted_project_restore_days not in DELETED_PROJECT_RESTORE_DAYS_RANGE:
             raise invalid_value(
                 field="deleted_project_restore_days",

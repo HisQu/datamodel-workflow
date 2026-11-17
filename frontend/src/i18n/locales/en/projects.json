@@ -74,6 +74,7 @@
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
         "merge_rules": "Who may merge their own change",
+        "new_member_group": "Group new members join",
         "new_member_role": "Default group when adding people",
         "personal_skills_in_shared_threads": "Personal skills in shared Runs",
         "pinning_projects": "Projects that may pin this library",

@@ -1,4 +1,4 @@
-"""A project's rules (accounts.md ST-1): who joins with which role, who may merge their own
+"""A project's rules (accounts.md ST-1): which group new members join, who may merge their own
 change (ADR-0028), whether personal skills reach shared Threads (J-2), whether the
 project publishes its releases to the installation's ResearchSpace (F5, knowledge-data.md
 K-13; module D applies it), which roles may make releases (F17), and, for a library, which
@@ -39,6 +39,7 @@ class ProjectRuleName(StrEnum):
     RELEASE_ROLES = "release_roles"
     SERVER_KEY_GROUPS = "server_key_groups"
     INSTALLATION_MERGES_SYSTEM_CHANGES = "installation_merges_system_changes"
+    NEW_MEMBER_GROUP = "new_member_group"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -86,6 +87,10 @@ class ProjectSettings:
     DMW process ontology release, without a second curator (MA-C1; Johannes, 2026-10-28:
     "accepted as default and configurable in permissions"). Off: the change stays open for
     the project's curators, and the project waits for it. Built provisionally."""
+    new_member_group: GroupId | None = None
+    """The group a new join link and Add people start at (Johannes, 17 Nov: "join links being
+    reader by default makese sense b4 any adjustments"): one of the project's own groups;
+    None, the project's Readers, until the project chooses another (accounts.md GS-7a)."""
 
     @classmethod
     def from_defaults(cls, defaults: ProjectDefaultSettings) -> Self:
@@ -106,6 +111,8 @@ class ProjectSettings:
             # Groups are records, which the first start has none of.
             server_key_groups=frozenset(),
             installation_merges_system_changes=defaults.installation_merges_system_changes,
+            # Its Readers: a new project's groups are made after its first rules.
+            new_member_group=None,
         )
 
     def admits_pins_from(self, project_id: ProjectId) -> bool:

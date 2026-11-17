@@ -58,10 +58,10 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-async function show(list: AccessList, language: string) {
+async function show(list: AccessList, language: string, preset?: string) {
   await i18n.changeLanguage(language);
   await act(async () => {
-    root.render(createElement(JoinLinks, { projectId: PROJECT, list, namer: groupNamer(i18n.t, list) }));
+    root.render(createElement(JoinLinks, { projectId: PROJECT, list, namer: groupNamer(i18n.t, list), preset }));
     await Promise.resolve();
     await Promise.resolve();
   });
@@ -77,13 +77,13 @@ const chosenGroup = () => {
 };
 
 // Spec: IM-PROJECTS Permissions (F133): "a default group for new users, invitations that carry a
-// preset role". Walk dmw-sandbox-join-links-bad88625-7b7d: the dialog preset Administrators, who
-// may manage and delete.
-it("presets a new link to the project's default group for new members and says what joining gives", async () => {
+// preset role"; Johannes, 17 Nov 09:07: "those should be comfigurable by the project". Walk
+// dmw-sandbox-join-links-bad88625-7b7d: the dialog preset Administrators, who may manage and delete.
+it("presets a new link to the group the project's new members join and says what joining gives", async () => {
   const list = listOf([ADMINISTRATORS, CONTRIBUTORS, SEMINAR, READERS]);
   vi.mocked(listJoinLinks).mockResolvedValue([]);
   vi.mocked(listInvitationGroups).mockResolvedValue(list.groups.map(({ groupId, name, projectId, parentId }) => ({ groupId, name, projectId, parentId })));
-  await show(list, "en");
+  await show(list, "en", CONTRIBUTORS.groupId);
   await press(i18n.t("access.joinLinks.new"));
 
   expect(chosenGroup()).toBe("Contributors");
@@ -93,14 +93,14 @@ it("presets a new link to the project's default group for new members and says w
     [i18n.t("access.permissions.view"), i18n.t("access.permissions.propose")]);
 });
 
-it("presets the least powerful group the maker may give where Contributors is not among them", async () => {
-  const list = listOf([ADMINISTRATORS, SEMINAR, READERS]);
+it("presets the least powerful group the maker may give where the preset group is not among them", async () => {
+  const list = listOf([ADMINISTRATORS, CONTRIBUTORS, SEMINAR, READERS]);
   vi.mocked(listJoinLinks).mockResolvedValue([]);
-  vi.mocked(listInvitationGroups).mockResolvedValue(list.groups.map(({ groupId, name, projectId, parentId }) => ({ groupId, name, projectId, parentId })));
-  await show(list, "en");
+  vi.mocked(listInvitationGroups).mockResolvedValue([ADMINISTRATORS, SEMINAR].map(({ groupId, name, projectId, parentId }) => ({ groupId, name, projectId, parentId })));
+  await show(list, "en", READERS.groupId);
   await press(i18n.t("access.joinLinks.new"));
 
-  expect(chosenGroup()).toBe("Readers");
+  expect(chosenGroup()).toBe("Seminar");
 });
 
 // Spec: one owner for a group's shown name (groupNamer). The walk's German page said

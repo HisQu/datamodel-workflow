@@ -138,6 +138,11 @@
   "newGroup": "New group",
   "newGroupButton": "+ New group",
   "newGroupItem": "New group…",
+  "newMembers": {
+    "hint": "Add people and a new join link start at this group: Readers until you choose another. A link made from a group's page starts at that group.",
+    "join": "Group new members join",
+    "title": "New members"
+  },
   "noMembers": "Nobody yet.",
   "nobody": "Nobody found.",
   "panel": {

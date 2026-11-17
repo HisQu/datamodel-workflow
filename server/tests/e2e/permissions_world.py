@@ -15,6 +15,11 @@ Join links into the register's Readers (#192.2), made by its lead: `join-link` a
 people, for the walk's two joiners to use up; `join-link-used-up` was used up by a third;
 `join-link-revoked` was revoked. An expired link cannot be staged: a link holds an hour at
 least, and the server's clock is the system's.
+
+The group new members join (Johannes, 17 Nov 09:07): the register chose its Reviewers, with a
+reason, so `project-settings` starts Add people and a new join link there; Letters of Sonstwo
+never chose, so `other-project-settings` starts them at its Readers; `project-group`'s own new
+join link starts at Contributors, the group it is made from.
 """
 
 from __future__ import annotations
@@ -204,6 +209,19 @@ def _groups(api: _Api, admin: str, register: str) -> dict[str, str]:
     return {**starter, "historians": historians, "assistants": assistants, "reviewers": reviewers}
 
 
+def _new_member_group(api: _Api, admin: str, register: str, group: str) -> None:
+    """The register's new members join `group`, chosen with a reason (accounts.md ST-1)."""
+    settings_path = f"/projects/{register}/settings"
+    rules = at(api.call("GET", settings_path, token=admin), "rules")
+    assert isinstance(rules, dict)
+    assert rules["new_member_group"] is None, rules
+    choice = {
+        "rules": {**rules, "new_member_group": group},
+        "reason": "Newcomers review first and move on once they know the register.",
+    }
+    api.call("PUT", settings_path, choice, token=admin)
+
+
 def _join_links(api: _Api, lead: str, admin: str, project: str, group: str) -> dict[str, str]:
     """The join links the walks open, by page name: one that admits two people, one used up
     and one revoked, each into `group` (a join page's address carries the secret in its
@@ -253,8 +271,9 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
             "id",
         )
     )
-    api.call("POST", "/projects", {"name": "Letters of Sonstwo"}, status=201, token=admin)
+    other = api.call("POST", "/projects", {"name": "Letters of Sonstwo"}, status=201, token=admin)
     groups = _groups(api, admin, register)
+    _new_member_group(api, admin, register, groups["reviewers"])
 
     # People invited into no project, then put into groups through the group routes.
     users: dict[str, str] = {}
@@ -338,6 +357,7 @@ def stage(api: _Api, setup_token: str) -> tuple[dict[str, dict[str, str]], dict[
         "group": f"/administration/groups/{historians}",
         "installation": "/administration/installation",
         "project-settings": access,
+        "other-project-settings": f"/projects/{_text(at(other, 'id'))}/settings/access",
         "project-group": f"{access}/groups/{groups['contributors']}",
         "included-group": f"{access}/groups/{historians}",
         "access-panel": f"{access}?person={users[BY_GROUP[0]]}",

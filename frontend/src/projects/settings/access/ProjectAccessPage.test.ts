@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readAccessList } from "../../../api/access/accessApi";
-import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
+import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/accessModel";
 import i18n from "../../../i18n";
 import ProjectAccessPage from "./ProjectAccessPage";
 
@@ -26,9 +26,12 @@ vi.mock("../../../api/access/accessApi", () => ({
 }));
 vi.mock("../../../api/access/accessRequestsApi", () => ({ listRequestsToDecide: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
+/** The project's rule `new_member_group`, as the test sets it. */
+let newMemberGroup: string | null = null;
 vi.mock("../projectSettingsContext", () => ({
   useProjectSettings: () => ({
     overview: { project: { projectId: "fictional-project", name: "Fictional register" }, decisions: new Map() },
+    settings: { rules: { newMemberGroup }, lastChanges: {} },
     permissionsChanged: () => undefined,
     settingsChanged: () => undefined,
   }),
@@ -46,6 +49,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
   container.remove();
+  newMemberGroup = null;
 });
 
 async function open(address: string) {
@@ -70,8 +74,8 @@ it("opens on Groups without a person", async () => {
   expect(pressed()).toEqual([i18n.t("access.groups")]);
 });
 
-const group = (groupId: string, name: string, projectId: string | null, membersManageable: boolean): ListedGroup => ({
-  groupId, name, parentId: null, projectId, system: null, grants: [], overrides: [], effective: [], fixed: [],
+const group = (groupId: string, name: string, projectId: string | null, membersManageable: boolean, system: SystemGroup | null = null): ListedGroup => ({
+  groupId, name, parentId: null, projectId, system, grants: [], overrides: [], effective: [], fixed: [],
   memberIds: [], peopleIds: [], manageable: true, membersManageable, removableMemberIds: [],
 });
 
@@ -82,9 +86,7 @@ it("offers in Add people the installation groups the viewer may put people into"
   const groups = [group("register", "Fictional register", null, true), group("leads", "Fictional leads", "fictional-project", false), group("helpers", "Fictional helpers", "fictional-project", true)];
   vi.mocked(readAccessList).mockResolvedValueOnce({ ...LIST, groups, namedGroups: new Map(groups.map((listed) => [listed.groupId, listed])) });
   await open("/access");
-
-  const add = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("access.addPeople"));
-  await act(async () => { add?.click(); await Promise.resolve(); });
+  await openAddPeople();
 
   const select = container.querySelector("select");
   const options = [...(select?.querySelectorAll("option") ?? [])].map((option) => ({ name: option.textContent, heading: option.closest("optgroup")?.label ?? null }));
@@ -92,4 +94,31 @@ it("offers in Add people the installation groups the viewer may put people into"
     { name: "Fictional helpers", heading: null },
     { name: "Fictional register", heading: i18n.t("access.installationGroups") },
   ]);
+});
+
+async function openAddPeople() {
+  const add = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("access.addPeople"));
+  await act(async () => { add?.click(); await Promise.resolve(); });
+}
+
+// Spec: Johannes, 17 Nov 09:07: "join links being reader by default makese sense b4 any
+// adjustments"; accounts.md GS-5: one rule, the group new members join, presets Add people as it
+// presets a new join link.
+it("starts Add people at the project's Readers until the project chooses another group for new members", async () => {
+  const groups = [group("helpers", "Fictional helpers", "fictional-project", true), group("readers", "Readers", "fictional-project", true, "readers")];
+  const served = { ...LIST, groups, namedGroups: new Map(groups.map((listed) => [listed.groupId, listed])) };
+  const chosen = () => container.querySelector("select")?.selectedOptions[0]?.textContent;
+
+  vi.mocked(readAccessList).mockResolvedValueOnce(served);
+  await open("/access");
+  await openAddPeople();
+  expect(chosen()).toBe(i18n.t("access.systemGroups.readers"));
+
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  root = createRoot(container);
+  newMemberGroup = "helpers";
+  vi.mocked(readAccessList).mockResolvedValueOnce(served);
+  await open("/access");
+  await openAddPeople();
+  expect(chosen()).toBe("Fictional helpers");
 });

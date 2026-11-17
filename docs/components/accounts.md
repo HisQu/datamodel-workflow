@@ -522,7 +522,7 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
 | Level | Who sets it | What |
 |---|---|---|
 | Installation | administrators, Administration (web-app.md WA-8) | accounts and sign-up approval; who may create projects and how many; whether a creator curates; server keys; ResearchSpace (K-13); the rules new projects start with |
-| Project | project administrators, the project's settings (WA-5) | members and roles; curators per item kind; the role new members join with; merge rules per kind of change; personal skills in shared Threads; publishing to ResearchSpace (K-13); write-back (F8, not yet) |
+| Project | project administrators, the project's settings (WA-5) | members and roles; curators per item kind; the group new members join; merge rules per kind of change; personal skills in shared Threads; publishing to ResearchSpace (K-13); write-back (F8, not yet) |
 | Personal | each user, on their own PC | which tools may run there (D7, D38) and the connector's permission profile; the profile only points there |
 
 ### ST-1 · Settings are records with a reason
@@ -531,7 +531,7 @@ At the switch to groups as permission sets (accepted 1 Nov 2026): `release_roles
 `server_key_groups` (project) become group permissions, `members_create_projects` becomes
 Everyone's "Create projects", the installation's `server_key_groups` approvals give way to GS-4
 (only key managers give the server's keys, with a reason), and `new_member_role` becomes the
-default group when adding people. Giving a group a permission is a grant, recorded with actor
+default group when adding people (`new_member_group`, 17 Nov 2026, GS-5). Giving a group a permission is a grant, recorded with actor
 and time as role and curator grants are; the other rules below keep their reason.
 `merge_rules` stays as stored: its columns then read "the author is in the project's
 Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
@@ -557,8 +557,11 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   unchanged; nothing decides by it. Whether it stops being written is a store-format
   decision, Johannes's. And `new_account_groups`, the installation groups new accounts join
   (F133, GP-3).
-- **Project** (`project_settings_changed`): `new_member_role` (preselected in the add and
-  invite forms), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
+- **Project** (`project_settings_changed`): `new_member_group` (GS-5: the project's own group
+  Add people and a new join link start at; none, the project's Readers; never set in the
+  installation's `new_projects`, since a new project's groups are made after its first rules;
+  records from before it read none), the **dead** `new_member_role` (kept as stored, copied
+  forward), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
   `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
   are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
   `publish_to_researchspace` (F5, default off; module D reads it through its port and
@@ -709,7 +712,12 @@ tokens"); every other permission only by someone who holds it in that scope.
 Every project starts with Administrators, Curators (Curate every kind, nothing else),
 Contributors (View, Propose) and Readers (View); the former roles map onto them
 (`ROLE_PRESETS`). The creator joins Administrators, and Curators where `creator_curates` is
-set. "Default group when adding people" replaces `new_member_role`.
+set. "Default group when adding people" replaces `new_member_role`: the project's rule
+`new_member_group` (ST-1), changed with a reason on the project's Access page. Johannes, 17 Nov
+09:07: "I think those should be comfigurable by the project, i mean join links being reader by
+default makese sense b4 any adjustments, but you create them from within a group most of the
+times". Until the project chooses a group, and again once its chosen group is deleted, new
+members join its Readers; one rule presets both Add people and a new join link.
 
 ### GS-6 · One decision, with its reason
 
@@ -791,8 +799,8 @@ opening (`useLoad` with `once`): a change of language does not ask again, nor do
 no answer until the person presses Try again, and leaving the page stops one still waiting. A link that does not work, an address
 without one and the lock each have the page's own words and a way onward (sign-in, or the
 projects when signed in), with no request ID. A new link starts at the group new members join
-by default (the project's Contributors, else the least powerful group its maker may give; the
-same rule presets Add people) and says what joining through it gives. The link's dialog and its
+(GS-5), or at the group whose screen it is made from; where its maker may not give that group,
+at the least powerful group they may give. It says what joining through it gives. The link's dialog and its
 page, like an invitation's page, name what it gives by the permissions' full names, a line each;
 the page has them from the preview, worked out as an invitation's offer is (F133). The issued
 link says apart the group it joins, how many people it admits and when the link expires, and a
