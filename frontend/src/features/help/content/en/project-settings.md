@@ -27,6 +27,11 @@ To invite people without an account, open a group and choose **Invite**: type on
 email addresses and send. They join the group once they accept; nobody needs to approve them.
 DMW sends no emails yet: each invitation's link shows once, so you can pass it on yourself.
 
+To let a whole course or team join, make a **join link** under **Access**: choose the group, how
+long it holds and how many people it admits. Whoever opens it and signs in joins the group. The
+list shows who made each link, how often it was used and until when it holds; **Revoke** stops a
+link at once.
+
 If something needs a permission you lack, it says which, who has it and who can add you, and
 **Ask for it** sends them your request. Requests you can grant are at the top of **Access**:
 add the person to the group offered first, which adds the least, or to another one, or

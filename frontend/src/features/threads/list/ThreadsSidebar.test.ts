@@ -40,7 +40,7 @@ vi.mock("../../../projects/projectContext", () => ({
     : { refusal: "missing_permission", concern: "viewer", remedy: null, projectId: "project" }),
 }));
 vi.mock("../prepare/useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare }) }));
-vi.mock("../data/useMemberNames", () => ({ useMemberNames: () => ({ members: [], currentUserId: "ada", nameOf: (id: string) => chosen.names[id] ?? id }) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ members: [], currentUserId: "ada", nameOf: (id: string) => chosen.names[id] ?? id }) }));
 vi.mock("../data/useProjectThreads", () => ({ useProjectThreads: () => ({ state: { status: "loaded", value: chosen.threads }, reload: vi.fn() }) }));
 vi.mock("../data/useThreadPlacements", () => ({ useThreadPlacements: () => ({ byThread: chosen.placements, now: 0, error: null, place: vi.fn(), drop: vi.fn() }) }));
 vi.mock("../../reviews", () => ({

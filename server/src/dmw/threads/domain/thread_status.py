@@ -224,13 +224,19 @@ def current_step(view: PathView, steps: Sequence[FoldedStep]) -> FoldedStep | No
 
 
 def display_status(
-    folded: FoldedStatus, *, open_turn_state: TurnState | None, waits: Sequence[TurnWait]
+    folded: FoldedStatus,
+    *,
+    open_turn_state: TurnState | None,
+    waits: Sequence[TurnWait],
+    open_turn_on_server: bool = False,
 ) -> ThreadDisplayStatus:
     """Closed wins; then a tool waiting for its approval, live or saved; then a live Thread's
     open turn, waiting for a slot or working; then a person step waiting for its answer; then a
     saved Thread's open turn, offline; then an agent's tool run still going (`_rest_status`);
     then a failure to look at; else ready while its active Workflow isn't completed, done
-    otherwise. `open_turn_state`: the open turn's record's state, `None` while it is written."""
+    otherwise. `open_turn_state`: the open turn's record's state, `None` while it is written;
+    `open_turn_on_server`: its record says the server runs it (a built-in tool, P-3), so it works
+    on a saved Thread too."""
     if folded.state is ThreadState.CLOSED:
         return ThreadDisplayStatus.CLOSED
     if any(wait.kind is WaitKind.APPROVAL for wait in waits):
@@ -238,7 +244,7 @@ def display_status(
     turn_open = folded.open_turn_id is not None and not (
         open_turn_state is not None and open_turn_state.is_final
     )
-    if folded.state is ThreadState.LIVE and turn_open:
+    if turn_open and (folded.state is ThreadState.LIVE or open_turn_on_server):
         waits_for_slot = any(
             wait.kind is WaitKind.SLOT and wait.turn_id == folded.open_turn_id for wait in waits
         )
@@ -319,10 +325,11 @@ def step_display_state(
     *,
     open_turn_state: TurnState | None,
     waits: Sequence[TurnWait],
+    open_turn_on_server: bool = False,
 ) -> StepDisplayState:
     """A step in progress reads its own turns (`FoldedStatus.step_of`) by the one turn rule
     (`turn_display_state`): its open turn's record and what they wait for; else its person's
-    answer."""
+    answer. `open_turn_on_server`, as for `display_status`."""
     settled = _SETTLED.get(step.progress)
     if settled is not None:
         return settled
@@ -334,7 +341,8 @@ def step_display_state(
         return turn_display_state(
             open_turn_state if turn_open else TurnState.RUNNING,
             own,
-            host_offline=folded.state is ThreadState.SAVED,
+            host_offline=folded.state is ThreadState.SAVED
+            and not (turn_open and open_turn_on_server),
         )
     human = folded.open_human_step
     if human is not None and human.step_key == step.step_key:

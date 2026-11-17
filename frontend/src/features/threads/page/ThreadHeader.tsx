@@ -47,15 +47,16 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <HostingLine lastEntryNumber={lastEntryNumber} />
+        {/* Where it runs, only where a step runs on a DMW Connector (module C's `needs`). */}
+        {overview.needs.connector ? <HostingLine lastEntryNumber={lastEntryNumber} /> : null}
         <CopyReference value={formatThreadEntryRef({ threadId, number: lastEntryNumber })} label={t("threads.header.referenceHint")} />
         <WorkflowLink />
         {/* The Run's own graph, beside the Workflow it follows (F149, F131). */}
         {overview.workflow === null ? null : <RunGraphButton threadId={threadId} />}
         <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
       </div>
-      {/* Where it runs is the hosting line's; with what, the Thread's "Runs with" (W-07). */}
-      {overview.state === "closed" ? null : <ThreadDefaultRunsWith />}
+      {/* Where it runs is the hosting line's; with what, the Thread's "Runs with" (W-07), where an LLM works in it. */}
+      {overview.state === "closed" || !overview.needs.llm ? null : <ThreadDefaultRunsWith />}
       {imported === null ? null : (
         <p className="app-text-muted text-xs" role="note">
           {t("threads.header.importedExample", {

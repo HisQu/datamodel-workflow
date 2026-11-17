@@ -22,7 +22,7 @@ vi.mock("../../../projects/projectContext", () => ({
   // Module A's decision as the project overview serves it: refused for a missing permission, with its remedy.
   chosenProjectDecision: (_projects: unknown, action: string) => (fixture.permissions.has(action)
     ? { refusal: null, concern: null, remedy: null, projectId: "project" }
-    : { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: ["Contributors"], deciders: [], canRequest: false }, projectId: "project" }),
+    : { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [{ name: "Contributors", system: "contributors" }], deciders: [], canRequest: false }, projectId: "project" }),
 }));
 // The field's help link opens help as Personal preferences say; their defaults will do.
 vi.mock("../../profile/preferences/userPreferences", async () => {
@@ -32,7 +32,9 @@ vi.mock("../../profile/preferences/userPreferences", async () => {
 vi.mock("../corpus/corpusSelectionContext", () => ({
   useCorpusSelection: () => ({ corpora: { status: "loaded", value: [corpus] }, selectedCorpus: corpus, selectCorpus: vi.fn(), reloadCorpora: vi.fn() }),
 }));
-vi.mock("../../../api/content/workflowsApi", () => ({
+// The listing is fictional; whether a project has content yet is the API's own check.
+vi.mock("../../../api/content/workflowsApi", async (importOriginal) => ({
+  ...await importOriginal<typeof workflowsApi>(),
   listWorkflows: vi.fn(() => Promise.resolve({ version: "content@v", workflows: [
     { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true },
     // Listed first, as an older library converter is; the project's bindings don't name it.

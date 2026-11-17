@@ -59,10 +59,14 @@ function Labelled({ label, grants, itemKinds, t }: { label: string; grants: read
   );
 }
 
+/** Each permission by its short name, its full name (`access.permissions`) on hover, as a join link's dialog lists it. */
 function Chips({ grants, itemKinds, t }: { grants: readonly Grant[]; itemKinds: readonly string[]; t: TFunction }) {
-  return permissionsOf(grants).map((permission) => (
-    <Chip key={permission}>{permission === "curate" ? curateText(t, curatedKinds(grants, itemKinds), itemKinds) : t(`access.short.${permission}`)}</Chip>
-  ));
+  return permissionsOf(grants).map((permission) => {
+    if (permission !== "curate") return <Chip key={permission} title={t(`access.permissions.${permission}`)}>{t(`access.short.${permission}`)}</Chip>;
+    const kinds = curatedKinds(grants, itemKinds);
+    const full = t("access.heldCurate", { permission: t("access.permissions.curate"), kinds: kinds.map((kind) => itemKindText(kind, t)).join(", ") });
+    return <Chip key={permission} title={full}>{curateText(t, kinds, itemKinds)}</Chip>;
+  });
 }
 
 /** A set of grants in short, as a group's row shows them: "View", "Propose", "Curate every kind". */

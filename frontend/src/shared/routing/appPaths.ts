@@ -29,6 +29,8 @@ export const ROUTE_PATTERNS = {
   login: "/login",
   firstAdministratorSetup: "/setup",
   invitationAcceptance: "/invitation",
+  /** A join link (#192.2): `/join#secret=…`. */
+  joinLink: "/join",
   verifyEmail: "/verify",
   waitingApproval: "/waiting-for-approval",
   forgotPassword: "/forgot",
@@ -153,6 +155,19 @@ export interface ReturnAfterSignIn {
   readonly returnTo: string;
 }
 
+/** The way back after signing in from a page's routing state, if it names a path in this app:
+ * one leading slash, no backslash, no control character. Sign-in, registration and the page
+ * an account waits on carry it on, so a page reached on the way keeps it. */
+export function returnAfterSignInOf(state: unknown): ReturnAfterSignIn | null {
+  const returnTo = (state as Partial<ReturnAfterSignIn> | null)?.returnTo;
+  return typeof returnTo === "string" && /^\/(?!\/)[^\\\p{Cc}]*$/u.test(returnTo) ? { returnTo } : null;
+}
+
+/** `state` for a page on the way, with the way back after signing in carried on from `from`. */
+export function carryingReturnAfterSignIn<State extends object>(state: State, from: unknown): State & Partial<ReturnAfterSignIn> {
+  return { ...state, ...returnAfterSignInOf(from) };
+}
+
 export interface OntologyLocation {
   readonly version: string;
   readonly termIri?: string | null;
@@ -167,6 +182,7 @@ export const appPaths = {
   waitingApproval: () => ROUTE_PATTERNS.waitingApproval,
   firstAdministratorSetup: () => ROUTE_PATTERNS.firstAdministratorSetup,
   invitationAcceptance: () => ROUTE_PATTERNS.invitationAcceptance,
+  joinLink: () => ROUTE_PATTERNS.joinLink,
   forgotPassword: () => ROUTE_PATTERNS.forgotPassword,
   register: () => ROUTE_PATTERNS.register,
   profile: () => ROUTE_PATTERNS.profile,

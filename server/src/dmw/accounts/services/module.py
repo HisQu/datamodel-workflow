@@ -40,6 +40,7 @@ from dmw.accounts.services.installation_settings import (
     InstalledSettings,
 )
 from dmw.accounts.services.invitations import InvitationService
+from dmw.accounts.services.join_links import JoinLinkService
 from dmw.accounts.services.onboarding import AccountOnboarding
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_groups.groups import PermissionGroupService
@@ -97,6 +98,8 @@ class AccountsModule:
     sessions: SessionService
     first_administrator: FirstAdministratorService
     invitations: InvitationService
+    join_links: JoinLinkService
+    """Shareable links into a project's group, which a signed-in account joins (#192.2)."""
     users: UserAdministrationService
     seed_accounts: SeedAccountService
     v1_accounts: V1AccountsImport
@@ -345,6 +348,16 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             clock=clock,
             configured_setup_token=settings.first_administrator_setup_token,
             history=history,
+        ),
+        join_links=JoinLinkService(
+            storage=storage,
+            reader=reader,
+            access=access,
+            clock=clock,
+            history=history,
+            members=group_members,
+            # Its own counts, with the sign-in backoff: a guessed secret is a guessed password.
+            throttle=login_throttle(settings.login_throttling, clock),
         ),
         invitations=InvitationService(
             storage=storage,

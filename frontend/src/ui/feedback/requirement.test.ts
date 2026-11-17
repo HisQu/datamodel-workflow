@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALLOWED, refused } from "../../api/access/decisionFixtures";
-import type { Decision } from "../../api/access/decisions";
+import type { AccessRemedy, Decision } from "../../api/access/decisions";
 import i18n from "../../i18n";
 import AppButton from "../buttons/AppButton";
 import PageNav from "../navigation/PageNav";
@@ -12,7 +12,7 @@ import SegmentedControl from "../navigation/SegmentedControl";
 
 vi.mock("../../api/access/accessRequestsApi", () => ({ listOwnRequests: vi.fn(() => Promise.resolve([])) }));
 
-const REMEDY = { needs: "release", holders: ["Contributors"], deciders: ["Ada Fiktiva"], canRequest: false };
+const REMEDY: AccessRemedy = { needs: "release", holders: [{ name: "Contributors", system: "contributors" }], deciders: ["Ada Fiktiva"], canRequest: false };
 const AFTER_A_STEP: Decision = { refusal: "request_waiting", concern: "prerequisite", remedy: null, projectId: null };
 const NOT_HERE: Decision = { refusal: "closed", concern: "state", remedy: null, projectId: null };
 

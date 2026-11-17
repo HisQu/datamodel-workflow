@@ -1,6 +1,7 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString, type JsonObject } from "../http/jsonDecoding";
+import type { UiError } from "../../errors/uiError";
 import { parseCollectionVersionRef } from "../../shared/references/contentReferences";
 import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
 
@@ -94,6 +95,11 @@ export function listContentVersions(projectId: string, signal?: AbortSignal, com
   });
 }
 
+/** A project gets its content with its first change set; before that, its content routes answer with this. */
+export function hasNoContentYet(error: UiError): boolean {
+  return error.kind === "problem" && error.problem.code === "resource_not_found" && error.problem.details["resource_kind"] === "project_content";
+}
+
 /**
  * Opens the project's content if it has none yet, as its first, empty model version, and
  * returns the newest model version: what a free Thread in a new project binds (T-3).
@@ -169,6 +175,20 @@ export function listWorkflowsGiving(projectId: string, version: string, wanted: 
     body: jsonBody({ version: parseCollectionVersionRef(version)?.commit ?? null, wanted_output: { type: wanted } }),
     signal,
     decodeResponse: (body) => new Set(readArray(readObject(body, "preparation")["workflows"], "prepared Workflows", (item) => readString(readObject(item, "prepared Workflow"), "reference"))),
+  });
+}
+
+/**
+ * The Workflows at a content version whose outputs give the type `wanted` or a kind of it, as module
+ * B reads their outputs, whatever they start from; `listWorkflowsGiving` names only those it would
+ * start from nothing.
+ */
+export function listWorkflowsThatGive(projectId: string, version: string, wanted: string, signal?: AbortSignal): Promise<ReadonlySet<string>> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows-giving`, { version: parseCollectionVersionRef(version)?.commit ?? null, gives: wanted }),
+    signal,
+    decodeResponse: (body) => new Set(readArray(body, "Workflows that give a type", (item) => readString({ item }, "item"))),
   });
 }
 

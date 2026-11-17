@@ -17,8 +17,14 @@ export const serverToBrowserSchema: object = {
           "title": "Deciders",
           "type": "array"
         },
+        "holder_groups": {
+          "description": "The groups that hold it, each saying whether it is one of DMW's own. Built without it,\nthe remedy names `holders` as people's own groups, so the two never disagree.",
+          "items": {"$ref": "#/$defs/RemedyGroup"},
+          "title": "Holder Groups",
+          "type": "array"
+        },
         "holders": {
-          "description": "The groups that hold it.",
+          "description": "The groups that hold it, by stored name; kept for web builds older than\n`holder_groups`, which names the same groups in the same order.",
           "items": {"type": "string"},
           "title": "Holders",
           "type": "array"
@@ -1708,6 +1714,11 @@ export const serverToBrowserSchema: object = {
           "title": "Requested At",
           "type": "string"
         },
+        "runs_on_server": {
+          "description": "Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once\nthe server claimed it (`dispatched`).",
+          "title": "Runs On Server",
+          "type": "boolean"
+        },
         "state": {
           "anyOf": [
             {"$ref": "#/$defs/TurnState"},
@@ -1729,6 +1740,7 @@ export const serverToBrowserSchema: object = {
         "turn_id",
         "turn_kind",
         "executor",
+        "runs_on_server",
         "step_key",
         "request_entry",
         "requested_at",
@@ -1907,6 +1919,28 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["note", "version_bump"],
       "title": "ReleaseAnswer",
+      "type": "object"
+    },
+    "RemedyGroup": {
+      "additionalProperties": false,
+      "description": "A group that gives a refused action's missing grant, as its refusal names it.",
+      "properties": {
+        "name": {
+          "description": "The group's name as stored: people's own name for it, DMW's English name for its own.",
+          "title": "Name",
+          "type": "string"
+        },
+        "system": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "description": "Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),\nso a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own.",
+          "title": "System"
+        }
+      },
+      "required": ["name", "system"],
+      "title": "RemedyGroup",
       "type": "object"
     },
     "RequestAudience": {
@@ -2132,6 +2166,25 @@ export const serverToBrowserSchema: object = {
       ],
       "title": "RouteUnavailability",
       "type": "string"
+    },
+    "RunNeeds": {
+      "additionalProperties": false,
+      "description": "What the Run needs, by the process schema it follows now.",
+      "properties": {
+        "connector": {
+          "description": "A step runs on a DMW Connector: an agent works on it, or its tool is not built in\n(processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,\nand its agent answers messages.",
+          "title": "Connector",
+          "type": "boolean"
+        },
+        "llm": {
+          "description": "An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no\nprocess schema: the Run's LLM choice and the message field for an agent.",
+          "title": "Llm",
+          "type": "boolean"
+        }
+      },
+      "required": ["connector", "llm"],
+      "title": "RunNeeds",
+      "type": "object"
     },
     "RunValues": {
       "additionalProperties": false,
@@ -2538,6 +2591,10 @@ export const serverToBrowserSchema: object = {
           "default": null,
           "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)."
         },
+        "needs": {
+          "$ref": "#/$defs/RunNeeds",
+          "description": "Whether the Run needs a DMW Connector and an LLM, by the process schema it follows\n(`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an\nagent only where it does."
+        },
         "projection": {"$ref": "#/$defs/ThreadProjection"},
         "route_unavailable_because": {
           "anyOf": [
@@ -2571,6 +2628,7 @@ export const serverToBrowserSchema: object = {
         "settings",
         "bindings",
         "serves_participants",
+        "needs",
         "projection",
         "detail"
       ],

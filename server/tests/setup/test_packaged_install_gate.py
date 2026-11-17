@@ -156,6 +156,11 @@ def server_lane(
     monkeypatch.setattr(local_run, "run", run)
     monkeypatch.setattr(local_run, "test_against_databases", databases)
     monkeypatch.setattr(local_run, "forbidden_outcomes", lambda *_a: [])
+    monkeypatch.setattr(
+        local_run,
+        "install_node_packages",
+        lambda _snapshot, _phase, packages: dispatched.append(f"web-packages {' '.join(packages)}"),
+    )
     if failure:
         with pytest.raises(common.GateError, match=failure):
             local_run.gate(unit, tmp_path / "snapshot", tmp_path / "results", sample_run)
@@ -182,9 +187,37 @@ def test_the_exchange_lane_builds_a_missing_nrese_before_its_databases(
     failure: str | None,
     expected: list[str],
 ) -> None:
-    unit = gate_unit(lane, tests=("tests/a.py",) if lane == "focused" else ())
+    # A named test, as the gate's own units carry: a whole-suite unit would install web packages.
+    unit = gate_unit(lane, tests=("tests/a.py",))
 
     dispatched, _pytest = server_lane(tmp_path, monkeypatch, unit, failure)
+
+    assert dispatched == expected
+
+
+# Spec: the gate-tool-truth brief (17 Nov 2026; server-rest of merge gate b7ee0d6c6 failed seven
+# tests in a snapshot slot without the web app's packages): a server lane whose selection reaches
+# a test that reads TypeScript installs the web app's packages before its databases start; any
+# other server lane installs none.
+@pytest.mark.parametrize(
+    ("tests", "ignores", "expected"),
+    [
+        ((), ("tests/api", "tests/threads"), ["web-packages frontend", "databases"]),
+        (("tests/setup/test_test_waits.py",), (), ["web-packages frontend", "databases"]),
+        (("tests/api",), (), ["databases"]),
+        ((), ("tests/setup",), ["databases"]),
+    ],
+)
+def test_a_server_lane_that_reaches_typescript_reading_tests_installs_the_web_packages(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tests: tuple[str, ...],
+    ignores: tuple[str, ...],
+    expected: list[str],
+) -> None:
+    unit = gate_unit("server", tests=tests, ignores=ignores)
+
+    dispatched, _pytest = server_lane(tmp_path, monkeypatch, unit)
 
     assert dispatched == expected
 

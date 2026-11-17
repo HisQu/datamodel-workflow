@@ -8,7 +8,12 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
-from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
+from dmw.accounts.domain.identifiers import (
+    CuratorAssignmentId,
+    GroupId,
+    JoinLinkId,
+    PermissionEventId,
+)
 from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
 from dmw.accounts.domain.permission_history import (
     GROUP_SET_CHANGES,
@@ -48,10 +53,35 @@ if TYPE_CHECKING:
 
 PERMISSION_EVENTS_COLLECTION_NAME: Final = "accounts_permission_events"
 
+_NAMED: Final[Document] = {"group_name": {"$gt": ""}}
+"""An event that recorded a group's name: a string, not empty (a missing or null one is none)."""
+
 PERMISSION_EVENT_INDEXES: Final = (
     IndexDefinition(
         name="project_order",
         keys=(("project_id", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)),
+    ),
+    # A project's events of one kind in recorded order: its last rules record before another
+    # reads one key (`settings_record_before`), however many other events lie between.
+    IndexDefinition(
+        name="project_change_order",
+        keys=(
+            ("project_id", SortDirection.ASCENDING),
+            ("change", SortDirection.ASCENDING),
+            ("_id", SortDirection.ASCENDING),
+        ),
+    ),
+    # The events that recorded a group's name, by group in recorded order: a group's last name by
+    # a record reads one key (`group_name_at`), however many events the group has. Events that
+    # recorded no name are not in it, so they never stand between.
+    IndexDefinition(
+        name="project_group_named_order",
+        keys=(
+            ("project_id", SortDirection.ASCENDING),
+            ("group_id", SortDirection.ASCENDING),
+            ("_id", SortDirection.ASCENDING),
+        ),
+        partial_filter=_NAMED,
     ),
 )
 
@@ -84,6 +114,15 @@ class _PermissionEventDocument(StoredDocument):
     grants: list[str] | None = None
     overrides: dict[str, Override] | None = None
     group_ids: list[uuid.UUID] | None = None
+    # Join link events (#192.2), and a member added through a link; absent from all others.
+    join_link_id: uuid.UUID | None = None
+
+
+class _GroupNameDocument(StoredDocument):
+    """A group event's recorded name alone (and its ID, which every read returns)."""
+
+    id: uuid.UUID = Field(alias="_id")
+    group_name: str
 
 
 def _group_records(
@@ -157,6 +196,7 @@ def _group_change(stored: _PermissionEventDocument) -> GroupChangeRecord | None:
         if stored.overrides is not None
         else None,
         reason=stored.reason,
+        join_link_id=JoinLinkId(stored.join_link_id) if stored.join_link_id is not None else None,
     )
 
 
@@ -223,8 +263,15 @@ class PermissionEventRepository:
             group_ids=[group_id.value for group_id in event.order]
             if event.order is not None
             else None,
+            join_link_id=change.join_link_id.value
+            if change is not None and change.join_link_id is not None
+            else None,
         )
-        if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
+        stored = document.to_document()
+        if stored["join_link_id"] is None:
+            # Only an event that came through a join link names it; others keep their shape.
+            del stored["join_link_id"]
+        if await self._collection.insert_one(stored) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
 
     async def insert_once(self, event: PermissionEvent) -> bool:
@@ -282,6 +329,36 @@ class PermissionEventRepository:
             limit=None,
         )
         return [_event_from(document) for document in documents]
+
+    async def settings_record_before(
+        self, project_id: ProjectId, before: PermissionEventId
+    ) -> PermissionEvent | None:
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "change": PermissionChange.PROJECT_SETTINGS_CHANGED.value,
+                "_id": {"$lt": before.value},
+            },
+            sort=(("_id", SortDirection.DESCENDING),),
+            limit=1,
+        )
+        return _event_from(documents[0]) if documents else None
+
+    async def group_name_at(
+        self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
+    ) -> str | None:
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "group_id": group_id.value,
+                "_id": {"$lte": through.value},
+                **_NAMED,
+            },
+            sort=(("_id", SortDirection.DESCENDING),),
+            limit=1,
+            fields=("group_name",),
+        )
+        return _GroupNameDocument.from_document(documents[0]).group_name if documents else None
 
     async def settings_in_force(
         self, project_id: ProjectId, at: datetime

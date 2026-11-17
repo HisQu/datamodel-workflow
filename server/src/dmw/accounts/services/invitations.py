@@ -44,7 +44,7 @@ from dmw.accounts.domain.permissions import (
 from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, User
 from dmw.accounts.domain.values import invalid_value
 from dmw.accounts.persistence.ports.identity import AccountInsert
-from dmw.accounts.services.invitation_authority import InvitationAuthority
+from dmw.accounts.services.invitation_authority import InvitationAuthority, gives_only_givable
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -201,8 +201,9 @@ class InvitationService:
     ) -> list[Group]:
         """The groups `principal` may carry in an invitation (GS-7): the installation's groups for
         whoever manages accounts, the project's own for whoever manages its people, each only
-        where its rank lets them manage it. Not Everyone, which is every account, nor the
-        Administrators, which the account role chooses."""
+        where its rank lets them manage it and they may give what it gives (GS-4), as sending
+        checks. Not Everyone, which is every account, nor the Administrators, which the
+        account role chooses."""
         if project_id is None:
             await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
         else:
@@ -233,6 +234,7 @@ class InvitationService:
                     actor=principal.user_id,
                     administrator=administrator,
                 )
+                and gives_only_givable(state, principal, group.id)
             ),
             key=lambda group: group.name.key,
         )

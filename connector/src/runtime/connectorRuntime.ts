@@ -124,7 +124,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
 
     const apiKeys = new LocalFirstApiKeyResolver(input.apiKeyStore);
     // One uv for GTA and Python tools, also with Python tools off (BA12-04).
-    const uv = await UvProgram.ofConnector(configuration.tool_runtimes.python, input.dataDirectory, downloads);
+    const uv = UvProgram.ofConnector(input.dataDirectory, downloads);
     // Started on first use of an API-key route, and stopped with the connector (ADR-0020).
     // One installer for every GTA of this connector, the key checks' included (W-06).
     const gtaInstall = gtaInstaller(configuration, input.dataDirectory, logger.child({ component: "gta" }), uv);

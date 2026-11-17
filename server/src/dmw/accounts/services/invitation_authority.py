@@ -7,10 +7,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts.domain.group_management import ungivable
 from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE, SystemGroup
 from dmw.accounts.domain.permissions import Action, InstallationResource, Principal, ProjectResource
 from dmw.accounts.domain.users import AccountRole, AccountState
-from dmw.accounts.services.permission_groups.guard import require_givable, require_rank
+from dmw.accounts.services.permission_groups.guard import (
+    is_administrator,
+    require_givable,
+    require_rank,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 
@@ -19,6 +24,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.invitations import Invitation, InvitedMembership
+    from dmw.accounts.domain.permission_state import PermissionState
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_reader import PermissionReader
@@ -102,6 +108,23 @@ class InvitationAuthority:
             if error.code is not ErrorCode.PERMISSION_DENIED:
                 raise
             raise _inviter_may_no_longer_give() from error
+
+
+def gives_only_givable(state: PermissionState, principal: Principal, group_id: GroupId) -> bool:
+    """Whether putting a newcomer into the group gives only what `principal` may give (GS-4),
+    as `require_may_give` checks an invitation into it: for the lists that offer groups, so they
+    offer none that sending would refuse."""
+    newcomer = UserId.generate()
+    joined = state.with_member(group_id, newcomer)
+    missing = ungivable(
+        state,
+        joined,
+        (newcomer,),
+        actor=principal.user_id,
+        administrator=is_administrator(principal),
+        joining=True,
+    )
+    return not missing
 
 
 def _inviter_may_no_longer_give() -> DmwError:

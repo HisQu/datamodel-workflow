@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
     from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
     from dmw.accounts.domain.permission_history import AccountStateChange, PermissionEvent
     from dmw.accounts.domain.project_settings import ProjectSettings
@@ -38,6 +39,22 @@ class PermissionEventRecords(Protocol):
 
     async def settings_records(self, project_id: ProjectId) -> list[PermissionEvent]:
         """The project's rule records (ST-1) in recorded order: its history."""
+        ...
+
+    async def settings_record_before(
+        self, project_id: ProjectId, before: PermissionEventId
+    ) -> PermissionEvent | None:
+        """The project's last rule record recorded before `before`: the rules in force before
+        it. None before the project's first. Reads that one record."""
+        ...
+
+    async def group_name_at(
+        self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
+    ) -> str | None:
+        """The last name the project's events recorded for the group, up to and including
+        `through`; an event that recorded none (a join link revoked once its group was gone)
+        leaves it. None where no event of the project named it. Reads one event through an
+        index, however many the group has."""
         ...
 
     async def settings_in_force(

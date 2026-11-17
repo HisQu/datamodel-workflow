@@ -15,7 +15,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Final, override
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class RefusalConcern(StrEnum):
@@ -85,6 +85,18 @@ class StepRefusal(DecisionRefusal):
         return RefusalConcern.STATE
 
 
+class RemedyGroup(BaseModel):
+    """A group that gives a refused action's missing grant, as its refusal names it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", use_attribute_docstrings=True)
+
+    name: str
+    """The group's name as stored: people's own name for it, DMW's English name for its own."""
+    system: str | None
+    """Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),
+    so a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own."""
+
+
 class AccessRemedy(BaseModel):
     """What would open a refused action, where the refusal is a permission the viewer lacks.
     Only module A fills it, cut to what the viewer may read."""
@@ -94,11 +106,33 @@ class AccessRemedy(BaseModel):
     needs: str
     """The missing grant, as module A names it."""
     holders: list[str]
-    """The groups that hold it."""
+    """The groups that hold it, by stored name; kept for web builds older than
+    `holder_groups`, which names the same groups in the same order."""
+    holder_groups: list[RemedyGroup] = Field(default_factory=list)
+    """The groups that hold it, each saying whether it is one of DMW's own. Built without it,
+    the remedy names `holders` as people's own groups, so the two never disagree."""
     deciders: list[str]
     """The people who can grant it."""
     can_request: bool
     """Whether the viewer may ask for it here."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _holder_groups_from_names(cls, data: object) -> object:
+        if not isinstance(data, dict) or "holder_groups" in data:
+            return data
+        names = data.get("holders")
+        if not isinstance(names, list):
+            return data
+        return data | {"holder_groups": [{"name": name, "system": None} for name in names]}
+
+    @model_validator(mode="after")
+    def _holders_agree(self) -> AccessRemedy:
+        """Given both, they name the same groups in the same order (Sol, 17 Nov)."""
+        if self.holders != [group.name for group in self.holder_groups]:
+            message = "holders and holder_groups name different groups"
+            raise ValueError(message)
+        return self
 
 
 class ActionDecision[NameT: StrEnum, RefusalT: DecisionRefusal](BaseModel):

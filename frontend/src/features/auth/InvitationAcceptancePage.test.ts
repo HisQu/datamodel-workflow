@@ -61,7 +61,9 @@ const renderAt = async (path: string) => {
 };
 
 // Spec: the acceptance page says which groups the person joins, then what they may do there and
-// curate, each on its own line (design `invitation`: "You join Contributors"; Sol critique C14).
+// curate, each on its own line (design `invitation`: "You join Contributors"; Sol critique C14),
+// by the permissions' full names, as a join link's page does (round 4 of 16 Nov, item 1): a full
+// name may hold a comma ("View, comment and clone"), so a comma-joined line read as more of them.
 it("says which groups an invitation puts the person into, then what they may do there", async () => {
   vi.mocked(previewInvitation).mockResolvedValue(offer("gus@example.org", {
     projectName: "Fictional register", joins: ["Contributors", "Historians"],
@@ -72,8 +74,9 @@ it("says which groups an invitation puts the person into, then what they may do 
   expect(lines).toContain("Ada Fiktiva invited you to Fictional register.");
   const join = lines.indexOf("You join Contributors, Historians");
   expect(join).toBeGreaterThan(-1);
-  expect(lines[join + 1]).toBe("You may: View, comment and clone, Propose changes");
-  expect(lines[join + 2]).toMatch(/^Curates: /);
+  expect(lines[join + 1]).toBe(i18n.t("invitation.may"));
+  expect([...container.querySelectorAll("li")].map((line) => line.textContent)).toEqual(
+    ["View, comment and clone", "Propose changes", expect.stringMatching(/^Curate: merge, send back or scrap \(/) as string]);
 });
 
 // Spec: an administrator's invitation is named by its group too: they join the installation's

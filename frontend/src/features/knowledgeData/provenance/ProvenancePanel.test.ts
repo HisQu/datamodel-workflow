@@ -27,7 +27,7 @@ const extraction = {
   source: `${THREAD}#70`, iri: "https://example.invalid/result", provenanceGraph: "https://example.invalid/provenance",
   state: "proposed", recordedAt: "2026-11-03T09:50:00Z", projectId: "project", threadId: THREAD, outputEntry: 70,
   document: "document@version", labelList: null, model: "model@commit",
-  generation: { kind: "human_review", stepRequestEntry: 68, stepKey: "review_extraction", step: STEP, reviewer: VIEWER, reviewedOutput: `${THREAD}#66` },
+  generation: { kind: "human_review", stepRequestEntry: 68, stepKey: "review_extraction", step: STEP, reviewer: VIEWER, reviewedOutput: `${THREAD}#66`, placement: null },
   statements: [], instanceStatements: [], decisions: [], mappingVersion: "dmw-provenance@1", assertionDigest: "sha256:a", provenanceDigest: "sha256:b",
   canDecide: true, review: null, lineage: { acceptedHead: null, pending: [] }, workingStateOf: null, superseded: [], skipped: [],
 } satisfies Extraction;

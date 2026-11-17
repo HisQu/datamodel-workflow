@@ -384,7 +384,7 @@ export const connectorConfigurationSchema: object = {
       "properties": {
         "enabled": {
           "default": true,
-          "description": "Offer the Python tool runtime when uv is found.",
+          "description": "Offer the Python tool runtime where DMW pins a uv for this system; the connector downloads it when a tool first needs it.",
           "type": "boolean"
         },
         "find_links": {
@@ -409,12 +409,6 @@ export const connectorConfigurationSchema: object = {
           "description": "Which PyTorch build a tool's environment gets (uv's --torch-backend): auto takes the one for this PC's graphics card from PyTorch's index, cpu the processor-only build.",
           "enum": ["auto", "cpu"]
         },
-        "uv": {
-          "default": "uv",
-          "description": "The uv program: a name on PATH or a full path. Python tools' environments are installed with it.",
-          "minLength": 1,
-          "type": "string"
-        },
         "uv_cache_directory": {
           "default": "",
           "description": "uv's download cache. Empty: uv's own default, shared with the PC's other uv projects.",
@@ -423,7 +417,6 @@ export const connectorConfigurationSchema: object = {
       },
       "required": [
         "enabled",
-        "uv",
         "python_preference",
         "find_links",
         "install_timeout_seconds",

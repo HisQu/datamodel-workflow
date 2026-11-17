@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import EmptyState from "../../../ui/feedback/EmptyState";
-import { useMemberNames } from "../../threads/data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import ConfirmedVersions from "../../versions/merge/ConfirmedVersions";
 import { changedItemName, mergeApprovalText } from "./decisionLabels";
 import HistoricalDecisions from "./HistoricalDecisions";

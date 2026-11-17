@@ -2,6 +2,7 @@
   "already_host": "This Run runs on your PC already.",
   "approvals_missing": "It still needs approvals.",
   "blocked": {
+    "accessPage": "Open the project's Access page: it shows who has this and who can give it.",
     "administrator": "An administrator can add you.",
     "ask": "Ask for it",
     "canAdd_one": "{{names}} can add you.",

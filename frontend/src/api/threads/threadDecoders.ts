@@ -138,6 +138,8 @@ export interface ThreadOverview {
   readonly bindings: ThreadBindings;
   /** The attached connector also runs other participants' turns (a server host); a PC's runs only its host's (R2). */
   readonly servesParticipants: boolean;
+  /** Whether it needs a DMW Connector and an LLM, as module C decides it from its process schema: where it runs, its LLM and the message field for an agent show only where it does. */
+  readonly needs: ThreadFacts["needs"];
   /** Messages, by entry number, that wait until their sender holds the Thread and runs them on their own agent (T-6, R2). */
   readonly waitingForSender: readonly number[];
   /** Steps the Thread kept at its fork that read an item with a newer version now, until they run again. */
@@ -285,7 +287,13 @@ function readThreadViewer(value: unknown): ThreadViewer {
         target: action["target"] === undefined ? null : readNullableString(action, "target"),
         refusal: action["refusal"] == null ? null : readOneOf(action, "refusal", VIEWER_REFUSALS),
         concern: action["concern"] == null ? null : readOneOf(action, "concern", REFUSAL_CONCERNS),
-        remedy: remedy === null ? null : { needs: remedy.needs, holders: [...remedy.holders], deciders: [...remedy.deciders], can_request: remedy.canRequest },
+        remedy: remedy === null ? null : {
+          needs: remedy.needs,
+          holders: remedy.holders.map((group) => group.name),
+          holder_groups: remedy.holders.map((group) => ({ ...group })),
+          deciders: [...remedy.deciders],
+          can_request: remedy.canRequest,
+        },
       };
     }),
   };
@@ -310,6 +318,7 @@ export function withFacts(identity: ThreadIdentity, facts: ThreadFacts, viewer: 
     settings: facts.settings,
     bindings: facts.bindings,
     servesParticipants: facts.serves_participants,
+    needs: facts.needs,
     waitingForSender: facts.waiting_for_sender ?? [],
     keptInputNotes: (facts.kept_input_changes ?? []).map((note) => ({ stepKey: note.step_key, input: note.input, read: note.read, now: note.now })),
     lastEntryNumber: facts.projection.through_entry,

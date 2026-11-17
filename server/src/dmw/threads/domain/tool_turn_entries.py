@@ -128,6 +128,12 @@ class ToolTurnRequestedPayload(ThreadsModel):
     called_in: TurnIdText | None = Field(default=None, exclude_if=lambda value: value is None)
     """The agent turn whose `run_tool` call asked for this run; absent otherwise."""
 
+    @property
+    def runs_on_server(self) -> bool:
+        """A built-in tool's run: the server runs it, no PC (P-3); its turn record and the
+        folded path both say so from here."""
+        return isinstance(self.route, BuiltinToolRoute)
+
     @model_validator(mode="after")
     def _step_or_none(self) -> Self:
         if (self.step_key is None) != (self.step is None):

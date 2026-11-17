@@ -166,6 +166,21 @@ class TypeContractService:
             representation=None if lineage.base is None else REPRESENTATIONS[lineage.base],
         )
 
+    async def workflows_giving(
+        self, version: CollectionVersionRef, iri: str
+    ) -> tuple[VersionRef, ...]:
+        """The Workflows the version offers whose outputs may give the type `iri` or a kind of
+        it, by the contract's rule for giving outputs: what a Workflow makes, whatever it
+        starts from. A start asks it to know whether the Workflow's person steps release (F17)."""
+        types = await self._contracts.type_model(version)
+        workflows = (await self._contracts.list_workflows(version, text_filter=None)).workflows
+        wanted = TypeRef(type=iri, many=True)
+        return tuple(
+            entry.reference
+            for entry in workflows
+            if gives(entry.declarations.outputs, wanted, types)
+        )
+
     def _sources(self, version: CollectionVersionRef) -> _Sources:
         codec = self._context.item_files
         closure = model_closure(self._context, version)

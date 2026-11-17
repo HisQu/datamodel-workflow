@@ -26,13 +26,12 @@ from dmw.accounts import (
     ProjectSettings,
 )
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.accounts.access.bodies import PersonBody
+from dmw.api.routes.accounts.access.bodies import PersonBody, display_names, person_body
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.routes.accounts.permission_history import display_names, person_body
 from dmw.api.routes.accounts.preferences import ReasoningLevelBody
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
@@ -75,6 +74,11 @@ class ProjectRulesBody(RequestBody):
         "new DMW process ontology release; off, the change waits for the project's curators "
         "(MA-C1, built provisionally)."
     )
+    new_member_group: str | None = Field(
+        default=None,
+        description="The ID of the project's own group a new join link and Add people start "
+        "at; None: the project's Readers. Always None in the rules new projects start with.",
+    )
 
     @model_validator(mode="after")
     def _every_kind_has_a_rule(self) -> Self:
@@ -98,6 +102,9 @@ class ProjectRulesBody(RequestBody):
             if settings.pinning_projects is None
             else sorted(str(project) for project in settings.pinning_projects),
             installation_merges_system_changes=settings.installation_merges_system_changes,
+            new_member_group=None
+            if settings.new_member_group is None
+            else str(settings.new_member_group),
         )
 
     def domain(self) -> ProjectSettings:
@@ -118,6 +125,9 @@ class ProjectRulesBody(RequestBody):
             release_roles=frozenset(),
             server_key_groups=frozenset(),
             installation_merges_system_changes=self.installation_merges_system_changes,
+            new_member_group=None
+            if self.new_member_group is None
+            else GroupId.parse(self.new_member_group),
         )
 
 

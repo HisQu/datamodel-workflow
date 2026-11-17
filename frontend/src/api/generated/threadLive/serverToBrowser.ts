@@ -1021,6 +1021,11 @@ export type RequestEntry3 = number;
  * When it was requested: what the step's elapsed time counts from.
  */
 export type RequestedAt = string;
+/**
+ * Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once
+ * the server claimed it (`dispatched`).
+ */
+export type RunsOnServer = boolean;
 export type TurnState =
   "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
 export type StepKey8 = string | null;
@@ -1095,6 +1100,17 @@ export type Host1 = string;
  * again: a quiet note on the kept result.
  */
 export type KeptInputChanges1 = KeptInputChange[];
+/**
+ * A step runs on a DMW Connector: an agent works on it, or its tool is not built in
+ * (processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,
+ * and its agent answers messages.
+ */
+export type Connector = boolean;
+/**
+ * An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no
+ * process schema: the Run's LLM choice and the message field for an agent.
+ */
+export type Llm = boolean;
 /**
  * The inputs a person gives first, while it needs input.
  */
@@ -1327,7 +1343,22 @@ export type CanRequest = boolean;
  */
 export type Deciders = string[];
 /**
- * The groups that hold it.
+ * The group's name as stored: people's own name for it, DMW's English name for its own.
+ */
+export type Name8 = string;
+/**
+ * Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),
+ * so a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own.
+ */
+export type System = string | null;
+/**
+ * The groups that hold it, each saying whether it is one of DMW's own. Built without it,
+ * the remedy names `holders` as people's own groups, so the two never disagree.
+ */
+export type HolderGroups = RemedyGroup[];
+/**
+ * The groups that hold it, by stored name; kept for web builds older than
+ * `holder_groups`, which names the same groups in the same order.
  */
 export type Holders = string[];
 /**
@@ -2553,6 +2584,7 @@ export interface ThreadFacts {
    * What became of the latest change set the Thread proposed or reviews (ADR-0026-D4).
    */
   latest_outcome?: OutcomeNoticePayload | null;
+  needs: RunNeeds;
   projection: ThreadProjection;
   /**
    * Why the attached connector can't run the Thread's replies now, by its latest report,
@@ -2607,6 +2639,7 @@ export interface ProjectedTurn {
   executor: TurnExecutor;
   request_entry: RequestEntry3;
   requested_at: RequestedAt;
+  runs_on_server: RunsOnServer;
   /**
    * `None` while its record is being written.
    */
@@ -2672,6 +2705,15 @@ export interface ProjectedToolRun {
   tool: Tool4;
   tool_name: ToolName1;
   turn_id: TurnId9;
+}
+/**
+ * Whether the Run needs a DMW Connector and an LLM, by the process schema it follows
+ * (`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an
+ * agent only where it does.
+ */
+export interface RunNeeds {
+  connector: Connector;
+  llm: Llm;
 }
 /**
  * A Thread's status, as its list line, overview and live state all carry it.
@@ -2859,8 +2901,16 @@ export interface ViewerAction {
 export interface AccessRemedy {
   can_request: CanRequest;
   deciders: Deciders;
+  holder_groups?: HolderGroups;
   holders: Holders;
   needs: Needs;
+}
+/**
+ * A group that gives a refused action's missing grant, as its refusal names it.
+ */
+export interface RemedyGroup {
+  name: Name8;
+  system: System;
 }
 /**
  * Ephemeral: kept in memory only; the result is the entry.

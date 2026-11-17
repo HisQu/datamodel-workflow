@@ -27,6 +27,7 @@ from dmw.accounts import (
 from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.project_settings import executable_items_need_second_reviewer
+from dmw.accounts.persistence.settings_documents import ProjectSettingsDocument
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.signup_support import signup_accounts
@@ -324,3 +325,76 @@ async def test_only_releases_change_the_installations_core(
             core.project_id, installation.user_id
         )
         assert await rules.executable_items_need_second_reviewer(letters.id, installation.user_id)
+
+
+def test_a_record_made_before_the_new_member_group_existed_reads_as_readers(
+    tmp_path: Path,
+) -> None:
+    # Spec: an existing project without the setting behaves as Readers, with no data step on
+    # deploy (the live database is permanent): its records lack the field.
+    stored = ProjectSettingsDocument.of(_shipped_project_defaults(tmp_path)).model_dump(mode="json")
+    del stored["new_member_group"]
+    assert ProjectSettingsDocument.model_validate(stored).domain().new_member_group is None
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_new_members_join_readers_until_the_project_chooses_one_of_its_groups(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    # Spec: Johannes, 17 Nov 09:07: the group a new join link presets "should be comfigurable by
+    # the project … join links being reader by default makese sense b4 any adjustments".
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        project = await create_project(accounts, administrator, "Fictional Charters")
+        other = await create_project(accounts, administrator, "Fictional Letters")
+        rules = accounts.project_settings
+        current = (await rules.rules(admin, project.id)).settings
+        assert current.new_member_group is None
+
+        contributors = await project_group(
+            accounts, administrator, project.id, SystemGroup.CONTRIBUTORS
+        )
+        changed = await rules.change(
+            admin, project.id, replace(current, new_member_group=contributors), reason="A seminar."
+        )
+        assert changed.settings.new_member_group == contributors
+        assert changed.last_changes[ProjectRuleName.NEW_MEMBER_GROUP].reason == "A seminar."
+
+        elsewhere = await project_group(accounts, administrator, other.id, SystemGroup.READERS)
+        with pytest.raises(DmwError) as foreign:
+            await rules.change(
+                admin, project.id, replace(current, new_member_group=elsewhere), reason="Wrong."
+            )
+        assert foreign.value.code is ErrorCode.INVALID_VALUE
+
+        # A chosen group deleted since reads as the Readers; the other rules still change.
+        seminar = await accounts.groups.create(
+            admin,
+            GroupName("Fictional seminar"),
+            project_id=project.id,
+            parent_id=None,
+            grants=grants_of(Permission.VIEW),
+        )
+        chose = await rules.change(
+            admin, project.id, replace(current, new_member_group=seminar.id), reason="Seminar."
+        )
+        await accounts.groups.delete(admin, seminar.id)
+        skills = not chose.settings.personal_skills_in_shared_threads
+        kept = await rules.change(
+            admin,
+            project.id,
+            replace(chose.settings, personal_skills_in_shared_threads=skills),
+            reason="Skills.",
+        )
+        assert kept.settings.new_member_group == seminar.id
+
+        # The rules a new project starts with name no group: it has none yet.
+        [first_start] = await accounts.installation_settings.history(admin, limit=10)
+        new_projects = replace(first_start.settings.new_projects, new_member_group=contributors)
+        with pytest.raises(DmwError) as installation:
+            await accounts.installation_settings.change(
+                admin, replace(first_start.settings, new_projects=new_projects), reason="No."
+            )
+        assert installation.value.code is ErrorCode.INVALID_VALUE

@@ -28,8 +28,10 @@
     "add": {
       "chosen": "Adds {{name}} ({{emailHint}}).",
       "field": "Name or email",
+      "groupFirst": "Choose a group first, then type a name or an email address.",
       "help": "Type a name to find someone who has an account here, or an email address to invite someone new.",
       "invite": "Invite by email",
+      "noGroup": "No group chosen",
       "submit": "Add",
       "suggestions": "Accounts that match"
     }
@@ -73,21 +75,18 @@
       "lastChange": "{{rule}}: changed by {{name}}, {{at}}: “{{reason}}”",
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
-        "merge_rules": "Who may merge their own change",
-        "new_member_role": "Default group when adding people",
-        "personal_skills_in_shared_threads": "Personal skills in shared Runs",
+        "merge_rules": "Tools and skills with code need a second curator",
+        "new_member_group": "Group new members join",
         "pinning_projects": "Projects that may pin this library",
-        "publish_to_researchspace": "Publish data releases to ResearchSpace",
-        "release_roles": "Who may make data releases",
-        "server_key_groups": "Who may use the server's API keys"
+        "publish_to_researchspace": "Publish data releases to ResearchSpace"
       },
+      "newMembersOnAccess": "The group new members join is set on the Access page.",
       "otherAuthors": "Other authors",
       "pinningProjectOther": "Unavailable project",
       "pinningProjectsDefaultsHint": "On: a new project starts with an empty list, so nobody can pin it as a library until its administrators list projects.",
       "pinningProjectsHint": "Off: whoever can read this library may pin it into any project where they may propose changes. On: only the projects listed here may add a pin or move it to another version. Pins already in place keep their version and keep working.",
       "pinningProjectsOnly": "Only the projects listed here may pin this project as a library",
       "publishToResearchSpaceHint": "Data releases can then be published to the installation's ResearchSpace, where the project gets its own graphs and pages. Switching it off takes the project's pages out; its published graphs stay. Applies once an administrator has connected ResearchSpace.",
-      "secondCurator": "Tools and skills with code need a second curator",
       "title": "Rules"
     },
     "secondCurator": {

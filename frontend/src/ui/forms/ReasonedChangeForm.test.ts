@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALLOWED, refused } from "../../api/access/decisionFixtures";
 import type { Decision } from "../../api/access/decisions";
@@ -15,13 +16,14 @@ const onSave = vi.fn<(draft: string, reason: string) => Promise<void>>();
 const field = (value: string, onChange?: (value: string) => void) =>
   createElement("input", { "aria-label": "Fictional setting", value, readOnly: onChange === undefined, onChange: (event: { target: { value: string } }) => { onChange?.(event.target.value); } });
 
-const CHANGE_RULES = refused({ needs: "change_rules", holders: ["Administrators"], deciders: ["Ada Fiktiva"], canRequest: false }, "fictional-project");
+const CHANGE_RULES = refused({ needs: "change_rules", holders: [{ name: "Administrators", system: "project_administrators" }], deciders: ["Ada Fiktiva"], canRequest: false }, "fictional-project");
 
 /** The form with the decision on changing it; none: whoever sees it may change it. */
 const show = (requires?: Decision) =>
   act(async () => {
     await Promise.resolve();
-    root.render(createElement(ReasonedChangeForm<string>, { value: "fictional value", requires, onSave, children: field }));
+    // A refusal leads to the project's Access page, a link inside the app's router.
+    root.render(createElement(MemoryRouter, null, createElement(ReasonedChangeForm<string>, { value: "fictional value", requires, onSave, children: field })));
   });
 
 beforeEach(async () => {

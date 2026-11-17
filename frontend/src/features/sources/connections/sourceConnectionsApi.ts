@@ -1,4 +1,5 @@
 import { requestJson } from "../../../api/http/httpClient";
+import { toUiError } from "../../../errors/uiError";
 import { readArray, readNullableString, readObject, readOneOf, readString } from "../../../api/http/jsonDecoding";
 import { readThread } from "../../../api/threads/threadsApi";
 import { listProjectPeople } from "../../../api/access/accessApi";
@@ -22,12 +23,19 @@ export interface SourceConnection {
   readonly imported: string | null;
   readonly importedAt: string | null;
   readonly importedSelection?: readonly string[] | null;
+  /** A commit with no request that waits for "Update now": an on-demand head, or one whose update Run was removed. */
+  readonly available?: string | null;
   readonly requests: readonly {
     readonly newCommit: string;
     readonly state: "pending" | "started" | "proposed" | "failed";
     readonly thread: string | null;
+    /** Why a failed request can't go on by itself. */
+    readonly failure?: UpdateFailure | null;
   }[];
 }
+
+export const UPDATE_FAILURES = ["workflow_unavailable", "corpus_missing", "source_commit_missing"] as const;
+export type UpdateFailure = (typeof UPDATE_FAILURES)[number];
 
 export interface ConnectionStatusView {
   readonly connection: SourceConnection;
@@ -59,21 +67,34 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
           upstream: readNullableString(item, "upstream"), upstreamAt: readNullableString(item, "upstream_at"),
           imported: readNullableString(item, "imported"), importedAt: readNullableString(item, "imported_at"),
           importedSelection: item["imported_selection"] == null ? null : readStringList(item, "imported_selection"),
+          available: readNullableString(item, "available"),
           requests: readArray(item["requests"], "update requests", (value) => {
             const request = readObject(value, "update request");
             return { newCommit: readString(request, "new_commit"), thread: readNullableString(request, "thread"),
-              state: readOneOf(request, "state", ["pending", "started", "proposed", "failed"]) };
+              state: readOneOf(request, "state", ["pending", "started", "proposed", "failed"]),
+              failure: request["failure"] == null ? null : readOneOf(request, "failure", UPDATE_FAILURES) };
           }),
         };
       }),
     });
     return Promise.all(connections.map(async (connection): Promise<ConnectionStatusView> => {
       const request = latestUpdateRequest(connection);
-      const thread = request?.state === "started" && request.thread !== null ? updateThreadOf(await readThread(request.thread, signal)) : null;
+      const thread = request?.state === "started" && request.thread !== null ? await updateThread(request.thread, signal) : null;
       return { connection, thread };
     }));
   }));
   return lists.flat();
+}
+
+/** A removed update Run reads as none: the server withdraws its request at its next sweep. */
+async function updateThread(threadId: string, signal: AbortSignal): Promise<UpdateThread | null> {
+  try {
+    return updateThreadOf(await readThread(threadId, signal));
+  } catch (caught: unknown) {
+    const error = toUiError(caught);
+    if (error.kind === "problem" && error.problem.code === "resource_not_found") return null;
+    throw caught;
+  }
 }
 
 /** The update Thread's status from its overview: the server's step progress, not only whether it is live. */
@@ -85,7 +106,7 @@ function updateThreadOf(overview: ThreadOverview): UpdateThread {
   };
 }
 
-/** Ask the connection to import its newest commit now: the update of an `on_demand` connection, or a first import. */
+/** Ask the connection to import its newest commit now: the update of an `on_demand` connection, a first import, or a failed update again. */
 export async function requestSourceUpdate(connection: Pick<SourceConnection, "sourceId" | "connectionId">): Promise<void> {
   await requestJson({
     method: "POST", path: `${connectionPath(connection.sourceId)}/${encodeURIComponent(connection.connectionId)}/update`,

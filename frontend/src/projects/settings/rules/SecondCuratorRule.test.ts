@@ -30,7 +30,7 @@ describe("the second-curator rule", () => {
   it("is one choice while both authors' values agree, and the choice sets both", async () => {
     const onChange = vi.fn();
     await show({ contributor: "only_when_alone", projectAdministrator: "only_when_alone" }, onChange);
-    expect(labels()).toEqual([i18n.t("projects.settings.rules.secondCurator")]);
+    expect(labels()).toEqual([i18n.t("projects.settings.rules.names.merge_rules")]);
 
     const select = container.querySelector("select");
     await act(async () => {

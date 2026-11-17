@@ -24,6 +24,7 @@ provider port). Carries NFR-5, NFR-6, NFR-13 and NFR-14 for its part.
 | Permission event | `accounts_permission_events` | One grant or revocation of a membership, project role or curator assignment: project, user, role or scope, actor, time. Insert only (Q-67). |
 | Session | `accounts_sessions` | SHA-256 of the session token (unique), user, transport, expiry, state. Never the token. |
 | Invitation | `accounts_invitations` | SHA-256 of the acceptance token (unique), email, account role, the groups the person joins and the project they carry, expiry, state. Invitations from before groups carried them keep their project role and `approves_account` ([GS-7](#gs-7--invitations-from-a-group)). |
+| Join link | `accounts_join_links` | SHA-256 of the link's secret (unique), project, group, maker, when made, expiry, the limit of uses and the uses so far, the accounts that joined through it, who revoked it and when. State `active` or `revoked` as stored; `expired` and `used_up` observed ([GS-7a](#gs-7a--join-links)). |
 | Access request | `accounts_access_requests` | Who asks, the project (none for an installation permission), the permission, an optional reason, state (`pending`, `granted`, `declined`, `withdrawn`; `expired` observed), when asked and when it ends, who decided and when, the group it was granted through. At most one stored-pending per person, scope and permission ([GS-8](#gs-8--asking-for-access)). |
 | Group curation | `accounts_group_curations` | (project, group) unique, the item kinds the group curates there (F133). History after the switch: kept as stored, removed at a purge ([GS-10](#gs-10--the-move-and-the-upgrade-stop)). |
 | Group permissions | `accounts_group_permissions` | One per group: its grants (`view`, `curate:<kind>`, …), and which of DMW's own groups it is (`system`; (project, system) unique where set). Permissions revision 3 ([GS-1](#gs-1--groups-scopes-and-inclusion)). |
@@ -131,6 +132,8 @@ tag `accounts`.
 | Invite | `InvitationTerms` (email, account role, optional project and role) → invitation and acceptance token | `permission_denied`, `resource_not_found`, `resource_already_exists` | no |
 | List / revoke invitations | project or installation | `permission_denied`, `illegal_state_transition` | revoke: no |
 | Accept invitation | token, password, name → user, in the starter group of the invited role | `resource_not_found`, `illegal_state_transition`, `invalid_value` | no; exactly once |
+| Make / list / revoke join links | project, group, lifetime, limit of uses → link and secret, shown once | `permission_denied`, `resource_not_found`, `invalid_value`, `illegal_state_transition` | revoke: no |
+| Preview / join through a link | secret (join: and a session) → offer or state; the group joined | `resource_not_found`, `rate_limited`, `illegal_state_transition`, `permission_denied`, `resource_already_exists` | no; within its limit |
 | List / disable / enable users | administrator only | `permission_denied`, `illegal_state_transition` | no |
 | Create, list, read projects | name → project with its starter groups (creator in Administrators and, by default, Curators) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
 | `projects.list_readable` | principal → the listed projects the permission check lets them read: work across projects (Thread search, auto-settle) reads only those (SOT-01); the DMW core is listed but readable only by administrators (F62) | — | yes |
@@ -184,9 +187,9 @@ are.
 - **Bearer** (API clients): `Authorization: Bearer <token>`, no CSRF header.
 
 A session works only on the transport it was started for. Tokens are 32 random bytes,
-URL-safe, prefixed `dmws_` (sessions), `dmwi_` (invitations), `dmwd_` (device codes),
-`dmwm_` (scoped tokens), `dmwv_` (email verification) or `dmwr_` (password reset) so secret
-scanners spot them.
+URL-safe, prefixed `dmws_` (sessions), `dmwi_` (invitations), `dmwj_` (join links),
+`dmwd_` (device codes), `dmwm_` (scoped tokens), `dmwv_` (email verification) or `dmwr_`
+(password reset) so secret scanners spot them.
 
 HTTP for connectors (`dmw.api.routes.connectors`, connector-protocol.md, Pairing):
 `POST /connectors/device-authorizations` and `…/poll` need no session (the device code is
@@ -519,7 +522,7 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
 | Level | Who sets it | What |
 |---|---|---|
 | Installation | administrators, Administration (web-app.md WA-8) | accounts and sign-up approval; who may create projects and how many; whether a creator curates; server keys; ResearchSpace (K-13); the rules new projects start with |
-| Project | project administrators, the project's settings (WA-5) | members and roles; curators per item kind; the role new members join with; merge rules per kind of change; personal skills in shared Threads; publishing to ResearchSpace (K-13); write-back (F8, not yet) |
+| Project | project administrators, the project's settings (WA-5) | members and roles; curators per item kind; the group new members join; merge rules per kind of change; personal skills in shared Threads; publishing to ResearchSpace (K-13); write-back (F8, not yet) |
 | Personal | each user, on their own PC | which tools may run there (D7, D38) and the connector's permission profile; the profile only points there |
 
 ### ST-1 · Settings are records with a reason
@@ -528,7 +531,7 @@ At the switch to groups as permission sets (accepted 1 Nov 2026): `release_roles
 `server_key_groups` (project) become group permissions, `members_create_projects` becomes
 Everyone's "Create projects", the installation's `server_key_groups` approvals give way to GS-4
 (only key managers give the server's keys, with a reason), and `new_member_role` becomes the
-default group when adding people. Giving a group a permission is a grant, recorded with actor
+default group when adding people (`new_member_group`, 17 Nov 2026, GS-5). Giving a group a permission is a grant, recorded with actor
 and time as role and curator grants are; the other rules below keep their reason.
 `merge_rules` stays as stored: its columns then read "the author is in the project's
 Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
@@ -554,8 +557,11 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   unchanged; nothing decides by it. Whether it stops being written is a store-format
   decision, Johannes's. And `new_account_groups`, the installation groups new accounts join
   (F133, GP-3).
-- **Project** (`project_settings_changed`): `new_member_role` (preselected in the add and
-  invite forms), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
+- **Project** (`project_settings_changed`): `new_member_group` (GS-5: the project's own group
+  Add people and a new join link start at; none, the project's Readers; never set in the
+  installation's `new_projects`, since a new project's groups are made after its first rules;
+  records from before it read none), the **dead** `new_member_role` (kept as stored, copied
+  forward), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
   `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
   are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
   `publish_to_researchspace` (F5, default off; module D reads it through its port and
@@ -580,6 +586,22 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   installation's settings read-only; `PUT` with `rules` and `reason`), and `GET`/`PUT
   /api/accounts/installation-settings` (the records, newest last; `PUT` with `settings` and
   `reason`).
+- Rules › Rule history shows who changed each rule last and, on one line, the rules still at
+  the installation's defaults; it differs on purpose from the History tab's first rules entry,
+  which lists every rule the project's creation set.
+- The project's permission history (Q-67) names what each rules record changed (walk 4, 17 Nov
+  2026): its event carries the whole set it set (`rules_after`), the set of the record before
+  it (`rules_before`, none for the project's first) and the groups those name by their names
+  at the record's time, from the project's own group events (`rule_groups`); nothing new is
+  stored. The web shows each changed rule "from → to", the first record only the value it
+  set; a group with no name in that history reads by today's name, said so. A page reads
+  no more than it needs, never the history: with a rules record, one read of the rules record
+  before its first (index `project_change_order`), and for each rules record one read per
+  group its rules name, that group's last recorded name by then (index
+  `project_group_named_order`, of events that recorded a name); each read examines one event.
+  Without one, nothing more. An event that records no name, such as a join link revoked after
+  its group, leaves the last name recorded. Rules the screens hide (web `shownRules.ts`) are
+  named nowhere, and a record that changed only those makes no line.
 
 ### ST-2 · What is applied today, and the seams
 
@@ -706,7 +728,16 @@ tokens"); every other permission only by someone who holds it in that scope.
 Every project starts with Administrators, Curators (Curate every kind, nothing else),
 Contributors (View, Propose) and Readers (View); the former roles map onto them
 (`ROLE_PRESETS`). The creator joins Administrators, and Curators where `creator_curates` is
-set. "Default group when adding people" replaces `new_member_role`.
+set. "Default group when adding people" replaces `new_member_role`: the project's rule
+`new_member_group` (ST-1), changed with a reason on the project's Access page. Johannes, 17 Nov
+09:07: "I think those should be comfigurable by the project, i mean join links being reader by
+default makese sense b4 any adjustments, but you create them from within a group most of the
+times". Until the project chooses a group, and again once its chosen group is deleted, new
+members join its Readers; one rule presets both Add people and a new join link. Both start
+only at a group the maker may give a newcomer, as the server lists for an invitation (GS-7,
+GS-4), else at the least powerful such group. The rule shows on the Access page to whoever sees
+it, editable by whoever may change the project's rules, people managers or not; to the others
+with what they lack (GS-8). It is edited there only; the Rules tab says where.
 
 ### GS-6 · One decision, with its reason
 
@@ -732,6 +763,76 @@ project or into an installation group needs managing accounts. No invited accoun
 an administrator (PD-1). New invitations name no role; stored ones keep theirs and join its
 starter group. `new_member_role` leaves the rules, its stored value carried over.
 
+### GS-7a · Join links
+
+Tester comment #192.2 asked for a shareable link to join a project. Johannes, 13 Nov: "Yes, we
+should have sth like github here for managing those too to be able to revoke later", in answer
+to the recommendation "an expiring, revocable, use-limited group link".
+
+As built (provisional, `JoinLinkService`): whoever manages a project's people makes a link into
+one of its own groups they may give, as an invitation into it needs (`InvitationAuthority`),
+holding one hour to 90 days for 1 to 1000 people. The secret (`dmwj_`) is shown once and stored
+as its SHA-256. Project › Access lists the project's links with the group, maker, time made, uses
+and expiry; revoking one ends it at once. The link's page is `/join#secret=…`: the secret sits in
+the fragment, which no server or referrer sees, leaves the address bar when the page opens, and
+travels only in request bodies; while its holder signs in or registers the page keeps it in
+memory, and only the way back (`/join`) goes through the routing state, which sign-in and
+registration carry on. A deleted project's link says nothing it offered.
+
+Joining is ordered as accepting an invitation is, since MongoDB runs without transactions: the
+checks, then one commit point, then the membership. An account that used the link before is
+refused, whatever its membership, so a person a manager took out stays out. The checks are those
+of putting a person in (`GroupMemberService.check_addition`), by the maker as their account and
+rights are then. The commit point is one conditional write on the link that adds the account to
+those who used it and counts its use, only while the link is unrevoked, unexpired, below its
+limit and the account has not used it. Revoking writes the same document, so whichever comes
+first wins; of two people at the limit one gets in, and one account takes one use. Then the
+membership is written. Only the request that committed may give the use back, and only on a
+definite non-write (the person was put in meanwhile); a write that fails may have landed, so its
+use stays spent and the failure is logged. Any link not revoked yet can be revoked, used up or
+expired too; the Access page offers it for an active or used-up link, since a use given back
+makes a used-up link admit again, and not for an expired one, which never does. So a link gives
+nothing its group and its maker could not.
+
+Known limits: a crash between the commit and the membership leaves the use spent and the person
+outside the group, and a manager adds them by hand or makes a new link; the commit compares the
+expiry with the time read just before its write, so a join whose write lands a few milliseconds
+after the expiry is accepted.
+
+Accepted limits of accounts as a whole (Johannes to note): the maker's rights are read just
+before the commit, not inside it, the gap every addition in accounts has without transactions;
+and a history write can fail after the change it records.
+
+Signed out, the page offers sign-in or registration where the installation allows it, both of
+which come back to it, through an account that waits for confirmation or approval too.
+Previewing and joining take the sign-in backoff per client address, with its settings but
+counts of their own, so failed sign-ins and failed lookups do not add up: an unknown secret, a
+revoked, expired or used-up link and a refused join count; admissions don't, nor does a valid
+link's refusal only because this account used it or is in the group already. The web container
+gives the two routes their own request bucket, apart from sign-in's, with room for a seminar
+room of thirty previewing and joining from one shared address; the web app tries a preview or
+join the web container refused as busy again by itself after a short pause, saying so, since that
+refusal never reached the server. It never retries the server's lock, which would spend its
+holder's tries by itself: the page says the address is locked after too many links that did not
+work, and in how many minutes to open the link again. The page asks about a link once per
+opening (`useLoad` with `once`): a change of language does not ask again, nor does a lookup that got
+no answer until the person presses Try again, and leaving the page stops one still waiting. A link that does not work, an address
+without one and the lock each have the page's own words and a way onward (sign-in, or the
+projects when signed in), with no request ID. A new link starts at the group new members join
+(GS-5), or at the group whose screen it is made from, which lists that group's own links with
+Revoke as the Access page does; where its maker may not give that group,
+at the least powerful group they may give. It says what joining through it gives. The link's dialog and its
+page, like an invitation's page, name what it gives by the permissions' full names, a line each;
+the page has them from the preview, worked out as an invitation's offer is (F133). The issued
+link says apart the group it joins, how many people it admits and when the link expires, and a
+link's row how many of its places are used (a use can stay spent without a membership, so not
+"people joined") and the same expiry: the membership itself does not end then. Joined, or in the group already, the page says so once, naming the group and the project,
+with the project to open. The groups offered to an
+invitation or a link are only those whose permissions their maker may give, as sending checks; links and the join page
+name DMW's own groups as the group list does. Making and revoking a link are
+`join_link_made` and `join_link_revoked` in the permission history, by the group's identity even
+once it is removed; each use is a `group_member_added` naming the link.
+
 ### GS-8 · Asking for access
 
 Johannes, 1 Nov: "one unified way … turned on/off as a feature by just switching a single
@@ -744,8 +845,11 @@ As built (slice 3, server):
 - **One refusal shape.** Module A's decisions are the kernel's `ActionDecision` (`AccessAction`):
   a block is A's own code (`project_not_active`, `not_deletable`, `dmw_core`, concern `state`),
   a missing grant the kernel's `missing_permission` (concern `viewer`) with A's remedy
-  `{needs, holders, deciders, can_request}`. Module C's two permission codes became
-  `missing_permission` too, with the remedy A names for each follower.
+  `{needs, holders, holder_groups, deciders, can_request}`. Module C's two permission codes
+  became `missing_permission` too, with the remedy A names for each follower.
+  `holder_groups` names the groups of `holders`, in the same order, each with which of DMW's
+  own groups it is (`system`), so a refusal names those in the reader's language (walk 4,
+  17 Nov 2026); `holders`, the stored names alone, stays for web builds older than it.
 - **The remedy** (`domain/access_remedies.py`): the groups of the scope that give the grant,
   the installation's Administrators and Everyone aside, and who may put the person into one,
   by the checks of adding a member: the scope's manage permission, the rank and the grant

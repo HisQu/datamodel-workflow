@@ -349,7 +349,7 @@ export interface ToolRuntimesConfiguration {
 }
 export interface PythonRuntimeConfiguration {
   /**
-   * Offer the Python tool runtime when uv is found.
+   * Offer the Python tool runtime where DMW pins a uv for this system; the connector downloads it when a tool first needs it.
    */
   enabled: boolean;
   /**
@@ -368,10 +368,6 @@ export interface PythonRuntimeConfiguration {
    * Which PyTorch build a tool's environment gets (uv's --torch-backend): auto takes the one for this PC's graphics card from PyTorch's index, cpu the processor-only build.
    */
   torch_backend: "auto" | "cpu";
-  /**
-   * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
-   */
-  uv: string;
   /**
    * uv's download cache. Empty: uv's own default, shared with the PC's other uv projects.
    */
@@ -507,7 +503,7 @@ export interface ModelCatalogue1 {
  */
 export interface PythonRuntimeConfiguration1 {
   /**
-   * Offer the Python tool runtime when uv is found.
+   * Offer the Python tool runtime where DMW pins a uv for this system; the connector downloads it when a tool first needs it.
    */
   enabled: boolean;
   /**
@@ -526,10 +522,6 @@ export interface PythonRuntimeConfiguration1 {
    * Which PyTorch build a tool's environment gets (uv's --torch-backend): auto takes the one for this PC's graphics card from PyTorch's index, cpu the processor-only build.
    */
   torch_backend: "auto" | "cpu";
-  /**
-   * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
-   */
-  uv: string;
   /**
    * uv's download cache. Empty: uv's own default, shared with the PC's other uv projects.
    */

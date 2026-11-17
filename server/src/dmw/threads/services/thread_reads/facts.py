@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.run_needs import run_needs_of
 from dmw.threads.domain.status_projection import (
     Departure,
     OpenRun,
@@ -41,7 +42,16 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
     waits = tuple(wait for turn in overview.waiting if (wait := turn.wait) is not None)
     open_turn = view.open_turn
     turn_states = {turn_id: found.state for turn_id, found in overview.open_records.items()}
-    steps = step_details(loaded.steps, folded, view, turn_states=turn_states, waits=waits)
+    # From the open turn's request, also before its record is written (Sol r2).
+    on_server = open_turn is not None and open_turn.runs_on_server
+    steps = step_details(
+        loaded.steps,
+        folded,
+        view,
+        turn_states=turn_states,
+        waits=waits,
+        open_turn_on_server=on_server,
+    )
     host_offline = folded.state is ThreadState.SAVED
     # The open turn waits for its own tool runs' approval too (C1-01).
     asked = frozenset() if open_turn is None else view.open_calls_of(open_turn.request_entry)
@@ -49,11 +59,12 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
     def shown(turn_id: str) -> StepDisplayState:
         """An open turn's display state by C's one rule (D2-6), from its record and waits."""
         found = overview.open_records.get(turn_id)
-        own_calls = asked if open_turn is not None and turn_id == open_turn.turn_id else ()
+        is_open = open_turn is not None and turn_id == open_turn.turn_id
+        here = on_server if is_open else found is not None and found.runs_on_server
         return turn_display_state(
             found.state if found is not None else None,
-            turn_wait_kinds(turn_id, waits, own_calls),
-            host_offline=host_offline,
+            turn_wait_kinds(turn_id, waits, asked if is_open else ()),
+            host_offline=host_offline and not here,
         )
 
     return ThreadFacts(
@@ -70,6 +81,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
             for item in view.departures
         ],
         serves_participants=overview.serves_participants,
+        needs=run_needs_of(view, loaded.outline),
         waiting_for_sender=list(overview.waiting_for_sender),
         kept_input_changes=list(view.kept_input_changes),
         latest_outcome=view.latest_outcome,
@@ -78,6 +90,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
             revision=loaded.thread.revision,
             open_turn_state=state,
             waits=waits,
+            open_turn_on_server=on_server,
             tools=_waiting_tools(loaded.path, waits),
         ),
         detail=ThreadDetail(
@@ -86,6 +99,7 @@ def thread_facts(overview: ThreadOverview) -> ThreadFacts:
                     turn_id=open_turn.turn_id,
                     turn_kind=open_turn.turn_kind,
                     executor=open_turn.executor,
+                    runs_on_server=on_server,
                     step_key=open_turn.step_key,
                     request_entry=open_turn.request_entry,
                     requested_at=open_turn.requested_at,

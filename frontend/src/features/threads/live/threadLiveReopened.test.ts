@@ -8,7 +8,7 @@ import { ThreadLiveClient } from "./threadLiveClient";
 
 interface FakeSocket {
   readyState: number;
-  readonly fire: (type: "open" | "close", init?: { code: number }) => void;
+  readonly fire: (type: "open" | "close" | "message", init?: { code?: number; data?: string }) => void;
 }
 
 function sockets() {
@@ -23,8 +23,9 @@ function sockets() {
       close: () => { socket.readyState = 3; },
       send: () => undefined,
       fire: (type, init) => {
-        socket.readyState = type === "open" ? 1 : 3;
-        for (const listener of listeners.get(type) ?? []) listener(type === "close" ? { code: init?.code ?? 1006 } : {});
+        if (type !== "message") socket.readyState = type === "open" ? 1 : 3;
+        const event = type === "close" ? { code: init?.code ?? 1006 } : type === "message" ? { data: init?.data } : {};
+        for (const listener of listeners.get(type) ?? []) listener(event);
       },
     };
     made.push(socket);
@@ -33,12 +34,13 @@ function sockets() {
   return { made, createSocket };
 }
 
-function client(createSocket: (url: string) => WebSocket, onReopened: () => void): ThreadLiveClient {
+function client(createSocket: (url: string) => WebSocket, onReopened: () => void, onUnreadableMessage?: () => void): ThreadLiveClient {
   return new ThreadLiveClient({
     socketUrl: "ws://dmw.example.invalid/live",
     readEntries: () => Promise.resolve({ entries: [], lastEntryNumber: 0 }),
     onSessionEnded: () => undefined,
     onReopened,
+    onUnreadableMessage,
     createSocket,
   });
 }
@@ -74,4 +76,20 @@ it("reports no reconnect for a socket closed on purpose and opened again when a 
   expect(made.length).toBeGreaterThan(1);
   expect(onReopened).not.toHaveBeenCalled();
   live.dispose();
+});
+
+// Spec: F89: a tab left open across a deploy offers a reload instead of failing on answers it can no longer read.
+// Sol's round of 17 Nov, P2: the live socket dropped a message its build's schema rejects (a newer server's extra field)
+// without that look. A message this build cannot read asks for a newer build; it is still ignored.
+it("looks for a newer build when a live message breaks this build's schema", () => {
+  const { made, createSocket } = sockets();
+  const onUnreadableMessage = vi.fn();
+  const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const live = client(createSocket, () => undefined, onUnreadableMessage);
+  live.watch("run-1", 0);
+  made[0]?.fire("open");
+  made[0]?.fire("message", { data: JSON.stringify({ type: "thread_state", thread_id: "run-1", field_of_a_newer_build: true }) });
+  expect(onUnreadableMessage).toHaveBeenCalledTimes(1);
+  live.dispose();
+  quiet.mockRestore();
 });

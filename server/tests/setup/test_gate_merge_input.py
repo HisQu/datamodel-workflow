@@ -80,7 +80,9 @@ def test_a_fleet_job_runs_the_unit_it_was_given_and_plans_nothing(
     cli = importlib.import_module("gate_runner.cli")
     fleet = importlib.import_module("gate_runner.fleet")
     plan = importlib.import_module("gate_runner.plan")
-    found = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    found = SimpleNamespace(
+        packaged_in_full_gate=False, tray_in_full_gate=False, change=SimpleNamespace(base=None)
+    )
     units = plan.units_for(plan.Request(purpose=plan.Purpose.BUILD), FICTIONAL_COMMIT, found)
     (submitted,) = (unit for unit in units if unit.label == "server-rest")
     spec = fleet.job(submitted, tmp_path)
@@ -151,7 +153,9 @@ def test_a_fleet_gate_checks_head_merged_onto_integration(
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
     # No tray change: on a Linux host the tray refusal would come first (F2).
-    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    no_stage = SimpleNamespace(
+        packaged_in_full_gate=False, tray_in_full_gate=False, change=SimpleNamespace(base=None)
+    )
     monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: None if state.endswith("here") else "fleet")
     inputs: list[str] = []
@@ -224,7 +228,9 @@ def test_a_gate_whose_own_code_is_behind_origin_is_refused_before_any_job(
     monkeypatch.setattr(cli, "ROOT", shared)
     monkeypatch.setattr(cli, "head", lambda **_: tip)
     monkeypatch.setattr(cli, "gate_code", lambda: [code])
-    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    no_stage = SimpleNamespace(
+        packaged_in_full_gate=False, tray_in_full_gate=False, change=SimpleNamespace(base=None)
+    )
     monkeypatch.setattr(cli.levels, "classified", lambda *_args: no_stage)
     monkeypatch.setattr(fleet, "fleet_cli", lambda: "fleet")
     monkeypatch.setattr(fleet, "job", job)
@@ -264,7 +270,9 @@ def test_a_merge_gate_checks_head_even_when_integration_moves_after_its_prefligh
     tip = git(shared, "rev-parse", "HEAD").strip()
     moved = git(shared, "commit-tree", f"{tip}^{{tree}}", "-p", tip, "-m", "fetched").strip()
     inputs: list[str] = []
-    no_stage = SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+    no_stage = SimpleNamespace(
+        packaged_in_full_gate=False, tray_in_full_gate=False, change=SimpleNamespace(base=None)
+    )
 
     def classified_then_fetch(*_args: object) -> SimpleNamespace:
         git(shared, "update-ref", "refs/remotes/origin/v2", moved)
@@ -300,7 +308,9 @@ def test_the_commit_classified_is_the_commit_gated(
 
     def classified(_root: Path, tip: str, _integration: str) -> SimpleNamespace:
         classified_at.append(tip)
-        return SimpleNamespace(packaged_in_full_gate=False, tray_in_full_gate=False)
+        return SimpleNamespace(
+            packaged_in_full_gate=False, tray_in_full_gate=False, change=SimpleNamespace(base=None)
+        )
 
     def job(unit: SimpleNamespace, _checkout: Path, **_options: object) -> dict[str, object]:
         gated.append(unit.revision)

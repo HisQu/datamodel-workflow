@@ -379,8 +379,14 @@
             "title": "Deciders",
             "type": "array"
           },
+          "holder_groups": {
+            "description": "The groups that hold it, each saying whether it is one of DMW's own. Built without it,\nthe remedy names `holders` as people's own groups, so the two never disagree.",
+            "items": {"$ref": "#/components/schemas/RemedyGroup"},
+            "title": "Holder Groups",
+            "type": "array"
+          },
           "holders": {
-            "description": "The groups that hold it.",
+            "description": "The groups that hold it, by stored name; kept for web builds older than\n`holder_groups`, which names the same groups in the same order.",
             "items": {"type": "string"},
             "title": "Holders",
             "type": "array"
@@ -4325,6 +4331,14 @@
       "ConnectionBody": {
         "additionalProperties": false,
         "properties": {
+          "available": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.",
+            "title": "Available"
+          },
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
@@ -4409,13 +4423,27 @@
         "type": "object"
       },
       "ConnectionState": {
-        "enum": ["up_to_date", "update_available", "update_pending", "update_running"],
+        "enum": [
+          "up_to_date",
+          "update_available",
+          "update_pending",
+          "update_running",
+          "update_failed"
+        ],
         "title": "ConnectionState",
         "type": "string"
       },
       "ConnectionStatusBody": {
         "additionalProperties": false,
         "properties": {
+          "available": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A commit with no request that waits for 'Update now': an on_demand connection's newest, or one whose update Run was removed.",
+            "title": "Available"
+          },
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
@@ -10370,6 +10398,20 @@
         "title": "IssuedInvitationBody",
         "type": "object"
       },
+      "IssuedJoinLinkBody": {
+        "additionalProperties": false,
+        "properties": {
+          "link": {"$ref": "#/components/schemas/JoinLinkBody"},
+          "secret": {
+            "description": "Shown once; the server keeps only its digest.",
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": ["link", "secret"],
+        "title": "IssuedJoinLinkBody",
+        "type": "object"
+      },
       "ItemContent": {
         "discriminator": {
           "mapping": {
@@ -10773,6 +10815,156 @@
         },
         "required": ["items"],
         "title": "ItemsScope",
+        "type": "object"
+      },
+      "JoinLinkBody": {
+        "additionalProperties": false,
+        "description": "A link as the project's Access page lists it.",
+        "properties": {
+          "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
+          "group_id": {"title": "Group Id", "type": "string"},
+          "group_name": {
+            "description": "Empty if the group is gone.",
+            "title": "Group Name",
+            "type": "string"
+          },
+          "id": {"title": "Id", "type": "string"},
+          "made_at": {"format": "date-time", "title": "Made At", "type": "string"},
+          "made_by_name": {
+            "description": "Empty if the maker's account is gone.",
+            "title": "Made By Name",
+            "type": "string"
+          },
+          "maximum_uses": {"title": "Maximum Uses", "type": "integer"},
+          "project_id": {"title": "Project Id", "type": "string"},
+          "revoked_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Revoked At"
+          },
+          "state": {"$ref": "#/components/schemas/JoinLinkState"},
+          "uses": {"title": "Uses", "type": "integer"}
+        },
+        "required": [
+          "id",
+          "project_id",
+          "group_id",
+          "group_name",
+          "made_by_name",
+          "made_at",
+          "expires_at",
+          "maximum_uses",
+          "uses",
+          "state",
+          "revoked_at"
+        ],
+        "title": "JoinLinkBody",
+        "type": "object"
+      },
+      "JoinLinkOfferBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
+          "group_name": {"title": "Group Name", "type": "string"},
+          "group_system": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SystemGroup"},
+              {"type": "null"}
+            ],
+            "description": "Which of DMW's own groups it is, if any."
+          },
+          "holding": {
+            "$ref": "#/components/schemas/OfferedHoldingBody",
+            "description": "What joining gives in the project (F133)."
+          },
+          "kind_words": {
+            "$ref": "#/components/schemas/ProcessTermsBody",
+            "description": "The process ontology's words for the kinds joining lets them curate, and only those: the holder may not be signed in, so their app has no words yet."
+          },
+          "made_by_name": {"title": "Made By Name", "type": "string"},
+          "project_id": {"title": "Project Id", "type": "string"},
+          "project_name": {"title": "Project Name", "type": "string"}
+        },
+        "required": [
+          "project_id",
+          "project_name",
+          "group_name",
+          "group_system",
+          "made_by_name",
+          "expires_at",
+          "holding",
+          "kind_words"
+        ],
+        "title": "JoinLinkOfferBody",
+        "type": "object"
+      },
+      "JoinLinkPreviewBody": {
+        "additionalProperties": false,
+        "description": "What a link says to whoever holds it: its state, and while active what it offers.",
+        "properties": {
+          "offer": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/JoinLinkOfferBody"},
+              {"type": "null"}
+            ],
+            "description": "None unless the link is active."
+          },
+          "state": {"$ref": "#/components/schemas/JoinLinkState"}
+        },
+        "required": ["state", "offer"],
+        "title": "JoinLinkPreviewBody",
+        "type": "object"
+      },
+      "JoinLinkRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {
+            "description": "One of the project's own groups the caller may give.",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "lifetime_hours": {
+            "description": "Until when it holds, from now (≤ 90 days).",
+            "minimum": 1,
+            "title": "Lifetime Hours",
+            "type": "integer"
+          },
+          "maximum_uses": {
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Maximum Uses",
+            "type": "integer"
+          },
+          "project_id": {"title": "Project Id", "type": "string"}
+        },
+        "required": ["project_id", "group_id", "lifetime_hours", "maximum_uses"],
+        "title": "JoinLinkRequestBody",
+        "type": "object"
+      },
+      "JoinLinkSecretBody": {
+        "additionalProperties": false,
+        "description": "In a body, not the URL, so the secret stays out of logs and history.",
+        "properties": {
+          "secret": {"format": "password", "title": "Secret", "type": "string", "writeOnly": true}
+        },
+        "required": ["secret"],
+        "title": "JoinLinkSecretBody",
+        "type": "object"
+      },
+      "JoinLinkState": {
+        "enum": ["active", "revoked", "expired", "used_up"],
+        "title": "JoinLinkState",
+        "type": "string"
+      },
+      "JoinedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {"title": "Project Id", "type": "string"}
+        },
+        "required": ["project_id"],
+        "title": "JoinedBody",
         "type": "object"
       },
       "JsonValue": {},
@@ -12393,7 +12585,7 @@
       },
       "OfferedHoldingBody": {
         "additionalProperties": false,
-        "description": "What an invitation's account will hold in the invited project (F133): through the\nstarter group of its role and its groups (permissions revision 3).",
+        "description": "What an invitation's account, or a join link's joiner, will hold in the project (F133):\nthrough the groups it puts them into (permissions revision 3).",
         "properties": {
           "curated_kinds": {
             "items": {"type": "string"},
@@ -13098,7 +13290,9 @@
           "group_included",
           "group_overrides_changed",
           "group_excluded",
-          "group_order_changed"
+          "group_order_changed",
+          "join_link_made",
+          "join_link_revoked"
         ],
         "title": "PermissionChange",
         "type": "string"
@@ -13189,6 +13383,14 @@
             ],
             "title": "Item Kind"
           },
+          "join_link_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The join link made, revoked or joined through (#192.2); None otherwise.",
+            "title": "Join Link Id"
+          },
           "overrides": {
             "anyOf": [
               {
@@ -13214,6 +13416,31 @@
               {"$ref": "#/components/schemas/ProjectRole"},
               {"type": "null"}
             ]
+          },
+          "rule_groups": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/HistoryGroupBody"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a rule record: the project's groups its rules before and after name, by their names then; a group missing here has no name in the project's history.",
+            "title": "Rule Groups"
+          },
+          "rules_after": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "For a rule record: the rules it set, the whole set."
+          },
+          "rules_before": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "For a rule record after the project's first: the rules in force before it."
           },
           "user": {
             "anyOf": [
@@ -14711,7 +14938,8 @@
           "pinning_projects",
           "release_roles",
           "server_key_groups",
-          "installation_merges_system_changes"
+          "installation_merges_system_changes",
+          "new_member_group"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -14731,6 +14959,14 @@
             "propertyNames": {"$ref": "#/components/schemas/ChangeKind"},
             "title": "Merge Rules",
             "type": "object"
+          },
+          "new_member_group": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The ID of the project's own group a new join link and Add people start at; None: the project's Readers. Always None in the rules new projects start with.",
+            "title": "New Member Group"
           },
           "personal_skills_in_shared_threads": {
             "title": "Personal Skills In Shared Threads",
@@ -14926,6 +15162,11 @@
             "title": "Requested At",
             "type": "string"
           },
+          "runs_on_server": {
+            "description": "Its record says the server runs it (a built-in tool, P-3): no PC is part of it, also once\nthe server claimed it (`dispatched`).",
+            "title": "Runs On Server",
+            "type": "boolean"
+          },
           "state": {
             "anyOf": [
               {"$ref": "#/components/schemas/TurnState"},
@@ -14947,6 +15188,7 @@
           "turn_id",
           "turn_kind",
           "executor",
+          "runs_on_server",
           "step_key",
           "request_entry",
           "requested_at",
@@ -16529,6 +16771,28 @@
         "title": "ReleaseRequestBody",
         "type": "object"
       },
+      "RemedyGroup": {
+        "additionalProperties": false,
+        "description": "A group that gives a refused action's missing grant, as its refusal names it.",
+        "properties": {
+          "name": {
+            "description": "The group's name as stored: people's own name for it, DMW's English name for its own.",
+            "title": "Name",
+            "type": "string"
+          },
+          "system": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Which of DMW's own groups it is, as module A names them (`administrators`, `readers`),\nso a screen names it in the reader's language (walk 4 of 17 Nov); None for people's own.",
+            "title": "System"
+          }
+        },
+        "required": ["name", "system"],
+        "title": "RemedyGroup",
+        "type": "object"
+      },
       "RemoteRevocation": {
         "description": "What the provider said to a revocation; recorded apart from the local stop (D8).",
         "enum": ["revoked", "failed", "unsupported"],
@@ -18045,6 +18309,25 @@
         },
         "required": ["runs", "batches", "results", "proposals", "kept"],
         "title": "RunErasureSummary",
+        "type": "object"
+      },
+      "RunNeeds": {
+        "additionalProperties": false,
+        "description": "What the Run needs, by the process schema it follows now.",
+        "properties": {
+          "connector": {
+            "description": "A step runs on a DMW Connector: an agent works on it, or its tool is not built in\n(processes.md P-3), or it runs units as sub-Runs there; or the Run follows no process schema,\nand its agent answers messages.",
+            "title": "Connector",
+            "type": "boolean"
+          },
+          "llm": {
+            "description": "An LLM carries out part of a step (`KIND_AXES`) or of its sub-Runs, or the Run follows no\nprocess schema: the Run's LLM choice and the message field for an agent.",
+            "title": "Llm",
+            "type": "boolean"
+          }
+        },
+        "required": ["connector", "llm"],
+        "title": "RunNeeds",
         "type": "object"
       },
       "RunValues": {
@@ -21426,6 +21709,10 @@
             ],
             "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)."
           },
+          "needs": {
+            "$ref": "#/components/schemas/RunNeeds",
+            "description": "Whether the Run needs a DMW Connector and an LLM, by the process schema it follows\n(`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an\nagent only where it does."
+          },
           "projection": {"$ref": "#/components/schemas/ThreadProjection"},
           "route_unavailable_because": {
             "anyOf": [
@@ -21459,6 +21746,7 @@
           "settings",
           "bindings",
           "serves_participants",
+          "needs",
           "projection",
           "detail"
         ],
@@ -23927,6 +24215,12 @@
         "title": "UnitsBody",
         "type": "object"
       },
+      "UpdateFailure": {
+        "description": "Why an update request failed: what it needs and is gone. Safe to show; the web app\nwords each one.",
+        "enum": ["workflow_unavailable", "corpus_missing", "source_commit_missing"],
+        "title": "UpdateFailure",
+        "type": "string"
+      },
       "UpdateFromMainBody": {
         "additionalProperties": false,
         "properties": {
@@ -23948,6 +24242,13 @@
       "UpdateRequestBody": {
         "additionalProperties": false,
         "properties": {
+          "failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpdateFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why a failed request can't go on; 'Update now' asks again."
+          },
           "new_commit": {"title": "New Commit", "type": "string"},
           "old_commit": {
             "anyOf": [
@@ -27814,6 +28115,344 @@
           }
         },
         "summary": "Revoke a pending invitation",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/join-links": {
+      "get": {
+        "operationId": "list_join_links_api_accounts_join_links_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/JoinLinkBody"},
+                  "title": "Response List Join Links Api Accounts Join Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A project's join links, newest first",
+        "tags": ["accounts"]
+      },
+      "post": {
+        "operationId": "make_join_link_api_accounts_join_links_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/JoinLinkRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/IssuedJoinLinkBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Make a link into one of a project's groups; its secret comes back once",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/join-links/join": {
+      "post": {
+        "operationId": "join_through_link_api_accounts_join_links_join_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/JoinLinkSecretBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/JoinedBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no link has this secret."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: revoked, expired or used up (`details.state`); `resource_already_exists`: in the group already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`rate_limited`: too many unknown secrets from here."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Join a link's group with the signed-in account",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/join-links/preview": {
+      "post": {
+        "operationId": "preview_join_link_api_accounts_join_links_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/JoinLinkSecretBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/JoinLinkPreviewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no link has this secret."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`rate_limited`: too many unknown secrets from here."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What a join link offers, for whoever holds its secret",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/join-links/{link_id}/revoke": {
+      "post": {
+        "operationId": "revoke_join_link_api_accounts_join_links__link_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {"title": "Link Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: not active any more."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Revoke a join link at once",
         "tags": ["accounts"]
       }
     },
@@ -42612,6 +43251,115 @@
         "tags": ["project content"]
       }
     },
+    "/api/projects/{project_id}/content/workflows-giving": {
+      "get": {
+        "operationId": "list_workflows_giving_api_projects__project_id__content_workflows_giving_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "The data type's class IRI.",
+            "in": "query",
+            "name": "gives",
+            "required": true,
+            "schema": {
+              "description": "The data type's class IRI.",
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Gives",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Commit ID of the model version.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"type": "string"},
+                  "title": "Response List Workflows Giving Api Projects  Project Id  Content Workflows Giving Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The Workflows of a model version (the latest if none is named) whose outputs may give a data type or a kind of it, whatever they start from",
+        "tags": ["project content"]
+      }
+    },
     "/api/projects/{project_id}/content/workflows/{workflow}/step-plans": {
       "get": {
         "description": "Any reviewed Workflow version the project may name, an earlier one too, as module B plans\na run's steps (`step_plans`), not only one the project lists (`prepare`). It may name its\nown versions and what a library version it pins holds in its reviewed history, never a\nlibrary's drafts (`may_reference`, M-3, JD-2); and only a version merged into its\nproject's `main` (`is_reviewed`, P-5), since only reviewed items' pins were admitted (M-3:\n\"pins inside reviewed items are the project's own content or its libraries'\"). A draft's\nplans are the editor's (WD-1+3 slice 4).",
@@ -43241,6 +43989,95 @@
         },
         "summary": "Remove a curator assignment",
         "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/data-model-changes": {
+      "get": {
+        "description": "The content versions a release may be checked against (K-12); the first always counts.",
+        "operationId": "read_data_model_changes_api_projects__project_id__data_model_changes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {"default": 50, "minimum": 1, "title": "Limit", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/VersionLabelBody"},
+                  "title": "Response Read Data Model Changes Api Projects  Project Id  Data Model Changes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The project content's versions that changed its ontology modules or shapes",
+        "tags": ["versions"]
       }
     },
     "/api/projects/{project_id}/datasets": {
@@ -49310,7 +50147,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Ask for the import of the branch's current head (an on_demand update)",
+        "summary": "Ask for the import of the branch's current head (an on_demand update or a retry)",
         "tags": ["source connections"]
       }
     },

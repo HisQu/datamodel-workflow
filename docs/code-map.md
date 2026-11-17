@@ -149,7 +149,7 @@ Owner: Web app.
 - **`errors/`** The app's error model (`UiError`), the text that describes each error, and the `ErrorNotice` component.
 - **`features/`** One folder per product area: its pages, panels and their logic.
 - **`i18n/`** The i18next setup and the English and German texts, one JSON file per area.
-- **`projects/`** The chosen project and everything about one project (web-app.md WA-5): its context, the project menu in the top bar (`menu/`), all projects (`list/`), creating one (`create/`), and a project's settings (`settings/`): members, roles and curations, rules and defaults, and the permission history.
+- **`projects/`** The chosen project and everything about one project (web-app.md WA-5): its context, the project menu in the top bar (`menu/`), all projects (`list/`), creating one (`create/`), its members as sentences name them (`members/`), and a project's settings (`settings/`): members, roles and curations, rules and defaults, and the permission history.
 - **`serverStatus/`** The top-bar indicator of whether the server is reachable: it polls the server's readiness check (connected, database down, unreachable).
 - **`session/`** The browser session: its state machine and React provider (who is signed in, the CSRF token, permissions).
 - **`shared/`** Non-visual helpers shared across features: formatting, loading, references and IDs, a stable text hash (`hashing/`), the route table (`routing/`), the state-machine engine, local storage, the line and field diffs (`diff/`), and a text file download (`files/`).
@@ -288,7 +288,7 @@ Baseline: 13 imports against the order, each with its reason. It only shrinks.
 | `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
 | `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 409 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 388 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

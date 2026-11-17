@@ -1,7 +1,7 @@
 """Version labels (ADR-0033, built provisionally, awaiting acceptance): what a change set
 proposes, the labels of exact versions, a subject's labels, the content versions that
-changed what a Workflow reads, and F33's update or derive. Reading needs `read_project`;
-a reference must be the project's own or a pinned library's (`require_in_project`).
+changed what a Workflow reads or the data model, and F33's update or derive. Reading needs
+`read_project`; a reference must be the project's own or a pinned library's (`require_in_project`).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -129,6 +129,24 @@ async def read_content_versions(
         latest, workflow_reference, limit=limit
     )
     return [VersionLabelBody.of(label, latest.collection_id) for label in labels]
+
+
+@versions_router.get(
+    "/projects/{project_id}/data-model-changes",
+    summary="The project content's versions that changed its ontology modules or shapes",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_data_model_changes(
+    project_id: str,
+    caller: Caller,
+    limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE_SIZE,
+) -> list[VersionLabelBody]:
+    """The content versions a release may be checked against (K-12); the first always counts."""
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    own = await caller.content.project_content.project_content(project)
+    labels = await caller.content.version_labels.data_model_changes(own.collection_id, limit=limit)
+    return [VersionLabelBody.of(label, own.collection_id) for label in labels]
 
 
 @versions_router.get(

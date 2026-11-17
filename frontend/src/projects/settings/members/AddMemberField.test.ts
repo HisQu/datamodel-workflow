@@ -110,4 +110,21 @@ describe("AddMemberField", () => {
     expect(onAddToGroup).not.toHaveBeenCalled();
     expect(container.querySelector<HTMLInputElement>(`input[aria-label="${i18n.t("projects.invitation.link")}"]`)?.value).toContain("fictional-token");
   });
+
+  // Spec: IM-PROJECTS Permissions (F133), a default group for new users: the field never falls
+  // back to the top group. Sol review of 70ecf8112: the chosen group removed while the field was
+  // open made the next addition go into the first group offered, Administrators.
+  it("falls back to the default group, not the top one, when the chosen group is gone", async () => {
+    const withAdministrators = [{ groupId: "fictional-administrators", name: "Administrators", installation: false }, ...GROUPS];
+    const show = (groups: typeof withAdministrators) =>
+      act(async () => {
+        root.render(createElement(AddMemberField, { groups, defaultGroupId: "fictional-contributors", onAddToGroup }));
+        await Promise.resolve();
+      });
+    await show(withAdministrators);
+    await choose(container.querySelector("select"), "fictional-reviewers");
+    await show(withAdministrators.filter((group) => group.groupId !== "fictional-reviewers"));
+
+    expect(container.querySelector("select")?.value).toBe("fictional-contributors");
+  });
 });

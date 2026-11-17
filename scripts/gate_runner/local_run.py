@@ -43,9 +43,15 @@ from .common import (
 from .containers import Exchange, test_against_databases
 from .outcomes import RERUN_LIMIT, forbidden_outcomes
 from .phases import PhaseLog
-from .plan import LANES, GateUnit, Stage
+from .plan import LANES, GateUnit, Stage, needs_web_packages
 from .runs import GateRun, leftover_runs, remove_run
-from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
+from .snapshot import (
+    claimed_snapshot,
+    install_node_packages,
+    record_history,
+    refresh_snapshot,
+    remove_tree,
+)
 from .stale import DEFAULT_AGE_HOURS, stale_runs
 from .static_checks import SERVER_TESTS_RECIPE, check_recipes, leaf_table, run_static_checks
 from .watch import SAMPLE_SECONDS
@@ -291,8 +297,15 @@ def server_tests(  # noqa: PLR0913
         build_nrese=build_nrese,
     )
 
+    web_packages = needs_web_packages(unit)
+    if web_packages:
+        steps.insert(0, "npm ci of frontend/ (when its lock changed): tests here read TypeScript")
+
     def against_databases(checkout: Path, phases: PhaseLog) -> None:
         try:
+            if web_packages:
+                with phases.phase("node-packages") as phase:
+                    install_node_packages(checkout, phase, ("frontend",))
             if build_nrese:
                 with phases.phase(NRESE_BUILD_RECIPE) as phase:
                     run([tool("just"), NRESE_BUILD_RECIPE], checkout, phase=phase)
@@ -377,7 +390,7 @@ def run_in_snapshot(  # noqa: PLR0913
     failure: str | None = "interrupted"
     try:
         with phases.phase("snapshot"):
-            prepare_snapshot(snapshot, unit.revision)
+            prepare_snapshot(snapshot, unit.revision, unit.base)
         with phases.phase("server-environment") as phase:
             run([tool("uv"), "sync", "--directory", "server", "--locked"], snapshot, phase=phase)
         if unit.stages & {Stage.SERVER_TESTS, Stage.DB_FREE_TESTS}:
@@ -416,10 +429,11 @@ def run_in_snapshot(  # noqa: PLR0913
     return 0
 
 
-def prepare_snapshot(snapshot: Path, commit: str) -> None:
-    """The snapshot holds `commit`'s files, its installed packages kept, and the tracked-file
-    list: archive and list name the commit itself, so a HEAD that moves meanwhile can't put
-    another tree under its name (C3-06)."""
+def prepare_snapshot(snapshot: Path, commit: str, base: str | None = None) -> None:
+    """The snapshot holds `commit`'s files, its installed packages kept, the tracked-file list
+    and, given its merge `base` with the integration branch, what changed since (record_history):
+    each names its commit, so a HEAD that moves meanwhile can't put another tree under its name
+    (C3-06). Without a base, a check that compares with the integration branch fails here."""
     git = tool("git")
     with subprocess.Popen(
         [git, "archive", "--format=tar", commit], cwd=ROOT, stdout=subprocess.PIPE
@@ -430,6 +444,8 @@ def prepare_snapshot(snapshot: Path, commit: str) -> None:
     listing = [git, "ls-tree", "-r", "-z", "--name-only", commit]
     tracked = subprocess.run(listing, cwd=ROOT, capture_output=True, check=True).stdout
     (snapshot / TRACKED_FILES).write_bytes(tracked)
+    if base is not None:
+        record_history(snapshot, ROOT, commit, base)
 
 
 def plan(  # noqa: PLR0913

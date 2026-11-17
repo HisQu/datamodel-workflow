@@ -7,8 +7,15 @@ from enum import StrEnum
 from typing import override
 
 import pytest
+from pydantic import ValidationError
 
-from dmw.kernel.action_decisions import ActionDecision, DecisionRefusal, RefusalConcern
+from dmw.kernel.action_decisions import (
+    AccessRemedy,
+    ActionDecision,
+    DecisionRefusal,
+    RefusalConcern,
+    RemedyGroup,
+)
 
 
 class _Name(StrEnum):
@@ -66,3 +73,21 @@ def test_an_enum_that_repeats_a_code_or_leaves_out_its_concern_is_refused() -> N
 
         class _Silent(DecisionRefusal):
             QUIET = "fictional_quiet"
+
+
+def test_a_remedy_names_its_holders_once_whichever_fields_it_is_given() -> None:
+    """Sol's round of 17 Nov: `holders` stays for older web builds beside `holder_groups`. Given
+    only the names, the groups are built from them as people's own; given both, they must name
+    the same groups, so the two never disagree."""
+    named = AccessRemedy.model_validate(
+        {"needs": "view", "holders": ["Seminar"], "deciders": [], "can_request": False}
+    )
+    assert named.holder_groups == [RemedyGroup(name="Seminar", system=None)]
+    with pytest.raises(ValidationError, match="name different groups"):
+        AccessRemedy(
+            needs="view",
+            holders=["Seminar"],
+            holder_groups=[RemedyGroup(name="Contributors", system="contributors")],
+            deciders=[],
+            can_request=False,
+        )

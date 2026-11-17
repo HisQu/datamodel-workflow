@@ -215,6 +215,27 @@ async def list_workflows(  # noqa: PLR0913, PLR0917 - the route and its query fi
 
 
 @process_contracts_router.get(
+    "/projects/{project_id}/content/workflows-giving",
+    summary="The Workflows of a model version (the latest if none is named) whose outputs may "
+    "give a data type or a kind of it, whatever they start from",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def list_workflows_giving(
+    project_id: str,
+    caller: Caller,
+    gives: Annotated[
+        str, Query(min_length=1, max_length=2000, description="The data type's class IRI.")
+    ],
+    version: VersionQuery = None,
+) -> list[str]:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    giving = await caller.content.type_contracts.workflows_giving(model_version, gives)
+    return [str(reference) for reference in giving]
+
+
+@process_contracts_router.get(
     "/projects/{project_id}/content/steps",
     summary="The steps a project can use at a model version (the latest if none is named), "
     "its libraries' included, with their inputs and outputs",

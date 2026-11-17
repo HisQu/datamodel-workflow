@@ -6,7 +6,7 @@ import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useProjects } from "../../../projects/projectContext";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
-import { useMemberNames } from "../../threads/data/useMemberNames";
+import { useMemberNames } from "../../../projects/members/useMemberNames";
 import ReviewStateBadge from "../list/ReviewStateBadge";
 
 /**

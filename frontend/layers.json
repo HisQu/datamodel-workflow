@@ -258,11 +258,6 @@
         "reason": "import { useUnsavedDraft } from \"../processAuthoring/draft/useUnsavedDraft\"; export these bindings from features/processAuthoring/index.ts."
       },
       {
-        "file": "features/auth/InvitationAcceptancePage.tsx",
-        "imports": "features/workflows",
-        "reason": "import { itemKindText } from \"../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
-      },
-      {
         "file": "features/auth/LandingPage.tsx",
         "imports": "features/guide",
         "reason": "import GuideLink from \"../guide/GuideLink\"; export these bindings from features/guide/index.ts."
@@ -333,16 +328,6 @@
         "reason": "import { routeChoicesOf } from \"../../threads/hosting/routeChoices\"; export these bindings from features/threads/index.ts."
       },
       {
-        "file": "features/discussion/DiscussionPanel.test.ts",
-        "imports": "features/threads",
-        "reason": "vi.mock(\"../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
-      },
-      {
-        "file": "features/discussion/DiscussionPanel.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
         "file": "features/editing/useEditSession.ts",
         "imports": "features/processAuthoring",
         "reason": "import { useUnsavedDraft } from \"../processAuthoring/draft/useUnsavedDraft\"; export these bindings from features/processAuthoring/index.ts."
@@ -376,11 +361,6 @@
         "file": "features/importProposals/ImportProposalPage.tsx",
         "imports": "features/reviews",
         "reason": "import ReviewStateBadge from \"../reviews/list/ReviewStateBadge\"; export these bindings from features/reviews/index.ts."
-      },
-      {
-        "file": "features/importProposals/ImportProposalPage.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
       },
       {
         "file": "features/issueReports/IssueReportPage.tsx",
@@ -463,16 +443,6 @@
         "reason": "import DocumentVersionName from \"../../sources/document/DocumentVersionName\"; export these bindings from features/sources/index.ts."
       },
       {
-        "file": "features/knowledgeData/extractions/LineageNotice.test.ts",
-        "imports": "features/threads",
-        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
-      },
-      {
-        "file": "features/knowledgeData/extractions/LineageNotice.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
         "file": "features/knowledgeData/lenses/TermDataUses.tsx",
         "imports": "features/sources",
         "reason": "import DocumentVersionName from \"../../sources/document/DocumentVersionName\"; export these bindings from features/sources/index.ts."
@@ -480,7 +450,7 @@
       {
         "file": "features/knowledgeData/provenance/ProvenancePanel.tsx",
         "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+        "reason": "import { useThreadOverview } from \"../../threads/data/useThreadOverview\"; export these bindings from features/threads/index.ts."
       },
       {
         "file": "features/knowledgeData/provenance/ProvenancePanel.tsx",
@@ -491,21 +461,6 @@
         "file": "features/knowledgeData/releases/ReleaseButton.tsx",
         "imports": "features/threads",
         "reason": "import { useHerePath, useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "features/knowledgeData/releases/ReleasePage.test.ts",
-        "imports": "features/threads",
-        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
-      },
-      {
-        "file": "features/knowledgeData/releases/ReleasePage.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "features/knowledgeData/releases/ReleaseRequestSummary.tsx",
-        "imports": "features/versions",
-        "reason": "import ContentVersionName from \"../../versions/labels/ContentVersionName\"; export these bindings from features/versions/index.ts."
       },
       {
         "file": "features/knowledgeData/releases/ReleaseRequestSummary.tsx",
@@ -530,7 +485,7 @@
       {
         "file": "features/knowledgeData/results/AcceptResultStep.tsx",
         "imports": "features/threads",
-        "reason": "import { decidedResultOf } from \"../../threads/entries/humanStepResponse\"; import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
+        "reason": "import { decidedResultOf } from \"../../threads/entries/humanStepResponse\"; export these bindings from features/threads/index.ts."
       },
       {
         "file": "features/knowledgeData/results/ResultPicker.test.ts",
@@ -798,11 +753,6 @@
         "reason": "import TermSearch from \"../../ontology/browse/TermSearch\"; export these bindings from features/ontology/index.ts."
       },
       {
-        "file": "features/reviews/candidates/ResolvedCandidate.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
         "file": "features/reviews/checks/CheckFindingView.tsx",
         "imports": "features/items",
         "reason": "import ItemReferenceName from \"../../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
@@ -823,39 +773,14 @@
         "reason": "vi.mock(\"../../discussion/DiscussionPanel\") mocks DiscussionPanel; export DiscussionPanel from features/discussion/index.ts and mock that public entry."
       },
       {
-        "file": "features/reviews/context/ContextPane.test.ts",
-        "imports": "features/threads",
-        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
-      },
-      {
         "file": "features/reviews/context/ContextPane.tsx",
         "imports": "features/discussion",
         "reason": "import DiscussionPanel from \"../../discussion/DiscussionPanel\"; export these bindings from features/discussion/index.ts."
       },
       {
         "file": "features/reviews/context/ContextPane.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "features/reviews/context/ContextPane.tsx",
         "imports": "features/workflows",
         "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
-      },
-      {
-        "file": "features/reviews/context/PresenceBar.tsx",
-        "imports": "features/threads",
-        "reason": "import type { MemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "features/reviews/context/ReviewRequests.tsx",
-        "imports": "features/threads",
-        "reason": "import type { MemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "features/reviews/decide/DownloadMenu.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
       },
       {
         "file": "features/reviews/decide/proposalMarkdown.ts",
@@ -899,11 +824,6 @@
       },
       {
         "file": "features/reviews/page/DecisionHistory.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "features/reviews/page/DecisionHistory.tsx",
         "imports": "features/versions",
         "reason": "import ConfirmedVersions from \"../../versions/merge/ConfirmedVersions\"; export these bindings from features/versions/index.ts."
       },
@@ -913,29 +833,9 @@
         "reason": "import { useItemVersionPair } from \"../../items/changes/useItemVersionPair\"; import FieldChangeList from \"../../items/changes/FieldChangeList\"; export these bindings from features/items/index.ts."
       },
       {
-        "file": "features/reviews/page/ReviewHeader.test.ts",
-        "imports": "features/threads",
-        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
-      },
-      {
         "file": "features/reviews/page/ReviewHeader.tsx",
         "imports": "features/changeSets",
         "reason": "import { readableChangeSetTitle } from \"../../changeSets/changeSetTitle\"; export these bindings from features/changeSets/index.ts."
-      },
-      {
-        "file": "features/reviews/page/ReviewHeader.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "features/reviews/page/ReviewWorkspace.test.ts",
-        "imports": "features/threads",
-        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
-      },
-      {
-        "file": "features/reviews/page/ReviewWorkspace.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
       },
       {
         "file": "features/reviews/page/TermDiscussionsPanel.tsx",
@@ -1151,11 +1051,6 @@
         "file": "features/sources/import/PrivateRepositoryStep.tsx",
         "imports": "features/profile",
         "reason": "import { connectAndReturnHere } from \"../../profile/connections/connectProvider\"; export these bindings from features/profile/index.ts."
-      },
-      {
-        "file": "features/sources/import/importSetup.ts",
-        "imports": "features/ontology",
-        "reason": "import { hasNoContentYet } from \"../../ontology/modelVersions\"; export these bindings from features/ontology/index.ts."
       },
       {
         "file": "features/sources/import/useImportPreparation.ts",

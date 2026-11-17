@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from dmw.content.public.process import BaseType, GivenType, WiringFacts, as_destinations
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef
 from dmw.threads.domain.lifecycles import StepProgressState
-from dmw.threads.domain.status_projection import projected_value
+from dmw.threads.domain.projected_values import projected_value
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

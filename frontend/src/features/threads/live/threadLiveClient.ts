@@ -47,6 +47,8 @@ export interface ThreadLiveClientOptions {
   /** Once per drop of the open socket, at the next open, also after nothing was watched: the server may have restarted,
    * as for a deploy (F164). Never for the first open, nor a close and reopen on purpose with no drop between. */
   readonly onReopened?: () => void;
+  /** A message broke the live schema and was ignored: this tab may run an older build than the server (F89). */
+  readonly onUnreadableMessage?: () => void;
   readonly createSocket?: (url: string) => WebSocket;
 }
 
@@ -247,11 +249,10 @@ export class ThreadLiveClient {
     try {
       message = parseServerMessage(text);
     } catch (caught) {
-      if (caught instanceof JsonContractError) {
-        console.error("A live message breaks the contract; it was ignored.", caught);
-        return;
-      }
-      throw caught;
+      if (!(caught instanceof JsonContractError)) throw caught;
+      console.error("A live message breaks the contract; it was ignored.", caught);
+      this.options.onUnreadableMessage?.();
+      return;
     }
     if (
       message.type === "thread_list" ||

@@ -1,7 +1,7 @@
 /**
  * A tool runtime as the PC's own page shows it (plan CI-4.6): whether the tools that need it
- * can run here. Python tools need uv, which a PC without one gets from DMW when the first
- * tool runs, or when the owner asks here.
+ * can run here. Python tools need the uv DMW pins, which the connector downloads when the
+ * first tool runs, or when the owner asks here.
  */
 export interface ToolRuntimePageEntry {
   readonly runtime: "python";

@@ -222,6 +222,34 @@ def test_a_head_that_moves_after_planning_changes_nothing_the_gate_reads(
     assert not gate.tracked_at(planned, "later.txt")
 
 
+# Spec: the gate-tool-truth brief (17 Nov 2026): a snapshot holds no history, so where it is made
+# it records its merge base with origin/v2, the paths changed since and their files at the base;
+# a check reads them through tracked_files as it reads git in a working tree. Without a base the
+# change is unknown, never empty.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+def test_a_snapshot_records_what_changed_since_its_merge_base(
+    gate: ModuleType, shared: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    history = importlib.import_module("tracked_files")
+    base = git(shared, "rev-parse", "HEAD").strip()
+    commit(shared, "notes.txt", "changed on the branch\n")
+    commit(shared, "added.txt", "new on the branch\n")
+    tip = git(shared, "rev-parse", "HEAD").strip()
+    monkeypatch.setattr(gate, "ROOT", shared)
+
+    gate.prepare_snapshot(tmp_path / "gate", tip, base)
+    gate.prepare_snapshot(tmp_path / "no-base", tip)
+
+    snapshot = tmp_path / "gate"
+    assert history.changed_files(snapshot) == {"notes.txt", "added.txt"}
+    assert history.base_text(snapshot, "notes.txt") == "fictional\n"
+    assert history.base_text(snapshot, "added.txt") == ""
+    unchanged = (shared / ".gitignore").read_text(encoding="utf-8")
+    assert history.base_text(snapshot, ".gitignore") == unchanged
+    no_base = tmp_path / "no-base"
+    assert (history.changed_files(no_base), history.base_text(no_base, "notes.txt")) == (None, None)
+
+
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
 def test_the_exchange_lanes_plan_names_its_stacks_and_the_focused_one_leaves_it_out(
     gate: ModuleType,

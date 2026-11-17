@@ -10,6 +10,10 @@
     "reasonHint": "Why this changes. Everyone who reads the history sees it.",
     "save": "Save"
   },
+  "shownToConfirm": {
+    "failed": "What you confirm couldn't be shown. Try again where it failed.",
+    "loading": "Wait until what you confirm is shown."
+  },
   "source": {
     "copy": "Copy",
     "layout": "Layout",

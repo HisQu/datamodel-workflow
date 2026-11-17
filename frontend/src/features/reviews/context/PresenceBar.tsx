@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { PresentPerson } from "../../../api/content/reviewCollaborationApi";
-import type { MemberNames } from "../../threads/data/useMemberNames";
+import type { MemberNames } from "../../../projects/members/useMemberNames";
 import PersonAvatar from "../../../ui/avatars/PersonAvatar";
 
 /**

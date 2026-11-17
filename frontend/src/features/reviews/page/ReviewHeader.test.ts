@@ -6,7 +6,7 @@ import i18n from "../../../i18n";
 import { fictionalReview } from "../state/reviewFixtures";
 import ReviewHeader from "./ReviewHeader";
 
-vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: null, nameOf: () => "Someone (…629e3c)" }) }));
+vi.mock("../../../projects/members/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: null, nameOf: () => "Someone (…629e3c)" }) }));
 const { projectsShown } = vi.hoisted(() => ({ projectsShown: { list: [] as { projectId: string; name: string }[] } }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ projects: { status: "loaded", value: projectsShown.list } }) }));
 

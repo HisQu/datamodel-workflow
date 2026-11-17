@@ -3,6 +3,7 @@ import AuthCubeShell from "../features/auth/AuthCubeShell";
 import FirstAdministratorSetupPage from "../features/auth/FirstAdministratorSetupPage";
 import ForgotPasswordPage from "../features/auth/ForgotPasswordPage";
 import InvitationAcceptancePage from "../features/auth/InvitationAcceptancePage";
+import JoinLinkPage from "../features/auth/JoinLinkPage";
 import RegisterPage from "../features/auth/RegisterPage";
 import ResetPasswordPage from "../features/auth/ResetPasswordPage";
 import WaitingForApprovalPage from "../features/auth/WaitingForApprovalPage";
@@ -79,6 +80,7 @@ export const WINDOW_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.login, element: <AuthCubeShell /> },
       { path: ROUTE_PATTERNS.firstAdministratorSetup, element: <FirstAdministratorSetupPage /> },
       { path: ROUTE_PATTERNS.invitationAcceptance, element: <InvitationAcceptancePage /> },
+      { path: ROUTE_PATTERNS.joinLink, element: <JoinLinkPage /> },
       { path: ROUTE_PATTERNS.waitingApproval, element: <WaitingForApprovalPage /> },
       { path: ROUTE_PATTERNS.verifyEmail, element: <VerifyEmailPage /> },
       { path: ROUTE_PATTERNS.forgotPassword, element: <ForgotPasswordPage /> },

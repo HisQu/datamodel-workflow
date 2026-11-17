@@ -7,6 +7,7 @@ import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../
 import { clearPreparedAnswer, readPreparedAnswer } from "../prepare/preparedAnswer";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
+import { ShownReports, useShownReports } from "../../../shared/loading/shownToConfirm";
 import AppButton from "../../../ui/buttons/AppButton";
 import RunMarkdown from "./RunMarkdown";
 import SourceView from "../../../ui/content/source/SourceView";
@@ -33,7 +34,7 @@ import { actionDecision } from "../page/viewerActions";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
-import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
+import { requestTranslation, responseDefinition, reviewedInputOf, reviewPartOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import EntryLink from "./EntryLink";
 import { ProposedInstanceData } from "./InstanceDataOutput";
 
@@ -233,7 +234,10 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   const commentRequired = definition.kind === "text" || (definition.kind === "review_output" && definition.commentRequired);
   const commentMissing = commentRequired && comment.trim() === "";
   const fileMissing = definition.kind === "workspace_file" && !fitsSuffixes(workspaceFile.trim(), definition.suffixes);
-  const ready = !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
+  // What the step shows as the thing confirmed is fully shown first (the orchestrator, 17 Nov).
+  const shown = useShownReports();
+  const waitsForShown = shown.shown === "shown" ? undefined : t(`common.shownToConfirm.${shown.shown}`);
+  const ready = shown.shown === "shown" && !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
   const settled = state.status === "submitting" || state.status === "succeeded";
 
   const send = () => {
@@ -258,7 +262,9 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   return (
     <>
       {payload.answered_talk === null || payload.answered_talk === undefined ? null : <TalkAnswer talk={payload.answered_talk} />}
-      <HumanStepInputs payload={payload} edited={editedView} />
+      <ShownReports.Provider value={shown.report}>
+        <HumanStepInputs payload={payload} edited={editedView} />
+      </ShownReports.Provider>
       <div className="app-surface-muted space-y-2 rounded p-3">
         {definition.kind === "choice" ? (
           <FieldGroup legend={t("threads.humanStep.choose")}>
@@ -287,7 +293,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         </Field>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         <div className="flex flex-wrap gap-2">
-          <AppButton variant="primary" size="sm" disabled={!ready || settled} onClick={send}>
+          <AppButton variant="primary" size="sm" disabled={!ready || settled} unavailable={waitsForShown} onClick={send}>
             {definition.kind !== "review_output" ? t("threads.humanStep.send") : review?.changed === true ? t("threads.humanStep.submitEdited") : t("threads.humanStep.confirm")}
           </AppButton>
           {review?.changed === true && !settled ? (
@@ -341,7 +347,8 @@ function fitsSuffixes(path: string, suffixes: readonly string[]): boolean {
 /**
  * An answer, and the result it sent: an annotation set shows in the span view, marked
  * confirmed or edited against the set the step reviewed (as v1 showed the reviewed
- * result). Without the request in the loaded log, it only says that a result was sent.
+ * result). It says "reviewed" only where the step reviewed a result; an answer whose request the loaded log lacks (a
+ * page further back) only says that a result was sent.
  */
 export function HumanInputBody({ payload, reviewed, request }: { payload: HumanInputPayload; reviewed?: StructuredOutput; request?: ThreadEntry["payload"] }) {
   const { t, i18n } = useTranslation();
@@ -351,7 +358,13 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
   const choice = (payload.choice !== null ? labels?.[payload.choice] : null) ?? (choices?.kind === "choice" ? choices.options.find((option) => option.key === payload.choice)?.label : null) ?? null;
   const result = payload.result;
   const edited = result?.output_kind === "annotations" && reviewed?.output_kind === "annotations" ? !sameAnnotations(reviewed, result) : null;
-  const resultNote = edited === null ? t("threads.humanStep.sentResult") : edited ? t("threads.humanStep.editedResult") : t("threads.humanStep.confirmedResult");
+  // A release step's answer is its part of the release, not a reviewed result; the part is worded as the graph words it.
+  const releasePart = choices?.kind === "release_part" ? t(`workflows.node.releaseParts.${choices.part}`) : null;
+  const reviews = reviewed !== undefined || (choices !== null && reviewPartOf(choices) !== null);
+  const resultNote =
+    releasePart !== null ? t("threads.humanStep.sentReleasePart", { part: releasePart })
+    : edited !== null ? t(edited ? "threads.humanStep.editedResult" : "threads.humanStep.confirmedResult")
+    : t(reviews ? "threads.humanStep.sentResult" : "threads.humanStep.sentAResult");
   return (
     <div className="space-y-1 text-sm">
       <p className="app-text-muted text-xs">

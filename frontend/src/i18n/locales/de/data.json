@@ -151,21 +151,46 @@
     "title": "Herkunft"
   },
   "release": {
+    "blocked": {
+      "noAccepted": "Noch nichts zu veröffentlichen: Kein Ergebnis ist angenommen, und eine Datenveröffentlichung enthält angenommene Ergebnisse. Nehmen Sie zuerst ein Ergebnis in seiner Durchsicht an.",
+      "noDataModel": "Noch nichts zu veröffentlichen: Dieses Projekt hat kein Datenmodell, und eine Datenveröffentlichung wird gegen eines geprüft."
+    },
     "button": "Neue Datenveröffentlichung …",
+    "currentVersion": "Aktuelle Inhaltsversion:",
     "download": "Herunterladen",
     "downloadAlways": "Jede Datenveröffentlichung lässt sich auch als Datei herunterladen (N-Quads oder TriG), jedes Mal genau dieselben Bytes.",
+    "holds": "Eine Datenveröffentlichung enthält die Aussagen der gewählten Ergebnisse mit ihrer Provenienz, die Module des Datenmodells in dieser Inhaltsversion und den Volltext jedes Dokuments, aus dem die Ergebnisse stammen. Veröffentlichen Sie nur Texte, die veröffentlicht werden dürfen.",
+    "holdsLabel": "Enthält",
+    "holdsShort": "Aussagen und Provenienz der Ergebnisse, die Module des Datenmodells, den Volltext ihrer Dokumente",
+    "latestChange": "Letzte Änderung des Datenmodells",
     "metadataFirst": "Das ist die erste Datenveröffentlichung des Projekts: Sie legt die Reihe der Datenveröffentlichungen an. Geben Sie ihr einen Titel und eine Lizenz.",
     "metadataFromLast": "Wie in der letzten Datenveröffentlichung; Änderungen gelten ab dieser.",
     "metadataInDialog": "Titel, Lizenz und Beschreibung werden im Schritt „Die Veröffentlichung beschreiben“ des Prozessschemas zur Datenveröffentlichung gesetzt.",
-    "modelVersionHint": "Die Datenveröffentlichung wird als Ganzes gegen diese Version geprüft: die Begriffe jedes Ergebnisses, dann Shapes und Konsistenz der zusammengeführten Ergebnisse. Eine Datenveröffentlichung, die nicht besteht, wird nicht erstellt.",
-    "newestVersion": "{{name}} ({{time}}, neueste)",
+    "modelVersionHint": "Angeboten werden nur die Inhaltsversionen, die das Datenmodell geändert haben, seine Ontologiemodule oder Shapes. Die Datenveröffentlichung wird als Ganzes gegen das Datenmodell der gewählten geprüft: die Begriffe jedes Ergebnisses, dann Shapes und Konsistenz der zusammengeführten Ergebnisse. Eine Datenveröffentlichung, die nicht besteht, wird nicht erstellt.",
     "noModelVersion": "Dieses Projekt hat noch keine Inhaltsversion. Eine Datenveröffentlichung wird gegen eine geprüft.",
     "noResearchSpace": "ResearchSpace ist auf dieser Installation nicht eingerichtet.",
     "none": "Noch keine Datenveröffentlichung.",
     "number": "Datenveröffentlichung {{number}}",
     "numberWithTitle": "Datenveröffentlichung {{number}} · {{title}}",
-    "olderVersion": "{{name}} ({{time}})",
+    "openResult": "Ergebnis öffnen",
+    "origin": {
+      "accepted": "Angenommen von {{name}}, {{time}}",
+      "accepted_you": "Von Ihnen angenommen, {{time}}",
+      "agent": "Von einem Agentenschritt erstellt, den {{name}} gestartet hat, {{time}}",
+      "agent_you": "Von einem Agentenschritt erstellt, den Sie gestartet haben, {{time}}",
+      "carried": "Übernommen von {{name}}, {{time}}",
+      "carried_you": "Von Ihnen übernommen, {{time}}",
+      "processSchema": "Prozessschema",
+      "review": "In einer Durchsicht von {{name}} erstellt, {{time}}",
+      "review_you": "In Ihrer Durchsicht erstellt, {{time}}",
+      "run": "Durchlauf öffnen"
+    },
     "projectOff": "Dieses Projekt veröffentlicht nicht in ResearchSpace. Die Projektadministration kann es in den Einstellungen des Projekts einschalten.",
+    "relation": {
+      "current": "sie ist die gewählte.",
+      "earlierDataModel": "ihr Datenmodell hat sich nach der gewählten geändert; die Datenveröffentlichung wird gegen die gewählte geprüft.",
+      "sameDataModel": "keine Inhaltsversion seit der gewählten hat ein Ontologiemodul oder Shapes geändert; sie hat also dasselbe Datenmodell."
+    },
     "results": "Angenommene Ergebnisse",
     "step": {
       "members_one": "{{count}} Ergebnis",

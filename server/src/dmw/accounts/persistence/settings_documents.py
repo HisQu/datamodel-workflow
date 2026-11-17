@@ -77,6 +77,8 @@ class ProjectSettingsDocument(StoredDocument):
     installation_merges_system_changes: bool = True
     """Absent from records made before the rule existed: on, as the installation merged then
     (MA-C1)."""
+    new_member_group: uuid.UUID | None = None
+    """Absent from records made before the rule existed (17 Nov): None, the project's Readers."""
 
     @classmethod
     def of(cls, settings: ProjectSettings) -> Self:
@@ -96,6 +98,9 @@ class ProjectSettingsDocument(StoredDocument):
             release_roles=sorted(settings.release_roles),
             server_key_groups=sorted(group.value for group in settings.server_key_groups),
             installation_merges_system_changes=settings.installation_merges_system_changes,
+            new_member_group=None
+            if settings.new_member_group is None
+            else settings.new_member_group.value,
         )
 
     def domain(self) -> ProjectSettings:
@@ -115,6 +120,9 @@ class ProjectSettingsDocument(StoredDocument):
             release_roles=frozenset(self.release_roles),
             server_key_groups=frozenset(GroupId(group) for group in self.server_key_groups),
             installation_merges_system_changes=self.installation_merges_system_changes,
+            new_member_group=None
+            if self.new_member_group is None
+            else GroupId(self.new_member_group),
         )
 
 

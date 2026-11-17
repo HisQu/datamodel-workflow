@@ -27,10 +27,14 @@ from dmw.content.git_host.connection_records import (
     ConnectionView,
     RequestProgress,
     SourceConnection,
+    UpdateFailure,
     UpdatePolicy,
     UpdateRequest,
     UpdateRequestState,
+    asked_again,
+    moves_forward,
     read_connections,
+    with_request,
     write_connections,
 )
 from dmw.content.versioning.repository_layout import branch_reference
@@ -52,6 +56,7 @@ __all__ = [
     "RequestProgress",
     "SourceConnection",
     "SourceConnectionService",
+    "UpdateFailure",
     "UpdatePolicy",
     "UpdateRequest",
     "UpdateRequestState",
@@ -198,7 +203,8 @@ class SourceConnectionService:
         """Ask for the import of the branch's current head (the `on_demand` path, "update
         now", or a retry after a failure). A source that follows an upstream fetches it first
         (built provisionally: whoever may propose changes may make DMW fetch). Nothing new is
-        created if that commit is imported or has a request already."""
+        created if that commit is imported or has a request already; a failed one is asked
+        again: pending, with the Thread it had, so that module C starts a new one."""
         if await self._host.mirror_of(source_id) is not None:
             await self._host.fetch_mirror(source_id)
         async with self._host.write_lock(source_id):
@@ -209,8 +215,11 @@ class SourceConnectionService:
                 raise _invalid(_Reason.NO_COMMIT)
             if head == connection.full_baseline:
                 return self._view(connection, head)
-            updated = _with_request(connection, head, connection.full_baseline)
-            await self._store(source_id, _replace(data, updated))
+            updated = with_request(connection, head, connection.full_baseline)
+            if updated is connection:
+                updated = asked_again(connection, head)
+            if updated is not connection:
+                await self._store(source_id, _replace(data, updated))
         return self._view(updated, head)
 
     async def pending(
@@ -272,11 +281,32 @@ class SourceConnectionService:
             connection = _find(data, connection_id)
             requests = tuple(
                 replace(request, state=state, thread=thread or request.thread, detail=detail)
-                if request.new_commit == new_commit and _forward(request.state, state)
+                if request.new_commit == new_commit and moves_forward(request.state, state)
                 else request
                 for request in connection.requests
             )
             await self._store(source_id, _replace(data, replace(connection, requests=requests)))
+
+    async def withdraw(
+        self, source_id: CollectionId, connection_id: str, new_commit: GitObjectId
+    ) -> None:
+        """Module C found the request's Run removed: the request goes, and nothing starts it
+        again by itself. A branch head left with no request waits for a person's "Update now"
+        (`available`). Built provisionally, awaiting acceptance (the orchestrator, 16 Nov)."""
+        async with self._host.write_lock(source_id):
+            data = await self._load(source_id)
+            connection = _find(data, connection_id)
+            kept = tuple(r for r in connection.requests if r.new_commit != new_commit)
+            if kept == connection.requests:
+                return
+            head = await self._head(source_id, connection.branch)
+            unrequested = head is not None and all(r.new_commit != head for r in kept)
+            withdrawn = replace(
+                connection,
+                requests=kept,
+                available=head if unrequested else connection.available,
+            )
+            await self._store(source_id, _replace(data, withdrawn))
 
     async def imported(
         self, source_id: CollectionId, connection_id: str, source_commit: GitObjectId
@@ -350,7 +380,7 @@ class SourceConnectionService:
         if head is None or head == connection.full_baseline:
             return connection
         if connection.policy is UpdatePolicy.AUTOMATIC:
-            return _with_request(
+            return with_request(
                 connection,
                 head,
                 None
@@ -368,6 +398,8 @@ class SourceConnectionService:
                 state = ConnectionState.UPDATE_AVAILABLE
             elif matching.state is UpdateRequestState.PENDING:
                 state = ConnectionState.UPDATE_PENDING
+            elif matching.state is UpdateRequestState.FAILED:
+                state = ConnectionState.UPDATE_FAILED
             else:
                 state = ConnectionState.UPDATE_RUNNING
         return ConnectionView(connection, head, state)
@@ -405,33 +437,6 @@ def _new_connection(  # noqa: PLR0913 - the facts of one connection, by keyword
         requests=(),
         available=None,
         imported_selection=None if baseline is None else baseline.selection,
-    )
-
-
-def _with_request(
-    connection: SourceConnection, head: GitObjectId, old: GitObjectId | None
-) -> SourceConnection:
-    if any(request.new_commit == head for request in connection.requests):
-        return connection
-    request = UpdateRequest(head, old, UpdateRequestState.PENDING)
-    return replace(connection, requests=(*connection.requests, request), available=None)
-
-
-_ORDER: Final = {
-    UpdateRequestState.PENDING: 0,
-    UpdateRequestState.STARTED: 1,
-    UpdateRequestState.PROPOSED: 2,
-    UpdateRequestState.FAILED: 2,
-}
-
-
-def _forward(current: UpdateRequestState, new: UpdateRequestState) -> bool:
-    """Pending to started to proposed or failed; a failed request may be asked again, and a
-    started one may say more about why it waits."""
-    return (
-        _ORDER[new] > _ORDER[current]
-        or (current is UpdateRequestState.FAILED and new is UpdateRequestState.PENDING)
-        or current is new is UpdateRequestState.STARTED
     )
 
 
