@@ -90,7 +90,7 @@ function LoadedPart({
   return (
     <div className="space-y-3">
       {earlier !== null ? <ReleaseRequestSummary projectId={projectId} request={earlier} /> : null}
-      {part === "what" ? <WhatStep projectId={projectId} draft={draft} onChange={change} versions={context.versions} choices={context.choices} origins={context.origins} /> : null}
+      {part === "what" ? <WhatStep projectId={projectId} draft={draft} onChange={change} versions={context.versions} current={context.current} choices={context.choices} summaries={context.summaries} /> : null}
       {part === "metadata" ? <MetadataStep draft={draft} onChange={change} firstRelease={context.series === null} /> : null}
       {part === "where" ? <WhereStep draft={draft} onChange={change} available={context.researchSpace.available} canPublish={canPublish} /> : null}
       {state.status === "failed" ? (

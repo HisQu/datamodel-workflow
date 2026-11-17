@@ -464,11 +464,6 @@
       },
       {
         "file": "features/knowledgeData/releases/ReleaseRequestSummary.tsx",
-        "imports": "features/versions",
-        "reason": "import ContentVersionName from \"../../versions/labels/ContentVersionName\"; export these bindings from features/versions/index.ts."
-      },
-      {
-        "file": "features/knowledgeData/releases/ReleaseRequestSummary.tsx",
         "imports": "features/workflows",
         "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
       },

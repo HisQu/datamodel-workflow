@@ -7,6 +7,7 @@ import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../
 import { clearPreparedAnswer, readPreparedAnswer } from "../prepare/preparedAnswer";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
+import { ShownReports, useShownReports } from "../../../shared/loading/shownToConfirm";
 import AppButton from "../../../ui/buttons/AppButton";
 import RunMarkdown from "./RunMarkdown";
 import SourceView from "../../../ui/content/source/SourceView";
@@ -233,7 +234,10 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   const commentRequired = definition.kind === "text" || (definition.kind === "review_output" && definition.commentRequired);
   const commentMissing = commentRequired && comment.trim() === "";
   const fileMissing = definition.kind === "workspace_file" && !fitsSuffixes(workspaceFile.trim(), definition.suffixes);
-  const ready = !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
+  // What the step shows as the thing confirmed is fully shown first (the orchestrator, 17 Nov).
+  const shown = useShownReports();
+  const waitsForShown = shown.shown === "shown" ? undefined : t(`common.shownToConfirm.${shown.shown}`);
+  const ready = shown.shown === "shown" && !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
   const settled = state.status === "submitting" || state.status === "succeeded";
 
   const send = () => {
@@ -258,7 +262,9 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   return (
     <>
       {payload.answered_talk === null || payload.answered_talk === undefined ? null : <TalkAnswer talk={payload.answered_talk} />}
-      <HumanStepInputs payload={payload} edited={editedView} />
+      <ShownReports.Provider value={shown.report}>
+        <HumanStepInputs payload={payload} edited={editedView} />
+      </ShownReports.Provider>
       <div className="app-surface-muted space-y-2 rounded p-3">
         {definition.kind === "choice" ? (
           <FieldGroup legend={t("threads.humanStep.choose")}>
@@ -287,7 +293,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         </Field>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         <div className="flex flex-wrap gap-2">
-          <AppButton variant="primary" size="sm" disabled={!ready || settled} onClick={send}>
+          <AppButton variant="primary" size="sm" disabled={!ready || settled} unavailable={waitsForShown} onClick={send}>
             {definition.kind !== "review_output" ? t("threads.humanStep.send") : review?.changed === true ? t("threads.humanStep.submitEdited") : t("threads.humanStep.confirm")}
           </AppButton>
           {review?.changed === true && !settled ? (

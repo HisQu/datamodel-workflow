@@ -132,6 +132,14 @@ export interface HumanGeneration {
   readonly reviewer: string;
   /** `<thread>#<n>` of the output the participant reviewed. */
   readonly reviewedOutput: string | null;
+  /** The Workflow version that places the review step; `null` in records before W-13. */
+  readonly placement: RecordedPlacement | null;
+}
+
+/** Where the step that made a result is placed: a Workflow version and its key there (W-13). */
+export interface RecordedPlacement {
+  readonly workflow: string;
+  readonly key: string;
 }
 
 export interface CurationDecision {
@@ -332,6 +340,14 @@ function readStatement(value: unknown): Statement {
   };
 }
 
+/** The server leaves `placement` out where it recorded none. */
+function readPlacement(body: JsonObject): RecordedPlacement | null {
+  const placement = body["placement"];
+  if (placement === undefined || placement === null) return null;
+  const object = readObject(placement, "placement");
+  return { workflow: readString(object, "workflow"), key: readString(object, "key") };
+}
+
 function readGeneration(body: JsonObject): AgentGeneration | HumanGeneration | CarriedForwardGeneration {
   const kind = readOneOf(body, "kind", GENERATION_KINDS);
   if (kind === "carried_forward") {
@@ -347,6 +363,7 @@ function readGeneration(body: JsonObject): AgentGeneration | HumanGeneration | C
       step: readString(body, "step"),
       reviewer: readString(body, "reviewer"),
       reviewedOutput: readNullableString(body, "reviewed_output"),
+      placement: readPlacement(body),
     };
   }
   const route = readObject(body["route"], "route");

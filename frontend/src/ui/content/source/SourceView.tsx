@@ -2,6 +2,7 @@ import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { lazy, Suspense, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import AppButton from "../../buttons/AppButton";
+import { useReportShown } from "../../../shared/loading/shownToConfirm";
 import LoadingIndicator from "../../feedback/LoadingIndicator";
 import ModalShell from "../../overlays/ModalShell";
 import { classNames } from "../../styles/classNames";
@@ -86,8 +87,16 @@ export function SourceToolbar({ value, children }: { value: string; children?: R
 export function FullSource(props: ComponentProps<typeof MonacoSource>) {
   const { t } = useTranslation();
   return (
-    <Suspense fallback={<LoadingIndicator label={t("common.source.loadingEditor")} className="py-6" />}>
+    <Suspense fallback={<LoadingEditor label={t("common.source.loadingEditor")} />}>
       <MonacoSource {...props} />
     </Suspense>
   );
+}
+
+const LOADING = { status: "loading" } as const;
+
+/** The editor's place while it loads; a step that asks to confirm what it shows waits meanwhile. */
+function LoadingEditor({ label }: { label: string }) {
+  useReportShown(LOADING);
+  return <LoadingIndicator label={label} className="py-6" />;
 }

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
+import { useReportShown } from "../../../../shared/loading/shownToConfirm";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
@@ -59,10 +60,14 @@ export default function TextWithStatements({ document, project, results, annotat
   const placement = useMemo(() => regestParts(shown, document.segments, results), [shown, document.segments, results]);
   const commits = useMemo(() => [...new Set([...placement.parts.values(), placement.unplaced].flat().map((placed) => placed.modelCommit))].filter((commit) => commit !== ""), [placement]);
   const cards = useTermCardsByCommit(project, commits);
+  // Both always settle: a profile or terms that can't be read fall back to none.
+  const laidOut = profile !== null && commits.every((commit) => cards.has(commit));
+  // A step that asks to confirm these statements waits until they are laid out.
+  useReportShown({ status: laidOut ? "loaded" : "loading" });
   const { byPart, unplaced } = useMemo(() => {
     // Each statement is laid out once, by its project's profile and its model version's terms
     // (AB-5); until both are read, the text shows without them, so nothing jumps when they come.
-    if (profile === null || commits.some((commit) => !cards.has(commit))) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
+    if (!laidOut) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
     const layOut = (placed: PlacedStatement) => {
       const terms = cards.get(placed.modelCommit) ?? null;
       const descriptions = describeStatement(placed.statement, individuals, (iri) => terms?.has(iri) === true);
@@ -72,7 +77,7 @@ export default function TextWithStatements({ document, project, results, annotat
       byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbNamedIndividuals(statements, layOut))])),
       unplaced: saidFirst(absorbNamedIndividuals(placement.unplaced, layOut)),
     };
-  }, [placement, commits, individuals, cards, profile]);
+  }, [placement, laidOut, individuals, cards, profile]);
   // Every statement key leads to all the keys of the line that shows it.
   const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
   const lineKeys = useMemo(() => new Map(allLines.flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [allLines]);
