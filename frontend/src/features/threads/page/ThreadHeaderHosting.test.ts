@@ -15,7 +15,6 @@ vi.mock("../runGraph/RunGraphButton", () => ({ default: () => null }));
 vi.mock("../llmChoice/RunsWithCard", () => ({ ThreadDefaultRunsWith: () => null }));
 vi.mock("../../../api/access/accessRequestsApi", () => ({ listOwnRequests: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn(() => Promise.resolve([])) }));
-vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => "set up my PC" }));
 vi.mock("../../../api/threads/threadHostingApi", () => ({
   listThreadHostOffers: vi.fn(() => Promise.resolve([])),
   readAutomaticHost: vi.fn(() => Promise.resolve(null)),
@@ -88,7 +87,7 @@ it("lets the host of a Run that needs no PC hand it over or decline a request fo
   await act(async () => { button("threads.header.handOver")?.click(); await Promise.resolve(); });
   expect(approveHostRequest).toHaveBeenCalledWith("request-1", 4);
   expect(container.textContent).not.toContain("threads.header.notRunning");
-  expect(container.textContent).not.toContain("set up my PC");
+  expect(container.textContent).not.toContain("connectors.setup.button.label");
 });
 
 it("offers someone else the host role of a Run that needs no PC, locked with the remedy where its process schema refuses them", async () => {
