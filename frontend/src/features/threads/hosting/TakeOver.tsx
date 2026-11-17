@@ -12,6 +12,7 @@ import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision, actionOffer, forkAtLatestLacking, heldByItsHost, lackedRunPermission } from "../page/viewerActions";
 import { askToTakeOver, askToTakeOverAutomatically } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
+import { hostRoleText } from "./hostRoleWords";
 import HostingRow from "./HostingRow";
 import { useShownHostOffer } from "./incomingHostOffers";
 
@@ -21,7 +22,7 @@ const ANSWER_POLL_MILLISECONDS = 10_000;
 /**
  * Someone else's Thread (F55; T-9): whose PC it runs on, and taking it over. With the host's
  * offer, its card shows at once, and its Take over accepts it. Without one, Take over asks
- * the host, after a short confirmation that it then runs on your PC and subscription; the
+ * the host, after a short confirmation of what taking it over means (`hostRoleText`); the
  * host approves with one click. When the host doesn't hand it over, you fork it and run your
  * copy (Q-19: picking up "is a fork"); a saved Thread offers the fork at once, as its host may
  * be away, and asking still, as its host may only have stopped running it. An offer has one
@@ -54,7 +55,7 @@ export default function TakeOver({ overview, lastEntryNumber, placed }: { overvi
       unavailable={locked !== undefined || asking?.refusal == null ? undefined : refusalText(t, asking.refusal)}
       onClick={() => { setConfirming(true); }}
     >
-      {t(request.ended ? "threads.header.askAgain" : "threads.header.takeOver")}
+      {t(request.ended ? "threads.header.askAgain" : hostRoleText(overview, "takeOver"))}
     </AppButton>
   );
 
@@ -86,7 +87,7 @@ export default function TakeOver({ overview, lastEntryNumber, placed }: { overvi
   );
 }
 
-/** The confirmation before asking: it then runs on your PC and subscription; the hosting form when the connector needs choosing. */
+/** The confirmation before asking: what taking it over means for this Run (`hostRoleText`); the hosting form when the connector needs choosing. */
 function AskTheHost({ overview, host, onAsked, onCancel }: { overview: ThreadOverview; host: string; onAsked: (request: HostOffer) => void; onCancel: () => void }) {
   const { t } = useTranslation();
   const [choosing, setChoosing] = useState(false);
@@ -100,9 +101,9 @@ function AskTheHost({ overview, host, onAsked, onCancel }: { overview: ThreadOve
     });
   };
   return (
-    <StatusMessage tone="info" title={t("threads.takeOver.title", { host })}>
+    <StatusMessage tone="info" title={t(hostRoleText(overview, "askTitle"), { host })}>
       <div className="space-y-3">
-        <p>{t("threads.takeOver.explanation", { host })}</p>
+        <p>{t(hostRoleText(overview, "askExplanation"), { host })}</p>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         {choosing ? (
           <HostingChoiceForm

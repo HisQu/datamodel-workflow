@@ -48,6 +48,10 @@ from dmw.threads.services.thread_log.guards import require_host, require_no_open
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from pydantic import JsonValue
+
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.persistence.thread_records import ThreadRecord
@@ -63,6 +67,9 @@ class OpenHostOffer:
 
     offer: StoredHostOffer
     thread: ThreadRecord
+    taker_refusal: Mapping[str, JsonValue] | None = None
+    """For a request for the actor's role: module A's refusal of the person asking as the
+    Run's host (`RunAdmission.host_refusal`); None when it admits them, and for an offer."""
 
 
 @final
@@ -302,7 +309,8 @@ class Offers:
         """What waits for `actor` to decide, with its Thread: offers made to them, and
         requests for their role (F55), oldest first; none on a closed Thread, which takes no
         hand-off (the orchestrator's walk 4 on 07cdaf562); the API drops those in projects the
-        actor can no longer read (Q-60)."""
+        actor can no longer read (Q-60). A request carries module A's decision on the person
+        asking as the Run's host, which the hand-over would refuse (Sol on 09cfe156d, P2 3)."""
         context = self._context
         now = context.now()
         offers = sorted(
@@ -318,12 +326,18 @@ class Offers:
                 list({self._thread_of(offer) for offer in offers})
             )
         }
-        return [
-            OpenHostOffer(offer=offer, thread=threads[self._thread_of(offer)])
-            for offer in offers
-            if self._thread_of(offer) in threads
-            and threads[self._thread_of(offer)].state is not ThreadState.CLOSED
-        ]
+        admission = RunAdmission(context.run_permissions)
+        opened: list[OpenHostOffer] = []
+        for offer in offers:
+            record = threads.get(self._thread_of(offer))
+            if record is None or record.state is ThreadState.CLOSED:
+                continue
+            refusal = None
+            if offer.stored_state is HostOfferState.REQUESTED:
+                loaded = await context.runner.load(record.thread_id)
+                refusal = await admission.host_refusal(loaded, UserId(offer.to_user))
+            opened.append(OpenHostOffer(offer=offer, thread=record, taker_refusal=refusal))
+        return opened
 
     async def open_offers_of_thread(
         self, thread_id: ThreadId, actor: UserId

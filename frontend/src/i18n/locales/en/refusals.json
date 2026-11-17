@@ -25,6 +25,13 @@
   "not_host": "Only the person on whose PC this Run runs can do this. Run it on your PC to do it yourself.",
   "not_own_route": "This runs on your own agent: run the Run on your PC to run it.",
   "nothing_to_review": "There's nothing to review here.",
+  "person": {
+    "administrator": "An administrator can add them.",
+    "canAdd_one": "{{names}} can add them.",
+    "canAdd_other": "{{names}} can add them.",
+    "need": "{{name}} needs “{{permission}}”.",
+    "refused": "{{name}} may not do this now."
+  },
   "project_not_active": "This project isn't active.",
   "request_waiting": "A person step is waiting for its answer. Answer it first.",
   "saved_not_host": "This Run is not connected: until it is, only the person on whose PC it runs can do this.",

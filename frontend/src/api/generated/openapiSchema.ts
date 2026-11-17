@@ -11189,6 +11189,7 @@ export interface components {
             /** Project Id */
             project_id: string;
             state: components["schemas"]["HostOfferState"];
+            taker_refusal?: components["schemas"]["AccessAction"] | null;
             /** Thread Id */
             thread_id: string;
             /** Thread Title */

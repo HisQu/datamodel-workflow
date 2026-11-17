@@ -38,17 +38,17 @@ const REMEDY = { needs: "release", holders: ["Administrators"], deciders: ["Brun
 const LACKS_RELEASING = { refusal: "missing_permission", concern: "viewer", remedy: REMEDY, permission_source: "process_schema" };
 const ALLOWED = { refusal: null, concern: null, remedy: null };
 
-/** Bruno's saved release Run, which Konrad reads: module C's decisions on taking its host role, with or without the host's offer. */
-async function show(decision: Record<string, unknown>, addressedHostOffer: string | null, held = false, shown: "line" | "offer" = "line"): Promise<void> {
+/** Bruno's saved release Run, which Konrad reads: module C's decisions on taking its host role, with or without the host's offer; its steps run on a DMW Connector unless `connector` is false. */
+async function show(decision: Record<string, unknown>, addressedHostOffer: string | null, held = false, shown: "line" | "offer" = "line", connector = true): Promise<void> {
   const answering = held ? [{ action: "answer_request", target: "2", refusal: "host_lacks_permission", concern: "state", remedy: REMEDY }] : [];
   const actions = [{ action: "request_hosting", target: null, ...decision }, { action: "accept_hosting", target: null, ...decision }, ...answering];
   const overview = {
-    threadId: "thread-1", projectId: "fictional-project", host: "bruno", state: "saved", viewer: { actions },
+    threadId: "thread-1", projectId: "fictional-project", host: "bruno", state: "saved", viewer: { actions }, needs: { connector, llm: connector },
     settings: { route: null, fallback_routes: [], permission_profile: "default" },
   };
   const context = { threadId: "thread-1", overview, currentUserId: "konrad", nameOf: () => "Bruno Beispiel", onForkAt: vi.fn(), addressedHostOffer } as unknown as ThreadContextValue;
   await act(async () => {
-    const view = shown === "line" ? createElement(TakeOver, { overview: overview as never, lastEntryNumber: 2, placed: true }) : createElement(ShownHostOffer, { lastEntryNumber: 2 });
+    const view = shown === "line" ? createElement(TakeOver, { overview: overview as never, lastEntryNumber: 2, placed: connector }) : createElement(ShownHostOffer, { lastEntryNumber: 2 });
     root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, view)));
     await Promise.resolve();
   });
@@ -97,4 +97,24 @@ it("leaves the fork to the waiting step where its host can't answer it", async (
   expect(container.textContent).toContain("threads.header.forkAndRun");
   await show(ALLOWED, null, true);
   expect(container.textContent).not.toContain("threads.header.forkAndRun");
+});
+
+/** The host role's texts that place the Run or its agent on someone's PC or subscription. */
+const ON_A_PC = ["threads.hostOffer.title", "threads.hostOffer.explanation", "threads.hostOffer.accept", "threads.header.takeOver", "threads.takeOver.title", "threads.takeOver.explanation", "threads.header.runsOn", "threads.header.notRunningTheirs"];
+
+it("says nothing of a PC or a subscription in the offer, Take over or its confirmation on a Run that needs no DMW Connector", async () => {
+  // Spec: Sol on 09cfe156d, P2 1: nothing of such a Run runs on a PC; taking its host role needs an online DMW Connector,
+  // and its words say that, not that the Run or an agent runs on the recipient's PC. A Run on a connector keeps them (above).
+  const saysNoPc = () => { for (const key of ON_A_PC) expect(container.textContent).not.toContain(key); };
+  await show(ALLOWED, "offer-1", false, "offer", false);
+  expect(container.textContent).toContain("threads.hostRole.offerTitle");
+  expect(container.textContent).toContain("threads.hostRole.offerExplanation");
+  expect(button("threads.hostRole.accept").hasAttribute("aria-disabled")).toBe(false);
+  saysNoPc();
+
+  await show(ALLOWED, null, false, "line", false);
+  await act(async () => { button("threads.hostRole.takeOver").click(); await Promise.resolve(); });
+  expect(container.textContent).toContain("threads.hostRole.askTitle");
+  expect(container.textContent).toContain("threads.hostRole.askExplanation");
+  saysNoPc();
 });

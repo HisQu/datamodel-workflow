@@ -11,10 +11,12 @@ from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
+from dmw.accounts import AccessAction
 from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBody
 from dmw.api.routes.threads.memory_bodies import KeepMemoryBody
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel import reference_texts
+from dmw.kernel.action_decisions import PermissionRefusal
 from dmw.kernel.refs import GitObjectId
 from dmw.threads import (
     AgentSetupKind,
@@ -445,17 +447,32 @@ class IncomingHostOfferBody(HostOfferBody):
     thread_title: str
     from_display_name: str
     to_display_name: str
+    taker_refusal: AccessAction | None = None
+    """For a request for your role: why the person asking may not host this Run, which the
+    hand-over would refuse (`RunAdmission`), with what would open it; None when they may, and
+    for an offer."""
 
     @classmethod
     def of_open(cls, open_offer: OpenHostOffer, names: Mapping[str, str], now: datetime) -> Self:
         offer = open_offer.offer
+        refused = open_offer.taker_refusal
         return cls(
             **HostOfferBody.of(offer, now).model_dump(),
             project_id=str(open_offer.thread.project_id),
             thread_title=open_offer.thread.title,
             from_display_name=names.get(str(offer.from_user), ""),
             to_display_name=names.get(str(offer.to_user), ""),
+            taker_refusal=None if refused is None else _served_refusal(refused),
         )
+
+
+def _served_refusal(details: Mapping[str, JsonValue]) -> AccessAction:
+    """Module A's refusal details as the decision every module serves; an inactive person's
+    name only the action they lack."""
+    refusal = details.get("refusal") or PermissionRefusal.MISSING_PERMISSION
+    return AccessAction.model_validate(
+        {"action": details["action"], "refusal": refusal, "remedy": details.get("remedy")}
+    )
 
 
 class SearchHitBody(_Body):

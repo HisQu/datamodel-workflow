@@ -9589,6 +9589,12 @@
           "offer_id": {"title": "Offer Id", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
           "state": {"$ref": "#/components/schemas/HostOfferState"},
+          "taker_refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AccessAction"},
+              {"type": "null"}
+            ]
+          },
           "thread_id": {"title": "Thread Id", "type": "string"},
           "thread_title": {"title": "Thread Title", "type": "string"},
           "to_display_name": {"title": "To Display Name", "type": "string"},

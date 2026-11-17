@@ -7,7 +7,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { refusalText } from "../../../ui/feedback/refusalWords";
+import { personDecisionReason, refusalText } from "../../../ui/feedback/refusalWords";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { isAnotherPc, readThisPcMark } from "../../connectors/thisPc/thisPc";
 import { notifyThreadListChanged } from "../data/threadListEvents";
@@ -16,6 +16,7 @@ import { actionDecision, actionOffer, allows } from "../page/viewerActions";
 import AttachConnectorDialog from "./AttachConnectorDialog";
 import { runOnOwnConnector } from "./automaticHosting";
 import HostingRow from "./HostingRow";
+import { hostRoleText } from "./hostRoleWords";
 import { hostOfferDecided, openHostOffers, useHostOfferInbox } from "./incomingHostOffers";
 import { onlineConnectors } from "./routeChoices";
 import TakeOver from "./TakeOver";
@@ -32,15 +33,17 @@ import TakeOver from "./TakeOver";
  * on a release Run nobody could ask for the role, and its host couldn't answer a request).
  */
 export default function HostingLine({ lastEntryNumber }: { lastEntryNumber: number }) {
-  const { overview, currentUserId } = useThreadContext();
+  const { overview, currentUserId, viewerIsHost } = useThreadContext();
   const placed = overview.needs.connector;
-  // Module C's decisions for this viewer (W-22 slice 4): the host runs it; someone else may ask to.
-  if (!allows(overview.viewer, "attach")) {
+  // Who hosts it chooses the view; module C's decisions for this viewer (W-22 slice 4) decide each control in it: someone
+  // else may ask to host it; the host answers a request for the role even without Propose changes, which only running it
+  // on a PC needs (Sol on 09cfe156d, P2 2).
+  if (!viewerIsHost) {
     return actionOffer(overview.viewer, "request_hosting") === null ? null : <TakeOver overview={overview} lastEntryNumber={lastEntryNumber} placed={placed} />;
   }
   return (
     <>
-      {placed ? <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} currentUserId={currentUserId} /> : null}
+      {placed && allows(overview.viewer, "attach") ? <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} currentUserId={currentUserId} /> : null}
       <RequestsForYourRole threadId={overview.threadId} lastEntryNumber={lastEntryNumber} />
     </>
   );
@@ -132,7 +135,7 @@ function OwnHosting({ overview, lastEntryNumber, currentUserId }: { overview: Th
  * hands it over (T-9); or decline. The requests come with the inbox (Q-60).
  */
 function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; lastEntryNumber: number }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { overview } = useThreadContext();
   const requests = openHostOffers(useHostOfferInbox()).filter((offer) => offer.threadId === threadId && offer.state === "requested");
   // Module C's decision (W-22 slice 4): the role changes hands only with no turn open, and says so.
@@ -146,14 +149,18 @@ function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; 
       notifyThreadListChanged();
     });
   };
+  // Module A's admission of each person asking, served with the request (Sol on 09cfe156d, P2 3): the hand-over would refuse them.
+  const handOverRefusal = (request: (typeof requests)[number]) => approving.refusal !== null
+    ? refusalText(t, approving.refusal)
+    : request.takerRefusal === null ? undefined : personDecisionReason(t, i18n.resolvedLanguage, request.toDisplayName, request.takerRefusal);
   return requests.map((request) => (
     <HostingRow key={request.offerId}>
-      <span className="app-text">{t("threads.header.requestFrom", { name: request.toDisplayName })}</span>
+      <span className="app-text">{t(hostRoleText(overview, "requestFrom"), { name: request.toDisplayName })}</span>
       <AppButton
         variant="primary"
         size="xs"
         disabled={busy}
-        unavailable={approving.refusal === null ? undefined : refusalText(t, approving.refusal)}
+        unavailable={handOverRefusal(request)}
         onClick={() => { decide(request.offerId, () => approveHostRequest(request.offerId, lastEntryNumber)); }}
       >
         {t("threads.header.handOver")}
