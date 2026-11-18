@@ -481,6 +481,12 @@
     "title": "Ergebnis des Schritts"
   },
   "page": {"loading": "Durchlauf wird geladen …"},
+  "pcTools": {
+    "askExplanation": "{{host}} bestätigt mit einem Klick. Dann laufen seine Werkzeuge auf Ihrem PC, für alle in diesem Durchlauf.",
+    "handOffDescription": "Nach der Annahme laufen seine Werkzeuge auf dem PC der Person.",
+    "nonePaired": "Die Werkzeuge dieses Durchlaufs laufen über den DMW Connector auf Ihrem PC. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
+    "offerExplanation": "Dann laufen seine Werkzeuge auf Ihrem PC, für alle in diesem Durchlauf."
+  },
   "people": {"unknown": "Unbekannte Person", "you": "Sie"},
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
@@ -1095,6 +1101,7 @@
     "blocked": "Blockiert",
     "changeSetCurators": "Wartet auf die Kuration der Änderung.",
     "completedInFork": "Ein Fork dieses Durchlaufs hat sein Prozessschema abgeschlossen:",
+    "completedInForkBadge": "In einem Fork abgeschlossen",
     "forkYourself": "Forken Sie ihn, um selbst weiterzumachen.",
     "host": "Wartet auf die Antwort von {{name}}.",
     "hostLacks": "{{name}} führt diesen Durchlauf aus, hat aber nicht „{{permission}}“, was sein Prozessschema braucht; so kann niemand diesen Schritt beantworten.",

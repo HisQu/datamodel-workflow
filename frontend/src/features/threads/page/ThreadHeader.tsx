@@ -40,9 +40,10 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
   useTabTitle({ kind: "thread", name: overview.title });
   const hostName = viewerIsHost ? null : nameOf(overview.host);
   // The badge says what the waiting step says to this viewer, where nobody answers it there; once a fork completed the
-  // process schema, that leads the step, and the Run isn't shown blocked (walk 5 on 09cfe156d, h1).
+  // process schema, that leads the step, and the badge says so to every viewer (walk 5 on 09cfe156d, h1; Sol on a7efba949).
   const mayFork = onForkAt !== null && !forkAtLatestLacking(overview.viewer);
-  const blocked = waiting == null || completedFork(forks, overview.workflow) !== null ? null : blockedWaitText(actionDecision(overview.viewer, "answer_request"), overview.projectId, hostName, mayFork, t);
+  const completedInFork = waiting != null && completedFork(forks, overview.workflow) !== null;
+  const blocked = waiting == null || completedInFork ? null : blockedWaitText(actionDecision(overview.viewer, "answer_request"), overview.projectId, hostName, mayFork, t);
 
   return (
     <header className="space-y-2">
@@ -50,7 +51,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         <h2 className="app-title min-w-0 flex-1 text-xl font-bold">{overview.title}</h2>
         {allows(overview.viewer, "rename") ? <RenameButton lastEntryNumber={lastEntryNumber} /> : null}
         {/* Its connection the hosting line says in its own words (F55). */}
-        <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={hostName} blocked={blocked} />
+        <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={hostName} blocked={blocked} completedInFork={completedInFork} />
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

@@ -481,6 +481,12 @@
     "title": "Step output"
   },
   "page": {"loading": "Loading Run…"},
+  "pcTools": {
+    "askExplanation": "{{host}} approves with one click. Its tools then run on your PC, for everyone in this Run.",
+    "handOffDescription": "If they accept, its tools run on their PC.",
+    "nonePaired": "This Run's tools run on your PC through the DMW Connector. Install it, then pair it with this account:",
+    "offerExplanation": "Its tools then run on your PC, for everyone in this Run."
+  },
   "people": {"unknown": "Unknown person", "you": "You"},
   "plan": {
     "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
@@ -1088,6 +1094,7 @@
     "blocked": "Blocked",
     "changeSetCurators": "Waits for a curator of the change.",
     "completedInFork": "A fork of this Run completed its process schema:",
+    "completedInForkBadge": "Completed in a fork",
     "forkYourself": "Fork it to go on yourself.",
     "host": "Waits for {{name}}'s answer.",
     "hostLacks": "{{name}} runs this Run but lacks “{{permission}}”, which its process schema needs, so nobody can answer this step as it is.",

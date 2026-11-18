@@ -9,7 +9,7 @@ import { ThreadContext, type ThreadContextValue } from "./threadPageContext";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined, WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 vi.mock("../../../api/threads/threadsApi", () => ({ listForks: () => new Promise(() => undefined) }));
-vi.mock("../status/ThreadStatusBadge", () => ({ default: ({ blocked }: { blocked: string | null }) => `badge blocked: ${blocked ?? "no"}` }));
+vi.mock("../status/ThreadStatusBadge", () => ({ default: ({ blocked, completedInFork }: { blocked: string | null; completedInFork: boolean }) => `badge blocked: ${blocked ?? "no"}${completedInFork ? ", completed in a fork" : ""}` }));
 vi.mock("../runGraph/RunGraphButton", () => ({ default: () => null }));
 vi.mock("./ForkLink", () => ({ default: () => "fork-link" }));
 // Where the Run runs, with the host role's controls, and what it runs with are their own views; here only whether the
@@ -72,14 +72,17 @@ it("shows its badge blocked where the waiting step can't be answered, as the ste
   expect(header(needs)).toContain("badge blocked: no");
 });
 
-it("doesn't show a held Run blocked once a fork completed its process schema", () => {
+it("shows a held Run's badge completed in a fork, not blocked, to its host, a releaser and a reader", () => {
   // Spec: walk 5 on 09cfe156d, h1: after Bruno's fork released, Konrad's held Run still read "Blocked"; the completed
-  // fork leads its step, and the badge says what the Run waits for, as on any Run.
+  // fork leads its step. Sol on a7efba949: Input or "Waiting for" its host isn't true either; the badge says so.
   const releasing = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
   const answering = (refusal: string) => ({ actions: [{ action: "answer_request", target: "2", refusal, concern: "viewer", remedy: releasing }] });
   const released = [{ threadId: "fork-done", projection: { workflow: { reference: "release-workflow@0003", completed: true, active: false } } }];
   const needs = { connector: false, llm: false };
-  expect(header(needs, answering("missing_permission"), true, released)).toContain("badge blocked: no");
-  expect(header(needs, answering("host_lacks_permission"), false, released)).toContain("badge blocked: no");
+  const reading = { actions: [{ action: "answer_request", target: "2", refusal: "missing_permission", concern: "viewer", permission_source: "action", remedy: null }] };
+  expect(header(needs, answering("missing_permission"), true, released)).toContain("badge blocked: no, completed in a fork");
+  expect(header(needs, answering("host_lacks_permission"), false, released)).toContain("badge blocked: no, completed in a fork");
+  expect(header(needs, reading, false, released)).toContain("badge blocked: no, completed in a fork");
   expect(header(needs, answering("missing_permission"), true, [])).toContain("badge blocked: refusals.blocked.need");
+  expect(header(needs, answering("host_lacks_permission"), false, [])).not.toContain("completed in a fork");
 });
