@@ -733,7 +733,10 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   uploads need `propose_change`. Two first uploads at once create one source (module B
   holds the corpus's lock while it finds or creates it). Each upload is one commit on `main` whose tree is exactly
   the uploaded files, moved with origin `api`; its `ref_updated` event starts the update
-  Thread like any other movement. An upload equal to the current tree makes no commit.
+  Thread like any other movement. An upload equal to the current tree makes no commit; it
+  asks for the import of that tree as "Update now" does, so an import that failed or never
+  ran is asked for again, and the answer's `import_state` (the connection's state) says
+  `up_to_date` only once the corpus holds the import (issue #224).
   Paths follow the source-path rule (`/`-separated, no `.` or `..`, no `\`, `:` or control
   characters), so names with spaces or umlauts are kept as they are.
 - **Which Workflow updates.** The Workflow listing says whether a Workflow reads the bound

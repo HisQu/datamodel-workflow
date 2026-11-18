@@ -17497,6 +17497,8 @@ export interface components {
             created_source: boolean;
             /** File Count */
             file_count: number;
+            /** @description With no new commit, how the import of these files stands: up_to_date only once the corpus holds them; a failed or missing import is asked for again. Null for a new commit. */
+            import_state: components["schemas"]["ConnectionState"] | null;
             source: components["schemas"]["RepositoryBody"];
         };
         /** SourceVersionChangeBody */

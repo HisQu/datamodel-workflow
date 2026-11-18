@@ -22,11 +22,8 @@ from dmw.content.public.git_host import ConnectionState, UpdateRequestState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ThreadId
 from dmw.kernel.refs import GitObjectId
-from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
-from dmw.threads.run_removal.persistence.records import RunRecords
 from dmw.threads.services.thread_actions.source_updates import WAITING_FOR_HOST
 from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
-from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.services.thread_actions.test_source_updates import world
 from tests.threads.source_update_support import (
@@ -34,16 +31,14 @@ from tests.threads.source_update_support import (
     connect,
     connection_view,
     converter_workflow,
+    fail_conversion,
+    remove_run,
     source,
 )
-from tests.threads.tool_run_support import run_finished
-from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
-
-    from pydantic import JsonValue
 
     from dmw.content.public.git_host import ConnectionView, SourceConnection, UpdateRequest
     from dmw.threads import ThreadsModule
@@ -82,12 +77,6 @@ async def _started(world: World, tmp_path: Path) -> tuple[ConnectionView, Update
     return initial, request
 
 
-async def _remove_run(world: World, thread_id: ThreadId) -> None:
-    """What the one removal of Runs does: close the Run, then remove its records."""
-    await world.threads.hosting.close(thread_id, world.host, actor_administers_project=True)
-    await RunRecords(world.connection).remove(thread_id)
-
-
 def _stored(world: World, connection: SourceConnection) -> bytes:
     directory = world.content.hosting.directory_of(connection.source_id)
     return (directory / CONNECTIONS_FILE_NAME).read_bytes()
@@ -113,32 +102,7 @@ async def test_a_failed_tool_step_keeps_its_update_waiting_for_a_rerun(
     _, version = await source(world, tmp_path)
     initial = await connect(world, version, await converter_workflow(world))
     async with connected(world, features=FEATURES) as socket:
-        await world.threads.source_updates.sweep()
-        await socket.wait_for("turn.start")
-        start = at(socket.of_type("turn.start")[0], "payload")
-        problem: JsonValue = {
-            "type": "urn:dmw:error:tool_environment_failed",
-            "title": "Tool environment failed",
-            "status": 502,
-            "detail": "The fictional environment could not be prepared.",
-            "instance": f"urn:dmw:connector-message:{at(start, 'turn_id')}",
-            "code": "tool_environment_failed",
-            "request_id": str(at(start, "turn_id")),
-            "details": {},
-        }
-        finished = run_finished(start, {}, outcome="failed", problem=problem)
-        socket.push("turn.accepted", {"turn_id": finished["turn_id"], "attempt": 1})
-        socket.push("turn.finished", finished)
-        thread_id = ThreadId.parse(str(at(start, "thread_id")))
-
-        async def failed() -> ToolTurnFinishedPayload | None:
-            entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
-            return next(
-                (e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload)),
-                None,
-            )
-
-        assert (await wait_until(failed, "the failed tool turn")).outcome.value == "failed"
+        thread_id = await fail_conversion(world, socket)
         with caplog.at_level(logging.INFO, logger=LOGGER):
             await _sweeps(world.threads)
     (request,) = (await connection_view(world, initial)).connection.requests
@@ -157,7 +121,7 @@ async def test_removing_an_update_run_withdraws_its_request_once(
     removed = ThreadId.parse(str(request.thread))
     older = replace(request, new_commit=MISSING_COMMIT)
     _rewrite(world, initial.connection, lambda c: replace(c, requests=(older, request)))
-    await _remove_run(world, removed)
+    await remove_run(world, removed)
     with caplog.at_level(logging.INFO, logger=LOGGER):
         await world.restarted().source_updates.sweep()
         settled = _stored(world, initial.connection)
