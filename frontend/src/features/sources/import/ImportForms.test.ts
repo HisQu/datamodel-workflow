@@ -197,6 +197,24 @@ describe("Lokal", () => {
     expect(onStarted.mock.calls).toEqual([["thread-1"]]);
   });
 
+  // Spec: content.md D-18: a failed import asked again starts a new Run; the preparation waits for it, not the old one.
+  it("doesn't hand an upload's import over to the failed Run its request was asked again after", async () => {
+    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_pending", fileCount: 1 });
+    vi.mocked(connectionsApi.listSourceConnections).mockResolvedValueOnce([{
+      connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "c".repeat(40), upstreamAt: null, imported: null, importedAt: null,
+        requests: [{ newCommit: "c".repeat(40), state: "pending", thread: "thread-failed" }] },
+      thread: null,
+    }]);
+    const onStarted = vi.fn();
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
+    await pick([file("a.txt", "a")], false);
+
+    await click("Upload and run the import");
+
+    expect(document.body.textContent).toContain("Starting the import Run");
+    expect(onStarted).not.toHaveBeenCalled();
+  });
+
   // Spec: F16: the form shows the Workflow that runs; a corpus's later uploads run the one its first upload pinned.
   it("shows the Workflow a corpus's uploads run, not a choice the upload would ignore", async () => {
     vi.mocked(hostingApi.readUploadWorkflow).mockResolvedValueOnce("letters@pinned");
