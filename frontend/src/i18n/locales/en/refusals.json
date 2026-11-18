@@ -15,6 +15,7 @@
   },
   "change_set_state": "This change set isn't in review now.",
   "closed": "This Run is closed. Fork it to go on.",
+  "completed": "This Run has completed its process schema. Fork it to go on.",
   "curates_none": "You don't curate what this changes.",
   "dmw_core": "DMW's own project is read-only.",
   "host_lacks_permission": "The person on whose PC this Run runs may not do what its process schema needs, so nobody can answer this step there.",

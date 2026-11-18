@@ -11,7 +11,7 @@ import ForkIcon from "../../../ui/icons/ForkIcon";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
-import { asDecision, latestForkOffer } from "../page/viewerActions";
+import { asDecision, footOffersFork } from "../page/viewerActions";
 import { describeComposer, type AgentOutlook, type ComposerFacts } from "./answeringState";
 import ComposerSuggestionList from "./ComposerSuggestionList";
 import { mentionsOf, toolsStillIn, type PickedTool } from "./mentions";
@@ -99,13 +99,14 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   });
 
   if (!outlook.availability.canWrite) {
-    // The fork at the latest entry, offered as the header offers it.
-    const forkOffer = latestForkOffer(overview.viewer, onForkAt !== null);
+    // The fork at the latest entry, one more way beside the header's, and the invitation to it only with it (walk 5, fault B).
+    const offersFork = footOffersFork(overview.viewer, onForkAt !== null);
+    const why = t(`threads.composer.cannotWrite.${outlook.availability.reason}`);
     return (
       <div className="app-surface space-y-2 rounded border p-3">
         {outlook.availability.reason === "missingPermission"
           ? <BlockedState decision={asDecision(facts.posting, projectId)} />
-          : <p className="app-text text-sm">{t(`threads.composer.cannotWrite.${outlook.availability.reason}`)}</p>}
+          : <p className="app-text text-sm">{offersFork ? `${why} ${t("threads.composer.cannotWrite.forkToContinue")}` : why}</p>}
         {/* What was sent to the chat stays in view: it goes with a fork's first message (TR-B3-01). */}
         {references.length === 0 ? null : (
           <>
@@ -113,8 +114,8 @@ export default function Composer({ facts, onFork }: ComposerProps) {
             <p className="app-text-muted text-xs">{t("chatReferences.withFork")}</p>
           </>
         )}
-        {forkOffer === null ? null : (
-          <AppButton variant={forkOffer === "leading" ? "primary" : "secondary"} size="sm" title={t("threads.fork.explanation")} onClick={onFork}>
+        {!offersFork ? null : (
+          <AppButton variant="secondary" size="sm" title={t("threads.fork.explanation")} onClick={onFork}>
             <ForkIcon />
             {t("threads.fork.atLatest")}
           </AppButton>

@@ -91,10 +91,12 @@ it("shows the offer's Accept locked with the remedy to a recipient the Run's Wor
   expect(container.textContent).not.toContain("threads.header.takeOver");
 });
 
-it("leaves the fork to the waiting step where its host can't answer it", async () => {
-  // Spec: the orchestrator's walk on 710adf694, fault 1: the step's "Fork and run it yourself" is the one Fork offered.
+it("leaves the fork to the header on a saved Run the viewer can't write, and to the waiting step where its host can't answer it", async () => {
+  // Spec: the orchestrator's walk 5 on 09cfe156d, fault B: one leading Fork, the header's, where Konrad saw a third in the
+  // hosting line; and the walk on 710adf694, fault 1: the step's "Fork and run it yourself" is the one Fork offered.
   await show(ALLOWED, null);
-  expect(container.textContent).toContain("threads.header.forkAndRun");
+  expect(container.textContent).toContain("threads.header.takeOver");
+  expect(container.textContent).not.toContain("threads.header.forkAndRun");
   await show(ALLOWED, null, true);
   expect(container.textContent).not.toContain("threads.header.forkAndRun");
 });

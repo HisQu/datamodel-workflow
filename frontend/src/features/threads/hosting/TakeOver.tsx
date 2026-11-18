@@ -9,7 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { refusalText } from "../../../ui/feedback/refusalWords";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
-import { actionDecision, actionOffer, forkAtLatestLacking, heldByItsHost, lackedRunPermission } from "../page/viewerActions";
+import { actionDecision, actionOffer, forkLead, lackedRunPermission } from "../page/viewerActions";
 import { askToTakeOver, askToTakeOverAutomatically } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
 import { hostRoleText } from "./hostRoleWords";
@@ -24,8 +24,9 @@ const ANSWER_POLL_MILLISECONDS = 10_000;
  * offer, its card shows at once, and its Take over accepts it. Without one, Take over asks
  * the host, after a short confirmation of what taking it over means (`hostRoleText`); the
  * host approves with one click. When the host doesn't hand it over, you fork it and run your
- * copy (Q-19: picking up "is a fork"); a saved Thread offers the fork at once, as its host may
- * be away, and asking still, as its host may only have stopped running it. An offer has one
+ * copy (Q-19: picking up "is a fork"), here where that fork is the way on (`forkLead`): on a
+ * Run you can't write, the header leads to it; asking stays, as its host may only have stopped
+ * running it. An offer has one
  * confirmation, its card, never twice (OW-09). On a Run that runs on no DMW Connector (`placed` false) it says nothing
  * of a PC and leaves the fork to the Run's other ways to it (the header, `WithoutAgent`).
  */
@@ -39,8 +40,8 @@ export default function TakeOver({ overview, lastEntryNumber, placed }: { overvi
   const live = overview.state === "live";
   // "Runs on" says only where; what it runs with is the "Runs with" row's (W-07).
   const where = live ? t("threads.header.runsOn", { place: t("threads.header.theirPc", { host }) }) : t("threads.header.notRunningTheirs", { host });
-  // A step its host can't answer offers the fork itself, its one place; a fork module C refuses here isn't offered.
-  const fork = !placed || onForkAt === null || heldByItsHost(overview.viewer) !== null || forkAtLatestLacking(overview.viewer) ? null : (
+  // The fork leads here only once the host didn't hand it over; elsewhere the held step or the header leads (walk 5, fault B).
+  const fork = !placed || onForkAt === null || forkLead(overview.viewer, true, request.ended) !== "hostingLine" ? null : (
     <AppButton variant="primary" size="xs" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.header.forkAndRun")}</AppButton>
   );
   // Module C's decision (W-22 slice 4): asking needs permission to propose changes and what the Run's Workflow needs
@@ -79,7 +80,7 @@ export default function TakeOver({ overview, lastEntryNumber, placed }: { overvi
     <>
       <HostingRow>
         {request.ended ? <span>{t("threads.header.notHandedOver", { host })}</span> : placed ? <span>{where}</span> : null}
-        {request.ended || !live ? fork : null}
+        {fork}
         {confirming ? null : takeOver}
       </HostingRow>
       {confirming ? <AskTheHost overview={overview} host={host} onAsked={(asked) => { setConfirming(false); request.asked(asked); }} onCancel={() => { setConfirming(false); }} /> : null}

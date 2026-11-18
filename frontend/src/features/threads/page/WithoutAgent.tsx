@@ -3,7 +3,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import ForkIcon from "../../../ui/icons/ForkIcon";
 import TurnControls from "../composer/TurnControls";
 import { useThreadContext } from "./threadPageContext";
-import { forkAtLatestLacking, heldByItsHost } from "./viewerActions";
+import { footOffersFork } from "./viewerActions";
 
 /**
  * In place of the message field, for a Run with no agent (IM-THREAD: "people are reached through person steps, with no
@@ -15,7 +15,7 @@ import { forkAtLatestLacking, heldByItsHost } from "./viewerActions";
 export default function WithoutAgent({ mayFork, atEntry, onFork }: { mayFork: boolean; atEntry: number; onFork: () => void }) {
   const { t } = useTranslation();
   const { overview, nameOf, viewerIsHost, openTurn } = useThreadContext();
-  const offersFork = mayFork && !viewerIsHost && heldByItsHost(overview.viewer) === null && !forkAtLatestLacking(overview.viewer);
+  const offersFork = !viewerIsHost && footOffersFork(overview.viewer, mayFork);
   if (openTurn === null && !offersFork) return null;
   return (
     <div className="app-surface space-y-2 rounded border p-3">

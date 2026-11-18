@@ -6,8 +6,9 @@
     "cancelTurn": "Cancel",
     "cancelling": "Cancelling…",
     "cannotWrite": {
-      "closed": "This Run is closed. Fork it to continue.",
-      "savedNotHost": "This Run is not connected: the PC it runs on is offline, so only its owner can write. Fork it to continue on your own."
+      "closed": "This Run is closed.",
+      "forkToContinue": "Fork it to continue on your own.",
+      "savedNotHost": "This Run is not connected: the PC it runs on is offline, so only its owner can write."
     },
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",

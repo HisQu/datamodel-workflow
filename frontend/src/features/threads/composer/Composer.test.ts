@@ -114,9 +114,9 @@ describe("references sent to the chat while this Thread takes no messages (TR-B3
   });
 });
 
-describe("the fork a Run's message box offers where the viewer can't write (Sol's round on 07cdaf562, P2 3)", () => {
-  // Spec: the message box of a Run with an agent offered Fork to everyone, also a fork the server refuses; it offers it as
-  // the header does, from module C's decisions: as the way on, as one more action, or not at all.
+describe("the fork a Run's message box offers where the viewer can't write (the orchestrator's walk 5 on 09cfe156d, fault B)", () => {
+  // Spec: one leading Fork on a Run, the header's, and no invitation to a person offered none. The message box offers the
+  // fork from module C's decisions as one more way, with the sentence that invites to it, or neither.
   const SAVED: ComposerFacts = { ...LIVE_AND_IDLE, threadState: "saved", posting: { allowed: false, refusal: "saved_not_host", concern: "viewer", remedy: null, source: null } };
   const fork = async (): Promise<HTMLButtonElement | undefined> => {
     await act(async () => { root.render(createElement(Composer, { facts: SAVED, onFork: vi.fn() })); await Promise.resolve(); });
@@ -124,21 +124,27 @@ describe("the fork a Run's message box offers where the viewer can't write (Sol'
   };
   const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
 
-  it("leads with it where it would start", async () => {
-    expect((await fork())?.className).toContain("app-button-primary");
-  });
+  const invited = () => container.textContent.includes(i18n.t("threads.composer.cannotWrite.forkToContinue"));
 
-  it("keeps it, not leading, where a fork at the latest entry needs what the viewer lacks for the Run's process schema", async () => {
-    PAGE.forkAtLatest = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" };
+  it("offers it as one more way beside the header's leading Fork, and invites to it", async () => {
     const offered = await fork();
-    expect(offered).toBeDefined();
     expect(offered?.className).not.toContain("app-button-primary");
+    expect(container.textContent).toContain(i18n.t("threads.composer.cannotWrite.savedNotHost"));
+    expect(invited()).toBe(true);
   });
 
-  it("offers none to a viewer without the right to open a fork", async () => {
+  it("offers none, and invites to none, where a fork at the latest entry needs what the viewer lacks for the Run's process schema", async () => {
+    PAGE.forkAtLatest = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" };
+    expect(await fork()).toBeUndefined();
+    expect(invited()).toBe(false);
+  });
+
+  it("offers none, and invites to none, to a viewer without the right to open a fork", async () => {
     PAGE.onForkAt = null;
     PAGE.forkAtLatest = { refusal: "missing_permission", concern: "viewer", remedy, permission_source: "action" };
     expect(await fork()).toBeUndefined();
+    expect(container.textContent).toContain(i18n.t("threads.composer.cannotWrite.savedNotHost"));
+    expect(invited()).toBe(false);
   });
 });
 
