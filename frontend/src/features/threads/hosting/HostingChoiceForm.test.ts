@@ -13,7 +13,8 @@ import FallbackRoutesField from "./FallbackRoutesField";
 import HostingChoiceForm from "./HostingChoiceForm";
 import type { HostingChoice } from "./routeChoices";
 
-vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
+// The pairing command names this server's fictional address.
+vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn(), readConnectorServerAddress: vi.fn(() => Promise.resolve("https://dmw.example")) }));
 vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn() }));
 vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => "connect-this-pc" }));
 vi.mock("../../profile/preferences/userPreferences", () => ({ useUserPreferences: () => ({ preferences: { starredLlms: [] } }), changePreferences: vi.fn() }));
