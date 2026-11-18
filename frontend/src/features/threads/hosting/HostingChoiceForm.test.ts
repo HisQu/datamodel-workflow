@@ -283,6 +283,5 @@ it("leaves the LLM settings and reply tools of a Run that needs no LLM as they a
   const takeOver = [...container.querySelectorAll("button")].find((button) => button.textContent === "Take over");
   await act(async () => { takeOver?.click(); await Promise.resolve(); });
 
-  expect(submitted).toHaveLength(1);
-  expect(settingsWithChoice(settings, submitted[0]) ?? settings).toEqual(settings);
+  expect(submitted.map((choice) => settingsWithChoice(settings, choice) ?? settings)).toEqual([settings]);
 });
