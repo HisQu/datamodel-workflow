@@ -1,28 +1,46 @@
-"""`just wt`'s housekeeping on a step's way (scripts/worktrees.py `on_the_way`): bounded by a
-time budget, a retire or purge that stopped part way first, finished by the next step. What it
-retires and purges, and the guards: test_worktrees_retention.py."""
+"""`just wt`'s housekeeping on a step's way (scripts/worktrees.py `on_the_way`): each part begins
+tries only within its budget, a stopped purge comes first, and a stopped retire is named, never
+finished there. What it retires and purges, and the guards: test_worktrees_retention.py."""
 
 from __future__ import annotations
 
 import datetime
-import importlib
 import os
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from tests.setup.worktree_support import EXPIRES, expire, made, stopped_retire
+import pytest
+
+from tests.setup.worktree_support import (
+    EXPIRES,
+    expire,
+    git,
+    made,
+    stopped_purge,
+    stopped_retire,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
     from types import ModuleType
 
-    import pytest
+NEW = ["--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
 
 
-# Spec: the gate-tool-lanes brief (18 Nov 2026): `wt new` ends soon after its tree is made. On 17
-# Nov each `wt new` tried all 147 expired worktrees on its way, each refused, 11 s apiece: 17 to
-# 30 min. A step begins tries only within ON_THE_WAY_SECONDS, says how many wait, and a later
-# step takes them.
-def test_a_step_begins_no_try_on_its_way_after_its_budget(
+def clock(worktrees: ModuleType, monkeypatch: pytest.MonkeyPatch, readings: list[float]) -> None:
+    """The step's clock reads `readings` one by one, then the last for ever."""
+
+    def monotonic() -> float:
+        return readings.pop(0) if len(readings) > 1 else readings[0]
+
+    monkeypatch.setattr(worktrees, "time", SimpleNamespace(monotonic=monotonic))
+
+
+# Spec: the gate-tool-lanes brief (18 Nov 2026) and Sol's round on it (P2): `wt new` ends soon after
+# its tree is made. On 17 Nov each `wt new` tried all 147 expired worktrees on its way, each
+# refused, 11 s apiece. The retire and the purge each begin tries only within ON_THE_WAY_SECONDS:
+# once a part's budget is spent it begins nothing more and says how many wait.
+def test_a_spent_budget_begins_nothing_more_and_says_what_waits(
     worktrees: ModuleType,
     shared: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -30,62 +48,80 @@ def test_a_step_begins_no_try_on_its_way_after_its_budget(
 ) -> None:
     monkeypatch.setattr(worktrees, "REPOSITORY", shared)
     retired = shared.parent / ".local" / "wt-retired"
+    made(worktrees, shared, "c-gone")
+    worktrees.retire(shared, "c-gone", act=True)
     due = worktrees.today() - datetime.timedelta(days=worktrees.RETENTION_DAYS)
-    made(worktrees, shared, "a-gone")
-    worktrees.retire(shared, "a-gone", act=True)
-    worktrees.write_mark(retired / "a-gone.retired", worktrees.Stage.RETIRED, due)
-    for package in ("b-done", "c-done"):
-        made(worktrees, shared, package)
+    worktrees.write_mark(retired / "c-gone.retired", worktrees.Stage.RETIRED, due)
+    noted = made(worktrees, shared, "a-noted")
+    (noted / "OWNER.txt").write_text("a fictional helper's own owner note\n", encoding="utf-8")
+    for package in ("a-noted", "b-done"):
         expire(shared, package)
-    new = ["--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
-    monkeypatch.setattr(worktrees, "ON_THE_WAY_SECONDS", 0)
+    # The retire's budget is set at 0 and checked before a-noted (0) and b-done (100); the
+    # purge's is set at 100 and checked before c-gone (200).
+    clock(worktrees, monkeypatch, [0, 0, 100, 100, 200])
 
-    assert worktrees.main(["new", "d", *new]) == 0
+    assert worktrees.main(["new", "d", *NEW]) == 0
 
-    assert (shared.parent / ".local" / "wt" / "d").is_dir()
-    assert not os.path.lexists(retired / "b-done")
-    assert (retired / "a-gone").is_dir()
     out = capsys.readouterr().out
-    assert "On the way: 2 more expired worktrees wait" in out
+    assert "a-noted: expired and merged, kept" in out
+    assert (shared.parent / ".local" / "wt" / "b-done").is_dir()
+    assert "On the way: 1 more expired worktrees wait" in out
+    assert (retired / "c-gone").is_dir()
     assert "On the way: 1 more retired packages wait" in out
-    monkeypatch.setattr(worktrees, "ON_THE_WAY_SECONDS", 60)
-    assert worktrees.main(["new", "e", *new]) == 0
-    assert (retired / "b-done").is_dir()
-    assert not os.path.lexists(retired / "a-gone")
 
 
-# Spec: the brief (18 Nov 2026): a step stopped part way leaves nothing the tool can't finish
-# itself. A retire that stopped (connector-self-update's, 4 Nov: its tree moved, its owner file
-# and logs left in .local/wt for 14 days) is finished by the next step, as its one retire.
-def test_the_next_step_finishes_a_retire_that_stopped_part_way(
+# Spec: Sol's round on the brief (P1, 18 Nov 2026), the orchestrator's decision: a step never
+# finishes a retire that stopped part way, since its owner may have renewed it and worked on;
+# it names the package and the command that shows what is left, which runs the full guards.
+def test_a_step_names_a_stopped_retire_and_leaves_its_tree(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    tree = made(worktrees, shared)  # its owner file renewed: a month to go
+    retired = shared.parent / ".local" / "wt-retired"
+    retired.mkdir()
+    worktrees.write_mark(retired / "pkg.retired", worktrees.Stage.RETIRING, worktrees.today())
+
+    assert worktrees.main(["new", "c", *NEW]) == 0
+
+    assert (tree / "notes.txt").is_file()
+    assert (tree.parent / "pkg.owner.toml").is_file()
+    assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("retiring ")
+    out = capsys.readouterr().out
+    assert "pkg: kept: its retire stopped part way; `just wt retire pkg` shows what is left" in out
+
+
+# Spec: the brief (18 Nov 2026): within its budget a step's purge reaches a purge that stopped
+# part way before any other package, so one its guards keep can't spend every step's turn first.
+def test_a_steps_purge_finishes_a_stopped_purge_first(
     worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    retired = stopped_purge(worktrees, shared, monkeypatch)
+    made(worktrees, shared, "a-due")
+    worktrees.retire(shared, "a-due", act=True)
+    due = worktrees.today() - datetime.timedelta(days=worktrees.RETENTION_DAYS)
+    worktrees.write_mark(retired / "a-due.retired", worktrees.Stage.RETIRED, due)
+
+    assert worktrees.main(["new", "c", *NEW]) == 0
+
+    assert not os.path.lexists(retired / "pkg.retired")
+    assert (retired / "a-due").is_dir()
+
+
+# Spec: Sol's round on the brief (P1, inherited, 18 Nov 2026): the explicit resume of a stopped
+# retire checks that the moved tree is this package's worktree on its own branch before it moves
+# anything beside it.
+def test_a_resumed_retire_moves_nothing_beside_a_tree_on_another_branch(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tree = stopped_retire(worktrees, shared, monkeypatch)
-    made(worktrees, shared, "b-done")
-    expire(shared, "b-done")
-    new_c = ["new", "c", "--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
+    git(shared.parent / ".local" / "wt-retired" / "pkg", "checkout", "-q", "-b", "another")
 
-    assert worktrees.main(new_c) == 0
+    with pytest.raises(worktrees.Refused, match="in neither"):
+        worktrees.retire(shared, "pkg", act=True)
 
-    retired = shared.parent / ".local" / "wt-retired"
-    assert (retired / "pkg.owner.toml").is_file()
-    assert not os.path.lexists(tree.parent / "pkg.owner.toml")
-    assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("retired ")
-    assert (tree.parent / "b-done").is_dir()
-
-
-# Spec: the brief (18 Nov 2026): within its budget a step reaches a retire or purge that stopped
-# part way before any other package, and the others in no fixed order, so a package its guards
-# keep doesn't spend every step's budget first.
-def test_what_stopped_part_way_comes_first_on_a_steps_way(tmp_path: Path) -> None:
-    marks = importlib.import_module("worktree_marks")
-    stages = {"a": "retired", "b": "purging", "c": "retiring", "d": "retired"}
-    for package, stage in stages.items():
-        (tmp_path / f"{package}.retired").write_text(f"{stage} 2026-11-01\n", encoding="utf-8")
-    (tmp_path / "e.retired").write_text("FICTIONAL\n", encoding="utf-8")
-
-    found = [package for package, _ in marks.marked(tmp_path)]
-
-    assert set(found[:2]) == {"b", "c"}
-    assert sorted(found[2:]) == ["a", "d", "e"]
+    assert (tree.parent / "pkg.owner.toml").is_file()

@@ -62,7 +62,7 @@ def worktrees(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     monkeypatch.setattr(importlib.import_module("worktree_lords"), "capture", FakeLords())
     module = importlib.import_module("worktrees")
     for owner in (module, importlib.import_module("worktree_marks")):
-        monkeypatch.setattr(owner, "shuffle", lambda _items: None)
+        monkeypatch.setattr(owner, "shuffle", lambda _items: None, raising=False)
     return module
 
 

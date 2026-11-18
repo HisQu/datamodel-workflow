@@ -50,6 +50,7 @@ from worktree_guards import (
     merged,
     refuse_links,
     retirement,
+    scan,
     succeeds,
     worktree_root,
     worktrees,
@@ -193,13 +194,17 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
     if stage is None or os.path.lexists(tree):
         tree, beside, size = guarded(repository, root, package, act=act)
         moving = [tree, *beside]
-    else:  # the tree moved before the retire stopped: what was beside it follows
+    else:  # the tree moved before the retire stopped: what was beside it follows, guarded first
         refuse_links([destination])
-        if worktrees(repository).get(destination) is None:
-            message = f"{package}'s tree is in neither {root} nor {retired}: `git worktree list`"
+        registration = worktrees(repository).get(destination)
+        if registration is None or registration.branch != f"refs/heads/wt/{package}":
+            message = f"{package}'s tree on wt/{package} is in neither {root} nor {retired}"
             raise Refused(message)
         moving, size = beside_of(root, package), 0
         refuse_links(moving)
+        if found := scan(repository, destination, moving).found:
+            message = "what a move must not take:\n  " + "\n  ".join(found[:10])
+            raise Refused(message)
     refuse_occupied(retired, moving)
     names = ", ".join(map(str, moving))
     if not act:
@@ -269,7 +274,8 @@ def kept_as_it_is(
         return Purged("kept: its mark is not one `retire` writes")
     if stage[0] is Stage.RETIRING:
         return Purged(
-            f"kept: its retire stopped part way; `just wt retire {package} --yes` finishes it"
+            f"kept: its retire stopped part way; `just wt retire {package}` shows what is left,"
+            " and with --yes finishes it under its guards"
         )
     due = stage[1] + datetime.timedelta(days=days)
     if stage[0] is Stage.RETIRED and today() < due:
@@ -365,18 +371,11 @@ def purge(
 def retire_expired(repository: Path, deadline: float = math.inf) -> None:
     """Retire one package worktree whose branch is merged into origin/v2 and whose owner file's
     date has passed, under retire's guards: the step that used to be forgotten (79 worktrees
-    swept on 30 Oct). A retire that stopped part way is finished first (one of 4 Nov waited 14
-    days for a person). Expired packages are tried in random order until the `deadline` (17 Nov:
-    each `wt new` tried all 147, each refused, 11 s apiece); one kept is named with why."""
+    swept on 30 Oct). Expired packages are tried in random order until the `deadline` (17 Nov:
+    each `wt new` tried all 147, each refused, 11 s apiece); one kept is named with why. A retire
+    that stopped part way is never finished here: the purge on the way names it (Sol, 18 Nov:
+    its owner may have renewed it since)."""
     retired = worktree_root(repository).parent / RETIRED_FOLDER
-    refuse_links([retired.parent, retired])
-    for package, stage in marked(retired):
-        if stage is not None and stage[0] is Stage.RETIRING and PACKAGE_NAME.fullmatch(package):
-            try:
-                retire(repository, package, act=True)
-            except (Refused, OSError, subprocess.CalledProcessError) as error:
-                print(f"{package}: its retire stopped part way, kept: {error}")  # noqa: T201
-            return
     expired = [
         (tree, registration)
         for tree, registration, expires in packages(repository)
