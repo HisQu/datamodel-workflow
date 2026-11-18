@@ -264,12 +264,12 @@ it("asks only for an online DMW Connector where a Run that needs none and uses n
 });
 
 // Spec: Sol on a7efba949, P2 1: a Run switched to a process schema of person and server-tool steps keeps its earlier LLM
-// route; where no LLM is needed, taking it on a PC that offers that route without tool support changes no LLM setting.
+// route; where no LLM is needed, taking it on a PC that runs that route only without the reply tools changes no LLM setting.
 it("leaves the LLM settings and reply tools of a Run that needs no LLM as they are", async () => {
   const toolRun = { connector: true, llm: false };
   const agent = { kind: "agent", agent_id: "fictional-agent", model_id: null } as const;
   const fallback = { kind: "agent", agent_id: "fictional-agent-2", model_id: null } as const;
-  const withoutTools = { route: agent, available: true, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [{ stepKey: null, requirements: [], gaps: [] }], runsEveryTurn: false, dropsDefaultReplyTools: true } as const;
+  const withoutTools = { route: agent, available: true, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [{ stepKey: null, requirements: [], gaps: [] }], runsEveryTurn: true, dropsDefaultReplyTools: true } as const;
   vi.mocked(listConnectors).mockResolvedValue([pcB]);
   vi.mocked(listRouteOptions).mockResolvedValue({ ...listing, options: [withoutTools] });
   const settings = { route: agent, permission_profile: "reviewed-b", fallback_routes: [fallback], reply_tools: { dmw: ["search_memories"], skill_servers: [], agent_skills: [] } } as unknown as ThreadSettings;
