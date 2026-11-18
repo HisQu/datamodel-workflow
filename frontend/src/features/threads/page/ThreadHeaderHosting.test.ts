@@ -80,7 +80,7 @@ function button(label: string): HTMLButtonElement | undefined {
 // connector. Where it runs stays unsaid there (package run-needs-honest); the host role's controls show wherever module
 // C's decisions offer them. The offer's own card is the header's too (ThreadHeader.test.ts, TakeOver.test.ts).
 it("lets the host of a Run that needs no PC hand it over or decline a request for its host role, saying no PC", async () => {
-  INBOX.offers = [{ offerId: "request-1", threadId: "thread-1", state: "requested", toDisplayName: "Konrad Kontributor", expiresAt: "2999-01-01T00:00:00Z" }];
+  INBOX.offers = [{ offerId: "request-1", threadId: "thread-1", state: "requested", toDisplayName: "Konrad Kontributor", expiresAt: "2999-01-01T00:00:00Z", takerRefusal: null }];
   await show("bruno", [{ action: "attach", target: null, ...ALLOWED }, { action: "approve_hosting", target: null, ...ALLOWED }]);
   expect(container.textContent).toContain("threads.hostRole.requestFrom");
   expect(container.textContent).not.toContain("threads.header.requestFrom");
