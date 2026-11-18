@@ -150,7 +150,7 @@ it("says at the removal of the group new members joined that they join Readers f
   });
   const { container, unmount } = await render([removal(SEMINAR.groupId, "Transcribers", true), removal("fictional-proofreaders", "Proofreaders", false)]);
 
-  const entries = [...container.querySelectorAll(":scope > ol > li")].map((entry) => entry.textContent ?? "");
+  const entries = [...container.querySelectorAll(":scope > ol > li")].map((entry) => entry.textContent);
   const joinReaders = i18n.t("permissionHistory.newMembersJoinReaders", { readers: i18n.t("access.systemGroups.readers") });
   expect(entries.find((entry) => entry.includes("Transcribers"))).toContain(joinReaders);
   expect(entries.find((entry) => entry.includes("Proofreaders"))).not.toContain(joinReaders);
