@@ -28,9 +28,7 @@ PICKER = "input[type=file]:not([webkitdirectory])"
 def _walk_file(folder: Path, attach: JsonValue) -> Path:
     walk: JsonValue = {
         "seed": "rg-texts",
-        "segments": [
-            {"as": "administrator", "actions": [{"attach": attach, "selector": PICKER}]}
-        ],
+        "segments": [{"as": "administrator", "actions": [{"attach": attach, "selector": PICKER}]}],
     }
     file = folder / "attach-walk.json"
     file.write_text(compact_json_text(walk), encoding="utf-8")
