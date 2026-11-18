@@ -37,6 +37,7 @@
   "joinedThroughLink": "joined the group {{group}} through a join link",
   "joinedThroughLinkOf": "joined the group {{group}} through a join link {{maker}} made",
   "mergeRows": "{{administrators}}: {{administratorsValue}}; {{others}}: {{othersValue}}",
+  "newMembersJoinReaders": "New members joined this group; from then on they join the group {{readers}}.",
   "noProject": "no project",
   "oneItemOf": "one item of the kind {{kind}}",
   "reason": "Reason: {{reason}}",
@@ -54,8 +55,5 @@
   "rulesChanged": "The project's rules changed: {{rules}}",
   "rulesChangedHeadline": "The project's rules changed",
   "rulesFromDefaults": "The project's rules were set from the installation's defaults",
-  "systemReasons": {
-    "new_member_group_deleted": "The group new members joined was deleted; new members now join the group {{readers}}."
-  },
   "title": "Permission history"
 }

@@ -44,7 +44,8 @@ Walk 6's faults (18 Nov): `seminar-lead` may give no group of Letters of Sonstwo
 people and New join link show as unavailable, naming who may add people (Ada, the installation's
 administrator). The Fictional diary's new members join its Transcribers, chosen with a reason:
 `admin` deletes it on `diary-settings`, whose confirmation says new members join Readers then;
-`diary-history` and `diary-rules` then read "Transcribers → Readers" with DMW's reason, and
+`diary-history` then says at the group's removal that they join Readers from then on, and the
+rule's next change, made on `diary-settings`, reads from Readers there and on `diary-rules`;
 `project-rules` shows `rule-keeper` the register's change "Readers → Reviewers".
 """
 

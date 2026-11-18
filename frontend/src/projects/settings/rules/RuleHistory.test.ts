@@ -29,7 +29,7 @@ const RULES: ProjectRules = {
 const created = "2026-10-31T09:52:00Z";
 const ADA = { userId: "fictional-ada", displayName: "Ada Fiktiva" };
 const change = (values: Partial<ProjectRuleChange>): ProjectRuleChange => ({
-  actor: null, at: created, reason: "", before: null, after: RULES, groupNamesThen: new Map(), systemReason: null, ...values,
+  actor: null, at: created, reason: "", before: null, after: RULES, groupNamesThen: new Map(), ...values,
 });
 let container: HTMLDivElement;
 let root: Root;
@@ -79,11 +79,5 @@ it("says each last change from its value before to its value after, as History d
   const chosen = await lines({ new_member_group: change({ actor: ADA, reason: "Newcomers review first.", before: RULES, after: reviewers, groupNamesThen: named }) });
   const rule = i18n.t("projects.settings.rules.names.new_member_group");
   expect(chosen[0]).toContain(i18n.t("permissionHistory.ruleChanged", { rule, from: i18n.t("access.systemGroups.readers"), to: "Reviewers" }));
-
-  const reset = await lines({
-    new_member_group: change({ actor: ADA, reason: "The group new members joined was deleted; new members now join the group Readers.", before: reviewers, groupNamesThen: named, systemReason: "new_member_group_deleted" }),
-  });
-  expect(reset[0]).toContain(i18n.t("permissionHistory.ruleChanged", { rule, from: "Reviewers", to: i18n.t("access.systemGroups.readers") }));
-  expect(reset[0]).toContain(i18n.t("permissionHistory.systemReasons.new_member_group_deleted", { readers: i18n.t("access.systemGroups.readers") }));
   await i18n.changeLanguage("en");
 });

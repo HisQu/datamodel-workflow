@@ -49,7 +49,6 @@ if TYPE_CHECKING:
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.permission_reader import PermissionReader
-    from dmw.accounts.services.project_settings import ProjectSettingsService
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId
 
@@ -60,7 +59,7 @@ _WITHOUT_MEMBERS = frozenset({SystemGroup.EVERYONE})
 
 @final
 class PermissionGroupService:
-    __slots__ = ("_access", "_clock", "_guard", "_history", "_reader", "_rules", "_storage")
+    __slots__ = ("_access", "_clock", "_guard", "_history", "_reader", "_storage")
 
     def __init__(  # noqa: PLR0913 - the module's services, by keyword
         self,
@@ -71,9 +70,7 @@ class PermissionGroupService:
         clock: Clock,
         history: PermissionHistoryService,
         events: EventBus,
-        rules: ProjectSettingsService,
     ) -> None:
-        self._rules = rules
         self._storage = storage
         self._reader = reader
         self._access = access
@@ -192,8 +189,7 @@ class PermissionGroupService:
 
     async def delete(self, principal: Principal, group_id: GroupId) -> None:
         """Remove a group, its members, its set and every project's inclusion of it. DMW's own
-        groups stay, and so does a group with groups inside it. Where it was its project's
-        group for new members, they join the Readers again, in the same command."""
+        groups stay, and so does a group with groups inside it."""
         state = await self._reader.whole()
         group = existing_group(state, group_id)
         await self._guard.require_scope(principal, group.project_id)
@@ -219,8 +215,6 @@ class PermissionGroupService:
             group_record(group),
             actor=principal.user_id,
         )
-        if group.project_id is not None:
-            await self._rules.group_deleted(group.project_id, group_id, actor=principal.user_id)
 
     async def set_grants(
         self, principal: Principal, group_id: GroupId, grants: GrantSet, *, reason: str | None

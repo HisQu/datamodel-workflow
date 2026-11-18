@@ -26,8 +26,6 @@ from dmw.accounts import (
     ProjectRules,
     ProjectSettings,
     RuleChange,
-    SystemRuleReason,
-    system_reason_of,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.access.bodies import PersonBody, display_names, person_body
@@ -199,14 +197,6 @@ class HistoryGroupBody(ResponseBody):
     name: str
 
 
-def system_reason_field() -> SystemRuleReason | None:
-    return Field(
-        default=None,
-        description="Where DMW made the change as a person did something else: why, for a "
-        "screen to name in its reader's language instead of `reason`, which holds its English.",
-    )
-
-
 def rule_groups_body(names: Mapping[GroupId, str]) -> list[HistoryGroupBody]:
     return [
         HistoryGroupBody(group_id=str(group_id), name=name)
@@ -218,7 +208,6 @@ class RuleChangeBody(ResponseBody):
     actor: PersonBody | None = Field(description="None for a record DMW made at start-up.")
     at: datetime
     reason: str = Field(description="Empty for the project's first record, from the defaults.")
-    system_reason: SystemRuleReason | None = system_reason_field()
     rules_before: ProjectRulesBody | None = Field(
         default=None, description="The rules before this change; None for the project's first."
     )
@@ -236,10 +225,11 @@ class RuleChangeBody(ResponseBody):
             actor=_person_or_none(change.actor, names),
             at=change.at,
             reason=change.reason,
-            system_reason=system_reason_of(change.reason),
-            rules_before=None if change.before is None else ProjectRulesBody.of(change.before),
-            rules_after=ProjectRulesBody.of(change.after),
-            rule_groups=rule_groups_body(change.group_names),
+            rules_before=None
+            if change.values.before is None
+            else ProjectRulesBody.of(change.values.before),
+            rules_after=ProjectRulesBody.of(change.values.after),
+            rule_groups=rule_groups_body(change.values.group_names),
         )
 
 

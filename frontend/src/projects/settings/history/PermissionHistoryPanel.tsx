@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { readAccessList } from "../../../api/access/accessApi";
 import { listPermissionHistory, type PermissionEvent, type RulesRecord } from "../../../api/permissionHistoryApi";
-import type { GroupNamer } from "../../../features/access";
+import { systemGroupName, type GroupNamer } from "../../../features/access";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -11,7 +11,7 @@ import { useProjects } from "../../projectContext";
 import { shownOf } from "../rules/shownRules";
 import { personName, ruleName } from "../settingsTexts";
 import { historyLines, type HistoryLine } from "./historyLines";
-import { ruleChangeText, ruleReasonText, ruleValueWords, type RuleValueWords } from "./ruleValues";
+import { ruleChangeText, ruleValueWords, type RuleValueWords } from "./ruleValues";
 
 /**
  * Which permissions existed when in one project (Q-67): every change of a group, its set, its
@@ -59,8 +59,9 @@ function HistoryEntry({ line, namer, words }: { line: HistoryLine; namer: GroupN
         {itemKinds === null ? <EventText event={event} namer={namer} /> : t("permissionHistory.becameKindCurator", { count: itemKinds.length })}
       </p>
       {event.rules === null ? null : <RuleValues rules={event.rules} words={words} />}
+      {event.newMembersJoinReaders ? <p className="text-xs">{t("permissionHistory.newMembersJoinReaders", { readers: systemGroupName(t, "readers") })}</p> : null}
       {itemKinds === null ? null : <p className="app-text-muted text-xs">{itemKinds.map((kind) => itemKindText(kind, t)).join(", ")}</p>}
-      {event.reason === null || event.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: ruleReasonText(t, event.reason, event.rules?.systemReason ?? null) })}</p>}
+      {event.reason === null || event.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: event.reason })}</p>}
       <p className="app-text-muted text-xs">
         {formatDateTime(event.at, i18n.language)}
         {joinLinkMaker(event) !== null ? null : <>, {event.actor === null ? t("permissionHistory.reconstructed") : t("permissionHistory.by", { name: personName(t, event.actor) })}</>}

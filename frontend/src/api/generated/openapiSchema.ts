@@ -13674,6 +13674,12 @@ export interface components {
              */
             join_link_id?: string | null;
             /**
+             * New Members Join Readers
+             * @description For a group's removal: it was the group new members joined, so from then on they join Readers.
+             * @default false
+             */
+            new_members_join_readers: boolean;
+            /**
              * Overrides
              * @description For an installation group the project included: what it switched on or off.
              */
@@ -13695,8 +13701,6 @@ export interface components {
             rules_after?: components["schemas"]["ProjectRulesBody"] | null;
             /** @description For a rule record after the project's first: the rules in force before it. */
             rules_before?: components["schemas"]["ProjectRulesBody"] | null;
-            /** @description Where DMW made the change as a person did something else: why, for a screen to name in its reader's language instead of `reason`, which holds its English. */
-            system_reason?: components["schemas"]["SystemRuleReason"] | null;
             /** @description None for a rule change. */
             user: components["schemas"]["PersonBody"] | null;
         };
@@ -16664,8 +16668,6 @@ export interface components {
             rules_after?: components["schemas"]["ProjectRulesBody"] | null;
             /** @description The rules before this change; None for the project's first. */
             rules_before?: components["schemas"]["ProjectRulesBody"] | null;
-            /** @description Where DMW made the change as a person did something else: why, for a screen to name in its reader's language instead of `reason`, which holds its English. */
-            system_reason?: components["schemas"]["SystemRuleReason"] | null;
         };
         /**
          * RuleSet
@@ -18270,14 +18272,6 @@ export interface components {
          * @enum {string}
          */
         SystemGroup: "administrators" | "everyone" | "project_administrators" | "curators" | "contributors" | "readers";
-        /**
-         * SystemRuleReason
-         * @description Why DMW itself changed a rule, as a person did something else. The record stores the
-         *     reason's English words (`SYSTEM_RULE_REASONS`), as every reason is stored; a screen names it
-         *     by this code in its reader's language.
-         * @enum {string}
-         */
-        SystemRuleReason: "new_member_group_deleted";
         Tag: string;
         /**
          * TaggedExamples

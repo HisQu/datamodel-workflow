@@ -37,6 +37,7 @@
   "joinedThroughLink": "ist über einen Beitrittslink der Gruppe {{group}} beigetreten",
   "joinedThroughLinkOf": "ist der Gruppe {{group}} über einen Beitrittslink von {{maker}} beigetreten",
   "mergeRows": "{{administrators}}: {{administratorsValue}}; {{others}}: {{othersValue}}",
+  "newMembersJoinReaders": "Neue Mitglieder kamen in diese Gruppe; von da an kommen sie in die Gruppe {{readers}}.",
   "noProject": "kein Projekt",
   "oneItemOf": "eines einzelnen Elements der Art {{kind}}",
   "reason": "Begründung: {{reason}}",
@@ -54,8 +55,5 @@
   "rulesChanged": "Die Regeln des Projekts haben sich geändert: {{rules}}",
   "rulesChangedHeadline": "Die Regeln des Projekts haben sich geändert",
   "rulesFromDefaults": "Die Regeln des Projekts wurden aus den Vorgaben der Installation übernommen",
-  "systemReasons": {
-    "new_member_group_deleted": "Die Gruppe für neue Mitglieder wurde gelöscht; neue Mitglieder kommen jetzt in die Gruppe {{readers}}."
-  },
   "title": "Verlauf der Berechtigungen"
 }

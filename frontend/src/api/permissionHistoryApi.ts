@@ -75,6 +75,8 @@ export interface PermissionEvent {
   readonly curatedKinds: readonly string[] | null;
   /** The join link made, revoked or joined through (#192.2). */
   readonly joinLinkId: string | null;
+  /** For a group's removal: it was the group new members joined; from then on they join Readers. */
+  readonly newMembersJoinReaders: boolean;
 }
 
 /** A rules record (ST-1): which rules it changed and why, and their values before and after. */
@@ -120,6 +122,7 @@ function decodeEvent(event: JsonObject): PermissionEvent {
     group: decodeGroup(event["group"]),
     curatedKinds: event["curated_kinds"] === null || event["curated_kinds"] === undefined ? null : readStringList(event, "curated_kinds"),
     joinLinkId: event["join_link_id"] === undefined ? null : readNullableString(event, "join_link_id"),
+    newMembersJoinReaders: event["new_members_join_readers"] === true,
   };
 }
 

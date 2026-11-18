@@ -13406,6 +13406,12 @@
             "description": "The join link made, revoked or joined through (#192.2); None otherwise.",
             "title": "Join Link Id"
           },
+          "new_members_join_readers": {
+            "default": false,
+            "description": "For a group's removal: it was the group new members joined, so from then on they join Readers.",
+            "title": "New Members Join Readers",
+            "type": "boolean"
+          },
           "overrides": {
             "anyOf": [
               {
@@ -13456,13 +13462,6 @@
               {"type": "null"}
             ],
             "description": "For a rule record after the project's first: the rules in force before it."
-          },
-          "system_reason": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/SystemRuleReason"},
-              {"type": "null"}
-            ],
-            "description": "Where DMW made the change as a person did something else: why, for a screen to name in its reader's language instead of `reason`, which holds its English."
           },
           "user": {
             "anyOf": [
@@ -18217,13 +18216,6 @@
               {"type": "null"}
             ],
             "description": "The rules before this change; None for the project's first."
-          },
-          "system_reason": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/SystemRuleReason"},
-              {"type": "null"}
-            ],
-            "description": "Where DMW made the change as a person did something else: why, for a screen to name in its reader's language instead of `reason`, which holds its English."
           }
         },
         "required": ["actor", "at", "reason"],
@@ -20801,12 +20793,6 @@
           "readers"
         ],
         "title": "SystemGroup",
-        "type": "string"
-      },
-      "SystemRuleReason": {
-        "description": "Why DMW itself changed a rule, as a person did something else. The record stores the\nreason's English words (`SYSTEM_RULE_REASONS`), as every reason is stored; a screen names it\nby this code in its reader's language.",
-        "enum": ["new_member_group_deleted"],
-        "title": "SystemRuleReason",
         "type": "string"
       },
       "Tag": {"maxLength": 100, "minLength": 1, "type": "string"},

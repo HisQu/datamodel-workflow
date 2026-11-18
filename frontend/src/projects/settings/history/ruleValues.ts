@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
-import type { MergeRule, ProjectRules, RuleChangeValues, SystemRuleReason } from "../../../api/settingsApi";
+import type { MergeRule, ProjectRules, RuleChangeValues } from "../../../api/settingsApi";
 import { groupNamer, newMemberGroupId, systemGroupName, type GroupNamer } from "../../../features/access";
 import { ENFORCED_CHANGE_KIND, type ShownRule } from "../rules/shownRules";
 import { ruleName } from "../settingsTexts";
@@ -42,11 +42,6 @@ export function ruleChangeText(rule: ShownRule, change: RuleChangeValues, words:
   const from = change.before === null ? null : ruleValue(rule, change.before, named);
   const name = ruleName(t, rule);
   return from === null || from === to ? t("permissionHistory.ruleSet", { rule: name, to }) : t("permissionHistory.ruleChanged", { rule: name, from, to });
-}
-
-/** A rules record's reason as a screen says it: DMW's own in the reader's language, else the person's. */
-export function ruleReasonText(t: TFunction, reason: string, systemReason: SystemRuleReason | null): string {
-  return systemReason === null ? reason : t(`permissionHistory.systemReasons.${systemReason}`, { readers: systemGroupName(t, "readers") });
 }
 
 /**

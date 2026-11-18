@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
     from dmw.accounts.domain.permission_history import AccountStateChange, PermissionEvent
     from dmw.accounts.domain.project_settings import ProjectSettings
+    from dmw.accounts.domain.rule_history import RecordedGroup
     from dmw.kernel.ids import ProjectId
 
 
@@ -48,13 +49,13 @@ class PermissionEventRecords(Protocol):
         it. None before the project's first. Reads that one record."""
         ...
 
-    async def group_name_at(
+    async def group_at(
         self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
-    ) -> str | None:
+    ) -> RecordedGroup | None:
         """The last name the project's events recorded for the group, up to and including
-        `through`; an event that recorded none (a join link revoked once its group was gone)
-        leaves it. None where no event of the project named it. Reads one event through an
-        index, however many the group has."""
+        `through`, and whether that event was its removal; an event that recorded none (a join
+        link revoked once its group was gone) leaves it. None where no event of the project
+        named it. Reads one event through an index, however many the group has."""
         ...
 
     async def settings_in_force(

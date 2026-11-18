@@ -12,9 +12,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import GroupId, PermissionChange, PermissionEvent, PermissionEventId
+from dmw.accounts.domain.permission_history import GroupChangeRecord
 from dmw.accounts.domain.project_settings import ProjectSettings, ProjectSettingsChange
-from dmw.accounts.domain.rule_history import rules_before_each
-from dmw.accounts.services.permission_history import page_rule_changes
+from dmw.accounts.domain.rule_history import RecordedGroup, rules_before_each
+from dmw.accounts.services.permission_history import page_rule_facts
 from dmw.kernel.ids import ProjectId
 from tests.support import settings_with_local_configuration
 
@@ -54,6 +55,11 @@ def _rules(settings: ProjectSettings, minutes: int) -> PermissionEvent:
     )
 
 
+def _removal(group: GroupId, minutes: int) -> PermissionEvent:
+    removed = GroupChangeRecord(group_id=group, group_name="Fictional group")
+    return replace(_event(minutes), change=PermissionChange.GROUP_REMOVED, group_change=removed)
+
+
 def test_each_record_reads_the_rules_the_record_before_it_set(tmp_path: Path) -> None:
     """The rules before a record are the record before it; the first's are those in force
     before the page, none for the project's first."""
@@ -73,7 +79,7 @@ class _History:
     """The reads of the history, answering as the store would, and what was asked."""
 
     previous: PermissionEvent | None
-    names: dict[tuple[GroupId, PermissionEventId], str]
+    groups: dict[tuple[GroupId, PermissionEventId], RecordedGroup]
     asked: list[tuple[str, ProjectId, object]] = field(default_factory=list)
 
     async def settings_record_before(
@@ -82,11 +88,11 @@ class _History:
         self.asked.append(("before", project_id, before))
         return self.previous
 
-    async def group_name_at(
+    async def group_at(
         self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
-    ) -> str | None:
+    ) -> RecordedGroup | None:
         self.asked.append(("name", project_id, (group_id, through)))
-        return self.names.get((group_id, through))
+        return self.groups.get((group_id, through))
 
 
 @pytest.mark.asyncio
@@ -104,15 +110,16 @@ async def test_a_page_reads_one_record_before_it_and_each_records_groups_by_thei
     chose_elsewhere = _rules(replace(defaults, new_member_group=elsewhere), 3)
     history = _History(
         previous=previous,
-        names={
-            (seminar, chose_seminar.id): "Seminar",
-            (seminar, chose_elsewhere.id): "Seminar 2026",
+        groups={
+            (seminar, chose_seminar.id): RecordedGroup(name="Seminar", removed=False),
+            (seminar, chose_elsewhere.id): RecordedGroup(name="Seminar 2026", removed=False),
         },
     )
 
-    changes = await page_rule_changes(history, PROJECT, [made, chose_seminar, chose_elsewhere])
+    facts = await page_rule_facts(history, PROJECT, [made, chose_seminar, chose_elsewhere])
+    changes = facts.changes
 
-    assert history.asked[0] == ("before", PROJECT, chose_seminar.id)
+    assert history.asked[0] == ("before", PROJECT, made.id)
     assert sorted(history.asked[1:], key=str) == sorted(
         [
             ("name", PROJECT, (seminar, chose_seminar.id)),
@@ -125,6 +132,39 @@ async def test_a_page_reads_one_record_before_it_and_each_records_groups_by_thei
     assert changes[chose_seminar.id].group_names == {seminar: "Seminar"}
     assert changes[chose_elsewhere.id].group_names == {seminar: "Seminar 2026"}
 
-    quiet = _History(previous=None, names={})
-    assert await page_rule_changes(quiet, PROJECT, [made, _event(4)]) == {}
+    quiet = _History(previous=None, groups={})
+    nothing = await page_rule_facts(quiet, PROJECT, [made, _event(4)])
+    assert (nothing.changes, nothing.new_member_group_removals) == ({}, frozenset())
     assert quiet.asked == []
+
+
+@pytest.mark.asyncio
+async def test_a_removed_new_member_group_reads_as_readers_from_its_removal_on(
+    tmp_path: Path,
+) -> None:
+    """Walk 6 of 17 Nov; the orchestrator, 18 Nov: a new-member group that no longer exists
+    means Readers, derived from the records alone. Its removal is marked as the one new members
+    join Readers from, and the next change starts from Readers; another group's removal is not
+    marked. The rules record naming the group may lie before the page, as in a project whose
+    group was removed before the deploy: the records alone decide, nothing is stored."""
+    defaults = _defaults(tmp_path)
+    seminar, other, elsewhere = GroupId.generate(), GroupId.generate(), GroupId.generate()
+    chose_seminar = _rules(replace(defaults, new_member_group=seminar), 1)
+    removed_other, removed_seminar = _removal(other, 2), _removal(seminar, 3)
+    chose_elsewhere = _rules(replace(defaults, new_member_group=elsewhere), 4)
+    history = _History(
+        previous=chose_seminar,
+        groups={
+            (seminar, chose_elsewhere.id): RecordedGroup(name="Seminar", removed=True),
+            (elsewhere, chose_elsewhere.id): RecordedGroup(name="Elsewhere", removed=False),
+        },
+    )
+
+    page = [removed_other, removed_seminar, chose_elsewhere]
+    facts = await page_rule_facts(history, PROJECT, page)
+
+    assert facts.new_member_group_removals == {removed_seminar.id}
+    change = facts.changes[chose_elsewhere.id]
+    assert change.before is not None
+    assert change.before.new_member_group is None
+    assert change.after.new_member_group == elsewhere

@@ -14,8 +14,6 @@ export type SelfMerge = ApiSchema<"SelfMerge">;
 export const SELF_MERGE_VALUES = enumMembers<SelfMerge>({ allowed: true, only_without_other_curator: true, only_when_alone: true, never: true });
 export type ProjectRuleName = ApiSchema<"ProjectRuleName">;
 export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true, release_roles: true, server_key_groups: true, installation_merges_system_changes: true, new_member_group: true });
-export type SystemRuleReason = ApiSchema<"SystemRuleReason">;
-const SYSTEM_RULE_REASONS = enumMembers<SystemRuleReason>({ new_member_group_deleted: true });
 export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
 const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true, access_requests: true, reasoning_levels: true });
 
@@ -75,8 +73,6 @@ export interface RuleChangeValues {
   /** The project's groups the rules before and after name, by their names at the record's time,
    * where its history kept one. */
   readonly groupNamesThen: ReadonlyMap<string, string>;
-  /** Where DMW made the change as a person did something else: why, said instead of `reason`. */
-  readonly systemReason: SystemRuleReason | null;
 }
 
 export type ProjectRuleChange = SettingsChange & RuleChangeValues;
@@ -159,7 +155,6 @@ export function decodeRuleChangeValues(record: JsonObject): RuleChangeValues {
       const named = readObject(group, "rule group");
       return [readString(named, "group_id"), readString(named, "name")] as const;
     })),
-    systemReason: record["system_reason"] === null || record["system_reason"] === undefined ? null : readOneOf(record, "system_reason", SYSTEM_RULE_REASONS),
   };
 }
 

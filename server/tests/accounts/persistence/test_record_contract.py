@@ -28,6 +28,7 @@ from dmw.accounts.domain.project_settings import (
     ProjectSettingsChange,
     project_settings_at,
 )
+from dmw.accounts.domain.rule_history import RecordedGroup
 from dmw.accounts.domain.users import INITIAL_CREDENTIAL_GENERATION
 from dmw.accounts.domain.values import DisplayName, EmailAddress
 from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
@@ -113,11 +114,17 @@ async def test_the_rules_in_force_are_the_last_record_made_by_then_as_the_histor
     assert len(history) == 5
 
 
-def _group_event(project_id: ProjectId, group: GroupId, name: str, at: datetime) -> PermissionEvent:
+def _group_event(
+    project_id: ProjectId,
+    group: GroupId,
+    name: str,
+    at: datetime,
+    change: PermissionChange = PermissionChange.GROUP_CHANGED,
+) -> PermissionEvent:
     return PermissionEvent(
         id=PermissionEventId.generate(),
         project_id=project_id,
-        change=PermissionChange.GROUP_CHANGED,
+        change=change,
         user_id=None,
         membership=None,
         curation=None,
@@ -134,8 +141,9 @@ async def test_a_rule_history_page_reads_one_event_per_question_however_long_the
     tmp_path: Path,
 ) -> None:
     """Sol's rounds of 17 Nov, P1 and P2. A group's name by a record is the last one this
-    project's events recorded for it by then: an event that recorded none (a join link revoked
-    once its group was gone) leaves it, and another project's never counts. The last rules
+    project's events recorded for it by then, read with whether that event was its removal (18
+    Nov): an event that recorded none (a join link revoked once its group was gone) leaves it,
+    and another project's never counts. The last rules
     record before another and a group's name each examine one event through an index, however
     many unrelated events lie between, as MongoDB's profiler counts the queries themselves."""
     defaults = ProjectSettings.from_defaults(
@@ -154,7 +162,10 @@ async def test_a_rule_history_page_reads_one_event_per_question_however_long_the
         history += [_group_event(other, seminar, "Not this project's", NOON)]
         history += [_group_event(project, seminar, "", NOON) for _ in range(60)]
         last = _rule_record(project, _rules(defaults), NOON)
-        history += [last, _group_event(project, seminar, "Seminar 2027", NOON)]
+        removed = _group_event(
+            project, seminar, "Seminar 2027", NOON, PermissionChange.GROUP_REMOVED
+        )
+        history += [last, removed]
         for event in history:
             await events.insert(event)
 
@@ -163,8 +174,11 @@ async def test_a_rule_history_page_reads_one_event_per_question_however_long_the
             database.command({"profile": 2})
             assert await events.settings_record_before(project, first.id) is None
             before_last = await events.settings_record_before(project, last.id)
-            assert await events.group_name_at(project, seminar, through=last.id) == "Seminar"
-            assert await events.group_name_at(project, never_named, through=last.id) is None
+            named = RecordedGroup(name="Seminar", removed=False)
+            assert await events.group_at(project, seminar, through=last.id) == named
+            gone = RecordedGroup(name="Seminar 2027", removed=True)
+            assert await events.group_at(project, seminar, through=removed.id) == gone
+            assert await events.group_at(project, never_named, through=last.id) is None
             database.command({"profile": 0})
             namespace = f"{settings.mongo.database_name}.{PERMISSION_EVENTS_COLLECTION_NAME}"
             reads = list(database["system.profile"].find({"ns": namespace, "op": "query"}))
@@ -174,7 +188,7 @@ async def test_a_rule_history_page_reads_one_event_per_question_however_long_the
     # A read examines its one event, and at most one more where the planner tries a second index;
     # without the indexes these reads examine the 200-odd events between.
     examined = [(read["docsExamined"], read["keysExamined"]) for read in reads]
-    assert len(examined) == 4
+    assert len(examined) == 5
     assert all(documents <= 2 and keys <= 4 for documents, keys in examined), examined
 
 

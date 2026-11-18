@@ -34,6 +34,7 @@ from dmw.accounts.domain.project_settings import (
     ProjectSettingsChange,
 )
 from dmw.accounts.domain.projects import CurationScope, ProjectRole
+from dmw.accounts.domain.rule_history import RecordedGroup
 from dmw.accounts.domain.users import AccountState
 from dmw.accounts.domain.values import ItemKindName
 from dmw.accounts.persistence.settings_documents import (
@@ -72,7 +73,7 @@ PERMISSION_EVENT_INDEXES: Final = (
         ),
     ),
     # The events that recorded a group's name, by group in recorded order: a group's last name by
-    # a record reads one key (`group_name_at`), however many events the group has. Events that
+    # a record reads one key (`group_at`), however many events the group has. Events that
     # recorded no name are not in it, so they never stand between.
     IndexDefinition(
         name="project_group_named_order",
@@ -119,10 +120,11 @@ class _PermissionEventDocument(StoredDocument):
 
 
 class _GroupNameDocument(StoredDocument):
-    """A group event's recorded name alone (and its ID, which every read returns)."""
+    """A group event's recorded name and kind alone (and its ID, which every read returns)."""
 
     id: uuid.UUID = Field(alias="_id")
     group_name: str
+    change: PermissionChange
 
 
 def _group_records(
@@ -344,9 +346,9 @@ class PermissionEventRepository:
         )
         return _event_from(documents[0]) if documents else None
 
-    async def group_name_at(
+    async def group_at(
         self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
-    ) -> str | None:
+    ) -> RecordedGroup | None:
         documents = await self._collection.find_many(
             {
                 "project_id": project_id.value,
@@ -356,9 +358,14 @@ class PermissionEventRepository:
             },
             sort=(("_id", SortDirection.DESCENDING),),
             limit=1,
-            fields=("group_name",),
+            fields=("group_name", "change"),
         )
-        return _GroupNameDocument.from_document(documents[0]).group_name if documents else None
+        if not documents:
+            return None
+        named = _GroupNameDocument.from_document(documents[0])
+        return RecordedGroup(
+            name=named.group_name, removed=named.change is PermissionChange.GROUP_REMOVED
+        )
 
     async def settings_in_force(
         self, project_id: ProjectId, at: datetime

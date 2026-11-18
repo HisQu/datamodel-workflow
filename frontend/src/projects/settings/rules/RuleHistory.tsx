@@ -5,7 +5,7 @@ import { PROJECT_RULE_NAMES, type ProjectSettings } from "../../../api/settingsA
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useProjects } from "../../projectContext";
-import { ruleChangeText, ruleReasonText, ruleValueWords } from "../history/ruleValues";
+import { ruleChangeText, ruleValueWords } from "../history/ruleValues";
 import { personName, ruleName } from "../settingsTexts";
 import { shownOf, type ShownRule } from "./shownRules";
 
@@ -40,7 +40,7 @@ export default function RuleHistory({ projectId, lastChanges }: { projectId: str
         {changes.filter(({ change }) => change.reason !== "").map(({ name, change }) => (
           <li key={name}>{t("projects.settings.rules.lastChange", {
             change: (words === null ? null : ruleChangeText(name, change, words)) ?? ruleName(t, name),
-            name: personName(t, change.actor), at: at(change.at), reason: ruleReasonText(t, change.reason, change.systemReason),
+            name: personName(t, change.actor), at: at(change.at), reason: change.reason,
           })}</li>
         ))}
         {[...fromDefaults].map(([when, names]) => (

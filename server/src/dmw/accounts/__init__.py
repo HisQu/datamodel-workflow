@@ -126,20 +126,14 @@ from dmw.accounts.domain.preferences import (
     WorkflowGraphLayout,
 )
 from dmw.accounts.domain.project_lifecycle import ProjectDeletion, ProjectState
-from dmw.accounts.domain.project_settings import (
-    MergeRule,
-    ProjectRuleName,
-    ProjectSettings,
-    SystemRuleReason,
-    system_reason_of,
-)
+from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
 from dmw.accounts.domain.projects import (
     CurationScope,
     CuratorAssignment,
     Project,
     ProjectRole,
 )
-from dmw.accounts.domain.rule_history import RuleRecordChange
+from dmw.accounts.domain.rule_history import PageRuleFacts, RuleRecordChange
 from dmw.accounts.domain.scoped_tokens import (
     ScopedToken,
     ScopedTokenState,
@@ -331,6 +325,7 @@ __all__ = [
     "OfferedAccess",
     "OidcEngine",
     "Override",
+    "PageRuleFacts",
     "PairingTicket",
     "PairingTicketHolder",
     "PairingTicketId",
@@ -393,7 +388,6 @@ __all__ = [
     "StarterGroupView",
     "SystemClock",
     "SystemGroup",
-    "SystemRuleReason",
     "TokenScope",
     "TokenScopeFilter",
     "ToolApprovalMode",
@@ -410,5 +404,4 @@ __all__ = [
     "csrf_token_for",
     "csrf_token_matches",
     "provider_display_name",
-    "system_reason_of",
 ]
