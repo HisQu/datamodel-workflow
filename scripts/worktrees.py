@@ -11,10 +11,10 @@ with its full `commit` and a `reason`. `purge` removes what was retired before t
 after the same guards again, so what they
 can't see stays recoverable until then. Every `new` and `retire --yes` also retires one package
 merged and past its owner file's date, and purges one that is due, so nobody has to run either
-(`on_the_way`). A mark beside each retired tree names its stage and
-date; a retire or purge that stops part way leaves its stage for the same command to finish, a
-purge under the same guards. One command runs at a time (`acting`), so a purge that stopped is
-never one still running. Both are dry runs unless --yes.
+(`on_the_way`), trying only within a short budget. A mark beside each retired tree names its stage
+and date; a retire or purge that stops part way leaves its stage for the same command, or the next
+step on the way, to finish, a purge under the same guards. One command runs at a time (`acting`),
+so a purge that stopped is never one still running. Both are dry runs unless --yes.
 
   worktrees.py new <package> --owner TEXT --expires YYYY-MM-DD
   worktrees.py retire <package> [--yes]
@@ -26,15 +26,17 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import math
 import os
 import re
 import shutil
 import stat
 import subprocess
 import sys
-import tomllib
+import time
 from dataclasses import dataclass
 from pathlib import Path
+from random import shuffle
 from typing import TYPE_CHECKING, Final
 
 import worktree_lords
@@ -42,7 +44,6 @@ from gate_runner.levels import INTEGRATION_REF
 from worktree_guards import (
     BESIDE,
     Refused,
-    Registration,
     beside_of,
     git,
     ignored,
@@ -54,23 +55,22 @@ from worktree_guards import (
     worktrees,
 )
 from worktree_leftovers import left_behind
+from worktree_listing import listing, packages, today
 from worktree_lock import acting
-from worktree_marks import Stage, read_mark, write_mark
+from worktree_marks import RETIRED_MARK, Stage, marked, read_mark, write_mark
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
 __all__ = ["RETENTION_DAYS", "Refused", "listing", "new", "purge", "retire"]
 
 REPOSITORY: Final = Path(__file__).resolve().parents[1]
 # No dots: a package can't be named like another's `.logs` or `.scratch` beside it.
 PACKAGE_NAME: Final = re.compile(r"[a-z0-9][a-z0-9-]*")
-ISO_DATE: Final = re.compile(r"\d{4}-\d{2}-\d{2}")
 CONTROL: Final = re.compile(r"[\x00-\x1f\x7f]")
 # Retired worktrees wait here, beside .local/wt, until a purge after the retention removes them.
 # RETENTION_DAYS is the orchestrator's choice (30 Oct) and its one owner: `--days` defaults to it.
 RETIRED_FOLDER: Final = "wt-retired"
-RETIRED_MARK: Final = ".retired"
 RETENTION_DAYS: Final = 7
 # Git's rules for a tree, removed after its other files, so what they ignore never looks new.
 GIT_RULES: Final = (".gitignore", ".gitattributes")
@@ -78,26 +78,15 @@ GIT_RULES: Final = (".gitignore", ".gitattributes")
 LOCK_FILE: Final = "wt.lock"
 # How long a command waits for another's to end before it refuses.
 LOCK_WAIT_SECONDS: Final = 600
-
-
-def today() -> datetime.date:
-    return datetime.datetime.now(tz=datetime.UTC).date()
+# How long each part of a step's housekeeping (`on_the_way`), its retire and its purge, begins new
+# tries; one begun runs to its end. On 17 Nov a `wt new` was usable after 45 s and spent 17 to 30
+# min more on it.
+ON_THE_WAY_SECONDS: Final = 30
 
 
 def toml_string(value: str) -> str:
     """A TOML basic string; `main` refuses control characters in what goes into one."""
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def expiry(owner_file: Path) -> datetime.date | str | None:
-    """The last date in the owner file's `expires`, which may also name a condition; why it
-    can't be read, as text."""
-    try:
-        expires = str(tomllib.loads(owner_file.read_text(encoding="utf-8")).get("expires", ""))
-        dates = ISO_DATE.findall(expires)
-        return datetime.date.fromisoformat(dates[-1]) if dates else None
-    except (OSError, ValueError) as error:  # TOMLDecodeError is a ValueError
-        return f"unreadable owner file ({error})"
 
 
 def new(repository: Path, package: str, owner: str, expires: datetime.date) -> None:
@@ -338,20 +327,29 @@ def finish(repository: Path, package: str, *, act: bool) -> None:
         left_behind(repository, retired, package, mark, kept=verdict.startswith("kept"))
 
 
-def purge(repository: Path, days: int, *, act: bool, on_the_way: bool = False) -> None:
+def purge(
+    repository: Path, days: int, *, act: bool, on_the_way: bool = False, deadline: float = math.inf
+) -> None:
     """Remove what was retired at least `days` ago, after the same guards again, so nothing a
     retired worktree gained since is lost; list what stays and why. `on_the_way`, as `new` and
     `retire` run it: one package at most, so the step stays short (about 40 s for a worktree with
-    its installs, the 30 Oct sweep), and nothing named that only waits for its date."""
+    its installs, the 30 Oct sweep), a purge that stopped first (`marked`), none begun after the
+    `deadline`, and nothing named that only waits for its date."""
     root = worktree_root(repository)
     retired = root.parent / RETIRED_FOLDER
     refuse_links([root.parent, retired])
     if not retired.is_dir():
         return
     names = sorted(path.name for path in retired.iterdir())
-    marks = [name for name in names if name.endswith(RETIRED_MARK)]
-    for name in marks:
-        package = name.removesuffix(RETIRED_MARK)
+    marks = (
+        [package for package, _ in marked(retired)]
+        if on_the_way
+        else [name.removesuffix(RETIRED_MARK) for name in names if name.endswith(RETIRED_MARK)]
+    )
+    for looked, package in enumerate(marks):
+        if time.monotonic() >= deadline:
+            print(f"On the way: {len(marks) - looked} more retired packages wait.")  # noqa: T201
+            break
         outcome = purge_one(repository, retired, package, days, act=act)
         if not (on_the_way and outcome.waiting):
             print(f"{package}: {outcome.line}")  # noqa: T201
@@ -364,69 +362,56 @@ def purge(repository: Path, days: int, *, act: bool, on_the_way: bool = False) -
         print("Dry run: `just wt purge --yes` acts.")  # noqa: T201
 
 
-def packages(repository: Path) -> Iterator[tuple[Path, Registration, datetime.date | str | None]]:
-    """Each package worktree in .local/wt: its tree, its registration and its owner file's last
-    date (or why there is none to read)."""
-    root = worktree_root(repository)
-    for tree, registration in sorted(worktrees(repository).items()):
-        if tree.parent == root and registration.branch.startswith("refs/heads/wt/"):
-            owner_file = root / f"{tree.name}.owner.toml"
-            yield (
-                tree,
-                registration,
-                expiry(owner_file) if owner_file.is_file() else "no owner file",
-            )
-
-
-def retire_expired(repository: Path) -> None:
+def retire_expired(repository: Path, deadline: float = math.inf) -> None:
     """Retire one package worktree whose branch is merged into origin/v2 and whose owner file's
     date has passed, under retire's guards: the step that used to be forgotten (79 worktrees
-    swept on 30 Oct). One its guards keep is named at every step, so its owner sees why."""
-    for tree, registration, expires in packages(repository):
-        if not (
-            isinstance(expires, datetime.date)
-            and expires < today()
-            and PACKAGE_NAME.fullmatch(tree.name)
-            and merged(repository, registration.branch.removeprefix("refs/heads/"))
-        ):
+    swept on 30 Oct). A retire that stopped part way is finished first (one of 4 Nov waited 14
+    days for a person). Expired packages are tried in random order until the `deadline` (17 Nov:
+    each `wt new` tried all 147, each refused, 11 s apiece); one kept is named with why."""
+    retired = worktree_root(repository).parent / RETIRED_FOLDER
+    refuse_links([retired.parent, retired])
+    for package, stage in marked(retired):
+        if stage is not None and stage[0] is Stage.RETIRING and PACKAGE_NAME.fullmatch(package):
+            try:
+                retire(repository, package, act=True)
+            except (Refused, OSError, subprocess.CalledProcessError) as error:
+                print(f"{package}: its retire stopped part way, kept: {error}")  # noqa: T201
+            return
+    expired = [
+        (tree, registration)
+        for tree, registration, expires in packages(repository)
+        if isinstance(expires, datetime.date) and expires < today()
+    ]
+    shuffle(expired)
+    for tried, (tree, registration) in enumerate(expired):
+        if time.monotonic() >= deadline:
+            left = len(expired) - tried
+            print(f"On the way: {left} more expired worktrees wait (`just wt list --stale`).")  # noqa: T201
+            return
+        if not PACKAGE_NAME.fullmatch(tree.name):
+            continue
+        if not merged(repository, registration.branch.removeprefix("refs/heads/")):
             continue
         try:
             retire(repository, tree.name, act=True)
         except (Refused, OSError, subprocess.CalledProcessError) as error:
             print(f"{tree.name}: expired and merged, kept: {error}")  # noqa: T201
             # A move that began wrote its mark: the step's one retire, however it ended (r1 S2).
-            mark = worktree_root(repository).parent / RETIRED_FOLDER / f"{tree.name}{RETIRED_MARK}"
-            if not os.path.lexists(mark):
+            if not os.path.lexists(retired / f"{tree.name}{RETIRED_MARK}"):
                 continue
         return
 
 
 def on_the_way(repository: Path) -> None:
     """What every `new` and `retire --yes` also does, so nobody has to (Johannes, 30 Oct): retire
-    one expired, merged package and purge one that is due. Neither undoes the step."""
+    one expired, merged package and purge one that is due, each beginning tries for at most
+    ON_THE_WAY_SECONDS, so the step ends soon after its own work. Neither undoes the step."""
     try:
-        retire_expired(repository)
-        purge(repository, RETENTION_DAYS, act=True, on_the_way=True)
+        retire_expired(repository, time.monotonic() + ON_THE_WAY_SECONDS)
+        deadline = time.monotonic() + ON_THE_WAY_SECONDS
+        purge(repository, RETENTION_DAYS, act=True, on_the_way=True, deadline=deadline)
     except (Refused, OSError, subprocess.CalledProcessError) as error:
         print(f"Kept on the way: {error}", file=sys.stderr)  # noqa: T201
-
-
-def listing(repository: Path, *, stale_only: bool) -> None:
-    for tree, registration, expires in packages(repository):
-        branch = registration.branch
-        notes = [
-            note
-            for note, applies in (
-                ("merged", merged(repository, branch.removeprefix("refs/heads/"))),
-                ("expired", isinstance(expires, datetime.date) and expires < today()),
-                (str(expires), isinstance(expires, str)),
-                ("locked", registration.locked),
-            )
-            if applies
-        ]
-        if notes or not stale_only:
-            date = expires if isinstance(expires, datetime.date) else "-"
-            print(f"{tree.name}: {', '.join(notes) or 'active'} (expires {date})")  # noqa: T201
 
 
 def main(arguments: list[str] | None = None) -> int:
