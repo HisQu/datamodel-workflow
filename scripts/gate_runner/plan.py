@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import os
-import posixpath
 import re
 from dataclasses import dataclass
 from enum import StrEnum
@@ -18,6 +17,7 @@ import mongo_search
 
 from .common import EXCHANGE_TEST, GateError
 from .phases import Scope
+from .selection import held_modules, reaches, shard_holding
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -233,6 +233,15 @@ SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
 }
 
 
+# The most test modules a builder's focused lane runs as one job; a larger selection runs as the
+# merge gate's shards do. Measured in the focused lanes of 15 to 18 Nov 2026 (2 workers, 3 GB
+# ask): up to 246 modules a job's own peak stayed at 1.8 GB and its tests within 11 min, so the
+# ask holds 1.5 times the peak; 287 rose to 2.4 GB, and 291 to 412 to 3.0 to 4.0 GB of the 4 GB
+# limit in 23 to 39 min, two of them losing MongoDB for minutes (dmw-gate-focused-2912df2b-18fb4ecf
+# and -2cf46e46-f1354d34).
+FOCUSED_MODULES: Final = 250
+
+
 def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
     """The containers a unit's job declares to the fleet (its F61), only where all of them are
     known: the visible-ids check, whose recipe starts one MongoDB stack; or a lane that needs
@@ -271,15 +280,6 @@ def selection_reaches(unit: GateUnit, areas: Sequence[str]) -> bool:
     if tests:
         return any(reaches(test, area) for test in tests for area in areas)
     return any(not any(reaches(ignored, area) for ignored in unit.ignores) for area in areas)
-
-
-def reaches(test: str, area: str) -> bool:
-    """Whether a named test (a path under server/, `path::name` too) may lie in `area` or hold it,
-    its path normalized first; so does one leaving server/ or absolute, which this can't place."""
-    path = posixpath.normpath(test.split("::", 1)[0].replace("\\", "/"))
-    if path in {".", ".."} or path.startswith(("/", "../")) or ":" in path:
-        return True
-    return path == area or path.startswith(f"{area}/") or area.startswith(f"{path}/")
 
 
 @dataclass(frozen=True, slots=True)
@@ -476,8 +476,15 @@ def units_for(
         return tuple(units)
     at_tip = {str(tag) for tag in found.stages_at_tip}
     units = [unit("static", {Stage.STATIC, Stage.DB_FREE_TESTS})]
-    if found.focused_tests:
-        units.append(unit("focused", {Stage.SERVER_TESTS}, found.focused_tests))
+    focused = found.focused_tests
+    if held_modules(focused, found.server_tests) > FOCUSED_MODULES:
+        # As the merge gate's shards run: each selected path in the job of the shard holding it.
+        parts: dict[str, list[str]] = {}
+        for test in focused:
+            parts.setdefault(shard_holding(test, SHARDS), []).append(test)
+        units += [unit("server", {Stage.SERVER_TESTS}, tuple(p), shard=s) for s, p in parts.items()]
+    elif focused:
+        units.append(unit("focused", {Stage.SERVER_TESTS}, focused))
     for tag, name in (("exchange", "exchange"), ("packaged-narrow", "packaged"), ("tray", "tray")):
         if tag in at_tip:
             units.append(stage_lane(name))

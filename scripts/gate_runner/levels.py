@@ -184,6 +184,7 @@ class Classification:
     raised_because: str | None = None
     # Each changed module under server/tests and the focused test modules that import it.
     consumers: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    server_tests: frozenset[str] = frozenset()  # at the tip, under server/: plan.py sizes by it
 
 
 def classify(
@@ -216,7 +217,7 @@ def classify(
     code_tags = frozenset().union(*(tags[file.path] for file in code))
     paths = [file.path for file in code]
     importers = _importers(paths, imports or {})
-    focused = _focused_tests(paths, server_tests, frozenset().union(*importers.values()))
+    focused = _focused(paths, server_tests, frozenset().union(*importers.values()))
     return Classification(
         change=change,
         computed=level,
@@ -228,6 +229,7 @@ def classify(
         tray_in_full_gate=Tag.TRAY in code_tags,
         focused_tests=focused,
         level=level,
+        server_tests=server_tests,
         table_read=rules.head is not None,
         consumers={
             changed: shown
@@ -328,12 +330,10 @@ def read_test_imports(repository: Path, tip: str, server_tests: frozenset[str]) 
     return test_imports({path: "\n".join(text) for path, text in lines.items()}, server_tests)
 
 
-def _focused_tests(
-    paths: list[str], server_tests: frozenset[str], consumers: frozenset[str]
-) -> tuple[str, ...]:
+def _focused(paths: list[str], tests: frozenset[str], consumers: frozenset[str]) -> tuple[str, ...]:
     """Changed test modules, folders mirroring changed server modules, tests of changed seed data
     (SEED_TESTS) and importers of changed plumbing; no opt-in exclusion: pytest runs it if named."""
-    folders = {str(PurePosixPath(test).parent) for test in server_tests}
+    folders = {str(PurePosixPath(test).parent) for test in tests}
     mirrored = folders & {
         f"tests/{PurePosixPath(path).parent.relative_to(SERVER_SOURCE)}"
         for path in paths
@@ -342,13 +342,13 @@ def _focused_tests(
     changed = {
         test
         for path in paths
-        if (test := path.removeprefix("server/")) in server_tests and _is_test_module(test)
+        if (test := path.removeprefix("server/")) in tests and _is_test_module(test)
     }
     seeded = {test for path in paths for seed, test in SEED_TESTS if path.startswith(seed)}
     modules = {
         test
         for test in (changed | seeded | consumers).difference(common.OPT_IN_EXCLUSIONS)
-        if test in server_tests and not any(test.startswith(f"{folder}/") for folder in mirrored)
+        if test in tests and not any(test.startswith(f"{folder}/") for folder in mirrored)
     }
     return tuple(sorted(mirrored | modules))
 
