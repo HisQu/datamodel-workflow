@@ -143,15 +143,21 @@ it("names a join through a link by its joiner, the link by its maker", async () 
 // reader's language, the group by its name then.
 it("says the reset after deleting the group new members join, with DMW's reason in the reader's language", async () => {
   await i18n.changeLanguage("de");
-  const reset = rulesEvent("reset", {
-    changed: ["new_member_group"], reason: "The group new members joined was deleted; new members now join the group Readers.",
-    before: { ...RULES, newMemberGroup: SEMINAR.groupId }, after: RULES, systemReason: "new_member_group_deleted", groupNamesThen: new Map([[SEMINAR.groupId, "Transcribers"]]),
-  });
+  const stored = "The group new members joined was deleted, so they join Readers now.";
+  const reset: PermissionEvent = {
+    ...rulesEvent("reset", {
+      changed: ["new_member_group"], reason: stored,
+      before: { ...RULES, newMemberGroup: SEMINAR.groupId }, after: RULES, systemReason: "new_member_group_deleted", groupNamesThen: new Map([[SEMINAR.groupId, "Transcribers"]]),
+    }),
+    reason: stored, actor: { userId: "fictional-ada", displayName: "Ada Admin" },
+  };
   const { container, unmount } = await render([reset]);
 
   const readers = i18n.t("access.systemGroups.readers");
   expect(container.textContent).toContain(i18n.t("permissionHistory.ruleChanged", { rule: i18n.t("projects.settings.rules.names.new_member_group"), from: "Transcribers", to: readers }));
   expect(container.textContent).toContain(i18n.t("permissionHistory.reason", { reason: i18n.t("permissionHistory.systemReasons.new_member_group_deleted", { readers }) }));
+  expect(container.textContent).not.toContain(stored);
+  expect(container.textContent).toContain(i18n.t("permissionHistory.by", { name: "Ada Admin" }));
   await unmount();
   await i18n.changeLanguage("en");
 });
