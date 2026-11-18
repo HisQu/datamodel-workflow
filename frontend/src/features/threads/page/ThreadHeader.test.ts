@@ -80,7 +80,9 @@ it("shows a held Run's badge completed in a fork, not blocked, to its host and a
   const released = [{ threadId: "fork-done", projection: { workflow: { reference: "release-workflow@0003", completed: true, active: false } } }];
   const needs = { connector: false, llm: false };
   const reading = { actions: [{ action: "answer_request", target: "2", refusal: "missing_permission", concern: "viewer", permission_source: "action", remedy: null }] };
-  expect(header(needs, answering("missing_permission"), true, released)).toContain("badge blocked: no, completed in a fork");
+  // Module C says the host's own lack is of what the process schema needs.
+  const hostLacking = { actions: [{ ...answering("missing_permission").actions[0], permission_source: "process_schema" }] };
+  expect(header(needs, hostLacking, true, released)).toContain("badge blocked: no, completed in a fork");
   expect(header(needs, answering("host_lacks_permission"), false, released)).toContain("badge blocked: no, completed in a fork");
   expect(header(needs, reading, false, released)).not.toContain("completed in a fork");
   expect(header(needs, answering("missing_permission"), true, [])).toContain("badge blocked: refusals.blocked.need");
