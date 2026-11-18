@@ -33,7 +33,7 @@ def clock(worktrees: ModuleType, monkeypatch: pytest.MonkeyPatch, readings: list
     def monotonic() -> float:
         return readings.pop(0) if len(readings) > 1 else readings[0]
 
-    monkeypatch.setattr(worktrees, "time", SimpleNamespace(monotonic=monotonic))
+    monkeypatch.setattr(worktrees, "time", SimpleNamespace(monotonic=monotonic), raising=False)
 
 
 # Spec: the gate-tool-lanes brief (18 Nov 2026) and Sol's round on it (P2): `wt new` ends soon after
