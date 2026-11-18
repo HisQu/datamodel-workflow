@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.action_rules import (
     ActionRefusal,
-    ended_refusal,
+    closed_refusal,
     host_refusal,
     request_refusal,
     route_refusal,
@@ -61,15 +61,15 @@ def require_not_closed(view: PathView) -> None:
         )
 
 
-def require_not_ended(view: PathView) -> None:
-    """The host role is offered, asked for and handed over only on a Run that hasn't ended
-    (`ended_refusal`): one closed, or whose Workflow completed, is forked instead."""
-    ended = ended_refusal(view)
-    if ended is not None:
+def require_open_for_hosting(view: PathView) -> None:
+    """The host role is offered and asked for only on an open Run: a closed one is forked
+    instead. A completed process schema doesn't end a Run (Sol's fix check on a4086e0a7)."""
+    closed = closed_refusal(view)
+    if closed is not None:
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
-            "The Run has ended; fork it to carry on.",
-            details={"state": view.state.value, "refusal": ended.value},
+            "The Run is closed; fork it to carry on.",
+            details={"state": view.state.value, "refusal": closed.value},
         )
 
 

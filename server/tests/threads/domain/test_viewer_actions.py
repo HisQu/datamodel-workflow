@@ -328,17 +328,3 @@ def test_a_running_turn_holds_the_run_on_its_pc_and_the_role_with_its_host() -> 
     assert ViewerActionName.MOVE_HOSTING not in _hosting(
         LogBuilder().started(workflow=True), HOST
     ), "a saved Run goes live, it doesn't move"
-
-
-def test_a_run_whose_workflow_completed_has_ended_for_its_host_role() -> None:
-    # Spec: the orchestrator's walk 5 on 09cfe156d, fault A: an offer of the host role is listed
-    # while it can still be accepted; a Run whose Workflow completed has ended, as a closed one
-    # has, so its host role is neither offered, asked for nor handed over.
-    log = LogBuilder().started(workflow=True)
-    log.attached()
-    log.completed()
-    host, participant = _hosting(log, HOST), _hosting(log, OTHER)
-    assert host[ViewerActionName.OFFER_HOSTING] is ActionRefusal.COMPLETED
-    assert host[ViewerActionName.APPROVE_HOSTING] is ActionRefusal.COMPLETED
-    assert participant[ViewerActionName.REQUEST_HOSTING] is ActionRefusal.COMPLETED
-    assert participant[ViewerActionName.ACCEPT_HOSTING] is ActionRefusal.COMPLETED
