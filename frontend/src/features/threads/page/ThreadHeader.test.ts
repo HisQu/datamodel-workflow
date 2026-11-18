@@ -11,18 +11,19 @@ vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined, Works
 vi.mock("../../../api/threads/threadsApi", () => ({ listForks: () => new Promise(() => undefined) }));
 vi.mock("../status/ThreadStatusBadge", () => ({ default: ({ blocked }: { blocked: string | null }) => `badge blocked: ${blocked ?? "no"}` }));
 vi.mock("../runGraph/RunGraphButton", () => ({ default: () => null }));
+vi.mock("./ForkLink", () => ({ default: () => "fork-link" }));
 // Where the Run runs, with the host role's controls, and what it runs with are their own views; here only whether the
 // header shows them. The hosting line leaves out where it runs on a Run that needs no connector (ThreadHeaderHosting.test.ts).
 vi.mock("../hosting/HostingLine", () => ({ default: () => "where-it-runs" }));
 vi.mock("../hosting/HostOfferPanel", () => ({ ShownHostOffer: () => "offer-to-you" }));
 vi.mock("../llmChoice/RunsWithCard", () => ({ ThreadDefaultRunsWith: () => "runs-with" }));
 
-function header(needs: ThreadOverview["needs"], viewer: { actions: unknown[] } = { actions: [] }, viewerIsHost = true): string {
+function header(needs: ThreadOverview["needs"], viewer: { actions: unknown[] } = { actions: [] }, viewerIsHost = true, forks: unknown[] | null = null): string {
   const overview = {
     title: "Release the knowledge data",
     state: "saved",
     host: "owner",
-    workflow: null,
+    workflow: forks === null ? null : "release-workflow@0003",
     parent: null,
     importedExample: null,
     bindings: { subject: null },
@@ -30,7 +31,7 @@ function header(needs: ThreadOverview["needs"], viewer: { actions: unknown[] } =
     viewer,
     needs,
   } as unknown as ThreadOverview;
-  const context = { threadId: "thread-1", overview, viewerIsHost, nameOf: (id: string) => id, workflowName: null } as unknown as ThreadContextValue;
+  const context = { threadId: "thread-1", overview, viewerIsHost, nameOf: (id: string) => id, workflowName: null, forks } as unknown as ThreadContextValue;
   return renderToStaticMarkup(createElement(ThreadContext.Provider, { value: context }, createElement(ThreadHeader, { status: "input", lastEntryNumber: 2, actions: null })));
 }
 
@@ -69,4 +70,16 @@ it("shows its badge blocked where the waiting step can't be answered, as the ste
   expect(header(needs, answering("missing_permission"), true)).toContain("badge blocked: refusals.blocked.need");
   expect(header(needs, answering("saved_not_host"), false)).toContain("badge blocked: no");
   expect(header(needs)).toContain("badge blocked: no");
+});
+
+it("doesn't show a held Run blocked once a fork completed its process schema", () => {
+  // Spec: walk 5 on 09cfe156d, h1: after Bruno's fork released, Konrad's held Run still read "Blocked"; the completed
+  // fork leads its step, and the badge says what the Run waits for, as on any Run.
+  const releasing = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  const answering = (refusal: string) => ({ actions: [{ action: "answer_request", target: "2", refusal, concern: "viewer", remedy: releasing }] });
+  const released = [{ threadId: "fork-done", projection: { workflow: { reference: "release-workflow@0003", completed: true, active: false } } }];
+  const needs = { connector: false, llm: false };
+  expect(header(needs, answering("missing_permission"), true, released)).toContain("badge blocked: no");
+  expect(header(needs, answering("host_lacks_permission"), false, released)).toContain("badge blocked: no");
+  expect(header(needs, answering("missing_permission"), true, [])).toContain("badge blocked: refusals.blocked.need");
 });

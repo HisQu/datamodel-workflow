@@ -16,6 +16,7 @@ import { useThreadContext } from "../page/threadPageContext";
 import Field from "../../../ui/forms/Field";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import { hostRoleText } from "./hostRoleWords";
 
 /** A project member the host may hand the Thread to. */
 export interface MemberCandidate {
@@ -38,7 +39,7 @@ type HandOffKind = "hostRole" | "fork";
  */
 export default function HandOffDialog({ members, lastEntryNumber, onClose }: HandOffDialogProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, currentUserId } = useThreadContext();
+  const { threadId, overview, currentUserId } = useThreadContext();
   const candidates = members.filter((member) => member.userId !== currentUserId);
   const [recipient, setRecipient] = useState(candidates[0]?.userId ?? "");
   const [kind, setKind] = useState<HandOffKind>("hostRole");
@@ -96,8 +97,8 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
                   name="hand-off"
                   checked={kind === option}
                   onChoose={() => { setKind(option); }}
-                  title={t(`threads.handOff.kinds.${option}.title`, { entry: lastEntryNumber })}
-                  description={t(`threads.handOff.kinds.${option}.description`)}
+                  title={t(option === "hostRole" ? hostRoleText(overview, "handOffTitle") : "threads.handOff.kinds.fork.title", { entry: lastEntryNumber })}
+                  description={t(option === "hostRole" ? hostRoleText(overview, "handOffDescription") : "threads.handOff.kinds.fork.description")}
                 />
               ))}
             </fieldset>

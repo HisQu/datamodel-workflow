@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { listRouteOptions } from "../../../api/threads/routeOptions";
 import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
+import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -13,6 +14,7 @@ import PairCommand from "../../connectors/PairCommand";
 import ContextSizeField from "../../connectors/models/ContextSizeField";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import FallbackRoutesField from "./FallbackRoutesField";
+import { hostRoleText } from "./hostRoleWords";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
 import { notOfferedText, unavailabilityOn, withoutEffort } from "../llmChoice/llmOptions";
@@ -25,6 +27,8 @@ import ButtonLink from "../../../ui/buttons/ButtonLink";
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
   threadId: string;
+  /** What the Run's steps need (module C's `needs`): without an LLM, nothing here is about one (walk 6 on a4086e0a7). */
+  needs: ThreadOverview["needs"];
   /** The route, fallbacks and profile the Thread has now, preselected where the connector offers them. */
   current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null };
   submitLabel: string;
@@ -41,12 +45,13 @@ interface HostingChoiceFormProps {
  * Choose where a Thread runs (W-07, F55): the connector and the permission profile on it
  * (FR-THREAD-4, FR-CONN-2). What it runs with is the "Runs with" row's (F106): this form says
  * how the Thread's LLM fits the chosen PC, and never chooses one. Without an online connector
- * it says why nothing can be chosen and how to pair one.
+ * it says why nothing can be chosen and how to pair one. On a Run whose steps use no LLM it says nothing of LLMs, API
+ * keys or agents: taking it needs only an online DMW Connector.
  */
 export default function HostingChoiceForm(props: HostingChoiceFormProps) {
   return (
     <div className="space-y-4">
-      <ConnectorSetupButton />
+      {props.needs.llm ? <ConnectorSetupButton /> : null}
       <HostingChoices {...props} />
     </div>
   );
@@ -64,7 +69,7 @@ function HostingChoices(props: HostingChoiceFormProps) {
     return (
       <div className="space-y-3">
         <StatusMessage tone="info" title={t(paired ? "threads.hosting.noneOnlineTitle" : "threads.hosting.nonePairedTitle")}>
-          <p>{t(paired ? "threads.hosting.noneOnlineBody" : "threads.hosting.nonePairedBody")}</p>
+          <p>{t(paired ? "threads.hosting.noneOnlineBody" : hostRoleText(props, "nonePaired"))}</p>
           {paired ? (
             <ConnectorCommandLine command={{ args: "run", aboutServer: true }} className="mt-2" />
           ) : (
@@ -113,7 +118,7 @@ function ChoiceFields({ connectors, current, moveRefused, ...rest }: HostingChoi
 }
 
 /** The profile on one connector, and how the Thread's LLM fits it; starts over when it changes. */
-function RouteFields({ threadId, connector: listed, current, submitLabel, submitting, submitRefused, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
+function RouteFields({ threadId, needs, connector: listed, current, submitLabel, submitting, submitRefused, onSubmit, onCancel }: HostingChoiceFormProps & { connector: ListedConnector }) {
   const { t } = useTranslation();
   // The PC's report and the route options, read together with the picker's and renewed with its Refresh.
   const optionsOf = useCallback((connectorId: string, signal: AbortSignal) => listRouteOptions(threadId, connectorId, signal), [threadId]);
@@ -164,12 +169,16 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           {t(profileLacksWorkspace ? "threads.hosting.workspaceProfileMissing" : "threads.hosting.workspaceProfileChosen", { steps: workspaceFileSteps.join(", ") })}
         </p>
       ) : null}
-      {loaded !== undefined && unavailable !== null ? <p className="app-status-text-warning text-xs">{notOfferedText(connector.name, unavailable, t)}</p> : null}
-      <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
-      {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
-      <RouteCapabilityDetails option={optionOf(options, offeredRoute)} />
-      <ContextSizeField option={optionOf(options, offeredRoute)} />
-      <FallbackRoutesField llmChoices={optionsState.status === "loaded" ? optionsState.value : []} onRefresh={refresh} connector={connector} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
+      {needs.llm ? (
+        <>
+          {loaded !== undefined && unavailable !== null ? <p className="app-status-text-warning text-xs">{notOfferedText(connector.name, unavailable, t)}</p> : null}
+          <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
+          {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
+          <RouteCapabilityDetails option={optionOf(options, offeredRoute)} />
+          <ContextSizeField option={optionOf(options, offeredRoute)} />
+          <FallbackRoutesField llmChoices={optionsState.status === "loaded" ? optionsState.value : []} onRefresh={refresh} connector={connector} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
+        </>
+      ) : null}
       <div className="flex justify-end gap-2">
         <AppButton variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</AppButton>
         <AppButton

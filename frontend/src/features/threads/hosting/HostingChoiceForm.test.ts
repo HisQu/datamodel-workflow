@@ -14,8 +14,11 @@ import type { HostingChoice } from "./routeChoices";
 
 vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
 vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn() }));
-vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => null }));
+vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => "connect-this-pc" }));
 vi.mock("../../profile/preferences/userPreferences", () => ({ useUserPreferences: () => ({ preferences: { starredLlms: [] } }), changePreferences: vi.fn() }));
+
+/** A Run whose agent steps run on a DMW Connector. */
+const AGENT_RUN = { connector: true, llm: true };
 
 let container: HTMLDivElement;
 let root: Root;
@@ -55,7 +58,7 @@ it("submits no profile before the server suggests one, then the suggested one", 
   const submitted: HostingChoice[] = [];
   const current = { route: null, fallbackRoutes: [], permissionProfile: "custom-a", connectorId: null };
   await act(async () => {
-    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
     await Promise.resolve();
   });
   const goLive = () => [...container.querySelectorAll("button")].find((button) => button.textContent === "Go live");
@@ -79,7 +82,7 @@ it("goes live without the Thread's LLM where the PC's newest report no longer li
   const notRun = { route: current.route, available: false, unavailableReason: "model_unavailable" as const, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn: false, dropsDefaultReplyTools: false };
   vi.mocked(listRouteOptions).mockResolvedValue({ ...listing, options: [notRun] });
   await act(async () => {
-    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -100,7 +103,7 @@ it("goes live with no route where the server says no agent step needs one", asyn
   const submitted: HostingChoice[] = [];
   const current = { route: null, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
   await act(async () => {
-    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -120,7 +123,7 @@ it("goes live with no route rather than a lacking LLM where no agent step needs 
   const submitted: HostingChoice[] = [];
   const current = { route: agent, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
   await act(async () => {
-    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -153,7 +156,7 @@ it("adds a fallback chosen in the LLM picker, with its effort, to the ordered li
   const submitted: HostingChoice[] = [];
   const current = { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
   await act(async () => {
-    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -204,7 +207,7 @@ it("offers only the PC a busy Run runs on, and says why it can't move", async ()
   vi.mocked(listRouteOptions).mockResolvedValue(listing);
   const current = { route: null, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-a" };
   await act(async () => {
-    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Change", submitting: false, moveRefused: "The agent is working.", onSubmit: () => undefined, onCancel: () => undefined }));
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Change", submitting: false, moveRefused: "The agent is working.", onSubmit: () => undefined, onCancel: () => undefined }));
     await Promise.resolve();
   });
   const pcs = container.querySelector("select");
@@ -220,11 +223,38 @@ it("keeps the choice's button, unavailable, while what it sends is refused", asy
   const submitted: HostingChoice[] = [];
   const current = { route: null, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: null };
   await act(async () => {
-    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Accept", submitting: false, submitRefused: "The agent is working.", onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Accept", submitting: false, submitRefused: "The agent is working.", onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
     await Promise.resolve();
   });
   const accept = [...container.querySelectorAll("button")].find((button) => button.textContent === "Accept");
   expect(accept?.getAttribute("aria-disabled")).toBe("true");
   await act(async () => { accept?.click(); await Promise.resolve(); });
   expect(submitted).toEqual([]);
+});
+
+it("asks only for an online DMW Connector where a Run that needs none and uses no LLM is taken over", async () => {
+  // Spec: walk 6 on a4086e0a7, fault 1: taking over a release Run without a connector showed a notice about cloud LLMs and
+  // API keys, beside the point on a Run that uses no LLM, and said a Run runs its agent on your PC.
+  const releaseRun = { connector: false, llm: false };
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "default", connectorId: null };
+  const show = async () => {
+    await act(async () => {
+      root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: releaseRun, current, submitLabel: "Take over", submitting: false, onSubmit: () => undefined, onCancel: () => undefined }));
+      await Promise.resolve();
+    });
+  };
+  vi.mocked(listConnectors).mockResolvedValue([]);
+  await show();
+  expect(container.textContent).toContain(i18n.t("threads.hostRole.nonePaired"));
+  expect(container.textContent).not.toContain(i18n.t("threads.hosting.nonePairedBody"));
+  expect(container.textContent).not.toContain("connect-this-pc");
+
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  root = createRoot(container);
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  await show();
+  await act(async () => { await Promise.resolve(); });
+  expect(container.textContent).toContain(i18n.t("threads.hosting.profile"));
+  expect(container.textContent).not.toContain(i18n.t("threads.hosting.fallback.title"));
 });
