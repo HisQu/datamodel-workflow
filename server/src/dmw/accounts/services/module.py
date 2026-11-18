@@ -417,6 +417,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             clock=clock,
             history=history,
             events=events,
+            rules=project_settings,
         ),
         group_members=group_members,
         access_requests=AccessRequestService(

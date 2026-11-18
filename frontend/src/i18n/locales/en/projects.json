@@ -72,7 +72,7 @@
       "fromDefaults": "The installation's defaults when the project was created ({{at}}): {{rules}}",
       "history": "Rule history",
       "installationMergesSystemChangesHint": "When a DMW release moves projects to a new process ontology, DMW merges that change itself. Off: the change waits for this project's curators, and no Run starts here until they merge it.",
-      "lastChange": "{{rule}}: changed by {{name}}, {{at}}: “{{reason}}”",
+      "lastChange": "{{change}} · changed by {{name}}, {{at}}: “{{reason}}”",
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
         "merge_rules": "Tools and skills with code need a second curator",

@@ -168,6 +168,37 @@ def remedy(  # noqa: PLR0913 - the refusal and what it is answered over
     )
 
 
+def givers(
+    state: PermissionState,
+    *,
+    project: ProjectFacts,
+    deciders: Iterable[Person],
+    viewer: UserId,
+    newcomer: UserId,
+) -> tuple[UserId, ...]:
+    """Who, besides `viewer`, may put a newcomer (`newcomer`, an account in no group) into one of
+    the project's groups, as adding a person checks it: its people first, else the installation's
+    administrators, as `remedy` names deciders (walk 6, 17 Nov)."""
+    groups = giving_groups_of(state, project.project_id)
+    granting = tuple(
+        decider
+        for decider in deciders
+        if decider.user_id != viewer
+        and offered_groups(state, groups, project=project, requester=newcomer, decider=decider)
+    )
+    own = tuple(decider.user_id for decider in granting if not decider.administrator)
+    return own or tuple(decider.user_id for decider in granting)
+
+
+def giving_groups_of(state: PermissionState, project_id: ProjectId | None) -> tuple[GroupId, ...]:
+    """The groups of the scope's list a request may offer: not Administrators or Everyone."""
+    return tuple(
+        group_id
+        for group_id in scope_list(state, project_id)
+        if _system(state, group_id) not in _NEVER_OFFERED
+    )
+
+
 def giving_groups(
     state: PermissionState, grant: Grant, project_id: ProjectId | None
 ) -> tuple[GroupId, ...]:
@@ -175,9 +206,8 @@ def giving_groups(
     may offer."""
     return tuple(
         group_id
-        for group_id in scope_list(state, project_id)
-        if _system(state, group_id) not in _NEVER_OFFERED
-        and grant in _gives(state, group_id, project_id)
+        for group_id in giving_groups_of(state, project_id)
+        if grant in _gives(state, group_id, project_id)
     )
 
 

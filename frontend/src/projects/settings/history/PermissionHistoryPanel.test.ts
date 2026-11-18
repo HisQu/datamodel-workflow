@@ -68,11 +68,11 @@ it("names DMW's own groups in the user's language and others as their records na
 // before it and names only the value it set.
 it("names each changed rule's value before and after, the first record only the value it set", async () => {
   const first = rulesEvent("first", {
-    changed: ["new_member_group", "publish_to_researchspace"], reason: "", before: null, after: RULES, groupNamesThen: new Map(),
+    changed: ["new_member_group", "publish_to_researchspace"], reason: "", before: null, after: RULES, systemReason: null, groupNamesThen: new Map(),
   });
   const changed = rulesEvent("changed", {
     changed: ["new_member_group", "publish_to_researchspace"], reason: "Seminar starts", before: RULES,
-    after: { ...RULES, newMemberGroup: SEMINAR.groupId, publishToResearchSpace: true }, groupNamesThen: new Map([[SEMINAR.groupId, "Seminar"]]),
+    after: { ...RULES, newMemberGroup: SEMINAR.groupId, publishToResearchSpace: true }, systemReason: null, groupNamesThen: new Map([[SEMINAR.groupId, "Seminar"]]),
   });
   const { container, unmount } = await render([first, changed]);
 
@@ -103,11 +103,11 @@ it("names each changed rule's value before and after, the first record only the 
 it("names no value of a rule the Rules tab hides, and no change of hidden rules alone", async () => {
   const hiddenOnly = rulesEvent("hidden-only", {
     changed: ["personal_skills_in_shared_threads"], reason: "Shared Threads use shared skills.", before: RULES,
-    after: { ...RULES, personalSkillsInSharedThreads: true }, groupNamesThen: new Map(),
+    after: { ...RULES, personalSkillsInSharedThreads: true }, systemReason: null, groupNamesThen: new Map(),
   });
   const changed = rulesEvent("changed", {
     changed: ["personal_skills_in_shared_threads", "publish_to_researchspace"], reason: "Fictional.", before: RULES,
-    after: { ...RULES, personalSkillsInSharedThreads: true, publishToResearchSpace: true }, groupNamesThen: new Map(),
+    after: { ...RULES, personalSkillsInSharedThreads: true, publishToResearchSpace: true }, systemReason: null, groupNamesThen: new Map(),
   });
   const { container, unmount } = await render([hiddenOnly, changed]);
 
@@ -136,4 +136,22 @@ it("names a join through a link by its joiner, the link by its maker", async () 
   expect(lines[0]).toBe(`Nina Neuling ${i18n.t("permissionHistory.joinedThroughLinkOf", { group: i18n.t("access.systemGroups.contributors"), maker: "Bruno Beispiel" })}`);
   expect(lines[1]).not.toContain(i18n.t("permissionHistory.by", { name: "Bruno Beispiel" }));
   await unmount();
+});
+
+// Spec: walk 6 of 17 Nov, fault 1: deleting the group new members join left no history entry.
+// The deletion records the rule back to Readers with DMW's reason, which History says in the
+// reader's language, the group by its name then.
+it("says the reset after deleting the group new members join, with DMW's reason in the reader's language", async () => {
+  await i18n.changeLanguage("de");
+  const reset = rulesEvent("reset", {
+    changed: ["new_member_group"], reason: "The group new members joined was deleted; new members now join the group Readers.",
+    before: { ...RULES, newMemberGroup: SEMINAR.groupId }, after: RULES, systemReason: "new_member_group_deleted", groupNamesThen: new Map([[SEMINAR.groupId, "Transcribers"]]),
+  });
+  const { container, unmount } = await render([reset]);
+
+  const readers = i18n.t("access.systemGroups.readers");
+  expect(container.textContent).toContain(i18n.t("permissionHistory.ruleChanged", { rule: i18n.t("projects.settings.rules.names.new_member_group"), from: "Transcribers", to: readers }));
+  expect(container.textContent).toContain(i18n.t("permissionHistory.reason", { reason: i18n.t("permissionHistory.systemReasons.new_member_group_deleted", { readers }) }));
+  await unmount();
+  await i18n.changeLanguage("en");
 });

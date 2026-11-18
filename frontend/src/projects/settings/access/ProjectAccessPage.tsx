@@ -21,13 +21,13 @@ import {
   newMemberGroupId,
   useAccessChanges,
   useGivableGroups,
+  useNoGroupReason,
   type AccessChange,
   type GroupNamer,
 } from "../../../features/access";
 import { ACCESS_PERSON_PARAMETER, appPaths } from "../../../shared/routing/appPaths";
-import { useLoad } from "../../../shared/loading/useLoad";
+import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
-import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
@@ -35,6 +35,7 @@ import type { MenuItem } from "../../../ui/overlays/MenuButton";
 import { classNames } from "../../../ui/styles/classNames";
 import AddMemberField from "../members/AddMemberField";
 import { useProjectSettings } from "../projectSettingsContext";
+import GroupDeletionWords from "./GroupDeletionWords";
 import NewGroupButton from "./NewGroupButton";
 import NewMemberGroupSetting from "./NewMemberGroupSetting";
 
@@ -65,6 +66,15 @@ export default function ProjectAccessPage() {
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<ListedGroup | null>(null);
+  // Who may give which group, asked once for Add people and a new join link (walk 6 of 17 Nov).
+  const loaded = state.status === "loaded" ? state.value : null;
+  const { state: givable } = useGivableGroups(projectId, loaded);
+  // Every group whose members the server lets the viewer change: the project's own, then the installation groups it includes.
+  const addable = loaded === null ? [] : [...loaded.groups.filter((group) => group.projectId !== null), ...loaded.groups.filter((group) => group.projectId === null)]
+    .filter((group) => group.membersManageable);
+  const givesNone = loaded !== null && givable.status === "loaded" && givable.value.length === 0;
+  const addsNone = givesNone && addable.every((group) => group.projectId !== null);
+  const noGroup = useNoGroupReason(projectId, givesNone);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const list = state.value;
@@ -74,9 +84,6 @@ export default function ProjectAccessPage() {
     setNarrowView("people");
     setParams(userId === null ? {} : { [ACCESS_PERSON_PARAMETER]: userId });
   };
-  // Every group whose members the server lets the viewer change: the project's own, then the installation groups it includes.
-  const addable = [...list.groups.filter((group) => group.projectId !== null), ...list.groups.filter((group) => group.projectId === null)]
-    .filter((group) => group.membersManageable);
   // One rule for both ways in: Add people and a new join link start at the project's new-member group.
   const preset = newMemberGroupId(list.groups.filter((group) => group.projectId === projectId), settings.rules.newMemberGroup);
 
@@ -86,7 +93,7 @@ export default function ProjectAccessPage() {
       {/* Change rules is its own permission, apart from Manage people: the rule shows to all, editable by its decision. */}
       <NewMemberGroupSetting projectId={projectId} rules={settings.rules} list={list} namer={namer}
         changing={overviewDecision(overview, "manage_project_settings")} onChanged={settingsChanged} />
-      {mayManage ? <JoinLinks projectId={projectId} list={list} namer={namer} preset={preset} /> : null}
+      {mayManage ? <JoinLinks projectId={projectId} list={list} namer={namer} preset={preset} unavailable={givesNone ? noGroup : undefined} /> : null}
       <SegmentedControl<"groups" | "people">
         className="lg:hidden"
         label={t("access.view")}
@@ -110,11 +117,12 @@ export default function ProjectAccessPage() {
           {personId === null ? (
             <PeopleList list={list} namer={namer} onOpen={openPerson}
               action={addable.length > 0 ? (
-                <AppButton variant="primary" size="sm" aria-expanded={adding} onClick={() => { setAdding(!adding); }}>{t("access.addPeople")}</AppButton>
+                <AppButton variant={addsNone ? "secondary" : "primary"} size="sm" aria-expanded={adding} unavailable={addsNone ? noGroup : undefined}
+                  onClick={() => { setAdding(!adding); }}>{t("access.addPeople")}</AppButton>
               ) : undefined}>
               {adding ? (
                 <div className="px-4 pb-3">
-                  <AddPeopleField projectId={projectId} list={list} namer={namer} addable={addable} preset={preset}
+                  <AddPeopleField givable={givable} namer={namer} addable={addable} preset={preset}
                     onAdd={(groupId, person) => { changes.run(memberAdded(t, { groupId, name: namer.name(groupId) }, { userId: person.userId, name: person.displayName })); }} />
                 </div>
               ) : null}
@@ -131,8 +139,8 @@ export default function ProjectAccessPage() {
       ) : null}
       {deleting === null ? null : (
         <ConfirmAction title={t("access.deleteTitle", { group: namer.name(deleting.groupId) })} confirmLabel={t("access.delete")} tone="danger"
-          onConfirm={async () => { await deleteGroup(deleting.groupId); changed(); }} onClose={() => { setDeleting(null); }}>
-          <p>{t("access.deleteExplained")}</p>
+          onConfirm={async () => { await deleteGroup(deleting.groupId); changed(); settingsChanged(); }} onClose={() => { setDeleting(null); }}>
+          <GroupDeletionWords groupId={deleting.groupId} newMemberGroup={settings.rules.newMemberGroup} />
         </ConfirmAction>
       )}
     </div>
@@ -140,8 +148,8 @@ export default function ProjectAccessPage() {
 }
 
 interface AddPeopleFieldProps {
-  projectId: string;
-  list: AccessList;
+  /** The project's own groups the viewer may give (`useGivableGroups`). */
+  givable: LoadState<readonly ListedGroup[]>;
   namer: GroupNamer;
   /** The groups whose members the viewer may change, the project's own first. */
   addable: readonly ListedGroup[];
@@ -156,16 +164,14 @@ interface AddPeopleFieldProps {
  * included installation groups whose members they may change. It starts at the project's
  * new-member group where it is one of those, else at the least powerful, saying why. Both ask the
  * server which groups those are (`useGivableGroups`); where it fails to answer, the project's
- * groups are offered by rank with nothing preset. The server checks each addition.
+ * groups are offered by rank with nothing preset. Where there is none, the button says why
+ * instead of opening this. The server checks each addition.
  */
-function AddPeopleField({ projectId, list, namer, addable, preset, onAdd }: AddPeopleFieldProps) {
-  const { t } = useTranslation();
-  const { state: givable } = useGivableGroups(projectId, list);
+function AddPeopleField({ givable, namer, addable, preset, onAdd }: AddPeopleFieldProps) {
   if (givable.status === "loading") return null;
   const offered = givable.status === "loaded" ? givable.value.filter((group) => group.membersManageable) : [];
   const own = givable.status === "loaded" ? offered : addable.filter((group) => group.projectId !== null);
   const groups = [...own, ...addable.filter((group) => group.projectId === null)];
-  if (groups.length === 0) return <EmptyState>{t("access.addPeopleNoGroup")}</EmptyState>;
   return (
     <>
       <AddMemberField

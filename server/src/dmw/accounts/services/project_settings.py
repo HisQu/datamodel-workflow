@@ -8,27 +8,30 @@ holding the whole set afterwards; the newest record is in force.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permission_sets import Grant, Permission
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.project_settings import (
+    SYSTEM_RULE_REASONS,
     ProjectRuleName,
     ProjectSettings,
     ProjectSettingsChange,
+    SystemRuleReason,
     executable_items_need_second_reviewer,
 )
 from dmw.accounts.domain.values import checked_reason, invalid_value
+from dmw.accounts.services.permission_history import group_names_then
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ProjectRulesChanged
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
     from datetime import datetime
 
-    from dmw.accounts.domain.identifiers import GroupId
+    from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
     from dmw.accounts.domain.installation_settings import InstallationSettings
     from dmw.accounts.domain.permission_history import PermissionEvent
     from dmw.accounts.domain.permissions import Principal
@@ -45,12 +48,18 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleChange:
-    """The newest record that changed one rule."""
+    """The newest record that changed one rule, and the rules before and after it, so the Rules
+    tab shows its change "from → to" as History does (the orchestrator, 18 Nov)."""
 
     actor: UserId | None
     at: datetime
     reason: str
     """Empty for the project's first record, which copies the installation's defaults."""
+    before: ProjectSettings | None
+    """None for the project's first record."""
+    after: ProjectSettings
+    group_names: Mapping[GroupId, str]
+    """The groups the rules before and after name, by their names at the record's time."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -127,15 +136,39 @@ class ProjectSettingsService:
             raise invalid_value(
                 field="settings", rule="changed", message="The rules already have these values."
             )
-        await self._history.settings_recorded(
+        await self._record(
             project_id,
             ProjectSettingsChange(settings=settings, changed=changed, reason=reason),
             actor=principal.user_id,
         )
-        await self._events.publish(
-            ProjectRulesChanged(project_id, frozenset(name.value for name in changed))
-        )
         return await self._rules(project_id)
+
+    async def group_deleted(
+        self, project_id: ProjectId, group_id: GroupId, *, actor: UserId
+    ) -> None:
+        """Part of deleting one of the project's groups (`PermissionGroupService.delete`): where
+        it was the group new members join, they join the Readers again, recorded as a change by
+        whoever deleted it, with DMW's reason (walk 6, 17 Nov). The caller has checked access."""
+        current = await self.in_force(project_id)
+        if current.new_member_group != group_id:
+            return
+        await self._record(
+            project_id,
+            ProjectSettingsChange(
+                settings=replace(current, new_member_group=None),
+                changed=frozenset({ProjectRuleName.NEW_MEMBER_GROUP}),
+                reason=SYSTEM_RULE_REASONS[SystemRuleReason.NEW_MEMBER_GROUP_DELETED],
+            ),
+            actor=actor,
+        )
+
+    async def _record(
+        self, project_id: ProjectId, change: ProjectSettingsChange, *, actor: UserId
+    ) -> None:
+        await self._history.settings_recorded(project_id, change, actor=actor)
+        await self._events.publish(
+            ProjectRulesChanged(project_id, frozenset(name.value for name in change.changed))
+        )
 
     async def record_new_project(self, project_id: ProjectId, *, actor: UserId | None) -> None:
         """A new project's first rules: the installation's defaults now. `actor` None marks
@@ -229,17 +262,40 @@ class ProjectSettingsService:
         installation = await self._installed.current()
         return ProjectRules(
             settings=self._rules_in_force.from_records(project_id, records, installation),
-            last_changes=_last_changes(records),
+            last_changes=await self._last_changes(project_id, records),
             installation=installation,
             curatable_item_kinds=self._curatable_kinds,
         )
 
-
-def _last_changes(records: list[PermissionEvent]) -> dict[ProjectRuleName, RuleChange]:
-    last: dict[ProjectRuleName, RuleChange] = {}
-    for record in records:
-        if record.settings is None:
-            continue
-        for name in record.settings.changed:
-            last[name] = RuleChange(actor=record.actor, at=record.at, reason=record.settings.reason)
-    return last
+    async def _last_changes(
+        self, project_id: ProjectId, records: list[PermissionEvent]
+    ) -> dict[ProjectRuleName, RuleChange]:
+        """Each rule's newest record, with the rules before it; group names read once per record."""
+        last: dict[ProjectRuleName, tuple[PermissionEvent, ProjectSettingsChange]] = {}
+        befores: dict[PermissionEventId, ProjectSettings | None] = {}
+        before: ProjectSettings | None = None
+        for record in records:
+            if record.settings is None:
+                continue
+            befores[record.id] = before
+            before = record.settings.settings
+            for name in record.settings.changed:
+                last[name] = (record, record.settings)
+        names: dict[PermissionEventId, dict[GroupId, str]] = {}
+        for record, change in last.values():
+            if record.id not in names:
+                rules = (befores[record.id], change.settings)
+                names[record.id] = await group_names_then(
+                    self._storage.permission_events, project_id, record.id, rules
+                )
+        return {
+            name: RuleChange(
+                actor=record.actor,
+                at=record.at,
+                reason=change.reason,
+                before=befores[record.id],
+                after=change.settings,
+                group_names=names[record.id],
+            )
+            for name, (record, change) in last.items()
+        }

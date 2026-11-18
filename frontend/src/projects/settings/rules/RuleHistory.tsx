@@ -1,6 +1,11 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { readAccessList } from "../../../api/access/accessApi";
 import { PROJECT_RULE_NAMES, type ProjectSettings } from "../../../api/settingsApi";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
+import { useLoad } from "../../../shared/loading/useLoad";
+import { useProjects } from "../../projectContext";
+import { ruleChangeText, ruleReasonText, ruleValueWords } from "../history/ruleValues";
 import { personName, ruleName } from "../settingsTexts";
 import { shownOf, type ShownRule } from "./shownRules";
 
@@ -9,9 +14,15 @@ import { shownOf, type ShownRule } from "./shownRules";
  * as the installation set them when the project was created share one line. This differs on
  * purpose from History's first entry, which lists every rule the creation set (Sol, 17 Nov).
  * Only the rules the screens show, by the names the Rules tab gives them, in the selection's order.
+ * Each change says "from → to" as History does (the orchestrator, 18 Nov): History needs Manage
+ * people, and whoever changes rules sees their change here; the values name the project's groups,
+ * so its access list is read, as anyone who reads the project may.
  */
-export default function RuleHistory({ lastChanges }: { lastChanges: ProjectSettings["lastChanges"] }) {
+export default function RuleHistory({ projectId, lastChanges }: { projectId: string; lastChanges: ProjectSettings["lastChanges"] }) {
   const { t, i18n } = useTranslation();
+  const { projects } = useProjects();
+  const { state } = useLoad(useCallback((signal: AbortSignal) => readAccessList(projectId, signal), [projectId]));
+  const words = state.status === "loaded" ? ruleValueWords(t, i18n.resolvedLanguage, state.value, projects.status === "loaded" ? projects.value : []) : null;
   const at = (when: string) => formatDateTime(when, i18n.language);
   const changes = shownOf(PROJECT_RULE_NAMES).flatMap((name) => {
     const change = lastChanges[name];
@@ -27,7 +38,10 @@ export default function RuleHistory({ lastChanges }: { lastChanges: ProjectSetti
       <summary className="cursor-pointer">{t("projects.settings.rules.history")}</summary>
       <ul className="mt-1 space-y-0.5">
         {changes.filter(({ change }) => change.reason !== "").map(({ name, change }) => (
-          <li key={name}>{t("projects.settings.rules.lastChange", { rule: ruleName(t, name), name: personName(t, change.actor), at: at(change.at), reason: change.reason })}</li>
+          <li key={name}>{t("projects.settings.rules.lastChange", {
+            change: (words === null ? null : ruleChangeText(name, change, words)) ?? ruleName(t, name),
+            name: personName(t, change.actor), at: at(change.at), reason: ruleReasonText(t, change.reason, change.systemReason),
+          })}</li>
         ))}
         {[...fromDefaults].map(([when, names]) => (
           <li key={when}>{t("projects.settings.rules.fromDefaults", { rules: names.map((name) => ruleName(t, name)).join(", "), at: at(when) })}</li>

@@ -8,6 +8,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { useProjectSettings } from "../projectSettingsContext";
+import GroupDeletionWords from "./GroupDeletionWords";
 
 /**
  * Project › Access › a group (redesign R3-3 `group`, `included`): one of the project's groups,
@@ -17,7 +18,7 @@ export default function ProjectGroupPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { groupId = "" } = useParams();
-  const { overview, permissionsChanged } = useProjectSettings();
+  const { overview, settings, permissionsChanged, settingsChanged } = useProjectSettings();
   const projectId = overview.project.projectId;
   const load = useCallback((signal: AbortSignal) => readAccessList(projectId, signal), [projectId]);
   const { state, reload, refresh } = useLoad(load);
@@ -53,11 +54,12 @@ export default function ProjectGroupPage() {
           onConfirm={async () => {
             await (included ? excludeGroup(projectId, group.groupId) : deleteGroup(group.groupId));
             permissionsChanged();
+            settingsChanged();
             void navigate(back);
           }}
           onClose={() => { setRemoving(false); }}
         >
-          <p>{t(included ? "access.removeHereExplained" : "access.deleteExplained")}</p>
+          {included ? <p>{t("access.removeHereExplained")}</p> : <GroupDeletionWords groupId={group.groupId} newMemberGroup={settings.rules.newMemberGroup} />}
         </ConfirmAction>
       ) : null}
     </>

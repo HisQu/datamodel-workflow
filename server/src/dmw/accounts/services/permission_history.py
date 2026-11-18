@@ -39,13 +39,13 @@ from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.project_lifecycle import ProjectTransition
-    from dmw.accounts.domain.project_settings import ProjectSettingsChange
+    from dmw.accounts.domain.project_settings import ProjectSettings, ProjectSettingsChange
     from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
     from dmw.accounts.domain.users import AccountState, User
     from dmw.accounts.persistence.ports import AccountRecords
@@ -348,13 +348,27 @@ async def page_rule_changes(
     changes: dict[PermissionEventId, RuleRecordChange] = {}
     for record in records:
         before = befores[record.id]
-        named = frozenset() if before is None else named_groups(before)
-        if record.settings is not None:
-            named |= named_groups(record.settings.settings)
-        names: dict[GroupId, str] = {}
-        for group_id in sorted(named, key=str):
-            name = await history.group_name_at(project_id, group_id, through=record.id)
-            if name is not None:
-                names[group_id] = name
+        after = None if record.settings is None else record.settings.settings
+        names = await group_names_then(history, project_id, record.id, (before, after))
         changes[record.id] = RuleRecordChange(before=before, group_names=names)
     return changes
+
+
+async def group_names_then(
+    history: RuleHistoryReads,
+    project_id: ProjectId,
+    record: PermissionEventId,
+    rules: Iterable[ProjectSettings | None],
+) -> dict[GroupId, str]:
+    """The groups `rules` name, by the last names the project's events recorded for them by
+    `record`: one indexed read per group; a group no event named is left out."""
+    named: set[GroupId] = set()
+    for each in rules:
+        if each is not None:
+            named |= named_groups(each)
+    names: dict[GroupId, str] = {}
+    for group_id in sorted(named, key=str):
+        name = await history.group_name_at(project_id, group_id, through=record)
+        if name is not None:
+            names[group_id] = name
+    return names

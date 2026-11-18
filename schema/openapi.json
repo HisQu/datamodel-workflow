@@ -13457,6 +13457,13 @@
             ],
             "description": "For a rule record after the project's first: the rules in force before it."
           },
+          "system_reason": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SystemRuleReason"},
+              {"type": "null"}
+            ],
+            "description": "Where DMW made the change as a person did something else: why, for a screen to name in its reader's language instead of `reason`, which holds its English."
+          },
           "user": {
             "anyOf": [
               {"$ref": "#/components/schemas/PersonBody"},
@@ -18190,6 +18197,33 @@
             "description": "Empty for the project's first record, from the defaults.",
             "title": "Reason",
             "type": "string"
+          },
+          "rule_groups": {
+            "description": "The project's groups the rules before and after name, by their names then.",
+            "items": {"$ref": "#/components/schemas/HistoryGroupBody"},
+            "title": "Rule Groups",
+            "type": "array"
+          },
+          "rules_after": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "The rules this change set, the whole set."
+          },
+          "rules_before": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "The rules before this change; None for the project's first."
+          },
+          "system_reason": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SystemRuleReason"},
+              {"type": "null"}
+            ],
+            "description": "Where DMW made the change as a person did something else: why, for a screen to name in its reader's language instead of `reason`, which holds its English."
           }
         },
         "required": ["actor", "at", "reason"],
@@ -20767,6 +20801,12 @@
           "readers"
         ],
         "title": "SystemGroup",
+        "type": "string"
+      },
+      "SystemRuleReason": {
+        "description": "Why DMW itself changed a rule, as a person did something else. The record stores the\nreason's English words (`SYSTEM_RULE_REASONS`), as every reason is stored; a screen names it\nby this code in its reader's language.",
+        "enum": ["new_member_group_deleted"],
+        "title": "SystemRuleReason",
         "type": "string"
       },
       "Tag": {"maxLength": 100, "minLength": 1, "type": "string"},
@@ -27969,6 +28009,71 @@
           }
         },
         "summary": "Accept an invitation: create the account, and join its project",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/invitations/givers": {
+      "get": {
+        "description": "For someone who may give none of the project's groups (`/groups` is empty): the people Add people names instead, the project's own first, else the administrators.",
+        "operationId": "list_givers_api_accounts_invitations_givers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"type": "string"},
+                  "title": "Response List Givers Api Accounts Invitations Givers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Who else may add people to one of the project's groups, by name (walk 6)",
         "tags": ["accounts"]
       }
     },

@@ -20,6 +20,8 @@ from dmw.accounts import (
     ProjectRole,
     ProjectRuleName,
     RuleRecordChange,
+    SystemRuleReason,
+    system_reason_of,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.access.bodies import (
@@ -34,7 +36,12 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.routes.accounts.project_settings import ProjectRulesBody
+from dmw.api.routes.accounts.project_settings import (
+    HistoryGroupBody,
+    ProjectRulesBody,
+    rule_groups_body,
+    system_reason_field,
+)
 from dmw.api.routes.accounts.responses import ResponseBody
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 
@@ -47,11 +54,6 @@ _RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
     404: problem_response_documentation("`resource_not_found`: no such project."),
 }
-
-
-class HistoryGroupBody(ResponseBody):
-    group_id: str
-    name: str
 
 
 class PermissionEventBody(ResponseBody):
@@ -71,6 +73,7 @@ class PermissionEventBody(ResponseBody):
     reason: str | None = Field(
         description="Why the rules were changed; empty for a project's first rules."
     )
+    system_reason: SystemRuleReason | None = system_reason_field()
     rules_before: ProjectRulesBody | None = Field(
         default=None,
         description="For a rule record after the project's first: the rules in force before it.",
@@ -241,13 +244,9 @@ def _event_body(
         if rules is None or rules.before is None
         else ProjectRulesBody.of(rules.before),
         rules_after=ProjectRulesBody.of(settings.settings) if settings is not None else None,
-        rule_groups=None
-        if rules is None
-        else [
-            HistoryGroupBody(group_id=str(group_id), name=name)
-            for group_id, name in sorted(rules.group_names.items(), key=lambda item: str(item[0]))
-        ],
+        rule_groups=None if rules is None else rule_groups_body(rules.group_names),
         reason=settings.reason if settings is not None else (change.reason if change else None),
+        system_reason=None if settings is None else system_reason_of(settings.reason),
         group=HistoryGroupBody(group_id=str(group.group_id), name=group.group_name)
         if group is not None
         else None,

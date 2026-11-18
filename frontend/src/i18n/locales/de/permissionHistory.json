@@ -54,5 +54,8 @@
   "rulesChanged": "Die Regeln des Projekts haben sich geändert: {{rules}}",
   "rulesChangedHeadline": "Die Regeln des Projekts haben sich geändert",
   "rulesFromDefaults": "Die Regeln des Projekts wurden aus den Vorgaben der Installation übernommen",
+  "systemReasons": {
+    "new_member_group_deleted": "Die Gruppe für neue Mitglieder wurde gelöscht; neue Mitglieder kommen jetzt in die Gruppe {{readers}}."
+  },
   "title": "Verlauf der Berechtigungen"
 }

@@ -454,6 +454,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/invitations/givers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who else may add people to one of the project's groups, by name (walk 6)
+         * @description For someone who may give none of the project's groups (`/groups` is empty): the people Add people names instead, the project's own first, else the administrators.
+         */
+        get: operations["list_givers_api_accounts_invitations_givers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/invitations/groups": {
         parameters: {
             query?: never;
@@ -13675,6 +13695,8 @@ export interface components {
             rules_after?: components["schemas"]["ProjectRulesBody"] | null;
             /** @description For a rule record after the project's first: the rules in force before it. */
             rules_before?: components["schemas"]["ProjectRulesBody"] | null;
+            /** @description Where DMW made the change as a person did something else: why, for a screen to name in its reader's language instead of `reason`, which holds its English. */
+            system_reason?: components["schemas"]["SystemRuleReason"] | null;
             /** @description None for a rule change. */
             user: components["schemas"]["PersonBody"] | null;
         };
@@ -16633,6 +16655,17 @@ export interface components {
              * @description Empty for the project's first record, from the defaults.
              */
             reason: string;
+            /**
+             * Rule Groups
+             * @description The project's groups the rules before and after name, by their names then.
+             */
+            rule_groups?: components["schemas"]["HistoryGroupBody"][];
+            /** @description The rules this change set, the whole set. */
+            rules_after?: components["schemas"]["ProjectRulesBody"] | null;
+            /** @description The rules before this change; None for the project's first. */
+            rules_before?: components["schemas"]["ProjectRulesBody"] | null;
+            /** @description Where DMW made the change as a person did something else: why, for a screen to name in its reader's language instead of `reason`, which holds its English. */
+            system_reason?: components["schemas"]["SystemRuleReason"] | null;
         };
         /**
          * RuleSet
@@ -18237,6 +18270,14 @@ export interface components {
          * @enum {string}
          */
         SystemGroup: "administrators" | "everyone" | "project_administrators" | "curators" | "contributors" | "readers";
+        /**
+         * SystemRuleReason
+         * @description Why DMW itself changed a rule, as a person did something else. The record stores the
+         *     reason's English words (`SYSTEM_RULE_REASONS`), as every reason is stored; a screen names it
+         *     by this code in its reader's language.
+         * @enum {string}
+         */
+        SystemRuleReason: "new_member_group_deleted";
         Tag: string;
         /**
          * TaggedExamples
@@ -23280,6 +23321,67 @@ export interface operations {
             };
             /** @description `illegal_state_transition`: accepted, revoked or expired already. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_givers_api_accounts_invitations_givers_get: {
+        parameters: {
+            query: {
+                project_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

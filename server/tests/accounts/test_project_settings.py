@@ -23,6 +23,8 @@ from dmw.accounts import (
     ProjectRuleName,
     ProjectSettings,
     SystemGroup,
+    SystemRuleReason,
+    system_reason_of,
 )
 from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.domain.permissions import Action, ProjectResource
@@ -369,7 +371,9 @@ async def test_new_members_join_readers_until_the_project_chooses_one_of_its_gro
             )
         assert foreign.value.code is ErrorCode.INVALID_VALUE
 
-        # A chosen group deleted since reads as the Readers; the other rules still change.
+        # Walk 6 of 17 Nov: deleting the chosen group was silent and left the rule naming it.
+        # The deletion sends new members to the Readers in the same command, recorded as a rule
+        # change by whoever deleted it, with DMW's reason; the next change starts from Readers.
         seminar = await accounts.groups.create(
             admin,
             GroupName("Fictional seminar"),
@@ -381,14 +385,24 @@ async def test_new_members_join_readers_until_the_project_chooses_one_of_its_gro
             admin, project.id, replace(current, new_member_group=seminar.id), reason="Seminar."
         )
         await accounts.groups.delete(admin, seminar.id)
+        reset = await rules.rules(admin, project.id)
+        record = reset.last_changes[ProjectRuleName.NEW_MEMBER_GROUP]
+        assert reset.settings.new_member_group is None
+        assert (record.actor, system_reason_of(record.reason)) == (
+            administrator.id,
+            SystemRuleReason.NEW_MEMBER_GROUP_DELETED,
+        )
+        assert record.before is not None
+        assert record.before.new_member_group == seminar.id
+        assert record.group_names == {seminar.id: "Fictional seminar"}
         skills = not chose.settings.personal_skills_in_shared_threads
         kept = await rules.change(
             admin,
             project.id,
-            replace(chose.settings, personal_skills_in_shared_threads=skills),
+            replace(reset.settings, personal_skills_in_shared_threads=skills),
             reason="Skills.",
         )
-        assert kept.settings.new_member_group == seminar.id
+        assert kept.last_changes[ProjectRuleName.NEW_MEMBER_GROUP] == record
 
         # The rules a new project starts with name no group: it has none yet.
         [first_start] = await accounts.installation_settings.history(admin, limit=10)
@@ -398,3 +412,30 @@ async def test_new_members_join_readers_until_the_project_chooses_one_of_its_gro
                 admin, replace(first_start.settings, new_projects=new_projects), reason="No."
             )
         assert installation.value.code is ErrorCode.INVALID_VALUE
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_each_rules_last_change_names_its_value_before_and_after(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    """The orchestrator, 18 Nov (walk 5, fault 8): the Rules tab's rule history said who
+    changed a rule last but not what. Each rule's last change carries the rules before and
+    after it, and the names its groups had then; the project's first record has none before."""
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        project = await create_project(accounts, administrator, "Fictional Charters")
+        current = (await accounts.project_settings.rules(admin, project.id)).settings
+        contributors = await project_group(
+            accounts, administrator, project.id, SystemGroup.CONTRIBUTORS
+        )
+        changed = await accounts.project_settings.change(
+            admin, project.id, replace(current, new_member_group=contributors), reason="A seminar."
+        )
+
+        group = changed.last_changes[ProjectRuleName.NEW_MEMBER_GROUP]
+        assert (group.before, group.after) == (current, changed.settings)
+        assert group.group_names == {contributors: "Contributors"}
+        first = changed.last_changes[ProjectRuleName.PUBLISH_TO_RESEARCHSPACE]
+        assert (first.before, first.after, first.reason) == (None, current, "")

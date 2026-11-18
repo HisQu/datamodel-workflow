@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readAccessList } from "../../../api/access/accessApi";
 import type { AccessList, ListedGroup, SystemGroup } from "../../../api/access/accessModel";
 import type { Decision } from "../../../api/access/decisions";
-import { listInvitationGroups } from "../../../api/groupsApi";
+import { listGivers, listInvitationGroups } from "../../../api/groupsApi";
 import type { PermittedAction } from "../../../api/permittedActions";
 import i18n from "../../../i18n";
 import ProjectAccessPage from "./ProjectAccessPage";
@@ -27,7 +27,7 @@ vi.mock("../../../api/access/accessApi", () => ({
   readAccessList: vi.fn(() => Promise.resolve(LIST)),
   readPersonPanel: vi.fn(() => new Promise(() => undefined)),
 }));
-vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn(() => Promise.resolve([])) }));
+vi.mock("../../../api/groupsApi", () => ({ listInvitationGroups: vi.fn(() => Promise.resolve([])), listGivers: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../api/access/accessRequestsApi", () => ({ listRequestsToDecide: vi.fn(() => Promise.resolve([])) }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 /** The project's rule `new_member_group`, and the viewer's decisions on the project, as each test sets them. */
@@ -173,23 +173,51 @@ it("starts Add people at the least powerful group the maker may give where the p
 
 // Spec: walk 5 of 17 Nov, fault 1: Add people offered by rank a group its maker may not give
 // (Transcribers, for Selma), and the server refused it once chosen. It offers the groups the
-// server says the maker may give, as a new join link does; with none, one plain line says so.
-it("offers in Add people only groups the maker may give, and says so where there is none", async () => {
+// server says the maker may give, as a new join link does.
+it("offers in Add people only groups the maker may give", async () => {
   const groups = [group("transcribers", "Fictional transcribers", "fictional-project", true), group("helpers", "Fictional helpers", "fictional-project", true)];
   vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
   vi.mocked(listInvitationGroups).mockResolvedValue(offeredInInvitations(groups.slice(1)));
   await open("/access");
   await openAddPeople();
   expect([...(container.querySelector("select")?.querySelectorAll("option") ?? [])].map((option) => option.textContent)).toEqual(["Fictional helpers"]);
+});
 
-  await act(async () => { root.unmount(); await Promise.resolve(); });
-  root = createRoot(container);
-  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups.slice(0, 1)));
+// Spec: walk 6 of 17 Nov, fault 3: Selma's Add people, a primary button, opened only to "There is
+// no group here you may give", which named nobody; New join link led to "no groups" alike. Both
+// show as unavailable, saying so and who may add people, as the server names them.
+it("offers neither Add people nor a new join link to someone who may give no group, and says who may", async () => {
+  const groups = [group("transcribers", "Fictional transcribers", "fictional-project", true)];
+  decisions = new Map([["manage_members", { refusal: null, concern: null, remedy: null, projectId: "fictional-project" }]]);
+  vi.mocked(readAccessList).mockResolvedValueOnce({ ...servedWith(groups), givable: new Set(["view"]) });
   vi.mocked(listInvitationGroups).mockResolvedValue([]);
+  vi.mocked(listGivers).mockResolvedValue(["Bruno Beispiel"]);
   await open("/access");
+  await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+
+  const reason = `${i18n.t("access.addPeopleNoGroup")} ${i18n.t("access.givers", { count: 1, names: "Bruno Beispiel" })}`;
+  for (const label of [i18n.t("access.addPeople"), i18n.t("access.joinLinks.new")]) {
+    const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+    expect(button?.getAttribute("aria-disabled")).toBe("true");
+    expect(container.querySelector(`#${CSS.escape(button?.getAttribute("aria-describedby") ?? "")}`)?.textContent).toBe(reason);
+  }
   await openAddPeople();
   expect(container.querySelector("select")).toBeNull();
-  expect(container.textContent).toContain(i18n.t("access.addPeopleNoGroup"));
+});
+
+// Spec: walk 6 of 17 Nov, fault 1: deleting the group new members join said only that its members
+// lose what it gives. Where it is that group, the confirmation says new members join Readers then.
+it("says, deleting the group new members join, that they join Readers then", async () => {
+  const groups = [group("seminar", "Fictional seminar", "fictional-project", true)];
+  newMemberGroup = "seminar";
+  vi.mocked(readAccessList).mockResolvedValueOnce(servedWith(groups));
+  await open("/access");
+  const menu = container.querySelector<HTMLButtonElement>(`button[aria-label="${i18n.t("access.groupMenu", { group: "Fictional seminar" })}"]`);
+  await act(async () => { menu?.click(); await Promise.resolve(); });
+  const remove = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((item) => item.textContent === i18n.t("access.delete"));
+  await act(async () => { remove?.click(); await Promise.resolve(); });
+
+  expect(document.body.textContent).toContain(i18n.t("access.deleteNewMemberGroup", { readers: i18n.t("access.systemGroups.readers") }));
 });
 
 // Spec: Sol's fix check on 846410e45: with nothing preset, the select showed the first group while

@@ -1,8 +1,9 @@
 import type { TFunction } from "i18next";
-import type { ListedGroup } from "../../../api/access/accessModel";
-import type { MergeRule, ProjectRules } from "../../../api/settingsApi";
-import { newMemberGroupId, systemGroupName, type GroupNamer } from "../../../features/access";
+import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
+import type { MergeRule, ProjectRules, RuleChangeValues, SystemRuleReason } from "../../../api/settingsApi";
+import { groupNamer, newMemberGroupId, systemGroupName, type GroupNamer } from "../../../features/access";
 import { ENFORCED_CHANGE_KIND, type ShownRule } from "../rules/shownRules";
+import { ruleName } from "../settingsTexts";
 
 /** What naming a rule's value needs: the words, the project's groups and the projects' names. */
 export interface RuleValueWords {
@@ -15,6 +16,37 @@ export interface RuleValueWords {
   readonly groupNamesThen: ReadonlyMap<string, string>;
   /** The projects the user can see, by ID. */
   readonly projectNames: ReadonlyMap<string, string>;
+}
+
+/** The words for one project's rule values: its groups from its access list, the projects seen. */
+export function ruleValueWords(t: TFunction, language: string | undefined, list: AccessList, projects: readonly { projectId: string; name: string }[]): Omit<RuleValueWords, "groupNamesThen"> {
+  return {
+    t,
+    language,
+    namer: groupNamer(t, list),
+    ownGroups: list.groups.filter((group) => group.projectId === list.projectId),
+    projectNames: new Map(projects.map((project) => [project.projectId, project.name])),
+  };
+}
+
+/**
+ * One rule's change, as History and Rules › Rule history both say it (the orchestrator, 18 Nov):
+ * "rule: from → to", or "rule: value" where nothing was before or the value stayed; `null` where
+ * the record carries no values (an older server) or the rule has none to name.
+ */
+export function ruleChangeText(rule: ShownRule, change: RuleChangeValues, words: Omit<RuleValueWords, "groupNamesThen">): string | null {
+  const { t } = words;
+  const named = { ...words, groupNamesThen: change.groupNamesThen };
+  const to = change.after === null ? null : ruleValue(rule, change.after, named);
+  if (to === null) return null;
+  const from = change.before === null ? null : ruleValue(rule, change.before, named);
+  const name = ruleName(t, rule);
+  return from === null || from === to ? t("permissionHistory.ruleSet", { rule: name, to }) : t("permissionHistory.ruleChanged", { rule: name, from, to });
+}
+
+/** A rules record's reason as a screen says it: DMW's own in the reader's language, else the person's. */
+export function ruleReasonText(t: TFunction, reason: string, systemReason: SystemRuleReason | null): string {
+  return systemReason === null ? reason : t(`permissionHistory.systemReasons.${systemReason}`, { readers: systemGroupName(t, "readers") });
 }
 
 /**

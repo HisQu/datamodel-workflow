@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Final, Self
 
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.config import ChangeKind, SelfMerge
@@ -147,6 +147,27 @@ class ProjectSettingsChange:
     settings: ProjectSettings
     changed: frozenset[ProjectRuleName]
     reason: str
+
+
+class SystemRuleReason(StrEnum):
+    """Why DMW itself changed a rule, as a person did something else. The record stores the
+    reason's English words (`SYSTEM_RULE_REASONS`), as every reason is stored; a screen names it
+    by this code in its reader's language."""
+
+    NEW_MEMBER_GROUP_DELETED = "new_member_group_deleted"
+    """The group new members joined was deleted, so they join the Readers (walk 6, 17 Nov)."""
+
+
+SYSTEM_RULE_REASONS: Final[Mapping[SystemRuleReason, str]] = {
+    SystemRuleReason.NEW_MEMBER_GROUP_DELETED: (
+        "The group new members joined was deleted, so they join Readers now."
+    ),
+}
+
+
+def system_reason_of(reason: str) -> SystemRuleReason | None:
+    """The system reason a record's stored reason is, if it is one."""
+    return next((code for code, words in SYSTEM_RULE_REASONS.items() if words == reason), None)
 
 
 def project_settings_at(
