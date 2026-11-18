@@ -13,8 +13,8 @@ import pytest
 
 from dmw.content.public.git_host import ConnectionState, UpdateRequestState
 from dmw.content.versioning.ports import SourceFilePath
-from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.ids import ThreadId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef
 from tests.threads.hub_support import connected
 from tests.threads.services.thread_actions.test_source_updates import world
