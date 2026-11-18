@@ -17,6 +17,7 @@ from code_map import INPUT_FILE
 
 from . import common, packaged_install
 from .common import CHECK_RECIPE, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
+from .selection import is_test_module
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -217,7 +218,7 @@ def classify(
     code_tags = frozenset().union(*(tags[file.path] for file in code))
     paths = [file.path for file in code]
     importers = _importers(paths, imports or {})
-    focused = _focused(paths, server_tests, frozenset().union(*importers.values()))
+    focused = _focused_tests(paths, server_tests, frozenset().union(*importers.values()))
     return Classification(
         change=change,
         computed=level,
@@ -260,14 +261,10 @@ def _importers(paths: list[str], imports: Imports) -> dict[str, frozenset[str]]:
                 if importer not in reached:
                     reached.add(importer)
                     waiting.append(importer)
-        tests = frozenset(test for test in reached - {changed} if _is_test_module(test))
+        tests = frozenset(test for test in reached - {changed} if is_test_module(test))
         if tests:
             found[changed] = tests
     return found
-
-
-def _is_test_module(path: str) -> bool:  # a data file named test_* empties a pytest run
-    return PurePosixPath(path).match("test_*.py")
 
 
 def test_imports(sources: Mapping[str, str], server_tests: frozenset[str]) -> Imports:
@@ -330,10 +327,12 @@ def read_test_imports(repository: Path, tip: str, server_tests: frozenset[str]) 
     return test_imports({path: "\n".join(text) for path, text in lines.items()}, server_tests)
 
 
-def _focused(paths: list[str], tests: frozenset[str], consumers: frozenset[str]) -> tuple[str, ...]:
+def _focused_tests(
+    paths: list[str], server_tests: frozenset[str], consumers: frozenset[str]
+) -> tuple[str, ...]:
     """Changed test modules, folders mirroring changed server modules, tests of changed seed data
     (SEED_TESTS) and importers of changed plumbing; no opt-in exclusion: pytest runs it if named."""
-    folders = {str(PurePosixPath(test).parent) for test in tests}
+    folders = {str(PurePosixPath(test).parent) for test in server_tests}
     mirrored = folders & {
         f"tests/{PurePosixPath(path).parent.relative_to(SERVER_SOURCE)}"
         for path in paths
@@ -342,13 +341,13 @@ def _focused(paths: list[str], tests: frozenset[str], consumers: frozenset[str])
     changed = {
         test
         for path in paths
-        if (test := path.removeprefix("server/")) in tests and _is_test_module(test)
+        if (test := path.removeprefix("server/")) in server_tests and is_test_module(test)
     }
     seeded = {test for path in paths for seed, test in SEED_TESTS if path.startswith(seed)}
     modules = {
         test
         for test in (changed | seeded | consumers).difference(common.OPT_IN_EXCLUSIONS)
-        if test in tests and not any(test.startswith(f"{folder}/") for folder in mirrored)
+        if test in server_tests and not any(test.startswith(f"{folder}/") for folder in mirrored)
     }
     return tuple(sorted(mirrored | modules))
 

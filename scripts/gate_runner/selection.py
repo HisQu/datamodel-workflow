@@ -23,9 +23,13 @@ def reaches(test: str, area: str) -> bool:
 def held_modules(selection: Sequence[str], server_tests: frozenset[str]) -> int:
     """How many of the tip's test modules a selection of paths under server/ holds."""
     return sum(
-        PurePosixPath(test).match("test_*.py") and any(reaches(test, path) for path in selection)
+        is_test_module(test) and any(reaches(test, path) for path in selection)
         for test in server_tests
     )
+
+
+def is_test_module(path: str) -> bool:  # a data file named test_* empties a pytest run
+    return PurePosixPath(path).match("test_*.py")
 
 
 def shard_holding(test: str, shards: Mapping[str, Sequence[str]]) -> str:

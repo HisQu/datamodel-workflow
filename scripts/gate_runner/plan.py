@@ -479,6 +479,8 @@ def units_for(
     focused = found.focused_tests
     if held_modules(focused, found.server_tests) > FOCUSED_MODULES:
         # As the merge gate's shards run: each selected path in the job of the shard holding it.
+        # A builder's split keeps `fail: continue` (fleet_set.py), so one round names every
+        # shard's failures under one verdict: the orchestrator's exception, 18 Nov 2026.
         parts: dict[str, list[str]] = {}
         for test in focused:
             parts.setdefault(shard_holding(test, SHARDS), []).append(test)

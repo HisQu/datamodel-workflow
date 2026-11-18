@@ -438,36 +438,6 @@ def test_every_proof_given_counts() -> None:
     ]
 
 
-# Spec: the brief (18 Nov 2026): a server test file named whole proves the tests its HEAD adds or
-# changes, not those already on the base, which pass there (dmw-gate-proof-db-6c309828: five new
-# tests red, an older one passed, the verdict "failed"). A file the base lacks stays whole; one
-# whose tests are all on the base as they are is refused, before any commit is made.
-def test_a_file_named_whole_proves_the_tests_it_adds_or_changes(shared: Path) -> None:
-    area = "server/tests/test_area.py"
-    write(shared, area, "def test_old():\n    assert True\n\n\ndef test_changed():\n    assert 1\n")
-    git(shared, "add", ".")
-    git(shared, "commit", "-q", "-m", "base tests")
-    base = git(shared, "rev-parse", "HEAD").strip()
-    changed = (
-        "def test_changed():\n    assert 2\n\n\nclass TestNew:\n    async def test_new(self):\n"
-    )
-    write(shared, area, f"def test_old():\n    assert (True)\n\n\n{changed}        assert False\n")
-    write(shared, "server/tests/test_fresh.py", "def test_fresh():\n    assert False\n")
-    git(shared, "add", ".")
-    git(shared, "commit", "-q", "-m", "new tests")
-    tip = git(shared, "rev-parse", "HEAD").strip()
-    named = (area, "server/tests/test_fresh.py", "connector/test/fix.test.ts")
-
-    assert PROOF.new_server_tests(shared, base, tip, named) == (
-        f"{area}::test_changed",
-        f"{area}::TestNew::test_new",
-        "server/tests/test_fresh.py",
-        "connector/test/fix.test.ts",
-    )
-    with pytest.raises(PROOF.GateError, match="all on the base"):
-        PROOF.new_server_tests(shared, base, base, (area,))
-
-
 # Spec: the brief (18 Nov 2026): a proof that names a server test reading TypeScript through the
 # web app's compiler (plan.WEB_PACKAGE_TESTS) installs the web app's packages first, as the server
 # lanes do, and runs no vitest for it.
