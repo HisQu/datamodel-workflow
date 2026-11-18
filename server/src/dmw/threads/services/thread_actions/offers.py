@@ -27,7 +27,6 @@ from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
-from dmw.threads.domain.action_rules import ended_refusal
 from dmw.threads.domain.entries import (
     ForkOfferedPayload,
     HostChangedPayload,
@@ -39,6 +38,7 @@ from dmw.threads.domain.lifecycles import (
     HostOfferEvent,
     HostOfferState,
     ThreadEvent,
+    ThreadState,
 )
 from dmw.threads.persistence.sessions_offers import StoredHostOffer
 from dmw.threads.preparation.preamble import check_preamble_method
@@ -47,7 +47,7 @@ from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_log.guards import (
     require_host,
     require_no_open_turn,
-    require_not_ended,
+    require_open_for_hosting,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
 
@@ -90,7 +90,7 @@ class Offers:
     ) -> StoredHostOffer:
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
-        require_not_ended(loaded.view)
+        require_open_for_hosting(loaded.view)
         if to_user == actor:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
@@ -151,7 +151,7 @@ class Offers:
                 "You host this Thread already.",
                 details={"field": "thread_id"},
             )
-        require_not_ended(loaded.view)
+        require_open_for_hosting(loaded.view)
         await RunAdmission(context.run_permissions).require_taking_part(loaded, actor)
         if settings is not None:
             check_preamble_method(settings.history_preamble)
@@ -222,7 +222,6 @@ class Offers:
                 "The Thread has another host than when this was offered.",
                 details={"offer_id": str(offer.offer_id)},
             )
-        require_not_ended(loaded.view)
         require_no_open_turn(loaded.view)
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.HAND_OFF_ACCEPTED)
         taker = UserId(offer.to_user)
@@ -308,8 +307,8 @@ class Offers:
 
     async def open_offers_to(self, actor: UserId) -> list[OpenHostOffer]:
         """What waits for `actor` to decide, with its Thread: offers made to them, and
-        requests for their role (F55), oldest first; each while it can still be accepted, so
-        none on a Run that has ended (`ended_refusal`; walks 4 and 5); the API drops those in
+        requests for their role (F55), oldest first; none on a closed Run, which takes no
+        hand-off (the orchestrator's walk 4 on 07cdaf562); the API drops those in
         projects the actor can no longer read (Q-60). A request carries module A's decision on
         the person asking as the Run's host, which the hand-over would refuse (Sol on 09cfe156d,
         P2 3)."""
@@ -332,7 +331,7 @@ class Offers:
         opened: list[OpenHostOffer] = []
         for offer in offers:
             record = threads.get(self._thread_of(offer))
-            if record is None or ended_refusal(record) is not None:
+            if record is None or record.state is ThreadState.CLOSED:
                 continue
             refusal = None
             if offer.stored_state is HostOfferState.REQUESTED:

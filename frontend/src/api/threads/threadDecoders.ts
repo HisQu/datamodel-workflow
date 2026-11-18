@@ -84,7 +84,6 @@ export const PERMISSION_SOURCES = enumMembers<NonNullable<ViewerAction["permissi
 type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;
 const VIEWER_REFUSALS = enumMembers<ViewerRefusal>({
   closed: true,
-  completed: true,
   saved_not_host: true,
   host_lacks_permission: true,
   not_host: true,

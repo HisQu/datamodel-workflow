@@ -43,7 +43,6 @@ export const serverToBrowserSchema: object = {
       "description": "Why an action is not open to a person now; the web says it, and where it can be done.",
       "enum": [
         "closed",
-        "completed",
         "saved_not_host",
         "host_lacks_permission",
         "not_host",

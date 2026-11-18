@@ -8,7 +8,7 @@ gets them as values.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, Protocol, override
+from typing import TYPE_CHECKING, Final, override
 
 from dmw.kernel.action_decisions import DecisionRefusal, RefusalConcern
 from dmw.threads.domain.answering import request_audience, runs_for
@@ -28,9 +28,6 @@ class ActionRefusal(DecisionRefusal):
 
     CLOSED = "closed"
     """The Run is closed: fork it to go on."""
-    COMPLETED = "completed"
-    """The Run's Workflow completed: the Run has ended, and its host role changes hands no more;
-    fork it to go on."""
     SAVED_NOT_HOST = "saved_not_host"
     """The Run is saved: only its host writes until it is live again."""
     HOST_LACKS_PERMISSION = "host_lacks_permission"
@@ -109,37 +106,17 @@ def move_refusal(view: PathView) -> ActionRefusal | None:
     return turn_refusal(view) if view.state is ThreadState.LIVE else None
 
 
-class EndingRun(Protocol):
-    """What says whether a Run has ended: its Thread record, or its path's view."""
-
-    @property
-    def state(self) -> ThreadState: ...
-
-    @property
-    def workflow_completed(self) -> bool: ...
-
-
-def ended_refusal(run: EndingRun) -> ActionRefusal | None:
-    """The Run has ended: closed, or its Workflow completed. Its host role is then neither
-    offered, asked for nor handed over, and an offer or request of it isn't listed: one is
-    listed while it can still be accepted (the orchestrator's walk 5 on 09cfe156d, fault A)."""
-    if run.state is ThreadState.CLOSED:
-        return ActionRefusal.CLOSED
-    return ActionRefusal.COMPLETED if run.workflow_completed else None
-
-
 def hand_off_refusal(view: PathView) -> ActionRefusal | None:
-    """The host role changes hands, by an accepted offer or an approved request, on a Run that
-    hasn't ended, with no turn open (`offers._hand_off`); who decides is the offer's."""
-    return ended_refusal(view) or turn_refusal(view)
+    """The host role changes hands, by an accepted offer or an approved request, on an open
+    Run with no turn open (`offers._hand_off`); who decides is the offer's."""
+    return closed_refusal(view) or turn_refusal(view)
 
 
 def take_hosting_refusal(view: PathView, actor: str) -> ActionRefusal | None:
-    """Ask to host a Run that hasn't ended, on one's own PC: someone who doesn't host it yet
+    """Ask to host an open Run, on one's own PC: someone who doesn't host it yet
     (`offers.request_host`), and may propose changes, which module A decides."""
-    ended = ended_refusal(view)
-    if ended is not None:
-        return ended
+    if view.state is ThreadState.CLOSED:
+        return ActionRefusal.CLOSED
     if actor == view.host:
         return ActionRefusal.ALREADY_HOST
     return None
