@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { listRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
@@ -239,7 +240,8 @@ it("asks only for an online DMW Connector where a Run that needs none and uses n
   const current = { route: null, fallbackRoutes: [], permissionProfile: "default", connectorId: null };
   const show = async () => {
     await act(async () => {
-      root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: releaseRun, current, submitLabel: "Take over", submitting: false, onSubmit: () => undefined, onCancel: () => undefined }));
+      // The pairing links route within the app.
+      root.render(createElement(MemoryRouter, null, createElement(HostingChoiceForm, { threadId: "thread-1", needs: releaseRun, current, submitLabel: "Take over", submitting: false, onSubmit: () => undefined, onCancel: () => undefined })));
       await Promise.resolve();
     });
   };
