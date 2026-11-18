@@ -8,6 +8,7 @@ own (proof_run.py)."""
 
 from __future__ import annotations
 
+import ast
 import os
 import posixpath
 import tempfile
@@ -15,7 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from . import fleet
-from .common import GateError, commit_environment, run, tool
+from .common import GateError, capture, commit_environment, run, tool
 from .fleet_set import SET_SLOT
 from .plan import LANES, GateUnit
 
@@ -51,6 +52,50 @@ def proof_items(paths: Sequence[str]) -> tuple[str, ...]:
             raise GateError(message)
         items.append(normal + separator + name)
     return tuple(dict.fromkeys(items))
+
+
+def server_tests_in(source: str) -> dict[str, str]:
+    """Each pytest test a server test module defines, its `::` name with its class, and its code
+    as parsed, so a reformatting changes nothing; none when the text doesn't parse."""
+    try:
+        module = ast.parse(source)
+    except SyntaxError:
+        return {}
+    found: dict[str, str] = {}
+    for node in module.body:
+        if isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
+            tests = [(f"{node.name}::", each) for each in node.body]
+        else:
+            tests = [("", node)]
+        for prefix, test in tests:
+            if isinstance(test, ast.FunctionDef | ast.AsyncFunctionDef) and test.name[:4] == "test":
+                found[prefix + test.name] = ast.dump(test)
+    return found
+
+
+def new_server_tests(
+    repository: Path, base: str, tip: str, items: Sequence[str]
+) -> tuple[str, ...]:
+    """The items, each server test file named whole as the tests `tip` adds or changes in it, so
+    its tests already on `base` don't judge the proof (17 Nov: one passed on the base and the new
+    ones' red read as failed). A file `base` lacks stays whole; one that adds nothing is refused."""
+    expanded: list[str] = []
+    for item in items:
+        if "::" in item or not item.startswith("server/"):
+            expanded.append(item)
+            continue
+        old = capture([tool("git"), "show", f"{base}:{item}"], cwd=repository)
+        if old.returncode != 0:  # a new file: every test in it is new
+            expanded.append(item)
+            continue
+        new = server_tests_in(run([tool("git"), "show", f"{tip}:{item}"], repository, quiet=True))
+        before = server_tests_in(old.stdout)
+        added = [f"{item}::{name}" for name, code in new.items() if before.get(name) != code]
+        if not added:
+            message = f"--proof names {item}, whose tests are all on the base as they are: `::` one"
+            raise GateError(message)
+        expanded += added
+    return tuple(dict.fromkeys(expanded))
 
 
 def proof_commit(repository: Path, base: str, tip: str, items: Sequence[str]) -> str:

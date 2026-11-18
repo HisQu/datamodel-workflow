@@ -88,6 +88,7 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--proof",
         nargs="+",
+        action="extend",  # repeated, every value counts: a second one dropped the first (17 Nov)
         metavar="PATH",
         help="a red proof: these test files of HEAD (from the repository root: "
         f"{proof.TEST_FILES}; `::test` allowed) on the unchanged code (--at, default origin/v2), "
@@ -271,6 +272,7 @@ def proved(arguments: argparse.Namespace) -> int:
             f"{', '.join(differing)}; merge {levels.INTEGRATION_REF}, or --at a base with this gate"
         )
         raise GateError(message)
+    items = proof.new_server_tests(ROOT, base, tip, items)
     made = proof.proof_commit(ROOT, base, tip, items)
     unit = proof.proof_unit(made, items, arguments.workers)
     print(f"Proof {made[:9]}: {', '.join(items)} of HEAD {tip[:9]} on {base[:9]}.")

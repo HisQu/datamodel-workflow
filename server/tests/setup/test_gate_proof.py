@@ -5,11 +5,13 @@ fleet-jobs skill's "A proof job instead of a local slot hold"). Fictional reposi
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import json
 import re
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -421,3 +423,72 @@ def test_a_proof_runs_alone(
 
     assert cli.main(["--proof", "server/tests/test_fix.py", *extra]) == 1
     assert "--proof" in capsys.readouterr().err
+
+
+# Spec: the gate-tool-lanes brief (18 Nov 2026): `--proof` given twice takes every value; it kept
+# only the last, silently.
+def test_every_proof_given_counts() -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    named = ["--proof", "server/tests/a.py", "--proof", "server/tests/b.py", "server/tests/c.py"]
+
+    assert cli.parser().parse_args(named).proof == [
+        "server/tests/a.py",
+        "server/tests/b.py",
+        "server/tests/c.py",
+    ]
+
+
+# Spec: the brief (18 Nov 2026): a server test file named whole proves the tests its HEAD adds or
+# changes, not those already on the base, which pass there (dmw-gate-proof-db-6c309828: five new
+# tests red, an older one passed, the verdict "failed"). A file the base lacks stays whole; one
+# whose tests are all on the base as they are is refused, before any commit is made.
+def test_a_file_named_whole_proves_the_tests_it_adds_or_changes(shared: Path) -> None:
+    area = "server/tests/test_area.py"
+    write(shared, area, "def test_old():\n    assert True\n\n\ndef test_changed():\n    assert 1\n")
+    git(shared, "add", ".")
+    git(shared, "commit", "-q", "-m", "base tests")
+    base = git(shared, "rev-parse", "HEAD").strip()
+    changed = (
+        "def test_changed():\n    assert 2\n\n\nclass TestNew:\n    async def test_new(self):\n"
+    )
+    write(shared, area, f"def test_old():\n    assert (True)\n\n\n{changed}        assert False\n")
+    write(shared, "server/tests/test_fresh.py", "def test_fresh():\n    assert False\n")
+    git(shared, "add", ".")
+    git(shared, "commit", "-q", "-m", "new tests")
+    tip = git(shared, "rev-parse", "HEAD").strip()
+    named = (area, "server/tests/test_fresh.py", "connector/test/fix.test.ts")
+
+    assert PROOF.new_server_tests(shared, base, tip, named) == (
+        f"{area}::test_changed",
+        f"{area}::TestNew::test_new",
+        "server/tests/test_fresh.py",
+        "connector/test/fix.test.ts",
+    )
+    with pytest.raises(PROOF.GateError, match="all on the base"):
+        PROOF.new_server_tests(shared, base, base, (area,))
+
+
+# Spec: the brief (18 Nov 2026): a proof that names a server test reading TypeScript through the
+# web app's compiler (plan.WEB_PACKAGE_TESTS) installs the web app's packages first, as the server
+# lanes do, and runs no vitest for it.
+@pytest.mark.parametrize(
+    "item",
+    ["server/tests/setup/test_test_waits.py", "server/tests/setup/test_test_waits.py::test_a"],
+)
+def test_a_proof_of_a_typescript_reading_test_installs_the_web_packages(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, item: str
+) -> None:
+    installed: list[list[str]] = []
+    monkeypatch.setattr(
+        JUDGE, "install_node_packages", lambda _at, _phase, packages: installed.append(packages)
+    )
+    monkeypatch.setattr(JUDGE, "vitest", lambda *_: pytest.fail("no web test is named"))
+    monkeypatch.setattr(JUDGE, "server_tests", lambda *_: None)
+    monkeypatch.setattr(
+        JUDGE, "judged", lambda items, _at: [JUDGE.ItemOutcome(i, red=True, why="") for i in items]
+    )
+    phases = SimpleNamespace(phase=lambda _name: contextlib.nullcontext())
+
+    JUDGE.body(tmp_path, phases, unit=PROOF.proof_unit(FICTIONAL_COMMIT, (item,)), gate_run=None)
+
+    assert installed == [["frontend"]]
