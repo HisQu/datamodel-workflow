@@ -54,6 +54,7 @@ def test_a_spent_budget_begins_nothing_more_and_says_what_waits(
     worktrees.write_mark(retired / "c-gone.retired", worktrees.Stage.RETIRED, due)
     noted = made(worktrees, shared, "a-noted")
     (noted / "OWNER.txt").write_text("a fictional helper's own owner note\n", encoding="utf-8")
+    made(worktrees, shared, "b-done")
     for package in ("a-noted", "b-done"):
         expire(shared, package)
     # The retire's budget is set at 0 and checked before a-noted (0) and b-done (100); the

@@ -117,7 +117,12 @@ def test_a_file_named_whole_proves_the_tests_head_adds_or_changes(
             {},
             "its class TestMore inherits",
         ),
-        (BASE, ONLY_TESTS, {"server/tests/conftest.py": "# changed\n"}, "conftest.py changed"),
+        (
+            BASE,
+            ONLY_TESTS,
+            {"server/tests/conftest.py": "# changed\n"},
+            "server/tests/conftest.py changed",
+        ),
     ],
     ids=[
         "fixture",
