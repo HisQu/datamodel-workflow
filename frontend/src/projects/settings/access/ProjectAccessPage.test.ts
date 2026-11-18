@@ -201,6 +201,12 @@ it("offers neither Add people nor a new join link to someone who may give no gro
     expect(button?.getAttribute("aria-disabled")).toBe("true");
     expect(container.querySelector(`#${CSS.escape(button?.getAttribute("aria-describedby") ?? "")}`)?.textContent).toBe(reason);
   }
+  // Walk 7 of 18 Nov: only a hover or focus said it, a touch screen nothing. The page says it once,
+  // as its other refusals lay out; no request opens a group to give, so it offers none.
+  const said = (text: string) => [...container.querySelectorAll("p")].filter((line) => line.textContent === text);
+  expect(said(i18n.t("access.addPeopleNoGroup"))).toHaveLength(1);
+  expect(said(i18n.t("access.givers", { count: 1, names: "Bruno Beispiel" }))).toHaveLength(1);
+  expect([...container.querySelectorAll("button")].some((button) => button.textContent === i18n.t("refusals.blocked.ask"))).toBe(false);
   await openAddPeople();
   expect(container.querySelector("select")).toBeNull();
 });

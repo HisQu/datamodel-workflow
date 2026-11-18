@@ -164,15 +164,21 @@ def _groups(api: StackApi, admin: str, register: str) -> dict[str, str]:
     return {**starter, "historians": historians, "assistants": assistants, "reviewers": reviewers}
 
 
-def _new_member_group(api: StackApi, admin: str, register: str, group: str) -> None:
-    """The register's new members join `group`, chosen with a reason (accounts.md ST-1)."""
+def _new_member_group(
+    api: StackApi,
+    admin: str,
+    register: str,
+    group: str,
+    reason: str = "Newcomers review first and move on once they know the register.",
+) -> None:
+    """The register's new members join `group`, chosen with `reason` (accounts.md ST-1)."""
     settings_path = f"/projects/{register}/settings"
     rules = at(api.call("GET", settings_path, token=admin), "rules")
     assert isinstance(rules, dict)
     assert rules["new_member_group"] is None, rules
     choice = {
         "rules": {**rules, "new_member_group": group},
-        "reason": "Newcomers review first and move on once they know the register.",
+        "reason": reason,
     }
     api.call("PUT", settings_path, choice, token=admin)
 
@@ -251,7 +257,10 @@ def _deletable_new_member_group(api: StackApi, admin: str) -> str:
         )
     )
     transcribers = _project_group(api, admin, diary, "Transcribers", "view", "propose")
-    _new_member_group(api, admin, diary, transcribers)
+    # Its own reason, not the register's (walk 7 of 18 Nov).
+    _new_member_group(
+        api, admin, diary, transcribers, "Fictional: the diary's newcomers transcribe first."
+    )
     return diary
 
 

@@ -28,6 +28,7 @@ import {
 import { ACCESS_PERSON_PARAMETER, appPaths } from "../../../shared/routing/appPaths";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
+import { RefusalWords } from "../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
@@ -75,6 +76,7 @@ export default function ProjectAccessPage() {
   const givesNone = loaded !== null && givable.status === "loaded" && givable.value.length === 0;
   const addsNone = givesNone && addable.every((group) => group.projectId !== null);
   const noGroup = useNoGroupReason(projectId, givesNone);
+  const noGroupLine = `${noGroup.need} ${noGroup.who}`.trim();
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const list = state.value;
@@ -93,7 +95,9 @@ export default function ProjectAccessPage() {
       {/* Change rules is its own permission, apart from Manage people: the rule shows to all, editable by its decision. */}
       <NewMemberGroupSetting projectId={projectId} rules={settings.rules} list={list} namer={namer}
         changing={overviewDecision(overview, "manage_project_settings")} onChanged={settingsChanged} />
-      {mayManage ? <JoinLinks projectId={projectId} list={list} namer={namer} preset={preset} unavailable={givesNone ? noGroup : undefined} /> : null}
+      {mayManage ? <JoinLinks projectId={projectId} list={list} namer={namer} preset={preset} unavailable={givesNone ? noGroupLine : undefined} /> : null}
+      {/* Said once, on the page, for both unavailable buttons (walk 7 of 18 Nov: only their hover said it). */}
+      {mayManage && givesNone ? <RefusalWords need={noGroup.need} who={noGroup.who} /> : null}
       <SegmentedControl<"groups" | "people">
         className="lg:hidden"
         label={t("access.view")}
@@ -117,7 +121,7 @@ export default function ProjectAccessPage() {
           {personId === null ? (
             <PeopleList list={list} namer={namer} onOpen={openPerson}
               action={addable.length > 0 ? (
-                <AppButton variant={addsNone ? "secondary" : "primary"} size="sm" aria-expanded={adding} unavailable={addsNone ? noGroup : undefined}
+                <AppButton variant={addsNone ? "secondary" : "primary"} size="sm" aria-expanded={adding} unavailable={addsNone ? noGroupLine : undefined}
                   onClick={() => { setAdding(!adding); }}>{t("access.addPeople")}</AppButton>
               ) : undefined}>
               {adding ? (

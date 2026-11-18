@@ -19,22 +19,29 @@ export function useGivableGroups(projectId: string, list: AccessList | null): Lo
   return useLoad(load);
 }
 
+/** Why Add people and a new join link are unavailable, and who may add people instead. */
+export interface NoGroupReason {
+  readonly need: string;
+  readonly who: string;
+}
+
 /**
  * Why Add people and a new join link are unavailable to someone who may give none of the
  * project's groups, and who may add people instead, as the server names them (walk 6 of 17 Nov:
- * the line named nobody). Asks only while `needed`.
+ * the line named nobody). Asks only while `needed`. No request opens it: what is missing is a
+ * group one may give, not one permission, so there is nothing to ask for (walk 7 of 18 Nov).
  */
-export function useNoGroupReason(projectId: string, needed: boolean): string {
+export function useNoGroupReason(projectId: string, needed: boolean): NoGroupReason {
   const { t, i18n } = useTranslation();
   const { state } = useLoad(useCallback(
     (signal: AbortSignal) => (needed ? listGivers(projectId, signal) : Promise.resolve([])),
     [projectId, needed],
   ));
-  const noGroup = t("access.addPeopleNoGroup");
-  if (state.status !== "loaded") return noGroup;
+  const need = t("access.addPeopleNoGroup");
+  if (state.status !== "loaded") return { need, who: "" };
   const names = state.value;
   const who = names.length === 0
     ? t("access.giversNone")
     : t("access.givers", { count: names.length, names: new Intl.ListFormat(i18n.resolvedLanguage, { type: "disjunction" }).format(names) });
-  return `${noGroup} ${who}`;
+  return { need, who };
 }
