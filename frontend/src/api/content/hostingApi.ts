@@ -1,6 +1,7 @@
+import { enumMembers, type ApiSchema } from "../apiSchema";
 import { apiUrl } from "../http/apiConfiguration";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readBoolean, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
+import { readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 
 /** The project's own Git as one Git bundle, for anyone who may read its repositories (F6, ADR-0042). */
 export function projectCheckpointUrl(projectId: string): string {
@@ -39,8 +40,13 @@ export interface SourceUpload extends ImportedSource {
   readonly createdSource: boolean;
   /** The upload's commit; `null` when the source held these files already. */
   readonly commit: string | null;
+  /** With no new commit, how the import of these files stands; `up_to_date` only once the corpus holds them. */
+  readonly importState: ImportState | null;
   readonly fileCount: number;
 }
+
+export type ImportState = ApiSchema<"ConnectionState">;
+const IMPORT_STATES = enumMembers<ImportState>({ up_to_date: true, update_available: true, update_pending: true, update_running: true, update_failed: true });
 
 const TAR_MEDIA_TYPE = "application/x-tar";
 
@@ -77,7 +83,8 @@ export function uploadDocuments(corpusId: string, archive: Blob, workflow: strin
     body: { kind: "file", content: archive, contentType: TAR_MEDIA_TYPE },
     decodeResponse: (value) => {
       const body = readObject(value, "upload");
-      return { ...readImportedSource(body), createdSource: readBoolean(body, "created_source"), commit: readNullableString(body, "commit"), fileCount: readInteger(body, "file_count") };
+      return { ...readImportedSource(body), createdSource: readBoolean(body, "created_source"), commit: readNullableString(body, "commit"),
+        importState: body["import_state"] == null ? null : readOneOf(body, "import_state", IMPORT_STATES), fileCount: readInteger(body, "file_count") };
     },
   });
 }

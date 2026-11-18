@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.domain.collections import CollectionRecord
-    from dmw.content.git_host.connection_records import SourceConnection
+    from dmw.content.git_host.connection_records import ConnectionState, SourceConnection
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.source_connections import SourceConnectionService
     from dmw.content.git_host.uploads import UploadedFile
@@ -67,6 +67,10 @@ class SourceUpload:
     created_source: bool
     commit: GitObjectId | None
     """`None` if the source held these files already."""
+    import_state: ConnectionState | None
+    """For files the source held already, how their import stands after this upload: up to
+    date only once the corpus holds them; an import that failed or never ran is asked for
+    again. `None` for a new commit, whose movement requests its import."""
 
 
 @final
@@ -122,7 +126,8 @@ class SourceImports:
         """The uploaded folder as the next commit of the corpus's upload source. The first
         upload creates that source and its `automatic` connection with `workflow`, once
         `authorize_creation` allows it: an upload is imported because someone uploaded it.
-        Two first uploads at once create one source."""
+        Two first uploads at once create one source. Files the source holds already ask for
+        their import again, as "Update now" does."""
         async with self._host.write_lock(corpus_id):
             source = await self.upload_source(corpus_id)
             created = source is None
@@ -147,7 +152,14 @@ class SourceImports:
                 )
         description = CommitDescription(message=f"Upload {len(files)} files", author=actor)
         commit = await self._host.commit_files(source.source.collection_id, files, description)
-        return SourceUpload(source, created, commit)
+        if commit is not None:
+            return SourceUpload(source, created, commit, None)
+        # The same files again are a request to import them (issue #224): "already uploaded"
+        # must not hide that the corpus lacks them.
+        view = await self._connections.request_update(
+            source.source.collection_id, source.connection.connection_id
+        )
+        return SourceUpload(source, created, None, view.state)
 
     async def _create(  # noqa: PLR0913 - the facts of one imported source, by keyword
         self,

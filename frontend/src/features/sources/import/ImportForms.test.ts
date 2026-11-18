@@ -67,7 +67,7 @@ vi.mock("../connections/sourceConnectionsApi", () => ({
 }));
 vi.mock("../../../api/content/hostingApi", () => ({
   readUploadWorkflow: vi.fn(() => Promise.resolve(null)),
-  uploadDocuments: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: true, commit: "c".repeat(40), fileCount: 2 })),
+  uploadDocuments: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: true, commit: "c".repeat(40), importState: null, fileCount: 2 })),
   importFromCloud: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "letters", connectionId: "connection" })),
 }));
 vi.mock("../../../api/externalConnectionsApi", () => ({
@@ -180,6 +180,20 @@ describe("Lokal", () => {
     expect([corpusId, workflow]).toEqual(["corpus", "ingest@pinned"]);
     expect(await tarNames(archive as Blob)).toEqual(["a.txt", "b/c.md"]);
     expect(corporaApi.importJsonLines).not.toHaveBeenCalled();
+    expect(onStarted.mock.calls).toEqual([["thread-1"]]);
+  });
+
+  // Spec: content.md D-18: the same files again aren't "nothing new" while the corpus lacks them (#224).
+  it("leads an upload of files the source holds already, but the corpus doesn't, to their import's Run", async () => {
+    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_running", fileCount: 1 });
+    const onStarted = vi.fn();
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
+    await pick([file("a.txt", "a")], false);
+
+    await click("Upload and run the import");
+
+    expect(document.body.textContent).toContain("“Fictional plays” already holds these files, but they aren’t in “Fictional plays” yet.");
+    expect(document.body.textContent).not.toContain("nothing new to import");
     expect(onStarted.mock.calls).toEqual([["thread-1"]]);
   });
 

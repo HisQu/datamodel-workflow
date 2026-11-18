@@ -13,13 +13,16 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
   const { t } = useTranslation();
   if (outcome.kind === "upload") {
     const { upload } = outcome;
+    // Files the source held already: "nothing new" only once the corpus holds them (#224).
     return (
       <StatusMessage tone="success" title={t("sources.import.result.uploadTitle")}>
-        {upload.commit === null ? (
+        {upload.commit === null && upload.importState === "up_to_date" ? (
           <p>{t("sources.import.result.uploadUnchanged", { source: upload.sourceName })}</p>
         ) : (
           <>
-            <p>{t("sources.import.result.uploaded", { count: upload.fileCount, commit: shortReference("gitObject", upload.commit), source: upload.sourceName, corpus: outcome.corpusName })}</p>
+            <p>{upload.commit === null
+              ? t("sources.import.result.uploadNotImported", { source: upload.sourceName, corpus: outcome.corpusName })
+              : t("sources.import.result.uploaded", { count: upload.fileCount, commit: shortReference("gitObject", upload.commit), source: upload.sourceName, corpus: outcome.corpusName })}</p>
             <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.commit} onStarted={onStarted} />
           </>
         )}
