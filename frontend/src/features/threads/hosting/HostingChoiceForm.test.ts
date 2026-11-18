@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
+import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import { listRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
 import i18n from "../../../i18n";
 import { changePreferences } from "../../profile/preferences/userPreferences";
@@ -11,7 +12,7 @@ import type { ConnectorOptions } from "../llmChoice/llmOptions";
 import LlmPicker from "../llmChoice/LlmPicker";
 import FallbackRoutesField from "./FallbackRoutesField";
 import HostingChoiceForm from "./HostingChoiceForm";
-import type { HostingChoice } from "./routeChoices";
+import { settingsWithChoice, type HostingChoice } from "./routeChoices";
 
 // The pairing command names this server's fictional address.
 vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn(), readConnectorServerAddress: vi.fn(() => Promise.resolve("https://dmw.example")) }));
@@ -260,4 +261,28 @@ it("asks only for an online DMW Connector where a Run that needs none and uses n
   await act(async () => { await Promise.resolve(); });
   expect(container.textContent).toContain(i18n.t("threads.hosting.profile"));
   expect(container.textContent).not.toContain(i18n.t("threads.hosting.fallback.title"));
+});
+
+// Spec: Sol on a7efba949, P2 1: a Run switched to a process schema of person and server-tool steps keeps its earlier LLM
+// route; where no LLM is needed, taking it on a PC that offers that route without tool support changes no LLM setting.
+it("leaves the LLM settings and reply tools of a Run that needs no LLM as they are", async () => {
+  const toolRun = { connector: true, llm: false };
+  const agent = { kind: "agent", agent_id: "fictional-agent", model_id: null } as const;
+  const fallback = { kind: "agent", agent_id: "fictional-agent-2", model_id: null } as const;
+  const withoutTools = { route: agent, available: true, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [{ stepKey: null, requirements: [], gaps: [] }], runsEveryTurn: false, dropsDefaultReplyTools: true } as const;
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue({ ...listing, options: [withoutTools] });
+  const settings = { route: agent, permission_profile: "reviewed-b", fallback_routes: [fallback], reply_tools: { dmw: ["search_memories"], skill_servers: [], agent_skills: [] } } as unknown as ThreadSettings;
+  const submitted: HostingChoice[] = [];
+  const current = { route: agent, fallbackRoutes: [fallback], permissionProfile: "reviewed-b", connectorId: null };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: toolRun, current, submitLabel: "Take over", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  const takeOver = [...container.querySelectorAll("button")].find((button) => button.textContent === "Take over");
+  await act(async () => { takeOver?.click(); await Promise.resolve(); });
+
+  expect(submitted).toHaveLength(1);
+  expect(settingsWithChoice(settings, submitted[0]) ?? settings).toEqual(settings);
 });

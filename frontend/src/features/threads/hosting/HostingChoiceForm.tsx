@@ -147,8 +147,9 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
   const offered = route !== null && unavailable === null;
   // The route the choice carries: the Thread's, where it is offered and doesn't lack what the
   // turns need; else none, and the Thread keeps its own as its setting. Going live never waits
-  // for an LLM: without one, the "Runs with" row asks for it (W-07).
-  const sentRoute = route !== null && offered && fit.kind !== "lacks" ? route : null;
+  // for an LLM: without one, the "Runs with" row asks for it (W-07). A Run that needs no LLM
+  // carries none, so its LLM settings and reply tools stay as they are (Sol on a7efba949).
+  const sentRoute = needs.llm && route !== null && offered && fit.kind !== "lacks" ? route : null;
   const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
 
   return (
