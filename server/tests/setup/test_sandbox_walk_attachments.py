@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.kernel.json_forms import compact_json_text
+
 if TYPE_CHECKING:
     from pathlib import Path
     from types import ModuleType
@@ -29,7 +31,7 @@ def _walk_file(folder: Path, attach: object) -> Path:
         ],
     }
     file = folder / "attach-walk.json"
-    file.write_text(json.dumps(walk), encoding="utf-8")
+    file.write_text(compact_json_text(walk), encoding="utf-8")
     return file
 
 
