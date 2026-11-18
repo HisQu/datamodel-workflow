@@ -482,10 +482,10 @@
   },
   "page": {"loading": "Loading Run…"},
   "pcTools": {
-    "askExplanation": "{{host}} approves with one click. Its tools then run on your PC, for everyone in this Run.",
-    "handOffDescription": "If they accept, its tools run on their PC.",
-    "nonePaired": "This Run's tools run on your PC through the DMW Connector. Install it, then pair it with this account:",
-    "offerExplanation": "Its tools then run on your PC, for everyone in this Run."
+    "askExplanation": "{{host}} approves with one click. Its tools that need a PC then run on yours, for everyone in this Run.",
+    "handOffDescription": "If they accept, its tools that need a PC run on theirs.",
+    "nonePaired": "This Run's tools that need a PC run on yours through the DMW Connector. Install it, then pair it with this account:",
+    "offerExplanation": "Its tools that need a PC then run on yours, for everyone in this Run."
   },
   "people": {"unknown": "Unknown person", "you": "You"},
   "plan": {

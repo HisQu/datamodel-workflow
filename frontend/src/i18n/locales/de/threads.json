@@ -482,10 +482,10 @@
   },
   "page": {"loading": "Durchlauf wird geladen …"},
   "pcTools": {
-    "askExplanation": "{{host}} bestätigt mit einem Klick. Dann laufen seine Werkzeuge auf Ihrem PC, für alle in diesem Durchlauf.",
-    "handOffDescription": "Nach der Annahme laufen seine Werkzeuge auf dem PC der Person.",
-    "nonePaired": "Die Werkzeuge dieses Durchlaufs laufen über den DMW Connector auf Ihrem PC. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
-    "offerExplanation": "Dann laufen seine Werkzeuge auf Ihrem PC, für alle in diesem Durchlauf."
+    "askExplanation": "{{host}} bestätigt mit einem Klick. Dann laufen seine Werkzeuge, die einen PC brauchen, auf Ihrem PC, für alle in diesem Durchlauf.",
+    "handOffDescription": "Nach der Annahme laufen seine Werkzeuge, die einen PC brauchen, auf dem PC der Person.",
+    "nonePaired": "Die Werkzeuge dieses Durchlaufs, die einen PC brauchen, laufen über den DMW Connector auf Ihrem PC. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
+    "offerExplanation": "Dann laufen seine Werkzeuge, die einen PC brauchen, auf Ihrem PC, für alle in diesem Durchlauf."
   },
   "people": {"unknown": "Unbekannte Person", "you": "Sie"},
   "plan": {

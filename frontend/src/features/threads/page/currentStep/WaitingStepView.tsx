@@ -15,8 +15,8 @@ import TalkWithAgent from "../../talk/TalkWithAgent";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
 import ForkLink from "../ForkLink";
-import { completedFork } from "../threadForks";
-import { actionDecision, asDecision, heldStepOffersFork, lackedRunPermission, type ActionDecision } from "../viewerActions";
+import { forkPastHeldStep } from "../threadForks";
+import { actionDecision, asDecision, heldStepOffersFork, type ActionDecision } from "../viewerActions";
 import EditStepView from "./EditStepView";
 
 interface WaitingStepViewProps {
@@ -42,8 +42,7 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   if (!answering.allowed) {
     // A step its host can't answer, as its host or anyone else reads it, says where a fork of the Run went on (walk 4 on
     // 07cdaf562: Konrad, its host, alone wasn't told).
-    const held = answering.refusal === "host_lacks_permission" || (viewerIsHost && lackedRunPermission(answering, overview.projectId) !== undefined);
-    const done = held ? completedFork(forks, overview.workflow) : null;
+    const done = forkPastHeldStep(answering, viewerIsHost, overview.projectId, forks, overview.workflow);
     // Module C's decision comes first, also before an owner's own view (a review, a result, a memory) adds its rules: a
     // closed Run takes no answer. Its log entry leaves the inputs to this view (F104), so they show here, to read. A
     // permission the person lacks, such as releasing in a release Run (Johannes, 17 Nov 09:07), says what would open it. A

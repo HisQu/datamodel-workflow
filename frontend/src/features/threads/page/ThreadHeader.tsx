@@ -19,7 +19,7 @@ import ThreadSubjectLink from "./ThreadSubjectLink";
 import { useThreadContext } from "./threadPageContext";
 import { actionDecision, allows, forkAtLatestLacking } from "./viewerActions";
 import { blockedWaitText } from "../status/requestWaitWords";
-import { completedFork } from "./threadForks";
+import { forkPastHeldStep } from "./threadForks";
 
 interface ThreadHeaderProps {
   status: ThreadDisplayStatus;
@@ -40,10 +40,12 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
   useTabTitle({ kind: "thread", name: overview.title });
   const hostName = viewerIsHost ? null : nameOf(overview.host);
   // The badge says what the waiting step says to this viewer, where nobody answers it there; once a fork completed the
-  // process schema, that leads the step, and the badge says so to every viewer (walk 5 on 09cfe156d, h1; Sol on a7efba949).
+  // process schema where its host can't answer it, that leads the step, and the badge says so (walk 5 on 09cfe156d, h1;
+  // Sol on a7efba949 and e0eb24fe2).
   const mayFork = onForkAt !== null && !forkAtLatestLacking(overview.viewer);
-  const completedInFork = waiting != null && completedFork(forks, overview.workflow) !== null;
-  const blocked = waiting == null || completedInFork ? null : blockedWaitText(actionDecision(overview.viewer, "answer_request"), overview.projectId, hostName, mayFork, t);
+  const answering = actionDecision(overview.viewer, "answer_request");
+  const completedInFork = waiting != null && forkPastHeldStep(answering, viewerIsHost, overview.projectId, forks, overview.workflow) !== null;
+  const blocked = waiting == null || completedInFork ? null : blockedWaitText(answering, overview.projectId, hostName, mayFork, t);
 
   return (
     <header className="space-y-2">

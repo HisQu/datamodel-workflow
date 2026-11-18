@@ -72,7 +72,7 @@ it("shows its badge blocked where the waiting step can't be answered, as the ste
   expect(header(needs)).toContain("badge blocked: no");
 });
 
-it("shows a held Run's badge completed in a fork, not blocked, to its host, a releaser and a reader", () => {
+it("shows a held Run's badge completed in a fork, not blocked, to its host and a releaser", () => {
   // Spec: walk 5 on 09cfe156d, h1: after Bruno's fork released, Konrad's held Run still read "Blocked"; the completed
   // fork leads its step. Sol on a7efba949: Input or "Waiting for" its host isn't true either; the badge says so.
   const releasing = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
@@ -82,7 +82,18 @@ it("shows a held Run's badge completed in a fork, not blocked, to its host, a re
   const reading = { actions: [{ action: "answer_request", target: "2", refusal: "missing_permission", concern: "viewer", permission_source: "action", remedy: null }] };
   expect(header(needs, answering("missing_permission"), true, released)).toContain("badge blocked: no, completed in a fork");
   expect(header(needs, answering("host_lacks_permission"), false, released)).toContain("badge blocked: no, completed in a fork");
-  expect(header(needs, reading, false, released)).toContain("badge blocked: no, completed in a fork");
+  expect(header(needs, reading, false, released)).not.toContain("completed in a fork");
   expect(header(needs, answering("missing_permission"), true, [])).toContain("badge blocked: refusals.blocked.need");
   expect(header(needs, answering("host_lacks_permission"), false, [])).not.toContain("completed in a fork");
+});
+
+it("keeps the badge of a step its viewer may answer though a fork completed the process schema", () => {
+  // Spec: Sol on e0eb24fe2, P2 2: "Completed in a fork" shows only where the step is held, as the step says; an
+  // ordinary waiting step still needs its answer, so its badge stays Input or "Waiting for" its host.
+  const released = [{ threadId: "fork-done", projection: { workflow: { reference: "release-workflow@0003", completed: true, active: false } } }];
+  const answerable = { actions: [{ action: "answer_request", target: "2", refusal: null }] };
+  const needs = { connector: false, llm: false };
+  expect(header(needs, answerable, true, released)).toContain("badge blocked: no");
+  expect(header(needs, answerable, true, released)).not.toContain("completed in a fork");
+  expect(header(needs, answerable, false, released)).not.toContain("completed in a fork");
 });
