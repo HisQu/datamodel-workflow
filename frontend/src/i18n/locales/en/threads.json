@@ -6,8 +6,9 @@
     "cancelTurn": "Cancel",
     "cancelling": "Cancelling…",
     "cannotWrite": {
-      "closed": "This Run is closed. Fork it to continue.",
-      "savedNotHost": "This Run is not connected: the PC it runs on is offline, so only its owner can write. Fork it to continue on your own."
+      "closed": "This Run is closed.",
+      "forkToContinue": "Fork it to continue on your own.",
+      "savedNotHost": "This Run is not connected: the PC it runs on is offline, so only its owner can write."
     },
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
@@ -89,7 +90,7 @@
     "runAgainFrom": "Run again from “{{step}}”",
     "runNotHost": "Only {{host}} can run the steps of this Run.",
     "runSavedNotHost": "While this Run is not connected, only the person on whose PC it runs can run this step. Run it on your PC to run the step yourself.",
-    "runTakeOver": "Only {{host}} can run the steps of this Run. Run it on your PC to run them yourself.",
+    "runTakeOver": "Only {{host}} can run these steps. Take over this Run to run them yourself.",
     "skip": "Skip",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
@@ -250,6 +251,15 @@
     "decline": "Decline",
     "explanation": "Its agent then runs on your PC and your subscription, for everyone in this Run.",
     "title": "{{host}} offers to let it run on your PC"
+  },
+  "hostRole": {
+    "accept": "Take over",
+    "askExplanation": "{{host}} approves with one click. You then run its steps, for everyone in this Run. Taking over requires an online DMW Connector.",
+    "askTitle": "Take this Run over from {{host}}?",
+    "offerExplanation": "You then run its steps, for everyone in this Run. Taking over requires an online DMW Connector.",
+    "offerTitle": "{{host}} offers to hand this Run over to you",
+    "requestFrom": "{{name}} asks to take this Run over.",
+    "takeOver": "Take over"
   },
   "hosting": {
     "approvalBlocksMove": "{{tools}} is waiting for approval. Answer or cancel it in the Run, then try again.",

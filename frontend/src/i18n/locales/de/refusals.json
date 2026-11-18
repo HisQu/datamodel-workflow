@@ -15,6 +15,7 @@
   },
   "change_set_state": "Dieser Änderungssatz ist gerade nicht im Review.",
   "closed": "Dieser Durchlauf ist geschlossen. Forken Sie ihn, um weiterzumachen.",
+  "completed": "Dieser Durchlauf hat sein Prozessschema abgeschlossen. Forken Sie ihn, um weiterzumachen.",
   "curates_none": "Sie kuratieren nichts, was er ändert.",
   "dmw_core": "Das eigene Projekt von DMW ist schreibgeschützt.",
   "host_lacks_permission": "Die Person, auf deren PC dieser Durchlauf läuft, darf nicht, was sein Prozessschema braucht, also kann dort niemand diesen Schritt beantworten.",
@@ -25,6 +26,13 @@
   "not_host": "Das kann nur die Person, auf deren PC der Durchlauf läuft. Führen Sie ihn auf Ihrem PC aus, um es selbst zu tun.",
   "not_own_route": "Das läuft auf Ihrem eigenen Agenten: Führen Sie den Durchlauf auf Ihrem PC aus, um es auszuführen.",
   "nothing_to_review": "Hier gibt es nichts für ein Review.",
+  "person": {
+    "administrator": "Die Administration kann die Person hinzufügen.",
+    "canAdd_one": "{{names}} kann die Person hinzufügen.",
+    "canAdd_other": "{{names}} können die Person hinzufügen.",
+    "need": "{{name}} braucht dafür „{{permission}}“.",
+    "refused": "{{name}} darf das gerade nicht."
+  },
   "project_not_active": "Dieses Projekt ist nicht aktiv.",
   "request_waiting": "Ein Personenschritt wartet auf seine Antwort. Beantworten Sie ihn zuerst.",
   "saved_not_host": "Dieser Durchlauf ist nicht verbunden: Bis er es wieder ist, kann das nur die Person, auf deren PC er läuft.",

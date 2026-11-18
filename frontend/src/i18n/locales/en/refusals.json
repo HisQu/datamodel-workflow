@@ -15,6 +15,7 @@
   },
   "change_set_state": "This change set isn't in review now.",
   "closed": "This Run is closed. Fork it to go on.",
+  "completed": "This Run has completed its process schema. Fork it to go on.",
   "curates_none": "You don't curate what this changes.",
   "dmw_core": "DMW's own project is read-only.",
   "host_lacks_permission": "The person on whose PC this Run runs may not do what its process schema needs, so nobody can answer this step there.",
@@ -25,6 +26,13 @@
   "not_host": "Only the person on whose PC this Run runs can do this. Run it on your PC to do it yourself.",
   "not_own_route": "This runs on your own agent: run the Run on your PC to run it.",
   "nothing_to_review": "There's nothing to review here.",
+  "person": {
+    "administrator": "An administrator can add them.",
+    "canAdd_one": "{{names}} can add them.",
+    "canAdd_other": "{{names}} can add them.",
+    "need": "{{name}} needs “{{permission}}”.",
+    "refused": "{{name}} may not do this now."
+  },
   "project_not_active": "This project isn't active.",
   "request_waiting": "A person step is waiting for its answer. Answer it first.",
   "saved_not_host": "This Run is not connected: until it is, only the person on whose PC it runs can do this.",

@@ -16,6 +16,7 @@ import pytest
 import pytest_asyncio
 
 from dmw.api.routes.content.git_host.connections import ConnectionBody
+from dmw.api.routes.threads.bodies import IncomingHostOfferBody
 from dmw.content.public.git_host import UpdateRequestState
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -317,3 +318,34 @@ async def test_a_run_that_needs_nothing_passes_to_any_participant_as_before(
 
     after = await admitted.world.threads.runner.load(run.thread.thread_id)
     assert after.view.host == str(taker)
+
+
+async def test_the_host_reads_beside_a_request_that_its_asker_may_no_longer_release(
+    admitted: Admitted,
+) -> None:
+    # Spec: Sol on 09cfe156d, P2 3: a person who asked for a release Run's host role while they
+    # could release, and lost it since, can't be handed it; the host's inbox serves module A's
+    # refusal of them through RunAdmission, so "Hand it over" is locked before it is pressed.
+    world = admitted.world
+    offers = world.threads.offers
+    run = await admitted.start(admitted.pipeline, "hosted")
+    taker = UserId.generate()
+    connector = ConnectorId.generate()
+    world.identity.connectors[connector] = taker
+    admitted.permissions.holders.add(taker)
+    async with connected(world, connector_id=connector):
+        await offers.request_host(
+            run.thread.thread_id, connector_id=connector, settings=None, actor=taker
+        )
+    (admitted_request,) = await offers.open_offers_to(world.host)
+    assert admitted_request.taker_refusal is None
+
+    admitted.permissions.holders.discard(taker)
+    (refused_request,) = await offers.open_offers_to(world.host)
+
+    served = IncomingHostOfferBody.of_open(refused_request, {}, world.clock.now())
+    assert served.taker_refusal is not None
+    assert served.taker_refusal.model_dump(mode="json", include={"action", "refusal"}) == {
+        "action": "make_release",
+        "refusal": "missing_permission",
+    }

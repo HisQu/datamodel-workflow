@@ -76,18 +76,44 @@ export function heldStepOffersFork(viewer: ThreadViewer): boolean {
   return heldByItsHost(viewer) !== null && !forkAtLatestLacking(viewer);
 }
 
-/** How the fork at the Run's latest entry is offered beside its step: as the way on, or as one more action. */
+/** Where the fork at the Run's latest entry is the way on: the held step, the header, or the hosting line. */
+export type ForkLead = "heldStep" | "header" | "hostingLine";
+
+/**
+ * The one place the fork at the Run's latest entry leads for this viewer, so a Run shows one leading Fork (the
+ * orchestrator's walk 5 on 09cfe156d, fault B): the step its host can't answer; else, to a viewer who can't write, the
+ * header; else, once its host didn't hand the Run over (`declined`), the hosting line; else nowhere. None to a viewer
+ * without the right to open a fork (`mayOpen`), nor where module C refuses that fork for what the Run's process schema
+ * needs (the orchestrator's walk on d0763d1ea, fault 3).
+ */
+export function forkLead(viewer: ThreadViewer, mayOpen: boolean, declined = false): ForkLead | null {
+  if (!mayOpen) return null;
+  if (heldStepOffersFork(viewer)) return "heldStep";
+  if (forkAtLatestLacking(viewer)) return null;
+  if (!allows(viewer, "post_message")) return "header";
+  return declined ? "hostingLine" : null;
+}
+
+/** How the header offers the fork at the Run's latest entry: as the way on, or as one more action. */
 export type LatestForkOffer = "leading" | "secondary";
 
 /**
- * How the header and the message box offer the fork at the Run's latest entry, alike (Sol's round on 07cdaf562, P2 3):
- * not at all to a viewer without the right to open a fork (`mayOpen`), nor where the held step offers it; as the way on
- * to a viewer who can't write, where it would start; else as one more action, which also leads to a fork at an earlier
- * entry where module C refuses this one for the Run's process schema (the orchestrator's walk on d0763d1ea, fault 3).
+ * How the header offers Fork (Sol's round on 07cdaf562, P2 3): not at all to a viewer without the right to open a fork,
+ * nor where the held step offers it; as the way on where it leads there (`forkLead`); else as one more action, which
+ * also leads to a fork at an earlier entry where module C refuses this one for the Run's process schema.
  */
 export function latestForkOffer(viewer: ThreadViewer, mayOpen: boolean): LatestForkOffer | null {
   if (!mayOpen || heldStepOffersFork(viewer)) return null;
-  return allows(viewer, "post_message") || forkAtLatestLacking(viewer) ? "secondary" : "leading";
+  return forkLead(viewer, mayOpen) === "header" ? "leading" : "secondary";
+}
+
+/**
+ * Whether the Run's foot, the message box's card or `WithoutAgent`, offers the fork at the latest entry and invites to
+ * it: as one more way beside the header's, never the leading one, wherever the header offers it and module C would open
+ * it there (the orchestrator's walk 5 on 09cfe156d, fault B).
+ */
+export function footOffersFork(viewer: ThreadViewer, mayOpen: boolean): boolean {
+  return latestForkOffer(viewer, mayOpen) !== null && !forkAtLatestLacking(viewer);
 }
 
 /**

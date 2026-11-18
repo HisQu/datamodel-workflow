@@ -22,6 +22,7 @@ from dmw.threads.domain.action_rules import (
     ActionRefusal,
     answer_refusal,
     closed_refusal,
+    ended_refusal,
     hand_off_refusal,
     host_refusal,
     hosting_refusal,
@@ -345,7 +346,7 @@ def _hosting_actions(
     actions = [
         _action(ViewerActionName.RENAME, hosting),
         _action(ViewerActionName.CHANGE_SETTINGS, hosting),
-        _action(ViewerActionName.OFFER_HOSTING, hosting),
+        _action(ViewerActionName.OFFER_HOSTING, hosting or ended_refusal(view)),
         _action(ViewerActionName.ATTACH, hosting or proposing),
         # The permissions outlast an open turn, so they are the reason shown first. A host holds
         # what the Run's Workflow needs, as `RunAdmission` decides at the hand-off.

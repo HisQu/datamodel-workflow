@@ -69,6 +69,13 @@ class RunAdmission:
         those actions' own rules."""
         await self._require(loaded.thread.project_id, actor, _needs(loaded))
 
+    async def host_refusal(
+        self, loaded: LoadedThread, taker: UserId
+    ) -> Mapping[str, JsonValue] | None:
+        """Module A's refusal of `taker` as the Run's host, which `require_host` raises: served
+        to the host beside a request for their role, before they hand it over."""
+        return await self._refusal(loaded.thread.project_id, taker, _needs(loaded))
+
     async def require_host(self, loaded: LoadedThread, taker: UserId) -> None:
         """Before the host role passes to `taker`, whoever decides it."""
         await self._require(

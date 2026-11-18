@@ -6,8 +6,9 @@
     "cancelTurn": "Abbrechen",
     "cancelling": "Wird abgebrochen …",
     "cannotWrite": {
-      "closed": "Dieser Durchlauf ist geschlossen. Forken Sie ihn, um weiterzumachen.",
-      "savedNotHost": "Dieser Durchlauf ist nicht verbunden: Der PC, auf dem er läuft, ist offline, also kann nur die Person schreiben, der er gehört. Forken Sie ihn, um selbst weiterzumachen."
+      "closed": "Dieser Durchlauf ist geschlossen.",
+      "forkToContinue": "Forken Sie ihn, um selbst weiterzumachen.",
+      "savedNotHost": "Dieser Durchlauf ist nicht verbunden: Der PC, auf dem er läuft, ist offline, also kann nur die Person schreiben, der er gehört."
     },
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
@@ -89,7 +90,7 @@
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "runNotHost": "Nur {{host}} kann die Schritte dieses Durchlaufs ausführen.",
     "runSavedNotHost": "Solange dieser Durchlauf nicht verbunden ist, kann nur die Person, auf deren PC er läuft, diesen Schritt ausführen. Führen Sie ihn auf Ihrem PC aus, um den Schritt selbst auszuführen.",
-    "runTakeOver": "Nur {{host}} kann die Schritte dieses Durchlaufs ausführen. Führen Sie ihn auf Ihrem PC aus, um sie selbst auszuführen.",
+    "runTakeOver": "Nur {{host}} kann diese Schritte ausführen. Übernehmen Sie diesen Durchlauf, um sie selbst auszuführen.",
     "skip": "Überspringen",
     "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"
@@ -250,6 +251,15 @@
     "decline": "Ablehnen",
     "explanation": "Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Durchlauf.",
     "title": "{{host}} bietet an, ihn auf Ihrem PC laufen zu lassen"
+  },
+  "hostRole": {
+    "accept": "Übernehmen",
+    "askExplanation": "{{host}} bestätigt mit einem Klick. Dann führen Sie seine Schritte aus, für alle in diesem Durchlauf. Für die Übernahme ist ein DMW Connector nötig, der online ist.",
+    "askTitle": "Diesen Durchlauf von {{host}} übernehmen?",
+    "offerExplanation": "Dann führen Sie seine Schritte aus, für alle in diesem Durchlauf. Für die Übernahme ist ein DMW Connector nötig, der online ist.",
+    "offerTitle": "{{host}} bietet an, Ihnen diesen Durchlauf zu übergeben",
+    "requestFrom": "{{name}} möchte diesen Durchlauf übernehmen.",
+    "takeOver": "Übernehmen"
   },
   "hosting": {
     "approvalBlocksMove": "{{tools}} wartet auf Freigabe. Im Durchlauf beantworten oder abbrechen, dann erneut versuchen.",

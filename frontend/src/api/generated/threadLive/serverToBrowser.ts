@@ -1324,6 +1324,7 @@ export type Refusal = ActionRefusal | PermissionRefusal | null;
  */
 export type ActionRefusal =
   | "closed"
+  | "completed"
   | "saved_not_host"
   | "host_lacks_permission"
   | "not_host"

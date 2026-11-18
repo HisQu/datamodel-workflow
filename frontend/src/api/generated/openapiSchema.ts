@@ -5697,7 +5697,7 @@ export interface components {
          * @description Why an action is not open to a person now; the web says it, and where it can be done.
          * @enum {string}
          */
-        ActionRefusal: "closed" | "saved_not_host" | "host_lacks_permission" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
+        ActionRefusal: "closed" | "completed" | "saved_not_host" | "host_lacks_permission" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -11189,6 +11189,7 @@ export interface components {
             /** Project Id */
             project_id: string;
             state: components["schemas"]["HostOfferState"];
+            taker_refusal?: components["schemas"]["AccessAction"] | null;
             /** Thread Id */
             thread_id: string;
             /** Thread Title */

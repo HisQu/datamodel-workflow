@@ -615,6 +615,7 @@
         "description": "Why an action is not open to a person now; the web says it, and where it can be done.",
         "enum": [
           "closed",
+          "completed",
           "saved_not_host",
           "host_lacks_permission",
           "not_host",
@@ -9589,6 +9590,12 @@
           "offer_id": {"title": "Offer Id", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
           "state": {"$ref": "#/components/schemas/HostOfferState"},
+          "taker_refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AccessAction"},
+              {"type": "null"}
+            ]
+          },
           "thread_id": {"title": "Thread Id", "type": "string"},
           "thread_title": {"title": "Thread Title", "type": "string"},
           "to_display_name": {"title": "To Display Name", "type": "string"},

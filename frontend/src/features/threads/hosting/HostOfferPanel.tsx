@@ -11,6 +11,7 @@ import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision, lackedRunPermission } from "../page/viewerActions";
 import { takeOver, takeOverAutomatically } from "./automaticHosting";
+import { hostRoleText } from "./hostRoleWords";
 import { hostOfferDecided, useShownHostOffer } from "./incomingHostOffers";
 import HostingChoiceForm from "./HostingChoiceForm";
 import type { HostingChoice } from "./routeChoices";
@@ -34,8 +35,8 @@ export function ShownHostOffer({ lastEntryNumber }: { lastEntryNumber: number })
 }
 
 /**
- * Taking over someone else's Thread (T-9; F55): the short confirmation that its agent then
- * runs on your PC and subscription, for everyone in it. Take over accepts the host's offer
+ * Taking over someone else's Thread (T-9; F55): the short confirmation of what that means for
+ * everyone in it (`hostRoleText`: on your PC and subscription where its steps run on a DMW Connector). Take over accepts the host's offer
  * on your last-used or only ready connector; when that needs your choice, the hosting form
  * asks. Opened from the hosting line, the inbox (Q-60) or the link the host sent.
  */
@@ -52,7 +53,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
   if (overview.host === currentUserId) {
     return null;
   }
-  // Module C's decision (W-22 slice 4): accepting runs it on your PC, which needs permission to propose changes and
+  // Module C's decision (W-22 slice 4): accepting makes you its host, which needs permission to propose changes and
   // what the Run's Workflow needs of its host (RunAdmission), and waits for an open turn; both Accepts say why, and a
   // missing need of the Workflow shows locked with module A's remedy, as the start does.
   const accepting = actionDecision(overview.viewer, "accept_hosting");
@@ -76,15 +77,15 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
   };
 
   return (
-    <StatusMessage tone="info" title={t("threads.hostOffer.title", { host: nameOf(overview.host) })}>
+    <StatusMessage tone="info" title={t(hostRoleText(overview, "offerTitle"), { host: nameOf(overview.host) })}>
       <div className="space-y-3">
-        <p>{t("threads.hostOffer.explanation")}</p>
+        <p>{t(hostRoleText(overview, "offerExplanation"))}</p>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         {choosing ? (
           <HostingChoiceForm
             threadId={threadId}
             current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null }}
-            submitLabel={t("threads.hostOffer.accept")}
+            submitLabel={t(hostRoleText(overview, "accept"))}
             submitRefused={acceptRefused}
             submitting={state.status === "submitting"}
             onSubmit={takeOverWith}
@@ -92,7 +93,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
           />
         ) : (
           <div className="flex gap-2">
-            <AppButton variant="primary" size="sm" disabled={state.status === "submitting"} requires={acceptLocked} unavailable={acceptLocked === undefined ? acceptRefused : undefined} onClick={takeOverNow}>{t("threads.hostOffer.accept")}</AppButton>
+            <AppButton variant="primary" size="sm" disabled={state.status === "submitting"} requires={acceptLocked} unavailable={acceptLocked === undefined ? acceptRefused : undefined} onClick={takeOverNow}>{t(hostRoleText(overview, "accept"))}</AppButton>
             <AppButton
               variant="secondary"
               size="sm"

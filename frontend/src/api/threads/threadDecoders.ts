@@ -1,4 +1,4 @@
-import { REFUSAL_CONCERNS, readRemedy } from "../access/decisions";
+import { ACCESS_REFUSALS, REFUSAL_CONCERNS, readDecision, readRemedy, type AccessRefusal, type Decision } from "../access/decisions";
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import type { RouteUnavailability } from "../connectorStatus";
 import { readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
@@ -84,6 +84,7 @@ export const PERMISSION_SOURCES = enumMembers<NonNullable<ViewerAction["permissi
 type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;
 const VIEWER_REFUSALS = enumMembers<ViewerRefusal>({
   closed: true,
+  completed: true,
   saved_not_host: true,
   host_lacks_permission: true,
   not_host: true,
@@ -256,6 +257,8 @@ export interface IncomingHostOffer extends HostOffer {
   readonly fromDisplayName: string;
   /** Who takes it: for a request, who asks. */
   readonly toDisplayName: string;
+  /** For a request: module A's decision on the person asking as this Run's host, which the hand-over would refuse; `null` when they may, and for an offer. */
+  readonly takerRefusal: Decision<AccessRefusal> | null;
 }
 
 export interface ThreadSearchHit {
@@ -405,6 +408,7 @@ export function decodeIncomingHostOffers(body: unknown): readonly IncomingHostOf
       threadTitle: readString(offer, "thread_title"),
       fromDisplayName: readString(offer, "from_display_name"),
       toDisplayName: readString(offer, "to_display_name"),
+      takerRefusal: offer["taker_refusal"] == null ? null : readDecision(readObject(offer["taker_refusal"], "taker refusal"), ACCESS_REFUSALS, readString(offer, "project_id")),
     };
   });
 }
