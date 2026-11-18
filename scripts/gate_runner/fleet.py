@@ -13,6 +13,7 @@ guard, a busy queue) is waited for, never run around."""
 from __future__ import annotations
 
 import contextlib
+import datetime
 import io
 import json
 import math
@@ -277,6 +278,9 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
                 try:
                     stdout, _ = waiter.communicate(timeout=min(remaining, WAIT_SLICE_SECONDS))
                 except subprocess.TimeoutExpired:
+                    # Every slice, so a waiter that stopped shows when (17 Nov: exit 1, no verdict).
+                    stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                    print(f"  waiter {os.getpid()} still waits on {job_id} at {stamp}", flush=True)
                     if (reason := why(cli, job_id)) != last_reason:
                         print(f"  {reason}", flush=True)
                         last_reason = reason
