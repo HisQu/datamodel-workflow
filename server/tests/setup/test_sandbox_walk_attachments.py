@@ -17,14 +17,16 @@ if TYPE_CHECKING:
     from pathlib import Path
     from types import ModuleType
 
+    from pydantic import JsonValue
+
 sandbox_runner: ModuleType = importlib.import_module("sandbox_runner")
 walks: ModuleType = importlib.import_module("sandbox_runner.walks")
 
 PICKER = "input[type=file]:not([webkitdirectory])"
 
 
-def _walk_file(folder: Path, attach: object) -> Path:
-    walk = {
+def _walk_file(folder: Path, attach: JsonValue) -> Path:
+    walk: JsonValue = {
         "seed": "rg-texts",
         "segments": [
             {"as": "administrator", "actions": [{"attach": attach, "selector": PICKER}]}
