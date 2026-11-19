@@ -147,6 +147,7 @@
     "withWorkflow": "with process schema “{{workflow}}”.",
     "workflow": {
       "completed": "Process schema completed.",
+      "deferred": "Step {{step}} deferred: its result is reviewed later.",
       "left": "Left the process schema; the conversation goes on freely.",
       "resumed": "Back on the process schema.",
       "runToStopped": "Stopped the run to a step.",

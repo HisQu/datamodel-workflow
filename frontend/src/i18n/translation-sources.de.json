@@ -3212,6 +3212,7 @@
   "threads.events.withSomeWorkflow": "7664b2123844c00b",
   "threads.events.withWorkflow": "90f7618c7b890d3a",
   "threads.events.workflow.completed": "0d882f4559ec25c0",
+  "threads.events.workflow.deferred": "b8d2a7d5d0e4fc83",
   "threads.events.workflow.left": "d938ad0128dc6b99",
   "threads.events.workflow.resumed": "c02b69516790017d",
   "threads.events.workflow.run_to": "8d888b704e0be0df",
