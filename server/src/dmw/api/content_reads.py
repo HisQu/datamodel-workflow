@@ -47,13 +47,10 @@ class ContentReads:
 
     async def projects_showing_item(self, reference: VersionRef) -> list[ProjectId]:
         """Every project that shows this item version to the caller, its own first (Q-37: a
-        page of the item opens in one of them). Refused exactly as `require_readable_item`."""
+        page of the item opens in one of them); none for an item they may not read."""
         record = await self.content.project_content.collection_of_item(reference.item_id)
         async with aclosing(self._projects_showing(reference, record)) as showing:
-            projects = [project async for project in showing]
-        if not projects:
-            await self.require(Action.READ_PROJECT, record.project_id)
-        return projects
+            return [project async for project in showing]
 
     async def _projects_showing(
         self, reference: VersionRef, record: CollectionRecord

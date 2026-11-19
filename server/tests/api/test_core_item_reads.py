@@ -98,12 +98,27 @@ async def test_a_project_the_caller_cannot_read_never_shows_an_item_though_it_pi
 
 
 @pytest.mark.asyncio
-async def test_no_project_showing_an_item_is_refused_as_its_read_is() -> None:
+async def test_an_item_the_caller_may_not_read_is_shown_by_no_project() -> None:
     caller = _caller(other_pins_the_core=False, hidden_pins_the_core=True)
-    with pytest.raises(DmwError) as listed:
-        await caller.projects_showing_item(ITEM)
-    with pytest.raises(DmwError) as read:
-        await caller.require_readable_item(ITEM)
 
-    assert listed.value.code is ErrorCode.PERMISSION_DENIED
-    assert (listed.value.message, listed.value.details) == (read.value.message, read.value.details)
+    assert await caller.projects_showing_item(ITEM) == []
+
+
+# Spec: the orchestrator's condition of 19 Nov: every item's read stops at the first project
+# that shows it; only the list asks them all.
+@pytest.mark.asyncio
+async def test_an_item_read_asks_no_other_project_once_its_own_shows_it() -> None:
+    caller = _caller(other_pins_the_core=True, reads_the_core=True)
+    asked = cast("SimpleNamespace", caller.content).project_libraries
+    pin_checks: list[ProjectId] = []
+    may_reference = asked.may_reference
+
+    async def counted(project_id: ProjectId, reference: VersionRef) -> bool:
+        pin_checks.append(project_id)
+        pinned: bool = await may_reference(project_id, reference)
+        return pinned
+
+    asked.may_reference = counted
+    await caller.require_readable_item(ITEM)
+
+    assert pin_checks == []

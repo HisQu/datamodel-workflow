@@ -151,9 +151,10 @@ async def open_item(
 )
 async def item_projects(reference: str, caller: Caller) -> ItemProjectsBody:
     version_reference = VersionRef.parse(reference)
-    projects = await caller.projects_showing_item(version_reference)
-    # As the item's read: a version its item never had is not found, once the item may be read.
+    # The item's own read first, in its order: refused, or not found, before other projects.
+    await caller.require_readable_item(version_reference)
     await caller.content.project_content.open_item(version_reference)
+    projects = await caller.projects_showing_item(version_reference)
     return ItemProjectsBody(project_ids=[str(project) for project in projects])
 
 
