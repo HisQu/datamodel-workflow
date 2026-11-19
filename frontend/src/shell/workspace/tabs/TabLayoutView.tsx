@@ -13,7 +13,7 @@ import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
 import { placePathnameOf } from "../workspaceAddress";
 import { tabPlace } from "./tabLayout";
-import { layoutString, PAGE_LABELS } from "./tabLabels";
+import { closedTabLabel, layoutString, PAGE_LABELS } from "./tabLabels";
 import TabHost from "./TabHost";
 import { useProjectList } from "../../../projects/projectContext";
 
@@ -142,7 +142,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
                     const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
                       ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
                     return {
-                      key: `closed-${index}`, label: layoutString(closed.name, t), icon: <Icon className="h-4 w-4" aria-hidden="true" />,
+                      key: `closed-${index}`, label: closedTabLabel(closed, projectName, t), icon: <Icon className="h-4 w-4" aria-hidden="true" />,
                       onSelect: () => { controller.reopenClosed(index, from.getId()); },
                     };
                   }),

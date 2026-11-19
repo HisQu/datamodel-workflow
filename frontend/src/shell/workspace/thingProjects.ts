@@ -5,6 +5,7 @@ import { readItemProjects } from "../../api/content/itemsApi";
 import { getReview } from "../../api/content/reviewsApi";
 import { findDocumentCorpus } from "../../api/content/sourcesApi";
 import { listContentVersions } from "../../api/content/workflowsApi";
+import { withinDeadline } from "../../api/http/deadline";
 import { getDataset } from "../../api/knowledgeData/knowledgeDataApi";
 import { readBatch } from "../../api/threads/batchesApi";
 import { readThread } from "../../api/threads/threadsApi";
@@ -34,17 +35,22 @@ export const ThingProjectsContext = createContext<SharedReads<ThingProjects> | n
 const THINGS_PER_TAB = 32;
 export const newThingProjectsCache = () => new SharedReads<ThingProjects>(THINGS_PER_TAB);
 
+/** How long a tab waits for a thing's project before it says the check failed, with a retry, rather than wait on. */
+export const PROJECT_LOOKUP_DEADLINE_MS = 15_000;
+
 /**
  * Which projects hold `thing`, by its kind's read: a Run, preparation, batch, review, import
  * proposal and release name their project, a document its corpus, which names its project; an
  * item's projects are those that show it to the person. A data model version names none: each project
  * among `readable` is asked whether it holds that commit, `preferred` first and the others only
- * when it doesn't. Throws when a read failed or found nothing.
+ * when it doesn't. Throws when a read failed or found nothing, or gave no answer within
+ * `PROJECT_LOOKUP_DEADLINE_MS`.
  */
 export function askThingProjects(cache: SharedReads<ThingProjects>, thing: ThingNamed, preferred: string | null, readable: readonly string[], signal: AbortSignal): Promise<ThingProjects> {
   const askedInProjects = thing.kind === "dataModelVersion";
   const key = `${thing.kind}:${thing.id}${askedInProjects ? `@${preferred ?? ""}` : ""}`;
-  return cache.read(key, (readSignal) => (askedInProjects ? projectsHolding(thing, preferred, readable, readSignal) : projectNamedBy(thing, readSignal)), signal);
+  const ask = (askSignal: AbortSignal) => (askedInProjects ? projectsHolding(thing, preferred, readable, askSignal) : projectNamedBy(thing, askSignal));
+  return cache.read(key, (readSignal) => withinDeadline(PROJECT_LOOKUP_DEADLINE_MS, readSignal, ask), signal);
 }
 
 async function projectNamedBy(thing: ThingNamed, signal: AbortSignal): Promise<ThingProjects> {

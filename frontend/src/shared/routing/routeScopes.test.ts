@@ -33,6 +33,11 @@ describe("where routes live (Q-37)", () => {
     for (const [path, kind, id] of named) expect(thingNamedBy(path)).toEqual({ kind, id });
     // Work in preparation is no Run yet: its query names its project.
     expect(thingNamedBy("/threads/new/", "?intent=%7B%7D&request=r1")).toEqual({ kind: "preparation", id: "?intent=%7B%7D&request=r1" });
+    // Spec: the fix check of 19 Nov (P2): the Data model showing a Run's slice (F95) is that Run's place, whichever data model version it names.
+    for (const path of ["/data-model", "/data-model/c0ffee", "/data-model/c0ffee/terms/term"]) {
+      expect(thingNamedBy(path, "?slice=run-1.4")).toEqual({ kind: "run", id: "run-1" });
+    }
+    expect(thingNamedBy("/data-model", "?slice=not-a-slice")).toBeNull();
     // A router prefers a fixed segment to a parameter, and so does this.
     for (const section of ["/documents/import", "/data-model/instances", "/workflows/new/step", "/threads", "/documents", "/profile/memories"]) {
       expect(thingNamedBy(section)).toBeNull();
