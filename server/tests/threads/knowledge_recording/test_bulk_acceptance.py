@@ -92,7 +92,8 @@ async def _items_of_a_batch(
     async with connected(world):
         batch = await planned_batch(world, await with_entries(world, len(runs)))
     items = world.threads.batches.storage.items
-    for item, run in zip(await items.all_of(batch.batch_id), runs, strict=True):
+    # The corpus holds the world's own entry too: the items past the Runs stay pending.
+    for item, run in zip((await items.all_of(batch.batch_id))[: len(runs)], runs, strict=True):
         changes = {"thread_id": run.value, "state": BatchItemState.WAITING_FOR_HUMAN.value}
         assert await items.update(item, changes, now=datetime.now(UTC)) is not None
     chosen = []
