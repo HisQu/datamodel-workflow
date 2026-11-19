@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.protocol.turns import TurnKind
@@ -25,6 +27,8 @@ from tests.threads.process_support import Proposal, use, workflow
 if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef
     from tests.threads.support import World
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 PLACE = "Sonstwo"
 
