@@ -20,6 +20,7 @@ from dmw.content.public.process import (
     WiringFacts,
     needed_steps,
 )
+from dmw.kernel.errors import ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.batches.domain.observation import ChildStatus, observe_child
 from dmw.threads.batches.domain.settings import HumanStepHandling, defers_waiting_step
@@ -27,6 +28,7 @@ from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import NOTHING, RequestAgentTurn, RequestHumanStep, decide
 from dmw.threads.preparation.turn_inputs import wired_or_carried
 from dmw.threads.preparation.wiring_facts import needed_by_later_steps, planned_waits
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from tests.content.fictional_definitions import REVIEW_STEP
 from tests.threads.log_builder import LogBuilder
 from tests.threads.planned_workflows import agent_step, planned
@@ -170,6 +172,28 @@ def test_an_agent_or_tool_step_only_a_hand_on_fills_waits_to_be_run() -> None:
     assert isinstance(
         _wake(REFINING, replace(_passed_over(REFINING)[0], run_to="refine")), RequestAgentTurn
     )
+
+
+def test_such_a_step_whose_session_was_gone_is_not_retried_by_itself() -> None:
+    """A person ran it and its connector no longer had the agent session (T-5): the fresh
+    retry that would start by itself waits for the person too (Sol, cut 1b)."""
+    log = LogBuilder().started(workflow=True).attached()
+    turn = TurnId.generate()
+    request = log.requested(turn, step_key="annotate", required=True)
+    log.finished(turn, request, output_entry=log.step_output(turn, AGENT))
+    log.skipped("review")
+    refine = TurnId.generate()
+    log.finished(
+        refine,
+        log.requested(refine, step_key="refine"),
+        outcome=TurnOutcome.FAILED,
+        contact=ProviderContact.NONE,
+        problem_code=ErrorCode.AGENT_SESSION_UNAVAILABLE.identifier,
+    )
+    view = fold_path(log.entries, REFINING.outline, first_own_number=log.first)
+    assert view.step_progress["refine"].retry_fresh
+
+    assert _wake(REFINING, view) is NOTHING
 
 
 def test_a_batch_waits_at_such_a_step_for_a_person_and_never_defers_it() -> None:

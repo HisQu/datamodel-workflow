@@ -241,8 +241,9 @@ def _workflow_decision(  # noqa: PLR0911, PLR0913 - each rule ends the decision;
         return COMPLETE_WORKFLOW
     for step in outline.steps:
         progress = view.step_progress[step.key]
+        # A fresh retry starts by itself, so not on a value only a hand-on gives (Sol, cut 1b).
         retry = progress.state is StepProgressState.FAILED and progress.retry_fresh
-        if retry and view.attached_connector is not None:
+        if retry and view.attached_connector is not None and step.key not in handed_on:
             candidate = f"{step_candidate(step.key)}:fresh"
             if candidate not in view.blocked_candidates:
                 return RequestAgentTurn(
