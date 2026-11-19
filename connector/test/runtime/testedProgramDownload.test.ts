@@ -62,6 +62,34 @@ describe("the tested program's download, as the answer says it", () => {
     expect(fetches).toEqual([]);
   });
 
+  // The orchestrator, 19 Nov 19:01: once the choice is saved, the answer says the state then, never "nothing changed".
+  it("answers from the state once the choice is saved: a download that finished in between means switched", async () => {
+    const { file, control, downloads, pinOf } = setUp(`[agents.claude-code]\nprogram = "own"\n`, claudeAdapter);
+    const pin = pinOf(claudeAdapter);
+    // One ran when this press asked, and it finished before the answer: the program is here now.
+    vi.spyOn(downloads, "start").mockImplementation(() => {
+      fs.mkdirSync(path.join(pin.folder, "package"), { recursive: true });
+      fs.writeFileSync(path.join(pin.folder, "package", pin.executable), "a fictional program");
+      return false;
+    });
+    expect(control.useTestedProgram("claude-code")).toBe("switched");
+    expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("bundled");
+    await downloads.stop();
+  });
+
+  it("fetches a tested program that is not here, again after a failed download, and never twice while one runs", async () => {
+    const { control, downloads } = setUp(`[agents.codex]\nprogram = "bundled"\n`, codexAdapter);
+    const start = vi.spyOn(downloads, "start");
+    expect(control.useTestedProgram("codex")).toBe("downloading");
+    // The registry answered 503: it failed, and the next press starts it again.
+    await vi.waitFor(() => { expect(start.mock.results[0]?.value).toBe(true); });
+    await downloads.ended(start.mock.calls[0]?.[0] as Parameters<typeof downloads.ended>[0]);
+    expect(control.useTestedProgram("codex")).toBe("downloading");
+    expect(control.useTestedProgram("codex")).toBe("downloading");
+    expect(start.mock.results.map((result) => result.value as boolean)).toEqual([true, true, false]);
+    await downloads.stop();
+  });
+
   it("fetches the pin of the program this connector now runs, not the one the report last saw", async () => {
     const { configuration, control, downloads, pinOf } = setUp(`[agents.mine]\nadapter = "${codexAdapter}"\nprofile = "user"\nprogram = "own"\n`, claudeAdapter);
     const start = vi.spyOn(downloads, "start");
