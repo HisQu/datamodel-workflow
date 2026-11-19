@@ -6,7 +6,7 @@ import type { AgentReport, AgentSetupRecord, McpAccess, OfferedModel, TurnStart 
 import type { SecretStore } from "../../secrets/secretStore.js";
 import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/workingFolders.js";
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
-import { AcpAgentConnection, AgentProgramNotStartedError, type ReopenedSession } from "./acpAgentConnection.js";
+import { AcpAgentConnection, AgentAnswerTimeoutError, AgentProgramNotStartedError, type AnswerLimit, type ReopenedSession } from "./acpAgentConnection.js";
 import type { AcpLiveSession } from "./acpSessionRegistry.js";
 import type { SessionOpenStage } from "./agentFailure.js";
 import { adapterEnvironment, adapterLaunch, claudeAdapter, effectiveAgentSetup, resolveAdapter } from "./adapterLaunch.js";
@@ -77,8 +77,12 @@ export function isAuthenticationRequired(error: unknown): boolean {
  * `reopen`: the agent's own ID of an earlier session to continue (a `resume` turn, F105),
  * in the same working folder, through `session/resume` or `session/load` as the agent
  * offers; `SessionNotReopenedError` when it offers neither or refuses.
+ *
+ * Each request that opens the session is bounded (`agent_initialize_timeout_seconds`,
+ * `agent_session_open_timeout_seconds`), and `stopSignal`, the turn's Stop, ends the wait at
+ * once; either way the adapter's process tree is stopped.
  */
-export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies, reopen: string | null = null): Promise<AcpLiveSession> {
+export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies, reopen: string | null = null, stopSignal?: AbortSignal): Promise<AcpLiveSession> {
   const { configuration } = dependencies;
   const agent = configuration.agents[agentId];
   const profile = configuration.permission_profiles[turn.permission_profile];
@@ -105,13 +109,15 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
       adapterLaunch(adapter.launchCommand, workingFolder.path, environment),
       configuration.limits.agent_initialize_timeout_seconds * 1000,
       dependencies.connectorVersion,
+      { stopSignal },
     ));
+    const opening: AnswerLimit = { milliseconds: configuration.limits.agent_session_open_timeout_seconds * 1000, stopSignal };
     const mcpServers = [
       dmwMcpServer(turn.mcp, connection.supportsHttpMcp, dependencies.mcpBridge),
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
     const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name), workingFolder.memoryRedirect) } } : {};
-    const created = reopen === null ? await atStage("session_new", connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta })) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta });
+    const created = reopen === null ? await atStage("session_new", connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta }, opening)) : await reopened(connection, { sessionId: reopen, cwd: workingFolder.path, mcpServers, ...meta }, opening);
     const opened = connection;
     return {
       key: turn.agent_session.key,
@@ -148,14 +154,15 @@ async function atStage<T>(stage: SessionOpenStage, step: Promise<T>): Promise<T>
   }
 }
 
-async function reopened(connection: AcpAgentConnection, request: LoadSessionRequest): Promise<{ sessionId: string } & ReopenedSession> {
+async function reopened(connection: AcpAgentConnection, request: LoadSessionRequest, limit: AnswerLimit): Promise<{ sessionId: string } & ReopenedSession> {
   const reopening = connection.sessionReopening;
   if (reopening === null) throw new SessionNotReopenedError("The agent offers neither session/resume nor session/load.");
   try {
-    return { sessionId: request.sessionId, ...(await connection.reopenSession(request, reopening)) };
+    return { sessionId: request.sessionId, ...(await connection.reopenSession(request, reopening, limit)) };
   } catch (error) {
     if (isAuthenticationRequired(error)) throw error;
-    throw new SessionNotReopenedError(`The agent did not reopen its session (session/${reopening}).`);
+    const why = error instanceof AgentAnswerTimeoutError ? ": it did not answer in time" : "";
+    throw new SessionNotReopenedError(`The agent did not reopen its session (session/${reopening})${why}.`);
   }
 }
 

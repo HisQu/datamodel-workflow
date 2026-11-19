@@ -109,7 +109,7 @@ export async function refreshAgentModels(agentId: string, agent: AgentConfigurat
       );
       // Bounded like `initialize`: an adapter that never answers is terminated below.
       const deadline = options.initializeTimeoutMilliseconds;
-      const session = await withTimeout(connection.newSession({ cwd: folder, mcpServers: [] }), deadline, () => new Error("session/new timed out"));
+      const session = await connection.newSession({ cwd: folder, mcpServers: [] }, { milliseconds: deadline });
       await withTimeout(connection.closeSession(session.sessionId), deadline, () => new Error("session/close timed out")).catch(() => undefined);
       // An open session doesn't prove a login: an agent may open it signed out and refuse only
       // the turn. Where the agent reports its login itself, its answer decides (F86).

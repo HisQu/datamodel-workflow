@@ -220,6 +220,10 @@ export interface GtaConfiguration {
 export interface LimitsConfiguration {
   agent_initialize_timeout_seconds: number;
   /**
+   * How long an agent may take to open or reopen a turn's session (ACP session/new, session/resume, session/load), its MCP servers' start or a long session's replay included, and to set the session's LLM, reasoning effort and mode before the prompt (session/set_config_option, session/set_mode), each request on its own. At the limit the turn fails and the agent's program is stopped.
+   */
+  agent_session_open_timeout_seconds: number;
+  /**
    * Agents at once on this PC (connector.md CN-14): each live agent session, a session being opened and a running API-key turn holds one; an idle session gives way to a new one. "unlimited": no limit, and none gives way.
    */
   agents_at_once: number | "unlimited";
@@ -419,6 +423,10 @@ export interface GtaConfiguration1 {
  */
 export interface LimitsConfiguration1 {
   agent_initialize_timeout_seconds: number;
+  /**
+   * How long an agent may take to open or reopen a turn's session (ACP session/new, session/resume, session/load), its MCP servers' start or a long session's replay included, and to set the session's LLM, reasoning effort and mode before the prompt (session/set_config_option, session/set_mode), each request on its own. At the limit the turn fails and the agent's program is stopped.
+   */
+  agent_session_open_timeout_seconds: number;
   /**
    * Agents at once on this PC (connector.md CN-14): each live agent session, a session being opened and a running API-key turn holds one; an idle session gives way to a new one. "unlimited": no limit, and none gives way.
    */

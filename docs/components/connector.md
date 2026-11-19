@@ -479,11 +479,18 @@ flowchart TB
   `session.closed` is sent for the lost session.
 - **A session that does not open** (#203): `failed`, `agent_failed`, `provider_contact: none`.
   The problem and the log line `acp_session_open_failed` name the stage (`program_start`,
-  `initialize` or `session_new`), the reason, the ACP error's code and the program that ran
+  `initialize`, `session_new`, or `session_config` for setting its LLM, effort and mode before
+  the prompt), the reason, the ACP error's code and the program that ran
   (bundled or the PC owner's own, its version and the tested one). The detail names the next
   action on the PC's page. A Run is told DMW's words only, never the agent's: its message
   (`agent_message`) goes to the PC's log alone, as for a failed prompt (`acp_prompt_failed`),
   whose redaction holds keys, tokens and a URL's credentials (agreed 15 Nov).
+  Each request that opens it is bounded: `initialize` by `agent_initialize_timeout_seconds`,
+  `session/new`, `session/resume`, `session/load`, `session/set_config_option` and
+  `session/set_mode` by `agent_session_open_timeout_seconds` (default 60), each on its own. At the limit the adapter's process tree is stopped and the reason is
+  `timed_out`; a reopening that runs out is `agent_session_unavailable` and says so. A Stop
+  or the turn's own time limit while it opens or sets it up ends the wait at once and stops
+  the tree, as CN-11 says, with `provider_contact: none`; a continued session ends with it.
 
 ### CN-13 · What is logged where
 

@@ -1,142 +1,11 @@
-import fs from "node:fs";
-import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { describe, expect, it } from "vitest";
-
-import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
-import type { LogFields, Logger } from "../../src/logging/logger.js";
-import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
+import type { LogFields } from "../../src/logging/logger.js";
 import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
-import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
-import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
-import type { JournaledAgentSession } from "../../src/journal/turnJournal.js";
-import { TurnResultBuilder } from "../../src/routes/turnResultBuilder.js";
-import { eventually, isProcessAlive, required, temporaryDirectory, testConfiguration, turnStartMessage, useFakeAgent } from "../support/fixtures.js";
-import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
+import { eventually, isProcessAlive, required } from "../support/fixtures.js";
+import { closeAcpRoutes, setUp } from "./acpRouteHarness.js";
 
-interface FakeAgentRecord {
-  initialize?: { clientCapabilities: { fs: { readTextFile: boolean; writeTextFile: boolean }; terminal: boolean } };
-  newSession?: { cwd: string; mcpServers: { name: string; type?: string; headers?: { name: string; value: string }[]; env?: { name: string; value: string }[] }[] };
-  resumeSession?: { sessionId: string; cwd: string; mcpServers: { name: string }[] };
-  loadSession?: { sessionId: string; cwd: string; mcpServers: { name: string }[] };
-  setConfigOption?: { configId: string; value: string };
-  prompt?: { type: string; text: string }[];
-  promptSelection?: { model: string; effort: string };
-  permissionAnswers?: Record<string, { outcome: { outcome: string; optionId?: string } }>;
-  cancelled?: boolean;
-  grandchildPid?: number;
-  environmentNames?: string[];
-  sentIdleModel?: string;
-}
-
-/** A logger that keeps each line's event and fields, for what the connector's log says. */
-function recordingLogger(): Logger & { readonly lines: { event: string; fields: LogFields }[] } {
-  const lines: { event: string; fields: LogFields }[] = [];
-  const logger = { lines, log: (_level: string, event: string, fields: LogFields = {}) => { lines.push({ event, fields }); }, child: () => logger };
-  return logger;
-}
-
-function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}, agentToml = "") {
-  const directory = temporaryDirectory("acp");
-  const workspace = path.join(directory, "workspace");
-  fs.mkdirSync(workspace);
-  const recordFile = path.join(directory, "record.json");
-  useFakeAgent(scenario, recordFile);
-  const configuration = testConfiguration(`
-[workspaces.notes]
-path = "${workspace.replaceAll("\\", "/")}"
-
-[permission_profiles.notes-read]
-workspace = "notes"
-read = "allow"
-write = "allow"
-execute = "deny"
-fetch = "deny"
-`, agentToml);
-  const lostSessions: string[] = [];
-  // One turn at a time: no session gives way here.
-  const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`), configuration.limits, () => false);
-  const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
-    statuses: [],
-    versions: [],
-    contextWindows: [],
-    sessionDefaultModels: [],
-    observeSession(_agentId, options) {
-      this.sessionDefaultModels.push(currentModelIdOf(options));
-    },
-    observeStatus(_agentId, status) {
-      this.statuses.push(status);
-    },
-    observeAgentVersion(_agentId, version) {
-      this.versions.push(version);
-    },
-    discoveredProgram: () => null,
-    observeContextWindow(agentId, modelId, observation) {
-      this.contextWindows.push(`${agentId} ${modelId} ${String(observation.tokens)}${observation.authoritative ? " authoritative" : ""}`);
-    },
-  };
-  /** The journal's part a `resume` turn reads: each session key's agent and own session ID (E-2). */
-  const journaled = new Map<string, JournaledAgentSession>();
-  const logger = recordingLogger();
-  const route = new AcpTurnRoute({
-    configuration,
-    dataDirectory: path.join(directory, "data"),
-    connectorVersion: "0.0.0-test",
-    mcpBridge: { command: process.execPath, args: ["bridge.js", "mcp-bridge"] },
-    skillServerKeys: new InMemorySecretStore(),
-    registry,
-    agentSessions: { agentSessionOf: (key) => journaled.get(key) },
-    agentObservations: observations,
-    logger,
-  });
-  const journal = (turn: TurnStart) => (agentSessionId: string) => {
-    if (turn.route.kind === "agent") journaled.set(turn.agent_session.key, { agentId: turn.route.agent_id, agentSessionId });
-  };
-  const message = turnStartMessage({ permission_profile: "notes-read", ...routeOverrides });
-  const result = new TurnResultBuilder(message.payload);
-  const progress: ProgressEvent[] = [];
-  const contact = { beforeCalls: 0, outputCalls: 0 };
-  const stop = new AbortController();
-  const run = () =>
-    route.run({
-      turn: message.payload,
-      startMessageId: message.message_id,
-      result,
-      stopSignal: stop.signal,
-      events: {
-        progress: (event) => progress.push(event),
-        beforeProviderContact: () => {
-          contact.beforeCalls += 1;
-          return Promise.resolve();
-        },
-        providerOutputArrived: () => {
-          contact.outputCalls += 1;
-          result.raiseProviderContact("confirmed");
-        },
-        agentSessionOpened: journal(message.payload),
-      },
-    });
-  /** Another turn through the same route and sessions, such as one that continues a session. */
-  const runNext = async (overrides: Partial<TurnStart>): Promise<TurnResultBuilder> => {
-    const next = turnStartMessage({ permission_profile: "notes-read", ...overrides });
-    const nextResult = new TurnResultBuilder(next.payload);
-    await route.run({
-      turn: next.payload,
-      startMessageId: next.message_id,
-      result: nextResult,
-      stopSignal: new AbortController().signal,
-      events: {
-        progress: () => undefined,
-        beforeProviderContact: () => Promise.resolve(),
-        providerOutputArrived: () => { nextResult.raiseProviderContact("confirmed"); },
-        agentSessionOpened: journal(next.payload),
-      },
-    });
-    return nextResult;
-  };
-  const readRecord = (): FakeAgentRecord => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as FakeAgentRecord) : {});
-  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace, logger };
-}
+afterEach(closeAcpRoutes);
 
 describe("the ACP route against a scripted fake agent", () => {
   it("runs a turn: no client file system or terminal, DMW's MCP over HTTP, mapped updates and usage", async () => {
@@ -443,6 +312,50 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.result.build().problem).toMatchObject({ code: "agent_failed", details: { stage: "initialize", reason: "exited" } });
     expect(test.result.build().problem?.detail).toContain("exited when it was started");
     expect(test.logger.lines).toContainEqual({ event: "acp_session_open_failed", fields: expect.objectContaining({ stage: "initialize", reason: "exited" }) as LogFields });
+  });
+
+  // Spec: CN-5 step 4, CN-12 and IM-RULES P-B: selecting the LLM is bounded like opening the session, and names its stage.
+  // A continued session is the server's too: it is ended and the server is told it was lost.
+  it("ends a turn whose agent never answers the LLM's selection at the limit, names the stage, and stops the adapter's tree", async () => {
+    const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de7" };
+    const test = setUp("set_config_hangs", { agent_session: session }, "", "agent_session_open_timeout_seconds = 1");
+    await test.run();
+    const continued = await test.runNext({ agent_session: { mode: "continue", key: session.key }, route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } });
+    expect(continued.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_failed", details: { stage: "session_config", reason: "timed_out" } } });
+    expect(continued.build().problem?.detail).toContain("did not answer in time while it set the session's LLM and mode");
+    await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
+    expect(test.lostSessions).toEqual([`${session.key}:agent_exited`]);
+  });
+
+  // Spec: CN-11: the person's Stop reaches a turn whose agent has not answered the LLM's selection; nothing reached a provider.
+  it("stops a turn at once while the agent has not answered the LLM's selection, and stops the adapter's tree", async () => {
+    const test = setUp("set_config_hangs", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } });
+    const running = test.run();
+    await eventually(() => test.readRecord().grandchildPid !== undefined);
+    test.stop.abort("cancel");
+    await running;
+    expect(test.result.build()).toMatchObject({ outcome: "cancelled", provider_contact: "none" });
+    await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
+  });
+
+  // Spec: CN-12 and IM-RULES P-B: a session/new never answered ends the turn at the limit, names stage and why, stops the tree.
+  it("ends a turn whose agent never answers session/new at the limit, names the stage, and stops the adapter's tree", async () => {
+    const test = setUp("session_new_hangs", {}, "", "agent_session_open_timeout_seconds = 1");
+    await test.run();
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_failed", details: { stage: "session_new", reason: "timed_out" } } });
+    expect(test.result.build().problem?.detail).toContain("did not answer in time while it opened a session");
+    await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
+  });
+
+  // Spec: CN-11: the person's Stop reaches a turn whose session is still opening; nothing reached a provider.
+  it("stops a turn at once while the agent has not answered session/new, and stops the adapter's tree", async () => {
+    const test = setUp("session_new_hangs");
+    const running = test.run();
+    await eventually(() => test.readRecord().grandchildPid !== undefined);
+    test.stop.abort("cancel");
+    await running;
+    expect(test.result.build()).toMatchObject({ outcome: "cancelled", provider_contact: "none" });
+    await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
   });
 
   it("reports an adapter that dies during the prompt as agent_failed with possible contact", async () => {
