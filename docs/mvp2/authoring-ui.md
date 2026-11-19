@@ -130,6 +130,15 @@ artifact is visible; **Read by**: the steps whose selectors name it and the skil
 bundle it (from the conflict check's item-usage scan, as `find_term_usage` does for
 terms); **Ask the agent** and **Edit** (a new draft of the next version).
 
+**Tool page** (19 Nov, [intent map](../intent-map.md) IM-WORKFLOW-LISTS, "A tool is a
+script one can read and edit as code"): the description; **What it takes** (inputs with what
+they accept and whether required, settings with type, range and default), **What it
+gives**, **Limits** and, for Python, **Packages it uses** (the item body's `environment`,
+which the server reads from the code's PEP 723 block); the **Code** in the shared code
+view, in the tool's language, without wrapping; the **Stored file** behind a closed fold,
+with its download. No stored JSON. The Run's "Code" fold shows the same view. Who uses
+the tool follows in its own package ("Who uses this item").
+
 ## AU-6 · Editing a Workflow in the graph
 
 [Mockup](mockups/workflow-editor.html). The Workflow page gets **Edit** next to "Show the
