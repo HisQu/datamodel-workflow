@@ -122,6 +122,19 @@ describe("the hub client against a scripted server", () => {
     expect(delegate.resends).toBe(2);
   });
 
+  // ADR-0046 D-5: the connector switches an agent's program only for a server that agreed to agent_programs/1.
+  it("hands over the switch to the tested program only where the server agreed to it", async () => {
+    for (const [features, handled] of [[["agent_programs/1"], ["agent_program.use_tested", "turn.cancel"]], [[], ["turn.cancel"]]] as const) {
+      const { server, hub, delegate } = await setUp({ features });
+      hub.start(delegate);
+      await eventually(() => hub.connectionState === "ready");
+      server.send("agent_program.use_tested", { agent_id: "claude-code" });
+      server.send("turn.cancel", { turn_id: "0192f0d0-2222-7000-8000-000000000002", reason: "participant" });
+      await eventually(() => delegate.handled.some((message) => message.type === "turn.cancel"));
+      expect(delegate.handled.map((message) => message.type)).toEqual(handled);
+    }
+  });
+
   it("hands turn messages and the person's requests to the connector and answers an unknown type without closing", async () => {
     const { server, hub, delegate } = await setUp();
     hub.start(delegate);
@@ -137,10 +150,9 @@ describe("the hub client against a scripted server", () => {
       answered_by: "0192f0d0-7777-7000-8000-000000000007",
     });
     server.send("update.install", {});
-    server.send("agent_program.use_tested", { agent_id: "claude-code" });
     server.send("turn.teleport", {});
-    await eventually(() => delegate.handled.length === 5 && server.messagesOfType("error").length === 1);
-    expect(delegate.handled.map((message) => message.type)).toEqual(["turn.cancel", "agent_sign_in.start", "tool_approval.answer", "update.install", "agent_program.use_tested"]);
+    await eventually(() => delegate.handled.length === 4 && server.messagesOfType("error").length === 1);
+    expect(delegate.handled.map((message) => message.type)).toEqual(["turn.cancel", "agent_sign_in.start", "tool_approval.answer", "update.install"]);
     // The account the server paired it with, which a relayed answer must come from (TA-6).
     expect(hub.pairedUserId).toBe("0192f0d0-7777-7000-8000-000000000007");
     expect(server.messagesOfType("error")[0]?.payload["problem"]).toMatchObject({ code: "message_type_unsupported" });

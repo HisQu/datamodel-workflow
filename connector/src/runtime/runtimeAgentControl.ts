@@ -182,14 +182,10 @@ export class RuntimeAgentControl implements AgentControl {
     const check = this.stopping ? null : (this.reporter?.agentProgram(agentId) ?? null);
     const bundled = check?.bundled ?? null;
     if (check === null || bundled === null || (!bundled.present && !bundled.downloadable)) return "not_available";
-    if (check.choice === "own") {
-      if (!this.setProgram(agentId, "bundled")) return "not_available";
-      // The recheck after the switch starts its download, as a choice on the page does.
-      return bundled.present ? "switched" : "downloading";
-    }
+    if (check.choice === "own" && !this.setProgram(agentId, "bundled")) return "not_available";
     if (bundled.present) return "switched";
-    // Chosen before and not here: a failed download waits for a press; a running one is not started twice.
-    this.downloadProgram(agentId);
+    // Not here: this press fetches it, again after a failed download; a running one is not started twice.
+    this.startDownload(agentId);
     return "downloading";
   }
 
@@ -219,8 +215,14 @@ export class RuntimeAgentControl implements AgentControl {
     const check = this.reporter?.agentProgram(agentId) ?? null;
     const reporter = this.reporter;
     if (this.stopping || agent === undefined || reporter === null || check?.choice !== "bundled" || check.bundled?.downloadable !== true || check.bundled.present) return false;
+    return this.startDownload(agentId);
+  }
+
+  /** The agent's pinned program through the one download owner, which never runs one destination twice. */
+  private startDownload(agentId: string): boolean {
+    const reporter = this.reporter;
     const pinned = this.pinnedFor(agentId);
-    if (pinned === null) return false;
+    if (reporter === null || pinned === null) return false;
     return this.input.downloads.start(pinned, () => {
       // Every agent that runs this program sees it arrive, not only the one that asked.
       for (const sharing of Object.keys(this.input.configuration.agents)) {

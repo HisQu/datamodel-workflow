@@ -1,0 +1,8 @@
+{
+  "in_reply_to": "0192f0d0-0000-7000-8000-0000000000a1",
+  "message_id": "0192f0d0-0000-7000-8000-0000000000a2",
+  "payload": {"outcome": "downloading"},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:07:01.000Z",
+  "type": "agent_program.chosen"
+}

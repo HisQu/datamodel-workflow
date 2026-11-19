@@ -1,0 +1,112 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "../../i18n";
+import { readableJsonText } from "../../shared/formatting/readableJson";
+import { withWorkspace } from "../../shell/workspace/workspaceTestFixture";
+import ItemPage from "./ItemPage";
+
+// A fictional Python tool, as the server serves it: the parsed definition and the stored file.
+const reference = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb4@1111111111111111111111111111111111111111";
+const code = [
+  "# /// script",
+  '# requires-python = "==3.13.*"',
+  '# dependencies = ["dmw-fictional-converter==1.0.0"]',
+  "#",
+  "# [tool.uv]",
+  '# exclude-newer = "2026-10-01T00:00:00Z"',
+  "# ///",
+  "from dmw_tool_sdk import read_request, write_result",
+  "",
+].join("\n");
+const definition = {
+  kind: "tool",
+  name: "convert_fictional_register",
+  description: "Convert a fictional register file into corpus documents.",
+  runtime: "python",
+  model_use: "none",
+  inputs: { source: { accepts: ["workspace_file"], required: true, description: "The register file." } },
+  parameters: { keep_layout: { type: "boolean", default: false, description: "Keep the register's line breaks." } },
+  outputs: { corpus: { kind: "corpus_import" } },
+  limits: { timeout_seconds: 600, memory_megabytes: 512, output_megabytes: 64 },
+  code,
+};
+const storedFile = `# /// dmw-tool\n# name = "convert_fictional_register"\n# ///\n${code}`;
+
+vi.mock("../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
+vi.mock("../../api/content/itemsApi", () => ({
+  getItemVersion: () => Promise.resolve({
+    reference,
+    itemId: reference.split("@")[0],
+    kind: "tool",
+    name: definition.name,
+    description: definition.description,
+    text: readableJsonText(definition),
+    textIsTurtle: false,
+    definition,
+    markdown: null,
+    environment: { requires_python: "==3.13.*", dependencies: ["dmw-fictional-converter==1.0.0"], exclude_newer: "2026-10-01T00:00:00Z" },
+  }),
+  readItemFile: () => Promise.resolve(storedFile),
+}));
+// The page's other parts read the server; they are not what this test is about.
+vi.mock("./ItemLifecycleBadge", () => ({ default: () => null }));
+vi.mock("./KindOfLine", () => ({ default: () => null }));
+vi.mock("./ProcessItemActions", () => ({ default: () => null }));
+vi.mock("../discussion", () => ({ DiscussionPanel: () => null }));
+// The code view: which language it shows, and what.
+vi.mock("../../ui/content/source/monaco/MonacoSource", () => ({
+  default: ({ language, value }: { language: string; value: string }) => createElement("pre", { "data-testid": "code-view", "data-language": language }, value),
+}));
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  container.remove();
+});
+
+async function openToolPage() {
+  await act(async () => {
+    const page = createElement(MemoryRouter, { initialEntries: [`/items/${reference}`] }, createElement(Routes, null, createElement(Route, { path: "/items/:itemReference", element: createElement(ItemPage) })));
+    root.render(withWorkspace(page));
+    await Promise.resolve();
+  });
+  await vi.waitFor(() => { expect(container.querySelector('[data-testid="code-view"]')).not.toBeNull(); });
+}
+
+describe("a tool's page", () => {
+  it("shows the tool's code as code and its declaration in words, never its stored JSON", async () => {
+    await openToolPage();
+    const views = [...container.querySelectorAll<HTMLElement>('[data-testid="code-view"]')];
+    expect(views.map((view) => [view.dataset["language"], view.textContent])).toEqual([["python", code]]);
+    expect(container.textContent).not.toContain('"code":');
+    expect(container.textContent).toContain(i18n.t("authoring.toolPage.takes"));
+    expect(container.textContent).toContain("dmw-fictional-converter");
+  });
+
+  it("says a yes-or-no setting's default in the page's language", async () => {
+    await i18n.changeLanguage("de");
+    await openToolPage();
+    expect(container.textContent).toContain(i18n.t("authoring.toolPage.settingDefault", { value: "nein" }));
+    expect(container.textContent).not.toContain("false");
+  });
+
+  it("keeps the tool's reference inside the stored-file fold (P-F)", async () => {
+    await openToolPage();
+    const id = reference.split("@")[0] ?? reference;
+    // What a person reads or hovers: text and tooltips; a link's address is not shown.
+    const outside = [...container.querySelectorAll("*")].filter((element) => element.closest("details") === null);
+    const shows = outside.flatMap((element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? "").concat(element.getAttribute("title") ?? ""));
+    expect(shows.filter((text) => text.includes(id))).toEqual([]);
+  });
+});

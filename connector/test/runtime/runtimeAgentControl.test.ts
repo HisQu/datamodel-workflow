@@ -203,7 +203,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       const file = path.join(temporaryDirectory("agent-control-tested"), "connector.toml");
       fs.writeFileSync(file, `[agents.claude-code]\nprogram = "own"\n\n[agents.codex]\nprogram = "bundled"\n`, "utf8");
       const configuration = loadConfiguration(file);
-      const checks: Record<string, (program: NonNullable<ReturnType<typeof agentProgramOf>>) => AgentProgramCheck> = {
+      const checks: Record<string, ((program: NonNullable<ReturnType<typeof agentProgramOf>>) => AgentProgramCheck) | undefined> = {
         // Their own install runs; the tested one is on this PC already.
         "claude-code": (program) => ({ kind: "missing", program, choice: "own", bundled: { version: "1.0.0", present: true, downloadable: true }, installed: null }),
         // The tested one was chosen, but its download failed: a press fetches it again.
@@ -232,12 +232,28 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       });
       control.attach(reporter);
 
+      // A connector.toml the PC does not let DMW replace: refused, nothing written, nothing fetched.
+      const untouched = fs.readFileSync(file, "utf8");
+      const rename = vi.spyOn(fs, "renameSync").mockImplementationOnce(() => { throw Object.assign(new Error("fictional lock"), { code: "EPERM" }); });
+      expect(control.useTestedProgram("claude-code")).toBe("not_available");
+      rename.mockRestore();
+      expect(fs.readFileSync(file, "utf8")).toBe(untouched);
+
       expect(control.useTestedProgram("claude-code")).toBe("switched");
       expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("bundled");
 
       expect(control.useTestedProgram("codex")).toBe("downloading");
       const download = (agentId: string) => control.entries().find((entry) => entry.agent_id === agentId)?.program?.bundled?.download;
       expect(download("codex")).toBe("downloading");
+      // Its owner went back to their own install after that download ended (here at once, from source; on a PC,
+      // perhaps failed): the press itself hands the fetch to the one download owner, which starts it again from
+      // failed and never twice while it runs.
+      await vi.waitFor(() => { expect(download("codex")).not.toBe("downloading"); });
+      const tested = checks["codex"];
+      checks["codex"] = (program) => ({ ...(tested?.(program) as AgentProgramCheck), choice: "own" });
+      const start = vi.spyOn(downloads, "start");
+      expect(control.useTestedProgram("codex")).toBe("downloading");
+      expect(start).toHaveBeenCalledTimes(1);
 
       // No such agent, or one DMW bundles nothing for: nothing is written.
       const before = fs.readFileSync(file, "utf8");

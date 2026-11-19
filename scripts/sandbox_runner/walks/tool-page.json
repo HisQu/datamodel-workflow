@@ -1,0 +1,97 @@
+{
+  "seed": "staged-over-api:tests.e2e.tool_page_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@library-tool"},
+        {"click": "/Choose a project/", "role": "button"},
+        {"click": "Fictional letters", "exact": true, "role": "menuitem", "wait": 2000},
+        {
+          "full": true,
+          "shot": "library-tool-en-light",
+          "until": "What it takes",
+          "wait": 2500,
+          "within": 30000
+        },
+        {"goto": "@project-tool"},
+        {
+          "dump": true,
+          "full": true,
+          "shot": "project-tool-en-light",
+          "until": "What it takes",
+          "wait": 2500,
+          "within": 30000
+        },
+        {"goto": "/profile/preferences"},
+        {"label": "Theme", "select": "Dark", "wait": 500},
+        {"goto": "@library-tool"},
+        {
+          "full": true,
+          "shot": "library-tool-en-dark",
+          "until": "What it takes",
+          "wait": 2500,
+          "within": 30000
+        },
+        {"goto": "/profile/preferences"},
+        {"label": "Theme", "select": "Retro", "wait": 500},
+        {"goto": "@library-tool"},
+        {
+          "full": true,
+          "shot": "library-tool-en-retro",
+          "until": "What it takes",
+          "wait": 2500,
+          "within": 30000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "actions": [
+        {"goto": "@library-tool"},
+        {"click": "/Projekt wählen/", "role": "button"},
+        {"click": "Fictional letters", "exact": true, "role": "menuitem", "wait": 2000},
+        {
+          "full": true,
+          "shot": "library-tool-de-light",
+          "until": "Was es braucht",
+          "wait": 2500,
+          "within": 30000
+        },
+        {"goto": "@project-tool"},
+        {
+          "full": true,
+          "shot": "project-tool-de-light",
+          "until": "Was es braucht",
+          "wait": 2500,
+          "within": 30000
+        },
+        {"goto": "/profile/preferences"},
+        {"label": "Design", "select": "Dunkel", "wait": 500},
+        {"goto": "@library-tool"},
+        {
+          "full": true,
+          "shot": "library-tool-de-dark",
+          "until": "Was es braucht",
+          "wait": 2500,
+          "within": 30000
+        },
+        {"goto": "/profile/preferences"},
+        {"label": "Design", "select": "Retro", "wait": 500},
+        {"goto": "@library-tool"},
+        {
+          "full": true,
+          "shot": "library-tool-de-retro",
+          "until": "Was es braucht",
+          "wait": 2500,
+          "within": 30000
+        },
+        {"click": "Gespeicherte Datei", "shot": "library-tool-de-retro-file", "wait": 800}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 1440
+    }
+  ]
+}

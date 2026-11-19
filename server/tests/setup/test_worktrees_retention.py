@@ -1,5 +1,5 @@
 """`just wt` retire and purge (BV-11 option D): a retired worktree waits in .local/wt-retired
-for the retention, a purge guards it again, each `new` and `retire --yes` purges on its way, and
+for the retention, a purge guards it again, each `just wt tidy` retires and purges one, and
 a mark's stage lets a retire that stopped part way be finished by the next. A purge that stopped
 part way: test_worktrees_finish.py."""
 
@@ -82,10 +82,11 @@ def test_retire_moves_a_merged_tree_aside_and_purge_removes_it_after_the_retenti
     assert "refs/heads/wt/other" in registered
 
 
-# Spec: Johannes (30 Oct, "it should still do its job without someone actually needing to do
-# that manual step!"): every `new` and `retire --yes` purges one package that is due, naming only
-# what it did; a dry-run retire purges nothing; a purge that can't run doesn't undo the step.
-def test_new_and_retire_purge_one_due_package_on_their_way(
+# Spec: Johannes (30 Oct): "Ok but it should still do its job without someone actually needing
+# to do that manual step!" The orchestrator's decision of 19 Nov: a daily scheduled run calls
+# `just wt tidy`; anyone may also call it. Each `tidy` purges one due package, naming only what it
+# did; `new` and `retire --yes` purge nothing; a purge that can't run doesn't fail the command.
+def test_each_tidy_purges_one_due_package_and_new_and_retire_none(
     worktrees: ModuleType,
     shared: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -101,35 +102,33 @@ def test_new_and_retire_purge_one_due_package_on_their_way(
     made(worktrees, shared, "c")
     new_d = ["new", "d", "--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
 
-    assert worktrees.main(["retire", "c"]) == 0
+    assert worktrees.main(new_d) == 0
+    assert worktrees.main(["retire", "c", "--yes"]) == 0
     assert (retired / "a").is_dir()
     assert (retired / "b").is_dir()
     capsys.readouterr()
 
-    assert worktrees.main(new_d) == 0
+    assert worktrees.main(["tidy"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert any(line.startswith("a: removed") for line in lines)
-    assert not any(line.startswith("b:") for line in lines)
+    assert not any(line.startswith(("b:", "c:")) for line in lines)
     assert (retired / "b").is_dir()
 
-    assert worktrees.main(["retire", "c", "--yes"]) == 0
-    lines = capsys.readouterr().out.splitlines()
-    assert any(line.startswith("b: removed") for line in lines)
-    assert not any(line.startswith("c:") for line in lines)
+    assert worktrees.main(["tidy"]) == 0
+    assert any(line.startswith("b: removed") for line in capsys.readouterr().out.splitlines())
     assert (retired / "c").is_dir()
 
     retired.rename(shared.parent / "elsewhere")
     link(shared.parent / "elsewhere", retired)
-    assert worktrees.main(["new", "e", *new_d[2:]]) == 0
-    assert (retired.parent / "wt" / "e").is_dir()
+    assert worktrees.main(["tidy"]) == 0
     assert "Kept on the way: links a delete could follow" in capsys.readouterr().err
 
 
-# Spec: the orchestrator (30 Oct, PI-11): every `new` and `retire --yes` also retires one package
-# worktree that is merged into origin/v2 and past its owner file's date, under retire's guards. One
-# its guards keep, like batch 3's with an owner note inside the tree, is named with where such
-# files belong; unmerged or unexpired trees are left alone.
-def test_a_step_retires_one_merged_expired_worktree_on_its_way(
+# Spec: the orchestrator (30 Oct, PI-11; 19 Nov): each `just wt tidy` retires one package worktree
+# that is merged into origin/v2 and past its owner file's date, under retire's guards; `new`
+# retires none. One its guards keep, like batch 3's with an owner note inside the tree, is named
+# with where such files belong; unmerged or unexpired trees are left alone.
+def test_each_tidy_retires_one_merged_expired_worktree(
     worktrees: ModuleType,
     shared: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -149,22 +148,24 @@ def test_a_step_retires_one_merged_expired_worktree_on_its_way(
     new_f = ["new", "f", "--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
 
     assert worktrees.main(new_f) == 0
+    assert not (retired / "c-done").exists()
+    assert worktrees.main(["tidy"]) == 0
 
     out = capsys.readouterr().out
     assert "a-noted: expired and merged, kept: changes or untracked files" in out
     assert "a-noted.scratch or a-noted.logs beside the tree" in out
     assert (retired / "c-done").is_dir()
     assert not (retired / "d-done").exists()
-    assert worktrees.main(["retire", "e-active", "--yes"]) == 0
-    assert (retired / "e-active").is_dir()
+    assert worktrees.main(["tidy"]) == 0
     assert (retired / "d-done").is_dir()
+    assert (shared.parent / ".local" / "wt" / "e-active").is_dir()
     assert (noted / "OWNER.txt").is_file()
     assert unmerged.is_dir()
 
 
-# Spec: PI-11 r1 S2: a retire on a step's way that began moving a tree is the step's one retire,
-# however it ended; the next expired, merged tree waits for the next step.
-def test_a_step_begins_one_retire_even_when_it_stops(
+# Spec: PI-11 r1 S2: a retire a `tidy` began moving is its one retire, however it ended; the next
+# expired, merged tree waits for the next `tidy`.
+def test_a_tidy_begins_one_retire_even_when_it_stops(
     worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(worktrees, "REPOSITORY", shared)
@@ -180,8 +181,7 @@ def test_a_step_begins_one_retire_even_when_it_stops(
         return real_rename(path, target)
 
     monkeypatch.setattr(type(shared), "rename", owner_file_held_open)
-    new_c = ["new", "c", "--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
-    assert worktrees.main(new_c) == 0
+    assert worktrees.main(["tidy"]) == 0
 
     retired = shared.parent / ".local" / "wt-retired"
     assert (retired / "a-held.retired").read_text(encoding="utf-8").startswith("retiring ")
@@ -189,9 +189,9 @@ def test_a_step_begins_one_retire_even_when_it_stops(
     assert not os.path.lexists(retired / "b-ready.retired")
 
 
-# Spec: Sol r1 S3: a step's purge counts a removal that began, however it ended, so one step
+# Spec: Sol r1 S3: a `tidy`'s purge counts a removal that began, however it ended, so one `tidy`
 # removes from one package at most.
-def test_a_step_begins_one_removal_even_when_it_stops(
+def test_a_tidy_begins_one_removal_even_when_it_stops(
     worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(worktrees, "REPOSITORY", shared)
@@ -210,8 +210,7 @@ def test_a_step_begins_one_removal_even_when_it_stops(
         real_remove(path)
 
     monkeypatch.setattr(worktrees, "remove", notes_held_open)
-    new_c = ["new", "c", "--owner", "a fictional builder", "--expires", EXPIRES.isoformat()]
-    assert worktrees.main(new_c) == 0
+    assert worktrees.main(["tidy"]) == 0
 
     stages = sorted((retired / f"{p}.retired").read_text(encoding="utf-8").split()[0] for p in "ab")
     assert stages == ["purging", "retired"]
