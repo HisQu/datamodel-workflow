@@ -56,13 +56,13 @@ import ProjectSettingsLayout from "../projects/settings/ProjectSettingsLayout";
 import { GeneralTab, HistoryTab, OpenAccessTab, RulesTab } from "../projects/settings/SettingsTabs";
 import ProjectIssuesPage from "../features/discussion/ProjectIssuesPage";
 import { appPaths, ROUTE_PATTERNS } from "../shared/routing/appPaths";
+import { scopeOfPattern } from "../shared/routing/routeScopes";
 import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
 import PaneRedirect from "./PaneRedirect";
 import { ItemEditAddress } from "../features/threads/prepare/author/EditAddressRedirect";
 import RouteErrorPage from "./RouteErrorPage";
 import NewTabPage from "../shell/workspace/NewTabPage";
-import ProjectlessPlacePage from "../shell/workspace/ProjectlessPlacePage";
 import type { TabRoutes } from "../shell/workspace/workspaceTypes";
 import LegacyProjectSettingsRedirect from "./LegacyProjectSettingsRedirect";
 import NotInThisProject from "./NotInThisProject";
@@ -99,8 +99,12 @@ export const WINDOW_ROUTES: RouteObject[] = [
   },
 ];
 
-/** The pages outside every project in a work tab (Q-37): the projects list, the profile, administration, pairing. */
-const OUTSIDE_PAGES: RouteObject[] = [
+/**
+ * Every page of a work tab (WA-10, F90), in a project or outside every project as
+ * `ROUTE_SCOPES` says: the tabs' route tables are derived from it (`routesIn`). Paths come
+ * from `ROUTE_PATTERNS` only.
+ */
+const TAB_PAGES: RouteObject[] = [
   { path: ROUTE_PATTERNS.newTab, element: <NewTabPage /> },
   { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
   { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage />, handle: asDetour({}) },
@@ -134,10 +138,6 @@ const OUTSIDE_PAGES: RouteObject[] = [
   { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: asDetour(helpHandle("connectors")) },
   { path: ROUTE_PATTERNS.connectionCallback, element: <ConnectionCallbackPage />, handle: asDetour(helpHandle("profile"), appPaths.profile()) },
   { path: ROUTE_PATTERNS.connectorSetup, element: <ConnectorSetupPage />, handle: asDetour(helpHandle("connectors")) },
-];
-
-/** The places in a project (Q-37): a tab routes them under its project's basename, `/p/<project>`. */
-const PROJECT_PAGES: RouteObject[] = [
   {
     element: <ProjectSettingsLayout />,
     handle: asDetour(helpHandle("projectSettings"), appPaths.projects()),
@@ -198,12 +198,26 @@ const PROJECT_PAGES: RouteObject[] = [
 ];
 
 /**
- * The pages of a work tab (WA-10, F90): each tab routes them with a router of its own, those
- * of its project or those outside every project (Q-37, `ROUTE_SCOPES`). In a project, a page
- * outside it leaves the project, which the workspace does; outside, a place without a project
- * finds its project (`ProjectlessPlacePage`).
+ * The pages of `routes` that live outside every project, or in one (`ROUTE_SCOPES`): a layout
+ * keeps those of its pages, and goes without any.
+ */
+function routesIn(where: "outside" | "project", routes: readonly RouteObject[]): RouteObject[] {
+  return routes.flatMap((route): RouteObject[] => {
+    if (route.index === true) return [route];
+    if (route.path !== undefined && (scopeOfPattern(route.path) === "outside") !== (where === "outside")) return [];
+    if (route.children === undefined) return [route];
+    const children = routesIn(where, route.children);
+    return route.path === undefined && children.length === 0 ? [] : [{ ...route, children }];
+  });
+}
+
+/**
+ * The pages of a work tab, each tab routing them with a router of its own (Q-37): those of
+ * its project under the project's basename, `/p/<project>`, or those outside every project.
+ * In a project, a page outside it leaves the project, which the workspace does; outside, a
+ * place in a project opens in its project (`PlaceGate`), so nothing routes it here.
  */
 export const TAB_ROUTES: TabRoutes = {
-  inProject: [{ errorElement: <RouteErrorPage />, children: [...PROJECT_PAGES, { path: "*", element: <NotInThisProject /> }] }],
-  outside: [{ errorElement: <RouteErrorPage />, children: [...OUTSIDE_PAGES, { path: "*", element: <ProjectlessPlacePage /> }] }],
+  inProject: [{ errorElement: <RouteErrorPage />, children: [...routesIn("project", TAB_PAGES), { path: "*", element: <NotInThisProject /> }] }],
+  outside: [{ errorElement: <RouteErrorPage />, children: [...routesIn("outside", TAB_PAGES), { path: "*", element: null }] }],
 };

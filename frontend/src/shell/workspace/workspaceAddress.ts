@@ -3,7 +3,8 @@
  * page was the query parameter `split`. Such links still open once, the second page beside
  * the first (`legacyLinks.ts`). Pure, so the rules are tested in one place.
  */
-import { HOME_PATH, isOutsideProjects, placeAddress, projectAddressOf, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
+import { HOME_PATH, placeAddress, projectAddressOf, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
+import { isOutsideProjects } from "../../shared/routing/routeScopes";
 import { APP_SECTIONS, sectionOfPath } from "../appSections";
 import type { AppPath, TabId } from "./workspaceTypes";
 
@@ -101,7 +102,7 @@ export function canonicalAddress(path: string): string {
  * Where `route` opens from a tab in project `tabProject`: a place a page built (`appPaths`)
  * is in the tab's own project, as its links are; an address that names a project, or a page
  * outside every project, stays as it is. From a tab outside every project a place stays
- * without one, and its page finds the project (`ProjectlessPlacePage`).
+ * without one, and its page finds the project (`PlaceGate`).
  */
 export function addressFrom(tabProject: string | null, route: string): string {
   const address = canonicalAddress(route);

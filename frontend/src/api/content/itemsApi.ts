@@ -37,9 +37,10 @@ export function getItemVersion(reference: string, signal?: AbortSignal): Promise
 /**
  * The item with this ID at one commit of the project content, such as a change set's head
  * (`GET /projects/{project}/content/items/by-id/{item}`): one read, where listing every item
- * would page through all of them. `resource_not_found` when the commit holds no such item.
+ * would page through all of them; its latest content without a commit. `resource_not_found` when
+ * the commit holds no such item.
  */
-export function getItemVersionById(projectId: string, itemId: string, commit: string, signal?: AbortSignal): Promise<ItemVersion> {
+export function getItemVersionById(projectId: string, itemId: string, commit: string | null, signal?: AbortSignal): Promise<ItemVersion> {
   return requestJson({
     method: "GET",
     path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items/by-id/${encodeURIComponent(itemId)}`, { version: commit }),

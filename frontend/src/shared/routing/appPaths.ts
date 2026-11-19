@@ -4,7 +4,6 @@ import {
   VERSION_SEPARATOR,
   type DocumentAddress,
 } from "../references/contentReferences";
-import { matchPath } from "react-router";
 import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs";
 
 /**
@@ -20,7 +19,7 @@ import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows
  * needed to open the same item again (NFR-16), and users can work in two projects in two
  * tabs"). A page in a project has the address `/p/<project>` + its place; the builders below
  * build places, and a work tab's router adds its project to them as its basename
- * (ADR-0039). `placeAddress` names another project's place. `ROUTE_SCOPES` says which
+ * (ADR-0039). `placeAddress` names another project's place. `ROUTE_SCOPES` (`routeScopes.ts`) says which
  * routes are places in a project and which pages stand outside every project.
  *
  * Action handoffs also use query parameters: pairing takes `?user_code=` from the
@@ -179,100 +178,6 @@ export function carryingReturnAfterSignIn<State extends object>(state: State, fr
 export interface OntologyLocation {
   readonly version: string;
   readonly termIri?: string | null;
-}
-
-/** Whether a route is a place in a project (`/p/<project>` + the pattern) or a page outside every project. */
-export type RouteScope = "project" | "outside";
-
-/**
- * Where every route lives (Q-37). A new route must say it here, and a page outside every
- * project needs its reason in `frontend/scripts/project-routes-baseline.json`
- * (`check-project-routes.mjs`): what names a place never depends on a chosen project.
- */
-export const ROUTE_SCOPES: Readonly<Record<keyof typeof ROUTE_PATTERNS, RouteScope>> = {
-  newTab: "outside",
-  landing: "outside",
-  login: "outside",
-  firstAdministratorSetup: "outside",
-  invitationAcceptance: "outside",
-  joinLink: "outside",
-  verifyEmail: "outside",
-  waitingApproval: "outside",
-  forgotPassword: "outside",
-  resetPassword: "outside",
-  register: "outside",
-  profile: "outside",
-  profilePreferences: "outside",
-  profileConnectors: "outside",
-  profileMemories: "outside",
-  connectorPairing: "outside",
-  connectionCallback: "outside",
-  connectorSetup: "outside",
-  administrationAccounts: "outside",
-  administrationServerKeys: "outside",
-  administrationInstallation: "outside",
-  administrationResearchSpace: "outside",
-  administrationGroups: "outside",
-  administrationGroup: "outside",
-  administrationDeletedProjects: "outside",
-  projects: "outside",
-  projectSettings: "project",
-  projectSettingsAccess: "project",
-  projectSettingsGroup: "project",
-  projectSettingsRules: "project",
-  projectSettingsHistory: "project",
-  projectSettingsGeneral: "project",
-  legacyProjectSettings: "outside",
-  projectIssues: "project",
-  sources: "project",
-  sourcesImport: "project",
-  sourceDocument: "project",
-  legacySources: "project",
-  ontology: "project",
-  ontologyVersion: "project",
-  ontologyTerm: "project",
-  instances: "project",
-  extraction: "project",
-  formerChecks: "project",
-  legacyRegests: "project",
-  formerReleases: "project",
-  release: "project",
-  legacyOntology: "project",
-  legacyData: "project",
-  memories: "outside",
-  threads: "project",
-  threadPreparation: "project",
-  thread: "project",
-  runGraph: "project",
-  threadHostOffer: "project",
-  batch: "project",
-  batchVita: "project",
-  workflows: "project",
-  newStep: "project",
-  newArtifact: "project",
-  newSkill: "project",
-  newLabelList: "project",
-  newCapabilityOverrides: "project",
-  workflow: "project",
-  reviews: "project",
-  review: "project",
-  importProposal: "project",
-  item: "project",
-  itemEdit: "project",
-  issueReport: "outside",
-  help: "outside",
-  helpPage: "outside",
-  legacyGuide: "outside",
-};
-
-/** The patterns of the pages outside every project. */
-const OUTSIDE_PATTERNS: readonly string[] = (Object.keys(ROUTE_SCOPES) as (keyof typeof ROUTE_PATTERNS)[])
-  .filter((key) => ROUTE_SCOPES[key] === "outside")
-  .map((key) => ROUTE_PATTERNS[key]);
-
-/** Whether `pathname` is a page outside every project (signing in, the profile, administration, the projects list). */
-export function isOutsideProjects(pathname: string): boolean {
-  return OUTSIDE_PATTERNS.some((pattern) => matchPath(pattern, pathname) !== null);
 }
 
 /** Where a project's addresses start: `/p/<project>/…`. */

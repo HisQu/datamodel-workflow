@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDocumentAddress } from "../references/contentReferences";
-import { appPaths, entryNumberOfFragment, isOutsideProjects, pathOfRenamedSection, placeAddress, projectAddressOf, segmentPathOfFragment } from "./appPaths";
+import { appPaths, entryNumberOfFragment, pathOfRenamedSection, placeAddress, projectAddressOf, segmentPathOfFragment } from "./appPaths";
 
 // Fictional identifiers in the server's forms: a UUIDv7 item ID and a Git blob ID.
 const DOCUMENT_ID = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a";
@@ -53,15 +53,6 @@ describe("project addresses", () => {
     expect(projectAddressOf(appPaths.thread("run-1"))).toBeNull();
     expect(projectAddressOf("/profile")).toBeNull();
     expect(projectAddressOf("/p/project-a/p/project-b/documents")).toEqual({ projectSegment: "project-b", place: "/documents" });
-  });
-
-  it("tell the pages outside every project from the places in one", () => {
-    for (const outside of [appPaths.profile(), appPaths.projects(), appPaths.administrationGroups(), appPaths.connectorPairing(), "/projects/p1/settings/rules"]) {
-      expect(isOutsideProjects(outside)).toBe(true);
-    }
-    for (const place of [appPaths.sources(), appPaths.thread("run-1"), appPaths.item("item@v1"), appPaths.projectSettings(), appPaths.ontology()]) {
-      expect(isOutsideProjects(place)).toBe(false);
-    }
   });
 });
 

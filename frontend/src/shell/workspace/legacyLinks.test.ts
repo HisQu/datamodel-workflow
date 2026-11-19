@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentPlaceOf, projectForPlace, subjectRoute, thingNamedBy, translateLegacyLink } from "./legacyLinks";
+import { subjectRoute, translateLegacyLink } from "./legacyLinks";
 
 const at = (path: string) => {
   const url = new URL(path, "http://app.invalid");
@@ -52,52 +52,5 @@ describe("old links that named two pages (WA-10, F90)", () => {
 
   it("keeps a `split` the address already has", () => {
     expect(translateLegacyLink(at("/threads/t1?beside=source&split=%2Fworkflows"))).toEqual({ kind: "pair", main: "/threads/t1", side: "/workflows" });
-  });
-});
-
-// Spec: Q-37 and the orchestrator's answer of 19 Nov: every stored or bookmarked address without a project still
-// opens: by the thing it names, else the project last worked in, else the one project the person sees, else the
-// person chooses; never a guess between two projects.
-describe("addresses from before the project was part of every address (Q-37)", () => {
-  const OPENABLE = ["project-a", "project-b"];
-
-  it("opens a Run, its entry, its graph and a result of it in the Run's own project", () => {
-    for (const path of ["/threads/run-1", "/threads/run-1/graph", "/data-model/instances/run-1/4"]) {
-      expect(thingNamedBy(path)).toEqual({ kind: "run", threadId: "run-1" });
-    }
-    expect(projectForPlace(["project-b"], "project-a", OPENABLE)).toEqual({ kind: "open", projectId: "project-b" });
-  });
-
-  it("opens work in preparation in its intent's project, not as a Run", () => {
-    for (const path of ["/threads/new", "/threads/new/"]) expect(thingNamedBy(path)).toEqual({ kind: "preparation" });
-  });
-
-  it("opens a change set under review and an import proposal in the change set's own project", () => {
-    expect(thingNamedBy("/reviews/change-1")).toEqual({ kind: "review", changeSetId: "change-1" });
-    expect(thingNamedBy("/import-proposals/change-2")).toEqual({ kind: "importProposal", changeSetId: "change-2" });
-  });
-
-  it("opens a document in the project whose corpus holds it, at its version or its latest", () => {
-    expect(thingNamedBy(currentPlaceOf(at("/sources/doc-1@v2")))).toEqual({ kind: "document", documentId: "doc-1", version: "v2" });
-    expect(thingNamedBy("/documents/doc-1")).toEqual({ kind: "document", documentId: "doc-1", version: null });
-    expect(thingNamedBy("/documents/import")).toBeNull();
-  });
-
-  it("opens a term, an item and a section, which name no project, in the project last worked in", () => {
-    for (const path of ["/data-model/v1/terms/t", "/items/step@v2", "/documents", "/threads"]) expect(thingNamedBy(path)).toBeNull();
-    expect(projectForPlace(null, "project-b", OPENABLE)).toEqual({ kind: "open", projectId: "project-b" });
-  });
-
-  it("opens the one project the person sees without a project last worked in, and otherwise lets them choose", () => {
-    expect(projectForPlace(null, null, ["project-a"])).toEqual({ kind: "open", projectId: "project-a" });
-    expect(projectForPlace(null, null, OPENABLE)).toEqual({ kind: "choose", choices: OPENABLE });
-    // A project last worked in that the person can't open any more is no answer either.
-    expect(projectForPlace(null, "project-gone", OPENABLE)).toEqual({ kind: "choose", choices: OPENABLE });
-  });
-
-  it("never guesses between two projects a thing names, and opens a thing's project the person can't open there, to say so", () => {
-    expect(projectForPlace(OPENABLE, null, OPENABLE)).toEqual({ kind: "choose", choices: OPENABLE });
-    expect(projectForPlace(OPENABLE, "project-b", OPENABLE)).toEqual({ kind: "open", projectId: "project-b" });
-    expect(projectForPlace(["project-closed"], "project-a", OPENABLE)).toEqual({ kind: "open", projectId: "project-closed" });
   });
 });

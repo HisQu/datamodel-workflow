@@ -58,6 +58,23 @@
     "text": "Diese Adresse nennt kein Projekt. Wählen Sie das Projekt, in dem sie öffnen soll.",
     "title": "In welchem Projekt soll das öffnen?"
   },
+  "placeGate": {
+    "notFound": "Es wurde nicht gefunden: Vielleicht wurde es entfernt, oder die Adresse stimmt nicht.",
+    "refused": "Es gehört zu einem Projekt, das Sie nicht öffnen können. Wer dieses Projekt verwaltet, kann Sie aufnehmen.",
+    "things": {
+      "batch": "diese Stapelverarbeitung",
+      "dataModelVersion": "diese Version des Datenmodells",
+      "document": "dieses Dokument",
+      "importProposal": "diesen Importvorschlag",
+      "item": "dieses Element",
+      "place": "diese Adresse",
+      "preparation": "diese Vorbereitung",
+      "release": "diese Datenveröffentlichung",
+      "review": "dieses Review",
+      "run": "diesen Durchlauf"
+    },
+    "title": "DMW konnte {{thing}} nicht öffnen"
+  },
   "settings": {
     "danger": {
       "confirm": "Projekt löschen",

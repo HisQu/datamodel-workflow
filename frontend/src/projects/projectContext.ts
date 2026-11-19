@@ -6,7 +6,12 @@ import type { LoadState } from "../shared/loading/useLoad";
 
 /** The projects the person can see, loaded once for the window (`ProjectProvider`). */
 export interface ProjectListValue {
+  /** Without a project the server has refused since (`projectRefused`): no chip, title or chooser names it. */
   readonly projects: LoadState<readonly ProjectSummary[]>;
+  /** The server refused `projectId` to the person (gone, or no longer theirs): the window's one verdict on it. */
+  readonly projectRefused: (projectId: string) => void;
+  /** `projectId`'s overview at decisions revision `revision`, one read for every scope of it in the window. */
+  readonly readOverview: (projectId: string, revision: number, signal: AbortSignal) => Promise<ProjectOverview>;
   /** Whether a visible project can be opened: the DMW core only for administrators (F62). */
   readonly mayChoose: (project: ProjectSummary) => boolean;
   readonly reloadProjects: () => void;

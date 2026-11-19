@@ -2,8 +2,9 @@
 // The project is part of the address (Q-37, decided 20 Oct): every working route names its project,
 // `/p/<project>/…`, so nothing that names a place depends on a project chosen elsewhere.
 //
-// 1. Every route says where it lives in `ROUTE_SCOPES` (`src/shared/routing/appPaths.ts`; the compiler
-//    holds it complete). A route outside every project needs its entry, with its reason, in
+// 1. Every route says where it lives in `ROUTE_SCOPES` (`src/shared/routing/routeScopes.ts`; the compiler
+//    holds it complete, and the work tabs' route tables are derived from it). A route outside every
+//    project needs its entry, with its reason, in
 //    `project-routes-baseline.json`: a new route outside the projects fails until someone states why.
 //    An entry whose route is gone or now in a project fails too: remove it (the list only shrinks
 //    by itself; AGENTS.md, ratchet-baselines).
@@ -18,7 +19,7 @@ import { fileURLToPath } from "node:url";
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE = path.resolve(SCRIPTS, "..", "src");
 const BASELINE = path.join(SCRIPTS, "project-routes-baseline.json");
-const APP_PATHS = path.join(SOURCE, "shared", "routing", "appPaths.ts");
+const ROUTE_SCOPES = path.join(SOURCE, "shared", "routing", "routeScopes.ts");
 const LAST_PROJECT_OWNER = "projects/lastProject.ts";
 const LAST_PROJECT_WRITER = "projects/ProjectProvider.tsx";
 
@@ -33,10 +34,10 @@ function sourceFiles(directory = SOURCE) {
 
 /** The routes `ROUTE_SCOPES` puts outside every project. */
 function outsideRoutes() {
-  const text = fs.readFileSync(APP_PATHS, "utf8");
+  const text = fs.readFileSync(ROUTE_SCOPES, "utf8");
   const block = /export const ROUTE_SCOPES[^{]*\{([\s\S]*?)\n\};/.exec(text);
-  if (block === null) throw new Error(`ROUTE_SCOPES not found in ${APP_PATHS}`);
-  return [...block[1].matchAll(/^\s*(\w+):\s*"(project|outside)",/gm)].filter(([, , scope]) => scope === "outside").map(([, key]) => key);
+  if (block === null) throw new Error(`ROUTE_SCOPES not found in ${ROUTE_SCOPES}`);
+  return [...block[1].matchAll(/^\s*(\w+):\s*"outside",/gm)].map(([, key]) => key);
 }
 
 const problems = [];
@@ -45,7 +46,7 @@ const outside = new Set(outsideRoutes());
 for (const key of outside) {
   const reason = baseline[key]?.reason;
   if (typeof reason !== "string" || reason.trim() === "") {
-    problems.push(`${key}: a route outside every project; give it a project (ROUTE_SCOPES "project"), or its reason in project-routes-baseline.json`);
+    problems.push(`${key}: a route outside every project; give it a project (ROUTE_SCOPES "section" or a thing), or its reason in project-routes-baseline.json`);
   }
 }
 for (const key of Object.keys(baseline)) {

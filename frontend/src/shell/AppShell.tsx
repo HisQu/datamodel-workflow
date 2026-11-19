@@ -2,8 +2,8 @@ import IssueReportProvider from "../features/issueReports/IssueReportProvider";
 import SourceDocumentProvider from "../features/sources/document/SourceDocumentProvider";
 import ThreadLiveProvider from "../features/threads/live/ThreadLiveProvider";
 import ProjectProvider from "../projects/ProjectProvider";
+import ProjectScopeProvider from "../projects/ProjectScopeProvider";
 import NewerBuildNotice from "../serverStatus/NewerBuildNotice";
-import ProjectScope from "./ProjectScope";
 import TopBar from "./TopBar";
 import ChromeRouter from "./workspace/ChromeRouter";
 import TabLayoutView from "./workspace/tabs/TabLayoutView";
@@ -25,7 +25,7 @@ interface AppShellProps {
  * owner places every page; the window has no router of its own here, each tab has one. The
  * providers sit above every tab, so the tabs share one live socket for Threads and one set of
  * caches; what belongs to a project is in each tab's own project scope (Q-37), and the top
- * bar's is the active tab's.
+ * bar's is the active tab's, which shares its reads (`ProjectProvider`).
  *
  * Scrolling (F45): each tab's page and sidebar scroll on their own; the window never does.
  * Everything around them clips (`overflow-clip`) instead of hiding overflow: a hidden overflow
@@ -48,7 +48,7 @@ function Workspace({ browser, tabRoutes, accountId }: AppShellProps) {
   return (
     <ProjectProvider workedIn={owner.snapshot.activeProject}>
       <WorkspaceContext.Provider value={owner.chrome}>
-        <ProjectScope projectId={owner.snapshot.activeProject} saysOutOfReach={false}>
+        <ProjectScopeProvider projectId={owner.snapshot.activeProject} outOfReach={null}>
           <IssueReportProvider>
             <div className="app-workspace app-shell flex h-dvh flex-col overflow-clip">
               <ChromeRouter owner={owner}>
@@ -60,7 +60,7 @@ function Workspace({ browser, tabRoutes, accountId }: AppShellProps) {
               </div>
             </div>
           </IssueReportProvider>
-        </ProjectScope>
+        </ProjectScopeProvider>
       </WorkspaceContext.Provider>
     </ProjectProvider>
   );

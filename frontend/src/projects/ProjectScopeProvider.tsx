@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
-import { readProject, type ProjectOverview } from "../api/projectsApi";
+import type { ProjectOverview } from "../api/projectsApi";
 import { isProblemWithCode } from "../errors/uiError";
 import { useLoad } from "../shared/loading/useLoad";
 import { ProjectContext, useProjectList, type ProjectContextValue } from "./projectContext";
@@ -24,18 +24,21 @@ interface ProjectScopeProviderProps {
  */
 export default function ProjectScopeProvider({ projectId, outOfReach, children }: ProjectScopeProviderProps) {
   const list = useProjectList();
-  const { projects, mayChoose, reloadProjects, decisionsRevision, decisionsChanged } = list;
+  const { projects, mayChoose, reloadProjects, decisionsRevision, decisionsChanged, projectRefused, readOverview } = list;
+  const revision = projectId === null ? 0 : decisionsRevision(projectId);
+  const seenRevision = useRef(revision);
+  // One read for every scope of the project in the window (the top bar's and its tabs').
   const loadProject = useCallback(
-    (signal: AbortSignal): Promise<ProjectOverview | null> => (projectId === null ? noProject() : readProject(projectId, signal)),
-    [projectId],
+    (signal: AbortSignal): Promise<ProjectOverview | null> => (projectId === null ? noProject() : readOverview(projectId, seenRevision.current, signal)),
+    [projectId, readOverview],
   );
   const { state, refresh } = useLoad(loadProject);
   // The server's own answer wins over a list read before access ended: the project is gone, or no longer the person's.
   const refused = state.status === "failed" && (isProblemWithCode(state.error, "resource_not_found") || isProblemWithCode(state.error, "permission_denied"));
   const reach = refused ? "outOfReach" : projectReach(list, projectId);
+  // The window's one verdict: no chip, title or chooser names it any longer.
+  useEffect(() => { if (refused && projectId !== null) projectRefused(projectId); }, [refused, projectId, projectRefused]);
   // Who may do what changed in this project, here or in another tab: read it again, keeping the current meanwhile.
-  const revision = projectId === null ? 0 : decisionsRevision(projectId);
-  const seenRevision = useRef(revision);
   useEffect(() => {
     if (revision === seenRevision.current) return;
     seenRevision.current = revision;

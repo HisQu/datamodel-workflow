@@ -14,6 +14,8 @@ vi.mock("../api/projectsApi", () => ({
 const PROJECTS = ["project-a", "project-b"].map((projectId) => ({ projectId, name: `Fictional ${projectId}`, installationOwned: false, basis: null }));
 const LIST: ProjectListValue = {
   projects: { status: "loaded", value: PROJECTS },
+  projectRefused: vi.fn(),
+  readOverview: (projectId, _revision, signal) => readProject(projectId, signal),
   mayChoose: () => true,
   reloadProjects: () => undefined,
   decisionsRevision: () => 0,
@@ -64,5 +66,7 @@ it("says so in place of the page when the server refuses a project the list stil
   vi.mocked(readProject).mockRejectedValueOnce(new UiErrorException({ kind: "problem", problem: refusal }));
   const shown = await render("project-b");
   expect(shown.texts).toEqual(["out of reach"]);
+  // The window's list hears the verdict, so nothing else names the project (Q-37).
+  expect(LIST.projectRefused).toHaveBeenCalledWith("project-b");
   shown.unmount();
 });

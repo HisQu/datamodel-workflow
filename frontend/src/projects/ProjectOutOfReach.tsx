@@ -1,15 +1,16 @@
 import { useTranslation } from "react-i18next";
-import { WorkspaceLink } from "../shell/workspace";
+import { useTabTitle, WorkspaceLink } from "../shell/workspace";
 import { appPaths } from "../shared/routing/appPaths";
 import StatusMessage from "../ui/feedback/StatusMessage";
 
 /**
  * A tab whose project the person can't open (anymore): deleted, or their access ended
  * (Q-37). The tab stays and says so in place, and where to ask (P-B); the projects list
- * opens another.
+ * opens another. The tab's title, kept from before, no longer names the project.
  */
 export default function ProjectOutOfReach() {
   const { t } = useTranslation();
+  useTabTitle({ kind: "other", name: t("projects.outOfReach.title") });
   return (
     <div className="max-w-lg p-4">
       <StatusMessage tone="warning" title={t("projects.outOfReach.title")}>

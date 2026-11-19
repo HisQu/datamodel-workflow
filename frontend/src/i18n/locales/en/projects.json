@@ -58,6 +58,23 @@
     "text": "This address names no project. Choose the project to open it in.",
     "title": "Which project should this open in?"
   },
+  "placeGate": {
+    "notFound": "It was not found: it may have been removed, or the address is wrong.",
+    "refused": "It belongs to a project you can't open. A person who manages that project can add you.",
+    "things": {
+      "batch": "this batch",
+      "dataModelVersion": "this data model version",
+      "document": "this document",
+      "importProposal": "this import proposal",
+      "item": "this item",
+      "place": "this address",
+      "preparation": "this work in preparation",
+      "release": "this data release",
+      "review": "this review",
+      "run": "this Run"
+    },
+    "title": "Could not open {{thing}}"
+  },
   "settings": {
     "danger": {
       "confirm": "Delete project",

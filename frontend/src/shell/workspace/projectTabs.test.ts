@@ -71,7 +71,7 @@ describe("tabs in projects (Q-37)", () => {
 
   // Spec: the owner's answer of 19 Nov: "never lose a person's open tabs: if a stored address cannot be resolved,
   // the tab stays with the 'choose the project' page, not dropped".
-  // Each tab keeps its address; shown, its page finds the project as an old link's does (ProjectlessPlacePage).
+  // Each tab keeps its address; shown, its page finds the project as an old link's does (PlaceGate).
   it("brings back every tab of a layout saved before Q-37, on its address, and focuses the one the window opens on", async () => {
     const before = start("/documents");
     before.controller.open(before.active(), "/threads/run-1#4", "newTab");

@@ -9,7 +9,8 @@ import { sidebarSectionOfPath } from "../../appSections";
 import DetourBack from "../../detour/DetourBack";
 import Sidebar from "../../Sidebar";
 import { PaneSidebarContext, type PaneSidebar } from "../paneSidebar";
-import { useThingInItsProject } from "../useThingInItsProject";
+import PlaceGate from "../PlaceGate";
+import { newThingProjectsCache, ThingProjectsContext } from "../thingProjects";
 import type { WorkspaceController } from "../workspaceController";
 import { WorkspaceContext } from "../workspaceContext";
 import type { TabId, TabRoutes } from "../workspaceTypes";
@@ -31,11 +32,15 @@ export default function TabHost({ controller, tabId, tabRoutes }: TabHostProps) 
   const isActive = useSyncExternalStore(controller.subscribe, () => controller.getSnapshot().activeTab === tabId);
   const contentPlacement = useSyncExternalStore(controller.subscribe, () => controller.getSnapshot().contentPlacement);
   const workspace = useMemo(() => controller.workspaceOf(tabId, isActive, contentPlacement), [controller, tabId, isActive, contentPlacement]);
+  // Which project holds what the tab names, kept across its moves between projects (`PlaceGate`).
+  const [thingProjects] = useState(newThingProjectsCache);
   return (
     <WorkspaceContext.Provider value={workspace}>
-      <ProjectScope projectId={project} saysOutOfReach>
-        <TabRouter key={project ?? ""} controller={controller} tabId={tabId} project={project} tabRoutes={tabRoutes} />
-      </ProjectScope>
+      <ThingProjectsContext.Provider value={thingProjects}>
+        <ProjectScope projectId={project}>
+          <TabRouter key={project ?? ""} controller={controller} tabId={tabId} project={project} tabRoutes={tabRoutes} />
+        </ProjectScope>
+      </ThingProjectsContext.Provider>
     </WorkspaceContext.Provider>
   );
 }
@@ -67,8 +72,6 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
   const openModified = modifiedLinkClick((route, placement) => { controller.open(tabId, route, placement); });
   // Pages outside the sections (projects, items, the profile), sections without a sidebar and a tab outside every project have nothing for it.
   const inProject = useProjects().selectedProjectId !== null;
-  // A thing of another project, named under this tab's project's address, moves to its own (Q-37).
-  useThingInItsProject();
   const section = sidebarSectionOfPath(useLocation().pathname);
   const sidebarOpen = useSyncExternalStore(controller.subscribe, () => !controller.getSnapshot().closedSidebars.includes(tabId));
   const paneSidebar = useMemo<PaneSidebar>(() => ({ isOpen: sidebarOpen, open: () => { controller.setSidebarOpen(tabId, true); } }), [controller, tabId, sidebarOpen]);
@@ -83,7 +86,8 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
           <div className="app-main h-full min-h-0 min-w-0 flex-1 overflow-auto px-6 [container-type:inline-size]">
             {/* One back control for every detour page, in the tab's frame rather than per page (F87, F80). */}
             <DetourBack />
-            <Outlet />
+            {/* A page that names a thing shows only in the thing's own project (Q-37). */}
+            <PlaceGate><Outlet /></PlaceGate>
           </div>
         </div>
       </PaneSidebarContext.Provider>

@@ -20,7 +20,7 @@ export interface WorkspaceStart {
  * The layout the person saved (`saved`), with the window's address opened as a tab in it, or
  * a fresh one on that address. A tab already on it is focused. A tab or recently closed tab
  * saved before Q-37 keeps its address: shown, its page finds its project as an old link's
- * does (`ProjectlessPlacePage`), and the layout keeps the address it opened.
+ * does (`PlaceGate`), and the layout keeps the address it opened.
  */
 export function startWorkspace(location: Location, saved: string | null): WorkspaceStart {
   const { pathname, search, hash } = location;

@@ -1,5 +1,6 @@
 import { useLocation } from "react-router";
-import { isOutsideProjects, projectAddressOf } from "../shared/routing/appPaths";
+import { projectAddressOf } from "../shared/routing/appPaths";
+import { isOutsideProjects } from "../shared/routing/routeScopes";
 import NotFoundPage from "./NotFoundPage";
 
 /**

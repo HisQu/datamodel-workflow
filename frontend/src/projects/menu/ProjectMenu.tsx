@@ -43,7 +43,7 @@ export default function ProjectMenu({ className, moveTo }: { className?: string;
           ? []
           : [
               { id: "current-settings", label: t("projects.menu.settings"), icon: gear, action: { kind: "select", onSelect: settingsOf(current.projectId) } },
-              { id: "current-issues", label: t("projects.menu.issues"), icon: <ChatBubbleLeftRightIcon className="h-4 w-4" />, action: { kind: "select", onSelect: () => { void navigate(appPaths.projectIssues()); } } },
+              { id: "current-issues", label: t("projects.menu.issues"), icon: <ChatBubbleLeftRightIcon className="h-4 w-4" />, action: { kind: "select", onSelect: () => { void navigate(placeAddress(current.projectId, appPaths.projectIssues())); } } },
             ],
     },
     {
