@@ -3,34 +3,51 @@ import { decisionOn, unlisted, type AccessRefusal, type Decision } from "../api/
 import type { PermittedAction } from "../api/permittedActions";
 import type { ProjectOverview, ProjectSummary } from "../api/projectsApi";
 import type { LoadState } from "../shared/loading/useLoad";
-import { writeStoredString } from "../shared/storage/storedString";
 
-/** Where the chosen project is kept in the browser. */
-export const SELECTED_PROJECT_STORAGE_KEY = "dmw.selectedProject";
+/** The projects the person can see, loaded once for the window (`ProjectProvider`). */
+export interface ProjectListValue {
+  /** Without a project the server has refused since (`projectRefused`): no chip, title or chooser names it. */
+  readonly projects: LoadState<readonly ProjectSummary[]>;
+  /** The server refused `projectId` to the person (gone, or no longer theirs): the window's one verdict on it. */
+  readonly projectRefused: (projectId: string) => void;
+  /** `projectId`'s overview at decisions revision `revision`, one read for every scope of it in the window. */
+  readonly readOverview: (projectId: string, revision: number, signal: AbortSignal) => Promise<ProjectOverview>;
+  /** Whether a visible project can be opened: the DMW core only for administrators (F62). */
+  readonly mayChoose: (project: ProjectSummary) => boolean;
+  readonly reloadProjects: () => void;
+  /** How often who may do what in `projectId` changed: each scope of it reads its decisions again. */
+  readonly decisionsRevision: (projectId: string) => number;
+  /** Who may do what in `projectId` changed: every page in it reads its decisions again. */
+  readonly decisionsChanged: (projectId: string) => void;
+}
 
-/** Keep `projectId` as the chosen project: the workspace opens in it. Outside the workspace (a
- * join link's page) this is the way to choose it; inside, `selectProject` does it. */
-export function rememberChosenProject(projectId: string): void {
-  writeStoredString(SELECTED_PROJECT_STORAGE_KEY, projectId);
+export const ProjectListContext = createContext<ProjectListValue | null>(null);
+
+export function useProjectList(): ProjectListValue {
+  const value = useContext(ProjectListContext);
+  if (value === null) {
+    throw new Error("useProjectList must be used inside ProjectProvider.");
+  }
+  return value;
 }
 
 /**
- * The project the user works in. Corpora and all other content belong to one project. The
- * choice is kept in the browser, not in addresses (Q-37 is open).
+ * The project a page is in. Corpora and all other content belong to one project. A page in a
+ * work tab is in the project its tab's address names (Q-37); the top bar is in the active
+ * tab's. `ProjectScopeProvider` gives it; nothing here chooses a project.
  */
 export interface ProjectContextValue {
   /** The projects the user can see. */
   readonly projects: LoadState<readonly ProjectSummary[]>;
-  /** `null` while no project is chosen (or the chosen one is not visible any more). */
+  /** `null` outside every project (the profile, the projects list). */
   readonly selectedProjectId: string | null;
-  /** The chosen project and what the user may do in it; `null` while none is chosen. */
+  /** The project and what the user may do in it; `null` outside every project. */
   readonly selectedProject: LoadState<ProjectOverview> | null;
-  readonly selectProject: (projectId: string) => void;
-  /** Whether a visible project can be the chosen one: the DMW core only for administrators (F62). */
+  /** Whether a visible project can be opened: the DMW core only for administrators (F62). */
   readonly mayChoose: (project: ProjectSummary) => boolean;
   readonly reloadProjects: () => void;
-  /** Reads the chosen project's permitted actions again, keeping the current ones meanwhile,
-   * after a change to roles, groups or rules. */
+  /** Reads the project's permitted actions again, keeping the current ones meanwhile, after a
+   * change to roles, groups or rules; every page in the project follows. */
   readonly refreshSelectedProject: () => void;
 }
 
@@ -44,14 +61,14 @@ export function useProjects(): ProjectContextValue {
   return value;
 }
 
-/** The user's decision on `action` in the chosen project (SOT-02); until it has loaded, nothing is offered. */
+/** The user's decision on `action` in the page's project (SOT-02); until it has loaded, nothing is offered. */
 export function chosenProjectDecision(context: ProjectContextValue, action: PermittedAction): Decision<AccessRefusal> {
   const chosen = context.selectedProject;
   return chosen?.status === "loaded" ? decisionOn(chosen.value.decisions, action, chosen.value.project.projectId) : unlisted(context.selectedProjectId);
 }
 
-/** The user's decision on `action` in `projectId`, which a view beside the chosen project may show: known for the
- * chosen project only, so in any other it isn't offered. */
+/** The user's decision on `action` in `projectId`, which a view in another project may show: known for the
+ * page's own project only, so in any other it isn't offered. */
 export function projectDecision(context: ProjectContextValue, projectId: string, action: PermittedAction): Decision<AccessRefusal> {
   return context.selectedProjectId === projectId ? chosenProjectDecision(context, action) : unlisted(projectId);
 }

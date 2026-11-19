@@ -21,7 +21,7 @@
     "title": "Replace the corpus with document records"
   },
   "requirements": [],
-  "tool": "01a158ba-27e7-7550-a673-1d9c481bb1fd@8514ea5edac2ef8075a13be925012dc90da3a46b",
+  "tool": "01a158ba-27e7-7550-a673-1d9c481bb1fd@f9050e703d6d85f5a79ff5496b724bf05a828b7e",
   "translations": {
     "de": {
       "description": "Validiert die gewählte Datei und schlägt ihre Dokumentdatensätze als vollständigen Ersatz zur Prüfung vor.",

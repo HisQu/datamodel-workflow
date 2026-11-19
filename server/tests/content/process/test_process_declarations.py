@@ -27,14 +27,8 @@ from dmw.content.process.declarations.step_declarations import (
 from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.definition_files import parse_definition, serialise_definition
 from dmw.content.process.steps import AgentStepDefinition, StepContent
-from dmw.content.process.tools import (
-    EnumParameter,
-    IntegerParameter,
-    ModelUse,
-    StringParameter,
-    ToolInput,
-    ToolInterface,
-)
+from dmw.content.process.tool_parameters import EnumParameter, IntegerParameter, StringParameter
+from dmw.content.process.tools import ModelUse, ToolInput, ToolInterface
 from dmw.content.process.value_kinds import ValueKind
 from dmw.kernel.ids import ItemId
 from tests.content.fictional_definitions import REVIEW_STEP, annotation_step

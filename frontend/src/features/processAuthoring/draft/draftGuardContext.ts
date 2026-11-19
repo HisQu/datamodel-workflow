@@ -10,7 +10,8 @@ export interface DirtyEditor {
 }
 export interface DraftGuardContextValue {
   register: (id: string, editor: DirtyEditor) => () => void;
-  requestClose: (close: () => void, id?: string) => void;
+  /** Runs `close` once the dirty editors (`id`'s alone, when given) are saved or dropped; `kept` when the person keeps them. */
+  requestClose: (close: () => void, id?: string, kept?: () => void) => void;
 }
 export const DraftGuardContext = createContext<DraftGuardContextValue>({
   register: () => () => undefined,

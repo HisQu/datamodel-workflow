@@ -14,9 +14,19 @@ const storedHidden = (projectId: string) => readStoredStringSet(hiddenStorageKey
 
 const NO_CORPORA = (): Promise<readonly CorpusSummary[]> => Promise.resolve([]);
 
-/** Loads the chosen project's corpora; remembers the chosen and the hidden corpora per project in the browser. */
+/**
+ * This window's other work tabs, each with its own selection (Q-37), are told of a stored change
+ * as other windows are by the browser's `storage` event. `from` is the writing tab's, which holds
+ * its change already.
+ */
+const thisWindow = new EventTarget();
+interface StoredChange { readonly key: string; readonly from: object }
+const tellThisWindow = (key: string, from: object) => { thisWindow.dispatchEvent(new CustomEvent<StoredChange>("stored", { detail: { key, from } })); };
+
+/** Loads the page's project's corpora; remembers the chosen and the hidden corpora per project in the browser. */
 export default function CorpusSelectionProvider({ children }: { children: ReactNode }) {
   const { selectedProjectId } = useProjects();
+  const [self] = useState(() => ({}));
   const [choice, setChoice] = useState<{ readonly projectId: string; readonly corpusId: string } | null>(null);
 
   const load = useCallback(
@@ -26,8 +36,10 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
   const { state: corpora, reload } = useLoad(load);
   const reloadCorpora = useCallback(() => {
     reload();
-    if (selectedProjectId !== null) writeStoredString(changedStorageKeyOf(selectedProjectId), new Date().toISOString());
-  }, [reload, selectedProjectId]);
+    if (selectedProjectId === null) return;
+    writeStoredString(changedStorageKeyOf(selectedProjectId), new Date().toISOString());
+    tellThisWindow(changedStorageKeyOf(selectedProjectId), self);
+  }, [reload, selectedProjectId, self]);
 
   const chosenCorpusId =
     selectedProjectId === null
@@ -43,8 +55,9 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
       }
       writeStoredString(storageKeyOf(selectedProjectId), corpusId);
       setChoice({ projectId: selectedProjectId, corpusId });
+      tellThisWindow(storageKeyOf(selectedProjectId), self);
     },
-    [selectedProjectId],
+    [selectedProjectId, self],
   );
 
   const [hidden, setHidden] = useState<{ readonly projectId: string; readonly corpusIds: ReadonlySet<string> } | null>(null);
@@ -52,26 +65,36 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
     () => (selectedProjectId === null ? new Set() : hidden?.projectId === selectedProjectId ? hidden.corpusIds : storedHidden(selectedProjectId)),
     [hidden, selectedProjectId],
   );
-  // The split view's panes are separate windows: each follows the other's stored choices, and reads
-  // the corpora again when the other changed them, as an import there does.
+  // The split view's panes are separate windows, and each work tab has its own selection: each
+  // follows the others' stored choices, and reads the corpora again when another changed them, as
+  // an import there does.
   useEffect(() => {
     if (selectedProjectId === null) {
       return undefined;
     }
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === hiddenStorageKeyOf(selectedProjectId)) {
+    const follow = (key: string | null, newValue: string | null) => {
+      if (key === null || key === hiddenStorageKeyOf(selectedProjectId)) {
         setHidden({ projectId: selectedProjectId, corpusIds: storedHidden(selectedProjectId) });
       }
-      if (event.key === storageKeyOf(selectedProjectId) && event.newValue !== null) {
-        setChoice({ projectId: selectedProjectId, corpusId: event.newValue });
+      if (key === storageKeyOf(selectedProjectId) && newValue !== null) {
+        setChoice({ projectId: selectedProjectId, corpusId: newValue });
       }
-      if (event.key === null || event.key === changedStorageKeyOf(selectedProjectId)) {
+      if (key === null || key === changedStorageKeyOf(selectedProjectId)) {
         reload();
       }
     };
+    const onStorage = (event: StorageEvent) => { follow(event.key, event.newValue); };
+    const onStored = (event: Event) => {
+      const { key, from } = (event as CustomEvent<StoredChange>).detail;
+      if (from !== self) follow(key, readStoredString(key));
+    };
     window.addEventListener("storage", onStorage);
-    return () => { window.removeEventListener("storage", onStorage); };
-  }, [selectedProjectId, reload]);
+    thisWindow.addEventListener("stored", onStored);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      thisWindow.removeEventListener("stored", onStored);
+    };
+  }, [selectedProjectId, reload, self]);
 
   const showCorpus = useCallback(
     (corpusId: string, shown: boolean) => {
@@ -84,8 +107,9 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
       else next.add(corpusId);
       writeStoredStringSet(hiddenStorageKeyOf(selectedProjectId), next);
       setHidden({ projectId: selectedProjectId, corpusIds: next });
+      tellThisWindow(hiddenStorageKeyOf(selectedProjectId), self);
     },
-    [selectedProjectId],
+    [selectedProjectId, self],
   );
 
   const value = useMemo<CorpusSelectionValue>(() => {

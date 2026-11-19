@@ -81,7 +81,7 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@811689e1eebcce4df2517ccf9a970e830c6bc9a1"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@96073e44fb3df076372af077c72a53a076794fd0"
     },
     {
       "input_bindings": {
@@ -89,7 +89,7 @@
       },
       "key": "questions",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@774d77dc0556f0623c484bffb67aea930b54ddcf"
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@2e5c706f51afce98f6b97197a469f187b7910572"
     },
     {
       "input_bindings": {
@@ -98,17 +98,17 @@
       "key": "term_candidates",
       "role": "main",
       "start": "automatic",
-      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@5b34c4c05255098aea8c11729e123740375dba93"
+      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@778f11d5ed3e825cd19808975afaa81346d7c2fb"
     },
     {
       "key": "equivalent_terms",
       "role": "input",
-      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@941eafa5a19241e62dbfada8929b0c7de7caa761"
+      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@28809f5ea52c966432808652ada332a70e822e66"
     },
     {
       "key": "examples",
       "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@da5f694f97ce7ca19fe5e301b8c485e6ef6ad120"
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@ec4a0b46cc960ecd6131fbb00b2e02c462b565fe"
     },
     {
       "input_bindings": {
@@ -152,7 +152,7 @@
       "key": "coverage",
       "role": "main",
       "start": "automatic",
-      "step": "01a1a085-e143-704d-917c-b1c53d89f30f@65242515f3190ffa56bb27ed50e296e312d78c25"
+      "step": "01a1a085-e143-704d-917c-b1c53d89f30f@58051df38405a02d7342ce50d4e76335dbe45e84"
     },
     {
       "input_bindings": {

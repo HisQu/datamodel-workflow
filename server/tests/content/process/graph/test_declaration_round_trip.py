@@ -38,14 +38,9 @@ from dmw.content.process.graph.process_graph import (
 )
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.steps import StepContent
+from dmw.content.process.tool_parameters import EnumParameter, NumberParameter
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
-from dmw.content.process.tools import (
-    EnumParameter,
-    NumberParameter,
-    ToolContent,
-    ToolInterface,
-    parse_tool,
-)
+from dmw.content.process.tools import ToolContent, ToolInterface, ToolOutput, parse_tool
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError
@@ -268,19 +263,27 @@ def _held_in_order(declarations: GraphDeclarations) -> GraphDeclarations:
     )
 
 
-def _graph_tool(interface: ToolInterface, descriptions: Mapping[str, str | None]) -> GraphTool:
+def _graph_tool(interface: ToolInterface, outputs: Mapping[str, ToolOutput]) -> GraphTool:
     return GraphTool(
         inputs={
             name: GraphToolInput(
                 accepts=tuple(TypeRef.of_stored(kind) for kind in tool_input.accepts),
                 required=tool_input.required,
+                label=tool_input.label,
                 description=tool_input.description,
             )
             for name, tool_input in interface.inputs.items()
         },
         parameters=dict(interface.parameters),
         outputs={
-            name: GraphToolOutput(TypeRef.of_stored(kind), descriptions.get(name))
+            name: GraphToolOutput(
+                TypeRef.of_stored(kind),
+                *(
+                    (outputs[name].label, outputs[name].description)
+                    if name in outputs
+                    else (None, None)
+                ),
+            )
             for name, kind in interface.outputs.items()
         },
         model_use=interface.model_use,
@@ -305,8 +308,7 @@ def test_declarations_survive_the_graph_on_every_seed(seed: str) -> None:
                 placed_as_declared(use, IRIS) for use in content.steps
             )
         if isinstance(content, ToolContent):
-            descriptions = {name: output.description for name, output in content.outputs.items()}
-            assert reader.tool(subject) == _graph_tool(content.interface(), descriptions)
+            assert reader.tool(subject) == _graph_tool(content.interface(), content.outputs)
             checked += 1
     assert checked > 0
 

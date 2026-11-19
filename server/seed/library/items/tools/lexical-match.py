@@ -9,30 +9,43 @@
 # [translations."de"]
 # name = "lexical_match"
 # description = "Ordnet Texteinheiten danach, wie gut ihre Wörter zur Suchanfrage passen."
+# input_labels = {"query" = "Suchtext", "units" = "Texte"}
+# input_descriptions = {"query" = "Der Text, mit dem verglichen wird; mehrere Texte werden zeilenweise verbunden.", "units" = "Die zu ordnenden Texte, jeder mit eigener Referenz."}
+# setting_labels = {"depth" = "Treffer", "exclude_exact" = "Gleiche Texte auslassen"}
+# setting_descriptions = {"depth" = "Wie viele beste Treffer höchstens behalten werden.", "exclude_exact" = "Ob ein Text, der dem Suchtext gleicht, ausgelassen wird."}
+# output_labels = {"ranking" = "Rangfolge"}
+# output_descriptions = {"ranking" = "Die Texte, die Wörter mit dem Suchtext teilen, der beste Treffer zuerst."}
 #
 # [inputs.query]
+# label = "Query"
 # accepts = ["text_units", "text"]
 # required = true
-# description = "Raw subject; multiple text units are joined by one newline without normalisation."
+# description = "The text to compare with; several texts are joined line by line."
 #
 # [inputs.units]
+# label = "Texts"
 # accepts = ["text_units"]
 # required = true
-# description = "Raw candidate texts with unique unit references and verified text_sha256."
+# description = "The texts to rank, each with its own reference."
 #
 # [parameters.depth]
+# label = "Results"
 # type = "integer"
 # minimum = 1
 # maximum = 100
 # default = 100
+# description = "How many best matches to keep at most."
 #
 # [parameters.exclude_exact]
+# label = "Skip identical texts"
 # type = "boolean"
 # default = true
+# description = "Whether a text identical to the query is left out."
 #
 # [outputs.ranking]
+# label = "Ranking"
 # kind = "item_refs"
-# description = "Positive BM25 hits, best first; exact raw-text matches excluded before the depth limit."
+# description = "The texts that share words with the query, best match first."
 #
 # [limits]
 # timeout_seconds = 120
