@@ -10,6 +10,8 @@ import TabLayoutView from "./TabLayoutView";
 import i18n from "../../../i18n";
 
 vi.mock("./TabHost", () => ({ default: () => null }));
+// The window's projects, still loading: tabs carry no project's name.
+vi.mock("../../../projects/projectContext", async (original) => ({ ...await original(), useProjectList: () => ({ projects: { status: "loading" } }) }));
 
 let host: HTMLDivElement;
 let root: Root;

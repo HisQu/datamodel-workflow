@@ -15,7 +15,7 @@ import { placePathnameOf } from "../workspaceAddress";
 import { tabPlace } from "./tabLayout";
 import { layoutString, PAGE_LABELS } from "./tabLabels";
 import TabHost from "./TabHost";
-import { useProjects } from "../../../projects/projectContext";
+import { useProjectList } from "../../../projects/projectContext";
 import Chip from "../../../ui/feedback/Chip";
 
 const ICONS: IIcons = {
@@ -36,7 +36,7 @@ interface TabLayoutViewProps {
 export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewProps) {
   const { t } = useTranslation();
   const { recentlyClosed, tabProjects, activeProject } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const { projects } = useProjects();
+  const { projects } = useProjectList();
   const projectName = (projectId: string | null) => (projectId === null || projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId)?.name ?? null);
   const tooltip = useAnchoredTooltip<string>();
   const factory = useCallback(

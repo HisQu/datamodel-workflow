@@ -24,7 +24,7 @@ vi.mock("../../../projects/projectContext", () => ({
 }));
 vi.mock("../import/useImportPreparation", () => ({ useImportPreparation: () => null }));
 const workspaceOpen = vi.hoisted(() => vi.fn());
-vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: workspaceOpen }) }));
+vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: workspaceOpen, addressOf: (route: string) => route }) }));
 vi.mock("../../../api/content/corporaApi", () => ({
   listCorpora: vi.fn(() => Promise.resolve([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays")])),
 }));
