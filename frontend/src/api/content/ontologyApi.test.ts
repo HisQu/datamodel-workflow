@@ -35,8 +35,17 @@ describe("readModelVersionChecksBody", () => {
         status: "fail",
         summary: "A case fails.",
         cases: [
-          { kind: "evidence_rehearsal", check_id: "ex@1", title: "A quoted monk", status: "fail", summary: "Evidence: not in its passage.", witness: false },
-          { kind: "shape_terms", check_id: "sh@1", title: null, status: "pass", summary: "Names only the data model's terms.", witness: false },
+          { kind: "evidence_rehearsal", check_id: "ex@1", title: "A quoted monk", status: "fail", summary: "Evidence: not in its passage.", witness: false, findings: [], finding_count: 0 },
+          {
+            kind: "shape_terms",
+            check_id: "sh@1",
+            title: null,
+            status: "fail",
+            summary: "1 term the shapes name is not in the data model.",
+            witness: false,
+            findings: ["<https://example.invalid/fictional#source> (sh:path, no property of the data model)"],
+            finding_count: 1,
+          },
         ],
       }),
     );
@@ -44,7 +53,10 @@ describe("readModelVersionChecksBody", () => {
     expect(read.readiness.summary).toBe("A case fails.");
     expect(read.readiness.cases.map(({ kind, status, title, summary }) => ({ kind, status, title, summary }))).toEqual([
       { kind: "evidence_rehearsal", status: "fail", title: "A quoted monk", summary: "Evidence: not in its passage." },
-      { kind: "shape_terms", status: "pass", title: null, summary: "Names only the data model's terms." },
+      { kind: "shape_terms", status: "fail", title: null, summary: "1 term the shapes name is not in the data model." },
     ]);
+    // Its problems are its findings, which the one list shows by their terms' names (P-F).
+    expect(read.readiness.cases[1]?.findingMessages).toEqual(["<https://example.invalid/fictional#source> (sh:path, no property of the data model)"]);
+    expect(read.readiness.cases[1]?.findingCount).toBe(1);
   });
 });

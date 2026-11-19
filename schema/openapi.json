@@ -15910,6 +15910,17 @@
             "title": "Check Id",
             "type": "string"
           },
+          "finding_count": {
+            "description": "All its problems, listed or not.",
+            "title": "Finding Count",
+            "type": "integer"
+          },
+          "findings": {
+            "description": "Its first problems in the checks' own words; IRIs in angle brackets.",
+            "items": {"type": "string"},
+            "title": "Findings",
+            "type": "array"
+          },
           "kind": {
             "$ref": "#/components/schemas/ReadinessCaseKind",
             "description": "positive_example (must conform and be admitted as instance data), evidence_rehearsal (a known statement of it through evidence admission), negative_example (must report its expected violations), question (asked over an example), or shape_terms (a shapes item names only the data model's terms)."
@@ -15932,7 +15943,16 @@
             "type": "boolean"
           }
         },
-        "required": ["kind", "check_id", "title", "status", "summary", "witness"],
+        "required": [
+          "kind",
+          "check_id",
+          "title",
+          "status",
+          "summary",
+          "witness",
+          "findings",
+          "finding_count"
+        ],
         "title": "ReadinessCaseBody",
         "type": "object"
       },

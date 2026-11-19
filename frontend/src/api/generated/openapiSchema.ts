@@ -15233,6 +15233,16 @@ export interface components {
              * @description The example's, question's or shapes item's VersionRef.
              */
             check_id: string;
+            /**
+             * Finding Count
+             * @description All its problems, listed or not.
+             */
+            finding_count: number;
+            /**
+             * Findings
+             * @description Its first problems in the checks' own words; IRIs in angle brackets.
+             */
+            findings: string[];
             /** @description positive_example (must conform and be admitted as instance data), evidence_rehearsal (a known statement of it through evidence admission), negative_example (must report its expected violations), question (asked over an example), or shape_terms (a shapes item names only the data model's terms). */
             kind: components["schemas"]["ReadinessCaseKind"];
             /** @description not_checked: not exercised. */

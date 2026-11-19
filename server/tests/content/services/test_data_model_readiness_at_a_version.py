@@ -128,7 +128,12 @@ async def test_a_version_whose_example_uses_an_undeclared_property_is_not_ready_
     failed = {case.kind for case in before.cases if case.status is CheckStatus.FAILED}
     assert failed == {ReadinessCaseKind.POSITIVE_EXAMPLE, ReadinessCaseKind.SHAPE_TERMS}
     (refused,) = (c for c in before.cases if c.kind is ReadinessCaseKind.POSITIVE_EXAMPLE)
-    assert f"<{FICTIONAL_NAMESPACE}name> is no property of the bound data model" in refused.summary
+    # Each problem is a finding, shown by its terms' names; the summary names no IRI.
+    assert any(
+        f"<{FICTIONAL_NAMESPACE}name> is no property of the bound data model" in finding
+        for finding in refused.findings
+    )
+    assert "<" not in refused.summary
 
     view = await content.project_change_sets.propose_change_set(
         project_id=project,

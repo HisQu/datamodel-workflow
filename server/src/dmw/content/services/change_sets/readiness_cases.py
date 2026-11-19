@@ -40,7 +40,7 @@ from dmw.content.project.item_contents import CheckedGraph
 from dmw.kernel.checks import CheckStatus, ExactSolutions
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from dmw.content.project.check_requests import VersionChecks
     from dmw.content.services.change_sets.instance_data import CheckedInstanceData
@@ -53,7 +53,8 @@ if TYPE_CHECKING:
     )
     from dmw.kernel.refs import CollectionVersionRef
 
-_LISTED_PROBLEMS: Final = 3
+LISTED_FINDINGS: Final = 20
+"""A case lists at most this many of its problems; `finding_count` counts them all."""
 
 
 class ReadinessCaseKind(StrEnum):
@@ -75,6 +76,10 @@ class ReadinessCase:
     witness: bool = False
     """A positive example that conforms and is admitted, its evidence rehearsal, or a question that
     recovered its declared rows over one: what readiness needs at least one of each of."""
+    findings: tuple[str, ...] = ()
+    """Its problems in the checks' own words, as a check's findings: the screen names their terms
+    by name, never by IRI, which a summary could not."""
+    finding_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,13 +141,25 @@ def readiness_cases(
         cases.append(case)
     for shapes in checks.shapes_checks[CheckedGraph.MODEL]:
         unresolved = shape_terms.get(shapes.check_id, ())
+        case = ReadinessCase(
+            kind=ReadinessCaseKind.SHAPE_TERMS,
+            check_id=shapes.check_id,
+            title=shapes.title,
+            status=CheckStatus.FAILED if unresolved else CheckStatus.PASSED,
+            summary=(
+                f"{_counted(len(unresolved), 'term')} the shapes name "
+                f"{_is(len(unresolved))} not in the data model."
+                if unresolved
+                else "Every class and property the shapes name is in the data model."
+            ),
+        )
         cases.append(
-            ReadinessCase(
-                kind=ReadinessCaseKind.SHAPE_TERMS,
-                check_id=shapes.check_id,
-                title=shapes.title,
-                status=CheckStatus.FAILED if unresolved else CheckStatus.PASSED,
-                summary=_shape_terms_summary(unresolved),
+            _with_findings(
+                case,
+                (
+                    f"<{term.iri}> ({term.where}, no {term.role} of the data model)"
+                    for term in unresolved
+                ),
             )
         )
     return tuple(cases)
@@ -201,11 +218,9 @@ def rehearsal_case(
             if (CheckStatus.CANNOT_RUN if result is None else result.status) is status
         ]
         if stopped:
-            return replace(
-                evidence,
-                status=status,
-                summary=f"Over its admitted output: {'; '.join(stopped[:_LISTED_PROBLEMS])}",
-            )
+            verb = "could not run" if status is CheckStatus.CANNOT_RUN else "failed"
+            summary = f"Over its admitted output, {_counted(len(stopped), 'question')} {verb}."
+            return _with_findings(replace(evidence, status=status, summary=summary), stopped)
     recovered = [
         question
         for question, result in answered
@@ -295,15 +310,11 @@ def _positive_example(
     if admitted is CheckStatus.FAILED or (
         admitted is CheckStatus.CANNOT_RUN and checked.status is not CheckStatus.FAILED
     ):
-        reasons = "; ".join(problem.reason for problem in admission.problems[:_LISTED_PROBLEMS])
         verb = "is refused" if admitted is CheckStatus.FAILED else "could not be checked"
-        return ReadinessCase(
-            checked.kind,
-            check_id,
-            title,
-            admitted,
-            f"Its output {verb} as instance data{': ' + reasons if reasons else '.'}",
+        refused = ReadinessCase(
+            checked.kind, check_id, title, admitted, f"Its output {verb} as instance data."
         )
+        return _with_findings(refused, (problem.reason for problem in admission.problems))
     if checked.status is not CheckStatus.PASSED:
         return checked
     return ReadinessCase(
@@ -316,12 +327,15 @@ def _positive_example(
     )
 
 
-def _shape_terms_summary(unresolved: Sequence[UnresolvedShapeTerm]) -> str:
-    if not unresolved:
-        return "Every class and property the shapes name is in the data model."
-    listed = ", ".join(
-        f"<{term.iri}> ({term.where}, no {term.role} of the data model)"
-        for term in unresolved[:_LISTED_PROBLEMS]
-    )
-    more = len(unresolved) - _LISTED_PROBLEMS
-    return f"Unresolved: {listed}{f', and {more} more' if more > 0 else ''}."
+def _with_findings(case: ReadinessCase, problems: Iterable[str]) -> ReadinessCase:
+    """`case` listing its problems as its findings, counting them all."""
+    listed = tuple(problems)
+    return replace(case, findings=listed[:LISTED_FINDINGS], finding_count=len(listed))
+
+
+def _counted(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
+def _is(count: int) -> str:
+    return "is" if count == 1 else "are"

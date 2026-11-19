@@ -211,7 +211,8 @@ def test_an_example_refused_as_instance_data_fails_readiness() -> None:
     assert status is CheckStatus.FAILED
     (example,) = (case for case in cases if case.kind is ReadinessCaseKind.POSITIVE_EXAMPLE)
     assert example.status is CheckStatus.FAILED
-    assert "is no property of the bound data model" in example.summary
+    assert any("is no property of the bound data model" in f for f in example.findings)
+    assert "<" not in example.summary
 
 
 def test_a_question_over_a_refused_example_is_no_witness() -> None:
@@ -243,6 +244,15 @@ def test_a_shape_naming_an_undeclared_property_fails_readiness() -> None:
     unresolved = (UnresolvedShapeTerm(f"{EX}source", ShapeTermRole.PROPERTY, "sh:path"),)
 
     assert _verdict(unresolved=unresolved)[0] is CheckStatus.FAILED
+    (case,) = (
+        case
+        for case in readiness_cases(
+            _checks(), {}, {POSITIVE.check_id: ADMITTED}, {SHAPES.check_id: unresolved}
+        )
+        if case.kind is ReadinessCaseKind.SHAPE_TERMS
+    )
+    assert any(f"<{EX}source>" in finding for finding in case.findings)
+    assert "<" not in case.summary
 
 
 @pytest.mark.parametrize(
@@ -437,7 +447,7 @@ def test_a_question_failing_over_the_admitted_output_fails_the_rehearsal() -> No
     )
 
     assert rehearsal.status is CheckStatus.FAILED
-    assert AMOUNT.title in rehearsal.summary
+    assert any(AMOUNT.title in finding for finding in rehearsal.findings)
 
 
 def test_a_zero_answer_question_over_the_admitted_output_passes_but_witnesses_nothing() -> None:

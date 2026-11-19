@@ -3,6 +3,7 @@ import { requestJson, withQuery } from "../http/httpClient";
 import {
   readArray,
   readBoolean,
+  readInteger,
   readNullableInteger,
   readNullableString,
   readObject,
@@ -344,8 +345,8 @@ export function readModelVersionChecksBody(body: unknown): ModelVersionChecks {
           status: readOneOf(readinessCase, "status", CHECK_STATUSES),
           title: readNullableString(readinessCase, "title"),
           summary: readString(readinessCase, "summary"),
-          findingMessages: [],
-          findingCount: 0,
+          findingMessages: readStringList(readinessCase, "findings"),
+          findingCount: readInteger(readinessCase, "finding_count"),
           ruleSet: null,
           consolidation: null,
         };

@@ -324,6 +324,10 @@ class ReadinessCaseBody(_Body):
         description="A positive example admitted, its rehearsal, or a question that "
         "recovered its declared rows over one; readiness needs one of each."
     )
+    findings: list[str] = Field(
+        description="Its first problems in the checks' own words; IRIs in angle brackets."
+    )
+    finding_count: int = Field(description="All its problems, listed or not.")
 
     @classmethod
     def of(cls, case: ReadinessCase) -> Self:
@@ -334,6 +338,8 @@ class ReadinessCaseBody(_Body):
             status=case.status,
             summary=case.summary,
             witness=case.witness,
+            findings=list(case.findings),
+            finding_count=case.finding_count,
         )
 
 
