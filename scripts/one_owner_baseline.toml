@@ -327,24 +327,6 @@ count = 1
 reason = "C-09: text-corpus loads seed/library/repin.py by file for library step repinning; replace this cross-seed loader with the server's seed-code owner."
 
 [[sites]]
-rule = "sidecar-write"
-path = "server/src/dmw/content/git_host/connection_records.py"
-count = 2
-reason = "CP-17: serializes connection records to a temporary JSON sidecar and replaces the target; route persistence through the shared sidecar writer when introduced."
-
-[[sites]]
-rule = "sidecar-write"
-path = "server/src/dmw/content/git_host/mirror.py"
-count = 1
-reason = "CP-17: writes the mirror fetch/settings state JSON directly; route persistence through the shared sidecar writer when introduced."
-
-[[sites]]
-rule = "sidecar-write"
-path = "server/src/dmw/content/git_host/workspaces.py"
-count = 2
-reason = "CP-17: serializes workspace mounts to a temporary JSON sidecar and replaces the target; route persistence through the shared sidecar writer when introduced."
-
-[[sites]]
 rule = "write-route"
 path = "server/src/dmw/api/routes/content/change_sets/change_sets.py"
 count = 5

@@ -23,9 +23,9 @@ from pygit2.errors import Passthrough
 
 from dmw.content.git_host.model import MirrorFetchResult, MirrorIn, MirrorStatus, RefOrigin
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
+from dmw.content.git_host.sidecars import write_sidecar
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.json_forms import readable_json_bytes
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -91,7 +91,7 @@ def write_host_state(directory: Path, state: HostState) -> None:
         if state.last_fetched_at is None
         else state.last_fetched_at.isoformat(),
     }
-    (directory / HOST_STATE_FILE_NAME).write_bytes(readable_json_bytes(document))
+    write_sidecar(directory / HOST_STATE_FILE_NAME, document)
 
 
 def check_mirror_settings(mirror: MirrorIn, *, allow_local: bool) -> None:
