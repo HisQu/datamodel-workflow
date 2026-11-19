@@ -29,7 +29,6 @@ export function recordedProblemError(problem: RecordedProblem): UiError {
   };
 }
 
-/** The tested program a failed session's Run offers its PC's owner (ADR-0046 D-5): the agent on that PC and the version its connector pins. */
 /**
  * The agent whose session failed while the person's own install ran; `null` otherwise, and for
  * connectors that predate naming the agent in the failure. Whether and which tested version to
