@@ -144,6 +144,8 @@
       "opened": "Opened on {{pc}}.",
       "signInOpen": "A sign-in is open on {{pc}} already. Finish it there in the browser.",
       "signInStarted": "The sign-in opened on {{pc}}. Finish it there in the browser.",
+      "testedDownloading": "{{pc}} is downloading the tested version.",
+      "testedSwitched": "{{pc}} uses the tested version now.",
       "tooSoon": "Asked {{pc}} a moment ago: look there, or try again in a few seconds.",
       "updateNeeded": "Update the DMW Connector on {{pc}} to open its page from here."
     },
@@ -157,6 +159,12 @@
     "models_other": "{{count}} LLMs",
     "none": "No PC has reported its agents yet. Set up your PC, and they show up here.",
     "perPc": "On each PC",
+    "program": {
+      "bundled": "Bundled {{version}}",
+      "bundledMissing": "Bundled {{version}}, not downloaded yet",
+      "own": "Your install {{version}}"
+    },
+    "programs": "Programs",
     "setUpOn": "Set up on {{pc}}",
     "signInOn": "Sign in on {{pc}}",
     "states": {
@@ -167,7 +175,8 @@
       "offline": "PC offline",
       "ready": "Ready"
     },
-    "title": "Agents and API keys"
+    "title": "Agents and API keys",
+    "useTestedOn": "Use the tested version {{version}} on {{pc}}"
   },
   "routes": {
     "agent": "Agent (ACP)",

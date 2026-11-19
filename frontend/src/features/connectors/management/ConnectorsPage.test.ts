@@ -31,7 +31,7 @@ vi.mock("../../../session/sessionContext",() => ({ useSession: () => ({ session:
 const AT = "2026-11-03T12:48:00.000Z";
 
 function claude(status: ReportedAgent["status"]): ReportedAgent {
-  return { agentId: "claude-code", status, unavailableBecause: status === "ready" ? null : status, title: "Claude Code", models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0 };
+  return { agentId: "claude-code", status, unavailableBecause: status === "ready" ? null : status, title: "Claude Code", models: [], modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: null, omittedFacts: 0, program: null };
 }
 
 function pcWith(agent: ReportedAgent): ListedConnector {

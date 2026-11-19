@@ -16,8 +16,10 @@ from typing import TYPE_CHECKING, Final
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub.pc_requests import AnswerWaits
 from dmw.threads.protocol.connector_messages import (
+    AgentProgramChosenMessage,
     AgentSignInStartedMessage,
     PageOpenedMessage,
+    PcRequestAnswerMessage,
     ToolApprovalAnsweredMessage,
 )
 
@@ -26,6 +28,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.ids import ConnectorId, UserId
     from dmw.threads.connector_hub.transport import CloseCode, ConnectorSocket
+    from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
     from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
     from dmw.threads.protocol.page_messages import PageOpening
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalOutcome
@@ -58,20 +61,22 @@ class ConnectorConnection:
     """The web requests waiting for a `page.opened`."""
     sign_in_starts: AnswerWaits[AgentSignInStart] = field(default_factory=AnswerWaits)
     """The web requests waiting for an `agent_sign_in.started`."""
+    program_choices: AnswerWaits[AgentProgramChoice] = field(default_factory=AnswerWaits)
+    """The web requests waiting for an `agent_program.chosen`."""
     tool_approval_answers: AnswerWaits[ToolApprovalOutcome] = field(default_factory=AnswerWaits)
     """The web requests waiting for a `tool_approval.answered`."""
     closed: bool = False
     _send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
-    def answered(
-        self, message: PageOpenedMessage | AgentSignInStartedMessage | ToolApprovalAnsweredMessage
-    ) -> None:
+    def answered(self, message: PcRequestAnswerMessage) -> None:
         """Hand the connector's answer to the web request waiting for it (`pc_requests`)."""
         match message:
             case PageOpenedMessage():
                 self.page_openings.answered(message.in_reply_to, message.payload.outcome)
             case AgentSignInStartedMessage():
                 self.sign_in_starts.answered(message.in_reply_to, message.payload.outcome)
+            case AgentProgramChosenMessage():
+                self.program_choices.answered(message.in_reply_to, message.payload.outcome)
             case ToolApprovalAnsweredMessage():
                 self.tool_approval_answers.answered(message.in_reply_to, message.payload.outcome)
 

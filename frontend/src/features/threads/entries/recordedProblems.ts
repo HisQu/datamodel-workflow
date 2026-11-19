@@ -28,3 +28,20 @@ export function recordedProblemError(problem: RecordedProblem): UiError {
     },
   };
 }
+
+/** The tested program a failed session's Run offers its PC's owner (ADR-0046 D-5): the agent on that PC and the version its connector pins. */
+export interface TestedProgramOffer {
+  readonly agentId: string;
+  readonly testedVersion: string;
+}
+
+/**
+ * The offer where the agent's session failed while the person's own install ran and its
+ * connector pins a tested version; `null` otherwise, and for connectors that predate naming
+ * the agent in the failure.
+ */
+export function testedProgramOffer(problem: Pick<RecordedProblem, "details">): TestedProgramOffer | null {
+  const { agent_id: agentId, program_choice: choice, tested_version: testedVersion } = problem.details;
+  if (typeof agentId !== "string" || choice !== "own" || typeof testedVersion !== "string") return null;
+  return { agentId, testedVersion };
+}

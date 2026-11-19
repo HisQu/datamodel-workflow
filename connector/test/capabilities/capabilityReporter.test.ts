@@ -3,7 +3,10 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import type { AgentProgramCheck } from "../../src/agentPrograms/agentPrograms.js";
 import { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
+import { agentProgramOf, claudeAdapter } from "../../src/config/agentCatalogue.js";
+import { reportedProgram } from "../../src/routes/acp/agentIdentity.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
 import { checkOutbound, reportFactLimit } from "../../src/protocol/validation.js";
 import { FactStore, maximumObservationsPerRoute } from "../../src/capabilities/facts/factStore.js";
@@ -80,6 +83,24 @@ note = "checked by hand"
     expect(JSON.stringify(report.facts)).not.toContain("Bearer");
     expect(reporter.facts().some((fact) => fact.subject.model_id === "Bearer dmwm_fictionaltoken0123456789")).toBe(true);
     expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report }, null, "0192f0d0-0000-7000-8000-000000000009"))).toEqual([]);
+  });
+
+  // ADR-0046 D-5, S-10 (#203): the app shows which program an agent runs and the tested one, from the report.
+  it("reports an agent's program as a choice and release versions only, and a configured command as none", async () => {
+    const program = agentProgramOf({ adapter: claudeAdapter });
+    if (program === null) throw new Error("The Claude adapter names a program.");
+    const own: AgentProgramCheck = { kind: "found", program, choice: "own", bundled: { version: "2.1.300", present: false, downloadable: true }, installed: null, path: "/fictional/claude", identity: null, ownership: "user", version: "2.1.311" };
+    expect(reportedProgram(own)).toEqual({ choice: "own", version: "2.1.311", tested_version: "2.1.300", tested_present: false });
+    expect(reportedProgram({ ...own, version: "C:\\Users\\Fictional\\claude.exe" })).toMatchObject({ version: null });
+    expect(reportedProgram({ kind: "missing", program, choice: "bundled", bundled: null, installed: null })).toEqual({ choice: "bundled", version: null, tested_version: null, tested_present: false });
+    expect(reportedProgram(null)).toBeNull();
+
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    const report = reporter.buildReport("0192f0d0-0000-7000-8000-00000000000a");
+    expect(report.agents.find((reported) => reported.agent_id === "fake")?.program).toBeNull();
+    const withProgram = { ...report, agents: report.agents.map((agent) => ({ ...agent, program: reportedProgram(own) })) };
+    expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report: withProgram }, null, "0192f0d0-0000-7000-8000-00000000000a"))).toEqual([]);
   });
 
   it("reports a missing key without asking the provider, and a refused key as such", async () => {

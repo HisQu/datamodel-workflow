@@ -37,6 +37,7 @@ from dmw.api.routes.connectors.bodies import (
     ConnectorPageOpenBody,
     ConnectorPageOpenRequestBody,
     ConnectorServerAddressBody,
+    ConnectorTestedProgramBody,
     ConnectorUpdateBody,
     ConnectorUpdateRequestBody,
     DeviceAuthorizationBody,
@@ -369,6 +370,33 @@ async def start_connector_agent_sign_in(
     connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
     hub = application_resources(request).threads.connector_hub
     return ConnectorAgentSignInBody(outcome=await hub.start_agent_sign_in(connector.id, agent_id))
+
+
+@connectors_router.post(
+    "/{connector_id}/agents/{agent_id}/tested-program",
+    summary="Ask your connected connector that an agent run its release's tested program",
+    description=(
+        "The connector switches the agent to the program its own release pins, as its page "
+        "does, and fetches it if it isn't on the PC (ADR-0046 D-5). The request names only "
+        "the agent; the person's own install is never changed."
+    ),
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: no connector of yours."),
+        409: problem_response_documentation("`connector_offline`: it is not connected now."),
+        422: problem_response_documentation("`invalid_value`: not an agent ID."),
+    },
+)
+async def use_connector_tested_program(
+    connector_id: str,
+    agent_id: Annotated[LocalName, Path(description="The agent, as the connector names it.")],
+    request: Request,
+    accounts: Accounts,
+    principal: CurrentPrincipal,
+) -> ConnectorTestedProgramBody:
+    connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
+    hub = application_resources(request).threads.connector_hub
+    return ConnectorTestedProgramBody(outcome=await hub.use_tested_program(connector.id, agent_id))
 
 
 @connectors_router.patch(

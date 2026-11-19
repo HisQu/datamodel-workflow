@@ -7,7 +7,7 @@ import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { AgentReport, CapabilityFact, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
-import { isModelIdShaped, reportedAgentInfo } from "../routes/acp/agentIdentity.js";
+import { isModelIdShaped, reportedAgentInfo, reportedProgram } from "../routes/acp/agentIdentity.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { agentProgramLine, checkAgentProgram, programFingerprint, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { agentCompatibility, type AgentCompatibility } from "./agentCompatibility.js";
@@ -488,6 +488,7 @@ export class CapabilityReporter implements AgentObservations {
       profile_kind: profileKind,
       runtime: "acp",
       model_catalogue: catalogueReport(state?.catalogue, budget),
+      program: reportedProgram(state?.program ?? null),
     };
   }
 

@@ -144,6 +144,8 @@
       "opened": "Auf {{pc}} geöffnet.",
       "signInOpen": "Auf {{pc}} ist schon eine Anmeldung offen. Schließen Sie sie dort im Browser ab.",
       "signInStarted": "Die Anmeldung ist auf {{pc}} geöffnet. Schließen Sie sie dort im Browser ab.",
+      "testedDownloading": "{{pc}} lädt die getestete Version herunter.",
+      "testedSwitched": "{{pc}} verwendet jetzt die getestete Version.",
       "tooSoon": "{{pc}} wurde eben schon gefragt: Schauen Sie dort nach, oder versuchen Sie es in ein paar Sekunden noch einmal.",
       "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um seine Seite von hier zu öffnen."
     },
@@ -157,6 +159,12 @@
     "models_other": "{{count}} LLMs",
     "none": "Noch kein PC hat seine Agenten gemeldet. Richten Sie Ihren PC ein, dann erscheinen sie hier.",
     "perPc": "Auf jedem PC",
+    "program": {
+      "bundled": "Mitgeliefert {{version}}",
+      "bundledMissing": "Mitgeliefert {{version}}, noch nicht heruntergeladen",
+      "own": "Ihre Installation {{version}}"
+    },
+    "programs": "Programme",
     "setUpOn": "Auf {{pc}} einrichten",
     "signInOn": "Auf {{pc}} anmelden",
     "states": {
@@ -167,7 +175,8 @@
       "offline": "PC offline",
       "ready": "Bereit"
     },
-    "title": "Agenten und API-Schlüssel"
+    "title": "Agenten und API-Schlüssel",
+    "useTestedOn": "Getestete Version {{version}} auf {{pc}} verwenden"
   },
   "routes": {
     "agent": "Agent (ACP)",

@@ -9,6 +9,7 @@ import {
   toolRunsInTurnFeature,
   workspacesFeature,
   pagesFeature,
+  agentProgramsFeature,
   agentSignInFeature,
   toolApprovalsFeature,
   agentSessionEvictionFeature,
@@ -190,7 +191,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
+            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, agentProgramsFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;
@@ -246,6 +247,7 @@ export class HubClient {
       case "workspace.source_moved":
       case "page.open":
       case "agent_sign_in.start":
+      case "agent_program.use_tested":
       case "tool_approval.answer":
       case "update.install":
         if (this.state === "greeting" || this.state === "ready") this.requireDelegate().handle(message);

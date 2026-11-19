@@ -195,6 +195,64 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     expect(fs.readFileSync(file, "utf8")).toBe(inline);
   });
 
+  // ADR-0046 D-5 (#203): the PC owner's "Use the tested program" in the app. The command names only the agent;
+  // the connector switches to the program its own release pins, through the page's own switch and download.
+  it("switches an agent to the tested program from the app, and refuses without touching anything where there is none", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))));
+    try {
+      const file = path.join(temporaryDirectory("agent-control-tested"), "connector.toml");
+      fs.writeFileSync(file, `[agents.claude-code]\nprogram = "own"\n\n[agents.codex]\nprogram = "bundled"\n`, "utf8");
+      const configuration = loadConfiguration(file);
+      const checks: Record<string, (program: NonNullable<ReturnType<typeof agentProgramOf>>) => AgentProgramCheck> = {
+        // Their own install runs; the tested one is on this PC already.
+        "claude-code": (program) => ({ kind: "missing", program, choice: "own", bundled: { version: "1.0.0", present: true, downloadable: true }, installed: null }),
+        // The tested one was chosen, but its download failed: a press fetches it again.
+        codex: (program) => ({ kind: "missing", program, choice: "bundled", bundled: { version: "2.0.0", present: false, downloadable: true }, installed: null }),
+      };
+      const reporter = {
+        agentStatus: () => ({ status: "not_installed", detail: null, title: null }),
+        agentProgram: (agentId: string) => {
+          const program = agentProgramOf(configuration.agents[agentId] ?? {});
+          const check = checks[agentId];
+          return program === null || check === undefined ? null : check(program);
+        },
+        agentCompatibility: () => null,
+        agentAdapter: () => null,
+        agentPermissionModes: () => [],
+        onChange: () => undefined,
+        recheckAgent: () => Promise.resolve(),
+      } as unknown as CapabilityReporter;
+      const downloads = new PinnedDownloads({ logger: silentLogger });
+      const control = new RuntimeAgentControl({
+        configuration,
+        configurationFile: file,
+        signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+        downloads,
+        logger: silentLogger,
+      });
+      control.attach(reporter);
+
+      expect(control.useTestedProgram("claude-code")).toBe("switched");
+      expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("bundled");
+
+      expect(control.useTestedProgram("codex")).toBe("downloading");
+      const download = (agentId: string) => control.entries().find((entry) => entry.agent_id === agentId)?.program?.bundled?.download;
+      expect(download("codex")).toBe("downloading");
+
+      // No such agent, or one DMW bundles nothing for: nothing is written.
+      const before = fs.readFileSync(file, "utf8");
+      expect(control.useTestedProgram("fictional-agent")).toBe("not_available");
+      expect(control.useTestedProgram("opencode")).toBe("not_available");
+      expect(fs.readFileSync(file, "utf8")).toBe(before);
+
+      await control.stop();
+      expect(control.useTestedProgram("claude-code")).toBe("not_available");
+      await downloads.stop();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("downloads a program two agents share once, and both see it arrive (batch-10 audit BA10-04)", async () => {
     const file = path.join(temporaryDirectory("agent-control-alias"), "connector.toml");
     // A second agent of the Claude adapter, an alias the configuration allows (agentConfiguration.test.ts).

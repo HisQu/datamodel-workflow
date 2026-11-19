@@ -5,6 +5,7 @@ import Chip from "../../../ui/feedback/Chip";
 import type { TFunction } from "i18next";
 import CommandFold from "../CommandFold";
 import ConnectorCommandLine, { type ConnectorCommand } from "../ConnectorCommandLine";
+import { programNote, testedVersionOffered } from "../management/catalogueNote";
 import OpenOnPc from "../pcPage/OpenOnPc";
 import { providerCardsOf, type ProviderCard, type ProviderOnPc, type ProviderState } from "./providersOfConnectors";
 
@@ -64,8 +65,24 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
         </ul>
       ) : null}
       {problem === null ? null : <p className="app-text-muted text-xs">{problem}</p>}
+      <ProgramLines card={card} />
       <ConnectAction card={card} />
     </li>
+  );
+}
+
+/** Which program the agent runs on each PC, in the words of the connector's own page (ADR-0046 D-5); a PC is named where there are several. */
+function ProgramLines({ card }: { card: ProviderCard }) {
+  const { t } = useTranslation();
+  const lines = card.pcs.flatMap((onPc) => {
+    const note = programNote(t, onPc.program);
+    return note === null ? [] : [{ connectorId: onPc.connectorId, text: card.pcs.length > 1 ? `${onPc.pcLabel}: ${note}` : note }];
+  });
+  if (lines.length === 0) return null;
+  return (
+    <ul className="app-text-muted space-y-0.5 text-xs" aria-label={t("connectors.providers.programs")}>
+      {lines.map((line) => <li key={line.connectorId}>{line.text}</li>)}
+    </ul>
   );
 }
 
@@ -91,7 +108,7 @@ function cardTitle(t: TFunction, card: ProviderCard): string {
 function ConnectAction({ card }: { card: ProviderCard }) {
   const { t, i18n } = useTranslation();
   const listOf = (pcs: readonly ProviderOnPc[]) => new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcs.map((onPc) => onPc.pcLabel));
-  if (card.repairOn.length === 0) return null;
+  if (card.repairOn.length === 0 && card.testedOn.length === 0) return null;
   const withPage = card.repairOn.filter((onPc) => onPc.hasPage);
   const withoutPage = card.repairOn.filter((onPc) => !onPc.hasPage);
   const labelOf = (onPc: ProviderOnPc) =>
@@ -107,6 +124,19 @@ function ConnectAction({ card }: { card: ProviderCard }) {
           signInAgent={card.kind !== "api_key" && onPc.state === "needs_sign_in" ? card.routeId : undefined}
           label={labelOf(onPc)}
           command={repairCommand(card, onPc)}
+        />
+      ))}
+      {/* The update button for the agent's program (#203): the tested version its PC's connector pins. */}
+      {card.testedOn.map((onPc) => (
+        <OpenOnPc
+          key={`tested-${onPc.connectorId}`}
+          connectorId={onPc.connectorId}
+          pc={onPc.pcLabel}
+          section="agents"
+          testedProgramAgent={card.routeId}
+          label={t("connectors.providers.useTestedOn", { version: testedVersionOffered(onPc.program) ?? "", pc: onPc.pcLabel })}
+          command={{ args: "tools page", aboutServer: true }}
+          variant="secondary"
         />
       ))}
       {withoutPage.length === 0 ? null : (

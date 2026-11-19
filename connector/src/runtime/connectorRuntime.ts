@@ -319,6 +319,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             hub.send(buildConnectorMessage("agent_sign_in.started", { outcome }, message.message_id));
             return;
           }
+          case "agent_program.use_tested": {
+            // The PC owner's "Use the tested program" in the app (ADR-0046 D-5): the same switch as the page's.
+            const outcome = agentControl?.useTestedProgram(message.payload.agent_id) ?? "not_available";
+            logger.log("info", "agent_program_use_tested_requested", { agent_id: message.payload.agent_id, outcome });
+            hub.send(buildConnectorMessage("agent_program.chosen", { outcome }, message.message_id));
+            return;
+          }
           case "tool_approval.answer": {
             // The owner answered in the web app (TA-6); the same answer the page records.
             const answer = message.payload;

@@ -73,6 +73,8 @@ export type SessionOpenStage = "program_start" | "initialize" | "session_new";
 
 /** The agent program that ran and the one DMW was tested with, as the connector found them (agentPrograms/). */
 export interface ProgramThatRan {
+  /** The agent's ID on this PC, so the app can offer the tested program beside the failure (ADR-0046 D-5). */
+  readonly agentId: string;
   readonly name: string;
   readonly choice: "bundled" | "own";
   readonly version: string | null;
@@ -90,7 +92,7 @@ export function describeSessionOpenFailure(stage: SessionOpenStage, error: unkno
   const { reason, details, agentErrorCode, agentMessage } = describeAgentFailure(error, stage !== "session_new");
   const systemError = details["system_error"];
   const cause = typeof systemError === "string" ? ` (${systemError})` : agentErrorCode === null ? "" : ` (ACP error ${String(agentErrorCode)})`;
-  const programDetails: AgentFailureDetails = program === null ? {} : { program_choice: program.choice, program_version: program.version, tested_version: program.testedVersion };
+  const programDetails: AgentFailureDetails = program === null ? {} : { agent_id: program.agentId, program_choice: program.choice, program_version: program.version, tested_version: program.testedVersion };
   return {
     stage,
     reason,

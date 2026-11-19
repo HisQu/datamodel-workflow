@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
 
-import { catalogueNote, joinedNotes, omittedNote } from "../features/connectors/management/catalogueNote";
+import { catalogueNote, joinedNotes, omittedNote, programNote, testedVersionOffered } from "../features/connectors/management/catalogueNote";
 import { decodeConnectorStatus, routeKey } from "./connectorStatus";
 
 const subject = (routeKind: string, routeId: string) => ({ route_kind: routeKind, route_id: routeId, model_id: null });
@@ -129,6 +129,48 @@ describe("a connector's tool approval page (connector.md TA-4)", () => {
     expect(withPage({ url: "http://127.0.0.1:52817/#unlock=fictional" })).toBeNull();
     expect(withPage("http://127.0.0.1:52817/")).toBeNull();
     expect(withPage({})).toBeNull();
+  });
+});
+
+describe("an agent's program in the report (ADR-0046 D-5, #203)", () => {
+  const withProgram = (program: unknown) =>
+    decodeConnectorStatus({
+      online: true,
+      last_seen_at: null,
+      report_received_at: "2026-11-19T15:00:00.000Z",
+      route_availability: [],
+      report: {
+        connector_version: "0.1.12",
+        platform: { os: "linux", arch: "x64" },
+        maximum_concurrent_turns: 5,
+        agents: [{ agent_id: "claude-code", status: "ready", agent_info: null, models: [], ...(program === undefined ? {} : { program }) }],
+        api_routes: [],
+        permission_profiles: [],
+      },
+    }).agents[0]?.program;
+  const t = ((key: string, values?: Record<string, unknown>) => `${key} ${JSON.stringify(values ?? {})}`) as unknown as TFunction;
+
+  it("says which program runs, and offers the tested one where another runs or it is not on the PC yet", () => {
+    const own = withProgram({ choice: "own", version: "2.1.311", tested_version: "2.1.300", tested_present: false });
+    expect(own).toEqual({ choice: "own", version: "2.1.311", testedVersion: "2.1.300", testedPresent: false });
+    expect(programNote(t, own ?? null)).toBe('connectors.providers.program.own {"version":"2.1.311"}');
+    expect(testedVersionOffered(own ?? null)).toBe("2.1.300");
+
+    const missing = withProgram({ choice: "bundled", version: null, tested_version: "2.1.300", tested_present: false });
+    expect(programNote(t, missing ?? null)).toBe('connectors.providers.program.bundledMissing {"version":"2.1.300"}');
+    expect(testedVersionOffered(missing ?? null)).toBe("2.1.300");
+
+    const tested = withProgram({ choice: "bundled", version: "2.1.300", tested_version: "2.1.300", tested_present: true });
+    expect(programNote(t, tested ?? null)).toBe('connectors.providers.program.bundled {"version":"2.1.300"}');
+    expect(testedVersionOffered(tested ?? null)).toBeNull();
+  });
+
+  it("offers nothing where DMW bundles no program for the system, and nothing from a connector that predates it", () => {
+    const ownOnly = withProgram({ choice: "own", version: "1.0.0", tested_version: null, tested_present: false });
+    expect(testedVersionOffered(ownOnly ?? null)).toBeNull();
+    expect(withProgram(undefined)).toBeNull();
+    expect(programNote(t, null)).toBeNull();
+    expect(testedVersionOffered(null)).toBeNull();
   });
 });
 

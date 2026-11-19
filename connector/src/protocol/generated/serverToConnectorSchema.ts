@@ -2,6 +2,53 @@
 
 export const serverToConnectorSchema: object = {
   "$defs": {
+    "AgentProgramRequest": {
+      "properties": {
+        "agent_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Agent Id",
+          "type": "string"
+        }
+      },
+      "required": ["agent_id"],
+      "title": "AgentProgramRequest",
+      "type": "object"
+    },
+    "AgentProgramUseTestedMessage": {
+      "description": "Feature `agent_programs/1`: the PC owner chose \"Use the tested program\" for one agent\n(ADR-0046 D-5). Lossy: answered once with `agent_program.chosen`, never repeated.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/AgentProgramRequest"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "agent_program.use_tested", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "AgentProgramUseTestedMessage",
+      "type": "object"
+    },
     "AgentRoute": {
       "description": "Run through an agent the user is logged into (ACP).",
       "properties": {
@@ -1984,6 +2031,7 @@ export const serverToConnectorSchema: object = {
     {"$ref": "#/$defs/WorkspaceSourceMovedMessage"},
     {"$ref": "#/$defs/PageOpenMessage"},
     {"$ref": "#/$defs/AgentSignInStartMessage"},
+    {"$ref": "#/$defs/AgentProgramUseTestedMessage"},
     {"$ref": "#/$defs/ToolApprovalAnswerMessage"},
     {"$ref": "#/$defs/UpdateInstallMessage"},
     {"$ref": "#/$defs/HeartbeatAckMessage"},

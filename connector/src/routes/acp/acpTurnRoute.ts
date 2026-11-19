@@ -27,7 +27,7 @@ import {
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
 import { describeAgentFailure, describeSessionOpenFailure, type ProgramThatRan } from "./agentFailure.js";
-import { checkedAgentIdentity, type ReportedAgentIdentity } from "./agentIdentity.js";
+import { checkedAgentIdentity, reportedProgram, type ReportedAgentIdentity } from "./agentIdentity.js";
 import { personalSetupRefusalDetail } from "./personalLayer/personalLayerInspector.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
 
@@ -113,8 +113,9 @@ export class AcpTurnRoute implements TurnRoute {
   /** The program the agent's adapter ran, as discovery found it for the PC's page; `null` when none is known. */
   private programThatRan(agentId: string): ProgramThatRan | null {
     const check = this.dependencies.agentObservations.discoveredProgram(agentId);
-    if (check?.kind !== "found") return null;
-    return { name: check.program.name, choice: check.choice, version: check.version, testedVersion: check.bundled?.version ?? null };
+    const reported = check?.kind === "found" ? reportedProgram(check) : null;
+    if (check === null || reported === null) return null;
+    return { agentId, name: check.program.name, choice: reported.choice, version: reported.version, testedVersion: reported.tested_version };
   }
 
   /** The agent's own ID of the session a `resume` turn continues; `undefined` when this PC never ran it with this agent. */

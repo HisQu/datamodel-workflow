@@ -172,6 +172,7 @@ from dmw.threads.ports import (
 from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.prompt_parts import PromptPart, PromptParts
 from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
+from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.page_messages import PageOpening, PageSection
@@ -271,6 +272,7 @@ __all__ = [
     "WEBSOCKET_SUBPROTOCOL",
     "ActiveTurn",
     "AgentMemoryPolicy",
+    "AgentProgramChoice",
     "AgentRoute",
     "AgentSetupKind",
     "AgentSignInStart",

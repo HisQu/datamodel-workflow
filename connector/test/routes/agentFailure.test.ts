@@ -45,8 +45,9 @@ describe("why an agent's session did not open", () => {
   const refused = agentError(-32603, "Internal error", "thread/start failed");
 
   it("leads a person's own install to the tested program on the PC's page", () => {
-    const failure = describeSessionOpenFailure("session_new", refused, { name: "Codex", choice: "own", version: "0.167.2", testedVersion: "0.160.1" });
-    expect(failure.details).toMatchObject({ stage: "session_new", reason: "error", agent_error_code: -32603, program_choice: "own", program_version: "0.167.2", tested_version: "0.160.1" });
+    const failure = describeSessionOpenFailure("session_new", refused, { agentId: "codex", name: "Codex", choice: "own", version: "0.167.2", testedVersion: "0.160.1" });
+    // The agent's ID on the PC lets the app offer the tested program beside the failure (ADR-0046 D-5).
+    expect(failure.details).toMatchObject({ stage: "session_new", reason: "error", agent_error_code: -32603, agent_id: "codex", program_choice: "own", program_version: "0.167.2", tested_version: "0.160.1" });
     expect(failure.detail).toContain("It ran Codex 0.167.2, the PC owner's own install");
     expect(failure.detail).toContain("choose the tested Codex 0.160.1 on the PC's page");
     expect(failure.detail).not.toContain("thread/start");
@@ -54,7 +55,7 @@ describe("why an agent's session did not open", () => {
   });
 
   it("says the tested program ran when it was the bundled one", () => {
-    const failure = describeSessionOpenFailure("session_new", refused, { name: "Codex", choice: "bundled", version: "0.160.1", testedVersion: "0.160.1" });
+    const failure = describeSessionOpenFailure("session_new", refused, { agentId: "codex", name: "Codex", choice: "bundled", version: "0.160.1", testedVersion: "0.160.1" });
     expect(failure.detail).toContain("It ran the tested Codex 0.160.1");
     expect(failure.detail).not.toContain("own install");
   });

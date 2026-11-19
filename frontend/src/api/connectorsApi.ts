@@ -202,6 +202,30 @@ export function startAgentSignIn(connectorId: string, agentId: string): Promise<
   });
 }
 
+/** What came of asking a connector that an agent run the tested program: its own answer, or why it gave none. */
+export type TestedProgramOutcome = ApiSchema<"AgentProgramChoice"> | ApiSchema<"PcRequestUnanswered">;
+
+const TESTED_PROGRAM_OUTCOMES = enumMembers<TestedProgramOutcome>({
+  switched: true,
+  downloading: true,
+  not_available: true,
+  no_answer: true,
+  update_needed: true,
+});
+
+/**
+ * Ask a connected connector of yours that one agent run the program its release was tested
+ * with (ADR-0046 D-5): it switches as its own page does, and fetches the program if it isn't
+ * there. Fails with `connector_offline` when it is not connected.
+ */
+export function chooseTestedProgram(connectorId: string, agentId: string): Promise<TestedProgramOutcome> {
+  return requestJson({
+    method: "POST",
+    path: `/connectors/${encodeURIComponent(connectorId)}/agents/${encodeURIComponent(agentId)}/tested-program`,
+    decodeResponse: (body) => readOneOf(readObject(body, "tested program"), "outcome", TESTED_PROGRAM_OUTCOMES),
+  });
+}
+
 /** A "Connect this PC" link's ticket (F122): the secret goes into the link only. */
 export interface PairingTicket {
   readonly ticket: string;

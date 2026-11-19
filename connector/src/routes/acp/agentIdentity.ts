@@ -1,3 +1,4 @@
+import type { AgentProgramCheck } from "../../agentPrograms/agentPrograms.js";
 import type { AgentReport, TurnFinished } from "../../protocol/messages.js";
 import { releaseVersionOf } from "../../protocol/identifiers.js";
 
@@ -15,6 +16,7 @@ export interface CheckedAgentIdentity {
 }
 
 type AgentInfo = NonNullable<AgentReport["agent_info"]>;
+type AgentProgramReport = NonNullable<AgentReport["program"]>;
 
 /** A program name as npm and adapters write one: `codex-acp`, `@zed-industries/claude-code-acp`. */
 const programName = /^(?:@[a-z0-9][a-z0-9._-]{0,99}\/)?[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
@@ -36,6 +38,21 @@ export function isModelIdShaped(modelId: string): boolean {
 export function reportedAgentInfo(info: AgentInfo, agentId: string): AgentInfo {
   const { identity } = checkedAgentIdentity({ name: info.name, version: info.version, modelId: null }, agentId);
   return { name: identity.name, title: info.title !== null && displayTitle.test(info.title) ? info.title : null, version: identity.version };
+}
+
+/**
+ * The agent's program as the report and a failed session name it (ADR-0046 D-5): which one
+ * runs and the one this release was tested with, versions as release versions only, never a
+ * path. `null` for an agent without a known program.
+ */
+export function reportedProgram(check: AgentProgramCheck | null): AgentProgramReport | null {
+  if (check === null) return null;
+  return {
+    choice: check.choice,
+    version: check.kind === "found" ? releaseVersionOf(check.version) : null,
+    tested_version: releaseVersionOf(check.bundled?.version),
+    tested_present: check.bundled?.present === true,
+  };
 }
 
 /**

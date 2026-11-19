@@ -9,7 +9,7 @@ import { ConfigurationWriter } from "../config/configurationWriter.js";
 import { ConfigurationError, loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import type { PinnedDownload, PinnedDownloads } from "../packaged/pinnedDownloads.js";
-import type { AgentSignInStart } from "../protocol/messages.js";
+import type { AgentProgramChoice, AgentSignInStart } from "../protocol/messages.js";
 import { signInAgent, type SignInOptions } from "../routes/acp/agentSignIn.js";
 
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
@@ -170,6 +170,27 @@ export class RuntimeAgentControl implements AgentControl {
       this.input.logger.log("warn", "agent_program_refused", { agent_id: agentId, problem: error.message });
       return false;
     }
+  }
+
+  /**
+   * The PC owner's "Use the tested program" from the app (ADR-0046 D-5): the agent runs the
+   * program this release pins, through the page's own switch, and it is fetched if it isn't
+   * here. Never another version, and the person's own install is never touched (27 Oct).
+   * A refusal changes nothing.
+   */
+  useTestedProgram(agentId: string): AgentProgramChoice {
+    const check = this.stopping ? null : (this.reporter?.agentProgram(agentId) ?? null);
+    const bundled = check?.bundled ?? null;
+    if (check === null || bundled === null || (!bundled.present && !bundled.downloadable)) return "not_available";
+    if (check.choice === "own") {
+      if (!this.setProgram(agentId, "bundled")) return "not_available";
+      // The recheck after the switch starts its download, as a choice on the page does.
+      return bundled.present ? "switched" : "downloading";
+    }
+    if (bundled.present) return "switched";
+    // Chosen before and not here: a failed download waits for a press; a running one is not started twice.
+    this.downloadProgram(agentId);
+    return "downloading";
   }
 
   /**
