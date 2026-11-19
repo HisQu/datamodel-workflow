@@ -792,6 +792,7 @@
   "batches.acceptances.confirmAccept_other": "9477a4e33b1b309e",
   "batches.acceptances.confirmReject_one": "259bbfcf6895b263",
   "batches.acceptances.confirmReject_other": "3c56d5f83c071bcd",
+  "batches.acceptances.decideAlone": "a18d06bd17b72e2b",
   "batches.acceptances.leftOut_one": "55caba422f9ea360",
   "batches.acceptances.leftOut_other": "77acd41057efc594",
   "batches.acceptances.offerAccept_one": "95c21697304e8afd",

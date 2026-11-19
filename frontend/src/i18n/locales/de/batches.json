@@ -8,6 +8,7 @@
     "confirmAccept_other": "{{count}} Ergebnisse annehmen",
     "confirmReject_one": "{{count}} Ergebnis ablehnen",
     "confirmReject_other": "{{count}} Ergebnisse ablehnen",
+    "decideAlone": "Ein einzelnes Ergebnis wird in seinem eigenen Durchlauf entschieden.",
     "leftOut_one": "{{count}} bleibt offen: {{reason}}",
     "leftOut_other": "{{count}} bleiben offen: {{reason}}",
     "offerAccept_one": "{{count}} gemeinsam annehmen …",

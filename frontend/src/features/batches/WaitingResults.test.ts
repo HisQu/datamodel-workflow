@@ -10,8 +10,9 @@ import { WaitingResults } from "./WaitingResults";
 /**
  * Spec: #100, #180 (Johannes, 13 Nov 19:58: bulk acceptance is a curator's explicit decision on selected, checked
  * results; an uncertain one stays unresolved; the orchestrator, 19 Nov: one request, its key kept for a retry). The
- * batch page offers the results that passed their checks, sends one decision for those the curator confirms, and sends
- * the same key again when the answer was lost, so the decisions already written keep one mark. Fictional data only.
+ * batch page offers the results that passed their checks, sends one decision for two or more the curator confirms, and
+ * sends the same decision under the same key again when the answer was lost, also after the batch was read again, so
+ * the decisions already written keep one mark. Fictional data only.
  */
 
 vi.mock("react-i18next", () => ({
@@ -62,9 +63,13 @@ async function click(label: string): Promise<void> {
   await settle();
 }
 
+function show(batch: Batch): void {
+  act(() => { root.render(createElement(WaitingResults, { batch, onChanged: () => undefined })); });
+}
+
 async function openAccept(): Promise<void> {
   vi.mocked(readBatchAcceptances).mockResolvedValue(READ);
-  act(() => { root.render(createElement(WaitingResults, { batch: BATCH, onChanged: () => undefined })); });
+  show(BATCH);
   await settle();
   expect(container.textContent).not.toContain("batches.acceptances.offerAccept");
   await click("batches.acceptances.check");
@@ -72,20 +77,34 @@ async function openAccept(): Promise<void> {
   await click("batches.acceptances.offerAccept");
 }
 
-it("sends one decision for the checked results and its key again after a lost answer", async () => {
+it("sends one decision for the checked results and the same decision again after a lost answer", async () => {
   vi.mocked(decideBatchAcceptances)
     .mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }))
     .mockResolvedValueOnce({ decided: 2, leftOpen: [] });
   await openAccept();
 
   await click("batches.acceptances.confirmAccept");
-  await click("batches.acceptances.confirmAccept");
+  show({ ...BATCH, counts: { ...BATCH.counts, waiting_for_human: 2, done: 1 } });
+  await settle();
+  await click("errors.retry");
 
   const [first, retry] = vi.mocked(decideBatchAcceptances).mock.calls;
   expect(first?.[1].map((result) => result.threadId)).toEqual(["run-1", "run-2"]);
   expect(first?.[2]).toBe("accept");
-  expect(retry?.[4]).toBe(first?.[4]);
+  expect(retry).toEqual(first);
   expect(container.textContent).toContain("batches.acceptances.accepted");
+});
+
+it("sends a decision together only for two results or more", async () => {
+  await openAccept();
+
+  const [, second] = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+  await act(async () => { second?.click(); await Promise.resolve(); });
+
+  const confirm = [...container.querySelectorAll("button")].find((button) => button.textContent === "batches.acceptances.confirmAccept");
+  expect(confirm?.disabled).toBe(true);
+  expect(container.textContent).toContain("batches.acceptances.decideAlone");
+  expect(decideBatchAcceptances).not.toHaveBeenCalled();
 });
 
 it("says why each result the decision did not reach stays open", async () => {
