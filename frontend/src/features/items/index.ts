@@ -6,3 +6,4 @@
 export { default as ItemReferenceName } from "./ItemReferenceName";
 export type { ItemNameCache } from "./itemNameCache";
 export { ItemNameContext } from "./itemNameContext";
+export { toolLanguage } from "./tool/toolFiles";

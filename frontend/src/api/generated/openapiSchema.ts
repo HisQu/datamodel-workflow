@@ -11937,6 +11937,8 @@ export interface components {
              * @description A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.
              */
             description?: string | null;
+            /** @description Python tools only: the environment the code's script block pins, computed from the code. */
+            environment?: components["schemas"]["ToolEnvironmentBody"] | null;
             /** @description Set for few-shot examples; the output in canonical Turtle. */
             few_shot_example?: components["schemas"]["FewShotExampleContent"] | null;
             /**
@@ -19396,6 +19398,25 @@ export interface components {
             translations?: {
                 [key: string]: components["schemas"]["Translation"];
             } | null;
+        };
+        /**
+         * ToolEnvironmentBody
+         * @description What a Python tool runs on, as its PEP 723 script block declares it
+         *     (`tool_environments.py`): read from the stored code, never stored apart from it.
+         */
+        ToolEnvironmentBody: {
+            /**
+             * Dependencies
+             * @description Each `name==version`.
+             */
+            dependencies: string[];
+            /**
+             * Exclude Newer
+             * @description An RFC 3339 time: no package release uploaded later is considered.
+             */
+            exclude_newer: string;
+            /** Requires Python */
+            requires_python: string;
         };
         /** ToolInput */
         ToolInput: {

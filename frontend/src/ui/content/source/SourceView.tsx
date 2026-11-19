@@ -7,7 +7,7 @@ import LoadingIndicator from "../../feedback/LoadingIndicator";
 import ModalShell from "../../overlays/ModalShell";
 import { classNames } from "../../styles/classNames";
 import CopyButton from "../CopyButton";
-import type { SourceLanguage } from "./sourceLanguage";
+import { wrapsLines, type SourceLanguage } from "./sourceLanguage";
 
 // Monaco is large; it loads only when a full view or comparison is shown.
 const MonacoSource = lazy(() => import("./monaco/MonacoSource"));
@@ -36,7 +36,7 @@ interface SourceViewProps {
 }
 
 /**
- * Source text (plain text, JSON, Turtle or Markdown source) shown or edited the same way
+ * Source text (plain text, JSON, Turtle, Markdown source or code) shown or edited the same way
  * everywhere. Rendered prose stays MarkdownRenderer; this is for text read as written.
  */
 export default function SourceView({ label, language, value, presentation = "inline", onChange, error, maxHeight = 560, className }: SourceViewProps) {
@@ -60,7 +60,7 @@ export default function SourceView({ label, language, value, presentation = "inl
           {t("common.source.openFull")}
         </AppButton>
       </SourceToolbar>
-      <pre className="app-code-panel app-source-scroll max-h-64 whitespace-pre-wrap break-words p-2 text-[11px]" tabIndex={0} aria-label={label}>
+      <pre className={classNames("app-code-panel app-source-scroll max-h-64 p-2 text-[11px]", wrapsLines(language) ? "whitespace-pre-wrap break-words" : "overflow-x-auto whitespace-pre")} tabIndex={0} aria-label={label}>
         {value}
       </pre>
       {fullOpen ? (
