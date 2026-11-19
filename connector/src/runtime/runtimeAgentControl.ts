@@ -163,7 +163,8 @@ export class RuntimeAgentControl implements AgentControl {
     if (agent === undefined || agentProgramOf(agent)?.bundledPackage == null) return false;
     try {
       const change = new ConfigurationWriter(this.input.configurationFile).setAgentProgram(agentId, program);
-      if (change === "changed") this.apply(agentId);
+      // Unchanged in the file but not here: another connector on this PC saved it; this one runs it now too.
+      if (change === "changed" || agent.program !== program) this.apply(agentId);
       return true;
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;

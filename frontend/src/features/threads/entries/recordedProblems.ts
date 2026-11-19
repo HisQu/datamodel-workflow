@@ -31,11 +31,11 @@ export function recordedProblemError(problem: RecordedProblem): UiError {
 
 /** The tested program a failed session's Run offers its PC's owner (ADR-0046 D-5): the agent on that PC and the version its connector pins. */
 /**
- * The agent whose session failed while the person's own install ran and its connector pinned a
- * tested version; `null` otherwise, and for connectors that predate naming the agent in the
- * failure. Whether and which version to offer is the PC's now, not the failure's.
+ * The agent whose session failed while the person's own install ran; `null` otherwise, and for
+ * connectors that predate naming the agent in the failure. Whether and which tested version to
+ * offer is the PC's now, not the failure's.
  */
 export function testedProgramAgent(problem: Pick<RecordedProblem, "details">): string | null {
-  const { agent_id: agentId, program_choice: choice, tested_version: testedVersion } = problem.details;
-  return typeof agentId === "string" && choice === "own" && typeof testedVersion === "string" ? agentId : null;
+  const { agent_id: agentId, program_choice: choice } = problem.details;
+  return typeof agentId === "string" && choice === "own" ? agentId : null;
 }

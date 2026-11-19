@@ -238,8 +238,22 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       expect(control.useTestedProgram("claude-code")).toBe("not_available");
       rename.mockRestore();
       expect(fs.readFileSync(file, "utf8")).toBe(untouched);
+      // One it can't even read: refused too, not thrown.
+      const readFile = fs.readFileSync;
+      const read = vi.spyOn(fs, "readFileSync").mockImplementation(((target: fs.PathOrFileDescriptor, ...rest: unknown[]) => {
+        if (target === file) throw Object.assign(new Error("fictional denial"), { code: "EACCES" });
+        return (readFile as (...args: unknown[]) => unknown)(target, ...rest);
+      }) as typeof fs.readFileSync);
+      expect(control.useTestedProgram("claude-code")).toBe("not_available");
+      read.mockRestore();
 
+      // Another connector on this PC already saved the tested program: this one switches what it runs too.
+      fs.writeFileSync(file, untouched.replace(`[agents.claude-code]
+program = "own"`, `[agents.claude-code]
+program = "bundled"`), "utf8");
+      expect(configuration.agents["claude-code"]?.program).toBe("own");
       expect(control.useTestedProgram("claude-code")).toBe("switched");
+      expect(configuration.agents["claude-code"]?.program).toBe("bundled");
       expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("bundled");
 
       expect(control.useTestedProgram("codex")).toBe("downloading");

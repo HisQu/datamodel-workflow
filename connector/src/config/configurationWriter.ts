@@ -162,7 +162,11 @@ export class ConfigurationWriter {
   }
 
   private read(): string {
-    return fs.existsSync(this.configurationFile) ? fs.readFileSync(this.configurationFile, "utf8") : "";
+    try {
+      return fs.existsSync(this.configurationFile) ? fs.readFileSync(this.configurationFile, "utf8") : "";
+    } catch (error) {
+      throw unusable(this.configurationFile, "read", error);
+    }
   }
 
   private write(text: string): void {
@@ -170,10 +174,14 @@ export class ConfigurationWriter {
     try {
       writeTextFileAtomically(this.configurationFile, text);
     } catch (error) {
-      // A file the PC does not let DMW replace (locked, read-only) is refused like one DMW cannot change safely; it stays as it was.
-      throw new ConfigurationError(this.configurationFile, [`it could not be written (${(error as NodeJS.ErrnoException).code ?? "unknown error"})`]);
+      throw unusable(this.configurationFile, "written", error);
     }
   }
+}
+
+/** A file the PC does not let DMW read or replace (locked, read-only): refused like one DMW cannot change safely; it stays as it was. */
+function unusable(configurationFile: string, failed: "read" | "written", error: unknown): ConfigurationError {
+  return new ConfigurationError(configurationFile, [`it could not be ${failed} (${(error as NodeJS.ErrnoException).code ?? "unknown error"})`]);
 }
 
 /** The agent's own table as the file writes it, or `undefined` without one. */
