@@ -137,7 +137,7 @@ ia:asOf a owl:DatatypeProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:ra
 ia:forFiscalYear a owl:DatatypeProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:range xsd:integer ;
     skos:scopeNote "For flows such as additions or expense: the fiscal year."@en .
 
-# Links between disclosures; evidence is prov:wasDerivedFrom a segment version IRI.
+# Links between disclosures. Evidence is no triple: each statement names its passages.
 ia:linkedTo a owl:ObjectProperty , owl:SymmetricProperty ; rdfs:domain ia:Disclosure ; rdfs:range ia:Disclosure ;
     rdfs:label "linked to"@en .
 ia:sameFigureAs a owl:ObjectProperty , owl:SymmetricProperty ; rdfs:subPropertyOf ia:linkedTo ;

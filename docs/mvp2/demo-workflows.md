@@ -73,7 +73,7 @@ and `analyse_chapter`, which is the reuse to point at in the demo.
 |---|---|
 | `annotate` | agent, isolated. Placeholders: `candidates` (input, `text_units`, each with its segment path), `labels` (`matching_subject` examples, guidelines on), `guideline` (item). DMW tools `read_source_text` (to read around a candidate), `search_ontology_terms`, `submit_annotations`. Skill `disclosure-checklist`, offered. Output `annotations`, destination `content_change_set`. Requirements: text, tools, context ≥ 32k. Screening: mark what the chapter says about intangibles, one span per statement or figure row. |
 | `review_annotations` | human, `review_output`. |
-| `propose` | agent, thread session. Skills `ontology-lookup` (requested), `disclosure-checklist` (offered). Output `change_set` with `ontology_module`, `shapes`, `competency_question`, `few_shot_example`, `label_list`. Writes new terms, shapes and questions where the annotations show gaps, and the chapter's disclosures as an ABox example with `prov:wasDerivedFrom` evidence (datamodel DM-7). Uses `validate_definition` and `run_checks` before proposing. |
+| `propose` | agent, thread session. Skills `ontology-lookup` (requested), `disclosure-checklist` (offered). Output `change_set` with `ontology_module`, `shapes`, `competency_question`, `few_shot_example`, `label_list`. Writes new terms, shapes and questions where the annotations show gaps, and the chapter's disclosures as an ABox example whose input text quotes its passages (datamodel DM-4, DM-7). Uses `validate_definition` and `run_checks` before proposing. |
 | `check` | built-in `run_checks@1` on `propose.result`. |
 | `assistant` | MVP 1's assistant step, on request. |
 

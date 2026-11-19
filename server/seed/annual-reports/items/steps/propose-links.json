@@ -36,7 +36,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15428-d25c-76e3-9e42-515c0ef7e8d6@93054701060fe990607bb12c4720d8af8774bdad",
+  "prompt": "01a15428-d25c-76e3-9e42-515c0ef7e8d6@cf0da3df1d08ae494bc758dbf6abca816dabb51b",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},

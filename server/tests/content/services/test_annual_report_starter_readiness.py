@@ -14,6 +14,7 @@ import pytest
 from dmw.content.domain.project_items import RdfItemVersion
 from dmw.content.public.project import (
     CreateItem,
+    FewShotExampleContent,
     OntologyModuleContent,
     ProjectItemKind,
     ShapesContent,
@@ -26,6 +27,7 @@ from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.kernel.refs import CollectionVersionRef
 
 AUTHOR: Final = UserId.generate()
 DATA_MODEL_KINDS: Final = {
@@ -62,11 +64,8 @@ def _data_model_edits() -> list[CreateItem]:
     return edits
 
 
-@pytest.mark.asyncio
-async def test_the_starter_holds_a_known_figure_that_waits_only_for_its_passage(
-    content_module: ContentModule,
-) -> None:
-    content = content_module
+async def _starter_version(content: ContentModule) -> CollectionVersionRef:
+    """A project whose data model is the starter's, merged as one change set."""
     project = ProjectId.generate()
     view = await content.project_change_sets.propose_change_set(
         project_id=project,
@@ -78,7 +77,15 @@ async def test_the_starter_holds_a_known_figure_that_waits_only_for_its_passage(
     await content.change_sets.merge_change_set(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Seed."
     )
-    version = await content.project_content.latest_version(project)
+    return await content.project_content.latest_version(project)
+
+
+@pytest.mark.asyncio
+async def test_the_starter_holds_a_known_figure_that_waits_only_for_its_passage(
+    content_module: ContentModule,
+) -> None:
+    content = content_module
+    version = await _starter_version(content)
     checks = await content.project_change_sets.model_version_checks(version)
 
     readiness = await content.data_model_readiness.readiness(version, checks.model)
@@ -96,3 +103,29 @@ async def test_the_starter_holds_a_known_figure_that_waits_only_for_its_passage(
         "Not tested: the example names no passage its text is quoted from.",
     )
     assert readiness.status is CheckStatus.NOT_CHECKED
+
+
+@pytest.mark.asyncio
+async def test_every_starter_example_states_only_what_admission_accepts(
+    content_module: ContentModule,
+) -> None:
+    """ADR-0045 A7 and D8: the starter's convention once asked for an evidence triple the
+    data model does not declare. Its examples now name individuals `entity:<local name>`
+    and quote their passages instead, so the terms gate accepts each one."""
+    content = content_module
+    version = await _starter_version(content)
+    outputs = {
+        edit.content.name: edit.content.output_turtle
+        for edit in _data_model_edits()
+        if isinstance(edit.content, FewShotExampleContent)
+    }
+
+    refused = {
+        name: (
+            await content.instance_data.check_terms(version, prefixes="", statements=(turtle,))
+        ).problems
+        for name, turtle in outputs.items()
+    }
+
+    assert len(outputs) == 5
+    assert refused == dict.fromkeys(outputs, ())

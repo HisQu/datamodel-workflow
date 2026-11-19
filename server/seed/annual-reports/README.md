@@ -19,7 +19,7 @@ texts, each with its regulation and paragraph.
 | Folder | What it is | When it is used |
 |---|---|---|
 | `items/` | **The starter project**: everything the team has before the demo begins. The processes reused from MVP 1, one new tool, two new skills, the standards excerpts, and the Workflows the demo runs but does not build. | Loaded when the demo project is set up. |
-| `prepared/` | **What the demo makes live**: the model (module, shapes, nine competency questions, the label list with 13 labels), the glossary, the drafted checklist, and the steps and Workflows built in the browser. Two invented examples show a modelled chapter. A third holds a known figure, with one question bound to it and two test data that must fail: the case the model's readiness for its task is shown on (ADR-0045). | Only as a fallback, if a live step fails during the demo. Loaded on top of the starter. |
+| `prepared/` | **What the demo makes live**: the model (module, shapes, eight competency questions, the label list with 13 labels), the glossary, the drafted checklist, and the steps and Workflows built in the browser. Two invented examples show a modelled chapter. A third holds a known figure, with one question bound to it and two test data that must fail: the case the model's readiness for its task is shown on (ADR-0045). | Only as a fallback, if a live step fails during the demo. Loaded on top of the starter. |
 | `fixtures/` | Invented Fabelwerk chapters (2024 and 2025) in the converter's output shape: text, pre-split segments, page maps. | Tests only. |
 
 **The source list.** `items/artifacts/annual-report-sources.json` is the converter's

@@ -14,8 +14,7 @@ These conventions hold for every model of a passage of an annual report in this 
 | Prefix | Namespace | For |
 |---|---|---|
 | `ia:` | `http://example.invalid/intangibles#` | classes, properties and the fixed individuals (report parts, measures) |
-| `ex:` | `http://example.invalid/examples/<company>-<year>#`, for example `…/fabelwerk-2025#` | the individuals of one example (the ABox) |
-| `prov:` | `http://www.w3.org/ns/prov#` | evidence: `prov:wasDerivedFrom` |
+| `entity:` | `urn:dmw:entity:` | the individuals of one model of a passage (the ABox), as DMW records extracted knowledge data |
 
 Standards are cited, never imported: `ia:standardReference` holds a paragraph ("IAS 38.118(c)"), `ia:xbrlConcept` a taxonomy concept name ("ifrs-full:Goodwill") as plain text.
 
@@ -33,8 +32,9 @@ Standards are cited, never imported: `ia:standardReference` holds a paragraph ("
 ## Disclosures
 
 - One individual per statement or figure, typed `ia:QuantitativeDisclosure` (a figure) or `ia:QualitativeDisclosure` (text) or one of their subclasses, never both.
-- Every disclosure has `ia:about` (the resource), `ia:inReport`, `ia:inPart` and `prov:wasDerivedFrom` the passage it comes from. The passage is a segment IRI as the reading tools name it, never built by hand. In fictional examples it has the form `http://example.invalid/sources/<document key>#<segment path>`.
-- Local names in UpperCamelCase from part, measure and year: `ex:NotesCarryingAmount2025`.
+- Every disclosure has `ia:about` (the resource), `ia:inReport` and `ia:inPart`.
+- The passage a disclosure comes from is its evidence, never a triple. Extraction names it beside each statement. An example quotes it in its input text, with the segment path as the reading tools name it, never built by hand. An example that quotes one passage exactly names it as its source, so its quote can be checked there.
+- Every individual is named `entity:<local name>`, never a blank node. Local names are lower case with hyphens, from part, measure and year: `entity:notes-carrying-amount-2025`. Name an individual the same way every time.
 
 ## Figures
 

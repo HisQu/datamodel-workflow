@@ -3,14 +3,15 @@
 The prepared module with its two examples passes every check (shapes, competency
 questions, consistency); a figure as extraction states it conforms, its passages being its
 statements' evidence (K-9); a broken sample trips each of the three shape rules the demo
-talks about, and CQ-8 finds that it names no passage; the Fabelwerk fixtures import, cut
-into the same table lines with the fallback segmentation as in their pre-split trees, map
-every span to a page, and hold the passages the examples cite as evidence.
+talks about; the Fabelwerk fixtures import, cut into the same table lines with the fallback
+segmentation as in their pre-split trees, map every span to a page, and hold the passages
+the examples quote as their evidence.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
@@ -44,7 +45,6 @@ from tests.seed.annual_reports_files import (
     PREPARED_DIRECTORY,
     REPORT_IDS,
     SHAPES_FILE,
-    SOURCES,
     FixtureDocument,
     fixture_document,
     fixture_documents,
@@ -86,7 +86,6 @@ BROKEN_SAMPLE: Final = """
 @prefix ia:   <http://example.invalid/intangibles#> .
 @prefix ex:   <http://example.invalid/examples/broken#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-@prefix prov: <http://www.w3.org/ns/prov#> .
 ex:Fabelwerk a ia:ReportingEntity .
 ex:Other a ia:ReportingEntity .
 ex:Report2025 a ia:AnnualReport ; ia:reportingEntity ex:Fabelwerk ; ia:fiscalYear 2025 .
@@ -101,14 +100,12 @@ ex:Unsourced a ia:QuantitativeDisclosure ;
     ia:sameFigureAs ex:OtherCompany ;
     ia:continuesFrom ex:TwoYearsBack .
 ex:OtherCompany a ia:QualitativeDisclosure ;
-    ia:about ex:Development ; ia:inReport ex:OtherReport2025 ; ia:inPart ia:Notes ;
-    prov:wasDerivedFrom <http://example.invalid/sources/other-2025-de/3.4#paragraph.1> .
+    ia:about ex:Development ; ia:inReport ex:OtherReport2025 ; ia:inPart ia:Notes .
 ex:TwoYearsBack a ia:QualitativeDisclosure ;
-    ia:about ex:Development ; ia:inReport ex:Report2023 ; ia:inPart ia:Notes ;
-    prov:wasDerivedFrom <http://example.invalid/sources/fabelwerk-2023-de/3.4#paragraph.1> .
+    ia:about ex:Development ; ia:inReport ex:Report2023 ; ia:inPart ia:Notes .
 """
 """One figure that breaks the three shape rules (both a date and a year, a link to another
-company's disclosure, "continues from" two years back) and names no passage."""
+company's disclosure, "continues from" two years back)."""
 BROKEN_SAMPLE_MESSAGES: Final = frozenset(
     {
         "A figure has either a reporting date (stock) or a fiscal year (flow), not both.",
@@ -116,8 +113,6 @@ BROKEN_SAMPLE_MESSAGES: Final = frozenset(
         "'continues from' points to the previous year's report.",
     }
 )
-WITHOUT_PASSAGE_QUESTION: Final = "Is there any disclosure without a source passage?"
-"""CQ-8: what guards an example's evidence, which an example states as a triple."""
 EXTRACTED_FIGURE: Final = """
 @prefix ia:     <http://example.invalid/intangibles#> .
 @prefix entity: <urn:dmw:entity:> .
@@ -134,21 +129,18 @@ entity:additions a ia:QuantitativeDisclosure ;
 the shapes gate run on the statements' triples alone. Each statement's passages are its
 evidence, recorded beside the triples, never as a `prov:wasDerivedFrom` triple, and
 `submit_instance_data` refuses a statement without one."""
-EVIDENCE_QUERY: Final = """
-PREFIX ia: <http://example.invalid/intangibles#>
-PREFIX prov: <http://www.w3.org/ns/prov#>
-SELECT ?passage ?amount WHERE {
-  ?disclosure prov:wasDerivedFrom ?passage .
-  OPTIONAL { ?disclosure ia:amount ?amount }
-}
-"""
+AMOUNTS_QUERY: Final = (
+    "SELECT ?amount WHERE { ?disclosure <http://example.invalid/intangibles#amount> ?amount }"
+)
+QUOTED_PASSAGE: Final = re.compile(r"\[(?P<key>[^#\]]+)#(?P<path>[^\]]+)\] (?P<quote>.+)")
+"""One line of an example's input text: the passage's segment reference, then its quote."""
 
 
 def _graph(relative: str) -> RdfGraphSource:
     return RdfGraphSource(name=relative, turtle=layer_file(PREPARED_DIRECTORY, relative))
 
 
-def _example_outputs() -> tuple[RdfGraphSource, ...]:
+def _pooled_examples() -> list[dict[str, str]]:
     """The examples the model's checks pool as data: those that are no test data of their
     own (`expected_violations`), as the version's checks pool them (ADR-0045)."""
     examples = (
@@ -156,10 +148,13 @@ def _example_outputs() -> tuple[RdfGraphSource, ...]:
         for item in layer_items(PREPARED_DIRECTORY)
         if item.kind is ProjectItemKind.FEW_SHOT_EXAMPLE
     )
+    return [example for example in examples if example.get("expected_violations") is None]
+
+
+def _example_outputs() -> tuple[RdfGraphSource, ...]:
     return tuple(
-        RdfGraphSource(name=str(example["name"]), turtle=example["output_turtle"].encode())
-        for example in examples
-        if example.get("expected_violations") is None
+        RdfGraphSource(name=example["name"], turtle=example["output_turtle"].encode())
+        for example in _pooled_examples()
     )
 
 
@@ -232,7 +227,7 @@ async def test_the_model_and_its_examples_pass_every_check() -> None:
     assert {name: result.status for name, result in results.items()} == dict.fromkeys(
         results, CheckStatus.PASSED
     )
-    assert len(_question_checks()) == 6
+    assert len(_question_checks()) == 5
 
 
 def test_two_questions_wait_for_terms() -> None:
@@ -256,15 +251,6 @@ async def test_a_broken_sample_trips_each_shape_rule() -> None:
     assert shapes.status is CheckStatus.FAILED
     assert {finding.message for finding in shapes.findings} == BROKEN_SAMPLE_MESSAGES
     assert {result.status for result in results.values()} == {CheckStatus.PASSED}
-
-
-@pytest.mark.asyncio
-async def test_cq_8_finds_an_example_disclosure_that_names_no_passage() -> None:
-    results = await _checks(
-        (RdfGraphSource(name="broken", turtle=BROKEN_SAMPLE.encode()),), questions=True
-    )
-
-    assert results[WITHOUT_PASSAGE_QUESTION].status is CheckStatus.FAILED
 
 
 @pytest.mark.asyncio
@@ -382,26 +368,35 @@ def test_page_maps_start_at_the_text_and_follow_the_pdf_pages(key: str) -> None:
     assert pdf_pages == list(range(pdf_pages[0], pdf_pages[-1] + 1))
 
 
-def test_the_examples_cite_fixture_passages_that_state_their_figures() -> None:
-    store = pyoxigraph.Store()
-    for graph in _example_outputs():
-        store.load(graph.turtle, format=pyoxigraph.RdfFormat.TURTLE)
-    solutions = store.query(EVIDENCE_QUERY)
-    assert isinstance(solutions, pyoxigraph.QuerySolutions)
+def test_the_examples_quote_fixture_passages_that_state_their_figures() -> None:
+    """ADR-0045 D8: an example's evidence is its input text, never a triple. Each line
+    quotes a fixture passage by its segment reference, and every amount the example states
+    is printed in its quotes."""
+    quoted: list[tuple[str, str]] = []
+    for example in _pooled_examples():
+        quotes: list[str] = []
+        for line in example["input_text"].splitlines():
+            passage = QUOTED_PASSAGE.fullmatch(line)
+            assert passage is not None, line
+            document = fixture_document(passage["key"])
+            assert passage["quote"] in text_of(document, segment_at(document, passage["path"]))
+            quoted.append((passage["key"], passage["path"]))
+            quotes.append(passage["quote"])
+        for amount in _amounts(example["output_turtle"]):
+            assert any(_as_printed(amount) in quote for quote in quotes), (example["name"], amount)
 
-    cited: list[tuple[str, str]] = []
-    for solution in solutions:
-        passage, amount = solution["passage"], solution["amount"]
-        assert isinstance(passage, pyoxigraph.NamedNode)
-        key, _, path = passage.value.removeprefix(SOURCES).partition("#")
-        text = text_of(fixture_document(key), segment_at(fixture_document(key), path))
-        if isinstance(amount, pyoxigraph.Literal):
-            assert _as_printed(amount.value) in text, (passage.value, amount.value)
-        cited.append((key, path))
-
-    assert len(cited) == 6
+    assert len(quoted) == 6
     assert _printed_page("fabelwerk-2025-de/3.4", "subsection.2/table.1/row.3") == "45"
     assert _printed_page("fabelwerk-2025-de/1.4", "paragraph.6") == "24"
+
+
+def _amounts(turtle: str) -> list[str]:
+    store = pyoxigraph.Store()
+    store.load(turtle.encode(), format=pyoxigraph.RdfFormat.TURTLE)
+    solutions = store.query(AMOUNTS_QUERY)
+    assert isinstance(solutions, pyoxigraph.QuerySolutions)
+    amounts = [solution["amount"] for solution in solutions]
+    return [amount.value for amount in amounts if isinstance(amount, pyoxigraph.Literal)]
 
 
 def _as_printed(amount: str) -> str:
