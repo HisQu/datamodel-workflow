@@ -33,7 +33,7 @@ from dmw.content.process.definition_values import (
     KeyName,
     is_unset,
 )
-from dmw.content.process.tools import ToolParameter
+from dmw.content.process.tool_parameters import ToolParameter
 
 MAXIMUM_DECLARED_INPUTS: Final = 60
 """Placeholder sources, slots and tool parameters together stay below this."""

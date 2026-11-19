@@ -17,7 +17,7 @@ from dmw.content.process.declarations.fitting import (
     is_context_input,
 )
 from dmw.content.process.declarations.value_sources import ValueSource
-from dmw.content.process.tools import (
+from dmw.content.process.tool_parameters import (
     EnumParameter,
     IntegerParameter,
     NumberParameter,
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from dmw.content.process.declarations.fitting import PreparedInput
     from dmw.content.process.declarations.input_sources import AskedInput
     from dmw.content.process.declarations.model import InputDeclaration
-    from dmw.content.process.tools import ToolParameter
+    from dmw.content.process.tool_parameters import ToolParameter
 
 JSON_SCHEMA_DIALECT: Final = "https://json-schema.org/draft/2020-12/schema"
 

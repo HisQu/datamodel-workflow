@@ -9,27 +9,40 @@
 // [translations."de"]
 // name = "expand_abbreviations"
 // description = "Schreibt bekannte Abkürzungen aus und erhält die Zuordnung zu den ursprünglichen Textstellen."
+// input_labels = {"table" = "Abkürzungstabelle", "units" = "Texte"}
+// input_descriptions = {"table" = "Die Tabelle der Abkürzungen und ihrer Auflösungen.", "units" = "Die Texte, in denen Abkürzungen ausgeschrieben werden, etwa Köpfe und Untereinträge eines Korpus."}
+// setting_labels = {"inline" = "Texte zurückgeben"}
+// setting_descriptions = {"inline" = "Ob die ausgeschriebenen Texte direkt zurückkommen; sonst gehen sie nur in eine Datei für einen späteren Schritt."}
+// output_labels = {"expanded" = "Ausgeschriebene Texte", "expanded_file" = "Ausgeschriebene Datei"}
+// output_descriptions = {"expanded" = "Die Texte mit ausgeschriebenen Abkürzungen, jeweils mit ihrer ursprünglichen Textstelle verknüpft; leer, wenn Texte zurückgeben aus ist.", "expanded_file" = "Eine Datei auf diesem PC mit jedem ausgeschriebenen Text und seiner ursprünglichen Länge, für einen späteren Schritt desselben Durchlaufs."}
 //
 // [inputs.table]
+// label = "Abbreviation table"
 // accepts = ["item"]
 // required = true
+// description = "The table of abbreviations and what they stand for."
 //
 // [inputs.units]
+// label = "Texts"
 // accepts = ["text_units"]
 // required = true
-// description = "Raw text units, inline or a frozen source scope of any size, such as a corpus's headers and subentries."
+// description = "The texts in which abbreviations are written out, such as a corpus's headers and subentries."
 //
 // [parameters.inline]
+// label = "Return texts"
 // type = "boolean"
 // default = true
+// description = "Whether the expanded texts come back directly; otherwise they only go to a file for a later step."
 //
 // [outputs.expanded]
+// label = "Expanded texts"
 // kind = "text_units"
-// description = "The expanded units with their maps, when inline is set; empty otherwise."
+// description = "The texts with abbreviations written out, each linked to its original passage; empty unless Return texts is on."
 //
 // [outputs.expanded_file]
+// label = "Expanded file"
 // kind = "derived"
-// description = "expanded-units/1 on this PC: one line per unit with its expanded text and raw length, for a later step of the same Run."
+// description = "A file on this PC with each expanded text and its original length, for a later step of the same Run."
 //
 // [limits]
 // timeout_seconds = 3600

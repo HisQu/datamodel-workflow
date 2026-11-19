@@ -9,30 +9,43 @@
 # [translations."de"]
 # name = "vector_query"
 # description = "Findet mit dem gebundenen Embedding-Modell indexierte Texteinheiten, die der Suchanfrage ähneln."
+# input_labels = {"index" = "Suchindex", "query" = "Suchtext"}
+# input_descriptions = {"index" = "Der feste Index, den ein früherer Schritt gebaut hat.", "query" = "Der Text, mit dem verglichen wird; mehrere Texte werden zeilenweise verbunden."}
+# setting_labels = {"depth" = "Treffer", "exclude_exact" = "Gleiche Texte auslassen"}
+# setting_descriptions = {"depth" = "Wie viele beste Treffer höchstens behalten werden.", "exclude_exact" = "Ob ein Text, der dem Suchtext gleicht, ausgelassen wird."}
+# output_labels = {"ranking" = "Rangfolge"}
+# output_descriptions = {"ranking" = "Die Texte, die dem Suchtext inhaltlich am nächsten sind, die besten zuerst; ein gleicher Text fällt weg, solange Gleiche Texte auslassen an ist."}
 #
 # [inputs.index]
+# label = "Search index"
 # accepts = ["derived"]
 # required = true
-# description = "Immutable embedding-index/1 snapshot from embed_units."
+# description = "The fixed index an earlier step built."
 #
 # [inputs.query]
+# label = "Query"
 # accepts = ["text_units", "text"]
 # required = true
-# description = "Raw subject; multiple text units are joined by one newline without normalisation."
+# description = "The text to compare with; several texts are joined line by line."
 #
 # [parameters.depth]
+# label = "Results"
 # type = "integer"
 # minimum = 1
 # maximum = 100
 # default = 100
+# description = "How many best matches to keep at most."
 #
 # [parameters.exclude_exact]
+# label = "Skip identical texts"
 # type = "boolean"
 # default = true
+# description = "Whether a text identical to the query is left out."
 #
 # [outputs.ranking]
+# label = "Ranking"
 # kind = "item_refs"
-# description = "Best-first cosine hits, at most depth, never a unit whose raw text equals the query when exclude_exact is set."
+# description = "The texts closest in meaning to the query, best first; a text identical to it is left out while Skip identical texts is on."
 #
 # [model]
 # location = "local"

@@ -162,6 +162,38 @@ class ToolEnvironmentBody(_Body):
         )
 
 
+class ToolPartTextBody(_Body):
+    label: str | None = Field(description="Null where the tool gives none: show its name.")
+    description: str | None
+
+
+class ToolTextsBody(_Body):
+    """What a person reads about a tool's inputs, settings and outputs, by name, in their
+    language where the tool has one (`translated_part`)."""
+
+    inputs: dict[str, ToolPartTextBody]
+    settings: dict[str, ToolPartTextBody]
+    outputs: dict[str, ToolPartTextBody]
+
+    @classmethod
+    def of(cls, tool: ToolContent, language: str | None) -> Self:
+        texts = tool.part_texts(language)
+
+        def shown(
+            parts: Mapping[str, tuple[str | None, str | None]],
+        ) -> dict[str, ToolPartTextBody]:
+            return {
+                name: ToolPartTextBody(label=label, description=description)
+                for name, (label, description) in parts.items()
+            }
+
+        return cls(
+            inputs=shown(texts.inputs),
+            settings=shown(texts.settings),
+            outputs=shown(texts.outputs),
+        )
+
+
 class ItemVersionBody(_Body):
     reference: str
     kind: ProjectItemKind
@@ -201,6 +233,9 @@ class ItemVersionBody(_Body):
         default=None,
         description="Python tools only: the environment the code's script block pins, "
         "computed from the code.",
+    )
+    tool_texts: ToolTextsBody | None = Field(
+        default=None, description="Tools only: the texts of what it takes and gives."
     )
 
     @classmethod
@@ -251,6 +286,9 @@ class ItemVersionBody(_Body):
                 competency_question=None,
                 definition=content,
                 environment=ToolEnvironmentBody.of(content)
+                if isinstance(content, ToolContent)
+                else None,
+                tool_texts=ToolTextsBody.of(content, language)
                 if isinstance(content, ToolContent)
                 else None,
             )

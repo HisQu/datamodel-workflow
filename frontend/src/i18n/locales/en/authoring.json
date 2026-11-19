@@ -526,7 +526,7 @@
     "loading": "Reading the tool…",
     "memoryLimit": "Uses at most {{size}} of memory",
     "outputLimit": "Writes at most {{size}}",
-    "packages": "Packages it uses",
+    "packages": "Packages it uses ({{count}})",
     "packagesAsOf": "Package versions as published by {{date}}",
     "python": "Python {{version}}",
     "settingDefault": "default {{value}}",

@@ -9,30 +9,42 @@
 // [translations."de"]
 // name = "select_eligible_examples"
 // description = "Gibt die zulässigen Beispiele eines Bestands als Kandidaten für die Rangfolge weiter, jeweils in ihrer genauen Version."
+// input_labels = {"abox_examples" = "Beispiele für Instanzdaten", "annotation_sets" = "Annotationssätze", "modelling_examples" = "Modellierungsbeispiele"}
+// input_descriptions = {"abox_examples" = "Die angenommenen Few-Shot-Beispiele für Instanzdaten.", "annotation_sets" = "Die angenommenen Annotationssätze.", "modelling_examples" = "Die angenommenen Few-Shot-Beispiele für die Modellierung."}
+// setting_labels = {"pool" = "Beispielbestand"}
+// setting_descriptions = {"pool" = "Aus welchen angenommenen Ergebnissen die Beispiele kommen."}
+// output_labels = {"candidates" = "Kandidaten"}
+// output_descriptions = {"candidates" = "Die Beispiele des Bestands, jedes in seiner genauen Version, zum Ordnen."}
 //
 // [inputs.abox_examples]
+// label = "Instance data examples"
 // accepts = ["text_units"]
 // required = false
-// description = "The accepted few-shot examples for instance data, as their source scope resolved them."
+// description = "The accepted few-shot examples for instance data."
 //
 // [inputs.annotation_sets]
+// label = "Annotation sets"
 // accepts = ["text_units"]
 // required = false
-// description = "The accepted annotation sets, as their source scope resolved them."
+// description = "The accepted annotation sets."
 //
 // [inputs.modelling_examples]
+// label = "Modelling examples"
 // accepts = ["text_units"]
 // required = false
-// description = "The accepted few-shot examples for modelling, as their source scope resolved them."
+// description = "The accepted few-shot examples for modelling."
 //
 // [parameters.pool]
+// label = "Example pool"
 // type = "enum"
 // values = ["annotation", "modelling", "abox"]
 // default = "modelling"
+// description = "Which accepted results the examples come from."
 //
 // [outputs.candidates]
+// label = "Candidates"
 // kind = "item_refs"
-// description = "The pool's examples, in the order their scope gave them."
+// description = "The pool's examples, each at its exact version, for ranking."
 //
 // [limits]
 // timeout_seconds = 60

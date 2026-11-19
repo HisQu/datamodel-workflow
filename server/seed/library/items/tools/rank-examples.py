@@ -2,42 +2,56 @@
 # format = "dmw-tool/1"
 # item_id = "01a19dc1-de53-7d4a-9742-36ebe8aaa9ac"
 # name = "rank_examples"
-# description = "Rank candidate examples by the entry's stored corpus vectors, as v1 did; encodes nothing."
+# description = "Rank candidate examples by how close their documents are to the entry, using its stored vectors."
 # runtime = "python"
 # model_use = "none"
 #
 # [translations."de"]
 # name = "rank_examples"
-# description = "Ordnet Beispielkandidaten nach den gespeicherten Korpusvektoren des Eintrags wie in v1; kodiert nichts."
+# description = "Ordnet Beispielkandidaten danach, wie nah ihre Dokumente dem Eintrag sind, anhand seiner gespeicherten Vektoren."
+# input_labels = {"candidates" = "Beispielkandidaten", "records" = "Gespeicherte Vektoren"}
+# input_descriptions = {"candidates" = "Die Beispiele, die gewählt werden können.", "records" = "Die gespeicherten Textvektoren des Eintrags und der Dokumente der Kandidaten."}
+# setting_labels = {"count" = "Anzahl der Beispiele", "policy" = "Rangfolge"}
+# setting_descriptions = {"count" = "Wie viele Beispiele höchstens zurückkommen.", "policy" = "Wie Beispiele gewählt werden: durch Vergleich ganzer Dokumente (mean_pooling) oder indem für jede Textstelle des Eintrags das nächste Beispiel gesucht wird, die längste Textstelle zuerst (subentry_selection)."}
+# output_labels = {"examples" = "Beispiele", "note" = "Hinweis"}
+# output_descriptions = {"examples" = "Die nächsten Beispiele, die besten zuerst, nie eines aus dem Dokument des Eintrags.", "note" = "Warum weniger Beispiele als verlangt zurückkamen; sonst leer."}
 #
 # [inputs.candidates]
+# label = "Candidate examples"
 # accepts = ["item_refs", "text_units"]
 # required = true
-# description = "The eligible examples; the records input reads their documents."
+# description = "The examples that may be chosen."
 #
 # [inputs.records]
+# label = "Stored vectors"
 # accepts = ["text_units"]
 # required = true
-# description = "derived_records@1 of kind corpus-vectors/1: the entry's and the candidates' stored vectors."
+# description = "The stored text vectors of the entry and of the candidates' documents."
 #
 # [parameters.count]
+# label = "Number of examples"
 # type = "integer"
 # minimum = 1
 # maximum = 100
 # default = 5
+# description = "How many examples to return at most."
 #
 # [parameters.policy]
+# label = "Ranking"
 # type = "enum"
 # values = ["mean_pooling", "subentry_selection"]
 # default = "mean_pooling"
+# description = "How examples are chosen: by comparing whole documents (mean_pooling), or by finding the closest example for each passage of the entry, longest passage first (subentry_selection)."
 #
 # [outputs.examples]
+# label = "Examples"
 # kind = "item_refs"
-# description = "At most count candidates, best first, never one of the entry's own document."
+# description = "The closest examples, best first, never one from the entry's own document."
 #
 # [outputs.note]
+# label = "Note"
 # kind = "text"
-# description = "Why fewer than count came back; empty when count came back."
+# description = "Why fewer examples came back than asked for; empty otherwise."
 #
 # [limits]
 # timeout_seconds = 300

@@ -1471,12 +1471,12 @@ dmwp:typeAlternative a owl:ObjectProperty ;
 dmwp:toolParameter a owl:ObjectProperty ;
     rdfs:range schema:PropertyValueSpecification ;
     rdfs:label "tool parameter"@en , "Werkzeugparameter"@de ;
-    obo:IAO_0000115 "Links a tool to the contract of one of its parameters, or an input to the contract of the tool parameter it fills: its type, bounds, pattern, choices, default and description."@en ,
-        "Verknüpft ein Werkzeug mit dem Vertrag eines seiner Parameter, oder eine Eingabe mit dem Vertrag des Werkzeugparameters, den sie füllt: Typ, Grenzen, Muster, Auswahl, Standardwert und Beschreibung."@de ;
+    obo:IAO_0000115 "Links a tool to the contract of one of its parameters, or an input to the contract of the tool parameter it fills: its type, bounds, pattern, choices, default, label and description."@en ,
+        "Verknüpft ein Werkzeug mit dem Vertrag eines seiner Parameter, oder eine Eingabe mit dem Vertrag des Werkzeugparameters, den sie füllt: Typ, Grenzen, Muster, Auswahl, Standardwert, Bezeichnung und Beschreibung."@de ;
     obo:IAO_0000112 "ex:items/step-split/v1/inputs/limit dmwp:toolParameter ex:items/step-split/v1/inputs/limit/parameter . ex:items/step-split/v1/inputs/limit/parameter schema:maxValue 50 . The form offers at most 50."@en ,
         "ex:items/step-split/v1/inputs/limit dmwp:toolParameter ex:items/step-split/v1/inputs/limit/parameter . ex:items/step-split/v1/inputs/limit/parameter schema:maxValue 50 . Das Formular bietet höchstens 50 an."@de ;
-    skos:scopeNote "The contract is a schema:PropertyValueSpecification with schema:minValue, schema:maxValue, schema:valuePattern (matched whole, as in HTML), schema:defaultValue and schema:description; sh:datatype names its type and sh:in its choices, in order, as an RDF list. No rdfs:domain: tools and inputs share no class but owl:Thing."@en ,
-        "Der Vertrag ist eine schema:PropertyValueSpecification mit schema:minValue, schema:maxValue, schema:valuePattern (ganz abgeglichen, wie in HTML), schema:defaultValue und schema:description; sh:datatype nennt seinen Typ und sh:in seine Auswahl, geordnet, als RDF-Liste. Kein rdfs:domain: Werkzeuge und Eingaben haben keine gemeinsame Klasse außer owl:Thing."@de ;
+    skos:scopeNote "The contract is a schema:PropertyValueSpecification with schema:minValue, schema:maxValue, schema:valuePattern (matched whole, as in HTML), schema:defaultValue, schema:name (its label, where the tool gives one) and schema:description; sh:datatype names its type and sh:in its choices, in order, as an RDF list. No rdfs:domain: tools and inputs share no class but owl:Thing."@en ,
+        "Der Vertrag ist eine schema:PropertyValueSpecification mit schema:minValue, schema:maxValue, schema:valuePattern (ganz abgeglichen, wie in HTML), schema:defaultValue, schema:name (seine Bezeichnung, wo das Werkzeug eine gibt) und schema:description; sh:datatype nennt seinen Typ und sh:in seine Auswahl, geordnet, als RDF-Liste. Kein rdfs:domain: Werkzeuge und Eingaben haben keine gemeinsame Klasse außer owl:Thing."@de ;
     rdfs:comment "V22 (AR-06); processes.md P-2."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
