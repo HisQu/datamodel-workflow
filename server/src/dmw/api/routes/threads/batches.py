@@ -14,19 +14,22 @@ from fastapi import APIRouter, Query
 
 from dmw.accounts import Action, ProjectResource
 from dmw.api.routes.threads.batch_bodies import (
+    BatchAcceptancesBody,
     BatchBody,
     BatchItemBody,
     BatchListingBody,
     BatchSettingsChangeBody,
+    BulkOutcomeBody,
+    DecideTogetherBody,
     PlanBatchBody,
     ScopePreviewBody,
     ScopePreviewRequestBody,
 )
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import BatchId, ConnectorId, ProjectId
+from dmw.kernel.ids import BatchId, ConnectorId, ProjectId, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads import BatchItemState, BatchRecord, BatchRequest
+from dmw.threads import BatchItemState, BatchRecord, BatchRequest, ChosenAcceptance
 
 DEFAULT_PAGE: Final = 100
 batches_router = APIRouter(tags=["batches"])
@@ -135,6 +138,52 @@ async def read_batch_items(
         batch.batch_id, from_index=from_index, limit=limit, states=state
     )
     return [BatchItemBody.of(item) for item in items]
+
+
+@batches_router.get(
+    "/batches/{batch_id}/acceptances",
+    summary="A batch's results waiting at their acceptance steps, and which may be decided "
+    "together",
+    responses=THREAD_RESPONSES,
+)
+async def read_batch_acceptances(
+    batch_id: str, caller: Caller, *, checked: Annotated[bool, Query()] = False
+) -> BatchAcceptancesBody:
+    """Each is decided in its own acceptance step; one decision for several of them is a
+    bulk decision (#100, #180). An uncertain result, one waiting for its review, one that
+    would close other proposals or one the caller doesn't curate stays open, with why.
+    `checked`: run each remaining result's acceptance checks; one that fails them, or that
+    they cannot check, stays open too."""
+    batch = await _batch(caller, batch_id, Action.READ_PROJECT)
+    items = await caller.threads.batches.acceptances.waiting_items(batch.batch_id)
+    waiting = await caller.threads.knowledge.bulk_acceptances.of_threads(
+        [item.thread_id for item in items if item.thread_id is not None],
+        caller.principal.user_id,
+        checked=checked,
+    )
+    return BatchAcceptancesBody.of(waiting, items)
+
+
+@batches_router.post(
+    "/batches/{batch_id}/acceptances",
+    summary="Accept or reject chosen waiting results of a batch with one decision",
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def decide_batch_acceptances(
+    batch_id: str, body: DecideTogetherBody, caller: Caller
+) -> BulkOutcomeBody:
+    """Each chosen result's own acceptance step gets the answer, marked as one decision
+    (#100). A result its step refuses stays open and is listed with why."""
+    batch = await _batch(caller, batch_id, Action.READ_PROJECT)
+    outcome = await caller.threads.batches.acceptances.decide_together(
+        batch.batch_id,
+        [ChosenAcceptance(ThreadId.parse(c.thread_id), c.request_entry) for c in body.results],
+        choice=body.choice,
+        comment=body.comment,
+        actor=caller.principal.user_id,
+        request_key=body.client_request_id,
+    )
+    return BulkOutcomeBody.of(outcome)
 
 
 @batches_router.post(

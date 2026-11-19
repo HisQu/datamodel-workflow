@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from dmw.data import (
         AcceptanceSubject,
         AcceptedInstanceData,
+        BulkMark,
         CurationDecisionKind,
         DecidedExtraction,
         ExtractionRecord,
@@ -178,6 +179,10 @@ class ResultDecisions(Protocol):
 
     async def view(self, source: ResultReference) -> ExtractionRecord: ...
 
+    async def lineage(self, source: ResultReference) -> list[ExtractionRecord]:
+        """Every record of the result's lineage, as accepting it reads them (K-9)."""
+        ...
+
     async def claim_acceptance(
         self, source: ResultReference, *, thread_id: ThreadId, step_key: str
     ) -> AcceptanceSubject:
@@ -198,7 +203,7 @@ class ResultDecisions(Protocol):
         decided them all already is not checked again."""
         ...
 
-    async def decide(
+    async def decide(  # noqa: PLR0913 - keyword-only facts of one decision
         self,
         source: ResultReference,
         *,
@@ -206,8 +211,11 @@ class ResultDecisions(Protocol):
         comment: str,
         curator: UserId,
         answer_key: str | None = None,
+        bulk: BulkMark | None = None,
     ) -> DecidedExtraction:
-        """Decide once per answer key, after the caller checked who curates the result."""
+        """Decide once per answer key, after the caller checked who curates the result;
+        `bulk`: as one of several results decided together (#100), only while module D's
+        `bulk_refusal` lets it go with others."""
         ...
 
 

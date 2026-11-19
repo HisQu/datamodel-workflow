@@ -22,7 +22,6 @@ from dmw.threads.domain.answering import (
 from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
-    decides_results,
     user_author,
 )
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnEvent
@@ -46,7 +45,11 @@ from dmw.threads.services.thread_actions.release_parts import (
     release_part_result,
     require_destination,
 )
-from dmw.threads.services.thread_actions.rerun_rules import names_human_step, withdrawn_by_rerun
+from dmw.threads.services.thread_actions.rerun_rules import (
+    names_human_step,
+    takes_late_answer,
+    withdrawn_by_rerun,
+)
 from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
@@ -63,6 +66,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.data import BulkMark
     from dmw.kernel.ids import ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
@@ -353,9 +357,11 @@ class Conversation:
         workspace_file: str | None = None,
         review: ReviewAnswer | None = None,
         memory: KeepMemoryAnswer | None = None,
+        bulk: BulkMark | None = None,
     ) -> ThreadEntry:
         """`review` answers a `review_change_set` step, with module B's decision rules;
-        `memory` a `keep_memory` step, through the memories service (ADR-0031 D5)."""
+        `memory` a `keep_memory` step, through the memories service (ADR-0031 D5); `bulk` a
+        `decide_results` step as one of several decided together (#100)."""
         context = self._context
         key = f"{HUMAN_INPUT_KEY_PREFIX}{client_key}"
         if review is not None:
@@ -381,18 +387,7 @@ class Conversation:
             loaded = await context.runner.load(thread_id)
             open_step = loaded.view.open_human_step
             request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
-            # A superseded request may still get its one answer: it stays in the history and
-            # settles nothing (RF-03). A result decision's never does: its answer would decide
-            # a result the rerun replaced, which nobody checked since (E2).
-            late = (
-                answers_entry in loaded.view.superseded_requests
-                and not decides_results(request)
-                and not any(
-                    isinstance(entry.payload, HumanInputPayload)
-                    and entry.payload.answers_entry == answers_entry
-                    for entry in loaded.path
-                )
-            )
+            late = takes_late_answer(loaded, request, answers_entry)
             if (
                 (not late and (open_step is None or open_step.request_entry != answers_entry))
                 or request is None
@@ -437,6 +432,7 @@ class Conversation:
                     comment=comment,
                     actor=actor,
                     answer_key=key,
+                    bulk=bulk,
                 )
             result, ends_workflow = await self._answer_result(
                 loaded, request.payload, result=result, choice=choice, memory=memory, actor=actor

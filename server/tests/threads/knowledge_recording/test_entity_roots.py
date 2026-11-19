@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
     from dmw.data import (
         AcceptanceSubject,
+        BulkMark,
         CurationDecisionKind,
         DecidedExtraction,
         ExtractionFacts,
@@ -40,6 +41,9 @@ class _UnrecordedResults:
 
     async def view(self, source: ResultReference) -> ExtractionRecord:
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, f"No fictional result {source}.")
+
+    async def lineage(self, source: ResultReference) -> list[ExtractionRecord]:
+        raise NotImplementedError
 
     async def claim_acceptance(
         self, source: ResultReference, *, thread_id: ThreadId, step_key: str
@@ -63,6 +67,7 @@ class _UnrecordedResults:
         comment: str,
         curator: UserId,
         answer_key: str | None = None,
+        bulk: BulkMark | None = None,
     ) -> DecidedExtraction:
         raise NotImplementedError
 

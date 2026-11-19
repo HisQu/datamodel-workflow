@@ -1062,6 +1062,17 @@ a result through one rule (`principal_curates`), the same for the routes and the
   result is accepted after that review, in its Thread (ADR-0026 D2 and the gap at :52).
 - In a fork, a request's reviewed output is the result of the Thread that entry belongs to.
   An answer keeps its key across retries, so a decision D already made is recorded once.
+- **Decided together** (#100, #180; built provisionally, awaiting acceptance; Johannes, 13 Nov
+  19:58: an explicit decision of a curator on selected, checked results; an uncertain one
+  stays unresolved). A curator gives one answer to chosen results of a batch, each waiting at
+  its acceptance step: `GET` and `POST /batches/{b}/acceptances`. Each step takes it as its
+  own answer, with the key the result's own screen uses, and D marks each decision written
+  with the same optional `bulk: {bulk_id, size}` (the orchestrator's decision of 19 Nov, on
+  Johannes's delegation; he may reverse). One rule (`bulk_refusal`) leaves out a result that
+  is decided, holds an `unresolved` statement or would close another proposal of its lineage;
+  D asks it again at its lineage read before the write, so a decision together closes
+  nothing. Its checks must pass, a rejection's too (`checks_refusal`). A result left out
+  stays open, with why. The browser holds the set until the first write.
 - **Removed:** `POST /knowledge-data/extractions/{t}/{e}/decisions`, the free curation route
   (ADR-0026 Q8, Johannes: no deprecated route beside the steps).
 - A decided result with no subject (decided before this) stays history: nothing opens for it.

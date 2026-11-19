@@ -34,7 +34,7 @@ from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
 
 if TYPE_CHECKING:
-    from dmw.data import AcceptanceSubject, ExtractionRecord
+    from dmw.data import AcceptanceSubject, BulkMark, ExtractionRecord
     from dmw.kernel.ids import UserId
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.ports import ResultCuration, ResultDecisions
@@ -155,8 +155,12 @@ class ResultAcceptances:
         comment: str | None,
         actor: UserId,
         answer_key: str,
+        bulk: BulkMark | None = None,
     ) -> None:
-        """Decide the step's result as `actor`, who must curate it, in this Thread only."""
+        """Decide the step's result as `actor`, who must curate it, in this Thread only.
+        `bulk`: as one of several results decided together (#100): its checks must pass,
+        rejecting too, and module D decides it only while it may go with others. A retry
+        finishes the decision as module D wrote it, whatever it sends."""
         thread = loaded.thread
         kind = DECISIONS.get(choice or "")
         if kind is None:
@@ -166,6 +170,12 @@ class ResultAcceptances:
                 details={"field": "choice"},
             )
         assembly = decided_assembly(request)
+        if assembly is not None and bulk is not None:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "An assembled vita is decided in its own Run, as one.",
+                details={"field": "bulk"},
+            )
         if assembly is not None:
             await self._decide_assembly(
                 loaded,
@@ -190,14 +200,11 @@ class ResultAcceptances:
                 details={"extraction": str(source)},
             )
         decision_key = f"{thread.thread_id}:{answer_key}"
-        if kind is CurationDecisionKind.ACCEPT:
+        text = (comment or "").strip()
+        if kind is CurationDecisionKind.ACCEPT or bulk is not None:
             await self._knowledge.require_checks_pass([source], answer_key=decision_key)
         await self._knowledge.decide(
-            source,
-            kind=kind,
-            comment=(comment or "").strip(),
-            curator=actor,
-            answer_key=decision_key,
+            source, kind=kind, comment=text, curator=actor, answer_key=decision_key, bulk=bulk
         )
 
     async def _decide_assembly(  # noqa: PLR0913 - keyword-only facts of one answer

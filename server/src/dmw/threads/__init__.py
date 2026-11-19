@@ -28,6 +28,7 @@ from dmw.threads.batches import (
     RouteCondition,
     UsageSum,
 )
+from dmw.threads.batches.services.acceptances import BulkOutcome, ChosenAcceptance
 from dmw.threads.capabilities.matching import RequirementEvaluation
 from dmw.threads.capabilities.resolution import (
     CapabilityClaim,
@@ -116,6 +117,7 @@ from dmw.threads.domain.viewer_actions import (
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.versions import FrozenSourceVersion
 from dmw.threads.import_retirements.service import RetirementReport
+from dmw.threads.knowledge_recording.bulk_acceptances import WaitingAcceptances
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
 from dmw.threads.live.messages import (
@@ -293,6 +295,7 @@ __all__ = [
     "BinaryFrame",
     "BrowserSocket",
     "BrowserToServerMessage",
+    "BulkOutcome",
     "CallLine",
     "CapabilityClaim",
     "CapabilityReport",
@@ -300,6 +303,7 @@ __all__ = [
     "ChangeSetCuration",
     "ChangeSetResult",
     "ChangeSetReviewAnswer",
+    "ChosenAcceptance",
     "ChunkState",
     "CleanupReport",
     "CloseCode",
@@ -468,6 +472,7 @@ __all__ = [
     "UpdateRequested",
     "UsageSum",
     "ViewerPermissions",
+    "WaitingAcceptances",
     "WorkflowEventKind",
     "WorkflowPick",
     "WorkflowSaving",

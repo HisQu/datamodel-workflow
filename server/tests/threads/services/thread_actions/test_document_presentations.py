@@ -16,10 +16,10 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
 from tests.source_control.live_git import git, new_local_repository
 from tests.threads.hub_support import connected
-from tests.threads.knowledge_recording.test_result_acceptance import (
-    _accept_workflow,
-    _answer,
-    _waiting_request,
+from tests.threads.knowledge_recording.acceptance_support import (
+    accept_workflow,
+    answer_step,
+    waiting_request,
 )
 from tests.threads.presentation_support import (
     instance_data_result,
@@ -167,7 +167,7 @@ async def test_an_acceptance_starts_no_presentation(world: World, tmp_path: Path
     nothing; a person runs the presentation on request, and Documents shows the data live."""
     await source(world, tmp_path)
     presents = await presentation_workflow(world, "README.md")
-    await _accept_workflow(world)
+    await accept_workflow(world)
     corpus_version, second = await second_document(world)
     first = world.bindings.subject
     assert first is not None
@@ -175,10 +175,10 @@ async def test_an_acceptance_starts_no_presentation(world: World, tmp_path: Path
     world.curation.curators.add(curator)
     result = await instance_data_result(world, corpus_version, [first, second])
     step = await world.threads.knowledge.acceptance_threads.ensure(result, curator)
-    request = await _waiting_request(world, step)
+    request = await waiting_request(world, step)
 
     async with connected(world, features=[TOOL_RUNS]):
-        await _answer(world, step, request, choice="accept", actor=curator, key="accept")
+        await answer_step(world, step, request, choice="accept", actor=curator, key="accept")
     await world.threads.recover()
     await world.threads.wakes.settled()  # what recovery woke has advanced
 
