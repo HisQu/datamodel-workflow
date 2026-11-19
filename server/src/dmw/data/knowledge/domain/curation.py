@@ -15,7 +15,12 @@ from typing import Annotated, Final, Self
 from pydantic import Field, StringConstraints, model_validator
 
 from dmw.data.knowledge.domain.facts import ExtractionFacts
-from dmw.data.knowledge.domain.values import CurationDecisionIdText, Digest, KnowledgeModel
+from dmw.data.knowledge.domain.values import (
+    BulkKey,
+    CurationDecisionIdText,
+    Digest,
+    KnowledgeModel,
+)
 from dmw.kernel.reference_texts import ResultKeyText, ThreadIdText, UserIdText
 from dmw.kernel.state_machine import StateMachine, Transition
 
@@ -52,6 +57,19 @@ CURATION_STATE_MACHINE: Final = StateMachine(
 )
 
 
+class BulkMark(KnowledgeModel):
+    """One decision a curator gave several results together (#100): each result's own
+    decision carries it, so the group is told apart from single decisions, also after a
+    retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; built
+    provisionally, awaiting acceptance. Read since the skip record's first cut, before any
+    server writes it, so a rollback to that cut still reads it."""
+
+    bulk_id: BulkKey
+    """The key of the one request that gave the decision; a retry sends it again."""
+    size: Annotated[int, Field(ge=2)]
+    """How many results the decision was given to."""
+
+
 class CurationDecision(KnowledgeModel):
     decision_id: CurationDecisionIdText
     extraction: ResultKeyText
@@ -66,6 +84,8 @@ class CurationDecision(KnowledgeModel):
     answer_key: str | None = Field(default=None, exclude_if=lambda value: value is None)
     """The key of the Thread answer that made it; `None` for a decision no step answered
     (a supersede, or one recorded before the acceptance step)."""
+    bulk: BulkMark | None = Field(default=None, exclude_if=lambda value: value is None)
+    """Given to several results together (#100); absent on a single decision."""
 
     @model_validator(mode="after")
     def _decision_is_complete(self) -> Self:

@@ -49,6 +49,9 @@ class ExportId(TypedIdentifier):
 DatasetIdText = Annotated[str, parsed_by(DatasetId.parse)]
 CurationDecisionIdText = Annotated[str, parsed_by(CurationDecisionId.parse)]
 ExportIdText = Annotated[str, parsed_by(ExportId.parse)]
+BulkKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.:-]{1,100}$")]
+"""The key a client sends with a request that decides several results together, as every
+request key it sends (#100)."""
 KeyName = Annotated[str, StringConstraints(pattern=KEY_NAME_PATTERN)]
 Digest = Annotated[str, StringConstraints(pattern=DIGEST_PATTERN)]
 """`sha256:` and 64 lowercase hexadecimal characters."""
