@@ -303,6 +303,37 @@ describe("Cloud", () => {
 
     expect(connectionsApi.requestSourceUpdate).toHaveBeenCalledWith(expect.objectContaining({ sourceId: "source", connectionId: "connection" }));
   });
+
+  // Spec: a proxy that stops waiting (504) or a broken connection is no answer: the fetch may still run, so the form
+  // never calls it failed and goes on to the Run once the connection reports one.
+  it("waits for a fetch whose answer did not arrive and hands over to its Run", async () => {
+    vi.mocked(connectionsApi.requestSourceUpdate).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+    const onStarted = vi.fn();
+    await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted }));
+    await type("Repository address", "https://example.invalid/team/letters.git");
+
+    await click("Connect and run the import");
+
+    expect(document.body.textContent).not.toContain("The first fetch failed");
+    expect(document.body.textContent).toContain("can take several minutes");
+    expect(onStarted).toHaveBeenCalledWith("thread-1");
+  });
+
+  // Spec: a refusal the server gave is shown with its own reason, and no other reason is guessed.
+  it("shows the server's own reason when it refuses the first fetch", async () => {
+    vi.mocked(connectionsApi.requestSourceUpdate).mockRejectedValueOnce(new UiErrorException({ kind: "problem", problem: {
+      type: "urn:dmw:error:permission_denied", title: "Permission denied", status: 403, detail: "The connection of this source no longer grants access.",
+      instance: "/api/sources/source/connections/connection/update", code: "permission_denied", requestId: "request", details: { rule: "revoked_during_fetch" } } }));
+    await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    await type("Repository address", "https://example.invalid/team/letters.git");
+
+    await click("Connect and run the import");
+
+    expect(document.body.textContent).toContain("The first fetch failed");
+    expect(document.body.querySelector("[role=alert]")?.textContent).toContain("The connection of this source no longer grants access.");
+    expect(document.body.textContent).not.toContain("Your permissions do not allow this");
+    expect(document.body.textContent).not.toContain("can't be fetched yet");
+  });
 });
 
 describe("Cloud, private repository (ADR-0035)", () => {
