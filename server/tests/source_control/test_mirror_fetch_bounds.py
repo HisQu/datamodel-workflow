@@ -152,33 +152,44 @@ def _running(pid: int) -> bool:
 
 
 @pytest.mark.skipif(not OWN_PROCESS_GROUP, reason="a process group of its own exists on POSIX")
-async def test_a_deadline_while_git_starts_stops_what_it_started(
+async def test_a_cancellation_while_git_starts_stops_what_it_started(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Spec: every remote call is bounded; a deadline that comes while `git` is still being
-    # started stops it with what it started, as one that comes later does.
+    # Spec: every remote call is bounded; a deadline (a cancellation) that comes while `git`
+    # is still being started stops it with what it started, as one that comes later does.
     real = asyncio.create_subprocess_exec
+    started, proceed = asyncio.Event(), asyncio.Event()
 
     async def slow_start(*arguments: object, **options: object) -> asyncio.subprocess.Process:
         process = await real(*arguments, **options)  # type: ignore[arg-type]
-        await asyncio.sleep(1)  # started, but not yet handed to `run_git`: the deadline comes
+        started.set()
+        await proceed.wait()  # started, but not yet handed to `run_git`
         return process
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", slow_start)
     pid_file = tmp_path / "child.pid"
     script = f"sleep 300 & echo $! > '{pid_file}'; wait"
+    running = asyncio.create_task(
+        run_git("sh", ("-c", script), environment=git_process_environment())
+    )
 
-    with pytest.raises(TimeoutError):
-        async with asyncio.timeout(0.3):
-            await run_git("sh", ("-c", script), environment=git_process_environment())
+    async def child_started() -> bool | None:
+        written = pid_file.exists() and pid_file.read_text(encoding="utf-8").strip()
+        return True if started.is_set() and written else None
+
+    await wait_until(child_started, "`git` to start its child", within=10)
+    running.cancel()
+    proceed.set()
+    with pytest.raises(asyncio.CancelledError):
+        await running
 
     pid = int(pid_file.read_text(encoding="utf-8"))
+
+    async def child_ended() -> bool | None:
+        return None if _running(pid) else True
+
     try:
-        for _ in range(50):
-            if not _running(pid):
-                break
-            await asyncio.sleep(0.1)
-        assert not _running(pid), "the child of `git` outlived the deadline"
+        await wait_until(child_ended, "the child of `git` to stop", within=5)
     finally:
         with contextlib.suppress(ProcessLookupError):
             os.kill(pid, signal.SIGTERM)
