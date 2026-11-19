@@ -1,0 +1,86 @@
+{
+  "seed": "staged:tests.e2e.two_projects_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@first", "shot": "en-01-first-project", "wait": 2500},
+        {"goto": "@second", "shot": "en-02-two-tabs-two-projects", "wait": 2500},
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": ".flexlayout__tab_button",
+          "shot": "en-03-tab-names-its-project",
+          "wait": 1200
+        },
+        {
+          "click": true,
+          "nth": 0,
+          "selector": ".flexlayout__tab_button",
+          "shot": "en-04-first-tab-again",
+          "wait": 2000
+        },
+        {"goto": "@old-run-entry", "shot": "en-05-old-run-entry", "wait": 4000},
+        {
+          "goto": "@old-second-document",
+          "shot": "en-06-old-document-of-the-second-project",
+          "wait": 4000
+        },
+        {"goto": "@first", "wait": 2500},
+        {"goto": "@old-term", "shot": "en-07-old-term", "wait": 4000},
+        {"goto": "@old-section", "shot": "en-08-old-section", "wait": 3000},
+        {
+          "click": "/^Project:/",
+          "role": "button",
+          "shot": "en-09-menu-with-tabs-open",
+          "wait": 1200
+        },
+        {
+          "click": "Second fictional project",
+          "exact": true,
+          "role": "menuitem",
+          "shot": "en-10-menu-moved-the-active-tab",
+          "wait": 3000
+        }
+      ],
+      "as": "contributor",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@first", "shot": "de-01-first-project", "wait": 2500},
+        {"goto": "@second", "shot": "de-02-two-tabs-two-projects", "wait": 2500},
+        {
+          "hover": true,
+          "nth": 0,
+          "selector": ".flexlayout__tab_button",
+          "shot": "de-03-tab-names-its-project",
+          "wait": 1200
+        },
+        {"goto": "@old-run-entry", "shot": "de-05-old-run-entry", "wait": 4000},
+        {
+          "goto": "@old-second-document",
+          "shot": "de-06-old-document-of-the-second-project",
+          "wait": 4000
+        },
+        {"goto": "@first", "wait": 2500},
+        {"goto": "@old-term", "shot": "de-07-old-term", "wait": 4000},
+        {"goto": "@old-section", "shot": "de-08-old-section", "wait": 3000},
+        {
+          "click": "/^Projekt:/",
+          "role": "button",
+          "shot": "de-09-menu-with-tabs-open",
+          "wait": 1200
+        },
+        {
+          "click": "Second fictional project",
+          "exact": true,
+          "role": "menuitem",
+          "shot": "de-10-menu-moved-the-active-tab",
+          "wait": 3000
+        }
+      ],
+      "as": "contributor",
+      "locale": "de-DE"
+    }
+  ]
+}
