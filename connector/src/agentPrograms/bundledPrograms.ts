@@ -16,7 +16,10 @@ export interface BundledProgram {
   readonly program: AgentProgram;
   /** The platform package as the registry names it, such as `@anthropic-ai/claude-agent-sdk-win32-x64`. */
   readonly packageName: string;
+  /** The platform package's version; Codex's adds its platform, such as `0.160.1-linux-x64`. */
   readonly version: string;
+  /** The program's own version, the one this release was tested with, such as `0.160.1`. */
+  readonly releaseVersion: string;
   readonly tarballUrl: string;
   /** `sha512-<base64>`, as the lockfile records it. */
   readonly integrity: string;
@@ -78,7 +81,7 @@ export function bundledProgramOf(
     const folder = system.packaged
       ? path.join(managedProgramsFolder(dataDirectory), `${packageName.replace(/^@/, "").replace(/\//g, "-")}-${version}`, "package")
       : path.join(lock.root, key);
-    return { program, packageName, version, tarballUrl: resolved, integrity, folder };
+    return { program, packageName, version, releaseVersion: pinned?.version ?? version, tarballUrl: resolved, integrity, folder };
   }
   return null;
 }

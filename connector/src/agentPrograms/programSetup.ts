@@ -79,7 +79,7 @@ export async function programSetupOffer(
       return {
         agent_id: agentId,
         name: program.name,
-        version: pinned.version,
+        version: bundled.version,
         size_bytes: sizeBytes,
         own_path: ownPath,
         proposed: ownPath === null ? "bundled" : "own",
