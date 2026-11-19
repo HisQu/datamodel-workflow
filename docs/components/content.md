@@ -549,20 +549,27 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
 - **Readiness of a merged version** ([ADR-0045](../adr/0045-data-model-ready-by-example.md),
   I-216). `GET /projects/{id}/content/ontology/checks` returns it as `readiness`, computed
   from the version's check report the same call holds; nothing is stored
-  (`data_model_readiness.py`). Its cases are the version's own isolated examples and the
+  (`data_model_readiness.py`, its rules in `readiness_cases.py`). Its cases are the version's own isolated examples and the
   questions asked over them:
   - a positive example (`expected_violations: []`) must pass its test data check and be
     admitted as instance data is (terms gate, reasoning, shapes on the closure);
   - its evidence is rehearsed: its input text, as the quote, must be found in the passage
-    its `source` names (a `SegmentRef`), by module C's anchoring, the one a submission's
-    evidence goes through (`span_anchoring.py`, injected as `QuoteAnchoring`); and each
-    question asked over the example is asked again over its admitted output, in the
-    admission's own run (`InstanceDataService.check`, `questions`). A misquote or a
-    question failing there fails; an example naming no passage, or a composition without
-    module C, leaves the case `not_checked`;
+    its `source` names (a `SegmentRef` in a corpus of the version's own project), by
+    module C's anchoring, the one a submission's evidence goes through
+    (`span_anchoring.py`, injected as `QuoteAnchoring`); and each question asked over the
+    example is asked again over its admitted output, in the admission's own run with the
+    version's context graphs (`InstanceDataService.check`, `questions`). A misquote or a
+    question failing there fails. A source outside the project's corpora reads alike
+    whether the document is another project's or does not exist: not anchored,
+    `not_checked`. A source version not found, or a store that cannot be read, is
+    `cannot_run`. An example naming no passage, or a composition without module C, is
+    `not_checked`;
   - a negative example must report exactly its violations;
   - a question must give its expected answer; one naming an example the version lacks
-    cannot run; a zero-answer question passes as a negative test;
+    cannot run; a zero-answer question passes as a negative test. A witness question
+    expects exact rows, every value bound, that the same question over the data model
+    without the example's triples does not give (`answers_without_data`); else the case
+    says the data model alone already answers it;
   - each own shapes item must name only classes and properties the terms gate admits
     (`shape_term_references.py`).
 
@@ -570,7 +577,8 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   exercised) while a case is not checked or there is no positive example, no question
   recovering its declared rows over one, or no rehearsal; else `pass`, ready for these cases
   only. It blocks no merge. A version's verdict is kept in memory once computed (it reads only
-  exact inputs); one with a case that could not run is computed again.
+  exact inputs); one with a case that could not run, or a source outside the project's
+  corpora, is computed again.
 
 ### D-14 · Process definitions (M3)
 
