@@ -190,6 +190,9 @@ describe("the tab layout (F90)", () => {
     await act(async () => { chooser()?.click(); await Promise.resolve(); });
     expect(items()).toContain("Settings of Fictional A");
     expect(items().join(" ")).not.toContain("Fictional core");
+    // Sol r3 S3: a second activation without a pointer-down (assistive technology) opens no second menu.
+    await act(async () => { chooser()?.click(); await Promise.resolve(); });
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
     // The person may now open the core: the menu made for the earlier projects closes, and opens again with its name.
     projectList.value = listed(true);
     await act(async () => { root.render(view()); await Promise.resolve(); });

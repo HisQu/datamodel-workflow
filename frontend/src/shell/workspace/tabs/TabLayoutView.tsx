@@ -39,10 +39,14 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
   const projectName = (projectId: string | null) => (projectId === null || projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId)?.name ?? null);
   // A closed tab's saved title may show what is in its project: only for a project the person may open (a listed DMW core may not be, F62).
   const openableName = (projectId: string) => (projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId && mayChoose(project))?.name ?? null);
-  // The open menu's labels were made for the projects the person could open then: when those change, it closes.
+  // The open menu's labels were made for the projects the person could open then: when those change, it closes
+  // (after React's commit, as the menu is a root of its own). One chooser is open at a time, so this reaches it.
   const openable = projects.status !== "loaded" ? "" : JSON.stringify(projects.value.filter(mayChoose).map(({ projectId, name }) => [projectId, name]));
   const hideChooser = useRef<(() => void) | null>(null);
-  useEffect(() => { hideChooser.current?.(); }, [openable]);
+  useEffect(() => {
+    const hide = hideChooser.current;
+    if (hide !== null) queueMicrotask(hide);
+  }, [openable]);
   const tooltip = useAnchoredTooltip<string>();
   const factory = useCallback(
     (node: TabNode) => {
@@ -127,6 +131,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
             </IconButton>
             <IconButton label={t("shell.tabs.choose")} aria-haspopup="menu" onClick={(event) => {
               const container = event.currentTarget.closest<HTMLElement>(".flexlayout__layout");
+              hideChooser.current?.();
               hideChooser.current = showPopupMenu({
                 anchor: event.currentTarget,
                 returnFocusTo: event.currentTarget,
