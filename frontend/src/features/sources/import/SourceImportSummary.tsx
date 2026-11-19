@@ -13,7 +13,10 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
   const { t } = useTranslation();
   if (outcome.kind === "upload") {
     const { upload } = outcome;
-    // Files the source held already: "nothing new" only once the corpus holds them (#224).
+    // Files the source held already: "nothing new" only once the corpus holds them (#224). A Run
+    // this upload didn't start is shown here, not turned into: the line says why nothing new
+    // arrived, and "Open the Run" goes to its tab.
+    const startsRun = upload.commit !== null || upload.importState === "update_pending";
     return (
       <StatusMessage tone="success" title={t("sources.import.result.uploadTitle")}>
         {upload.commit === null && upload.importState === "up_to_date" ? (
@@ -23,7 +26,7 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
             <p>{upload.commit === null
               ? t("sources.import.result.uploadNotImported", { source: upload.sourceName, corpus: outcome.corpusName })
               : t("sources.import.result.uploaded", { count: upload.fileCount, commit: shortReference("gitObject", upload.commit), source: upload.sourceName, corpus: outcome.corpusName })}</p>
-            <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.commit} onStarted={onStarted} />
+            <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.commit} onStarted={startsRun ? onStarted : undefined} />
           </>
         )}
       </StatusMessage>

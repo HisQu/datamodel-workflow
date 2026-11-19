@@ -183,8 +183,9 @@ describe("Lokal", () => {
     expect(onStarted.mock.calls).toEqual([["thread-1"]]);
   });
 
-  // Spec: content.md D-18: the same files again aren't "nothing new" while the corpus lacks them (#224).
-  it("leads an upload of files the source holds already, but the corpus doesn't, to their import's Run", async () => {
+  // Spec: content.md D-18: the same files again aren't "nothing new" while the corpus lacks them (#224);
+  // the form says so in place and links to the Run already there, which it doesn't turn into (#224 walk, 19 Nov).
+  it("says in place that the corpus lacks files the source holds already, with a link to their import's Run", async () => {
     vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_running", fileCount: 1 });
     const onStarted = vi.fn();
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
@@ -194,7 +195,21 @@ describe("Lokal", () => {
 
     expect(document.body.textContent).toContain("“Fictional plays” already holds these files, but they aren’t in “Fictional plays” yet.");
     expect(document.body.textContent).not.toContain("nothing new to import");
-    expect(onStarted.mock.calls).toEqual([["thread-1"]]);
+    expect([...document.body.querySelectorAll("a")].find((link) => link.textContent === "Open the Run")?.getAttribute("href")).toBe("/threads/thread-1");
+    expect(onStarted).not.toHaveBeenCalled();
+  });
+
+  // Spec: content.md D-18: "nothing new to import" once the corpus holds the import of these files.
+  it("says there is nothing new to import once the corpus holds the files the source holds already", async () => {
+    vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "up_to_date", fileCount: 1 });
+    const onStarted = vi.fn();
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
+    await pick([file("a.txt", "a")], false);
+
+    await click("Upload and run the import");
+
+    expect(document.body.textContent).toContain("“Fictional plays” already holds these files; there is nothing new to import.");
+    expect(onStarted).not.toHaveBeenCalled();
   });
 
   // Spec: content.md D-18: a failed import asked again starts a new Run; the preparation waits for it, not the old one.

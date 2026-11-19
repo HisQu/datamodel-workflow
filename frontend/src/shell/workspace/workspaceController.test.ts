@@ -67,6 +67,23 @@ describe("the workspace owner (F90)", () => {
     expect(groupCount(controller)).toBe(2);
   });
 
+  // Spec: as at the start, a link opens its page once: a tab already on it is focused (#224:
+  // a Run opened again from the import's summary got a second tab).
+  it.each([false, true])("focuses the tab a content link's page is open in, adding none (new tab: %s)", async (inNewTab) => {
+    const { controller, active, address, mountAll } = start("/threads/t-1", inNewTab);
+    const run = active();
+    controller.workspaceOf(run, true).open("/documents", { placement: "newTab" });
+    mountAll();
+    await settle();
+    const documents = active();
+
+    controller.workspaceOf(documents, true).open("/threads/t-1", { placement: "content" });
+    await settle();
+
+    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads/t-1", "/documents"]);
+    expect([active(), address()]).toEqual([run, "/threads/t-1"]);
+  });
+
   // Spec: the account choice applies to existing tabs, while in-place opens retain draft guards.
   it("uses an updated content choice and keeps an unsaved draft until its guard agrees", async () => {
     const { controller, active, address, tabRouter } = start("/documents");
