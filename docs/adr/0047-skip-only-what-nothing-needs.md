@@ -68,7 +68,7 @@ path, run any step ad hoc, or switch the Workflow (ADR-0040).
   the log. Acceptance takes up every review of the result's chain that was passed over. Known limit: a batch unit
   Run whose review the parent Run's vita review takes up (E4) still shows it as "Skipped", as its own process
   schema has no step that takes it up.
-  A review passed over hands on, unreviewed, what it reviewed as its result (`step_needs.handed_on`), so no
+  A review passed over hands on, unreviewed, what it reviewed as its result (`value_sources.handed_on`), so no
   step needs it; an agent or tool step only that fills waits to be run (cut 1b, the orchestrator, 19 Nov).
 - D4: nothing stored is rewritten. An earlier Run's skipped review before an acceptance step now reads "Deferred",
   which is true of it: its acceptance takes the review up.
