@@ -216,6 +216,13 @@ describe("an address from before Q-37", () => {
     expect(container().textContent).toContain(i18n.t("projects.placeChooser.title"));
   });
 
+  // The Workflow view's old address of a Run (F103) names the Run: it opens that Run's graph in the Run's project.
+  it("opens a Run named by an old Workflow address in the Run's project, without asking", async () => {
+    rememberLastProject("project-b");
+    const { routes } = await open(["/workflows/flow@v3?thread=run-a"]);
+    expect(routes()).toEqual(["/p/project-a/threads/run-a/graph"]);
+  });
+
   it("says a failed check is a failure, with a retry, and never opens the project last worked in", async () => {
     rememberLastProject("project-b");
     vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
