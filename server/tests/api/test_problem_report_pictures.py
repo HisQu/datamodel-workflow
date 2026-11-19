@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.kernel.images import PICTURE_MAXIMUM_BYTES
 from tests.api.routes.accounts.test_accounts_routes import _assert_problem
 from tests.api.test_dmw_library import _dmw_project, _installing, _pins, _wait_for
 from tests.content.mongo_support import mongo_test_settings, release_test_database
@@ -26,6 +25,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
+TWO_MEGABYTES = 2 * 1024 * 1024  # F13 and F14: "at most 2 MB", in binary megabytes
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x01" * 64
 SVG = b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"
 HTML = b"<!doctype html><script>alert(1)</script>"
@@ -114,7 +114,7 @@ def test_a_picture_is_its_bytes_within_the_limits(installation: _Installation) -
             status=422,
             code="invalid_value",
         )
-    too_large = PNG + b"\x00" * (PICTURE_MAXIMUM_BYTES - len(PNG) + 1)
+    too_large = PNG + b"\x00" * (TWO_MEGABYTES - len(PNG) + 1)
     _assert_problem(
         installation.add(issue_id, too_large, by=member), status=413, code="content_limit_exceeded"
     )
