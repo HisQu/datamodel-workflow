@@ -48,7 +48,8 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
           const shown = Math.min(messages.length, SHOWN_FINDINGS);
           const title = shownTitle(result);
           return (
-          <li key={result.checkId} className="flex flex-wrap items-start gap-2">
+          // A readiness example and its evidence share the example's ID; kind and ID name one row.
+          <li key={`${result.kind}:${result.checkId}`} className="flex flex-wrap items-start gap-2">
             <Chip tone={CHECK_STATUS_TONE[result.status]}>{t(`reviews.checks.status.${result.status}`)}</Chip>
             <span className="min-w-0 flex-1">
               <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}

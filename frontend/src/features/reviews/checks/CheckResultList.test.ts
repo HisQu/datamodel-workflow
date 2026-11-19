@@ -108,7 +108,7 @@ describe("the one list of check results", () => {
 
     expect(markup).toContain("Which fictional amount does the report state?");
     expect(markup).not.toContain("CQ-8");
-    expect(markup).toContain(i18n.t("reviews.checks.kinds.question"));
+    expect(markup).toContain(i18n.t("reviews.checks.kinds.competency_question"));
     expect(markup).not.toContain("question: ");
     expect(markup).not.toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 1, notChecked: 0 }));
   });

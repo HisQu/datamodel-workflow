@@ -290,7 +290,7 @@ async def test_a_source_outside_the_projects_corpora_reads_as_one_that_does_not_
     assert rehearsals["Quoted elsewhere"] == rehearsals["Quoted nowhere"]
     assert rehearsals["Quoted nowhere"] == (
         CheckStatus.NOT_CHECKED,
-        "Not exercised: its source is not in this project's corpora.",
+        "Not tested: its source is not in this project's corpora.",
     )
 
 

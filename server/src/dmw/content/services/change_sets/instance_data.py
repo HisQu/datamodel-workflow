@@ -89,7 +89,14 @@ class CheckedInstanceData:
 
     statements: tuple[tuple[str, ...], ...]
     problems: tuple[InstanceProblem, ...]
+    """Each once, the first `_MAXIMUM_PROBLEMS` of them."""
     report: CheckReport | None
+    problem_count: int | None = None
+    """How many distinct problems the checks listed; `None`: as many as `problems` holds."""
+
+    @property
+    def problems_found(self) -> int:
+        return len(self.problems) if self.problem_count is None else self.problem_count
 
     @property
     def status(self) -> CheckStatus:
@@ -139,7 +146,7 @@ class InstanceDataService:
             content_version, graph.encode(), reasoning_profile, questions
         )
         problems = (*_claim_problems(claims), *_gate_problems(report))
-        return CheckedInstanceData(checked.statements, _distinct(problems), report)
+        return _checked(checked.statements, problems, report)
 
     async def check_terms(
         self, content_version: CollectionVersionRef, *, prefixes: str, statements: Sequence[str]
@@ -178,7 +185,7 @@ class InstanceDataService:
         lines = tuple(
             tuple(sorted({n_triples_line(triple) for triple in triples})) for triples in parsed
         )
-        return CheckedInstanceData(lines, _distinct(problems), None)
+        return _checked(lines, problems, None)
 
     async def check_published(
         self, content_version: CollectionVersionRef, graph: bytes
@@ -307,8 +314,14 @@ def _shown(term: object) -> str:
     return f"<{term.value}>" if isinstance(term, Iri) else "This value"
 
 
-def _distinct(problems: Sequence[InstanceProblem]) -> tuple[InstanceProblem, ...]:
-    return tuple(dict.fromkeys(problems))[:_MAXIMUM_PROBLEMS]
+def _checked(
+    statements: tuple[tuple[str, ...], ...],
+    problems: Sequence[InstanceProblem],
+    report: CheckReport | None,
+) -> CheckedInstanceData:
+    """Each problem once: the first `_MAXIMUM_PROBLEMS` listed, all of them counted."""
+    distinct = tuple(dict.fromkeys(problems))
+    return CheckedInstanceData(statements, distinct[:_MAXIMUM_PROBLEMS], report, len(distinct))
 
 
 def _claim_problems(claims: Sequence[ClaimKind]) -> tuple[InstanceProblem, ...]:
@@ -346,7 +359,7 @@ def _gate_problems(report: CheckReport) -> tuple[InstanceProblem, ...]:
                         None, f"{_FINDING_NAMES[result.kind]}{where}: {finding.message}"
                     )
                 )
-    return _distinct(problems)
+    return tuple(problems)
 
 
 _BLOCKING_NAMES: Final = {

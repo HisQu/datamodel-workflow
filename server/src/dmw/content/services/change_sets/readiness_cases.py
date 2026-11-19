@@ -171,29 +171,32 @@ def readiness_verdict(cases: Sequence[ReadinessCase]) -> tuple[CheckStatus, str]
     if counted[CheckStatus.FAILED]:
         return (
             CheckStatus.FAILED,
-            f"Not ready: {counted[CheckStatus.FAILED]} of {len(cases)} cases fail.",
+            f"Not ready: {counted[CheckStatus.FAILED]} of {len(cases)} cases "
+            f"{_agreeing(counted[CheckStatus.FAILED], 'fails', 'fail')}.",
         )
     if counted[CheckStatus.CANNOT_RUN]:
         return (
             CheckStatus.CANNOT_RUN,
-            f"Not ready: {counted[CheckStatus.CANNOT_RUN]} of {len(cases)} cases could not run.",
+            f"Not ready: {counted[CheckStatus.CANNOT_RUN]} of {len(cases)} cases could not be "
+            "checked.",
         )
     missing = [
         text
         for kind, text in (
-            (ReadinessCaseKind.POSITIVE_EXAMPLE, "no positive example conforms and is admitted"),
-            (ReadinessCaseKind.QUESTION, "no question recovers its expected rows over one"),
+            (ReadinessCaseKind.POSITIVE_EXAMPLE, "no example's output would be accepted"),
+            (ReadinessCaseKind.QUESTION, "no question finds its expected answers in one"),
             (
                 ReadinessCaseKind.EVIDENCE_REHEARSAL,
-                "no known statement is rehearsed through evidence admission",
+                "no example is checked against the passage it quotes",
             ),
         )
         if not any(case.kind is kind and case.witness for case in cases)
     ]
     if counted[CheckStatus.NOT_CHECKED]:
-        missing.append(f"{counted[CheckStatus.NOT_CHECKED]} of {len(cases)} cases are not checked")
+        unchecked = counted[CheckStatus.NOT_CHECKED]
+        missing.append(f"{unchecked} of {len(cases)} cases {_is(unchecked)} not checked")
     if missing:
-        return CheckStatus.NOT_CHECKED, f"Not exercised: {'; '.join(missing)}."
+        return CheckStatus.NOT_CHECKED, f"Not shown yet: {'; '.join(missing)}."
     return CheckStatus.PASSED, f"Ready for these {len(cases)} cases."
 
 
@@ -219,7 +222,7 @@ def rehearsal_case(
         ]
         if stopped:
             verb = "could not run" if status is CheckStatus.CANNOT_RUN else "failed"
-            summary = f"Over its admitted output, {_counted(len(stopped), 'question')} {verb}."
+            summary = f"Over its accepted output, {_counted(len(stopped), 'question')} {verb}."
             return _with_findings(replace(evidence, status=status, summary=summary), stopped)
     recovered = [
         question
@@ -240,16 +243,15 @@ def rehearsal_case(
         return replace(
             evidence,
             status=CheckStatus.CANNOT_RUN,
-            summary=f"Could not check the expected rows of {unknown[0].title} on the "
-            "data model alone.",
+            summary=f"Could not check {unknown[0].title} against the data model alone.",
         )
-    found = "Its quote is found in its passage and its output is admitted"
+    found = "Its quote is found in its passage and its output would be accepted"
     if witness:
-        summary = f"{found}; a question recovers its declared rows there."
+        summary = f"{found}; a question finds its expected answers there."
     elif alone:
         summary = f"{found}; the data model alone already answers {alone[0].title}."
     else:
-        summary = f"{found}; no question recovers declared rows there."
+        summary = f"{found}; no question finds its expected answers there."
     return replace(evidence, summary=summary, witness=witness)
 
 
@@ -293,7 +295,7 @@ def _from_result(
             check_id,
             title,
             CheckStatus.CANNOT_RUN,
-            "The version's checks hold no result for it.",
+            "This version's checks have no result for it.",
         )
     return ReadinessCase(kind, check_id, title, result.status, result.summary)
 
@@ -310,11 +312,17 @@ def _positive_example(
     if admitted is CheckStatus.FAILED or (
         admitted is CheckStatus.CANNOT_RUN and checked.status is not CheckStatus.FAILED
     ):
-        verb = "is refused" if admitted is CheckStatus.FAILED else "could not be checked"
-        refused = ReadinessCase(
-            checked.kind, check_id, title, admitted, f"Its output {verb} as instance data."
+        summary = (
+            "Its output would not be accepted."
+            if admitted is CheckStatus.FAILED
+            else "Whether its output would be accepted could not be checked."
         )
-        return _with_findings(refused, (problem.reason for problem in admission.problems))
+        refused = ReadinessCase(checked.kind, check_id, title, admitted, summary)
+        return _with_findings(
+            refused,
+            (problem.reason for problem in admission.problems),
+            admission.problems_found,
+        )
     if checked.status is not CheckStatus.PASSED:
         return checked
     return ReadinessCase(
@@ -322,15 +330,19 @@ def _positive_example(
         check_id,
         title,
         CheckStatus.PASSED,
-        f"{checked.summary} Admitted as instance data.",
+        f"{checked.summary} Its output would be accepted.",
         witness=True,
     )
 
 
-def _with_findings(case: ReadinessCase, problems: Iterable[str]) -> ReadinessCase:
-    """`case` listing its problems as its findings, counting them all."""
+def _with_findings(
+    case: ReadinessCase, problems: Iterable[str], count: int | None = None
+) -> ReadinessCase:
+    """`case` listing its problems as its findings; `count` of them all, if more were found
+    than `problems` holds."""
     listed = tuple(problems)
-    return replace(case, findings=listed[:LISTED_FINDINGS], finding_count=len(listed))
+    found = len(listed) if count is None else count
+    return replace(case, findings=listed[:LISTED_FINDINGS], finding_count=found)
 
 
 def _counted(count: int, noun: str) -> str:
@@ -339,3 +351,7 @@ def _counted(count: int, noun: str) -> str:
 
 def _is(count: int) -> str:
     return "is" if count == 1 else "are"
+
+
+def _agreeing(count: int, one: str, more: str) -> str:
+    return one if count == 1 else more

@@ -188,7 +188,7 @@ def test_a_zero_answer_question_alone_is_no_witness() -> None:
     status, summary = _verdict(questions=(NO_UNSOURCED,))
 
     assert status is CheckStatus.NOT_CHECKED
-    assert "no question recovers its expected rows" in summary
+    assert "no question finds its expected answers" in summary
 
 
 def test_a_question_that_only_asks_for_some_answer_is_no_witness() -> None:
@@ -215,6 +215,22 @@ def test_an_example_refused_as_instance_data_fails_readiness() -> None:
     assert "<" not in example.summary
 
 
+def test_a_refused_examples_findings_count_every_problem_the_admission_found() -> None:
+    """The admission lists its first problems and counts them all; the case says the count,
+    so "listed" and "in total" differ when there are more (cut 2, Sol round 1)."""
+    many = replace(REFUSED, problem_count=75)
+    cases = readiness_cases(
+        _checks(AMOUNT),
+        {POSITIVE.check_id: _result(POSITIVE.check_id, CheckStatus.PASSED, CheckKind.TEST_DATA)},
+        {POSITIVE.check_id: many},
+        {},
+    )
+
+    (example,) = (case for case in cases if case.kind is ReadinessCaseKind.POSITIVE_EXAMPLE)
+    assert len(example.findings) == len(REFUSED.problems)
+    assert example.finding_count == 75
+
+
 def test_a_question_over_a_refused_example_is_no_witness() -> None:
     """Rows recovered from an example the admission refuses show nothing about admitted data."""
     cases = readiness_cases(
@@ -237,7 +253,14 @@ def test_a_failing_question_fails_readiness_whatever_else_passes() -> None:
     status, summary = _verdict(statuses={NO_UNSOURCED.check_id: CheckStatus.FAILED})
 
     assert status is CheckStatus.FAILED
-    assert summary == "Not ready: 1 of 6 cases fail."
+    assert summary == "Not ready: 1 of 6 cases fails."
+
+
+def test_the_verdict_counts_failing_cases_in_agreeing_number() -> None:
+    """Round 1 on cut 2: a historian reads the sentence; one case fails, two fail."""
+    failing = {AMOUNT.check_id: CheckStatus.FAILED, NO_UNSOURCED.check_id: CheckStatus.FAILED}
+
+    assert _verdict(statuses=failing)[1] == "Not ready: 2 of 6 cases fail."
 
 
 def test_a_shape_naming_an_undeclared_property_fails_readiness() -> None:
@@ -335,7 +358,7 @@ def test_without_its_evidence_rehearsal_no_version_is_ready() -> None:
     status, summary = _verdict(rehearsal=None)
 
     assert status is CheckStatus.NOT_CHECKED
-    assert "no known statement is rehearsed" in summary
+    assert "no example is checked against the passage it quotes" in summary
 
 
 def test_a_question_naming_an_example_the_version_lacks_withholds_readiness() -> None:

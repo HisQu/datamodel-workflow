@@ -194,12 +194,12 @@ class DataModelReadinessService:
         anchoring = self._quote_anchoring
         reason = _unexercised(admission, content, anchors=anchoring is not None)
         if reason is not None or anchoring is None or content is None or content.source is None:
-            return case(CheckStatus.NOT_CHECKED, f"Not exercised: {reason}"), True
+            return case(CheckStatus.NOT_CHECKED, f"Not tested: {reason}"), True
         passage = SegmentRef.parse(content.source)
         if not await self._in_own_corpora(version, passage.document):
             return case(
                 CheckStatus.NOT_CHECKED,
-                "Not exercised: its source is not in this project's corpora.",
+                "Not tested: its source is not in this project's corpora.",
             ), False
         try:
             document = (await self._corpora.open_document(passage.document)).document
@@ -233,11 +233,11 @@ def _unexercised(
 ) -> str | None:
     """Why the example's evidence cannot be rehearsed, settled at its version; `None` if it can."""
     if admission.status is not CheckStatus.PASSED:
-        return "its output is not admitted."
+        return "its output would not be accepted."
     if content is None or content.source is None or SEGMENT_SEPARATOR not in content.source:
         return "the example names no passage its text is quoted from."
     if not anchors:
-        return "no quote can be anchored here."
+        return "quotes cannot be checked here."
     return None
 
 

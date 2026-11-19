@@ -185,3 +185,19 @@ async def test_extraction_may_not_declare_or_invent_model_terms(
     _, problems = await _check(content_module, statement)
 
     assert any(reason in problem for problem in problems), problems
+
+
+async def test_refused_statements_beyond_the_listed_problems_are_still_counted(
+    content_module: ContentModule,
+) -> None:
+    """The check lists its first problems and counts them all, so a reader told "50 listed"
+    is told how many there are (#216 cut 2, Sol round 1)."""
+    version = await _model(content_module)
+    statements = [f"<{EX}person{number}> a ex:Person ." for number in range(60)]
+
+    checked = await content_module.instance_data.check(
+        version, prefixes=PREFIX_LINES, statements=statements
+    )
+
+    assert len(checked.problems) == 50
+    assert checked.problems_found == 60
