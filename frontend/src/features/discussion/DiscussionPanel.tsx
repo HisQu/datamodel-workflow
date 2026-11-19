@@ -4,6 +4,7 @@ import {
   addComment,
   changeIssue,
   getDiscussion,
+  issueImageUrl,
   openIssue,
   type Discussion,
   type DiscussionSubject,
@@ -16,6 +17,7 @@ import { formatTimeAgo } from "../../shared/formatting/relativeTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
+import ImageStrip from "../../ui/content/ImageStrip";
 import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import { useMemberNames } from "../../projects/members/useMemberNames";
@@ -180,6 +182,7 @@ function IssueBlock({
           <MarkdownRenderer content={comment.body} />
         </div>
       ))}
+      <ImageStrip images={issue.images.map((imageId) => ({ key: imageId, src: issueImageUrl(issue.issueId, imageId) }))} />
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
       <CommentForm projectId={projectId} subject={subject} changeSetId={changeSetId} issueId={issue.issueId} onChanged={onChanged} />
     </div>

@@ -4,10 +4,7 @@
  * the frame and the browser's canvas draws the result.
  */
 
-export interface PictureSize {
-  readonly width: number;
-  readonly height: number;
-}
+import type { PictureSize } from "../../../shared/images/pictures";
 
 /** Where the picture sits in the viewport: its scale over "just covering", and its top left corner in viewport pixels. */
 export interface CropFrame {

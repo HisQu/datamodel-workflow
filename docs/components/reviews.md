@@ -663,3 +663,9 @@ reverse; the transport is option B of the same day.
   oldest first, without their bytes.
 - **The report itself** is sent first and is complete without its pictures: a picture that
   fails is named in the form and offered again.
+- **Web app.** The report form (`features/issueReports/`) takes pictures pasted anywhere in the
+  form, dropped or chosen (`FileDropzone`, without its folder button), shrinks each in the
+  browser to 1920 pixels on its longer side (`shared/images/pictures.ts`, which the avatar's
+  crop uses too), refuses in place one it cannot read or one past 5, and sends them after the
+  report; sending again sends only those that did not arrive. An issue shows its pictures as
+  small previews that open at full size (`ui/content/ImageStrip.tsx`, in the dialog frame).
