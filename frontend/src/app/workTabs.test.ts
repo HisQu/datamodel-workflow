@@ -93,7 +93,7 @@ function Tabs({ controller, routes }: { controller: WorkspaceController; routes:
 let root: Root | null = null;
 let detach: () => void = () => undefined;
 const container = () => document.body;
-const settle = () => act(async () => { for (let round = 0; round < 8; round++) await new Promise((resolve) => setTimeout(resolve, 0)); });
+const settle = () => act(async () => { for (let round = 0; round < 8; round++) await (vi.isFakeTimers() ? vi.advanceTimersByTimeAsync(0) : new Promise((resolve) => setTimeout(resolve, 0))); });
 
 /** The workspace opened on `paths` (the first is the window's address), every tab shown with `routes`. */
 async function open(paths: readonly string[], routes: TabRoutes = PAGES) {
@@ -232,6 +232,16 @@ function recordReads(): () => string[] {
   return () => [...Object.entries(named).flatMap(([name, read]) => vi.mocked(read).mock.calls.map((call) => `${name} ${JSON.stringify(call[0])}`)), ...live(), ...requests].sort();
 }
 
+/** The reads of `all` that `earlier` didn't hold, each counted. */
+function readsAfter(all: readonly string[], earlier: readonly string[]): string[] {
+  const held = [...earlier];
+  return all.filter((read) => {
+    const at = held.indexOf(read);
+    if (at !== -1) held.splice(at, 1);
+    return at === -1;
+  });
+}
+
 // Spec: the fix check of 19 Nov (P2): the sidebar stood outside the gate and read a document of another project
 // before its project was known; and the orchestrator's decision 1: "say the measured request count for opening a
 // document and a Run", counted on the real pages and the real sidebar.
@@ -247,7 +257,13 @@ describe("what a tab reads to open a thing of another project under this project
     await act(async () => { answer({ projectId: "project-a" }); await Promise.resolve(); });
     await settle();
     expect(routes()).toEqual(["/p/project-a/threads/run-a"]);
-    expect({ waiting, opened: reads() }).toEqual({ waiting: ["MEASURE"], opened: ["MEASURE"] });
+    // Waiting: the lookup, and this tab's own project's corpora (its scope's); nothing of the page or the sidebar.
+    expect(waiting).toEqual(["listCorpora \"project-b\"", "readThread \"run-a\""]);
+    // Then the page and the sidebar read, only in the Run's project; the page's overview is the Run's one more read.
+    const opened = readsAfter(reads(), waiting);
+    expect(opened.filter((read) => read.includes("project-b"))).toEqual([]);
+    expect(opened.filter((read) => read === "readThread \"run-a\"")).toHaveLength(1);
+    expect(opened).toEqual(expect.arrayContaining(["GET /api/projects/project-a/threads", "live Runs of project-a"]));
   });
 
   it("reads nothing of a document, in its page or its sidebar, before its project is known, and then only in that project", async () => {
@@ -260,7 +276,12 @@ describe("what a tab reads to open a thing of another project under this project
     await act(async () => { answer("corpus-a"); await Promise.resolve(); });
     await settle();
     expect(routes()).toEqual(["/p/project-a/documents/doc-1@v1"]);
-    expect({ waiting, opened: reads() }).toEqual({ waiting: ["MEASURE"], opened: ["MEASURE"] });
+    // Waiting: the lookup's first read, and this tab's own project's corpora; nothing of the page or the sidebar.
+    expect(waiting).toEqual(["findDocumentCorpus \"doc-1\"", "listCorpora \"project-b\""]);
+    // Then the lookup's second read, and the page and the sidebar, only in the document's project; the lookup isn't read again.
+    const opened = readsAfter(reads(), waiting);
+    expect(opened.filter((read) => read.includes("project-b") || read.startsWith("findDocumentCorpus"))).toEqual([]);
+    expect(opened).toEqual(expect.arrayContaining(["readCorpusProject \"corpus-a\"", "GET /api/corpora/corpus-a/versions/c1/documents", "readSourceDocument {\"documentId\":\"doc-1\",\"version\":\"v1\"}"]));
   });
 });
 
@@ -270,14 +291,14 @@ it("gives up on a lookup that never answers after its deadline, with a retry, an
   vi.mocked(readThread).mockImplementationOnce((_threadId, signal) => new Promise((_resolve, reject) => {
     signal?.addEventListener("abort", () => { reject(new DOMException("The read was stopped.", "AbortError")); });
   }));
-  const opening = open(["/p/project-b/threads/run-a"]);
-  await vi.advanceTimersByTimeAsync(PROJECT_LOOKUP_DEADLINE_MS);
-  const { routes } = await opening;
-  vi.useRealTimers();
+  const { routes } = await open(["/p/project-b/threads/run-a"]);
+  const retry = () => [...container().querySelectorAll("button")].some((button) => button.textContent === i18n.t("errors.retry"));
+  expect(retry()).toBe(false);
+  await act(async () => { await vi.advanceTimersByTimeAsync(PROJECT_LOOKUP_DEADLINE_MS); });
   await settle();
   expect(routes()).toEqual(["/p/project-b/threads/run-a"]);
   expect(shown).toEqual([]);
-  expect([...container().querySelectorAll("button")].some((button) => button.textContent === i18n.t("errors.retry"))).toBe(true);
+  expect(retry()).toBe(true);
 });
 
 // Spec: the fix check of 19 Nov (P2): the Data model showing a Run's slice (F95) showed another project's Run over this project's data model.
