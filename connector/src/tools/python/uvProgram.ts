@@ -47,9 +47,9 @@ export const uvVersionNotRecognised = "uv (version not recognised)";
 
 /**
  * uv's version as a run report names it, `uv 0.9.17`, read from its `--version` banner
- * (`uv 0.9.17 (b0b2e1a 2025-12-01)`); never the banner itself (D-4). Only results an earlier
- * connector journaled need it: up to 0.1.11 a connector could run the PC's own uv and name its
- * banner (`resentResults`); this one runs only the pinned uv, whose version is the pin.
+ * (`uv 0.9.17 (b0b2e1a 2025-12-01)`); never the banner itself (D-4). Only journaled results
+ * read at resend need it (`resentResults`): up to 0.1.11 a connector could run the PC's own uv
+ * and journal its banner; this one journals the pin's `uv 0.9.17`, which passes unchanged.
  */
 export function uvVersionOf(banner: string): string {
   const [program, version] = banner.split(" ");
