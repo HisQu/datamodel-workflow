@@ -52,3 +52,13 @@ it("flags a hand-built card, not a card's variant or a selector that finds cards
   ].join("\n");
   expect(flaggedLines("card", code)).toEqual([2, 4, 5]);
 });
+
+// Spec: as above, for a fold: line 1 is the tool page's hand-built fold of 19 Nov
+// (wt/tool-page 177602f4d, ToolDetails.tsx:44), beside the shared ExpandableSection.
+it("flags a hand-built fold, not the word in text", () => {
+  const code = [
+    `export const Stored = () => <details className="app-card p-3"><summary>Stored file</summary></details>;`,
+    `export const strip = (markup: string) => markup.replace(/<details>/u, "");`,
+  ].join("\n");
+  expect(flaggedLines("fold", code)).toEqual([1]);
+});

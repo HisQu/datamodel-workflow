@@ -864,6 +864,246 @@
       "check": "card",
       "file": "features/workflows/view/ProcessView.tsx",
       "reason": "The Workflow graph's frame or one of its cards, sized by the graph's geometry: not a content card, so no shared card part fits."
+    },
+    {
+      "check": "fold",
+      "file": "errors/ErrorNotice.tsx",
+      "reason": "ErrorNotice's fold for an error's technical details, inside the one error notice: ExpandableSection is controlled only and always a card with a p-4 header, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/annotation/AnnotationSetView.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/connectors/CommandFold.tsx",
+      "reason": "A feature's own fold part (CommandFold), a second fold part beside ExpandableSection: it merges into ExpandableSection once that has a light inline form (ExpandableSection is controlled only and always a card with a p-4 header)."
+    },
+    {
+      "check": "fold",
+      "file": "features/connectors/GetTheConnector.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/connectors/models/ContextSizeField.tsx",
+      "reason": "A titled part that folds, drawn as a card: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection is a native, uncontrolled disclosure."
+    },
+    {
+      "check": "fold",
+      "file": "features/help/view/HelpNavigation.tsx",
+      "reason": "A floating topics menu on narrow screens built on a details element: a menu rather than a fold, so MenuButton (src/ui/overlays/) or the shared fold's inline form replaces it."
+    },
+    {
+      "check": "fold",
+      "file": "features/importProposals/ImpactReportView.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/importProposals/SegmentChangeList.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/items/ItemPage.tsx",
+      "reason": "A titled part that folds, drawn as a card: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection is a native, uncontrolled disclosure."
+    },
+    {
+      "check": "fold",
+      "file": "features/knowledgeData/abox/ABoxTechnicalDetails.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/knowledgeData/abox/StatementSummary.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/knowledgeData/provenance/ProvenancePanel.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/memories/ThreadMemories.tsx",
+      "reason": "A titled part that folds, drawn as a card: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection is a native, uncontrolled disclosure."
+    },
+    {
+      "check": "fold",
+      "file": "features/ontology/term/TermDetailCard.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/ontology/viewer/detailParts.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/processAuthoring/draft/DefinitionPanel.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/reviews/candidates/ResolvedCandidate.tsx",
+      "reason": "A titled part that folds, drawn as a card: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection is a native, uncontrolled disclosure."
+    },
+    {
+      "check": "fold",
+      "file": "features/reviews/checks/CheckResultList.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/reviews/focus/ItemUnit.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/reviews/page/DecisionForm.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/reviews/page/MergeBlocksNotice.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/reviews/page/ReviewWorkspace.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/sources/connections/SourceConnections.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/sources/document/regest/PartStatements.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/sources/import/CloudImportForm.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/EntryLog.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/HumanStepEntries.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form; a small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/LogEventEntries.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/LongTextFold.tsx",
+      "reason": "A feature's own fold part (LongTextFold), a second fold part beside ExpandableSection: it merges into ExpandableSection once that has a light inline form (ExpandableSection is controlled only and always a card with a p-4 header)."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/ToolAbout.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/ToolApprovalAnswer.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/ToolApprovalNotice.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/ToolCallGroupView.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/ToolStepBlockView.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/ToolTurnEntries.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/entries/TurnEntries.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/hosting/RouteCapabilityDetails.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/page/currentStep/CurrentStep.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form; an inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/page/currentStep/WaitingStepView.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/page/steps/StepRow.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form; a small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/page/steps/WorkflowSteps.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/page/switch/OutputsSoFar.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/prepare/run/RunVersions.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/prepare/run/StartPlan.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/threads/stepPlans/FilledText.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/workflows/context/ContextPanel.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form; a small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "features/workflows/list/WorkflowGroupList.tsx",
+      "reason": "An inline fold the page opens from its state: ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
+    },
+    {
+      "check": "fold",
+      "file": "projects/settings/rules/RuleHistory.tsx",
+      "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
     }
   ],
   "checks": [
@@ -1047,6 +1287,12 @@
         "TemplateElement[value.raw=/(^| )app-card( |$)/]"
       ],
       "use": "Section (src/ui/forms/) for a titled part, ListCard (src/ui/layout/) for a card of rows, or ExpandableSection (src/ui/layout/) for a part that folds; the UI standard in docs/ui-primitives.md says how to choose"
+    },
+    {
+      "id": "fold",
+      "owners": ["ui/"],
+      "selectors": ["JSXOpeningElement[name.name='details']"],
+      "use": "ExpandableSection (src/ui/layout/), the shared fold; where it cannot yet draw the fold you need, extend it there instead of writing a details element"
     }
   ],
   "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",
