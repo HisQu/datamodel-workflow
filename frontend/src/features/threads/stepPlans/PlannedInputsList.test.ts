@@ -251,65 +251,39 @@ it("says under a part's input card why it isn't filled", () => {
   expect(card?.querySelector("[role='alert']")).not.toBeNull();
 });
 
-// Johannes, 19 Nov, and Sol r1: prose gets the row, a short code keeps its compact card, by the
-// value the card opens with, so a card does not move while someone writes into it.
-it("gives a text with no value yet the full row, and keeps a short code's card compact while a long text is typed into it", () => {
-  const research = missing("research", [TEXT], false);
+// Johannes, 19 Nov, and the orchestrator's last fix check: prose gets the row, a short code keeps its compact card, by
+// what the input declares alone, so neither typing, a prefill nor a re-plan moves a card.
+const SHORT = "de";
+const LONG = "Ein langer Text, der weit über einen kurzen Code hinausgeht und mehrere Zeilen füllt.";
+
+/** Whether the card takes the full row as it opens with `prefill`, then after typing short, long and short again. */
+function widthsWhileTyping(declared: string | null, prefill: string | null): (boolean | undefined)[] {
   function Host() {
     const [values, setValues] = useState<GivenValues>({});
     // A start re-plans with what is typed: the plan gives the typed value back as the input's value.
-    const typed = values["pool"];
-    const pool: PlannedInput = { ...missing("pool", [TEXT], false), required: false, source: "workflow_default", value: typeof typed === "string" ? typed : "abox", default: "abox" };
-    return createElement(PlannedInputsList, { inputs: [research, pool], stepName: (key: string) => key, values, onChange: setValues });
+    const typed = values["notes"];
+    const notes: PlannedInput = { ...missing("notes", [TEXT], false), required: false, source: "workflow_default", default: declared, value: typeof typed === "string" ? typed : prefill };
+    return createElement(PlannedInputsList, { inputs: [notes], stepName: (key: string) => key, values, onChange: setValues });
   }
-  act(() => { root.render(createElement(Host)); });
-  const cardOfField = (label: string) => container.querySelector(`textarea[aria-label="${label}"]`)?.closest("li");
-  expect(cardOfField("research")?.className).toContain("sm:col-span-2");
-  expect(cardOfField("pool")?.className).not.toContain("sm:col-span-2");
-
-  const field = container.querySelector<HTMLTextAreaElement>('textarea[aria-label="pool"]');
-  act(() => {
-    if (field === null) return;
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "Ein langer Text, der weit über einen kurzen Code hinausgeht und mehrere Zeilen füllt.");
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  expect(field?.value).toContain("Ein langer Text");
-  expect(cardOfField("pool")?.className).not.toContain("sm:col-span-2");
-});
-
-// Sol, fix check 1: the card keeps the width it opened with across edits and re-plans, in both directions.
-function typeOnce(label: string, text: string): void {
-  const field = container.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${label}"]`);
-  act(() => {
-    if (field === null) return;
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, text);
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  act(() => { root.render(createElement(Host, { key: String(prefill) })); });
+  const field = () => container.querySelector<HTMLTextAreaElement>('textarea[aria-label="notes"]');
+  const fullRow = () => field()?.closest("li")?.classList.contains("sm:col-span-2");
+  const widths = [fullRow()];
+  for (const text of [SHORT, LONG, SHORT]) {
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field(), text);
+      field()?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(field()?.value).toBe(text);
+    widths.push(fullRow());
+  }
+  return widths;
 }
 
-function showReplanned(opening: string, declared: string | null): void {
-  function Host() {
-    const [values, setValues] = useState<GivenValues>({});
-    // The plan gives a typed value back as the input's value, as a start's re-plan does.
-    const typed = values["note"];
-    const note: PlannedInput = { ...missing("note", [TEXT], false), source: "workflow_default", value: typeof typed === "string" ? typed : opening, default: declared };
-    return createElement(PlannedInputsList, { inputs: [note], stepName: (key: string) => key, values, onChange: setValues });
-  }
-  act(() => { root.render(createElement(Host)); });
-}
-
-const noteCard = () => container.querySelector('textarea[aria-label="note"]')?.closest("li")?.className ?? "";
-
-it("keeps the full row of a card that opened with a long text, though its declared default is short, when it is typed into", () => {
-  showReplanned("Ein langer vorbelegter Text aus dem Start, der weit über einen kurzen Code hinausgeht.", "de");
-  expect(noteCard()).toContain("sm:col-span-2");
-  typeOnce("note", "Ein langer vorbelegter Text aus dem Start, der weit über einen kurzen Code hinausgeht!");
-  expect(noteCard()).toContain("sm:col-span-2");
+it("keeps the compact card of a text with a short declared default, whatever its prefill and what is typed", () => {
+  for (const prefill of [null, SHORT, LONG]) expect(widthsWhileTyping("abox", prefill), String(prefill)).toEqual([false, false, false, false]);
 });
 
-it("keeps the compact card of a short value with no declared default when it is typed into", () => {
-  showReplanned("de", null);
-  expect(noteCard()).not.toContain("sm:col-span-2");
-  typeOnce("note", "den");
-  expect(noteCard()).not.toContain("sm:col-span-2");
+it("gives a text with no declared default the full row, whatever its prefill and what is typed", () => {
+  for (const prefill of [null, SHORT, LONG]) expect(widthsWhileTyping(null, prefill), String(prefill)).toEqual([true, true, true, true]);
 });
