@@ -2,7 +2,7 @@ import { matchPath } from "react-router";
 import { ONTOLOGY_QUERY_KEYS, readOntologySelectionFromQuery, withOntologyView } from "../../features/ontology/ontologySelection";
 import { parseContentAddress, parseDocumentAddress } from "../../shared/references/contentReferences";
 import { appPaths, pathOfRenamedSection, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
-import { addressFrom, mainPathOf, pathnameOf, sidePathOf, SPLIT_PARAMETER, type AddressParts } from "./workspaceAddress";
+import { addressFrom, mainPathOf, pathnameOf, pathParts, sidePathOf, SPLIT_PARAMETER, type AddressParts } from "./workspaceAddress";
 import type { AppPath } from "./workspaceTypes";
 
 /**
@@ -94,6 +94,8 @@ export function currentPlaceOf(address: AddressParts): AppPath {
 
 /** The thing `pathname` names that knows its project, or `null`. */
 export function thingNamedBy(pathname: string): ThingNamed | null {
+  // Work in preparation is no Run yet: its page finds its project in its intent.
+  if (pathname === ROUTE_PATTERNS.threadPreparation) return null;
   for (const pattern of [ROUTE_PATTERNS.thread, ROUTE_PATTERNS.runGraph, ROUTE_PATTERNS.threadHostOffer, ROUTE_PATTERNS.extraction]) {
     const threadId = matchPath(pattern, pathname)?.params["threadId"];
     if (threadId !== undefined) return { kind: "run", threadId };
@@ -120,7 +122,8 @@ export function thingNamedBy(pathname: string): ThingNamed | null {
  * in, every route stays as it is.
  */
 export function placeSavedRoute(lastProject: string | null, route: AppPath): AppPath {
-  return thingNamedBy(pathnameOf(route)) === null ? addressFrom(lastProject, route) : route;
+  const place = currentPlaceOf(pathParts(route));
+  return thingNamedBy(pathnameOf(place)) === null ? addressFrom(lastProject, place) : place;
 }
 
 /**

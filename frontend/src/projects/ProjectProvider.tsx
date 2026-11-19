@@ -20,7 +20,7 @@ export default function ProjectProvider({ workedIn, children }: { workedIn: stri
   const [revisions, setRevisions] = useState<ReadonlyMap<string, number>>(new Map());
 
   const choosable = projects.status === "loaded" && workedIn !== null && projects.value.some((project) => project.projectId === workedIn && mayChoose(project));
-  useEffect(() => { if (choosable && workedIn !== null) rememberLastProject(workedIn); }, [choosable, workedIn]);
+  useEffect(() => { if (choosable) rememberLastProject(workedIn); }, [choosable, workedIn]);
 
   const decisionsRevision = useCallback((projectId: string) => revisions.get(projectId) ?? 0, [revisions]);
   const decisionsChanged = useCallback((projectId: string) => {

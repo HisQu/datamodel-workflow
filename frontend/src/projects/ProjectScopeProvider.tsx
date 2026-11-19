@@ -55,7 +55,7 @@ export default function ProjectScopeProvider({ projectId, outOfReach, children }
 }
 
 /** Whether the person can open `projectId`, by the projects they can see. */
-export function projectReach(list: Pick<ReturnType<typeof useProjectList>, "projects" | "mayChoose">, projectId: string | null): ProjectReach {
+function projectReach(list: Pick<ReturnType<typeof useProjectList>, "projects" | "mayChoose">, projectId: string | null): ProjectReach {
   if (projectId === null) return "open";
   if (list.projects.status !== "loaded") return "unknown";
   return list.projects.value.some((project) => project.projectId === projectId && list.mayChoose(project)) ? "open" : "outOfReach";

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import ItemNameProvider from "../features/items/ItemNameProvider";
-import CorpusSelectionProvider from "../features/sources/corpus/CorpusSelectionProvider";
+import { ItemNameProvider } from "../features/items";
+import { CorpusSelectionProvider } from "../features/sources";
 import ProjectOutOfReach from "../projects/ProjectOutOfReach";
 import ProjectScopeProvider from "../projects/ProjectScopeProvider";
 

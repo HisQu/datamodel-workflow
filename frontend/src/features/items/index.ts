@@ -3,6 +3,7 @@
  * (authoring-ui.md AU-8), from the session's one name cache. Other features name an item with
  * `ItemReferenceName` under the shell's `ItemNameProvider`.
  */
+export { default as ItemNameProvider } from "./ItemNameProvider";
 export { default as ItemReferenceName } from "./ItemReferenceName";
 export type { ItemNameCache } from "./itemNameCache";
 export { ItemNameContext } from "./itemNameContext";
