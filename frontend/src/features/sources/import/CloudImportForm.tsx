@@ -2,7 +2,7 @@ import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { importFromCloud, type UpdatePolicy } from "../../../api/content/hostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { isProblemWithCode, toUiError } from "../../../errors/uiError";
+import { toUiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
 import Field from "../../../ui/forms/Field";
@@ -60,15 +60,14 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
         const source = await importFromCloud(projectId, { remote: remote.trim(), corpusId: opened.corpusId, policy, branch: branch.trim(), intervalSeconds: INTERVALS[fetchInterval], workflow, externalConnectionId: importConnection(checked) });
         let firstFetch: FirstFetch;
         try {
-          // Module B's update request fetches the repository and asks for the import of its head, under either policy:
-          // connecting and running the import asks for this first commit.
+          // Module B's update request asks for the repository's fetch and answers at once; the import of its head
+          // follows the fetch under either policy: connecting and running the import asks for this first commit.
           await requestSourceUpdate(source);
-          firstFetch = { kind: "fetched" };
+          firstFetch = { kind: "asked" };
         } catch (caught) {
           const error = toUiError(caught);
           // No answer is not a failure: a proxy stops waiting before a large repository is fetched, the server goes on.
-          // `invalid_value` is the only refusal for a connection just made: the branch has no commit yet.
-          firstFetch = error.kind === "serverUnreachable" ? { kind: "pending" } : isProblemWithCode(error, "invalid_value") ? { kind: "unchanged" } : { kind: "failed", error };
+          firstFetch = error.kind === "serverUnreachable" ? { kind: "pending" } : { kind: "failed", error };
         }
         setOutcome({ kind: "cloud", corpusName: opened.name, source, firstFetch });
         setRemote("");

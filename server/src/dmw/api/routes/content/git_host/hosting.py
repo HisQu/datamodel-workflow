@@ -21,10 +21,10 @@ from dmw.api.routes.content.dependencies import (
     ContentCaller,
 )
 from dmw.api.routes.content.git_host.hosting_bodies import (
+    FetchBody,
     GitTokenBody,
     GitTokenRequestBody,
     HostedSourceBody,
-    MirrorFetchBody,
     MirrorSettingsBody,
     MountChangeBody,
     MountCreationBody,
@@ -71,12 +71,13 @@ async def create_source(
 async def list_sources(project_id: str, caller: Caller) -> list[HostedSourceBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_REPOSITORY, project)
-    hosting = caller.content.hosting
-    records = await hosting.list_repositories(project, CollectionKind.SOURCE)
-    return [
-        HostedSourceBody.of_source(record, await hosting.mirror_of(record.collection_id))
-        for record in records
-    ]
+    hosting, jobs = caller.content.hosting, caller.content.mirror_jobs
+    sources: list[HostedSourceBody] = []
+    for record in await hosting.list_repositories(project, CollectionKind.SOURCE):
+        mirror = await hosting.mirror_of(record.collection_id)
+        fetch = None if mirror is None else FetchBody.of(jobs, record.collection_id)
+        sources.append(HostedSourceBody.of_source(record, mirror, fetch))
+    return sources
 
 
 @hosting_router.get(
@@ -195,12 +196,14 @@ async def clear_mirror(source_id: str, caller: Caller) -> None:
 
 @hosting_router.post(
     "/sources/{source_id}/mirror/fetch",
-    summary="Fetch the upstream now (the webhook path)",
+    summary="Ask for a fetch of the upstream (the webhook path); answers at once",
     responses=CONTENT_WRITE_RESPONSES,
 )
-async def fetch_mirror(source_id: str, caller: Caller) -> MirrorFetchBody:
+async def fetch_mirror(source_id: str, caller: Caller) -> FetchBody:
+    """The server's mirror loop fetches; the source list's `fetch` says how it stands."""
     repository = await _managed(source_id, caller)
-    return MirrorFetchBody.of(await caller.content.hosting.fetch_mirror(repository))
+    await caller.content.mirror_jobs.ask(repository)
+    return FetchBody.of(caller.content.mirror_jobs, repository)
 
 
 @hosting_router.post(

@@ -100,9 +100,8 @@ def test_a_cloud_import_is_one_call_and_a_refused_one_creates_nothing(tmp_path: 
         assert [(c["corpus_id"], c["policy"], c["branch"]) for c in connections] == [
             (corpus, "automatic", "main")
         ]
-        fetched = live.api.post(f"/api/sources/{source}/mirror/fetch", headers=live.administrator)
-        assert fetched.status_code == 200, fetched.text
-        assert fetched.json()["status"] == "fetched"
+        fetched = live.fetch_upstream(source)
+        assert fetched["failure"] is None
 
 
 def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(

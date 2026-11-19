@@ -1,7 +1,8 @@
-"""The quarantine of a private mirror fetch (ADR-0035 D5): a repository inside the source's
+"""The quarantine of every mirror fetch (ADR-0035 D5): a repository inside the source's
 folder that borrows the source's objects (Git alternates) and starts from its refs, so the
 fetch stays incremental while nothing new enters the source's object store. What it holds
-is admitted only while module A keeps the grant; otherwise it is deleted. DMW's Git host
+is admitted under the source's write lock, for a private upstream only while module A keeps
+the grant; otherwise, and after a failed or killed fetch, it is deleted. DMW's Git host
 serves only `info/refs`, `git-upload-pack` and `git-receive-pack` of a repository, so the
 folder itself is never served.
 """
@@ -14,30 +15,28 @@ from typing import TYPE_CHECKING, Final
 
 import pygit2
 
-from dmw.content.git_host.mirror import MIRROR_TRACKING_PREFIX, fetch_tracking_refs
+from dmw.content.git_host.mirror import MIRROR_TRACKING_PREFIX
 from dmw.content.git_host.scratch_repositories import borrow_objects, remove_scratch
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content.git_host.model import UpstreamLease
 
 _PREFIX: Final = "dmw-quarantine-"
 
 
 def new_quarantine(directory: Path) -> Path:
     """An empty quarantine folder inside the source's `directory`. Leftovers of a fetch that
-    stopped half-way are deleted first; the caller holds the repository's write lock."""
+    stopped half-way are deleted first: one fetch of a source runs at a time (its job)."""
     for stale in directory.glob(f"{_PREFIX}*"):
         discard_quarantine(stale)
     return Path(tempfile.mkdtemp(prefix=_PREFIX, dir=directory))
 
 
-def fill_quarantine(
-    directory: Path, quarantine: Path, remote: str, branches: Sequence[str], lease: UpstreamLease
-) -> None:
-    """Fetch the private upstream into `quarantine`, borrowing the source's objects."""
+def prepare_quarantine(directory: Path, quarantine: Path) -> None:
+    """Make `quarantine` a bare repository that borrows the source's objects and starts from
+    its branches and tracking refs, for the fetch (`upstream_git.fetch_into`)."""
     held: pygit2.Repository | None = None
     source: pygit2.Repository | None = None
     try:
@@ -51,7 +50,6 @@ def fill_quarantine(
         for repository in (held, source):
             if repository is not None:
                 repository.free()
-    fetch_tracking_refs(quarantine, remote, branches, lease)
 
 
 def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str]) -> None:

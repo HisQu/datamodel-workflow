@@ -60,7 +60,7 @@ vi.mock("../../workflows/data/processCatalogue", () => ({
 vi.mock("../connections/sourceConnectionsApi", () => ({
   listSourceConnections: vi.fn(() => Promise.resolve([{
     connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "c".repeat(40), upstreamAt: null, imported: null, importedAt: null,
-      requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }] },
+      requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }], state: "update_running" },
     thread: { status: "working", connectorOnline: true },
   }])),
   requestSourceUpdate: vi.fn(() => Promise.resolve()),
@@ -218,7 +218,7 @@ describe("Lokal", () => {
     vi.mocked(hostingApi.uploadDocuments).mockResolvedValueOnce({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: false, commit: null, importState: "update_pending", fileCount: 1 });
     vi.mocked(connectionsApi.listSourceConnections).mockResolvedValueOnce([{
       connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "c".repeat(40), upstreamAt: null, imported: null, importedAt: null,
-        requests: [{ newCommit: "c".repeat(40), state: "pending", thread: "thread-failed" }] },
+        requests: [{ newCommit: "c".repeat(40), state: "pending", thread: "thread-failed" }], state: "update_pending" },
       thread: null,
     }]);
     const onStarted = vi.fn();

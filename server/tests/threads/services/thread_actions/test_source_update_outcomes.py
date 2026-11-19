@@ -34,6 +34,7 @@ from tests.threads.source_update_support import (
     fail_conversion,
     remove_run,
     source,
+    update_now,
 )
 
 if TYPE_CHECKING:
@@ -144,9 +145,7 @@ async def test_removing_an_update_run_withdraws_its_request_once(
         )
         for withdrawn in (older, request)
     ]
-    await world.content.source_connections.request_update(
-        initial.connection.source_id, initial.connection.connection_id
-    )
+    await update_now(world, initial)
     await _sweeps(world.threads)
     (again,) = (await connection_view(world, initial)).connection.requests
     assert again.state is UpdateRequestState.STARTED
@@ -219,9 +218,7 @@ async def test_retrying_a_failed_update_starts_exactly_one_new_run(
     _rewrite(world, initial.connection, lambda c: replace(c, requests=stuck))
     assert (await connection_view(world, initial)).state.value == "update_failed"
     for _ in range(2):  # a second click while it is pending asks for nothing more
-        await world.content.source_connections.request_update(
-            initial.connection.source_id, initial.connection.connection_id
-        )
+        await update_now(world, initial)
     (retried,) = (await connection_view(world, initial)).connection.requests
     assert (retried.state, retried.detail) == (UpdateRequestState.PENDING, None)
     await _sweeps(world.threads)
@@ -270,9 +267,7 @@ async def test_retrying_an_update_whose_resumed_start_failed_starts_a_new_run(
         await world.threads.source_updates.sweep()
     (failed,) = (await connection_view(world, initial)).connection.requests
     assert (failed.state, failed.thread) == (UpdateRequestState.FAILED, made)
-    await world.content.source_connections.request_update(
-        initial.connection.source_id, initial.connection.connection_id
-    )
+    await update_now(world, initial)
     await _sweeps(world.threads)
     (again,) = (await connection_view(world, initial)).connection.requests
     assert again.state is UpdateRequestState.STARTED

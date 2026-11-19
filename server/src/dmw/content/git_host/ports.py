@@ -85,9 +85,11 @@ class RepositoryHost(Protocol):
         credential binding stays while the remote stays the same."""
         ...
 
-    async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult:
+    async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult | None:
         """Fetch the upstream now and move the followed branches forward (one
-        `ref_updated`, origin `mirror`, per branch that moved)."""
+        `ref_updated`, origin `mirror`, per branch that moved); `None`, with nothing moved,
+        when the mirror's settings changed during the fetch. One fetch of a source at a
+        time: its job (`MirrorJobs`) calls this."""
         ...
 
     async def events_after(

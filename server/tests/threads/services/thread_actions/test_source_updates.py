@@ -37,6 +37,7 @@ from tests.threads.source_update_support import (
     converter_workflow,
     import_a,
     source,
+    update_now,
 )
 from tests.threads.support import World, build_world, threads_settings_toml
 
@@ -201,10 +202,7 @@ async def test_on_demand_waits_for_a_request_after_the_source_moves(
         assert current.connection.requests == ()
         assert await world.threads.storage.threads.list_of_project(world.project_id, limit=50) == []
         assert socket.of_type("turn.start") == []
-        await world.content.source_connections.request_update(
-            version_a.collection_id,
-            initial.connection.connection_id,
-        )
+        await update_now(world, initial)
         await world.threads.source_updates.sweep()
         await socket.wait_for("turn.start")
         current = await connection_view(world, initial)

@@ -16,10 +16,12 @@ const POLL_MILLISECONDS = 3000;
  * turns into that Thread instead of making a second one (WA-12). Without `onStarted` it only
  * shows the Run and links to it. `commit` `null` follows the connection's newest request, as
  * after a Cloud repository's first fetch or an upload of files the source held already. With
- * `patienceMinutes` it watches a fetch whose answer never arrived: the wait ends once a read
- * made that long after the start still finds no commit on the source branch.
+ * `firstFetch` it watches the server's first fetch of a Cloud repository and says how it ended:
+ * `asked` when the server answered the ask, so a connection that is no longer fetching and has
+ * no commit found none; `unanswered` when no answer came, so the wait ends once a read made
+ * `patienceMinutes` after the start still finds no commit on the source branch.
  */
-export default function ImportRunStatus({ projectId, sourceId, commit, onStarted, patienceMinutes = null }: { projectId: string; sourceId: string; commit: string | null; onStarted?: (threadId: string) => void; patienceMinutes?: number | null }) {
+export default function ImportRunStatus({ projectId, sourceId, commit, onStarted, firstFetch = null, patienceMinutes = 0 }: { projectId: string; sourceId: string; commit: string | null; onStarted?: (threadId: string) => void; firstFetch?: "asked" | "unanswered" | null; patienceMinutes?: number }) {
   const { t } = useTranslation();
   // Each read keeps the time it started, so neither a value kept while the page was hidden nor a read begun before the deadline ends the wait.
   const load = useCallback((signal: AbortSignal) => {
@@ -30,13 +32,15 @@ export default function ImportRunStatus({ projectId, sourceId, commit, onStarted
   const [watchedSince] = useState(() => Date.now());
   const read = state.status === "loaded" ? state.value : null;
   const view = read?.views.find((candidate) => candidate.connection.sourceId === sourceId) ?? null;
-  const fetching = patienceMinutes !== null && read !== null && view?.connection.upstream == null;
+  const awaiting = firstFetch !== null && read !== null && view?.connection.upstream == null;
+  const fetchState = awaiting ? view?.connection.state ?? null : null;
+  const ended = fetchState === "fetch_failed" ? "fetchFailed" : fetchState === "up_to_date" && firstFetch === "asked" ? "empty" : null;
   const request = view === null ? null : commit === null ? latestUpdateRequest(view.connection) : view.connection.requests.find((candidate) => candidate.newCommit === commit) ?? null;
   // A request asked again names its failed Run until a new one starts.
   const thread = request === null || request.state === "pending" ? null : request.thread;
-  const overdue = fetching && read.readAt >= watchedSince + patienceMinutes * 60_000;
+  const overdue = awaiting && firstFetch === "unanswered" && ended === null && fetchState !== "fetching" && read.readAt >= watchedSince + patienceMinutes * 60_000;
   // While a fetch is watched, a failed read is tried again: the connection that lost the update's answer may be back.
-  const settled = (state.status === "failed" && patienceMinutes === null) || thread !== null || request?.state === "failed" || overdue;
+  const settled = (state.status === "failed" && firstFetch === null) || thread !== null || request?.state === "failed" || overdue || ended !== null;
   useRefreshWhileVisible(refresh, settled ? null : POLL_MILLISECONDS);
   // Once per Thread: the caller may pass a new handler with each render.
   const handedOver = useRef<string | null>(null);
@@ -48,8 +52,14 @@ export default function ImportRunStatus({ projectId, sourceId, commit, onStarted
   }, [thread, onStarted]);
 
   if (view === null || request === null || thread === null) {
-    const waiting = state.status === "failed" ? "unknown" : request?.state === "failed" ? "failed" : overdue ? "overdue" : fetching ? "fetching" : "starting";
-    return <p role="status" className="app-help-text">{t(`sources.import.run.${waiting}`, { minutes: patienceMinutes })}</p>;
+    const waiting = state.status === "failed" ? "unknown" : request?.state === "failed" ? "failed" : ended ?? (overdue ? "overdue" : awaiting ? "fetching" : "starting");
+    const failure = ended === "fetchFailed" ? view?.connection.fetchFailure ?? null : null;
+    return (
+      <p role="status" className="app-help-text">
+        {t(`sources.import.run.${waiting}`, { minutes: patienceMinutes })}
+        {failure === null ? null : <> {t(`sources.connections.fetchFailures.${failure}`)}</>}
+      </p>
+    );
   }
   const status = commit === null || request.newCommit === view.connection.upstream ? connectionStatus(view.connection, view.thread) : null;
   return (

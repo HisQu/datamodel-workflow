@@ -15,8 +15,8 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.source_imports import source_name_of
 from dmw.content.public.git_host import (
     CloudImport,
+    ConnectionState,
     RefOrigin,
-    SourceConnectionService,
     SourceImports,
     SourceUpload,
     UpdatePolicy,
@@ -32,6 +32,7 @@ from tests.source_control.git_harness import GitHostHarness
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from dmw.content.public.git_host import ConnectionView
 pytestmark = pytest.mark.asyncio
 
 PROJECT = ProjectId.generate()
@@ -65,8 +66,19 @@ def _tar(
 class _Imports:
     def __init__(self, tmp_path: Path) -> None:
         self.harness = GitHostHarness(tmp_path)
-        self.connections = SourceConnectionService(self.harness.host)
+        self.connections = self.harness.connections()
         self.imports = SourceImports(self.harness.host, self.connections)
+
+    async def update_now(self, source: CollectionId, connection: str) -> ConnectionView:
+        """A person's "Update now" to its end: asked, then fetched and answered by the
+        source's job."""
+        await self.connections.request_update(source, connection)
+        await self.harness.jobs.run_due()
+        return next(
+            view
+            for view in await self.connections.views(source)
+            if view.connection.connection_id == connection
+        )
 
     def cloud(self, remote: str, corpus: CollectionId) -> CloudImport:
         return CloudImport(
@@ -284,7 +296,8 @@ async def test_a_source_whose_creation_stopped_before_its_record_is_not_swept(
 async def test_update_now_fetches_a_followed_upstream_and_skips_what_is_imported(
     tmp_path: Path,
 ) -> None:
-    # Spec: content.md D-18: "Jetzt aktualisieren" stays the one action needed often.
+    # Spec: content.md D-18: "Jetzt aktualisieren" stays the one action needed often. It asks
+    # for a fetch and answers at once; the fetch's job asks for the import of what it brought.
     setup = _Imports(tmp_path)
     corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
     upstream = setup.harness.upstream()
@@ -298,13 +311,16 @@ async def test_update_now_fetches_a_followed_upstream_and_skips_what_is_imported
     await setup.harness.host.fetch_mirror(source)
     await setup.connections.imported(source, connection, first)
 
-    unchanged = await setup.connections.request_update(source, connection)
+    unchanged = await setup.update_now(source, connection)
     second = upstream.commit("main", {"a.txt": b"B\n"})
     asked = await setup.connections.request_update(source, connection)
+    assert (asked.state, asked.upstream) == (ConnectionState.FETCHING, first), "answered at once"
+    await setup.harness.jobs.run_due()
+    (fetched,) = await setup.connections.views(source)
 
     assert (unchanged.upstream, unchanged.connection.requests) == (first, ())
-    assert asked.upstream == second
-    assert [request.new_commit for request in asked.connection.requests] == [second]
+    assert fetched.upstream == second
+    assert [request.new_commit for request in fetched.connection.requests] == [second]
 
 
 async def test_the_workspace_is_created_once_and_found_after(tmp_path: Path) -> None:

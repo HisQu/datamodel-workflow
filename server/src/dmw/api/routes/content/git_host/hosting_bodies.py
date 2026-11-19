@@ -8,17 +8,18 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content.public.git_host import MirrorStatus, MountPolicy, RefOrigin
+from dmw.content.public.git_host import FetchFailure, MountPolicy, RefOrigin
 
 if TYPE_CHECKING:
     from dmw.content.public.git_host import (
-        MirrorFetchResult,
         MirrorIn,
+        MirrorJobs,
         MountedSource,
         RefUpdated,
         WorkspaceView,
     )
     from dmw.content.public.versioning import CollectionRecord
+    from dmw.kernel.ids import CollectionId
 
 
 class _Body(BaseModel):
@@ -59,12 +60,19 @@ class HostedSourceBody(RepositoryBody):
         description="Fetched through a person's external connection (ADR-0035)."
     )
 
+    fetch: FetchBody | None = Field(
+        default=None, description="How the fetch of its upstream stands; null without one."
+    )
+
     @classmethod
-    def of_source(cls, record: CollectionRecord, mirror: MirrorIn | None) -> Self:
+    def of_source(
+        cls, record: CollectionRecord, mirror: MirrorIn | None, fetch: FetchBody | None = None
+    ) -> Self:
         return cls(
             **RepositoryBody.of(record).model_dump(),
             upstream_remote=None if mirror is None else mirror.public_remote,
             upstream_private=mirror is not None and mirror.credential_binding is not None,
+            fetch=fetch,
         )
 
 
@@ -81,25 +89,18 @@ class MirrorSettingsBody(_Body):
     )
 
 
-class MirrorMovedBody(_Body):
-    branch: str
-    old: str | None
-    new: str
+class FetchBody(_Body):
+    """How the fetch of a source's upstream stands. The server's mirror loop runs it, never
+    the request that asked for it; a restart forgets it."""
 
-
-class MirrorFetchBody(_Body):
-    status: MirrorStatus
-    moved: list[MirrorMovedBody]
+    fetching: bool = Field(description="Asked for, or running.")
+    failure: FetchFailure | None = Field(
+        description="Why the last fetch failed; null after a success or before any."
+    )
 
     @classmethod
-    def of(cls, result: MirrorFetchResult) -> Self:
-        return cls(
-            status=result.status,
-            moved=[
-                MirrorMovedBody(branch=branch, old=None if old is None else str(old), new=str(new))
-                for branch, old, new in result.moved
-            ],
-        )
+    def of(cls, jobs: MirrorJobs, source_id: CollectionId) -> Self:
+        return cls(fetching=jobs.fetching(source_id), failure=jobs.failure(source_id))
 
 
 class GitTokenRequestBody(_Body):

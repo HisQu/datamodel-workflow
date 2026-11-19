@@ -269,9 +269,11 @@ async def check_mirror_moves_followed_branches_forward_once(harness: HostHarness
     await host.configure_mirror(source, MirrorIn(upstream.remote, ("main",), None))
 
     fetched = await host.fetch_mirror(source)
+    assert fetched is not None
     assert fetched.status is MirrorStatus.FETCHED
     assert fetched.moved == (("main", None, first),)
     again = await host.fetch_mirror(source)
+    assert again is not None
     assert again.status is MirrorStatus.UNCHANGED
 
     second = upstream.commit("main", {"entries/1.txt": b"entry one, version B\n"})

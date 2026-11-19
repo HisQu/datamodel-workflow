@@ -3,12 +3,16 @@ DMW's Git host share. All data is fictional."""
 
 from __future__ import annotations
 
+import shutil
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionRecord
 from dmw.content.git_host.host import GitRepositoryHost
+from dmw.content.git_host.mirror_jobs import MirrorJobs
 from dmw.content.git_host.ref_events import RefEventLogs
+from dmw.content.git_host.source_connections import SourceConnectionService
+from dmw.content.git_host.upstream_git import FetchLimits
 from dmw.content.versioning.ports import (
     CommitDescription,
     NewCommit,
@@ -65,8 +69,14 @@ class GitUpstream:
         return commit
 
 
+# Every fetch in these tests is local and quick; a test of the bounds passes its own.
+TEST_FETCH_LIMITS = FetchLimits(
+    git_executable=shutil.which("git") or "git", deadline_seconds=120, stall_seconds=30
+)
+
+
 class GitHostHarness:
-    def __init__(self, tmp_path: Path) -> None:
+    def __init__(self, tmp_path: Path, fetch_limits: FetchLimits = TEST_FETCH_LIMITS) -> None:
         self._root = tmp_path / "hosted"
         self.records = InMemoryContentRecords()
         self.logs = RefEventLogs(durable=False)
@@ -78,9 +88,23 @@ class GitHostHarness:
             root_directory=self._root,
             main_branch_name=MAIN_BRANCH_NAME,
             now=lambda: datetime.now(UTC),
+            fetch_limits=fetch_limits,
             allow_local_mirrors=True,
         )
+        self.jobs: MirrorJobs
         self._tmp_path = tmp_path
+
+    def connections(self) -> SourceConnectionService:
+        """A connection service and its mirror jobs (`jobs`), wired as the server wires them;
+        a second call is a restart: new jobs, nothing in memory."""
+        service: SourceConnectionService
+        self.jobs = MirrorJobs(
+            self.host,
+            lambda: datetime.now(UTC),
+            lambda source, asked: service.answer_fetched(source, asked),  # noqa: PLW0108
+        )
+        service = SourceConnectionService(self.host, self.jobs)
+        return service
 
     def deliver(
         self, repository_id: CollectionId, parent: GitObjectId | None, files: dict[str, bytes]
