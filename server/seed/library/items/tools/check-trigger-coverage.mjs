@@ -9,36 +9,54 @@
 // [translations."de"]
 // name = "check_trigger_coverage"
 // description = "Findet Auslöserphrasen des Datenmodells, die im Korpus nicht vorkommen."
+// input_labels = {"corpus" = "Korpustextstellen", "expanded" = "Ausgeschriebene Textstellen", "properties" = "Auslöser-Eigenschaften", "terms" = "Begriffe"}
+// input_descriptions = {"corpus" = "Die Textstellen des Korpus, in denen jede Auslöserphrase gesucht wird.", "expanded" = "Dieselben Textstellen mit ausgeschriebenen Abkürzungen, falls vorhanden; sie werden ebenfalls durchsucht.", "properties" = "Die Liste, die angibt, welche Eigenschaften eines Begriffs seine Auslöserphrasen enthalten.", "terms" = "Die Klassen und Eigenschaften des Datenmodells mit ihren Auslöserphrasen."}
+// setting_labels = {"maximum_examples" = "Textstellen je Phrase"}
+// setting_descriptions = {"maximum_examples" = "Wie viele Textstellen je Auslöserphrase als Beleg festgehalten werden."}
+// output_labels = {"misses" = "Fehlende Phrasen", "report" = "Bericht"}
+// output_descriptions = {"misses" = "Die Auslöserphrasen, die im Korpus nirgends vorkommen, jeweils mit ihrem Begriff verknüpft.", "report" = "Für jeden Begriff, welche seiner Phrasen vorkommen und wo."}
 //
 // [inputs.corpus]
+// label = "Corpus passages"
 // accepts = ["text_units"]
 // required = true
+// description = "The corpus passages searched for each trigger phrase."
 //
 // [inputs.expanded]
+// label = "Expanded passages"
 // accepts = ["text_units"]
 // required = false
+// description = "The same passages with abbreviations written out, if you have them; they are searched too."
 //
 // [inputs.properties]
+// label = "Trigger properties"
 // accepts = ["item"]
 // required = true
-// description = "Artifact containing annotation-property roles."
+// description = "The list that says which properties of a term hold its trigger phrases."
 //
 // [inputs.terms]
+// label = "Terms"
 // accepts = ["term_cards"]
 // required = true
+// description = "The data model's classes and properties with their trigger phrases."
 //
 // [parameters.maximum_examples]
+// label = "Passages per phrase"
 // type = "integer"
 // minimum = 1
 // maximum = 20
 // default = 3
+// description = "How many passages are kept for each trigger phrase as evidence that it occurs."
 //
 // [outputs.misses]
+// label = "Missing phrases"
 // kind = "item_refs"
-// description = "Missed triggers linked to their terms."
+// description = "The trigger phrases found nowhere in the corpus, each linked to its term."
 //
 // [outputs.report]
+// label = "Report"
 // kind = "check_report"
+// description = "For each term, which of its phrases occur and where."
 //
 // [limits]
 // timeout_seconds = 600

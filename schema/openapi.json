@@ -2317,6 +2317,12 @@
             ],
             "title": "Description"
           },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          },
           "type": {"const": "boolean", "title": "Type", "type": "string"}
         },
         "required": ["type"],
@@ -6897,6 +6903,12 @@
             ],
             "title": "Description"
           },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          },
           "type": {"const": "enum", "title": "Type", "type": "string"},
           "values": {
             "items": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
@@ -9987,6 +9999,12 @@
             ],
             "title": "Description"
           },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          },
           "maximum": {
             "anyOf": [
               {"type": "integer"},
@@ -10793,7 +10811,14 @@
             ],
             "description": "Set for ontology modules and shapes."
           },
-          "reference": {"title": "Reference", "type": "string"}
+          "reference": {"title": "Reference", "type": "string"},
+          "tool_texts": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolTextsBody"},
+              {"type": "null"}
+            ],
+            "description": "Tools only: the texts of what it takes and gives."
+          }
         },
         "required": ["reference", "kind", "name", "rdf", "competency_question", "definition"],
         "title": "ItemVersionBody",
@@ -12551,6 +12576,12 @@
               {"type": "null"}
             ],
             "title": "Description"
+          },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
           },
           "maximum": {
             "anyOf": [
@@ -20550,6 +20581,12 @@
             ],
             "title": "Description"
           },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          },
           "pattern": {
             "anyOf": [
               {"maxLength": 500, "minLength": 1, "type": "string"},
@@ -22666,7 +22703,7 @@
               {
                 "maxProperties": 20,
                 "patternProperties": {
-                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/ToolTranslation"}
                 },
                 "type": "object"
               },
@@ -22724,6 +22761,12 @@
               {"type": "null"}
             ],
             "title": "Description"
+          },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
           },
           "required": {"title": "Required", "type": "boolean"}
         },
@@ -22939,7 +22982,13 @@
             ],
             "title": "Description"
           },
-          "kind": {"$ref": "#/components/schemas/ValueKind"}
+          "kind": {"$ref": "#/components/schemas/ValueKind"},
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          }
         },
         "required": ["kind"],
         "title": "ToolOutput",
@@ -22963,6 +23012,29 @@
           {"$ref": "#/components/schemas/StringParameter"},
           {"$ref": "#/components/schemas/EnumParameter"}
         ]
+      },
+      "ToolPartTextBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Description"
+          },
+          "label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Null where the tool gives none: show its name.",
+            "title": "Label"
+          }
+        },
+        "required": ["label", "description"],
+        "title": "ToolPartTextBody",
+        "type": "object"
       },
       "ToolPermissions": {
         "additionalProperties": false,
@@ -23334,6 +23406,144 @@
         },
         "required": ["timeout_seconds", "memory_megabytes", "output_megabytes"],
         "title": "ToolStepLimits",
+        "type": "object"
+      },
+      "ToolTextsBody": {
+        "additionalProperties": false,
+        "description": "What a person reads about a tool's inputs, settings and outputs, by name, in their\nlanguage where the tool has one (`translated_part`).",
+        "properties": {
+          "inputs": {
+            "additionalProperties": {"$ref": "#/components/schemas/ToolPartTextBody"},
+            "title": "Inputs",
+            "type": "object"
+          },
+          "outputs": {
+            "additionalProperties": {"$ref": "#/components/schemas/ToolPartTextBody"},
+            "title": "Outputs",
+            "type": "object"
+          },
+          "settings": {
+            "additionalProperties": {"$ref": "#/components/schemas/ToolPartTextBody"},
+            "title": "Settings",
+            "type": "object"
+          }
+        },
+        "required": ["inputs", "settings", "outputs"],
+        "title": "ToolTextsBody",
+        "type": "object"
+      },
+      "ToolTranslation": {
+        "additionalProperties": false,
+        "description": "A tool's texts in one more language: a step's (it inherits `input_labels`), and the\ndescriptions of its inputs and the labels and descriptions of its settings and outputs,\nby name, so a person reads what the tool takes and gives in their language.",
+        "properties": {
+          "abstract_steps": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/AbstractStepText"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Abstract Steps"
+          },
+          "choice_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Choice Labels"
+          },
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "input_descriptions": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Descriptions"
+          },
+          "input_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Labels"
+          },
+          "instructions": {
+            "anyOf": [
+              {"maxLength": 20000, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Instructions"
+          },
+          "name": {"$ref": "#/components/schemas/ItemName"},
+          "output_descriptions": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Output Descriptions"
+          },
+          "output_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Output Labels"
+          },
+          "setting_descriptions": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Setting Descriptions"
+          },
+          "setting_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Setting Labels"
+          }
+        },
+        "required": ["name", "description"],
+        "title": "ToolTranslation",
         "type": "object"
       },
       "ToolTurnFinishedPayload": {
