@@ -264,7 +264,7 @@ it("holds Start and names the refusal and the Access page where the server refus
   expect(readStartDecision).toHaveBeenCalledWith("fictional-project", "guideline@1", expect.objectContaining({ content_version: "project@model" }), expect.anything());
   expect(startButton().disabled).toBe(true);
   expect(container.textContent).toContain("refusals.blocked.need");
-  expect(container.querySelector('a[href="/projects/fictional-project/settings/access"]')?.textContent).toBe("refusals.blocked.accessPage");
+  expect(container.querySelector('a[href="/p/fictional-project/settings/access"]')?.textContent).toBe("refusals.blocked.accessPage");
 });
 
 // Sol r1 R1 of 12 Nov: Start stays shut until the decision is known.

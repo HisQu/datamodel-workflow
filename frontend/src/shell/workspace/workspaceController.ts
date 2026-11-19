@@ -1,17 +1,17 @@
-import { createPath, NavigationType, type DataRouter, type Location } from "react-router";
-import { readThread } from "../../api/threads/threadsApi";
-import { ROUTE_PATTERNS } from "../../shared/routing/appPaths";
+import { createPath, NavigationType, parsePath, type DataRouter, type Location } from "react-router";
+import { placeAddress, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
 import { readStoredString, writeStoredString } from "../../shared/storage/storedString";
 import { sectionOfPath } from "../appSections";
 import { ContentOpeningPreference } from "./contentOpening";
-import { subjectRoute, translateLegacyLink } from "./legacyLinks";
-import { readRecentlyClosed, rememberClosed, takeClosed, writeRecentlyClosed } from "./recentlyClosed";
+import { rememberClosed, takeClosed, writeRecentlyClosed } from "./recentlyClosed";
 import {
-  activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, freshLayout, movedBeside, movedTo, newestTab,
-  oneGroupShown, othersInGroup, restoredLayout, selectTab, showBeside, sidebarShown, tabById, tabPlace, tabShowing, tabsInGroup, tabsOf, titled,
+  activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, movedBeside, movedTo, newestTab,
+  oneGroupShown, othersInGroup, selectTab, showBeside, sidebarShown, tabById, tabPlace, tabShowing, tabsInGroup, tabsOf, titled,
   type LayoutAction, type TabLayoutModel, type TabNode,
 } from "./tabs/tabLayout";
-import { pathParts, pathnameOf, type ShownEntry, type WindowEntryState } from "./workspaceAddress";
+import { addressFrom, canonicalAddress, entryStateOf, pathnameOf, placeIn, placePathnameOf, projectOfAddress, startInAnotherProject, type ShownEntry, type WindowEntryState } from "./workspaceAddress";
+import { sameSnapshot, snapshotOf } from "./workspaceSnapshot";
+import { openPendingSide, startWorkspace, type PendingSide } from "./workspaceStart";
 import type { AppPath, Placement, TabId, Workspace, WorkspaceSnapshot } from "./workspaceTypes";
 
 /** The window: its one browser router, and which of its paths are the workspace's (F90, WA-10). */
@@ -21,24 +21,11 @@ export interface WorkspaceWindow {
   readonly isWorkspacePath: (path: AppPath) => boolean;
 }
 
-/** A tab's draft guard: runs `close` once its unsaved drafts are saved or dropped. */
-export type CloseGuard = (close: () => void) => void;
+/** A tab's draft guard: runs `close` once its unsaved drafts are saved or dropped, `kept` when the person keeps them. */
+export type CloseGuard = (close: () => void, kept?: () => void) => void;
 
 const START_PAGE: AppPath = ROUTE_PATTERNS.threads;
 const SAVE_DELAY_MS = 400;
-
-function entryStateOf(location: Location): Partial<WindowEntryState> {
-  const state = location.state as Partial<WindowEntryState> | null;
-  return {
-    ...(typeof state?.dmwTab === "string" ? { dmwTab: state.dmwTab } : {}),
-    ...(typeof state?.dmwEntry === "number" ? { dmwEntry: state.dmwEntry } : {}),
-  };
-}
-
-/** A tab router's matched routes, as `useMatches` gives them in a page. */
-function matchesOf(router: DataRouter | undefined): WorkspaceSnapshot["activeMatches"] {
-  return router?.state.matches.map(({ route }) => ({ route: { id: route.id }, handle: route.handle as unknown })) ?? [];
-}
 
 /**
  * Workspace owner (WA-10, F90; built provisionally, awaiting acceptance): tab routers write
@@ -50,6 +37,10 @@ export class WorkspaceController {
   private readonly routers = new Map<TabId, DataRouter>();
   private readonly guards = new Map<TabId, CloseGuard>();
   private readonly unmountedMoves = new Map<TabId, AppPath>();
+  /** The location state a tab's new router starts with, after a move to another project or out of one. */
+  private readonly startStates = new Map<TabId, unknown>();
+  /** A tab whose followed link this owner repaired in place: the repair is the link's step, written as one. */
+  private repairedStep: TabId | null = null;
   private readonly listeners = new Set<() => void>();
   /** The window history entry last written or followed: what the address shows. */
   private shown: ShownEntry | null = null;
@@ -62,32 +53,19 @@ export class WorkspaceController {
   private attached = false;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private recentlyClosed: WorkspaceSnapshot["recentlyClosed"] = [];
-  /** The second route of an old split or `beside` link, opened beside once on start. */
-  private pendingSide: AppPath | { readonly subjectOfThread: string } | null = null;
+  private pendingSide: PendingSide;
+  /** The project of the tab last worked in, in this window: where a section the top bar opens goes from a tab outside every project. */
+  private lastActiveProject: string | null;
 
-  constructor(private readonly browser: WorkspaceWindow, private readonly storageKey: string, openContentInNewTab = true) {
+  /** `lastProject` is the project last worked in, kept by the projects' owner: where the top bar opens a section from a tab outside every project. */
+  constructor(private readonly browser: WorkspaceWindow, private readonly storageKey: string, openContentInNewTab = true, lastProject: string | null = null) {
+    this.lastActiveProject = lastProject;
     this.contentOpening = new ContentOpeningPreference(openContentInNewTab, () => { this.refresh(); });
-    const { pathname, search, hash } = browser.router.state.location;
     this.lastEntry = entryStateOf(browser.router.state.location).dmwEntry ?? 0;
-    const legacy = translateLegacyLink({ pathname, search, hash });
-    const start = legacy?.main ?? createPath({ pathname, search, hash });
-    if (legacy?.kind === "pair" && legacy.side !== null) this.pendingSide = legacy.side;
-    if (legacy?.kind === "subjectOfThread") this.pendingSide = { subjectOfThread: legacy.threadId };
-
-    const saved = readStoredString(this.storageKey);
-    const restored = restoredLayout(saved);
-    this.recentlyClosed = restored === null ? [] : readRecentlyClosed(saved);
-    this.model = restored ?? freshLayout(start);
-    if (restored !== null) {
-      // A link opens its page as a tab in the restored layout; a tab already on it is focused.
-      const open = tabShowing(this.model, start);
-      if (open !== null) {
-        this.model.doAction(selectTab(open.getId()));
-      } else {
-        const added = addTabToActiveGroup(this.model, start);
-        if (added !== null) this.model.doAction(added.action);
-      }
-    }
+    const start = startWorkspace(browser.router.state.location, readStoredString(this.storageKey));
+    this.model = start.model;
+    this.recentlyClosed = start.recentlyClosed;
+    this.pendingSide = start.pendingSide;
     this.snapshot = this.readSnapshot();
   }
 
@@ -129,6 +107,7 @@ export class WorkspaceController {
       tab,
       isActive,
       open: (route, options) => { this.open(tab, route, options?.placement ?? "active", options?.replace === true); },
+      addressOf: (route) => addressFrom(this.projectOfTab(tab), route),
       close: () => { this.close(tab); },
       setTitle: (title) => { this.setTitle(tab, title); },
       confirmLeave: (then) => { this.requestCloseAll(then); },
@@ -141,6 +120,7 @@ export class WorkspaceController {
   /** A tab's router is mounted: from now on, where it goes is the tab's route. The workspace moved it before (`/threads`, F108): the router follows, in place. */
   mountTab(id: TabId, router: DataRouter): () => void {
     this.routers.set(id, router);
+    this.startStates.delete(id);
     const placed = this.unmountedMoves.get(id);
     this.unmountedMoves.delete(id);
     let shownKey: string | null = null;
@@ -161,7 +141,7 @@ export class WorkspaceController {
       this.tabNavigated(id, location, historyAction);
     };
     const stop = router.subscribe(report);
-    if (placed !== undefined && placed !== createPath(router.state.location)) void router.navigate(placed, { replace: true });
+    if (placed !== undefined && placed !== createPath(router.state.location)) void router.navigate(placeIn(placed), { replace: true });
     else report();
     return () => {
       stop();
@@ -197,7 +177,8 @@ export class WorkspaceController {
   // ---- Commands -------------------------------------------------------------------------
   readonly setContentOpensInNewTab = (inNewTab: boolean): void => { this.contentOpening.set(inNewTab); };
 
-  open(from: TabId, route: AppPath, placement: Placement, replace = false): void {
+  open(from: TabId, opened: AppPath, placement: Placement, replace = false): void {
+    const route = addressFrom(this.projectOfTab(from), opened);
     if (!this.browser.isWorkspacePath(route)) {
       this.leaveFor(route, false, null);
       return;
@@ -206,10 +187,7 @@ export class WorkspaceController {
     if (tab === null) return;
     // A link to content opens its page once: a tab already on it is focused, as at the start.
     const open = placement === "content" ? tabShowing(this.model, route) : null;
-    if (open !== null) {
-      this.model.doAction(selectTab(open.getId()));
-      return;
-    }
+    if (open !== null) { this.model.doAction(selectTab(open.getId())); return; }
     switch (this.contentOpening.resolve(placement)) {
       case "active":
         this.navigateTab(tab, route, replace);
@@ -228,13 +206,13 @@ export class WorkspaceController {
   }
 
   /** A section in the top bar (Q3): the newest tab of that section, or a new one; `newTab` always opens one. */
-  openSection(path: AppPath, newTab: boolean): void {
-    const section = sectionOfPath(pathnameOf(path));
-    const newest = newTab ? null : newestTab(this.model, (route) => sectionOfPath(pathnameOf(route)) === section);
-    if (newest !== null) {
-      this.model.doAction(selectTab(newest.getId()));
-      return;
-    }
+  openSection(place: AppPath, newTab: boolean): void {
+    const path = addressFrom(this.projectOfTab(null) ?? this.lastActiveProject, place);
+    const project = projectOfAddress(path);
+    const section = sectionOfPath(placePathnameOf(path));
+    // The newest tab of that section in the same project: another project's is another place.
+    const newest = newTab ? null : newestTab(this.model, (route) => projectOfAddress(route) === project && sectionOfPath(placePathnameOf(route)) === section);
+    if (newest !== null) { this.model.doAction(selectTab(newest.getId())); return; }
     const added = addTabToActiveGroup(this.model, path);
     if (added !== null) this.model.doAction(added.action);
   }
@@ -245,8 +223,19 @@ export class WorkspaceController {
     return tabsOf(this.model).map((tab) => ({ id: tab.getId(), name: tab.getName(), active: tab === active }));
   }
 
-  selectTab(id: TabId): void {
-    this.model.doAction(selectTab(id));
+  selectTab(id: TabId): void { this.model.doAction(selectTab(id)); }
+
+  /** Where tab `id` is now: the entry its router starts on when it mounts, with the state a move brought. */
+  startOfTab(id: TabId): Partial<Location> {
+    const tab = tabById(this.model, id);
+    return { ...parsePath(tab === null ? START_PAGE : this.routeOf(tab)), state: this.startStates.get(id) ?? null };
+  }
+
+  /** The project menu (Q-37): the tab worked in moves to `projectId`, on the same section or project page; other tabs stay. Its draft guard asks first. */
+  moveActiveToProject(projectId: string): void {
+    const tab = activeTab(this.model);
+    if (tab === null) return;
+    this.navigateTab(tab, placeAddress(projectId, startInAnotherProject(placePathnameOf(this.routeOf(tab)))), false);
   }
 
   /** Closes `id` once its draft guard lets it go, then runs `then`; a draft kept stops there. */
@@ -266,9 +255,12 @@ export class WorkspaceController {
   /** Restores a closed route in the group whose chooser was used. */
   reopenClosed(index: number, from: TabId): void {
     const [closed, remaining] = takeClosed(this.recentlyClosed, index);
-    if (closed === undefined || tabById(this.model, from) === null) return;
+    const tab = tabById(this.model, from);
+    if (closed === undefined || tab === null) return;
     this.recentlyClosed = remaining;
-    this.open(from, closed.route, "newTab");
+    // As it was: its address names its project, or, saved before Q-37 and naming a thing, its page finds it.
+    const added = addTabNextTo(this.model, tab, closed.route);
+    if (added !== null) this.model.doAction(added.action);
   }
 
   /** The tab menu's "Close others": the group's other tabs, one after another, each through its guard. */
@@ -291,7 +283,7 @@ export class WorkspaceController {
       return;
     }
     const tab = tabById(this.model, id);
-    if (tab !== null) this.navigateTab(tab, fallback, true);
+    if (tab !== null) this.navigateTab(tab, addressFrom(this.projectOfTab(id), fallback), true);
   }
 
   /** The tab menu's "Move to the side". */
@@ -302,7 +294,8 @@ export class WorkspaceController {
   }
 
   /** The chrome's links and commands act on the active tab, as a link in it does; the window's own pages leave the workspace. */
-  navigateActive(path: AppPath, replace: boolean, state: unknown): void {
+  navigateActive(place: AppPath, replace: boolean, state: unknown): void {
+    const path = addressFrom(this.projectOfTab(null), place);
     if (!this.browser.isWorkspacePath(path)) {
       this.leaveFor(path, replace, state);
       return;
@@ -326,8 +319,14 @@ export class WorkspaceController {
 
   private navigateTab(tab: TabNode, path: AppPath, replace: boolean, state: unknown = null): void {
     const router = this.routers.get(tab.getId());
-    if (router !== undefined) {
-      if (createPath(router.state.location) !== path) void router.navigate(path, { replace, state });
+    if (projectOfAddress(path) !== this.projectOfTab(tab.getId())) {
+      // Another project, or out of one: the tab starts again there, once its draft guard lets the page go.
+      const guard = this.guards.get(tab.getId());
+      const move = () => { this.reRoot(tab.getId(), path, replace, state); };
+      if (guard === undefined) move();
+      else guard(move, () => { this.tabKeptItsPage(tab.getId()); });
+    } else if (router !== undefined) {
+      if (createPath(router.state.location) !== path) void router.navigate(placeIn(path), { replace, state });
     } else if (tabPlace(tab)?.route !== path) {
       // Not mounted yet: it mounts on this route when it shows, or its router follows (mountTab).
       this.unmountedMoves.set(tab.getId(), path);
@@ -336,7 +335,25 @@ export class WorkspaceController {
   }
 
   private tabNavigated(id: TabId, location: Location, historyAction: NavigationType): void {
-    const path = createPath(location);
+    const followed = createPath(location);
+    const path = canonicalAddress(followed);
+    // The router's own project: the one the layout last kept for the tab, which its view keyed it by.
+    const kept = tabById(this.model, id);
+    const routerProject = kept === null ? null : projectOfAddress(tabPlace(kept)?.route ?? "");
+    if (this.browser.isWorkspacePath(path) && (path !== followed || projectOfAddress(path) !== routerProject)) {
+      const router = this.routers.get(id);
+      if (router !== undefined && projectOfAddress(path) === routerProject) {
+        // A full address of the tab's own project, followed as a place (`/p/a/p/a/…`): the same place, in place.
+        if (historyAction === NavigationType.Push) this.repairedStep = id;
+        void router.navigate(placeIn(path), { replace: true, state: location.state });
+        return;
+      }
+      // A page outside every project, or another project's address, followed in the tab: the tab starts there.
+      this.reRoot(id, path, historyAction !== NavigationType.Push, location.state);
+      return;
+    }
+    const pushed = historyAction === NavigationType.Push || this.repairedStep === id;
+    this.repairedStep = null;
     if (!this.browser.isWorkspacePath(path)) {
       // A link to the window's own pages (help): the tab stays where it was; its own guard asked already.
       void this.routers.get(id)?.navigate(-1);
@@ -347,7 +364,7 @@ export class WorkspaceController {
     if (tab === null) return;
     if (this.pendingStep?.tab === id) this.pendingStep = null;
     // The window first: the layout change that follows then finds the address already there.
-    if (activeTab(this.model)?.getId() === id) this.showInWindow(id, path, historyAction !== NavigationType.Push);
+    if (activeTab(this.model)?.getId() === id) this.showInWindow(id, path, !pushed);
     if (tabPlace(tab)?.route !== path) this.model.doAction(movedTo(tab, path));
     this.refresh();
   }
@@ -356,7 +373,7 @@ export class WorkspaceController {
     if (tabsOf(this.model).length === 0) {
       // Closing the last tab opens the start page, the Threads inbox.
       queueMicrotask(() => {
-        const added = addTabToActiveGroup(this.model, START_PAGE);
+        const added = addTabToActiveGroup(this.model, addressFrom(this.lastActiveProject, START_PAGE));
         if (added !== null && tabsOf(this.model).length === 0) this.model.doAction(added.action);
       });
       return;
@@ -406,7 +423,6 @@ export class WorkspaceController {
     else this.requestCloseAll(leave, asked);
   }
 
-
   private showInWindow(id: TabId, path: AppPath, replace: boolean): void {
     if (this.shown?.tab === id && this.shown.path === path) return;
     this.writeEntry(id, path, replace);
@@ -420,6 +436,23 @@ export class WorkspaceController {
     void this.browser.router.navigate(path, { replace, state });
   }
 
+  /** The tab shows `path` in another project, or outside every project (Q-37): its route moves, and its view starts a router there (`TabHost`). */
+  private reRoot(id: TabId, path: AppPath, replace: boolean, state: unknown): void {
+    const tab = tabById(this.model, id);
+    if (tab === null) return;
+    this.routers.delete(id);
+    if (state !== null && state !== undefined) this.startStates.set(id, state);
+    if (activeTab(this.model)?.getId() === id) this.showInWindow(id, path, replace);
+    this.model.doAction(movedTo(tab, path));
+    this.refresh();
+  }
+
+  /** The project tab `id` is in (the active tab for `null`), as its address names it. */
+  private projectOfTab(id: TabId | null): string | null {
+    const tab = id === null ? activeTab(this.model) : tabById(this.model, id) ?? activeTab(this.model);
+    return tab === null ? null : projectOfAddress(this.routeOf(tab));
+  }
+
   private routeOf(tab: TabNode): AppPath {
     const router = this.routers.get(tab.getId());
     return router === undefined ? tabPlace(tab)?.route ?? START_PAGE : createPath(router.state.location);
@@ -431,55 +464,22 @@ export class WorkspaceController {
   }
 
   private openPendingSide(): void {
+    const from = activeTab(this.model);
     const side = this.pendingSide;
     this.pendingSide = null;
-    const from = activeTab(this.model);
-    if (side === null || from === null) return;
-    if (typeof side === "string") {
-      this.open(from.getId(), side, "beside");
-      return;
-    }
-    // The old `?beside=source` link: the Thread's subject, which only the server knows.
-    readThread(side.subjectOfThread).then(
-      (thread) => {
-        const route = subjectRoute(thread.bindings.subject);
-        if (route !== null && this.attached) this.open(from.getId(), route, "beside");
-      },
-      () => undefined,
-    );
+    if (from !== null) openPendingSide(side, (route) => { this.open(from.getId(), route, "beside"); }, () => this.attached);
   }
 
   private readSnapshot(): WorkspaceSnapshot {
-    const tab = activeTab(this.model);
-    const route = tab === null ? START_PAGE : this.routeOf(tab);
-    return {
-      contentPlacement: this.contentOpening.placement,
-      activeTab: tab?.getId() ?? "",
-      activeLocation: pathParts(route),
-      activeMatches: matchesOf(tab === null ? undefined : this.routers.get(tab.getId())),
-      openRoutes: tabsOf(this.model).map((open) => tabPlace(open)?.route ?? START_PAGE),
-      tabNames: tabsOf(this.model).map((open) => open.getName()),
-      closedSidebars: tabsOf(this.model).filter((open) => tabPlace(open)?.sidebarClosed === true).map((closed) => closed.getId()),
-      recentlyClosed: this.recentlyClosed,
-    };
+    const { model, recentlyClosed } = this;
+    return snapshotOf({ model, routeOf: (tab) => this.routeOf(tab), routerOf: (id) => this.routers.get(id), startPage: START_PAGE, contentPlacement: this.contentOpening.placement, recentlyClosed });
   }
 
   private refresh(): void {
     const next = this.readSnapshot();
-    const current = this.snapshot;
-    if (
-      next.contentPlacement === current.contentPlacement &&
-      next.activeTab === current.activeTab &&
-      createPath(next.activeLocation) === createPath(current.activeLocation) &&
-      next.activeMatches.map(({ route }) => route.id).join() === current.activeMatches.map(({ route }) => route.id).join() &&
-      next.openRoutes.join("\n") === current.openRoutes.join("\n") &&
-      next.tabNames.join("\n") === current.tabNames.join("\n") &&
-      next.closedSidebars.join() === current.closedSidebars.join()
-      && next.recentlyClosed === current.recentlyClosed
-    ) {
-      return;
-    }
+    if (sameSnapshot(next, this.snapshot)) return;
     this.snapshot = next;
+    if (next.activeProject !== null) this.lastActiveProject = next.activeProject;
     for (const listener of this.listeners) listener();
   }
 

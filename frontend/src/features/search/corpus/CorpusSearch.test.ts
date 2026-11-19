@@ -15,7 +15,7 @@ import CorpusSearch, { type CorpusHitAction } from "./CorpusSearch";
 vi.mock("../../../api/content/corporaApi", () => ({ listCorpora: vi.fn() }));
 vi.mock("../../../api/content/sourcesApi", () => ({ findLatestDocumentVersion: vi.fn(), readSourceDocument: vi.fn() }));
 const workspaceOpen = vi.hoisted(() => vi.fn());
-vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: workspaceOpen }) }));
+vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: workspaceOpen, addressOf: (route: string) => route }) }));
 vi.mock("../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn(), searchCorpora: vi.fn() }));
 
 const LIGHT_MODE_HELP = "Fuzzy words need the full search. This installation runs the light search";

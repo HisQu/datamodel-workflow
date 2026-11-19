@@ -1964,13 +1964,8 @@
       },
       {
         "file": "shell/AppShell.tsx",
-        "imports": "features/items",
-        "reason": "import ItemNameProvider from \"../features/items/ItemNameProvider\"; export these bindings from features/items/index.ts."
-      },
-      {
-        "file": "shell/AppShell.tsx",
         "imports": "features/sources",
-        "reason": "import SourceDocumentProvider from \"../features/sources/document/SourceDocumentProvider\"; import CorpusSelectionProvider from \"../features/sources/corpus/CorpusSelectionProvider\"; export these bindings from features/sources/index.ts."
+        "reason": "import SourceDocumentProvider from \"../features/sources/document/SourceDocumentProvider\"; export these bindings from features/sources/index.ts."
       },
       {
         "file": "shell/AppShell.tsx",

@@ -26,7 +26,7 @@ export default function WorkspaceLink({ route, placement = "content", ariaLabel,
     workspace.open(route, { placement });
   };
   return (
-    <a {...attributes} href={route} aria-label={ariaLabel ?? attributes["aria-label"]} onClick={openPlain}>
+    <a {...attributes} href={workspace.addressOf(route)} aria-label={ariaLabel ?? attributes["aria-label"]} onClick={openPlain}>
       {children}
     </a>
   );

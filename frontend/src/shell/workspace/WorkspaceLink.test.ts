@@ -9,7 +9,8 @@ import { MemoryRouter } from "react-router";
 import i18n from "../../i18n";
 
 const open = vi.hoisted(() => vi.fn());
-vi.mock("./useWorkspace", () => ({ useWorkspace: () => ({ open }) }));
+// A tab outside every project: its links' addresses are their routes (`addressOf`, tested in projectTabs.test.ts).
+vi.mock("./useWorkspace", () => ({ useWorkspace: () => ({ open, addressOf: (route: string) => route }) }));
 
 it("opens a plain click where its page goes, and a Ctrl or middle click in a new tab, as a link (F90 Q2, TR-B4-02)", async () => {
   const placed = vi.fn();
