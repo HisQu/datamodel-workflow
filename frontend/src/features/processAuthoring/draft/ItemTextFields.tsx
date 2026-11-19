@@ -5,6 +5,7 @@ import BilingualColumns from "./BilingualColumns";
 import { columnFallback, columnText, formLanguages, incompleteLanguages, LANGUAGE_NAMES, withItemText, type TextedItem } from "./bilingualTexts";
 import FieldProblems from "./FieldProblems";
 import type { DefinitionCheck } from "./useDefinitionCheck";
+import TextArea from "../../../ui/forms/TextArea";
 
 interface ItemTextFieldsProps<T extends TextedItem> {
   item: T;
@@ -38,7 +39,7 @@ export default function ItemTextFields<T extends TextedItem>({ item, nameLabel, 
         {(language, languageName) => (
           <Field label={t("authoring.bilingual.field", { field: descriptionLabel, language: languageName })}>
             {(control) => (
-              <textarea {...control} lang={language} className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={columnText(item.translations, language, { field: "description" }, item.description)} placeholder={columnFallback(item.translations, language, { field: "description" }, item.description)} onChange={(event) => { onChange(withItemText(item, language, "description", event.target.value)); }} />
+              <TextArea {...control} lang={language} className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={columnText(item.translations, language, { field: "description" }, item.description)} placeholder={columnFallback(item.translations, language, { field: "description" }, item.description)} onChange={(event) => { onChange(withItemText(item, language, "description", event.target.value)); }} />
             )}
           </Field>
         )}

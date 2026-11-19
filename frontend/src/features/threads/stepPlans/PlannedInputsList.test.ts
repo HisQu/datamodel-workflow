@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { literalType, processTerm } from "../../../api/content/processTerms";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import type { PromptParts } from "../../../api/threads/promptPartsApi";
 import i18n from "../../../i18n";
-import PlannedInputsList from "./PlannedInputsList";
+import PlannedInputsList, { type GivenValues } from "./PlannedInputsList";
 
 /**
  * Spec: the 1a taste round (T2, the product lead, 31 Oct): an input's own editor, by its kind,
@@ -251,3 +251,39 @@ it("says under a part's input card why it isn't filled", () => {
   expect(card?.querySelector("[role='alert']")).not.toBeNull();
 });
 
+// Johannes, 19 Nov: a field that takes sentences is bigger. The review of 19 Nov and the orchestrator: a short code
+// keeps its compact card, by what the input declares alone, so neither typing, a prefill nor a re-plan moves a card.
+const SHORT = "de";
+const LONG = "Ein langer Text, der weit über einen kurzen Code hinausgeht und mehrere Zeilen füllt.";
+
+/** Whether the card takes the full row as it opens with `prefill`, then after typing short, long and short again. */
+function widthsWhileTyping(declared: string | null, prefill: string | null): (boolean | undefined)[] {
+  function Host() {
+    const [values, setValues] = useState<GivenValues>({});
+    // A start re-plans with what is typed: the plan gives the typed value back as the input's value.
+    const typed = values["notes"];
+    const notes: PlannedInput = { ...missing("notes", [TEXT], false), required: false, source: "workflow_default", default: declared, value: typeof typed === "string" ? typed : prefill };
+    return createElement(PlannedInputsList, { inputs: [notes], stepName: (key: string) => key, values, onChange: setValues });
+  }
+  act(() => { root.render(createElement(Host, { key: String(prefill) })); });
+  const field = () => container.querySelector<HTMLTextAreaElement>('textarea[aria-label="notes"]');
+  const fullRow = () => field()?.closest("li")?.classList.contains("sm:col-span-2");
+  const widths = [fullRow()];
+  for (const text of [SHORT, LONG, SHORT]) {
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field(), text);
+      field()?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(field()?.value).toBe(text);
+    widths.push(fullRow());
+  }
+  return widths;
+}
+
+it("keeps the compact card of a text with a short declared default, whatever its prefill and what is typed", () => {
+  for (const prefill of [null, SHORT, LONG]) expect(widthsWhileTyping("abox", prefill), String(prefill)).toEqual([false, false, false, false]);
+});
+
+it("gives a text with no declared default the full row, whatever its prefill and what is typed", () => {
+  for (const prefill of [null, SHORT, LONG]) expect(widthsWhileTyping(null, prefill), String(prefill)).toEqual([true, true, true, true]);
+});

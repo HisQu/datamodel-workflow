@@ -12,6 +12,7 @@ import {
   type CorpusTargetDraft,
   type SegmentationTemplateName,
 } from "./corpusImport";
+import TextArea from "../../../ui/forms/TextArea";
 
 const TEMPLATE_NAMES = Object.keys(SEGMENTATION_TEMPLATES) as SegmentationTemplateName[];
 
@@ -81,7 +82,7 @@ function SegmentationEditor({ text, invalid, onChange }: { text: string; invalid
       ))}
     >
       {(control) => (
-        <textarea {...control} className={`${FORM_CONTROL_CLASS} font-mono text-xs`} rows={8} value={text} spellCheck={false} aria-invalid={invalid}
+        <TextArea {...control} className={`${FORM_CONTROL_CLASS} font-mono text-xs`} rows={8} value={text} spellCheck={false} aria-invalid={invalid}
           onChange={(event) => { onChange(event.target.value); }} />
       )}
     </Field>

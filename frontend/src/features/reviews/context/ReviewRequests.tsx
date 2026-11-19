@@ -17,6 +17,7 @@ import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import TextArea from "../../../ui/forms/TextArea";
 
 const STATE_TONE: Readonly<Record<ReviewRequest["state"], ChipTone>> = {
   open: "info",
@@ -163,8 +164,10 @@ function RequestRow({ request, people, onChanged }: { request: ReviewRequest; pe
             });
           }}
         >
-          <input
-            className={`${FORM_COMPACT_CONTROL_CLASS} min-w-0 flex-1`}
+          <TextArea
+            className={`${FORM_COMPACT_CONTROL_CLASS} basis-full`}
+            rows={1}
+            singleLine
             aria-label={t("reviews.collaboration.requests.declineReason")}
             placeholder={t("reviews.collaboration.requests.declineReason")}
             value={reason}
@@ -275,7 +278,7 @@ function AskForm({
       )}
       <Field label={t("reviews.collaboration.requests.note")}>
         {(control) => (
-          <textarea
+          <TextArea
             {...control}
             className={FORM_COMPACT_CONTROL_CLASS}
             rows={3}

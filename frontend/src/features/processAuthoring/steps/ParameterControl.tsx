@@ -3,6 +3,7 @@ import type { ToolParameter } from "../../../api/content/authoring/processConten
 import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { parameterProblem } from "./stepDefinitions";
+import TextArea from "../../../ui/forms/TextArea";
 
 /** One control per declared parameter; empty means the tool's default applies. */
 export default function ParameterControl({ name, parameter, value, onChange }: { name: string; parameter: ToolParameter; value: unknown; onChange: (value: unknown) => void }) {
@@ -35,18 +36,26 @@ export default function ParameterControl({ name, parameter, value, onChange }: {
           <option value="">{t("authoring.step.parameter.useDefault")}</option>
           {parameter.values.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
+      ) : parameter.type === "string" ? (
+        <TextArea
+          {...control}
+          className={FORM_COMPACT_CONTROL_CLASS}
+          rows={1}
+          singleLine
+          aria-invalid={problem !== null}
+          placeholder={t("authoring.step.parameter.useDefault")}
+          value={typeof value === "string" ? value : ""}
+          onChange={(event) => { onChange(event.target.value === "" ? undefined : event.target.value); }}
+        />
       ) : (
         <input
           {...control}
           className={`${FORM_COMPACT_CONTROL_CLASS} w-32`}
-          type={parameter.type === "string" ? "text" : "number"}
+          type="number"
           aria-invalid={problem !== null}
           placeholder={t("authoring.step.parameter.useDefault")}
           value={typeof value === "number" || typeof value === "string" ? String(value) : ""}
-          onChange={(event) => {
-            const text = event.target.value;
-            onChange(text === "" ? undefined : parameter.type === "string" ? text : Number(text));
-          }}
+          onChange={(event) => { onChange(event.target.value === "" ? undefined : Number(event.target.value)); }}
         />
       )}
     </Field>

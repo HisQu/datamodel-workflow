@@ -23,6 +23,7 @@ import { startAuthoring } from "../startCommands";
 import type { EditIntent } from "../threadIntent";
 import { authoringTitle, editedItemOfIntent, newItemFormPath, preparedMessage, type ItemIntent } from "./authorChoices";
 import { useStepBeforeThread } from "./editStep";
+import TextArea from "../../../../ui/forms/TextArea";
 
 /** The ways to make the item: by hand in its form, the agent in a free Thread, or a Workflow. */
 const BY_HAND = "by-hand";
@@ -143,7 +144,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       {byHand ? null : (
         <Field label={t("threads.prepare.author.message")} hint={workflow === null ? t("threads.prepare.author.messageHint") : t("threads.prepare.author.answerHint")}>
           {(control) => (
-            <textarea {...control} className={`${FORM_CONTROL_CLASS} font-mono text-xs`} rows={8} value={message} disabled={starting} onChange={(event) => { setMessage(event.target.value); }} />
+            <TextArea {...control} className={`${FORM_CONTROL_CLASS} font-mono text-xs`} rows={8} value={message} disabled={starting} onChange={(event) => { setMessage(event.target.value); }} />
           )}
         </Field>
       )}

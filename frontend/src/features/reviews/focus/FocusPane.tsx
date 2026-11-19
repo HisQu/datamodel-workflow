@@ -19,6 +19,7 @@ import ItemUnit from "./ItemUnit";
 import TermUnit from "./TermUnit";
 import TurtleEditor from "./TurtleEditor";
 import { useReviewTermNames } from "../conflicts/conflictTermNames";
+import TextArea from "../../../ui/forms/TextArea";
 
 /**
  * The unit in focus (curation-ui.md CU-1, CU-3), and the action bar every unit has: OK
@@ -60,7 +61,7 @@ export default function FocusPane({
   technical: boolean;
   /** The item whose Turtle is being edited, if any. */
   editing: string | null;
-  noteInput: RefObject<HTMLInputElement | null>;
+  noteInput: RefObject<HTMLTextAreaElement | null>;
   /** Grows each time `x` is pressed: open the note. */
   noteRequests: number;
   onMark: (verdict: MarkVerdict | "cleared", note: string) => void;
@@ -164,9 +165,11 @@ export default function FocusPane({
               setNote(null);
             }}
           >
-            <input
+            <TextArea
               ref={noteInput}
-              className={`${FORM_COMPACT_CONTROL_CLASS} min-w-0 flex-1`}
+              className={`${FORM_COMPACT_CONTROL_CLASS} basis-full`}
+              rows={1}
+              singleLine
               aria-label={t("reviews.curation.marks.note")}
               placeholder={t("reviews.curation.marks.note")}
               value={note}

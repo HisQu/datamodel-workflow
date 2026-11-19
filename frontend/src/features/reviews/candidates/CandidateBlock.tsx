@@ -16,6 +16,7 @@ import OptionLabel from "../../../ui/forms/OptionLabel";
 import { classNames } from "../../../ui/styles/classNames";
 import Field from "../../../ui/forms/Field";
 import { useWorkspace } from "../../../shell/workspace";
+import TextArea from "../../../ui/forms/TextArea";
 
 const KINDS: readonly ResolutionKind[] = ["keep_new", "merge_into", "drop_new"];
 
@@ -185,8 +186,10 @@ export default function CandidateBlock({
                 </div>
               ) : null}
               <p className="app-text-muted text-xs">{t(`reviews.curation.explain.${draft.kind}`, { target: targetName(chosen), term: termName })}</p>
-              <input
+              <TextArea
                 className={FORM_COMPACT_CONTROL_CLASS}
+                rows={1}
+                singleLine
                 aria-label={t("reviews.curation.candidates.reason")}
                 placeholder={t("reviews.curation.candidates.reason")}
                 value={draft.reason}
@@ -288,8 +291,10 @@ function DismissForm({ busy, onSend }: { busy: boolean; onSend: (reason: string)
   const [reason, setReason] = useState("");
   return (
     <div className="flex flex-wrap gap-2">
-      <input
-        className={FORM_COMPACT_CONTROL_CLASS}
+      <TextArea
+        className={`${FORM_COMPACT_CONTROL_CLASS} basis-full`}
+        rows={1}
+        singleLine
         aria-label={t("reviews.curation.candidates.dismissReason")}
         placeholder={t("reviews.curation.candidates.dismissReason")}
         value={reason}

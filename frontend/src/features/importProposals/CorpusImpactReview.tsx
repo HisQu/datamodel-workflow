@@ -13,6 +13,7 @@ import ImpactReportView from "./ImpactReportView";
 import ReviewWorking from "./ReviewWorking";
 import Field from "../../ui/forms/Field";
 import OptionLabel from "../../ui/forms/OptionLabel";
+import TextArea from "../../ui/forms/TextArea";
 
 type Action = "merge" | "carry" | "scrap";
 type DecisionState = { readonly status: "working" | "reconciling" | "uncertain" | "succeeded"; readonly action: Action; readonly error?: UiError; readonly count?: number } | null;
@@ -125,14 +126,14 @@ export default function CorpusImpactReview({ value, onDecided }: { value: Import
     {value.mayReview && open ? <div className="space-y-2">
       <Field label={t("importProposals.page.reason")}>
         {(control) => (
-          <textarea {...control} className={FORM_CONTROL_CLASS} rows={2} maxLength={2000} value={reason} disabled={active} onChange={(event) => { setReason(event.target.value); }} />
+          <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} maxLength={2000} value={reason} disabled={active} onChange={(event) => { setReason(event.target.value); }} />
         )}
       </Field>
       {needsAcknowledgement ? <>
         <OptionLabel align="start"><input type="checkbox" checked={acknowledged} disabled={active} onChange={(event) => { setAcknowledged(event.target.checked); }} />{t("importProposals.impact.acknowledge")}</OptionLabel>
         <Field label={t("importProposals.impact.acknowledgementNote")}>
           {(control) => (
-            <textarea {...control} className={FORM_CONTROL_CLASS} rows={2} maxLength={2000} disabled={active} value={acknowledgement} onChange={(event) => { setAcknowledgement(event.target.value); }} />
+            <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} maxLength={2000} disabled={active} value={acknowledgement} onChange={(event) => { setAcknowledgement(event.target.value); }} />
           )}
         </Field>
       </> : null}

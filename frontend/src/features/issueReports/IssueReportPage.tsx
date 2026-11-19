@@ -10,6 +10,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import Field from "../../ui/forms/Field";
 import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
+import TextArea from "../../ui/forms/TextArea";
 
 const ISSUE_TITLE_MAX_LENGTH = 120;
 
@@ -72,7 +73,7 @@ function IssueReportForm({ reference }: { reference: string | null }) {
             </Field>
             <Field label={t("issueReports.bodyLabel")} hint={t("issueReports.bodyHelp")}>
               {(control) => (
-                <textarea
+                <TextArea
                   {...control}
                   value={body}
                   onChange={(event) => { setBody(event.target.value); }}

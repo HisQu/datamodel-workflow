@@ -3,6 +3,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { ChecklistItem } from "./artifactTables";
 import WordingsInput from "./WordingsInput";
+import TextArea from "../../../ui/forms/TextArea";
 
 const EMPTY_ITEM: ChecklistItem = { id: "", requirement: "", reference: "", part_type: "", labels: [], xbrl_concept: "" };
 
@@ -37,7 +38,7 @@ export default function ChecklistTable({ rows, onChange }: { rows: readonly Chec
                   {TEXT_COLUMNS.map((column) => (
                     <td key={column} className="px-1 py-0.5">
                       {column === "requirement" ? (
-                        <textarea className={FORM_COMPACT_CONTROL_CLASS} rows={2} aria-label={t("authoring.artifact.checklist.cellOf", { column: t(`authoring.artifact.checklist.columns.${column}`), name })} value={row[column]} onChange={(event) => { replace(index, { ...row, [column]: event.target.value }); }} />
+                        <TextArea className={FORM_COMPACT_CONTROL_CLASS} rows={2} aria-label={t("authoring.artifact.checklist.cellOf", { column: t(`authoring.artifact.checklist.columns.${column}`), name })} value={row[column]} onChange={(event) => { replace(index, { ...row, [column]: event.target.value }); }} />
                       ) : (
                         <input className={`${FORM_COMPACT_CONTROL_CLASS} ${column === "id" ? "font-mono" : ""}`} aria-label={t("authoring.artifact.checklist.cellOf", { column: t(`authoring.artifact.checklist.columns.${column}`), name })} value={row[column]} onChange={(event) => { replace(index, { ...row, [column]: event.target.value }); }} />
                       )}

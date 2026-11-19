@@ -22,6 +22,7 @@ import { useMemberNames } from "../../projects/members/useMemberNames";
 import Chip from "../../ui/feedback/Chip";
 import OptionLabel from "../../ui/forms/OptionLabel";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import TextArea from "../../ui/forms/TextArea";
 
 interface DiscussionPanelProps {
   readonly projectId: string;
@@ -225,7 +226,7 @@ function CommentForm({
   };
   return (
     <div className="space-y-1">
-      <textarea
+      <TextArea
         className={FORM_COMPACT_CONTROL_CLASS}
         rows={2}
         value={text}

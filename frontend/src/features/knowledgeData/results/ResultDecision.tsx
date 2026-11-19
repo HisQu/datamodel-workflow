@@ -10,6 +10,7 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import MergeActions from "../extractions/MergeActions";
 import BlockedStatements from "./BlockedStatements";
 import type { ResultChoice } from "./resultChoice";
+import TextArea from "../../../ui/forms/TextArea";
 
 interface ResultDecisionProps {
   readonly threadId: string;
@@ -52,7 +53,7 @@ export default function ResultDecision({ threadId, entry, results, canDecide, ac
   return <>
     {canDecide ? (
       <div className="space-y-2">
-        <textarea
+        <TextArea
           className={FORM_COMPACT_CONTROL_CLASS}
           rows={2}
           value={comment}

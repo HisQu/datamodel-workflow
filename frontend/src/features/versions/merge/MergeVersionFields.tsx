@@ -6,6 +6,7 @@ import FieldGroup from "../../../ui/forms/FieldGroup";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { bumpText, planRowText } from "../labels/versionText";
 import { chosenBump, planRows, withChoice, type BumpChoices } from "./versionConfirmation";
+import TextArea from "../../../ui/forms/TextArea";
 
 /** The change line the labels show; the server's `release_note` limit. */
 const MAXIMUM_CHANGE_LINE = 2000;
@@ -73,8 +74,10 @@ export default function MergeVersionFields({ plan, nameOf, choices, onChoicesCha
           })}
         </ul>
       ) : null}
-      <input
+      <TextArea
         className={FORM_COMPACT_CONTROL_CLASS}
+        rows={1}
+        singleLine
         value={changeLine}
         maxLength={MAXIMUM_CHANGE_LINE}
         aria-label={t("versions.merge.changeLine")}

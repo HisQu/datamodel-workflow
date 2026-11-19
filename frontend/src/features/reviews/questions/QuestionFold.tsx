@@ -13,6 +13,7 @@ import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { waitingReviewStep } from "../inbox/reviewAddress";
+import TextArea from "../../../ui/forms/TextArea";
 
 interface QuestionFoldProps {
   readonly item: ItemChange;
@@ -125,10 +126,11 @@ function FoldForm({ item, review, onFolded, onCancel }: { item: ItemChange; revi
       </FieldGroup>
       <Field label={t("reviews.fold.question")}>
         {(control) => (
-          <input
+          <TextArea
             {...control}
-            type="text"
             className={FORM_COMPACT_CONTROL_CLASS}
+            rows={1}
+            singleLine
             value={shownWords}
             onChange={(event) => {
               setWords(event.target.value);

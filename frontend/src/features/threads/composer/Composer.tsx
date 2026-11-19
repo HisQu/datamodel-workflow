@@ -24,6 +24,7 @@ import Field from "../../../ui/forms/Field";
 import { suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import ToolRunForm from "./ToolRunForm";
 import { messageWithReferences, ReferenceChips, removeFromChat, takeFromChat, useChatDestination, useChatReferences } from "../../chatReferences";
+import TextArea from "../../../ui/forms/TextArea";
 
 /** What Add… finds: library items `@` also inserts, by the same reference. */
 const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
@@ -160,11 +161,12 @@ export default function Composer({ facts, onFork }: ComposerProps) {
         <ComposerSuggestionList id={suggestionListId} suggestions={suggestions} activeIndex={activeIndex} onChoose={choose} />
         <Field labelHidden label={t("threads.composer.label")}>
           {(control) => (
-            <textarea
+            <TextArea
               {...control}
               ref={textArea}
               rows={3}
-              className={`${FORM_CONTROL_CLASS} resize-y`}
+              maxRows={12}
+              className={FORM_CONTROL_CLASS}
               aria-autocomplete="list"
               aria-controls={suggestions.length > 0 ? suggestionListId : undefined}
               aria-activedescendant={suggestions.length > 0 ? suggestionOptionId(suggestionListId, activeIndex) : undefined}

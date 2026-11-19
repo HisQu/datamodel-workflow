@@ -7,6 +7,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import TextArea from "../../../ui/forms/TextArea";
 
 interface TalkWithAgentProps {
   readonly threadId: string;
@@ -54,7 +55,7 @@ export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result,
     <div className="space-y-2">
       <Field label={t("threads.talk.request")} hint={t(`threads.talk.renews.${renewedItem(reviewed)}`)}>
         {(control) => (
-          <textarea {...control} className={FORM_CONTROL_CLASS} rows={3} value={request} disabled={settled} onChange={(event) => { setRequest(event.target.value); }} />
+          <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={request} disabled={settled} onChange={(event) => { setRequest(event.target.value); }} />
         )}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

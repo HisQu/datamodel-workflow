@@ -8,6 +8,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { transitionWordingEdit, wordingDraftOf } from "./wordingEdit";
+import TextArea from "../../../ui/forms/TextArea";
 
 const MAXIMUM_TITLE = 120;
 const MAXIMUM_NOTE = 1000;
@@ -68,7 +69,7 @@ export default function MemoryWording({ projectId, memory, onChanged, readOnly =
         {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={title} maxLength={MAXIMUM_TITLE} disabled={saving} onChange={(event) => { dispatch({ type: "changed", draft: { title: event.target.value, note } }); }} />}
       </Field>
       <Field label={t("memories.keep.note")}>
-        {(control) => <textarea {...control} className={FORM_CONTROL_CLASS} rows={3} value={note} maxLength={MAXIMUM_NOTE} disabled={saving} onChange={(event) => { dispatch({ type: "changed", draft: { title, note: event.target.value } }); }} />}
+        {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={3} value={note} maxLength={MAXIMUM_NOTE} disabled={saving} onChange={(event) => { dispatch({ type: "changed", draft: { title, note: event.target.value } }); }} />}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       <div className="flex gap-2">

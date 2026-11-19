@@ -7,6 +7,7 @@ import type { DefinitionCheck } from "../draft/useDefinitionCheck";
 import MarkdownField from "../../../ui/forms/MarkdownField";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
+import TextArea from "../../../ui/forms/TextArea";
 
 type Label = LabelListContent["labels"][number];
 
@@ -31,7 +32,7 @@ export default function LabelFields({ label, index, count, check, onChange, onMo
         <Field key={field} label={t(`authoring.labelList.fields.${field}`)} errors={<FieldProblems check={check} path={`labels.${index}.${field}`} />}>
           {(control) =>
             field === "description" ? (
-              <textarea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} maxLength={20000} value={label[field]} onChange={(event) => { onChange({ ...label, [field]: event.target.value }); }} />
+              <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} maxLength={20000} value={label[field]} onChange={(event) => { onChange({ ...label, [field]: event.target.value }); }} />
             ) : (
               <input {...control} className={FORM_COMPACT_CONTROL_CLASS} maxLength={field === "key" ? 63 : 200} value={label[field]} onChange={(event) => { onChange({ ...label, [field]: event.target.value }); }} />
             )
@@ -55,7 +56,7 @@ function StringValues({ title, values, maximum, maximumLength, onChange }: { tit
     <FieldGroup legend={title} className="space-y-1">
       {values.map((value, index) => (
         <div key={index} className="flex items-start gap-2">
-          <textarea className={FORM_COMPACT_CONTROL_CLASS} aria-label={`${title} ${index + 1}`} rows={2} maxLength={maximumLength} value={value} onChange={(event) => { onChange(values.map((entry, at) => at === index ? event.target.value : entry)); }} />
+          <TextArea className={`${FORM_COMPACT_CONTROL_CLASS} min-w-0 flex-1`} aria-label={`${title} ${index + 1}`} rows={1} maxLength={maximumLength} value={value} onChange={(event) => { onChange(values.map((entry, at) => at === index ? event.target.value : entry)); }} />
           <AppButton variant="ghost" size="xs" aria-label={t("authoring.labelList.removeValue", { name: title, position: index + 1 })} onClick={() => { onChange(values.filter((_, at) => at !== index)); }}>{t("authoring.labelList.remove")}</AppButton>
         </div>
       ))}

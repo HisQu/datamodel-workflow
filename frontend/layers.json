@@ -1638,11 +1638,6 @@
         "reason": "import { pickViewsOf } from \"../../workflows/presentation/resolvePresentation\"; export these bindings from features/workflows/index.ts."
       },
       {
-        "file": "features/threads/stepPlans/ValueEditor.tsx",
-        "imports": "features/workflows",
-        "reason": "import { typesHint } from \"../../workflows/inputCards/typeWords\"; import { editViewsOf } from \"../../workflows/presentation/resolvePresentation\"; export these bindings from features/workflows/index.ts."
-      },
-      {
         "file": "features/threads/stepPlans/planText.ts",
         "imports": "features/workflows",
         "reason": "import { typesText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."

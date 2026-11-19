@@ -9,6 +9,7 @@ import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/for
 import { suggestedMemoryTitle } from "./memoryTitle";
 import PassageList from "./PassageList";
 import Field from "../../../ui/forms/Field";
+import TextArea from "../../../ui/forms/TextArea";
 
 const MAXIMUM_TITLE = 120;
 const MAXIMUM_NOTE = 1000;
@@ -53,7 +54,7 @@ export default function KeepMemoryForm({ sources, onKeep }: KeepMemoryFormProps)
       </Field>
       <Field label={t("memories.keep.note")} hint={t("memories.keep.noteHelp")}>
         {(control) => (
-          <textarea {...control} className={FORM_CONTROL_CLASS} rows={3} value={note} maxLength={MAXIMUM_NOTE} disabled={submitting} onChange={(event) => { setNote(event.target.value); }} />
+          <TextArea {...control} className={FORM_CONTROL_CLASS} rows={3} value={note} maxLength={MAXIMUM_NOTE} disabled={submitting} onChange={(event) => { setNote(event.target.value); }} />
         )}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

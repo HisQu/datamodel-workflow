@@ -9,6 +9,7 @@ import AppButton from "../buttons/AppButton";
 import Field from "../forms/Field";
 import { FORM_CONTROL_CLASS } from "../styles/formStyles";
 import LoadStatus from "./LoadStatus";
+import TextArea from "../forms/TextArea";
 
 /**
  * Ask for a missing permission, with an optional reason (accounts.md GS-8, redesign R3-5); once
@@ -43,7 +44,7 @@ export default function AskForAccess({ projectId, needs }: { projectId: string |
     <form className="space-y-2"
       onSubmit={(event) => { event.preventDefault(); submit(async () => { setAsked(await askForAccess(projectId, needs, reason.trim())); setReason(""); }); }}>
       <Field label={t("refusals.blocked.reason")}>
-        {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={reason} maxLength={500} disabled={pending} onChange={(event) => { setReason(event.target.value); }} />}
+        {(control) => <TextArea {...control} className={FORM_CONTROL_CLASS} rows={1} singleLine value={reason} maxLength={500} disabled={pending} onChange={(event) => { setReason(event.target.value); }} />}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       <div className="flex justify-end">

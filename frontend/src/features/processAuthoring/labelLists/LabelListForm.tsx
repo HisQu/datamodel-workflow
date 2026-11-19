@@ -15,6 +15,7 @@ import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import Section from "../../../ui/forms/Section";
 import LabelFields from "./LabelFields";
 import Field from "../../../ui/forms/Field";
+import TextArea from "../../../ui/forms/TextArea";
 
 interface LabelListBase {
   readonly reference: string;
@@ -56,7 +57,7 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
           <FieldProblems check={check} path="name" />
           <Field label={t("authoring.labelList.description")}>
             {(control) => (
-              <textarea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} maxLength={20000} value={content.description} onChange={(event) => { setContent({ ...content, description: event.target.value }); }} />
+              <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} maxLength={20000} value={content.description} onChange={(event) => { setContent({ ...content, description: event.target.value }); }} />
             )}
           </Field>
           <FieldProblems check={check} path="description" />

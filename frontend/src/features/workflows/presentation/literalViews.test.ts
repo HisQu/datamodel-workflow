@@ -78,11 +78,20 @@ describe("controls for plain values (AR-05)", () => {
     expect(onChange).toHaveBeenLastCalledWith(7);
   });
 
-  it("enters text in a text field", () => {
+  // Johannes, 19 Nov: a text input that takes sentences is not a small one-line field (IM-THREAD, Inputs).
+  it("enters text in a text area that takes sentences and keeps their line breaks", () => {
     const onChange = vi.fn();
-    const input = field("string", "", onChange);
-    expect(input.type).toBe("text");
-    typeInto(input, "Notes");
-    expect(onChange).toHaveBeenLastCalledWith("Notes");
+    act(() => {
+      root.render(createElement(ValueEditor, { label: "Forschungsanliegen", accepts: [ref("string")], lineages: LINEAGES, value: "", onChange }));
+    });
+    // Whatever control holds it, typed as a browser types into it: a one-line field drops the line break.
+    const field = container.querySelector<HTMLInputElement | HTMLTextAreaElement>('[aria-label="Forschungsanliegen"]');
+    if (field === null) throw new Error("No field for Forschungsanliegen");
+    act(() => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set?.call(field, "Erster Satz.\nZweiter Satz.");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(onChange).toHaveBeenLastCalledWith("Erster Satz.\nZweiter Satz.");
+    expect(field.tagName).toBe("TEXTAREA");
   });
 });

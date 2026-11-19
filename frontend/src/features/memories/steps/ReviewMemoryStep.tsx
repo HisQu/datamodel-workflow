@@ -14,6 +14,7 @@ import { parseThreadEntryRef } from "../../../shared/references/threadReferences
 import PassageList from "../keep/PassageList";
 import { notifyMemoriesChanged, onMemoriesChanged } from "../memoryEvents";
 import MemoryWording from "./MemoryWording";
+import TextArea from "../../../ui/forms/TextArea";
 
 interface ReviewMemoryStepProps {
   readonly threadId: string;
@@ -60,7 +61,7 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
       {memory.mayConfirm ? (
         <div className="space-y-2">
           {commentRequired ? (
-            <textarea
+            <TextArea
               className={FORM_COMPACT_CONTROL_CLASS}
               rows={2}
               value={comment}

@@ -13,6 +13,7 @@ import type { ResultSummary } from "../datasets/resultSummary";
 import AcceptedResultsPicker from "./AcceptedResultsPicker";
 import { dataModelRelation } from "./releaseContext";
 import type { ReleaseDraft } from "./releaseRequest";
+import TextArea from "../../../ui/forms/TextArea";
 
 type DraftChange = (change: Partial<ReleaseDraft>) => void;
 
@@ -94,7 +95,7 @@ export function MetadataStep({ draft, onChange, firstRelease }: { draft: Release
       </Field>
       <Field label={t("data.dataset.fields.description")}>
         {(control) => (
-          <textarea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} value={draft.description} onChange={(event) => { onChange({ description: event.target.value }); }} />
+          <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} value={draft.description} onChange={(event) => { onChange({ description: event.target.value }); }} />
         )}
       </Field>
     </div>
