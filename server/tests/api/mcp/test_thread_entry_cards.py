@@ -92,20 +92,26 @@ async def _piece(context: ToolContext, entry: str, value: str, offset: int) -> V
     return piece
 
 
+async def _pieces(context: ToolContext, entry: str, value: str) -> list[str]:
+    """Every piece the tool offers of one value, in order; each moves the cursor on."""
+    pieces: list[str] = []
+    offset: int | None = 0
+    while offset is not None:
+        piece = await _piece(context, entry, value, offset)
+        assert 0 < len(piece.text) <= PIECE_CHARACTERS, "every piece moves on, within its bound"
+        assert piece.next_offset is None or piece.next_offset == offset + len(piece.text)
+        pieces.append(piece.text)
+        offset = piece.next_offset
+    return pieces
+
+
 async def _read_as_told(context: ToolContext, entry: str, value: str) -> str:
     """What an agent gets of one value by following the answers: the card's text where the
     card shows it all, else every piece the tool offers, in order."""
     card = await _card(context, entry)
     if all(shortened.value != value for shortened in card.shortened):
         return card.text.removeprefix(f"{value}: ")
-    text = ""
-    offset: int | None = 0
-    while offset is not None:
-        piece = await _piece(context, entry, value, offset)
-        assert 0 < len(piece.text) <= PIECE_CHARACTERS, "every piece moves on, within its bound"
-        text += piece.text
-        offset = piece.next_offset
-    return text
+    return "".join(await _pieces(context, entry, value))
 
 
 async def test_a_start_card_names_each_start_value_by_its_input() -> None:
@@ -168,6 +174,44 @@ async def test_control_characters_six_times_their_length_in_an_answer_are_read_w
     context = _context(_started({"intent.comment": text}), answer_characters=2000)
 
     assert await _read_as_told(context, "#1", "intent.comment") == text
+
+
+@pytest.mark.parametrize("length", range(700, 1100, 23))
+async def test_every_answer_fits_the_smallest_cap_whatever_the_value_length(length: int) -> None:
+    """At the smallest answer cap a deployment may set, a card and every piece fit, the last
+    one included, for values that end just before, at and after a piece's room; every escape
+    an answer writes is among them."""
+    escapes = "".join(chr(code) for code in range(32)) + '"\\ä'
+    text = (escapes * (length // len(escapes) + 1))[:length]
+    context = _context(_started({"intent.comment": text}), answer_characters=1000)
+
+    assert await _read_as_told(context, "#1", "intent.comment") == text
+
+
+async def test_a_long_value_comes_in_pieces_of_the_piece_bound() -> None:
+    """With room to spare in the answer, the piece bound alone cuts: 20,000, 20,000, 10,000."""
+    text = "Wort " * 10_000
+    context = _context(_started({"intent.comment": text}))
+
+    assert [len(piece) for piece in await _pieces(context, "#1", "intent.comment")] == [
+        PIECE_CHARACTERS,
+        PIECE_CHARACTERS,
+        10_000,
+    ]
+
+
+async def test_a_card_at_the_smallest_cap_still_names_what_it_shortened() -> None:
+    """A person's message of 2,001 characters at a 1,000-character answer cap: the card fits
+    and names `@text`, which reads whole."""
+    text = "x" * 2001
+    log = LogBuilder().started(workflow=True)
+    log.message(text)
+    context = _context(log.entries, answer_characters=1000)
+
+    card = await _card(context, "#2")
+
+    assert card.shortened == [ShortenedValue(value="@text", total_characters=2001)]
+    assert await _read_as_told(context, "#2", "@text") == text
 
 
 async def test_a_step_output_is_read_whole_as_output() -> None:

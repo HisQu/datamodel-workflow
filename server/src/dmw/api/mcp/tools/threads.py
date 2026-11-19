@@ -5,6 +5,7 @@ pieces, so nothing a Run holds is out of its reach."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Self, override
 
@@ -39,6 +40,10 @@ TEXT_VALUE: Final = "@text"
 """An entry's own text among its values; an input value's name never starts with `@`."""
 OUTPUT_VALUE: Final = "@output"
 """The structured output an entry holds: a step's output or a person's result."""
+CARD_FIELDS: Final = 400
+"""A card's room for its fields besides `text`: entry, kind, author, time and `shortened`.
+Cards share the answer cap, so a card's text gets the cap's share less this, at most
+`SUMMARY_CHARACTERS`."""
 MAXIMUM_ESCAPED_CHARACTER: Final = 6
 """The most one character takes in an answer: a control character as `\\u001f`."""
 
@@ -237,9 +242,18 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
                 result_summary={"entries": 1},
                 references_read=(str(reference),),
             )
+        if all(each.number != reference.entry_number for each in entries):
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This Thread has no entry with this number.",
+                details={"resource_kind": "entry"},
+            )
+        room = context.settings.maximum_tool_result_characters // len(entries) - CARD_FIELDS
         cards = [
             entry_card(
-                ThreadEntryRef(thread_id=reference.thread_id, entry_number=entry.number), entry
+                ThreadEntryRef(thread_id=reference.thread_id, entry_number=entry.number),
+                entry,
+                room=min(SUMMARY_CHARACTERS, max(room, 0)),
             )
             for entry in entries
         ]
@@ -258,14 +272,14 @@ class _Value:
     """Its room in a card."""
 
 
-def entry_card(reference: ThreadEntryRef, entry: ThreadEntry) -> EntryCard:
+def entry_card(
+    reference: ThreadEntryRef, entry: ThreadEntry, *, room: int = SUMMARY_CHARACTERS
+) -> EntryCard:
     """The entry as a short card: its text, its output and each input value by name, each cut
-    to its room and all to `SUMMARY_CHARACTERS`, counted as an answer writes them; a value with
-    no room left is only named in `shortened`, which lists every value the card cuts with its
-    length."""
+    to its room and all to `room`, counted as an answer writes them; a value with no room left
+    is only named in `shortened`, which lists every value the card cuts with its length."""
     lines: list[str] = []
     shortened: list[ShortenedValue] = []
-    room = SUMMARY_CHARACTERS
     for name, value in _values(entry).items():
         label = "" if name == TEXT_VALUE else f"{name}: "
         shown_room = min(value.room, room - _answer_length(label) - 2)
@@ -345,19 +359,27 @@ def value_piece(
 def _fitting(whole: str, offset: int, room: int) -> str:
     """The longest part of `whole` from `offset` whose JSON form takes at most `room`
     characters: a quote, a backslash or a line break takes two, a control character six."""
+    candidate = whole[offset : offset + max(room, 0)]
+    if _answer_length(candidate) <= room:
+        return candidate
     used = 0
-    end = offset
-    while end < len(whole):
-        used += _answer_length(whole[end])
+    for end, character in enumerate(candidate):
+        used += _answer_length(character)
         if used > room:
-            break
-        end += 1
-    return whole[offset:end]
+            return candidate[:end]
+    return candidate
+
+
+_ESCAPED_IN_TWO: Final = '"\\\b\f\n\r\t'
+_ESCAPED_IN_SIX: Final = re.compile("[\x00-\x07\x0b\x0e-\x1f]")
 
 
 def _answer_length(text: str) -> int:
-    """How many characters `text` takes inside a JSON string of an answer."""
-    return len(compact_json_text(text)) - 2
+    """How many characters `text` takes inside a JSON string of an answer, as
+    `compact_json_text` writes it: two for a quote, a backslash or a named control
+    character, six for any other control character."""
+    twice = sum(text.count(character) for character in _ESCAPED_IN_TWO)
+    return len(text) + twice + 5 * len(_ESCAPED_IN_SIX.findall(text))
 
 
 def _author_label(entry: ThreadEntry) -> str:
@@ -384,9 +406,13 @@ def _values(entry: ThreadEntry) -> dict[str, _Value]:
     output = payload.get("output") or payload.get("result")
     if isinstance(output, dict):
         values[OUTPUT_VALUE] = _Value(compact_json_text(output), STRUCTURED_VALUE_CHARACTERS)
-    inputs = payload.get("input_values")
-    for name, value in (inputs if isinstance(inputs, dict) else {}).items():
-        values[str(name)] = (
+    given = payload.get("input_values")
+    inputs: dict[str, JsonValue] = dict(given) if isinstance(given, dict) else {}
+    typed = payload.get("run_values")
+    if isinstance(typed, dict) and isinstance(typed.get("values"), dict):
+        inputs |= {f"{typed['step_key']}.{name}": each for name, each in typed["values"].items()}
+    for name, value in inputs.items():
+        values[name] = (
             _Value(value, TEXT_VALUE_CHARACTERS)
             if isinstance(value, str)
             else _Value(compact_json_text(value), STRUCTURED_VALUE_CHARACTERS)
