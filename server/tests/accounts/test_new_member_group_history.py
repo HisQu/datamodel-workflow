@@ -1,7 +1,6 @@
 """The project's rule for the group new members join, through the history (accounts.md GS-7a,
 ST-1): each rule's last change from its value before to after, and a group's removal, which is
-final and from which new members join Readers for every reader of the rules. Fictional people
-only."""
+final there, while the group's row says whether it exists now. Fictional people only."""
 
 from __future__ import annotations
 
@@ -16,15 +15,20 @@ from dmw.accounts import (
     PermissionChange,
     ProjectRuleName,
     SystemGroup,
+    build_accounts_module,
 )
-from dmw.accounts.domain.permission_history import GroupChangeRecord, PermissionEvent
+from dmw.accounts.domain.permission_history import GroupChangeRecord
 from dmw.accounts.domain.permission_sets import grants_of
-from dmw.accounts.persistence.permission_events import PermissionEventRepository
-from dmw.accounts.persistence.permission_groups import GroupInclusionRepository
+from dmw.accounts.persistence.storage import MongoAccountRecords
+from dmw.accounts.services.permission_reader import PermissionReader
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import EventBus
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.signup_support import signup_accounts
 from tests.accounts.support import (
+    TEST_CURATABLE_ITEM_KINDS,
     create_project,
+    invite_and_accept,
     principal_of,
     project_group,
     set_up_administrator,
@@ -33,7 +37,7 @@ from tests.accounts.support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.accounts.domain.identifiers import GroupId
+    from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 
 
@@ -169,59 +173,88 @@ async def test_a_group_named_after_its_removal_stays_removed_in_the_rule_history
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("stopped_at", ["removal-record", "rows"])
-async def test_a_deletion_stopped_between_its_writes_and_retried_leaves_one_removal_no_group(
-    tmp_path: Path, clock: ControlledClock, monkeypatch: pytest.MonkeyPatch, stopped_at: str
+async def test_a_draft_naming_a_deleted_group_changes_no_rule_of_new_members(
+    tmp_path: Path, clock: ControlledClock
 ) -> None:
-    """Sol, 18 Nov: a deletion removed the group's rows, then recorded its removal; a stop between
-    left the group gone unrecorded, and a retry failed at the missing group. Stopped at either of
-    its writes and retried, a deletion leaves one removal entry and no group."""
+    """Sol, 19 Nov: a draft that sent back the group new members joined, deleted since, changed
+    the stored rule without saying so. As it acts it is unchanged: sent back alone it changes
+    nothing and records nothing; with another rule it records only that rule, and keeps the
+    rule for new members as stored."""
     async with signup_accounts(tmp_path, clock) as accounts:
         administrator = await set_up_administrator(accounts)
         admin = principal_of(administrator)
         project = await create_project(accounts, administrator, "Fictional Diary")
+        rules = accounts.project_settings
+        current = (await rules.rules(admin, project.id)).settings
         group = await accounts.groups.create(
             admin,
-            GroupName("Fictional transcribers"),
+            GroupName("Transcribers"),
             project_id=project.id,
             parent_id=None,
             grants=grants_of(Permission.VIEW),
         )
-        stops = [RuntimeError("Fictional stop")]
-        if stopped_at == "removal-record":
-            insert = PermissionEventRepository.insert
-
-            async def insert_or_stop(
-                self: PermissionEventRepository, event: PermissionEvent
-            ) -> None:
-                if stops and event.change is PermissionChange.GROUP_REMOVED:
-                    raise stops.pop()
-                await insert(self, event)
-
-            monkeypatch.setattr(PermissionEventRepository, "insert", insert_or_stop)
-        else:
-            delete_all_of = GroupInclusionRepository.delete_all_of
-
-            async def delete_or_stop(self: GroupInclusionRepository, group_id: GroupId) -> int:
-                if stops:
-                    raise stops.pop()
-                return await delete_all_of(self, group_id)
-
-            monkeypatch.setattr(GroupInclusionRepository, "delete_all_of", delete_or_stop)
-
-        with pytest.raises(RuntimeError):
-            await accounts.groups.delete(admin, group.id)
+        sent = replace(current, new_member_group=group.id)
+        await rules.change(admin, project.id, sent, reason="Seminar.")
         await accounts.groups.delete(admin, group.id)
 
+        with pytest.raises(DmwError) as unchanged:
+            await rules.change(admin, project.id, sent, reason="Again.")
+        assert unchanged.value.code is ErrorCode.INVALID_VALUE
+        skills = not sent.personal_skills_in_shared_threads
+        await rules.change(
+            admin,
+            project.id,
+            replace(sent, personal_skills_in_shared_threads=skills),
+            reason="Skills.",
+        )
+
         events = await accounts.permission_history.history(admin, project.id, limit=50)
-        removals = [
-            event
+        reasons = [event.settings.reason for event in events if event.settings]
+        assert "Again." not in reasons
+        [record] = [
+            event.settings
             for event in events
-            if event.change is PermissionChange.GROUP_REMOVED
-            and event.group_change is not None
-            and event.group_change.group_id == group.id
+            if event.settings and event.settings.reason == "Skills."
         ]
-        assert len(removals) == 1
-        with pytest.raises(DmwError) as gone:
-            await accounts.groups.delete(admin, group.id)
-        assert gone.value.code is ErrorCode.RESOURCE_NOT_FOUND
+        assert record.changed == {ProjectRuleName.PERSONAL_SKILLS_IN_SHARED_THREADS}
+        assert record.settings.new_member_group == group.id
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_deleting_a_group_removes_its_members_inclusions_and_set(
+    mongo_accounts_settings: DmwSettings, clock: ControlledClock
+) -> None:
+    """Sol, 19 Nov: the group's row is the one truth that it exists, so its deletion leaves no
+    row that names it: no member, no project's inclusion, no set of its own."""
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        accounts = build_accounts_module(
+            connection,
+            mongo_accounts_settings.accounts,
+            connector_hub=mongo_accounts_settings.threads.connector_hub,
+            clock=clock,
+            events=EventBus(),
+            curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
+        )
+        await accounts.ensure_storage_ready()
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        project = await create_project(accounts, administrator, "Fictional Diary")
+        staff = await accounts.groups.create(
+            admin,
+            GroupName("Fictional staff"),
+            project_id=None,
+            parent_id=None,
+            grants=grants_of(Permission.VIEW),
+        )
+        eda = await invite_and_accept(accounts, administrator, "eda.editor")
+        await accounts.group_members.add_member(admin, staff.id, eda.id)
+        await accounts.group_lists.include(admin, project.id, staff.id, {}, reason=None)
+
+        await accounts.groups.delete(admin, staff.id)
+        state = await PermissionReader(MongoAccountRecords(connection)).whole()
+
+    assert staff.id not in state.groups
+    assert staff.id not in state.members
+    assert staff.id not in state.permissions
+    assert (project.id, staff.id) not in state.inclusions

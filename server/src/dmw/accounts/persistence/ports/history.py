@@ -61,9 +61,10 @@ class PermissionEventRecords(Protocol):
     async def removals(
         self, project_id: ProjectId | None, group_ids: Collection[GroupId]
     ) -> dict[GroupId, PermissionEventId]:
-        """Each of `group_ids` the scope's events record as removed, with its removal event. A
-        removal is final: whatever is recorded for the group after it, the group is gone from
-        then on (Sol, 18 Nov). Reads the scope's removals through an index, never its history."""
+        """Each of `group_ids` the scope's events record as removed, with its removal event, for
+        the history: there a removal is final, whatever is recorded for the group after it (Sol,
+        18 Nov). Whether a group exists now is its row. Scans the scope's removal events through
+        an index, which are few, never its history."""
         ...
 
     async def settings_in_force(

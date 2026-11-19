@@ -8,7 +8,7 @@ holding the whole set afterwards; the newest record is in force.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permission_sets import Grant, Permission
@@ -18,6 +18,7 @@ from dmw.accounts.domain.project_settings import (
     ProjectSettings,
     ProjectSettingsChange,
     executable_items_need_second_reviewer,
+    new_members_join,
 )
 from dmw.accounts.domain.rule_history import named_groups, rules_before_each
 from dmw.accounts.domain.values import checked_reason, invalid_value
@@ -120,12 +121,14 @@ class ProjectSettingsService:
         )
         await existing_project(self._storage.projects, project_id)
         reason = checked_reason(reason)
-        current = await self.in_force(project_id)
-        # Checked only when newly chosen: a group removed since, sent back unchanged, reads as
-        # Readers, as the rule in force does, and does not block a change of the other rules.
-        settings = await self._rules_in_force.acting(
-            project_id, settings.with_retired_from(current)
+        # Both sides as they act, from one reading of whether their groups exist: a draft that
+        # sends back a group deleted since changes nothing, and nothing is written for it.
+        stored = await self._rules_in_force.stored(project_id)
+        settings = settings.with_retired_from(stored)
+        gone = await self._rules_in_force.missing(
+            (stored.new_member_group, settings.new_member_group)
         )
+        current, settings = new_members_join(stored, gone), new_members_join(settings, gone)
         chosen = settings.new_member_group
         if chosen is not None and chosen != current.new_member_group:
             await self._require_own_group(project_id, chosen)
@@ -134,6 +137,9 @@ class ProjectSettingsService:
             raise invalid_value(
                 field="settings", rule="changed", message="The rules already have these values."
             )
+        if ProjectRuleName.NEW_MEMBER_GROUP not in changed:
+            # Unchanged as it acts: the record keeps what was stored, a group deleted since too.
+            settings = replace(settings, new_member_group=stored.new_member_group)
         await self._history.settings_recorded(
             project_id,
             ProjectSettingsChange(settings=settings, changed=changed, reason=reason),

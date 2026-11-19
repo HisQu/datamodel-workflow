@@ -342,9 +342,9 @@ async def page_rule_facts(
     """What `page`, a run of the project's events in recorded order, says about its rules, with
     work bounded by the page, never by the history (Sol, 17 Nov): if it holds a rules record or
     a group's removal, one read of the rules record before it and one of the removals of the
-    groups its rules name; then for each rules record one read per group its rules before and
-    after name (today at most two), for the name it had then. A page with neither reads nothing
-    more."""
+    groups its rules name (it scans the project's removal events, which are few); then for
+    each rules record one read per group its rules before and after name (today at most two),
+    for the name it had then. A page with neither reads nothing more."""
     if not any(event.settings is not None or _removed_group(event) for event in page):
         return PageRuleFacts(changes={}, new_member_group_removals=frozenset())
     previous = await history.settings_record_before(project_id, page[0].id)
