@@ -26,7 +26,8 @@ import {
   type AcpSessionOpenerDependencies,
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
-import { describeAgentFailure, describeSessionOpenFailure, type ProgramThatRan } from "./agentFailure.js";
+import { AgentAnswerTimeoutError, type AnswerLimit } from "./acpAgentConnection.js";
+import { describeAgentFailure, describeSessionOpenFailure, type ProgramThatRan, type SessionOpenStage } from "./agentFailure.js";
 import { checkedAgentIdentity, reportedProgram, type ReportedAgentIdentity } from "./agentIdentity.js";
 import { personalSetupRefusalDetail } from "./personalLayer/personalLayerInspector.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
@@ -54,7 +55,7 @@ export class AcpTurnRoute implements TurnRoute {
     execution.events.agentSessionOpened(session.acpSessionId);
     this.dependencies.registry.startTurn(session);
     try {
-      if (!(await this.selectModelAndMode(execution, session, route))) return;
+      if (!(await this.selectedModelAndMode(execution, session, route))) return;
       await this.prompt(execution, session);
     } finally {
       session.connection.detachSessionHandlers(session.acpSessionId);
@@ -100,9 +101,7 @@ export class AcpTurnRoute implements TurnRoute {
       } else if (error instanceof WorkingFolderInUseError || error instanceof SessionNotReopenedError) {
         this.fail(execution, "agent_session_unavailable", error.message);
       } else if (error instanceof SessionOpenFailedError) {
-        const failure = describeSessionOpenFailure(error.stage, error.failure, this.programThatRan(route.agent_id));
-        this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id, ...failure.details, detail: failure.detail, agent_message: failure.agentMessage });
-        this.fail(execution, "agent_failed", failure.detail, failure.details);
+        this.failOpening(execution, route.agent_id, error.stage, error.failure);
       } else {
         // Not the agent's answer: the connector's own step before the program ran (its folder, its setup files).
         this.dependencies.logger.log("warn", "acp_session_prepare_failed", { turn_id: turn.turn_id, agent_id: route.agent_id, error: error instanceof Error ? error.name : typeof error });
@@ -110,6 +109,33 @@ export class AcpTurnRoute implements TurnRoute {
       }
       result.raiseProviderContact("none");
       return { kind: "concluded" };
+    }
+  }
+
+  /** The session did not open at `stage`: the turn and the log say where and why (CN-12). */
+  private failOpening(execution: TurnExecution, agentId: string, stage: SessionOpenStage, error: unknown): void {
+    const failure = describeSessionOpenFailure(stage, error, this.programThatRan(agentId));
+    this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: execution.turn.turn_id, agent_id: agentId, ...failure.details, detail: failure.detail, agent_message: failure.agentMessage });
+    this.fail(execution, "agent_failed", failure.detail, failure.details);
+  }
+
+  /**
+   * CN-5 step 4 within the opening's limit and under the turn's Stop. A Stop, or an agent silent
+   * past the limit, ends the session and its tree; the agent's refusal is told as an opening's.
+   */
+  private async selectedModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
+    if (isAborted(execution.stopSignal)) {
+      this.concludeStopped(execution);
+      return false;
+    }
+    try {
+      return await this.selectModelAndMode(execution, session, route);
+    } catch (error) {
+      const stopped = isAborted(execution.stopSignal);
+      if (stopped) this.concludeStopped(execution);
+      else this.failOpening(execution, session.agentId, "session_config", error);
+      if (stopped || error instanceof AgentAnswerTimeoutError) await this.dependencies.registry.discardLost(session.key);
+      return false;
     }
   }
 
@@ -130,6 +156,7 @@ export class AcpTurnRoute implements TurnRoute {
   /** CN-5 step 4: select the requested model, effort and the PC owner's permission mode (TA-3), before any prompt. */
   private async selectModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
     const { connection, acpSessionId } = session;
+    const limit: AnswerLimit = { milliseconds: this.dependencies.configuration.limits.agent_session_open_timeout_seconds * 1000, stopSignal: execution.stopSignal };
     if (execution.turn.agent_session.mode !== "continue") this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions);
     const modelOption = modelConfigOption(session.configOptions);
     if (route.model_id !== null) {
@@ -139,7 +166,7 @@ export class AcpTurnRoute implements TurnRoute {
         return false;
       }
       // The agent's answer says which model it selected, perhaps under its own ID.
-      if (modelOption.currentValue !== route.model_id) await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id);
+      if (modelOption.currentValue !== route.model_id) await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id, limit);
     }
     if (route.reasoning_effort != null) {
       // Model selection can change which efforts the agent offers.
@@ -148,15 +175,15 @@ export class AcpTurnRoute implements TurnRoute {
         this.fail(execution, "model_unavailable", `The agent does not offer the requested reasoning effort "${route.reasoning_effort}".`, { reasoning_effort: route.reasoning_effort });
         return false;
       }
-      if (effortOption.currentValue !== route.reasoning_effort) await connection.setConfigOption(acpSessionId, effortOption.id, route.reasoning_effort);
+      if (effortOption.currentValue !== route.reasoning_effort) await connection.setConfigOption(acpSessionId, effortOption.id, route.reasoning_effort, limit);
     }
     const permissionMode = this.dependencies.configuration.agents[session.agentId]?.permission_mode;
     if (permissionMode !== undefined) {
       const modeOption = modeConfigOption(session.configOptions);
       if (modeOption !== undefined && selectOptionsOf(modeOption).some((choice) => choice.value === permissionMode)) {
-        await connection.setConfigOption(acpSessionId, modeOption.id, permissionMode);
+        await connection.setConfigOption(acpSessionId, modeOption.id, permissionMode, limit);
       } else if (session.modes?.availableModes.some((mode) => mode.id === permissionMode) === true) {
-        await connection.setMode(acpSessionId, permissionMode);
+        await connection.setMode(acpSessionId, permissionMode, limit);
       } else {
         // Running without it would run the agent in a mode its owner did not choose (security review M-8).
         // The PC's own setting is not the Run's to see (D-4); the sentence says what was refused.

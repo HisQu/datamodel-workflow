@@ -45,7 +45,7 @@ const clientInformation = { name: "dmw-connector", title: "DMW connector" } as c
 /** The agent did not answer a request within its time limit. */
 export class AgentAnswerTimeoutError extends Error {}
 
-/** How long the agent may take to answer a request that opens its session, and its caller's Stop (a turn's), which ends the wait at once. */
+/** How long the agent may take to answer a request that opens or sets up its session, and its caller's Stop (a turn's), which ends the wait at once. */
 export interface AnswerLimit {
   readonly milliseconds: number;
   readonly stopSignal?: AbortSignal | undefined;
@@ -273,9 +273,10 @@ export class AcpAgentConnection {
     this.handlersBySession.delete(sessionId);
   }
 
-  /** Sets one option; the agent answers with every option and its current value. */
-  async setConfigOption(sessionId: string, configId: string, value: string): Promise<SessionConfigOption[]> {
-    const response = await this.connection.agent.request(methods.agent.session.setConfigOption, { sessionId, configId, value });
+  /** Sets one option within `limit`; the agent answers with every option and its current value. */
+  async setConfigOption(sessionId: string, configId: string, value: string, limit: AnswerLimit): Promise<SessionConfigOption[]> {
+    const answer = this.connection.agent.request(methods.agent.session.setConfigOption, { sessionId, configId, value });
+    const response = await answerWithin(this.connection, answer, "session/set_config_option", limit);
     this.configBySession.set(sessionId, response.configOptions);
     return response.configOptions;
   }
@@ -285,8 +286,8 @@ export class AcpAgentConnection {
     await this.connection.agent.request(methods.agent.authenticate, { methodId });
   }
 
-  async setMode(sessionId: string, modeId: string): Promise<void> {
-    await this.connection.agent.request(methods.agent.session.setMode, { sessionId, modeId });
+  async setMode(sessionId: string, modeId: string, limit: AnswerLimit): Promise<void> {
+    await answerWithin(this.connection, this.connection.agent.request(methods.agent.session.setMode, { sessionId, modeId }), "session/set_mode", limit);
   }
 
   prompt(sessionId: string, prompt: ContentBlock[]): Promise<PromptResponse> {

@@ -217,7 +217,7 @@ export const connectorConfigurationSchema: object = {
         "agent_initialize_timeout_seconds": {"default": 30, "minimum": 1, "type": "integer"},
         "agent_session_open_timeout_seconds": {
           "default": 60,
-          "description": "How long an agent may take to open or reopen a turn's session (ACP session/new, session/resume, session/load), its MCP servers' start or a long session's replay included. At the limit the turn fails and the agent's program is stopped.",
+          "description": "How long an agent may take to open or reopen a turn's session (ACP session/new, session/resume, session/load), its MCP servers' start or a long session's replay included, and to set the session's LLM, reasoning effort and mode before the prompt (session/set_config_option, session/set_mode), each request on its own. At the limit the turn fails and the agent's program is stopped.",
           "minimum": 1,
           "type": "integer"
         },

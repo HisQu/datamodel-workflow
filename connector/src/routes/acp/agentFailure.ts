@@ -66,9 +66,17 @@ export function describeAgentFailure(error: unknown, adapterExited: boolean): Ag
 
 /**
  * Where opening a turn's session stopped: the adapter's process did not start, it did not answer
- * `initialize` (it ran past the time limit or exited), or it answered and refused `session/new`.
+ * `initialize` (it ran past the time limit or exited), it did not open a session (`session/new`),
+ * or it did not set the session's LLM, reasoning effort or mode before the prompt (CN-5 step 4).
  */
-export type SessionOpenStage = "program_start" | "initialize" | "session_new";
+export type SessionOpenStage = "program_start" | "initialize" | "session_new" | "session_config";
+
+/** What the agent's program was doing at each stage after it started, and what it refused there. */
+const stageWords: Readonly<Record<Exclude<SessionOpenStage, "program_start">, { readonly when: string; readonly refused: string }>> = {
+  initialize: { when: "when it was started", refused: "refused to start" },
+  session_new: { when: "while it opened a session", refused: "refused to open a session" },
+  session_config: { when: "while it set the session's LLM and mode", refused: "refused the session's LLM or mode" },
+};
 
 
 /** The agent program that ran and the one DMW was tested with, as the connector found them (agentPrograms/). */
@@ -89,7 +97,7 @@ export interface ProgramThatRan {
  * program, where their own install ran.
  */
 export function describeSessionOpenFailure(stage: SessionOpenStage, error: unknown, program: ProgramThatRan | null): AgentFailure & { readonly stage: SessionOpenStage } {
-  const { reason, details, agentErrorCode, agentMessage } = describeAgentFailure(error, stage !== "session_new");
+  const { reason, details, agentErrorCode, agentMessage } = describeAgentFailure(error, stage === "program_start" || stage === "initialize");
   const systemError = details["system_error"];
   const cause = typeof systemError === "string" ? ` (${systemError})` : agentErrorCode === null ? "" : ` (ACP error ${String(agentErrorCode)})`;
   const programDetails: AgentFailureDetails = program === null ? {} : { agent_id: program.agentId, program_choice: program.choice, program_version: program.version, tested_version: program.testedVersion };
@@ -106,10 +114,10 @@ export function describeSessionOpenFailure(stage: SessionOpenStage, error: unkno
 /** What happened at the stage, in the reason's words: the safe cause a Run shows. */
 function stageSentence(stage: SessionOpenStage, reason: AgentFailureReason): string {
   if (stage === "program_start") return "The connector could not start the agent's program";
-  const when = stage === "session_new" ? "while it opened a session" : "when it was started";
+  const { when, refused } = stageWords[stage];
   if (reason === "timed_out") return `The agent's program did not answer in time ${when}`;
   if (reason === "exited") return `The agent's program exited ${when}`;
-  return stage === "session_new" ? "The agent's program refused to open a session" : "The agent's program refused to start";
+  return `The agent's program ${refused}`;
 }
 
 function remedyFor(program: ProgramThatRan | null): string {
