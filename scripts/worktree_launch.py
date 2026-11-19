@@ -2,10 +2,9 @@
 runs is origin/v2's, whatever scripts the checkout `just` runs in holds. On 19 Nov a `wt new` from
 the shared docs checkout ran its copy of 7 Nov, which did its housekeeping in the caller and did
 not return. origin/v2's `scripts/`, of one commit, is taken once per version into a folder of the
-system's temp folder, which the housekeeping it starts runs from too. Choosing, taking and
-touching a version and removing those unused for a day happen under one lock, so no launch removes
-a version another has just chosen; nothing that runs from one lives a day. Offline it runs the
-origin/v2 last fetched. Standard library only: it runs before any of our scripts is on disk."""
+system's temp folder. Choosing, taking and touching a version and removing those unused for a day
+happen under one lock, so no launch removes a version another has just chosen; nothing that runs
+from one lives a day. Offline it runs the origin/v2 last fetched. Standard library only: it runs before any of our scripts is on disk."""
 
 from __future__ import annotations
 

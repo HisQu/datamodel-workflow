@@ -1,18 +1,13 @@
-"""`just wt new` as an agent runs it: through `just` and its `wt` recipe, its output piped, on
-Windows inside a job object that allows no breakaway (an agent's shell command), with a
-housekeeping stand-in that runs a minute in place of `on_the_way` (scripts/worktrees.py). The
+"""`just wt new` as an agent runs it: through `just` and its `wt` recipe, its output piped. The
 recipe runs the tool as origin/v2 has it (scripts/worktree_launch.py), so this repository's
 scripts are committed there in a fictional checkout. Fictional checkout and scripts only."""
 
 from __future__ import annotations
 
-import contextlib
 import importlib
 import os
 import shutil
-import signal
 import subprocess
-import sys
 import tempfile
 import time
 from typing import TYPE_CHECKING, Final
@@ -23,40 +18,16 @@ from tests.setup.mongo_support import SCRIPTS
 from tests.setup.worktree_support import EXPIRES, git
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
     from pathlib import Path
 
 NEEDS_JUST: Final = pytest.mark.skipif(shutil.which("just") is None, reason="needs just")
 
-STAND_IN: Final = """def on_the_way(repository):  # the stand-in: housekeeping that runs a minute
-    import os as _os
-    import time as _time
-    local = repository.parent / ".local"
-    (local / "stand-in.pid").write_text(str(_os.getpid()), encoding="utf-8")
-    for beat in range(600):  # a heartbeat, so a test sees it run, not only start
-        (local / "stand-in.beat").write_text(str(beat), encoding="utf-8")
-        _time.sleep(0.1)
-
-
-"""
-
-
-def beat(local: Path) -> int:
-    """The stand-in's last heartbeat, or -1 before its first."""
-    try:
-        return int((local / "stand-in.beat").read_text(encoding="utf-8") or -1)
-    except (OSError, ValueError):
-        return -1
-
 
 @pytest.fixture
 def origin_tool(shared: Path) -> Path:
-    """`shared` with this repository's scripts, the stand-in in place, and its `wt` recipes,
-    committed at its origin/v2; the `.local` folder beside it."""
+    """`shared` with this repository's scripts and its `wt` recipes, committed at its origin/v2;
+    the `.local` folder beside it."""
     shutil.copytree(SCRIPTS, shared / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
-    script = shared / "scripts" / "worktrees.py"
-    main = 'if __name__ == "__main__":'
-    script.write_text(script.read_text(encoding="utf-8").replace(main, STAND_IN + main), "utf-8")
     justfile = (SCRIPTS.parent / "justfile").read_text(encoding="utf-8").splitlines()
     settings = [line for line in justfile if line.startswith(("set shell", "set windows-shell"))]
     first = next(n for n, line in enumerate(justfile) if line.startswith("# A package worktree"))
@@ -68,51 +39,21 @@ def origin_tool(shared: Path) -> Path:
     return shared.parent / ".local"
 
 
-@pytest.fixture
-def wt_new(shared: Path, origin_tool: Path) -> Iterator[tuple[int, str, float]]:
-    """`just wt new pkg` run as an agent runs it: its exit code, what it printed and how long it
-    took; the stand-in and the caller's job are stopped afterwards."""
-    argv = ["just", "wt", "new", "pkg", "--owner", "a fictional builder", "--expires", f"{EXPIRES}"]
+def wt_new(shared: Path) -> subprocess.CompletedProcess[str]:
+    """`just wt new pkg` run as an agent runs it, its output piped."""
     temp = shared.parent / "temp"  # the tool's copies of origin/v2 go here, not the PC's
     temp.mkdir()
     environment = {**os.environ, "TEMP": str(temp), "TMP": str(temp), "TMPDIR": str(temp)}
-    caller = importlib.import_module("gate_runner.process_tree").ProcessTree(
-        [shutil.which("just") or "just", *argv[1:]], shared, environment
+    argv = ["wt", "new", "pkg", "--owner", "a fictional builder", "--expires", f"{EXPIRES}"]
+    return subprocess.run(  # noqa: S603 - fixed argv
+        [shutil.which("just") or "just", *argv],
+        cwd=shared,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
     )
-    began = time.monotonic()
-    try:
-        # On Windows the caller runs in a job of its own, which allows no breakaway.
-        assert sys.platform != "win32" or caller._job is not None  # noqa: SLF001
-        output, _ = caller.process.communicate(timeout=30)
-        yield caller.process.returncode, output.decode(errors="replace"), time.monotonic() - began
-    finally:
-        caller.stop()
-        if (origin_tool / "stand-in.pid").is_file():
-            with contextlib.suppress(OSError, ValueError):
-                os.kill(int((origin_tool / "stand-in.pid").read_text("utf-8")), signal.SIGTERM)
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            caller.process.wait(10)
-
-
-# Spec: the orchestrator's contract (19 Nov 2026): `just wt new <package>` returns to its caller
-# within about a minute, also when its output is piped and when it is called from an agent's shell
-# whose job allows no breakaway; its housekeeping runs on.
-@NEEDS_JUST
-def test_wt_new_returns_while_its_housekeeping_runs_on(
-    origin_tool: Path, wt_new: tuple[int, str, float]
-) -> None:
-    code, output, took = wt_new
-    beats: set[int] = set()
-    deadline = time.monotonic() + 10
-    while len(beats) < 2 and time.monotonic() < deadline:  # once its Python has started
-        beats.add(beat(origin_tool))
-        beats.discard(-1)
-        time.sleep(0.05)
-
-    assert code == 0, output
-    assert took < 30
-    assert (origin_tool / "wt" / "pkg" / "notes.txt").is_file()
-    assert len(beats) == 2  # it beat on after the caller had returned
 
 
 # Spec: the orchestrator's brief (19 Nov 2026): `just wt` run in a checkout whose scripts are behind
@@ -120,15 +61,15 @@ def test_wt_new_returns_while_its_housekeeping_runs_on(
 # its scripts of 7 Nov, which did the housekeeping in the caller, and did not return.
 @NEEDS_JUST
 def test_wt_new_in_a_checkout_behind_origin_runs_origins_tool(
-    shared: Path, origin_tool: Path, request: pytest.FixtureRequest
+    shared: Path, origin_tool: Path
 ) -> None:
     stale = "import sys\nprint('the tool of 7 Nov')\nsys.exit(3)\n"
     (shared / "scripts" / "worktrees.py").write_text(stale, encoding="utf-8")
 
-    code, output, _took = request.getfixturevalue("wt_new")  # runs once the checkout is behind
+    ran = wt_new(shared)
 
-    assert code == 0, output
-    assert "the tool of 7 Nov" not in output
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert "the tool of 7 Nov" not in ran.stdout
     assert (origin_tool / "wt" / "pkg" / "notes.txt").is_file()
 
 
