@@ -123,12 +123,16 @@ describe("a tool's page", () => {
     expect(container.textContent).not.toContain("false");
   });
 
-  it("keeps the tool's reference inside the stored-file fold (P-F)", async () => {
+  it("keeps the stored file and the tool's reference inside a closed fold (P-F)", async () => {
     await openToolPage();
     const id = reference.split("@")[0] ?? reference;
     // What a person reads or hovers: text and tooltips; a link's address is not shown.
-    const outside = [...container.querySelectorAll("*")].filter((element) => element.closest("details") === null);
-    const shows = outside.flatMap((element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? "").concat(element.getAttribute("title") ?? ""));
-    expect(shows.filter((text) => text.includes(id))).toEqual([]);
+    const shows = () => [...container.querySelectorAll("*")].flatMap((element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? "").concat(element.getAttribute("title") ?? ""));
+    expect(shows().filter((text) => text.includes(id))).toEqual([]);
+    const fold = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("authoring.toolPage.storedFile"));
+    const section = fold?.closest("section");
+    await act(async () => { fold?.click(); await Promise.resolve(); });
+    await vi.waitFor(() => { expect(section?.textContent).toContain('# name = "convert_fictional_register"'); });
+    expect(section?.querySelector(`[aria-label="${i18n.t("common.copyReference.label")}"]`)).not.toBeNull();
   });
 });
