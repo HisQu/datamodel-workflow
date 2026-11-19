@@ -437,7 +437,8 @@ def test_a_review_the_acceptance_of_its_result_takes_up_reads_deferred_not_skipp
     reads deferred. A review whose result no later step accepts (none follows, or the one
     that follows accepts another step's result, reading this one only as context) still
     reads skipped, as any other skipped step does. The stored `skipped` event is the same
-    for both. Sol r1 S1, r2 S1."""
+    for both. Sol r1 S1, r2 S1. As the library's extraction Workflow binds it, acceptance
+    may read the review's own result: it takes the review up all the same (walk of 19 Nov)."""
     review = replace(OUTLINE.steps[1], reviews=("annotate", "result"))
     other = replace(OUTLINE.steps[0], key="other")
 
@@ -459,6 +460,7 @@ def test_a_review_the_acceptance_of_its_result_takes_up_reads_deferred_not_skipp
 
     for outline, shown in (
         (accepting("annotate"), StepDisplayState.DEFERRED),
+        (accepting("review"), StepDisplayState.DEFERRED),
         (accepting("other"), StepDisplayState.SKIPPED),
         (replace(OUTLINE, steps=(OUTLINE.steps[0], review)), StepDisplayState.SKIPPED),
     ):

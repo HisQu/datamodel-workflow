@@ -130,14 +130,23 @@ class WorkflowOutline:
 
     def takes_up_review(self, key: str) -> bool:
         """Whether a later step takes this review up when it is passed over: a step that
-        accepts the output this review's chain reviews (`decides`), as acceptance takes up
-        that chain itself (`require_reviewed`, by `reviews_of`). Such a review is deferred,
-        not skipped (ADR-0047, D3)."""
+        accepts the output this review's chain reviews (`decides`), or a review's result in
+        that chain, as acceptance takes up the chain itself (`require_reviewed`, by
+        `reviews_of`). Such a review is deferred, not skipped (ADR-0047, D3)."""
         return any(
             later.decides is not None
-            and key in {review.key for review in self.reviews_of(later.decides[0])}
+            and key in {review.key for review in self.reviews_of(self._reviewed(later.decides[0]))}
             for later in self.steps_after(key)
         )
+
+    def _reviewed(self, key: str) -> str:
+        """The step whose output the review chain `key` belongs to reviews; `key` itself
+        when it is no review."""
+        step = self.step(key)
+        while step is not None and step.reviews is not None:
+            key = step.reviews[0]
+            step = self.step(key)
+        return key
 
     def last_reviewer_of(self, key: str, part: str) -> OutlineStep | None:
         """The last review of a chain over this step's output part: each later review
