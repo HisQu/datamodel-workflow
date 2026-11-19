@@ -78,6 +78,17 @@ describe("a text area that fits its text", () => {
     expect(area.style.height).toBe("90px");
   });
 
+  it("fits a text changed while it was hidden once it shows again, at the width it had", () => {
+    vi.stubGlobal("CSS", { supports: () => false });
+    textHeight = 40;
+    show("Ein Satz.");
+    resize(0, 40);
+    textHeight = 120;
+    const area = show("Ein Satz. Ein zweiter, längerer Satz. Und ein dritter, der die Zeile füllt.");
+    resize(300, 120);
+    expect(area.style.height).toBe("120px");
+  });
+
   it("grows again where its pane gets narrower and its text wraps onto more lines", () => {
     vi.stubGlobal("CSS", { supports: () => false });
     textHeight = 60;

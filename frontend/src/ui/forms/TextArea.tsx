@@ -77,6 +77,8 @@ function pressDefaultButton(event: KeyboardEvent<HTMLTextAreaElement>): void {
 
 /** The fields the browser can't size, by the width each was fitted at; one observer for them all. */
 const fittedWidths = new Map<HTMLTextAreaElement, number>();
+/** No width a shown field has: one whose text changed while it was hidden. */
+const UNFITTED = -1;
 let widthObserver: ResizeObserver | null = null;
 
 function watchWidth(node: HTMLTextAreaElement): () => void {
@@ -102,8 +104,12 @@ function watchWidth(node: HTMLTextAreaElement): () => void {
  */
 function fitToText(nodes: readonly HTMLTextAreaElement[]): void {
   if (sizesItself()) return;
-  // A hidden field has no width to wrap in; it is measured once it shows.
-  const shown = nodes.filter((node) => node.clientWidth > 0);
+  // A hidden field has no width to wrap in: it stays unfitted, so it is measured once it shows, at any width.
+  const shown: HTMLTextAreaElement[] = [];
+  for (const node of nodes) {
+    if (node.clientWidth > 0) shown.push(node);
+    else if (fittedWidths.has(node)) fittedWidths.set(node, UNFITTED);
+  }
   for (const node of shown) node.style.height = "auto";
   const fitted = shown.map((node) => ({ node, width: node.clientWidth, height: node.scrollHeight + node.offsetHeight - node.clientHeight }));
   for (const { node, width, height } of fitted) {
