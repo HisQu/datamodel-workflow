@@ -281,6 +281,22 @@ def test_a_proof_is_red_only_when_each_named_test_fails_on_its_own(
     assert why in outcome.why
 
 
+# Spec: Johannes, 19 Nov 2026: a file named whole is judged whole; when tests in it passed on the
+# base (17 Nov: one older test passed and five new ones' red read as "failed"), the verdict names
+# them and asks for the new tests by `::` name. A test named by `::` gets no such advice.
+def test_a_whole_file_that_passed_on_the_base_names_those_tests_and_asks_for_the_new(
+    reports: Path,
+) -> None:
+    whole, named = JUDGE.judged(
+        ("server/tests/test_passes.py", "server/tests/test_passes.py::test_old"), reports
+    )
+
+    assert not whole.red
+    assert "test_old" in whole.why
+    assert "name the new tests with `::`" in whole.why
+    assert "`::`" not in named.why
+
+
 # Spec: Sol r1 S4 and attack 18: vitest writes errors no test owns as a suite of their own; they
 # make each named test of that package not red, whatever its own outcome.
 def test_vitest_errors_no_test_owns_are_never_red(reports: Path) -> None:

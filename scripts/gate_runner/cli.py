@@ -272,7 +272,6 @@ def proved(arguments: argparse.Namespace) -> int:
             f"{', '.join(differing)}; merge {levels.INTEGRATION_REF}, or --at a base with this gate"
         )
         raise GateError(message)
-    items = proof.new_server_tests(ROOT, base, tip, items)
     made = proof.proof_commit(ROOT, base, tip, items)
     unit = proof.proof_unit(made, items, arguments.workers)
     print(f"Proof {made[:9]}: {', '.join(items)} of HEAD {tip[:9]} on {base[:9]}.")

@@ -8,18 +8,16 @@ own (proof_run.py)."""
 
 from __future__ import annotations
 
-import ast
 import os
 import posixpath
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING, Final, TypeGuard
+from typing import TYPE_CHECKING, Final
 
 from . import fleet
-from .common import GateError, capture, commit_environment, run, tool
+from .common import GateError, commit_environment, run, tool
 from .fleet_set import SET_SLOT
 from .plan import LANES, GateUnit
-from .selection import is_test_module
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -53,78 +51,6 @@ def proof_items(paths: Sequence[str]) -> tuple[str, ...]:
             raise GateError(message)
         items.append(normal + separator + name)
     return tuple(dict.fromkeys(items))
-
-
-def is_test(node: ast.stmt) -> TypeGuard[ast.FunctionDef | ast.AsyncFunctionDef]:
-    return isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name[:4] == "test"
-
-
-def split_tests(source: str) -> tuple[dict[str, str], str]:
-    """A server test module's tests by their `::` names, each as parsed code, and the parsed code
-    of everything else in it; ValueError when its tests can't be told apart from the rest: it
-    doesn't parse, or a test class inherits, so tests it gains from elsewhere are never named."""
-    try:
-        module = ast.parse(source)
-    except SyntaxError as error:
-        message = "it doesn't parse"
-        raise ValueError(message) from error
-    classes = [n for n in module.body if isinstance(n, ast.ClassDef) and n.name.startswith("Test")]
-    if inheriting := [node.name for node in classes if node.bases or node.keywords]:
-        message = f"its class {inheriting[0]} inherits"
-        raise ValueError(message)
-    tests: dict[str, str] = {}
-    scopes: list[tuple[str, ast.Module | ast.ClassDef]] = [("", module)]
-    for prefix, scope in scopes + [(f"{node.name}::", node) for node in classes]:
-        tests |= {f"{prefix}{each.name}": ast.dump(each) for each in scope.body if is_test(each)}
-        scope.body = [each for each in scope.body if not is_test(each)]
-    return tests, ast.dump(module)
-
-
-def changed_tests(before: str, after: str, support: Sequence[str]) -> list[str]:
-    """The `::` names of the tests `after` adds or changes against `before`; ValueError when
-    anything else could change what its other tests do: the code beside its tests, or a module
-    under server/tests that isn't a test module (a conftest, a support module), in `support`."""
-    tests_before, rest_before = split_tests(before)
-    tests_after, rest_after = split_tests(after)
-    if rest_before != rest_after:
-        message = "code beside its tests changed"
-        raise ValueError(message)
-    if support:
-        message = f"{', '.join(support)} changed"
-        raise ValueError(message)
-    return [name for name, code in tests_after.items() if tests_before.get(name) != code]
-
-
-def new_server_tests(
-    repository: Path, base: str, tip: str, items: Sequence[str]
-) -> tuple[str, ...]:
-    """The items, each server test file named whole as the tests `tip` adds or changes in it, so
-    its tests already on `base` don't judge the proof (17 Nov: one passed on the base and the new
-    ones' red read as failed); refused where that isn't provably all that changed (Sol, 18 Nov),
-    asking for the tests by name. A file `base` lacks stays whole; one adding no test is refused."""
-    git = tool("git")
-    changed = run(
-        [git, "diff", "--name-only", base, tip, "--", "server/tests"], repository, quiet=True
-    )
-    support = [path for path in changed.split() if not is_test_module(path)]
-    expanded: list[str] = []
-    for item in items:
-        old = capture([git, "show", f"{base}:{item}"], cwd=repository)
-        # A test named, a file not the server's, or a new file, whose every test is new: as it is.
-        if "::" in item or not item.startswith("server/") or old.returncode != 0:
-            expanded.append(item)
-            continue
-        after = run([git, "show", f"{tip}:{item}"], repository, quiet=True)
-        try:
-            added = changed_tests(old.stdout, after, support)
-        except ValueError as why:
-            message = f"--proof names {item} whole, and {why}: name its tests with `::`"
-            raise GateError(message) from why
-        if not added:
-            message = f"--proof names {item}, whose tests are all on the base as they are: `::` one"
-            raise GateError(message)
-        expanded += [f"{item}::{name}" for name in added]
-    return tuple(dict.fromkeys(expanded))
 
 
 def proof_commit(repository: Path, base: str, tip: str, items: Sequence[str]) -> str:

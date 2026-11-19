@@ -253,7 +253,10 @@ def judge(item: str, cases: list[Case]) -> ItemOutcome:
         ("skipped", "skipped"),
     ):
         if hit := [case for case in cases if case.outcome == outcome]:
-            return ItemOutcome(item, red=False, why=f"{word}: {listed(hit)}")
+            # 17 Nov: a file named whole ran a test already on the base; the new ones were red.
+            hint = "; if those were on the base already, name the new tests with `::`"
+            hint = hint if outcome == "passed" and "::" not in item else ""
+            return ItemOutcome(item, red=False, why=f"{word}: {listed(hit)}{hint}")
     return ItemOutcome(item, red=True, why=f"{len(cases)} failed: {listed(cases)}")
 
 
