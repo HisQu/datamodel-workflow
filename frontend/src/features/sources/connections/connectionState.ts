@@ -2,7 +2,7 @@ import type { SourceConnection } from "./sourceConnectionsApi";
 import type { ThreadState } from "../../../api/threads/threadDecoders";
 import type { ThreadDisplayStatus } from "../../threads/status/threadStatus";
 
-export type UpdateStatus = "up_to_date" | "update_available" | "pending" | "waiting_for_host" | "waiting_for_approval" | "running" | "waiting_for_you" | "proposed" | "failed";
+export type UpdateStatus = "up_to_date" | "update_available" | "pending" | "waiting_for_host" | "waiting_for_approval" | "running" | "waiting_for_you" | "proposed" | "failed" | "fetching" | "fetch_failed";
 
 export interface UpdateThread {
   /** The update Thread's one status, as the Thread list shows it: a failed step or a waiting human step counts. */
@@ -16,9 +16,9 @@ export interface UpdateThread {
 const idle = (thread: UpdateThread): UpdateStatus =>
   thread.threadState === "live" ? "running" : thread.connectorOnline ? "pending" : "waiting_for_host";
 
-/** Whether "Update now" asks for something: nothing requested yet, or a failed request again. */
+/** Whether "Update now" asks for something: nothing requested yet, or a failed request or fetch again. */
 export function mayRequestUpdate(connection: SourceConnection, status: UpdateStatus): boolean {
-  return status === "update_available" || status === "up_to_date" || latestUpdateRequest(connection)?.state === "failed";
+  return status === "update_available" || status === "up_to_date" || status === "fetch_failed" || latestUpdateRequest(connection)?.state === "failed";
 }
 
 /** Only the request for the current upstream describes this update; older runs are history. */
@@ -26,16 +26,28 @@ export function latestUpdateRequest(connection: SourceConnection) {
   return connection.requests.find((request) => request.newCommit === connection.upstream) ?? null;
 }
 
+/** The server's connection state, told more exactly: who an available update waits for, and how its Run stands. */
 export function connectionStatus(connection: SourceConnection, thread: UpdateThread | null): UpdateStatus {
-  const partial = connection.importedSelection != null;
-  if (connection.upstream === null || (connection.upstream === connection.imported && !partial)) return "up_to_date";
-  const request = latestUpdateRequest(connection);
-  if (request === null) {
-    const waitsForPerson = partial || connection.policy === "on_demand" || connection.available === connection.upstream;
-    return waitsForPerson ? "update_available" : "pending";
+  switch (connection.state) {
+    case "up_to_date":
+    case "fetching":
+    case "fetch_failed":
+      return connection.state;
+    case "update_available": {
+      // An automatic connection's new head waits for the server's sweep, not for a person.
+      const waitsForPerson = connection.importedSelection != null || connection.policy === "on_demand" || connection.available === connection.upstream;
+      return waitsForPerson ? "update_available" : "pending";
+    }
+    case "update_pending":
+      return "pending";
+    case "update_failed":
+      return "failed";
+    case "update_running":
+      return latestUpdateRequest(connection)?.state === "proposed" ? "proposed" : runStatus(thread);
   }
-  if (request.state === "pending") return "pending";
-  if (request.state === "failed" || request.state === "proposed") return request.state;
+}
+
+function runStatus(thread: UpdateThread | null): UpdateStatus {
   switch (thread?.status) {
     case "closed":
     case "failed":

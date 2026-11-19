@@ -41,12 +41,13 @@ export interface SourceUpload extends ImportedSource {
   /** The upload's commit; `null` when the source held these files already. */
   readonly commit: string | null;
   /** With no new commit, how the import of these files stands; `up_to_date` only once the corpus holds them. */
-  readonly importState: ImportState | null;
+  readonly importState: ConnectionState | null;
   readonly fileCount: number;
 }
 
-export type ImportState = ApiSchema<"ConnectionState">;
-const IMPORT_STATES = enumMembers<ImportState>({ up_to_date: true, update_available: true, update_pending: true, update_running: true, update_failed: true });
+/** A connection's state as the server serves it: its update, or while none is pending or runs, its source's fetch. */
+export type ConnectionState = ApiSchema<"ConnectionState">;
+export const CONNECTION_STATES = enumMembers<ConnectionState>({ up_to_date: true, update_available: true, update_pending: true, update_running: true, update_failed: true, fetching: true, fetch_failed: true });
 
 const TAR_MEDIA_TYPE = "application/x-tar";
 
@@ -84,7 +85,7 @@ export function uploadDocuments(corpusId: string, archive: Blob, workflow: strin
     decodeResponse: (value) => {
       const body = readObject(value, "upload");
       return { ...readImportedSource(body), createdSource: readBoolean(body, "created_source"), commit: readNullableString(body, "commit"),
-        importState: body["import_state"] == null ? null : readOneOf(body, "import_state", IMPORT_STATES), fileCount: readInteger(body, "file_count") };
+        importState: body["import_state"] == null ? null : readOneOf(body, "import_state", CONNECTION_STATES), fileCount: readInteger(body, "file_count") };
     },
   });
 }

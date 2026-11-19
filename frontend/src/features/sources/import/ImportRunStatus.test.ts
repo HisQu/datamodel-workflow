@@ -9,9 +9,9 @@ import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { listSourceConnections, type ConnectionStatusView, type SourceConnection } from "../connections/sourceConnectionsApi";
 import ImportRunStatus from "./ImportRunStatus";
 
-const connection: SourceConnection = { connectionId: "connection", sourceId: "source", sourceName: "letters", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: null, upstreamAt: null, imported: null, importedAt: null, requests: [] };
+const connection: SourceConnection = { connectionId: "connection", sourceId: "source", sourceName: "letters", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: null, upstreamAt: null, imported: null, importedAt: null, requests: [], state: "up_to_date" };
 // The fetch arrived and its import Run started.
-const started: ConnectionStatusView[] = [{ connection: { ...connection, upstream: "c".repeat(40), requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }] }, thread: null }];
+const started: ConnectionStatusView[] = [{ connection: { ...connection, upstream: "c".repeat(40), requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }], state: "update_running" }, thread: null }];
 
 // A Cloud source whose first fetch has not arrived: its branch has no commit yet.
 vi.mock("../connections/sourceConnectionsApi", () => ({ listSourceConnections: vi.fn() }));
@@ -22,8 +22,8 @@ let root: Root;
 function setVisibility(visibility: DocumentVisibilityState) {
   Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
 }
-async function renderWatching(onStarted = vi.fn()) {
-  await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ImportRunStatus, { projectId: "project", sourceId: "source", commit: null, onStarted, patienceMinutes: 15 })))); await vi.advanceTimersByTimeAsync(0); });
+async function renderWatching(onStarted = vi.fn(), firstFetch: "asked" | "unanswered" = "unanswered") {
+  await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ImportRunStatus, { projectId: "project", sourceId: "source", commit: null, onStarted, firstFetch, patienceMinutes: 15 })))); await vi.advanceTimersByTimeAsync(0); });
 }
 async function wait(milliseconds: number) {
   await act(async () => { await vi.advanceTimersByTimeAsync(milliseconds); });
@@ -79,4 +79,25 @@ it("keeps reading after a failed read and hands over to the Run", async () => {
   await wait(3000);
 
   expect(onStarted).toHaveBeenCalledWith("thread-1");
+});
+
+// Spec: while the server fetches, the form waits for it and never calls the fetch overdue.
+it("waits for the server's fetch past the time it waits for an unanswered ask", async () => {
+  vi.mocked(listSourceConnections).mockResolvedValue([{ connection: { ...connection, state: "fetching" }, thread: null }]);
+  await renderWatching(vi.fn(), "unanswered");
+
+  await wait(16 * 60_000);
+
+  expect(host.textContent).toBe("Waiting for the repository to arrive…");
+});
+
+// Spec: a fetch that ended says what happened: its real reason, or that the branch has no commit yet.
+it.each([
+  [{ state: "fetch_failed", fetchFailure: "stalled" } as const, "The fetch failed. The repository’s host stopped sending data. Update now tries again."],
+  [{ state: "up_to_date" } as const, "The fetch found no commits on this branch yet. Once it has one, Update now under Source connections imports it."],
+])("says how the server's fetch ended", async (served, text) => {
+  vi.mocked(listSourceConnections).mockResolvedValue([{ connection: { ...connection, ...served }, thread: null }]);
+  await renderWatching(vi.fn(), "asked");
+
+  expect(host.textContent).toBe(text);
 });

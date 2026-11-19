@@ -719,10 +719,15 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   source connected and visible in the list. It needs `manage_curators`, as the three
   separate calls did; the caller hosts the update Threads. Discovery of connections counts a
   repository only once its record exists.
-- **"Jetzt aktualisieren"** (`POST /api/sources/{id}/connections/{id}/update`) fetches a
-  source that follows an upstream first, then asks for the import of the branch's head;
-  nothing is asked for a head that is already imported. Built provisionally: whoever may
-  propose changes may make DMW fetch a public upstream.
+- **"Jetzt aktualisieren"** (`POST /api/sources/{id}/connections/{id}/update`) on a source
+  that follows an upstream queues the source's fetch job and answers at once (state
+  `fetching`); once the fetch has published, the job asks for the import of the branch's
+  head itself. Without an upstream it asks for that import at once. Nothing is asked for a
+  head that is already imported. While no update is pending or runs, the connection's state
+  is the fetch's: `fetching`, or `fetch_failed` with `fetch_failure` (`deadline`, `stalled`,
+  `unreachable`, `not_found`, `access_withdrawn`, `not_configured`, `history_rewritten`,
+  `other`). Built provisionally: whoever may propose changes may make DMW fetch a public
+  upstream.
 - **Local: a JSON Lines file** goes to the import of D-7, unchanged.
 - **Local: documents** (one file or a folder of TXT, Markdown, HTML, DOCX or PDF files):
   `POST /api/corpora/{id}/source-imports` with an uncompressed POSIX tar of the files
@@ -751,6 +756,9 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   explicit consent to copying it for the project's members. The mirror keeps only A's
   opaque binding ID (`credential_binding` in `dmw-host.json`); each fetch takes a lease
   from A through the `UpstreamCredentials` port, and the remote never holds a credential.
+  The lease reaches the `git` child only through two variables of its environment, read by
+  a credential helper scoped to that remote after the helper list is cleared
+  (`upstream_git.py`); it is in no argument, log line, error or file.
   The operation's shape is unchanged: all or none.
 
 ### D-19 · The ontology slice for an entry (ontology slice package, 2026-10-27)
@@ -1210,16 +1218,26 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   moving and its line, `events_after` records the missing movement from the refs
   (`origin: reconcile`).
 - **Pull mirror.** `PUT /api/sources/{id}/mirror` (remote, branches, interval), `POST
-  /api/sources/{id}/mirror/fetch` (the webhook path), and a background check every
-  `mirror_check_interval_seconds`. libgit2 fetches into `refs/dmw/mirror/<branch>`; the
-  host moves `refs/heads/<branch>` fast-forward only, as the service, one event with
-  origin `mirror` per branch that moved. An upstream that rewrote history is refused and
-  nothing moves. Public `https://` only; local paths only with `allow_local_mirrors`
+  /api/sources/{id}/mirror/fetch` (the webhook path: it queues the fetch and answers at
+  once; the source listing's `fetch` says how it stands), and the mirror loop. Each source
+  has at most one queued and one running **fetch job** (`mirror_jobs.py`); the loop runs
+  the queued ones at once and, every `mirror_check_interval_seconds`, those whose interval
+  has passed. Jobs and the last failure are kept in memory until it is decided whether they
+  are stored. `git fetch`, a child process, fetches into a quarantine beside the source,
+  outside the source's write lock; it stops at `mirror_fetch_deadline_seconds` (its process
+  group is killed) or when the upstream sends nothing for `mirror_fetch_stall_seconds`
+  (git's `http.lowSpeedTime`). Only then, holding the lock, the host admits the quarantine
+  (libgit2) into `refs/dmw/mirror/<branch>` and moves `refs/heads/<branch>` fast-forward
+  only, as the service, one event with origin `mirror` per branch that moved, against the
+  settings as they are then: if remote, branches or binding changed meanwhile, nothing is
+  published and the asks wait for the next job. An upstream that rewrote history is refused
+  and nothing moves. Public `https://` only; local paths only with `allow_local_mirrors`
   (tests). Private repositories: see D-18 and ADR-0035. Not built: a size cap on a mirror
-  fetch (libgit2 has none).
+  fetch.
 - **Configuration** `[content.hosting]`: `git_executable`, `maximum_push_bytes` (100 MiB),
   `maximum_command_bytes`, `request_timeout_seconds`, `allow_local_mirrors`,
-  `mirror_check_interval_seconds`, `token_lifetime_hours` (168).
+  `mirror_check_interval_seconds`, `mirror_fetch_deadline_seconds` (3600),
+  `mirror_fetch_stall_seconds` (120), `token_lifetime_hours` (168).
 - **Not built here.** Private areas (owner-only storage; shared-repo branches are not
   ACLs), the GitHub backup mirror (configured off, no repository created), HTTP rate
   limits on failed authentication, forged-author tests (SC-27: the pusher is the token's

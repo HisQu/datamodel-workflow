@@ -4629,7 +4629,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Fetch the upstream now (the webhook path) */
+        /**
+         * Ask for a fetch of the upstream (the webhook path); answers at once
+         * @description The server's mirror loop fetches; the source list's `fetch` says how it stands.
+         */
         post: operations["fetch_mirror_api_sources__source_id__mirror_fetch_post"];
         delete?: never;
         options?: never;
@@ -7920,6 +7923,8 @@ export interface components {
             connection_id: string;
             /** Corpus Id */
             corpus_id: string;
+            /** @description Why the source's last fetch failed, while `state` is fetch_failed. */
+            fetch_failure?: components["schemas"]["FetchFailure"] | null;
             /**
              * Host
              * @description Whose Threads run the updates.
@@ -7970,7 +7975,7 @@ export interface components {
          * ConnectionState
          * @enum {string}
          */
-        ConnectionState: "up_to_date" | "update_available" | "update_pending" | "update_running" | "update_failed";
+        ConnectionState: "up_to_date" | "update_available" | "update_pending" | "update_running" | "update_failed" | "fetching" | "fetch_failed";
         /** ConnectionStatusBody */
         ConnectionStatusBody: {
             /**
@@ -7984,6 +7989,8 @@ export interface components {
             connection_id: string;
             /** Corpus Id */
             corpus_id: string;
+            /** @description Why the source's last fetch failed, while `state` is fetch_failed. */
+            fetch_failure?: components["schemas"]["FetchFailure"] | null;
             /**
              * Host
              * @description Whose Threads run the updates.
@@ -9913,6 +9920,26 @@ export interface components {
             workflow: string;
         };
         /**
+         * FetchBody
+         * @description How the fetch of a source's upstream stands. The server's mirror loop runs it, never
+         *     the request that asked for it; a restart forgets it.
+         */
+        FetchBody: {
+            /** @description Why the last fetch failed; null after a success or before any. */
+            failure: components["schemas"]["FetchFailure"] | null;
+            /**
+             * Fetching
+             * @description Asked for, or running.
+             */
+            fetching: boolean;
+        };
+        /**
+         * FetchFailure
+         * @description Why a mirror fetch failed, as far as the server can tell; the web app words each.
+         * @enum {string}
+         */
+        FetchFailure: "deadline" | "stalled" | "unreachable" | "not_found" | "access_withdrawn" | "not_configured" | "history_rewritten" | "other";
+        /**
          * FewShotExampleContent
          * @description An input text and the output a step should give for it (reviews.md R-6).
          */
@@ -10692,6 +10719,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** @description How the fetch of its upstream stands; null without one. */
+            fetch?: components["schemas"]["FetchBody"] | null;
             /** Kind */
             kind: string;
             /** Name */
@@ -12932,21 +12961,6 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** MirrorFetchBody */
-        MirrorFetchBody: {
-            /** Moved */
-            moved: components["schemas"]["MirrorMovedBody"][];
-            status: components["schemas"]["MirrorStatus"];
-        };
-        /** MirrorMovedBody */
-        MirrorMovedBody: {
-            /** Branch */
-            branch: string;
-            /** New */
-            new: string;
-            /** Old */
-            old: string | null;
-        };
         /** MirrorSettingsBody */
         MirrorSettingsBody: {
             /** Branches */
@@ -12962,11 +12976,6 @@ export interface components {
              */
             remote: string;
         };
-        /**
-         * MirrorStatus
-         * @enum {string}
-         */
-        MirrorStatus: "unchanged" | "fetched";
         /**
          * ModelCatalogueFailureCause
          * @description Why a catalogue was not read, in safe words only: never its output, stderr or a path.
@@ -44992,7 +45001,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MirrorFetchBody"];
+                    "application/json": components["schemas"]["FetchBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
