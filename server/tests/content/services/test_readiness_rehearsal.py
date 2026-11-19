@@ -75,17 +75,22 @@ def test_a_known_fact_recovered_over_the_admitted_output_is_the_rehearsal_witnes
 
 
 def test_a_question_the_data_model_alone_answers_is_no_witness() -> None:
-    """Rows the data model gives without the example show nothing about what was admitted."""
+    """Rows the data model gives without the example show nothing about what was admitted.
+    The summary names no question, whose title starts with its ID (P-F); the finding names
+    it, and the screen shows a finding without a leading ID (cut 2, Sol round 2)."""
+    titled = replace(AMOUNT, title="CQ-8: Which fictional amount does the report state?")
     rehearsal = rehearsal_case(
         QUOTE_FOUND,
-        _admitted_with((AMOUNT, CheckStatus.PASSED)),
-        _answers((AMOUNT, CheckStatus.PASSED)),
-        (AMOUNT,),
+        _admitted_with((titled, CheckStatus.PASSED)),
+        _answers((titled, CheckStatus.PASSED)),
+        (titled,),
     )
 
     assert rehearsal.status is CheckStatus.PASSED
     assert not rehearsal.witness
-    assert "the data model alone already answers" in rehearsal.summary
+    assert "the data model alone already gives" in rehearsal.summary
+    assert "CQ-8" not in rehearsal.summary
+    assert rehearsal.findings == (titled.title,)
 
 
 def test_an_expected_row_with_an_unbound_value_is_no_witness() -> None:

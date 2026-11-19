@@ -201,3 +201,19 @@ async def test_refused_statements_beyond_the_listed_problems_are_still_counted(
 
     assert len(checked.problems) == 50
     assert checked.problems_found == 60
+
+
+async def test_violations_beyond_the_engines_listing_are_still_counted(
+    content_module: ContentModule,
+) -> None:
+    """The engine lists at most `maximum_findings_per_check` findings of a check (100 by
+    default) and counts every violation; the admission's count includes those it did not
+    list (#216 cut 2, Sol round 2)."""
+    version = await _model(content_module)
+    nameless = " ".join(f"entity:person{number} a ex:Person ." for number in range(101))
+
+    checked = await content_module.instance_data.check(
+        version, prefixes=PREFIX_LINES, statements=[nameless]
+    )
+
+    assert checked.problems_found == 101

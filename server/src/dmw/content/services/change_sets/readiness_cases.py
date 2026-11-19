@@ -187,7 +187,7 @@ def readiness_verdict(cases: Sequence[ReadinessCase]) -> tuple[CheckStatus, str]
             (ReadinessCaseKind.QUESTION, "no question finds its expected answers in one"),
             (
                 ReadinessCaseKind.EVIDENCE_REHEARSAL,
-                "no example is checked against the passage it quotes",
+                "no quoted example gives an answer the data model alone does not",
             ),
         )
         if not any(case.kind is kind and case.witness for case in cases)
@@ -239,20 +239,21 @@ def rehearsal_case(
         for question, result in controls
         if result is None or result.status not in {CheckStatus.PASSED, CheckStatus.FAILED}
     ]
+    # A summary names no question: a question's title starts with its ID, which a finding
+    # loses on screen and a sentence would not (P-F).
     if not witness and unknown:
-        return replace(
-            evidence,
-            status=CheckStatus.CANNOT_RUN,
-            summary=f"Could not check {unknown[0].title} against the data model alone.",
-        )
+        summary = "Could not check its questions against the data model alone."
+        cannot = replace(evidence, status=CheckStatus.CANNOT_RUN, summary=summary)
+        return _with_findings(cannot, (question.title for question in unknown))
     found = "Its quote is found in its passage and its output would be accepted"
     if witness:
-        summary = f"{found}; a question finds its expected answers there."
-    elif alone:
-        summary = f"{found}; the data model alone already answers {alone[0].title}."
-    else:
-        summary = f"{found}; no question finds its expected answers there."
-    return replace(evidence, summary=summary, witness=witness)
+        return replace(
+            evidence, summary=f"{found}; a question finds its expected answers there.", witness=True
+        )
+    if alone:
+        summary = f"{found}; the data model alone already gives its questions' answers."
+        return _with_findings(replace(evidence, summary=summary), (q.title for q in alone))
+    return replace(evidence, summary=f"{found}; no question finds its expected answers there.")
 
 
 def _result_of(report: CheckReport | None, question: CompetencyQuestionCheck) -> CheckResult | None:

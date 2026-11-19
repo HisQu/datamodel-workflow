@@ -357,7 +357,7 @@ def test_without_its_evidence_rehearsal_no_version_is_ready() -> None:
     status, summary = _verdict(rehearsal=None)
 
     assert status is CheckStatus.NOT_CHECKED
-    assert "no example is checked against the passage it quotes" in summary
+    assert "no quoted example gives an answer the data model alone does not" in summary
 
 
 def test_a_question_naming_an_example_the_version_lacks_withholds_readiness() -> None:

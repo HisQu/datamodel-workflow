@@ -146,7 +146,7 @@ class InstanceDataService:
             content_version, graph.encode(), reasoning_profile, questions
         )
         problems = (*_claim_problems(claims), *_gate_problems(report))
-        return _checked(checked.statements, problems, report)
+        return _checked(checked.statements, problems, report, _unlisted_violations(report))
 
     async def check_terms(
         self, content_version: CollectionVersionRef, *, prefixes: str, statements: Sequence[str]
@@ -318,10 +318,26 @@ def _checked(
     statements: tuple[tuple[str, ...], ...],
     problems: Sequence[InstanceProblem],
     report: CheckReport | None,
+    unlisted: int = 0,
 ) -> CheckedInstanceData:
-    """Each problem once: the first `_MAXIMUM_PROBLEMS` listed, all of them counted."""
+    """Each problem once: the first `_MAXIMUM_PROBLEMS` listed, all of them counted, with the
+    `unlisted` ones the engine counted beyond its own listing."""
     distinct = tuple(dict.fromkeys(problems))
-    return CheckedInstanceData(statements, distinct[:_MAXIMUM_PROBLEMS], report, len(distinct))
+    return CheckedInstanceData(
+        statements, distinct[:_MAXIMUM_PROBLEMS], report, len(distinct) + unlisted
+    )
+
+
+def _unlisted_violations(report: CheckReport) -> int:
+    """The gate's violations the engine counted but did not list (its listing limit)."""
+    return sum(
+        max(
+            0,
+            (result.violation_count or 0)
+            - sum(finding.severity is FindingSeverity.VIOLATION for finding in result.findings),
+        )
+        for result in acceptance_gate(report).blocking
+    )
 
 
 def _claim_problems(claims: Sequence[ClaimKind]) -> tuple[InstanceProblem, ...]:
