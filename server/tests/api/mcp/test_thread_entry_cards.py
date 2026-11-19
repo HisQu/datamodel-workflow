@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Final, cast
 from unittest.mock import AsyncMock
 
 import pytest
+from pydantic import ValidationError
 
 from dmw.api.mcp.tools.threads import (
     EntryCard,
@@ -21,8 +22,9 @@ from dmw.api.mcp.tools.threads import (
     ValuePiece,
 )
 from dmw.kernel.errors import DmwError
-from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, TurnId
 from dmw.kernel.json_forms import compact_json_text
+from dmw.threads.domain.turn_entries import ChangeSetResult
 from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
@@ -100,7 +102,7 @@ async def _read_as_told(context: ToolContext, entry: str, value: str) -> str:
     offset: int | None = 0
     while offset is not None:
         piece = await _piece(context, entry, value, offset)
-        assert len(piece.text) <= PIECE_CHARACTERS
+        assert 0 < len(piece.text) <= PIECE_CHARACTERS, "every piece moves on, within its bound"
         text += piece.text
         offset = piece.next_offset
     return text
@@ -160,6 +162,27 @@ async def test_an_entry_text_longer_than_a_card_is_read_whole() -> None:
     assert await _read_as_told(_context(log.entries), "#2", "@text") == text
 
 
+async def test_control_characters_six_times_their_length_in_an_answer_are_read_whole() -> None:
+    """A character an answer escapes as `\\u0001` takes six: the pieces still move on and fit."""
+    text = "\x01" * 3000
+    context = _context(_started({"intent.comment": text}), answer_characters=2000)
+
+    assert await _read_as_told(context, "#1", "intent.comment") == text
+
+
+async def test_a_step_output_is_read_whole_as_output() -> None:
+    """A structured output a step submitted is a value of its entry, named `@output`."""
+    log = LogBuilder().started(workflow=True)
+    output = ChangeSetResult(
+        output_kind="change_set", change_set_id=str(ChangeSetId.generate()), head="a" * 40
+    )
+    log.step_output(TurnId.generate(), output)
+
+    read = await _read_as_told(_context(log.entries), "#2", "@output")
+
+    assert ChangeSetResult.model_validate_json(read) == output
+
+
 async def test_a_value_the_entry_lacks_is_refused_with_the_values_it_has() -> None:
     context = _context(_started({"intent.comment": INTENT}))
 
@@ -167,3 +190,42 @@ async def test_a_value_the_entry_lacks_is_refused_with_the_values_it_has() -> No
         await _answer(context, {"entry": "#1", "value": "intent.notes"})
 
     assert refused.value.details["values"] == ["intent.comment"]
+
+
+async def test_an_entry_with_no_values_refuses_a_value_read() -> None:
+    log = LogBuilder().started(workflow=True).attached()
+
+    with pytest.raises(DmwError) as refused:
+        await _answer(_context(log.entries), {"entry": "#2", "value": "@text"})
+
+    assert refused.value.details["values"] == []
+
+
+@pytest.mark.parametrize(
+    ("arguments", "refusal"),
+    [
+        ({"entry": "#1", "value": "intent.comment", "offset": len(INTENT) + 1}, "offset"),
+        ({"entry": "#9", "value": "intent.comment"}, "entry"),
+    ],
+)
+async def test_a_read_past_the_value_or_the_thread_is_refused(
+    arguments: dict[str, JsonValue], refusal: str
+) -> None:
+    with pytest.raises(DmwError) as refused:
+        await _answer(_context(_started({"intent.comment": INTENT})), arguments)
+
+    assert refusal in (
+        refused.value.details.get("field"),
+        refused.value.details.get("resource_kind"),
+    )
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [{"entry": "#1", "offset": 5}, {"entry": "#1", "value": "intent.comment", "after": 1}],
+)
+async def test_an_offset_without_a_value_or_neighbours_with_one_are_refused(
+    arguments: dict[str, JsonValue],
+) -> None:
+    with pytest.raises(ValidationError):
+        ReadEntriesInput.model_validate(arguments)

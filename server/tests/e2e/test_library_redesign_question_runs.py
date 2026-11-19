@@ -67,7 +67,10 @@ ASKED: Final = "019a0000-0000-7000-8000-000000000301"
 PERSONS: Final = "Which persons does the register name?"
 REWORDED: Final = "Which persons are named in the register?"
 BENEFICE: Final = "Which benefice did a cleric ask for?"
-REQUEST: Final = "We want to know who the register names and what they asked for."
+REQUEST: Final = " ".join(
+    f"We want to know who entry {number} names and what they asked for." for number in range(60)
+)
+"""A research intent of over 3,000 characters: it reaches the draft whole (19 Nov)."""
 
 
 def test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing(
@@ -152,7 +155,7 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
     stops = person_stops(demo, thread)
     assert stops == {"intent", "review"}, "the intent, then the curators' one review"
     given = input_text(requested(demo, thread, "turn_requested", "questions.draft"))
-    assert REQUEST in given, "the draft's prompt holds the research intent the person gave"
+    assert REQUEST in given, "the draft's prompt holds the whole research intent the person gave"
     assert shown_inputs(demo, thread, "review") == {"change_set", "question_flags"}
     worded = consolidated.question(REWORDED)
     assert at(worded, "consolidation") == "possible_duplicate"

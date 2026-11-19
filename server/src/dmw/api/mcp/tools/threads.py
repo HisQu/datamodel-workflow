@@ -12,7 +12,6 @@ from pydantic import Field, model_validator
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
-from dmw.api.mcp.tools.change_set_digest import excerpt
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms import compact_json_text
@@ -38,6 +37,10 @@ value piece by piece never crowds out the rest. The endpoint's cap on one answer
 (`maximum_tool_result_characters`) bounds a piece too."""
 TEXT_VALUE: Final = "@text"
 """An entry's own text among its values; an input value's name never starts with `@`."""
+OUTPUT_VALUE: Final = "@output"
+"""The structured output an entry holds: a step's output or a person's result."""
+MAXIMUM_ESCAPED_CHARACTER: Final = 6
+"""The most one character takes in an answer: a control character as `\\u001f`."""
 
 
 class SearchThreadsInput(McpToolSchema):
@@ -121,8 +124,9 @@ class ReadEntriesInput(McpToolSchema):
     before: Annotated[int, Field(ge=0, le=MAXIMUM_NEIGHBOURS)] = 0
     after: Annotated[int, Field(ge=0, le=MAXIMUM_NEIGHBOURS)] = 0
     value: Annotated[str, Field(min_length=1, max_length=700)] | None = None
-    """Read one value of this one entry whole instead of the cards: `@text` for its text, or
-    the name of one of its input values, as a card's `shortened` names it."""
+    """Read one value of this one entry whole instead of the cards: `@text` for its text,
+    `@output` for its structured output, or the name of one of its input values, as a card's
+    `shortened` names it."""
     offset: Annotated[int, Field(ge=0)] = 0
     """Where the piece of `value` starts, in characters: the `next_offset` of the piece
     before."""
@@ -140,7 +144,7 @@ class ReadEntriesInput(McpToolSchema):
 
 class ShortenedValue(McpToolSchema):
     value: str
-    """`@text`, or the input value's name: pass it as `value` to read it whole."""
+    """`@text`, `@output` or the input value's name: pass it as `value` to read it whole."""
     total_characters: int
 
 
@@ -216,10 +220,9 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
             "after": arguments.after,
         }
         if arguments.value is not None:
-            entry = next((each for each in entries if each.number == reference.entry_number), None)
             piece = value_piece(
                 reference,
-                entry,
+                next((each for each in entries if each.number == reference.entry_number), None),
                 arguments.value,
                 arguments.offset,
                 maximum_characters=context.settings.maximum_tool_result_characters,
@@ -256,19 +259,23 @@ class _Value:
 
 
 def entry_card(reference: ThreadEntryRef, entry: ThreadEntry) -> EntryCard:
-    """The entry as a short card: its text, or each input value by name, each cut to its room
-    and the card to about `SUMMARY_CHARACTERS`; every value it cuts is listed with its length."""
-    values = _values(entry)
+    """The entry as a short card: its text, its output and each input value by name, each cut
+    to its room and all to `SUMMARY_CHARACTERS`, counted as an answer writes them; a value with
+    no room left is only named in `shortened`, which lists every value the card cuts with its
+    length."""
     lines: list[str] = []
     shortened: list[ShortenedValue] = []
     room = SUMMARY_CHARACTERS
-    for name, value in values.items():
+    for name, value in _values(entry).items():
         label = "" if name == TEXT_VALUE else f"{name}: "
-        shown = excerpt(value.whole, max(min(value.room, room - len(label)), 1))
-        if shown != value.whole:
+        shown_room = min(value.room, room - _answer_length(label) - 2)
+        whole = _answer_length(value.whole) <= shown_room
+        if not whole:
             shortened.append(ShortenedValue(value=name, total_characters=len(value.whole)))
-        lines.append(label + shown)
-        room -= len(lines[-1]) + 1
+        if whole or shown_room >= MAXIMUM_ESCAPED_CHARACTER + 1:
+            shown = value.whole if whole else _fitting(value.whole, 0, shown_room - 1) + "…"
+            lines.append(label + shown)
+            room -= _answer_length(lines[-1]) + 2
     return EntryCard(
         entry=str(reference),
         kind=entry.kind.value,
@@ -287,38 +294,70 @@ def value_piece(
     *,
     maximum_characters: int,
 ) -> ValuePiece:
-    """The piece of one value of the entry that starts at `offset`, as long as
-    `VALUE_PIECE_CHARACTERS` and an answer of `maximum_characters` allow."""
-    values = _values(entry) if entry is not None else {}
+    """The piece of one value of the entry that starts at `offset`: as much as
+    `VALUE_PIECE_CHARACTERS` and an answer of `maximum_characters` allow, never nothing while
+    the value goes on."""
+    if entry is None:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "This Thread has no entry with this number.",
+            details={"resource_kind": "entry"},
+        )
+    values = _values(entry)
     if value not in values:
-        names: list[JsonValue] = [*sorted(values)]
+        names: list[JsonValue] = [*values]
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
             "This entry has no value with this name.",
             details={"resource_kind": "value", "values": names},
         )
     whole = values[value].whole
-    empty = ValuePiece(
+    if offset > len(whole):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "The offset is past the end of the value.",
+            details={"field": "offset", "total_characters": len(whole)},
+        )
+    piece = ValuePiece(
         entry=str(reference),
         value=value,
         text="",
         offset=offset,
         total_characters=len(whole),
-        next_offset=len(whole),
+        next_offset=None,
     )
-    envelope = len(compact_json_text(ReadEntriesOutput(entries=[], piece=empty).model_dump()))
-    text = _fitting(whole[offset:], min(VALUE_PIECE_CHARACTERS, maximum_characters - envelope))
+    envelope = max(
+        len(compact_json_text(ReadEntriesOutput(entries=[], piece=form).model_dump(mode="json")))
+        for form in (piece, piece.model_copy(update={"next_offset": len(whole)}))
+    )
+    room = min(VALUE_PIECE_CHARACTERS, maximum_characters - envelope)
+    if room < MAXIMUM_ESCAPED_CHARACTER and offset < len(whole):
+        raise DmwError(
+            ErrorCode.CONTENT_LIMIT_EXCEEDED,
+            "The answer has no room for a piece of this value.",
+            details={"setting": "threads.mcp_endpoint.maximum_tool_result_characters"},
+        )
+    text = _fitting(whole, offset, room)
     end = offset + len(text)
-    return empty.model_copy(update={"text": text, "next_offset": end if end < len(whole) else None})
+    return piece.model_copy(update={"text": text, "next_offset": end if end < len(whole) else None})
 
 
-def _fitting(text: str, room: int) -> str:
-    """The longest start of `text` whose JSON form takes at most `room` characters, as an
-    escaped quote or line break takes two."""
-    piece = text[: max(room, 0)]
-    while (excess := len(compact_json_text(piece)) - 2 - room) > 0:
-        piece = piece[: len(piece) - excess]
-    return piece
+def _fitting(whole: str, offset: int, room: int) -> str:
+    """The longest part of `whole` from `offset` whose JSON form takes at most `room`
+    characters: a quote, a backslash or a line break takes two, a control character six."""
+    used = 0
+    end = offset
+    while end < len(whole):
+        used += _answer_length(whole[end])
+        if used > room:
+            break
+        end += 1
+    return whole[offset:end]
+
+
+def _answer_length(text: str) -> int:
+    """How many characters `text` takes inside a JSON string of an answer."""
+    return len(compact_json_text(text)) - 2
 
 
 def _author_label(entry: ThreadEntry) -> str:
@@ -329,25 +368,27 @@ def _author_label(entry: ThreadEntry) -> str:
 
 
 def _values(entry: ThreadEntry) -> dict[str, _Value]:
-    """The entry's values an agent may read whole, by name: its own text as `@text` (the
-    first of its text, instructions, comment and last agent message), or else its input
-    values, a text as typed and anything else as compact JSON."""
+    """The entry's values an agent may read whole, by name: `@text`, the first of its text,
+    instructions, comment and last agent message; `@output`, the structured output it holds,
+    as compact JSON; and each of its input values, a text as typed and anything else as compact
+    JSON."""
     payload = entry.payload.model_dump(mode="json")
-    for field in ("text", "instructions", "comment"):
-        value = payload.get(field)
-        if isinstance(value, str) and value:
-            return {TEXT_VALUE: _Value(value, SUMMARY_CHARACTERS)}
+    values: dict[str, _Value] = {}
     messages = payload.get("agent_messages")
-    if isinstance(messages, list) and messages and isinstance(messages[-1], str):
-        return {TEXT_VALUE: _Value(messages[-1], SUMMARY_CHARACTERS)}
-    values = payload.get("input_values")
-    if not isinstance(values, dict):
-        return {}
-    return {
-        str(name): (
+    texts = [payload.get(field) for field in ("text", "instructions", "comment")]
+    if isinstance(messages, list) and messages:
+        texts.append(messages[-1])
+    text = next((each for each in texts if isinstance(each, str) and each), None)
+    if text is not None:
+        values[TEXT_VALUE] = _Value(text, SUMMARY_CHARACTERS)
+    output = payload.get("output") or payload.get("result")
+    if isinstance(output, dict):
+        values[OUTPUT_VALUE] = _Value(compact_json_text(output), STRUCTURED_VALUE_CHARACTERS)
+    inputs = payload.get("input_values")
+    for name, value in (inputs if isinstance(inputs, dict) else {}).items():
+        values[str(name)] = (
             _Value(value, TEXT_VALUE_CHARACTERS)
             if isinstance(value, str)
             else _Value(compact_json_text(value), STRUCTURED_VALUE_CHARACTERS)
         )
-        for name, value in values.items()
-    }
+    return values
