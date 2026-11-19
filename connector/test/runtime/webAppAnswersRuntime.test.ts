@@ -151,13 +151,15 @@ describe("a waiting tool version answered in the web app, through the running co
     // The API routes' check, started in the background, fails only once the runtime has stopped
     // everything else: the approval page, the last of its own parts, has stopped.
     let failLate = (): void => undefined;
-    vi.spyOn(CapabilityReporter.prototype, "refreshApiRoutes").mockReturnValue(new Promise<void>((_resolve, reject) => {
+    const lateCheck = new Promise<void>((_resolve, reject) => {
       failLate = () => { reject(new Error("fictional late failure")); };
-    }));
+    });
+    void lateCheck.catch(() => undefined);
+    vi.spyOn(CapabilityReporter.prototype, "refreshApiRoutes").mockReturnValue(lateCheck);
+    // A failure before the release below must not leave the runtime waiting on it in the teardown.
+    stops.push(() => { failLate(); return Promise.resolve(); });
     const pageStops = vi.spyOn(ApprovalPageServer.prototype, "stop");
     const { hub, stopped, sink } = await runningConnector();
-    // A failure before the release below must not leave the runtime waiting on it in the teardown.
-    stops.unshift(() => { failLate(); return Promise.resolve(); });
     let ended = false;
     void stopped.then(() => { ended = true; });
     const writtenAfterEnd: string[] = [];
