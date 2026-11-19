@@ -64,8 +64,7 @@ if TYPE_CHECKING:
 
 __all__ = ["RETENTION_DAYS", "RETIRED_FOLDER", "Refused", "listing", "new", "purge", "retire"]
 
-# The checkout `just wt` ran in, when worktree_launch.py runs this from origin/v2's copy.
-REPOSITORY: Final = Path(os.environ.get("DMW_WT_REPOSITORY") or Path(__file__).resolve().parents[1])
+REPOSITORY: Final = Path(__file__).resolve().parents[1]
 # No dots: a package can't be named like another's `.logs` or `.scratch` beside it.
 PACKAGE_NAME: Final = re.compile(r"[a-z0-9][a-z0-9-]*")
 CONTROL: Final = re.compile(r"[\x00-\x1f\x7f]")
@@ -319,10 +318,10 @@ def purge(
     repository: Path, days: int, *, act: bool, on_the_way: bool = False, deadline: float = math.inf
 ) -> None:
     """Remove what was retired at least `days` ago, after the same guards again, so nothing a
-    retired worktree gained since is lost; list what stays and why. `on_the_way`, as `new` and
-    `retire` run it: one package at most, so the step stays short (about 40 s for a worktree with
-    its installs, the 30 Oct sweep), a purge that stopped first (`marked`), none begun after the
-    `deadline`, and nothing named that only waits for its date."""
+    retired worktree gained since is lost; list what stays and why. `on_the_way`, as `tidy` runs
+    it: one package at most, so it stays short (about 40 s for a worktree with its installs, the
+    30 Oct sweep), a purge that stopped first (`marked`), none begun after the `deadline`, and
+    nothing named that only waits for its date."""
     root = worktree_root(repository)
     retired = root.parent / RETIRED_FOLDER
     refuse_links([root.parent, retired])

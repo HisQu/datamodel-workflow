@@ -404,25 +404,20 @@ gate *options:
 gate-clean *options:
     python scripts/gate_clean.py {{options}}
 
-# A package worktree's life (scripts/worktrees.py, BV-11, always as origin/v2 has it: scripts/worktree_launch.py): `just wt new <package> --owner "<who, by thread>" --expires YYYY-MM-DD` makes .local/wt/<package> on wt/<package> from origin/v2 with its owner file and installs nothing; `just wt retire <package>` lists what would move and acts only with --yes: Lords takes back its own copies (`lords uninstall --place`) only once the guards pass without them, the guards run again before the move, and a copy Lords keeps, or no answer, refuses the retire; it acts only when nothing in it could be lost (merged into origin/v2 by content, reflogs included; index and tree clean; nothing ignored but build folders; no other repository, link or lock); it moves the tree and what's beside it to .local/wt-retired and keeps the branch; `just wt purge` removes what was retired before the retention (`--days`, its default in the script), after the same guards, dry run unless --yes, and finishes a purge that stopped part way under them (`--finish <package>` for one); `just wt tidy` retires one expired, merged package and purges one due (a daily scheduled run calls `just wt tidy`; anyone may also call it); `just wt list --stale` names what a checkup should retire.
+# A package worktree's life (scripts/worktrees.py, BV-11): `just wt new <package> --owner "<who, by thread>" --expires YYYY-MM-DD` makes .local/wt/<package> on wt/<package> from origin/v2 with its owner file and installs nothing; `just wt retire <package>` lists what would move and acts only with --yes: Lords takes back its own copies (`lords uninstall --place`) only once the guards pass without them, the guards run again before the move, and a copy Lords keeps, or no answer, refuses the retire; it acts only when nothing in it could be lost (merged into origin/v2 by content, reflogs included; index and tree clean; nothing ignored but build folders; no other repository, link or lock); it moves the tree and what's beside it to .local/wt-retired and keeps the branch; `just wt purge` removes what was retired before the retention (`--days`, its default in the script), after the same guards, dry run unless --yes, and finishes a purge that stopped part way under them (`--finish <package>` for one); `just wt tidy` retires one expired, merged package and purges one due (a daily scheduled run calls `just wt tidy`; anyone may also call it); `just wt list --stale` names what a checkup should retire.
 [windows]
 [positional-arguments]
 wt *arguments:
     #!python
-    # Python, as PowerShell would parse the arguments again. The tool runs as origin/v2 has it,
-    # never this checkout's copy, which may be behind (scripts/worktree_launch.py).
-    import subprocess
-    launch = subprocess.check_output(["git", "show", "origin/v2:scripts/worktree_launch.py"])
-    exec(compile(launch, "origin/v2:scripts/worktree_launch.py", "exec"))
+    # PowerShell would parse the arguments again, so Python forwards each one as given.
+    import subprocess, sys
+    sys.exit(subprocess.call([sys.executable, "scripts/worktrees.py", *sys.argv[1:]]))
 
-# A package worktree's life on Linux and macOS: the same, as origin/v2 has it.
+# A package worktree's life on Linux and macOS: the shell forwards each argument as given.
 [unix]
 [positional-arguments]
 wt *arguments:
-    #!/usr/bin/env python3
-    import subprocess
-    launch = subprocess.check_output(["git", "show", "origin/v2:scripts/worktree_launch.py"])
-    exec(compile(launch, "origin/v2:scripts/worktree_launch.py", "exec"))
+    python scripts/worktrees.py "$@"
 
 # Start the cloud CI for a branch by hand, only when someone needs it (just check is local).
 ci-cloud branch="v2":
