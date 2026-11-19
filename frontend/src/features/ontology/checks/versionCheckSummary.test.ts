@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ModelVersionChecks } from "../../../api/content/ontologyApi";
 import type { CheckResult, CheckStatus } from "../../../api/content/reviewDecoders";
-import { versionCheckSummary } from "./versionCheckSummary";
+import i18n from "../../../i18n";
+import { readinessVerdict, versionCheckSummary } from "./versionCheckSummary";
 
 const result = (checkId: string, status: CheckStatus): CheckResult => ({
   checkId,
@@ -62,5 +63,34 @@ describe("the version's check chip (design pass section 9)", () => {
     const failing = { ...checks([result("a", "pass")], []), readiness: { status: "fail" as const, summary: "A case fails.", cases: [result("r", "fail")] } };
 
     expect(versionCheckSummary(failing)).toEqual(versionCheckSummary(checks([result("a", "pass")], [])));
+  });
+});
+
+// Spec: the orchestrator, 19 Nov 18:34: the verdict is the sentence a historian reads first, made of a status and two
+// counts the page holds, so the page words it in its own language; the server's sentence stays its hover.
+describe("the readiness verdict", () => {
+  const readiness = (status: CheckStatus, failing: number) => ({
+    status,
+    summary: "The server's own sentence.",
+    cases: Array.from({ length: 8 }, (_, index) => result(`case-${index}`, index < failing ? status : "pass")),
+  });
+  const words = (failing: number) => {
+    const verdict = readinessVerdict(readiness("fail", failing));
+    return i18n.t(`ontologyViewer.checks.readinessVerdict.${verdict.key}`, { count: verdict.count, total: verdict.total });
+  };
+
+  it.each([
+    ["en", 1, "Not ready: 1 of 8 cases fails."],
+    ["en", 2, "Not ready: 2 of 8 cases fail."],
+    ["de", 1, "Nicht bereit: 1 von 8 Fällen schlägt fehl."],
+    ["de", 2, "Nicht bereit: 2 von 8 Fällen schlagen fehl."],
+  ] as const)("says how many cases fail in the page's language (%s, %i)", async (language, failing, expected) => {
+    await i18n.changeLanguage(language);
+
+    expect(words(failing)).toBe(expected);
+  });
+
+  it("counts every case for a version that is ready", () => {
+    expect(readinessVerdict(readiness("pass", 0))).toEqual({ key: "ready", count: 8, total: 8 });
   });
 });

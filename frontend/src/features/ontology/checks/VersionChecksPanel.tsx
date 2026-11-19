@@ -7,6 +7,7 @@ import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import CheckResultList from "../../reviews/checks/CheckResultList";
 import { CHECK_STATUS_TONE } from "../../reviews/checks/checkStatusTone";
+import { readinessVerdict, type ReadinessVerdict } from "./versionCheckSummary";
 
 /**
  * The results behind the version's check chip, in a panel beside the terms: the model's
@@ -23,6 +24,8 @@ export default function VersionChecksPanel({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const verdictText = ({ key, count, total }: ReadinessVerdict) =>
+    t(`ontologyViewer.checks.readinessVerdict.${key}`, { count, total });
   return (
     <aside
       className="app-card flex max-h-[70vh] w-full flex-col gap-3 overflow-auto p-3 lg:max-h-none lg:w-[28rem] lg:shrink-0"
@@ -45,7 +48,9 @@ export default function VersionChecksPanel({
               <Chip tone={CHECK_STATUS_TONE[state.value.readiness.status]}>
                 {t(`reviews.checks.status.${state.value.readiness.status}`)}
               </Chip>
-              <span className="min-w-0 flex-1">{state.value.readiness.summary}</span>
+              <span className="min-w-0 flex-1" title={state.value.readiness.summary}>
+                {verdictText(readinessVerdict(state.value.readiness))}
+              </span>
             </p>
             <CheckResultList results={state.value.readiness.cases} />
           </section>
