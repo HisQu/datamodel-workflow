@@ -4,10 +4,11 @@ both side by side in two tabs, and follow addresses saved before the project was
     python -m tests.e2e.two_projects_world --sandbox-stage
 
 Stages, through every real module, with no LLM: "Fictional project" (`build_api_world`) with its
-data model, one document and a saved Run, and "Second fictional project" with a document of its
-own. Ada Fictional administers both; Konrad Quellenfeld contributes to both. The pages are the
-places as addresses named them before Q-37 (`/threads/…`, `/documents/…`), and each project's
-own address. Fictional people and texts only.
+data model, one document and a saved Run, "Second fictional project" with a document of its
+own, and "Closed fictional project". Ada Fictional administers all three; Konrad Quellenfeld
+contributes to the first two and can't open the third. The pages are the places as addresses
+named them before Q-37 (`/threads/…`, `/documents/…`), each project's own address, and the first
+project's things under the second project's address. Fictional people and texts only.
 """
 
 from __future__ import annotations
@@ -102,18 +103,37 @@ def _stage(client: TestClient) -> Seed:
     admin.json(
         "POST", f"/accounts/groups/{contributors}/members", json_body={"user_id": konrad.user_id}
     )
+    closed = _ok(
+        world.client.post(
+            "/api/projects", json={"name": "Closed fictional project"}, headers=world.headers
+        ),
+        201,
+    )
     bindings = at(facts_of(world.thread_body), "bindings")
     document = str(at(bindings, "subject"))
     commit = str(at(bindings, "content_version")).split("@")[1]
     term = f"{FICTIONAL_NAMESPACE}Person"
+    workflows = admin.json("GET", f"/projects/{world.project_id}/content/workflows")
+    item = str(at(next(iter(each(workflows, "workflows"))), "reference"))
+    run_place = f"/threads/{_segment(world.thread_id)}#1"
+    document_place = f"/documents/{_segment(document)}"
+    term_place = f"/data-model/{_segment(commit)}/terms/{_segment(term)}"
+    item_place = f"/items/{_segment(item)}"
+    in_second = f"/p/{_segment(second)}"
     pages = {
         "first": f"/p/{_segment(world.project_id)}/documents",
-        "second": f"/p/{_segment(second)}/threads",
-        "old-run-entry": f"/threads/{_segment(world.thread_id)}#1",
-        "old-document": f"/documents/{_segment(document)}",
+        "second": f"{in_second}/threads",
+        "old-run-entry": run_place,
+        "old-document": document_place,
         "old-second-document": f"/documents/{_segment(second_document)}",
-        "old-term": f"/data-model/{_segment(commit)}/terms/{_segment(term)}",
+        "old-term": term_place,
+        "old-item": item_place,
         "old-section": "/workflows",
+        "run-under-second": f"{in_second}{run_place}",
+        "document-under-second": f"{in_second}{document_place}",
+        "term-under-second": f"{in_second}{term_place}",
+        "item-under-second": f"{in_second}{item_place}",
+        "closed": f"/p/{_segment(str(closed['id']))}/documents",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the places
     return Seed({"administrator": ada, "contributor": konrad}, pages)

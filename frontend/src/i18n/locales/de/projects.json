@@ -63,7 +63,7 @@
     "refused": "Es gehört zu einem Projekt, das Sie nicht öffnen können. Wer dieses Projekt verwaltet, kann Sie aufnehmen.",
     "things": {
       "batch": "diese Stapelverarbeitung",
-      "dataModelVersion": "diese Version des Datenmodells",
+      "dataModelVersion": "diese Inhaltsversion",
       "document": "dieses Dokument",
       "importProposal": "diesen Importvorschlag",
       "item": "dieses Element",

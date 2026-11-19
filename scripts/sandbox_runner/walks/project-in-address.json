@@ -12,34 +12,29 @@
           "shot": "en-03-tab-names-its-project",
           "wait": 1200
         },
+        {"goto": "@run-under-second", "shot": "en-04-run-of-first-under-second", "wait": 4000},
         {
-          "click": true,
-          "nth": 0,
-          "selector": ".flexlayout__tab_button",
-          "shot": "en-04-first-tab-again",
-          "wait": 2000
-        },
-        {"goto": "@old-run-entry", "shot": "en-05-old-run-entry", "wait": 4000},
-        {
-          "goto": "@old-second-document",
-          "shot": "en-06-old-document-of-the-second-project",
+          "goto": "@document-under-second",
+          "shot": "en-05-document-of-first-under-second",
           "wait": 4000
         },
-        {"goto": "@first", "wait": 2500},
-        {"goto": "@old-term", "shot": "en-07-old-term", "wait": 4000},
-        {"goto": "@old-section", "shot": "en-08-old-section", "wait": 3000},
+        {"goto": "@term-under-second", "shot": "en-06-term-of-first-under-second", "wait": 4000},
+        {"goto": "@item-under-second", "shot": "en-07-item-of-first-under-second", "wait": 4000},
+        {"goto": "@second", "wait": 2500},
+        {"goto": "@old-run-entry", "shot": "en-08-old-run-entry", "wait": 4000},
+        {"goto": "@second", "wait": 2500},
+        {"goto": "@old-document", "shot": "en-09-old-document", "wait": 4000},
+        {"goto": "@second", "wait": 2500},
+        {"goto": "@old-term", "shot": "en-10-old-term", "wait": 4000},
+        {"goto": "@second", "wait": 2500},
+        {"goto": "@old-item", "shot": "en-11-old-item", "wait": 4000},
+        {"goto": "@old-section", "shot": "en-12-old-section-in-last-project", "wait": 3000},
+        {"goto": "@closed", "shot": "en-13-closed-project", "wait": 3000},
         {
           "click": "/^Project:/",
           "role": "button",
-          "shot": "en-09-menu-with-tabs-open",
+          "shot": "en-14-menu-names-no-closed-project",
           "wait": 1200
-        },
-        {
-          "click": "Second fictional project",
-          "exact": true,
-          "role": "menuitem",
-          "shot": "en-10-menu-moved-the-active-tab",
-          "wait": 3000
         }
       ],
       "as": "contributor",
@@ -56,27 +51,29 @@
           "shot": "de-03-tab-names-its-project",
           "wait": 1200
         },
-        {"goto": "@old-run-entry", "shot": "de-05-old-run-entry", "wait": 4000},
+        {"goto": "@run-under-second", "shot": "de-04-run-of-first-under-second", "wait": 4000},
         {
-          "goto": "@old-second-document",
-          "shot": "de-06-old-document-of-the-second-project",
+          "goto": "@document-under-second",
+          "shot": "de-05-document-of-first-under-second",
           "wait": 4000
         },
-        {"goto": "@first", "wait": 2500},
-        {"goto": "@old-term", "shot": "de-07-old-term", "wait": 4000},
-        {"goto": "@old-section", "shot": "de-08-old-section", "wait": 3000},
+        {"goto": "@term-under-second", "shot": "de-06-term-of-first-under-second", "wait": 4000},
+        {"goto": "@item-under-second", "shot": "de-07-item-of-first-under-second", "wait": 4000},
+        {"goto": "@second", "wait": 2500},
+        {"goto": "@old-run-entry", "shot": "de-08-old-run-entry", "wait": 4000},
+        {"goto": "@second", "wait": 2500},
+        {"goto": "@old-document", "shot": "de-09-old-document", "wait": 4000},
+        {"goto": "@second", "wait": 2500},
+        {"goto": "@old-term", "shot": "de-10-old-term", "wait": 4000},
+        {"goto": "@second", "wait": 2500},
+        {"goto": "@old-item", "shot": "de-11-old-item", "wait": 4000},
+        {"goto": "@old-section", "shot": "de-12-old-section-in-last-project", "wait": 3000},
+        {"goto": "@closed", "shot": "de-13-closed-project", "wait": 3000},
         {
           "click": "/^Projekt:/",
           "role": "button",
-          "shot": "de-09-menu-with-tabs-open",
+          "shot": "de-14-menu-names-no-closed-project",
           "wait": 1200
-        },
-        {
-          "click": "Second fictional project",
-          "exact": true,
-          "role": "menuitem",
-          "shot": "de-10-menu-moved-the-active-tab",
-          "wait": 3000
         }
       ],
       "as": "contributor",

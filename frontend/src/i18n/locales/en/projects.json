@@ -63,7 +63,7 @@
     "refused": "It belongs to a project you can't open. A person who manages that project can add you.",
     "things": {
       "batch": "this batch",
-      "dataModelVersion": "this data model version",
+      "dataModelVersion": "this content version",
       "document": "this document",
       "importProposal": "this import proposal",
       "item": "this item",
