@@ -477,6 +477,8 @@
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
     "instanceDataAbout": "Zu <document/> nach dem Datenmodell <model/>",
     "reviewedIn": "Geprüft in Eintrag {{entry}}",
+    "revisedIn": "Überarbeitet in Eintrag {{entry}}",
+    "shownIn": "Gezeigt in Eintrag {{entry}}",
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
   },

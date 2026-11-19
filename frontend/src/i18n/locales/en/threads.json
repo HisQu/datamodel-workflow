@@ -477,6 +477,8 @@
     "changeSetProposed": "Proposed a change set.",
     "instanceDataAbout": "About <document/> against the data model <model/>",
     "reviewedIn": "Reviewed in entry {{entry}}",
+    "revisedIn": "Revised in entry {{entry}}",
+    "shownIn": "Shown in entry {{entry}}",
     "stepResult": "{{step}}: result",
     "title": "Step output"
   },
