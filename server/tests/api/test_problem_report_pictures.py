@@ -1,7 +1,7 @@
 """A problem report's pictures (F13): the reporter adds them, each its bytes alone, within the
 kernel's rule (PNG, JPEG or WebP by their first bytes, at most 2 MB) and at most 5 per issue;
 whoever may read the issue's project sees them, served as images under DMW's own name; the one
-who added a picture, or whoever may change the project's settings, removes it. Fictional
+who added a picture, or whoever manages the installation, removes it. Fictional
 people and bytes only."""
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    import httpx
+    import httpx2 as httpx
     from fastapi.testclient import TestClient
 
 pytestmark = pytest.mark.mongo_integration

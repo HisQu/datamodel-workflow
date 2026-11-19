@@ -2859,7 +2859,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a picture: the one who added it, or whoever may change the project's settings */
+        /** Remove a picture: the one who added it, or whoever manages the installation */
         delete: operations["remove_image_api_problem_reports__issue_id__images__image_id__delete"];
         options?: never;
         head?: never;

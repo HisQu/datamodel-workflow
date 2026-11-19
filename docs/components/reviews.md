@@ -651,8 +651,9 @@ reverse; the transport is option B of the same day.
   answer), `POST /api/problem-reports/{issue_id}/images`, which takes one picture as the raw
   body, read only up to the limit (`dmw.api.pictures`, shared with the avatar), from the one
   who reported it, and `DELETE /api/problem-reports/{issue_id}/images/{image_id}`, for the one
-  who added it or whoever holds `manage_project_settings` there (the orchestrator's reading of
-  "an administrator"). Each write is refused for an issue that is not on the installation's
+  who added it or whoever holds `manage_installation`: in the installation's own project no
+  project permission changes anything (ADR-0037 D5), so "an administrator" is the
+  installation's (built provisionally, awaiting acceptance). Each write is refused for an issue that is not on the installation's
   DMW project. Problem reports have no Run and no subject step, so the one-owner check's
   `write-route` rule names this file as the owner of its writes (the orchestrator, 19 Nov,
   provisional). `GET /api/issues/{issue_id}/images/{image_id}` (`discussions.py`) serves a

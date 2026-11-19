@@ -6,9 +6,10 @@ subject step, so its writes are this file's own and not a step command's (ADR-00
 reach them; the one-owner check names this file). Every write here is about a problem report:
 a picture is added to, or removed from, an issue on the installation's DMW project only. The
 reporter adds a picture, each as the raw body of its own request (`dmw.api.pictures`); the
-one who added it, or whoever may change the project's settings, removes it (the
-orchestrator's reading of "an administrator", 19 Nov). Reading a picture is a discussion's
-read (`discussions.py`).
+one who added it, or whoever manages the installation, removes it. Problem reports live in the
+installation's own project, where no project permission changes anything (ADR-0037 D5), so "an
+administrator" is the installation's (built provisionally, awaiting acceptance). Reading a
+picture is a discussion's read (`discussions.py`).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -104,7 +105,7 @@ async def add_image(issue_id: str, request: Request, caller: Caller) -> Discussi
 
 @problem_reports_router.delete(
     "/{issue_id}/images/{image_id}",
-    summary="Remove a picture: the one who added it, or whoever may change the project's settings",
+    summary="Remove a picture: the one who added it, or whoever manages the installation",
     status_code=HTTPStatus.NO_CONTENT,
     responses={**CONTENT_READ_RESPONSES, 503: _NOT_INSTALLED},
 )
@@ -113,7 +114,9 @@ async def remove_image(issue_id: str, image_id: str, request: Request, caller: C
     discussions = caller.content.discussions
     image, _ = await discussions.image(report.issue_id, DiscussionImageId.parse(image_id))
     if image.uploaded_by != caller.principal.user_id:
-        await caller.require(Action.MANAGE_PROJECT_SETTINGS, report.project_id)
+        await caller.accounts.access.require(
+            caller.principal, Action.MANAGE_INSTALLATION, InstallationResource()
+        )
     await discussions.remove_image(image)
 
 

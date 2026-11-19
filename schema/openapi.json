@@ -39849,7 +39849,7 @@
             "description": "`dependency_unavailable`: the server has not installed its DMW project yet."
           }
         },
-        "summary": "Remove a picture: the one who added it, or whoever may change the project's settings",
+        "summary": "Remove a picture: the one who added it, or whoever manages the installation",
         "tags": ["discussions"]
       }
     },
