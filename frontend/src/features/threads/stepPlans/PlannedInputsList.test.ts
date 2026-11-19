@@ -251,8 +251,8 @@ it("says under a part's input card why it isn't filled", () => {
   expect(card?.querySelector("[role='alert']")).not.toBeNull();
 });
 
-// Johannes, 19 Nov, and the orchestrator's last fix check: prose gets the row, a short code keeps its compact card, by
-// what the input declares alone, so neither typing, a prefill nor a re-plan moves a card.
+// Johannes, 19 Nov: a field that takes sentences is bigger. The review of 19 Nov and the orchestrator: a short code
+// keeps its compact card, by what the input declares alone, so neither typing, a prefill nor a re-plan moves a card.
 const SHORT = "de";
 const LONG = "Ein langer Text, der weit über einen kurzen Code hinausgeht und mehrere Zeilen füllt.";
 
