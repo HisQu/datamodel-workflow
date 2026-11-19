@@ -87,7 +87,8 @@
   border: var(--app-border-width) solid var(--app-border-strong);
   background: var(--app-surface);
   color: var(--app-text);
-  padding: var(--app-space-2) var(--app-space-3);
+  --app-input-padding-block: var(--app-space-2);
+  padding: var(--app-input-padding-block) var(--app-space-3);
   font-size: var(--app-font-size-sm);
   transition: border-color var(--app-transition), box-shadow var(--app-transition), background var(--app-transition);
 }
@@ -104,7 +105,18 @@
 }
 
 .app-input-compact {
-  padding: calc(var(--app-space-1) + 1px) var(--app-space-2);
+  --app-input-padding-block: calc(var(--app-space-1) + 1px);
+  padding: var(--app-input-padding-block) var(--app-space-2);
+}
+
+/* A text area fits what is typed into it (IM-RULES, 19 Nov): it opens at its rows, grows with its
+   text up to most of the window, then scrolls, and can still be dragged taller. Where a browser
+   has no `field-sizing`, ui/forms/TextArea sets its height instead. */
+.app-textarea {
+  field-sizing: content;
+  min-height: calc(var(--app-textarea-rows, 2) * 1lh + 2 * var(--app-input-padding-block, 0px) + 2 * var(--app-border-width));
+  max-height: 60vh;
+  resize: vertical;
 }
 
 .app-readonly-field {
