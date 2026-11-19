@@ -176,7 +176,7 @@
       "firstFetch": {
         "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. „Jetzt aktualisieren“ unter Quellverbindungen versucht es erneut.",
         "fetched": "Der erste Abruf ist da.",
-        "pending": "Der Server hat noch nicht geantwortet. Ein großes Repository abzurufen kann einige Minuten dauern; diese Seite wartet weiter.",
+        "pending": "Der Server hat noch nicht geantwortet. Ein großes Repository abzurufen kann einige Minuten dauern.",
         "unchanged": "Der erste Abruf fand auf diesem Branch noch keine Commits."
       },
       "open": "Dokumente öffnen",

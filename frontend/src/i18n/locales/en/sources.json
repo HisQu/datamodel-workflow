@@ -176,7 +176,7 @@
       "firstFetch": {
         "failed": "The first fetch failed; the connection is saved. “Update now” under Source connections tries again.",
         "fetched": "The first fetch arrived.",
-        "pending": "The server hasn’t answered yet. Fetching a large repository can take several minutes; this page keeps watching.",
+        "pending": "The server hasn’t answered yet. Fetching a large repository can take several minutes.",
         "unchanged": "The first fetch found no commits on this branch yet."
       },
       "open": "Open the documents",

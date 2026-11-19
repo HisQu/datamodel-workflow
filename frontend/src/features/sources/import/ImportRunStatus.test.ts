@@ -2,22 +2,36 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
+import { listSourceConnections, type ConnectionStatusView, type SourceConnection } from "../connections/sourceConnectionsApi";
 import ImportRunStatus from "./ImportRunStatus";
 
+const connection: SourceConnection = { connectionId: "connection", sourceId: "source", sourceName: "letters", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: null, upstreamAt: null, imported: null, importedAt: null, requests: [] };
+// The fetch arrived and its import Run started.
+const started: ConnectionStatusView[] = [{ connection: { ...connection, upstream: "c".repeat(40), requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }] }, thread: null }];
+
 // A Cloud source whose first fetch has not arrived: its branch has no commit yet.
-vi.mock("../connections/sourceConnectionsApi", () => ({
-  listSourceConnections: vi.fn(() => Promise.resolve([{
-    connection: { connectionId: "connection", sourceId: "source", sourceName: "letters", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: null, upstreamAt: null, imported: null, importedAt: null, requests: [] },
-    thread: null,
-  }])),
-}));
+vi.mock("../connections/sourceConnectionsApi", () => ({ listSourceConnections: vi.fn() }));
 
 let host: HTMLDivElement;
 let root: Root;
 
+function setVisibility(visibility: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
+}
+async function renderWatching(onStarted = vi.fn()) {
+  await act(async () => { root.render(createElement(ImportRunStatus, { projectId: "project", sourceId: "source", commit: null, onStarted, patienceMinutes: 15 })); await vi.advanceTimersByTimeAsync(0); });
+}
+async function wait(milliseconds: number) {
+  await act(async () => { await vi.advanceTimersByTimeAsync(milliseconds); });
+}
+
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  vi.useFakeTimers();
+  vi.mocked(listSourceConnections).mockReset().mockResolvedValue([{ connection, thread: null }]);
+  setVisibility("visible");
   await i18n.changeLanguage("en");
   host = document.createElement("div");
   document.body.append(host);
@@ -25,17 +39,42 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await act(async () => { await Promise.resolve(); root.unmount(); }); host.remove(); vi.useRealTimers();
+  await act(async () => { await Promise.resolve(); root.unmount(); }); host.remove(); vi.useRealTimers(); setVisibility("visible");
 });
 
 // Spec: a first fetch whose answer never arrived is watched for a stated time; then the form says so and gives no reason.
 it("says when nothing arrived within the time it waits for a fetch", async () => {
-  vi.useFakeTimers();
-  await act(async () => { root.render(createElement(ImportRunStatus, { projectId: "project", sourceId: "source", commit: null, patienceMinutes: 15 })); await vi.advanceTimersByTimeAsync(0); });
-  await act(async () => { await vi.advanceTimersByTimeAsync(14 * 60_000); });
+  await renderWatching();
+  await wait(14 * 60_000);
   expect(host.textContent).toBe("Waiting for the repository to arrive…");
 
-  await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+  await wait(60_000);
 
   expect(host.textContent).toBe("Nothing has arrived within 15 minutes. Source connections show it once it does.");
+});
+
+// Spec: only a read made after the deadline ends the wait; a page hidden meanwhile reads again and finds the Run.
+it("ends the wait only on a fresh read, so a hidden page still finds the Run", async () => {
+  const onStarted = vi.fn();
+  await renderWatching(onStarted);
+  setVisibility("hidden");
+  await wait(16 * 60_000);
+  expect(host.textContent).toBe("Waiting for the repository to arrive…");
+
+  vi.mocked(listSourceConnections).mockResolvedValue(started);
+  setVisibility("visible");
+  await wait(3000);
+
+  expect(onStarted).toHaveBeenCalledWith("thread-1");
+});
+
+// Spec: the connection that lost the update's answer may still be down at the first read; the form reads again.
+it("keeps reading after a failed read and hands over to the Run", async () => {
+  vi.mocked(listSourceConnections).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" })).mockResolvedValue(started);
+  const onStarted = vi.fn();
+  await renderWatching(onStarted);
+
+  await wait(3000);
+
+  expect(onStarted).toHaveBeenCalledWith("thread-1");
 });

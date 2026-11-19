@@ -17,6 +17,11 @@ export type SourceImportOutcome =
 /** How long the form waits for a first fetch whose answer never arrived; about 240 MB of Git data took 5 minutes on a server. */
 const FETCH_PATIENCE_MINUTES = 15;
 
+/** A refusal by the repository's connection (a `rule`, not a project permission) in the server's own words; the generic permission text would blame the project. */
+function repositoryRefusal(error: UiError): string | undefined {
+  return error.kind === "problem" && error.problem.code === "permission_denied" && typeof error.problem.details["rule"] === "string" && error.problem.detail !== "" ? error.problem.detail : undefined;
+}
+
 export default function SourceImportSummary({ projectId, outcome, onStarted }: { projectId: string; outcome: SourceImportOutcome; onStarted: (threadId: string) => void }) {
   const { t } = useTranslation();
   if (outcome.kind === "upload") {
@@ -45,7 +50,7 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
     <StatusMessage tone={firstFetch.kind === "failed" ? "warning" : "success"} title={t("sources.import.result.connectedTitle")}>
       <p>{t("sources.import.result.connected", { source: outcome.source.sourceName, corpus: outcome.corpusName })}</p>
       <p>{t(`sources.import.result.firstFetch.${firstFetch.kind}`)}</p>
-      {firstFetch.kind === "failed" ? <ErrorNotice error={firstFetch.error} compact /> : null}
+      {firstFetch.kind === "failed" ? <ErrorNotice error={firstFetch.error} message={repositoryRefusal(firstFetch.error)} compact /> : null}
       {firstFetch.kind === "fetched" || firstFetch.kind === "pending"
         ? <ImportRunStatus projectId={projectId} sourceId={outcome.source.sourceId} commit={null} onStarted={onStarted} patienceMinutes={firstFetch.kind === "pending" ? FETCH_PATIENCE_MINUTES : null} />
         : null}

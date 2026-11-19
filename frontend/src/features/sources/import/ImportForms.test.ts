@@ -322,14 +322,15 @@ describe("Cloud", () => {
   it("shows the server's own reason when it refuses the first fetch", async () => {
     vi.mocked(connectionsApi.requestSourceUpdate).mockRejectedValueOnce(new UiErrorException({ kind: "problem", problem: {
       type: "urn:dmw:error:permission_denied", title: "Permission denied", status: 403, detail: "The connection of this source no longer grants access.",
-      instance: "/api/sources/source/connections/connection/update", code: "permission_denied", requestId: "request", details: {} } }));
+      instance: "/api/sources/source/connections/connection/update", code: "permission_denied", requestId: "request", details: { rule: "revoked_during_fetch" } } }));
     await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     await type("Repository address", "https://example.invalid/team/letters.git");
 
     await click("Connect and run the import");
 
     expect(document.body.textContent).toContain("The first fetch failed");
-    expect(document.body.querySelector("[role=alert]")).not.toBeNull();
+    expect(document.body.querySelector("[role=alert]")?.textContent).toContain("The connection of this source no longer grants access.");
+    expect(document.body.textContent).not.toContain("Your permissions do not allow this");
     expect(document.body.textContent).not.toContain("private repository");
   });
 });
