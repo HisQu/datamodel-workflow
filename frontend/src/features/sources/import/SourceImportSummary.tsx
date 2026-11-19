@@ -1,13 +1,26 @@
 import { useTranslation } from "react-i18next";
 import type { ImportedSource, SourceUpload } from "../../../api/content/hostingApi";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import type { UiError } from "../../../errors/uiError";
 import { shortReference } from "../../../shared/references/shortReferences";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ImportRunStatus from "./ImportRunStatus";
 
+/** How the first fetch ended as far as the form heard: `pending` when no answer arrived, so the server may still fetch. */
+export type FirstFetch = { readonly kind: "fetched" | "unchanged" | "pending" } | { readonly kind: "failed"; readonly error: UiError };
+
 /** What an import through a source did: the commit that arrived, and the Thread that runs its import Workflow. */
 export type SourceImportOutcome =
   | { readonly kind: "upload"; readonly corpusName: string; readonly upload: SourceUpload }
-  | { readonly kind: "cloud"; readonly corpusName: string; readonly source: ImportedSource; readonly firstFetch: "fetched" | "unchanged" | "failed" };
+  | { readonly kind: "cloud"; readonly corpusName: string; readonly source: ImportedSource; readonly firstFetch: FirstFetch };
+
+/** How long the form waits for a first fetch whose answer never arrived; about 240 MB of Git data took 5 minutes on a server. */
+const FETCH_PATIENCE_MINUTES = 15;
+
+/** A refusal by the repository's connection (a `rule`, not a project permission) in the server's own words; the generic permission text would blame the project. */
+function repositoryRefusal(error: UiError): string | undefined {
+  return error.kind === "problem" && error.problem.code === "permission_denied" && typeof error.problem.details["rule"] === "string" && error.problem.detail !== "" ? error.problem.detail : undefined;
+}
 
 export default function SourceImportSummary({ projectId, outcome, onStarted }: { projectId: string; outcome: SourceImportOutcome; onStarted: (threadId: string) => void }) {
   const { t } = useTranslation();
@@ -32,11 +45,15 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
       </StatusMessage>
     );
   }
+  const { firstFetch } = outcome;
   return (
-    <StatusMessage tone={outcome.firstFetch === "failed" ? "warning" : "success"} title={t("sources.import.result.connectedTitle")}>
+    <StatusMessage tone={firstFetch.kind === "failed" ? "warning" : "success"} title={t("sources.import.result.connectedTitle")}>
       <p>{t("sources.import.result.connected", { source: outcome.source.sourceName, corpus: outcome.corpusName })}</p>
-      <p>{t(`sources.import.result.firstFetch.${outcome.firstFetch}`)}</p>
-      {outcome.firstFetch === "fetched" ? <ImportRunStatus projectId={projectId} sourceId={outcome.source.sourceId} commit={null} onStarted={onStarted} /> : null}
+      <p>{t(`sources.import.result.firstFetch.${firstFetch.kind}`)}</p>
+      {firstFetch.kind === "failed" ? <ErrorNotice error={firstFetch.error} message={repositoryRefusal(firstFetch.error)} compact /> : null}
+      {firstFetch.kind === "fetched" || firstFetch.kind === "pending"
+        ? <ImportRunStatus projectId={projectId} sourceId={outcome.source.sourceId} commit={null} onStarted={onStarted} patienceMinutes={firstFetch.kind === "pending" ? FETCH_PATIENCE_MINUTES : null} />
+        : null}
     </StatusMessage>
   );
 }
