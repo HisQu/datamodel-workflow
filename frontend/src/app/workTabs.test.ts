@@ -266,19 +266,21 @@ it("names a project the server refused nowhere: not in the window's list, and no
 // Spec: Q-37 and the full round's missing test: a draft kept when the tab would move to another project keeps its page.
 it("keeps a draft and its page when the person keeps it, instead of moving the tab to another project", async () => {
   let mounts = 0;
+  let edit: (text: string) => void = () => undefined;
   function Draft() {
-    // An edit the person made and has not saved.
     const [text, setText] = useState("");
     useUnsavedDraft(text);
     const counted = useRef(false);
     useEffect(() => {
       if (!counted.current) { counted.current = true; mounts += 1; }
-      setText("A fictional unsaved edit");
+      edit = setText;
     }, []);
     return createElement(Page);
   }
   const { controller, address } = await open(["/p/project-a/documents"], { inProject: [{ path: "*", element: createElement(Draft) }], outside: [] });
   const tab = controller.getSnapshot().activeTab;
+  // An edit the person made and has not saved.
+  await act(async () => { edit("A fictional unsaved edit"); await Promise.resolve(); });
   await act(async () => { controller.moveActiveToProject("project-b"); await Promise.resolve(); });
   await settle();
   const keep = [...container().querySelectorAll("button")].find((button) => button.textContent === i18n.t("authoring.unsaved.keep"));
