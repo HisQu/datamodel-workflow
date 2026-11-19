@@ -72,7 +72,8 @@
       "fromDefaults": "Vorgaben der Installation beim Anlegen des Projekts ({{at}}): {{rules}}",
       "history": "Regelverlauf",
       "installationMergesSystemChangesHint": "Wenn eine DMW-Version Projekte auf eine neue Prozessontologie umstellt, übernimmt DMW diese Änderung selbst. Aus: Die Änderung wartet auf die Kuratierenden dieses Projekts, und hier startet kein Durchlauf, bis sie sie übernommen haben.",
-      "lastChange": "{{rule}}: geändert von {{name}}, {{at}}: „{{reason}}“",
+      "lastChange": "{{change}} · geändert von {{name}}, {{at}}: „{{reason}}“",
+      "lastRemoval": "{{change}} · die Gruppe {{group}} wurde von {{name}} entfernt, {{at}}",
       "names": {
         "installation_merges_system_changes": "DMW übernimmt seine eigenen Systemänderungen",
         "merge_rules": "Werkzeuge und Skills mit Code brauchen eine zweite Freigabe",

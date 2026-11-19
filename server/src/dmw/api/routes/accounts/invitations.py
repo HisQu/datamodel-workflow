@@ -133,6 +133,19 @@ async def list_invitation_groups(
     return [GroupNameBody.of(group) for group in groups]
 
 
+@invitations_router.get(
+    "/givers",
+    summary="Who else may add people to one of the project's groups, by name (walk 6)",
+    description="For someone who may give none of the project's groups (`/groups` is empty): "
+    "the people Add people names instead, the project's own first, else the administrators.",
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def list_givers(
+    principal: CurrentPrincipal, accounts: Accounts, project_id: str
+) -> list[str]:
+    return await accounts.invitations.givers(principal, ProjectId.parse(project_id))
+
+
 @invitations_router.post(
     "/preview",
     summary="What an invitation offers, for whoever holds its token, before accepting",

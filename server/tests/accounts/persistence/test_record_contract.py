@@ -113,11 +113,17 @@ async def test_the_rules_in_force_are_the_last_record_made_by_then_as_the_histor
     assert len(history) == 5
 
 
-def _group_event(project_id: ProjectId, group: GroupId, name: str, at: datetime) -> PermissionEvent:
+def _group_event(
+    project_id: ProjectId,
+    group: GroupId,
+    name: str,
+    at: datetime,
+    change: PermissionChange = PermissionChange.GROUP_CHANGED,
+) -> PermissionEvent:
     return PermissionEvent(
         id=PermissionEventId.generate(),
         project_id=project_id,
-        change=PermissionChange.GROUP_CHANGED,
+        change=change,
         user_id=None,
         membership=None,
         curation=None,
@@ -134,8 +140,9 @@ async def test_a_rule_history_page_reads_one_event_per_question_however_long_the
     tmp_path: Path,
 ) -> None:
     """Sol's rounds of 17 Nov, P1 and P2. A group's name by a record is the last one this
-    project's events recorded for it by then: an event that recorded none (a join link revoked
-    once its group was gone) leaves it, and another project's never counts. The last rules
+    project's events recorded for it by then, and its removal stays its removal (18 Nov): an
+    event that recorded none (a join link revoked once its group was gone) leaves it, and
+    another project's never counts. The last rules
     record before another and a group's name each examine one event through an index, however
     many unrelated events lie between, as MongoDB's profiler counts the queries themselves."""
     defaults = ProjectSettings.from_defaults(
@@ -154,7 +161,9 @@ async def test_a_rule_history_page_reads_one_event_per_question_however_long_the
         history += [_group_event(other, seminar, "Not this project's", NOON)]
         history += [_group_event(project, seminar, "", NOON) for _ in range(60)]
         last = _rule_record(project, _rules(defaults), NOON)
-        history += [last, _group_event(project, seminar, "Seminar 2027", NOON)]
+        removed = _group_event(project, seminar, "Seminar", NOON, PermissionChange.GROUP_REMOVED)
+        elsewhere = _group_event(other, readers, "", NOON, PermissionChange.GROUP_REMOVED)
+        history += [last, removed, _group_event(project, seminar, "Seminar 2027", NOON), elsewhere]
         for event in history:
             await events.insert(event)
 
@@ -165,16 +174,20 @@ async def test_a_rule_history_page_reads_one_event_per_question_however_long_the
             before_last = await events.settings_record_before(project, last.id)
             assert await events.group_name_at(project, seminar, through=last.id) == "Seminar"
             assert await events.group_name_at(project, never_named, through=last.id) is None
+            gone = await events.removals(project, {seminar, readers, never_named})
             database.command({"profile": 0})
             namespace = f"{settings.mongo.database_name}.{PERMISSION_EVENTS_COLLECTION_NAME}"
             reads = list(database["system.profile"].find({"ns": namespace, "op": "query"}))
 
     assert before_last is not None
     assert before_last.id == first.id
+    # Sol, 18 Nov: a group's removal stays, whatever is recorded for it later; another project's
+    # removal of a group is not this project's.
+    assert {group: event.id for group, event in gone.items()} == {seminar: removed.id}
     # A read examines its one event, and at most one more where the planner tries a second index;
     # without the indexes these reads examine the 200-odd events between.
     examined = [(read["docsExamined"], read["keysExamined"]) for read in reads]
-    assert len(examined) == 4
+    assert len(examined) == 5
     assert all(documents <= 2 and keys <= 4 for documents, keys in examined), examined
 
 

@@ -1,7 +1,11 @@
 """What each rules record of a project changed, for its history (accounts.md ST-1; walk 4 of 17
 Nov: the history named a changed rule but not its value). Each record holds the whole set of
 rules afterwards, so the rules before it are the record before it; the groups those rules name
-read by the last name the project's events recorded for them by then. Nothing new is stored."""
+read by the last name the project's events recorded for them by then. Nothing new is stored.
+
+A rule may keep naming a group removed since; it acts as `new_members_join` says, as of each
+record: the history derives it from the group's own removal record, never from a second write
+(the orchestrator, 18 Nov)."""
 
 from __future__ import annotations
 
@@ -18,13 +22,24 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleRecordChange:
-    """One rules record's change: the rules before it, and the names of the groups named."""
+    """One rules record's change, the rules before and after it as they acted at its time."""
 
     before: ProjectSettings | None
     """The rules in force before the record; None for the project's first record."""
+    after: ProjectSettings
     group_names: Mapping[GroupId, str]
     """The groups the rules before and after name, by the last name the project's own events
     recorded for them by the record's time, where one did: never a group of another project."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PageRuleFacts:
+    """What a page of the history says about the project's rules."""
+
+    changes: Mapping[PermissionEventId, RuleRecordChange]
+    """Each rules record's change."""
+    new_member_group_removals: frozenset[PermissionEventId]
+    """The removals of the group new members joined then: from then on they join Readers."""
 
 
 def named_groups(settings: ProjectSettings) -> frozenset[GroupId]:

@@ -49,6 +49,8 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 PERMISSION_EVENTS_COLLECTION_NAME: Final = "accounts_permission_events"
@@ -62,7 +64,8 @@ PERMISSION_EVENT_INDEXES: Final = (
         keys=(("project_id", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)),
     ),
     # A project's events of one kind in recorded order: its last rules record before another
-    # reads one key (`settings_record_before`), however many other events lie between.
+    # reads one key (`settings_record_before`), however many other events lie between; its
+    # groups' removals read only its removals (`removals`).
     IndexDefinition(
         name="project_change_order",
         keys=(
@@ -359,6 +362,27 @@ class PermissionEventRepository:
             fields=("group_name",),
         )
         return _GroupNameDocument.from_document(documents[0]).group_name if documents else None
+
+    async def removals(
+        self, project_id: ProjectId | None, group_ids: Collection[GroupId]
+    ) -> dict[GroupId, PermissionEvent]:
+        if not group_ids:
+            return {}
+        documents = await self._collection.find_many(
+            {
+                "project_id": None if project_id is None else project_id.value,
+                "change": PermissionChange.GROUP_REMOVED.value,
+                "group_id": {"$in": [group_id.value for group_id in group_ids]},
+            },
+            sort=(("_id", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        removals: dict[GroupId, PermissionEvent] = {}
+        for document in documents:
+            removal = _event_from(document)
+            if removal.group_change is not None:
+                removals.setdefault(removal.group_change.group_id, removal)
+        return removals
 
     async def settings_in_force(
         self, project_id: ProjectId, at: datetime

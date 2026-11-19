@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.access_remedies import Person, reads_project, remedy
+from dmw.accounts.domain.access_remedies import Person, givers, reads_project, remedy
 from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.services.permission_groups.guard import system_of
 from dmw.kernel.action_decisions import AccessRemedy, RemedyGroup
+from dmw.kernel.ids import UserId
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -21,7 +22,6 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.permission_reader import PermissionReader
-    from dmw.kernel.ids import UserId
 
 
 @final
@@ -45,12 +45,7 @@ class AccessRemedies:
         if not wanted or not refused:
             return {}
         state = await self._reader.whole()
-        accounts = await self._users.list_joinable()
-        deciders = [
-            Person(user_id=user.id, administrator=user.account_role is AccountRole.ADMINISTRATOR)
-            for user in accounts
-        ]
-        names = {user.id: user.display_name.text for user in accounts}
+        deciders, names = await self._deciders()
         requests_on = (await self._installed.current()).access_requests
         remedies: dict[UserId, dict[Grant, AccessRemedy]] = {}
         for person in refused:
@@ -72,6 +67,25 @@ class AccessRemedies:
                 for grant in wanted
             }
         return remedies
+
+    async def givers(self, project: ProjectFacts, *, viewer: UserId) -> list[str]:
+        """Who besides `viewer` may add a newcomer to one of the project's groups, by name
+        (`givers`)."""
+        state = await self._reader.whole()
+        deciders, names = await self._deciders()
+        found = givers(
+            state, project=project, deciders=deciders, viewer=viewer, newcomer=UserId.generate()
+        )
+        return [names[user_id] for user_id in found]
+
+    async def _deciders(self) -> tuple[list[Person], dict[UserId, str]]:
+        """The accounts that can decide, and their names."""
+        accounts = await self._users.list_joinable()
+        deciders = [
+            Person(user_id=user.id, administrator=user.account_role is AccountRole.ADMINISTRATOR)
+            for user in accounts
+        ]
+        return deciders, {user.id: user.display_name.text for user in accounts}
 
 
 def _named(found: Remedy, state: PermissionState, names: dict[UserId, str]) -> AccessRemedy:
