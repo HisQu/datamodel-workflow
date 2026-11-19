@@ -27,6 +27,7 @@ from dmw.api.routes.content.project_content.document_annotation_bodies import (
 from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
 from dmw.api.routes.content.project_content.project_bodies import (
     ItemMadeByBody,
+    ItemProjectsBody,
     ItemVersionBody,
     ProjectContentBody,
     ProjectItemListingBody,
@@ -138,6 +139,22 @@ async def open_item(
     version_reference = VersionRef.parse(reference)
     await caller.require_readable_item(version_reference)
     return await _item_version_body(version_reference, caller, request, language)
+
+
+@project_content_router.get(
+    "/content/items/{reference}/projects",
+    summary="The projects in which the caller may see an exact item version",
+    description="Its own project, if the caller may read it, then each project they may read "
+    "whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project "
+    "they can't read never appears. Refused and not found exactly as the item itself is.",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def item_projects(reference: str, caller: Caller) -> ItemProjectsBody:
+    version_reference = VersionRef.parse(reference)
+    projects = await caller.projects_showing_item(version_reference)
+    # As the item's read: a version its item never had is not found, once the item may be read.
+    await caller.content.project_content.open_item(version_reference)
+    return ItemProjectsBody(project_ids=[str(project) for project in projects])
 
 
 @project_content_router.get(

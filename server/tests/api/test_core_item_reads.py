@@ -23,25 +23,34 @@ if TYPE_CHECKING:
 
 CORE = ProjectId.generate()
 OTHER = ProjectId.generate()
+# A project the caller can't read: whatever it pins, it shows nothing to them.
+HIDDEN = ProjectId.generate()
 ITEM = VersionRef(item_id=ItemId.generate(), version=GitObjectId.parse("1" * 40))
 
 
-def _caller(*, other_pins_the_core: bool) -> ContentCaller:
+def _caller(
+    *, other_pins_the_core: bool, reads_the_core: bool = False, hidden_pins_the_core: bool = False
+) -> ContentCaller:
+    readable = [CORE, OTHER] if reads_the_core else [OTHER]
+
     async def can(_principal: Principal, _action: Action, resource: ProjectResource) -> bool:
-        return resource.project_id == OTHER
+        return resource.project_id in readable
 
     async def require(_principal: Principal, action: Action, _resource: ProjectResource) -> None:
         raise DmwError(ErrorCode.PERMISSION_DENIED, "Refused.", details={"action": action.value})
 
     async def list_readable(_principal: Principal) -> list[SimpleNamespace]:
         # A member of the core who is no administrator reads only the other project (F62).
-        return [SimpleNamespace(id=OTHER)]
+        return [SimpleNamespace(id=project) for project in readable]
 
     async def collection_of_item(_item_id: ItemId) -> SimpleNamespace:
         return SimpleNamespace(project_id=CORE)
 
     async def may_reference(project_id: ProjectId, _reference: VersionRef) -> bool:
-        return project_id == CORE or (project_id == OTHER and other_pins_the_core)
+        pins = (project_id == OTHER and other_pins_the_core) or (
+            project_id == HIDDEN and hidden_pins_the_core
+        )
+        return project_id == CORE or pins
 
     accounts = SimpleNamespace(
         access=SimpleNamespace(can=can, require=require),
@@ -69,3 +78,32 @@ async def test_a_core_member_who_is_no_administrator_cannot_read_its_items() -> 
 @pytest.mark.asyncio
 async def test_a_project_they_read_that_pins_the_core_still_names_its_items() -> None:
     await _caller(other_pins_the_core=True).require_readable_item(ITEM)
+
+
+# Spec: Q-37 cut 2 (the orchestrator's conditions of 19 Nov): a page of an item opens in a
+# project that shows it to the caller; the list names only projects the caller may read, the
+# item's own first, and is refused exactly as the item's read is.
+@pytest.mark.asyncio
+async def test_the_projects_showing_an_item_are_its_own_first_then_those_that_pin_it() -> None:
+    caller = _caller(other_pins_the_core=True, reads_the_core=True)
+
+    assert await caller.projects_showing_item(ITEM) == [CORE, OTHER]
+
+
+@pytest.mark.asyncio
+async def test_a_project_the_caller_cannot_read_never_shows_an_item_though_it_pins_it() -> None:
+    caller = _caller(other_pins_the_core=True, hidden_pins_the_core=True)
+
+    assert await caller.projects_showing_item(ITEM) == [OTHER]
+
+
+@pytest.mark.asyncio
+async def test_no_project_showing_an_item_is_refused_as_its_read_is() -> None:
+    caller = _caller(other_pins_the_core=False, hidden_pins_the_core=True)
+    with pytest.raises(DmwError) as listed:
+        await caller.projects_showing_item(ITEM)
+    with pytest.raises(DmwError) as read:
+        await caller.require_readable_item(ITEM)
+
+    assert listed.value.code is ErrorCode.PERMISSION_DENIED
+    assert (listed.value.message, listed.value.details) == (read.value.message, read.value.details)

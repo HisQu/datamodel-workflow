@@ -2,6 +2,7 @@ import { requestBlob, requestJson, withQuery } from "../http/httpClient";
 import type { ApiSchema } from "../apiSchema";
 import { isJsonObject, readArray, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
+import { readStrings } from "./authoring/selectorDecoders";
 import { readableJsonText } from "../../shared/formatting/readableJson";
 
 /**
@@ -36,6 +37,16 @@ export function getItemVersion(reference: string, signal?: AbortSignal): Promise
     path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}`,
     signal,
     decodeResponse: readItemVersion,
+  });
+}
+
+/** The projects the person may read that show an exact item version, its own first (Q-37); refused or not found as the item is. */
+export function readItemProjects(reference: string, signal?: AbortSignal): Promise<readonly string[]> {
+  return requestJson({
+    method: "GET",
+    path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}/projects`,
+    signal,
+    decodeResponse: (body) => readStrings(readObject(body, "item projects")["project_ids"], "item projects"),
   });
 }
 
