@@ -7,14 +7,22 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import os
+import signal
 import socket
 import threading
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.git_host.git_processes import (
+    OWN_PROCESS_GROUP,
+    git_process_environment,
+    run_git,
+)
 from dmw.content.git_host.upstream_git import FetchLimits
 from dmw.content.public.git_host import ConnectionState, FetchFailure, MirrorIn, UpdatePolicy
 from dmw.kernel.ids import ProjectId, UserId
@@ -23,7 +31,6 @@ from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
 
     from dmw.kernel.ids import CollectionId
 
@@ -133,3 +140,45 @@ async def test_a_fetch_past_its_deadline_keeps_nothing(tmp_path: Path) -> None:
     await harness.host.configure_mirror(source, None)
     await harness.jobs.run_due()
     assert harness.jobs.failure(source) is None
+
+
+def _running(pid: int) -> bool:
+    """Whether `pid` still runs: neither gone nor a zombie waiting for its reaper."""
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").rsplit(")", 1)[1].split()[0]
+    except (FileNotFoundError, IndexError):
+        return False
+    return state != "Z"
+
+
+@pytest.mark.skipif(not OWN_PROCESS_GROUP, reason="a process group of its own exists on POSIX")
+async def test_a_deadline_while_git_starts_stops_what_it_started(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec: every remote call is bounded; a deadline that comes while `git` is still being
+    # started stops it with what it started, as one that comes later does.
+    real = asyncio.create_subprocess_exec
+
+    async def slow_start(*arguments: object, **options: object) -> asyncio.subprocess.Process:
+        process = await real(*arguments, **options)  # type: ignore[arg-type]
+        await asyncio.sleep(1)  # started, but not yet handed to `run_git`: the deadline comes
+        return process
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", slow_start)
+    pid_file = tmp_path / "child.pid"
+    script = f"sleep 300 & echo $! > '{pid_file}'; wait"
+
+    with pytest.raises(TimeoutError):
+        async with asyncio.timeout(0.3):
+            await run_git("sh", ("-c", script), environment=git_process_environment())
+
+    pid = int(pid_file.read_text(encoding="utf-8"))
+    try:
+        for _ in range(50):
+            if not _running(pid):
+                break
+            await asyncio.sleep(0.1)
+        assert not _running(pid), "the child of `git` outlived the deadline"
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGTERM)

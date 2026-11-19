@@ -1232,8 +1232,11 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   settings as they are then: if remote, branches or binding changed meanwhile, nothing is
   published and the asks wait for the next job. An upstream that rewrote history is refused
   and nothing moves. Public `https://` only; local paths only with `allow_local_mirrors`
-  (tests). Private repositories: see D-18 and ADR-0035. Not built: a size cap on a mirror
-  fetch.
+  (tests). Private repositories: see D-18 and ADR-0035. A fetch follows the upstream's
+  redirects, as git does by default (the orchestrator's decision, provisional, 19 Nov): a
+  redirect within the same host keeps a lease with the provider that minted it, scoped to one
+  repository, and refusing redirects would break mirrors of renamed repositories; a redirect to
+  another host is offered nothing. Not built: a size cap on a mirror fetch.
 - **Configuration** `[content.hosting]`: `git_executable`, `maximum_push_bytes` (100 MiB),
   `maximum_command_bytes`, `request_timeout_seconds`, `allow_local_mirrors`,
   `mirror_check_interval_seconds`, `mirror_fetch_deadline_seconds` (3600),

@@ -61,16 +61,23 @@ async def run_git(
 ) -> tuple[int, bytes]:
     """Run one `git` with `arguments`, fed `given`, and return its exit code and standard
     error. If the caller stops waiting (its deadline or a cancellation), `git` is killed with
-    what it started. `OSError` if it cannot start."""
-    process = await asyncio.create_subprocess_exec(
-        git_executable,
-        *arguments,
-        stdin=asyncio.subprocess.DEVNULL if given is None else asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.DEVNULL,
-        stderr=asyncio.subprocess.PIPE,
-        env=dict(environment),
-        start_new_session=OWN_PROCESS_GROUP,
+    what it started, also while it is still starting. `OSError` if it cannot start."""
+    starting = asyncio.ensure_future(
+        asyncio.create_subprocess_exec(
+            git_executable,
+            *arguments,
+            stdin=asyncio.subprocess.DEVNULL if given is None else asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+            env=dict(environment),
+            start_new_session=OWN_PROCESS_GROUP,
+        )
     )
+    try:
+        process = await asyncio.shield(starting)
+    except asyncio.CancelledError:
+        await _stop_once_started(starting)
+        raise
     try:
         _, stderr = await process.communicate(given)
     except BaseException:
@@ -79,3 +86,17 @@ async def run_git(
             await process.wait()
         raise
     return (process.returncode or 0), stderr
+
+
+async def _stop_once_started(starting: asyncio.Future[asyncio.subprocess.Process]) -> None:
+    """The caller stopped waiting while `git` started: let the start end, so that `git` and
+    what it started already are stopped as one group, never left running."""
+    while not starting.done():
+        with contextlib.suppress(asyncio.CancelledError):
+            await asyncio.wait({starting})
+    if starting.cancelled() or starting.exception() is not None:
+        return
+    process = starting.result()
+    kill_with_children(process)
+    with contextlib.suppress(Exception):
+        await process.wait()

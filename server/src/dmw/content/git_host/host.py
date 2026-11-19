@@ -42,6 +42,7 @@ from dmw.content.versioning.ports import (
     UnreadableReferencesError,
 )
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.structured_logging import log_fields
@@ -295,7 +296,9 @@ class GitRepositoryHost:
                 and current.remote == mirror.remote
             ):
                 mirror = replace(mirror, credential_binding=current.credential_binding)
-            await self.write_mirror(repository_id, mirror)
+            # Cancelled mid-write, the lock is held until the write ends: a publication
+            # waiting for it reads the new settings, never the old ones it would write back.
+            await finish_despite_cancellation(self.write_mirror(repository_id, mirror))
 
     async def write_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
         """Check and store a source's mirror settings, also before its record is written

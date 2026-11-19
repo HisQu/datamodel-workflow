@@ -92,6 +92,12 @@ def write_host_state(directory: Path, state: HostState) -> None:
 def check_mirror_settings(mirror: MirrorIn, *, allow_local: bool) -> None:
     """Refuse a remote that is not HTTPS. `allow_local` (tests) also lets a local path, and
     `http://` on loopback for a private upstream's stand-in."""
+    if any(character in mirror.remote for character in "\0\r\n"):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A mirror's remote holds no line break or NUL.",
+            details={"field": "remote", "rule": "no_control_characters"},
+        )
     allowed = _ALLOWED_REMOTE_SCHEMES if allow_local else _ALLOWED_REMOTE_SCHEMES[:1]
     local_path = allow_local and "://" not in mirror.remote
     loopback = allow_local and mirror.remote.startswith(_LOOPBACK_HTTP)

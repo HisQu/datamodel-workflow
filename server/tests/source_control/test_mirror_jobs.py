@@ -5,14 +5,16 @@ as they are when it ends. All data is fictional; the upstreams are local reposit
 from __future__ import annotations
 
 import asyncio
+import threading
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.git_host import host as host_module
 from dmw.content.git_host import mirror_jobs, upstream_fetch, upstream_git
-from dmw.content.git_host.mirror import read_host_state
+from dmw.content.git_host.mirror import read_host_state, write_host_state
 from dmw.content.public.git_host import (
     ConnectionState,
     MirrorIn,
@@ -27,6 +29,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from dmw.content.git_host.mirror import HostState
     from dmw.content.git_host.upstream_git import FetchLimits
     from dmw.content.public.git_host import (
         ConnectionView,
@@ -260,3 +263,41 @@ async def test_a_failed_fetch_of_a_remote_left_meanwhile_fails_for_nobody(
     head = await setup.harness.host.branch_head(setup.source, "main")
     assert head is not None
     assert [r.new_commit for r in (await setup.view(connection)).connection.requests] == [head]
+
+
+async def test_a_cancelled_settings_change_holds_the_lock_until_it_is_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec: a setting a person saved is never lost. A configure request cancelled while its
+    # settings are written keeps the source's write lock until the write ends, so no
+    # publication can read the old settings meanwhile and write them back.
+    setup = _Setup(tmp_path)
+    await setup.prepare()
+    entered, release = threading.Event(), threading.Event()
+    real = write_host_state
+
+    def held_write(directory: Path, state: HostState) -> None:
+        entered.set()
+        release.wait(10)
+        real(directory, state)
+
+    monkeypatch.setattr(host_module, "write_host_state", held_write)
+    lock = setup.harness.host.write_lock(setup.source)
+    changing = asyncio.create_task(
+        setup.harness.host.configure_mirror(
+            setup.source, MirrorIn(setup.upstream.remote, ("main",), 3600)
+        )
+    )
+    assert await asyncio.to_thread(entered.wait, 10)
+    changing.cancel()
+    await asyncio.wait({changing}, timeout=0.5)
+
+    assert not changing.done()
+    assert lock.locked()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await changing
+    assert not lock.locked()
+    state = read_host_state(setup.harness.host.root_directory / f"{setup.source}.git")
+    assert state.mirror_in is not None
+    assert state.mirror_in.interval_seconds == 3600
