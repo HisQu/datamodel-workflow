@@ -17,13 +17,7 @@ from dmw.accounts.domain.access_remedies import AccessAction, Offer
 from dmw.accounts.domain.access_requests import AccessRequest, AccessRequestState, RequestReason
 from dmw.accounts.domain.access_views import ListedGroup, OfferedAccess
 from dmw.accounts.domain.assessment import AccessDecision, AccessRefusal, AllowedBy, Block
-from dmw.accounts.domain.avatars import (
-    AVATAR_LIMIT_TEXT,
-    AVATAR_MAXIMUM_BYTES,
-    AvatarMediaType,
-    AvatarPicture,
-    avatar_too_large,
-)
+from dmw.accounts.domain.avatars import AvatarPicture
 from dmw.accounts.domain.companion_links import (
     CompanionActorAlias,
     CompanionActorLink,
@@ -219,8 +213,6 @@ from dmw.accounts.services.v1_accounts_import import V1ImportCounts
 
 __all__ = [
     "AGENT_ID_PATTERN",
-    "AVATAR_LIMIT_TEXT",
-    "AVATAR_MAXIMUM_BYTES",
     "DELETED_PROJECT_RESTORE_DAYS_RANGE",
     "MAXIMUM_JOIN_LINK_USES",
     "REASON_MAXIMUM_LENGTH",
@@ -244,7 +236,6 @@ __all__ = [
     "AuthenticatedConnector",
     "AuthenticatedSession",
     "AutoSettleAfter",
-    "AvatarMediaType",
     "AvatarPicture",
     "Block",
     "ClientAddress",
@@ -398,7 +389,6 @@ __all__ = [
     "V1ImportCounts",
     "WorkflowGraphDensity",
     "WorkflowGraphLayout",
-    "avatar_too_large",
     "build_accounts_module",
     "connector_signing_input",
     "csrf_token_for",

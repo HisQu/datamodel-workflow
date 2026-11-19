@@ -5,6 +5,7 @@
   "close": "Close",
   "copyReference": {"copied": "Copied", "failed": "Couldn't copy", "label": "Copy reference"},
   "loading": "Loading…",
+  "pictures": {"name": "Picture {{number}}", "remove": "Remove {{name}}"},
   "settings": {
     "reason": "Reason",
     "reasonHint": "Why this changes. Everyone who reads the history sees it.",

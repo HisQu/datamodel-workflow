@@ -15,6 +15,10 @@ interface FileDropzoneProps {
   onPick: (picked: PickedFiles | null) => void;
   /** What may be dropped, such as the formats; under the prompt. */
   hint?: string;
+  /** The file input's `accept`, such as `image/*`; a drop is not filtered. */
+  accept?: string;
+  /** Offer a whole folder too; off where only loose files make sense. */
+  folders?: boolean;
   disabled?: boolean;
 }
 
@@ -23,7 +27,7 @@ interface FileDropzoneProps {
  * (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/OntologyImportDialog.tsx`).
  * What was chosen shows as one line with its file count and a button to remove it.
  */
-export default function FileDropzone({ control, picked, onPick, hint, disabled = false }: FileDropzoneProps) {
+export default function FileDropzone({ control, picked, onPick, hint, accept, folders = true, disabled = false }: FileDropzoneProps) {
   const { t } = useTranslation();
   const filesInput = useRef<HTMLInputElement | null>(null);
   const folderInput = useRef<HTMLInputElement | null>(null);
@@ -46,7 +50,9 @@ export default function FileDropzone({ control, picked, onPick, hint, disabled =
   const drop = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setDragging(false);
-    void pickedFromDrop(event.dataTransfer).then(onPick);
+    // Loose files are handed over at once; only a folder needs reading first.
+    if (folders) void pickedFromDrop(event.dataTransfer).then(onPick);
+    else onPick(pickedFromInput(event.dataTransfer.files));
   };
   return (
     <div className="space-y-2">
@@ -60,14 +66,28 @@ export default function FileDropzone({ control, picked, onPick, hint, disabled =
         onDragLeave={() => { setDragging(false); }}
         onDrop={drop}
       >
-        <span className="app-text-muted block text-sm">{t("fileDropzone.prompt")}</span>
+        <span className="app-text-muted block text-sm">{t(folders ? "fileDropzone.prompt" : "fileDropzone.promptFiles")}</span>
         {hint === undefined ? null : <span className="app-help-text mt-1 block">{hint}</span>}
       </button>
-      <AppButton size="xs" disabled={disabled} onClick={() => folderInput.current?.click()}>
-        <FolderOpenIcon className="mr-1 h-4 w-4" aria-hidden="true" />
-        {t("fileDropzone.chooseFolder")}
-      </AppButton>
-      <input ref={filesInput} type="file" multiple hidden tabIndex={-1} onChange={(event) => { onPick(pickedFromInput(event.target.files)); }} />
+      {folders ? (
+        <AppButton size="xs" disabled={disabled} onClick={() => folderInput.current?.click()}>
+          <FolderOpenIcon className="mr-1 h-4 w-4" aria-hidden="true" />
+          {t("fileDropzone.chooseFolder")}
+        </AppButton>
+      ) : null}
+      <input
+        ref={filesInput}
+        type="file"
+        accept={accept}
+        multiple
+        hidden
+        tabIndex={-1}
+        onChange={(event) => {
+          onPick(pickedFromInput(event.target.files));
+          // The same file can be chosen again after it was removed.
+          event.target.value = "";
+        }}
+      />
       <input
         ref={(element) => { element?.setAttribute("webkitdirectory", ""); folderInput.current = element; }}
         type="file"

@@ -16,12 +16,13 @@ vi.mock("../../projects/members/useMemberNames", () => ({
 vi.mock("../../api/content/discussionsApi", () => ({
   getDiscussion: vi.fn().mockResolvedValue({
     comments: [],
-    issues: [{ issueId: "issue-1", subject: { kind: "collection_version", value: "dmw@v1" }, title: "Start stays grey", state: "open", revision: 1, openedBy: "reporter-1", openedAt: "2026-10-29T01:00:00Z" }],
+    issues: [{ issueId: "issue-1", subject: { kind: "collection_version", value: "dmw@v1" }, title: "Start stays grey", state: "open", revision: 1, openedBy: "reporter-1", openedAt: "2026-10-29T01:00:00Z", images: ["image-1"] }],
     names: new Map([["reporter-1", "Bo Fictional"]]),
   }),
   addComment: vi.fn(),
   changeIssue: vi.fn(),
   openIssue: vi.fn(),
+  issueImageUrl: (issueId: string, imageId: string) => `/fictional/${issueId}/${imageId}`,
 }));
 
 let host: HTMLDivElement;
@@ -47,6 +48,19 @@ it("names a reporter who is no member of the project by the name the discussion 
   await act(async () => { await Promise.resolve(); });
   expect(host.textContent).toContain("discussion.openedBy Bo Fictional");
   expect(host.textContent).not.toContain("unknown reporter-1");
+});
+
+// Spec: F13, a problem report's pictures are seen by whoever reads the issue, small, and whole on request.
+it("shows an issue's pictures, each opening at full size", async () => {
+  await act(async () => {
+    root.render(createElement(DiscussionPanel, { projectId: "dmw-project", subject: { kind: "collection_version", value: "dmw@v1" } }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  const preview = host.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]');
+  expect(preview?.querySelector("img")?.getAttribute("src")).toBe("/fictional/issue-1/image-1");
+  await act(async () => { preview?.click(); await Promise.resolve(); });
+  expect(document.querySelector('[role="dialog"] img')?.getAttribute("src")).toBe("/fictional/issue-1/image-1");
 });
 
 async function showEmpty() {

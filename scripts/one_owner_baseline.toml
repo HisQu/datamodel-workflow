@@ -407,8 +407,8 @@ reason = "Candidate propose/resolve/dismiss, term rename and unit marking call c
 [[sites]]
 rule = "write-route"
 path = "server/src/dmw/api/routes/content/reviews/discussions.py"
-count = 5
-reason = "Comment, open/report issue, resolve and reopen write discussion records directly; ADR-0026-D6 needs discussion actions associated with their review subject step."
+count = 4
+reason = "Comment, open issue, resolve and reopen write discussion records directly; ADR-0026-D6 needs discussion actions associated with their review subject step."
 
 [[sites]]
 rule = "write-route"

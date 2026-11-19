@@ -27,6 +27,7 @@ from dmw.api.routes.content.references import references_router
 from dmw.api.routes.content.reviews.curation import curation_router
 from dmw.api.routes.content.reviews.discussions import discussions_router
 from dmw.api.routes.content.reviews.history import history_router
+from dmw.api.routes.content.reviews.problem_reports import problem_reports_router
 from dmw.api.routes.content.reviews.review_collaboration import review_collaboration_router
 from dmw.api.routes.content.reviews.reviews import reviews_router
 from dmw.api.routes.content.versions.versions import versions_router
@@ -44,6 +45,7 @@ CONTENT_ROUTERS: Final = (
     review_collaboration_router,
     curation_router,
     discussions_router,
+    problem_reports_router,
     workflow_saves_router,
     hosting_router,
     checkpoints_router,

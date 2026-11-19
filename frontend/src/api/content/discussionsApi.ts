@@ -1,4 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
+import { apiUrl } from "../http/apiConfiguration";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readInteger, readNullableString, readObject, readOneOf, readString, readStringRecord } from "../http/jsonDecoding";
 
@@ -44,6 +45,8 @@ export interface Issue {
   readonly revision: number;
   readonly openedBy: string;
   readonly openedAt: string;
+  /** Its pictures' IDs, oldest first (F13). */
+  readonly images: readonly string[];
 }
 
 export interface Discussion {
@@ -80,7 +83,13 @@ function readIssue(value: unknown): Issue {
     revision: readInteger(issue, "revision"),
     openedBy: readString(issue, "opened_by"),
     openedAt: readString(issue, "opened_at"),
+    images: readArray(issue["images"], "images", (image) => readString(readObject(image, "image"), "image_id")),
   };
+}
+
+/** A picture on the issue; whoever may read the issue's project sees it. */
+export function issueImageUrl(issueId: string, imageId: string): string {
+  return apiUrl(`/issues/${encodeURIComponent(issueId)}/images/${encodeURIComponent(imageId)}`);
 }
 
 function readDiscussion(value: unknown): Discussion {

@@ -18,24 +18,6 @@ server, the web app, the connector, the tools and the scripts:
   a DMW class under (`rdfs:subClassOf`) named again. Seeds and tests are data and fixtures,
   not code, and are not checked.
 
-Six rules of the workspace check (`docs/components/web-app.md`, WA-13), over `frontend/src/`:
-
-- `pane-layout`: only the workspace owner places a page beside another. An import of
-  `ResizableSplitPane` elsewhere is a finding, except in a named local inspector.
-- `beside-state`: the private `beside` link protocol. `beside` as a query key, a URL
-  parameter, or a storage key or scope, an import from a `beside/` folder, or a file in one, is
-  a finding. The word as another option's value (the workspace's `placement: "beside"`), a JSX
-  prop or a message key is not.
-- `split-address`: only the workspace owner writes `split`. `split` as a string or a query key
-  elsewhere is a finding.
-- `work-start-modal`: work starts in the Thread view, not in a modal. An import of `ModalShell`
-  is a finding, except for the named short decisions and readers.
-- `thread-start`: only the Thread view's preparation starts a Thread, a fork or a batch.
-- `view-lookup`: views own their lookups (ADR-0039). Work tabs show several views in one
-  document, so feature code finds its elements in its own element (a ref) and reads a selection
-  through `shared/selection/`. `document.getElementById`, `document.querySelector(All)` or a
-  `getSelection` call in `frontend/src/features/` is a finding.
-
 One rule of the kernel's references (C1-01), over the server's code (`server/src/dmw`):
 
 - `version-reference`: only `dmw.kernel.refs` (the text forms) and `dmw.kernel.reference_texts`
@@ -51,7 +33,8 @@ tests, the connector's packaging and the tools:
 Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed file may
 not gain sites, and the list only shrinks. Test files are not checked, except by `docker-labels`,
 whose root names them: a test's containers share the gate's host. The workflow design's four reuse
-rules are in `one_owner_reuse.py`. Run from the repository root (`just check-one-owner`); `--root`
+rules are in `one_owner_reuse.py`, the web app's six workspace rules (WA-13) in
+`one_owner_web.py`. Run from the repository root (`just check-one-owner`); `--root`
 checks another folder, which the check's own test uses. Standard library only.
 """
 
@@ -73,6 +56,7 @@ from one_owner_python import PYTHON_REGEX_CALLS, version_reference_sites
 from one_owner_reuse import REUSE_RULES
 from one_owner_server import SERVER_RULES
 from one_owner_sources import code_lines
+from one_owner_web import WEB_RULES
 from ratchet_baseline import Baseline, Baselined, compare
 
 if TYPE_CHECKING:
@@ -83,7 +67,6 @@ SKIPPED_DIRECTORIES: Final = frozenset(
     {".git", ".local", ".venv", "node_modules", "__pycache__", "dist", "generated", "tests", "test"}
 )
 _TEST_FILE: Final = re.compile(r"\.test\.[cm]?[jt]sx?$")
-_WEB_SOURCES: Final = frozenset({".ts", ".tsx"})
 
 _WHOLE_ENVIRONMENT: Final = re.compile(r"\bprocess\.env\b(?!\s*(?:\[|\??\.))")
 # The word, also right after a regex escape such as `\b` or `\s`.
@@ -114,55 +97,6 @@ _DESTRUCTURED_NAMESPACE: Final = re.compile(
 )
 
 
-def _import_of(module: str) -> re.Pattern[str]:
-    """An import, re-export or dynamic import whose module specifier ends in `module`."""
-    return re.compile(rf"""(?:\bfrom|\bimport)\s*\(?\s*["'](?:[^"']*/)?{module}(?:\.tsx?)?["']""")
-
-
-def _query_key(word: str) -> re.Pattern[str]:
-    """`word` as a whole string, or as a key in a query string; not a JSX prop or a message key."""
-    return re.compile(rf"""(["'`]){word}\1|[?&"'`]{word}=""")
-
-
-def _key_use(word: str) -> re.Pattern[str]:
-    """`word` as a query key, a URL parameter, or a storage key or scope (WA-13); nothing else."""
-    quoted = rf"""(?:"{word}"|'{word}'|`{word}`)"""
-    in_a_string = rf"""["'`][^"'`\s]*\b{word}\b[^"'`\s]*["'`]"""
-    return re.compile(
-        "|".join(
-            (
-                # A URL parameter: `?beside=source`, `&beside=`, a string starting with it.
-                rf"""[?&"'`]{word}=""",
-                # A key of a query: `query.get("beside")`, `params.set('beside', …)`.
-                rf"""\.(?:get|getAll|has|set|append|delete)\(\s*{quoted}""",
-                # A key in a query built from an object: `new URLSearchParams({ beside: … })`.
-                rf"""\bURLSearchParams\(\s*\{{[^}}]*\b{word}\s*:""",
-                # A constant that names the key or the scope: `BESIDE_QUERY_KEY = "beside"`.
-                rf"""\b\w*(?i:key|param|scope|query)\w*\s*(?::[^=]+)?=\s*{quoted}""",
-                # A storage key or scope: `storageScope="beside"`, `storageKey: "dmw.beside.width"`.
-                rf"""\bstorage(?:Scope|Key)\s*[=:]\s*\{{?[^\n]*?{in_a_string}""",
-                rf"""\b(?:local|session)Storage\.\w+\(\s*{in_a_string}""",
-            )
-        )
-    )
-
-
-_SPLIT_PANE_IMPORT: Final = _import_of("ResizableSplitPane")
-_BESIDE_KEY: Final = _key_use("beside")
-_BESIDE_FOLDER_IMPORT: Final = _import_of(r"""beside/[^"']+""")
-_SPLIT_KEY: Final = _query_key("split")
-_MODAL_IMPORT: Final = _import_of("ModalShell")
-# A call, not the declaration in `api/`. A batch starts when it is planned and when started,
-# with "start" or with a control chosen at run time.
-_WORK_START_CALL: Final = re.compile(
-    r"""(?<!function )\b(?:startThread|forkThread|planBatch)\("""
-    r"""|\bcontrolBatch\([^)]*(?:["']start["']|,\s*[A-Za-z_$][\w$]*\s*\))"""
-)
-# A lookup across the whole document: by id or selector, or the document's selection.
-_DOCUMENT_LOOKUP: Final = re.compile(
-    r"""\bdocument\.(?:getElementById|querySelector(?:All)?)\s*\(|\bgetSelection\s*\("""
-)
-
 
 @dataclass(frozen=True, slots=True)
 class Rule:
@@ -187,25 +121,6 @@ def service_pattern_sites(path: Path) -> Iterator[int]:
             bodies += [match[2] for match in _REGEX_CONSTRUCTOR.finditer(line)]
             if any(_SERVICE_WORD.search(body) for body in bodies):
                 yield number
-
-
-def _web_line_sites(*patterns: re.Pattern[str]) -> Callable[[Path], Iterator[int]]:
-    """The code lines of a web source file that match any of `patterns`."""
-
-    def sites(path: Path) -> Iterator[int]:
-        if path.suffix in _WEB_SOURCES:
-            for number, line in code_lines(path):
-                if any(pattern.search(line) for pattern in patterns):
-                    yield number
-
-    return sites
-
-
-def beside_state_sites(path: Path) -> Iterator[int]:
-    lines = set(_web_line_sites(_BESIDE_KEY, _BESIDE_FOLDER_IMPORT)(path))
-    if path.suffix in _WEB_SOURCES and "beside" in path.parent.parts:
-        lines.add(1)  # the file itself belongs to the protocol
-    yield from sorted(lines)
 
 
 def _python_service_sites(path: Path) -> Iterator[int]:
@@ -327,85 +242,6 @@ RULES: Final = (
         sites=service_pattern_sites,
     ),
     Rule(
-        name="pane-layout",
-        roots=("frontend/src",),
-        owners=(
-            "frontend/src/ui/layout/",
-            # A local inspector: the term tree beside the term's detail, inside one page.
-            "frontend/src/features/ontology/viewer/OntologyViewer.tsx",
-        ),
-        fix=(
-            "open the route beside with workspace.open(route, { placement: \"beside\" }) (WA-10, F90); "
-            "a local inspector needs an owner entry with its reason"
-        ),
-        sites=_web_line_sites(_SPLIT_PANE_IMPORT),
-    ),
-    Rule(
-        name="beside-state",
-        roots=("frontend/src",),
-        owners=("frontend/src/shell/workspace/legacyLinks.ts",),
-        fix="layout belongs to the workspace owner (WA-10); old links are translated in legacyLinks.ts",
-        sites=beside_state_sites,
-    ),
-    Rule(
-        name="split-address",
-        roots=("frontend/src",),
-        owners=("frontend/src/shell/workspace/",),
-        fix="use usePaneQuery(); only the workspace owner writes split (WA-10)",
-        sites=_web_line_sites(_SPLIT_KEY),
-    ),
-    Rule(
-        name="work-start-modal",
-        roots=("frontend/src",),
-        owners=(
-            "frontend/src/ui/overlays/",
-            # The workspace owner's one question, "Open in split view?" (WA-10).
-            "frontend/src/shell/workspace/",
-            # Short decisions that start no work (WA-11): an unsaved draft, attaching a
-            # connector, handing off, and New project with its name only (WA-5).
-            "frontend/src/features/processAuthoring/draft/UnsavedDraftGuard.tsx",
-            "frontend/src/features/threads/hosting/AttachConnectorDialog.tsx",
-            "frontend/src/features/threads/hosting/HandOffDialog.tsx",
-            "frontend/src/projects/create/NewProjectDialog.tsx",
-            # Snoozing a Thread in your own list until a chosen time (F44).
-            "frontend/src/features/threads/list/ThreadRowActions.tsx",
-            "frontend/src/features/threads/hosting/RenameThreadDialog.tsx",  # Its title (F68).
-            "frontend/src/features/access/group/NewGroupDialog.tsx",  # A group's name (GS-1).
-            "frontend/src/features/access/group/RenameGroupDialog.tsx",  # Its new name.
-            "frontend/src/features/access/group/CurateKindsDialog.tsx",  # Kinds it curates.
-            "frontend/src/features/access/changes/ReasonDialog.tsx",  # Why its keys (GS-4).
-            "frontend/src/features/access/invitations/InviteDialog.tsx",  # Addresses (GS-7).
-            "frontend/src/features/access/joinLinks/NewJoinLinkDialog.tsx",  # Link terms.
-            # Full-size readers of a text, which start no work (WA-11).
-            "frontend/src/ui/content/source/SourceView.tsx",
-            "frontend/src/ui/content/source/SourceDiff.tsx",
-        ),
-        fix=(
-            "work starts in the Thread view: threads.prepare(intent) (WA-11); "
-            "a short decision needs an owner entry with its reason"
-        ),
-        sites=_web_line_sites(_MODAL_IMPORT),
-    ),
-    Rule(
-        name="thread-start",
-        roots=("frontend/src",),
-        owners=("frontend/src/features/threads/prepare/",),
-        fix="start work through threads.prepare(intent) (WA-11)",
-        sites=_web_line_sites(_WORK_START_CALL),
-    ),
-    Rule(
-        name="view-lookup",
-        roots=("frontend/src/features",),
-        # The selection's owner, `frontend/src/shared/selection/`, lies outside the features.
-        owners=(),
-        fix=(
-            "find it in the view's own element (a ref, then element.querySelector), and read the "
-            "selection with selectedRangeIn from shared/selection (WA-10, ADR-0039): another tab "
-            "may show the same view"
-        ),
-        sites=_web_line_sites(_DOCUMENT_LOOKUP),
-    ),
-    Rule(
         name="version-reference",
         roots=("server/src/dmw",),
         owners=("server/src/dmw/kernel/refs.py", "server/src/dmw/kernel/reference_texts.py"),
@@ -428,7 +264,7 @@ RULES: Final = (
         ),
         sites=docker_label_sites,
     ),
-    *(Rule(*rule) for rule in (*SERVER_RULES, *REUSE_RULES)),
+    *(Rule(*rule) for rule in (*WEB_RULES, *SERVER_RULES, *REUSE_RULES)),
 )
 
 
