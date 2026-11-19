@@ -51,7 +51,7 @@ export function RepositoryStepResolve({ step, onCheckAgain }: { step: Repository
   if (current.outcome === "not_visible") {
     return (
       <>
-        {current.installationUrl === null ? null : <a className="app-link text-sm underline" href={current.installationUrl} target="_blank" rel="noopener noreferrer">{t("sources.import.cloud.private.installAction")}</a>}
+        {current.installationUrl === null ? null : <a className="app-link text-sm underline" href={current.installationUrl} target="_blank" rel="noopener noreferrer">{t("sources.import.cloud.private.installAction", { provider: current.providerName ?? provider })}</a>}
         {checkAgain}
       </>
     );

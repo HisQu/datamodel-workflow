@@ -31,14 +31,17 @@
       "revoked": "Getrennt. Auch {{provider}} hat DMWs Zugriff zurückgezogen.",
       "unsupported": "In DMW getrennt. Ziehen Sie DMWs Zugriff auch in Ihren {{provider}}-Einstellungen zurück."
     },
-    "install": "DMWs App in Repositorys installieren",
-    "installHint": "DMW liest nur die Repositorys, in denen Sie seine App installieren, und liest sie nur.",
     "needsReconnect": "{{provider}} nimmt diese Verbindung nicht mehr an.",
     "notConnected": "Nicht verbunden.",
     "off": {
       "not_configured": "Auf diesem Server nicht eingerichtet. Fragen Sie Ihre Administration.",
       "secret_unreadable": "Nicht eingerichtet: Der Server kann die Geheimnisse der Verbindung nicht lesen. Fragen Sie Ihre Administration.",
       "vault_off": "Nicht eingerichtet: Dem Server fehlt der Schlüssel, um Tokens verschlüsselt aufzubewahren. Fragen Sie Ihre Administration."
+    },
+    "offAdministrator": {
+      "not_configured": "Auf diesem Server nicht eingerichtet: Richten Sie es in der Konfiguration des Servers ein, in der Tabelle für externe Verbindungen.",
+      "secret_unreadable": "Nicht eingerichtet: Der Server kann eine Geheimnis-Datei nicht lesen, die die Tabelle für externe Verbindungen in seiner Konfiguration nennt; sein Protokoll sagt, welche.",
+      "vault_off": "Nicht eingerichtet: Die Tresor-Tabelle in der Konfiguration des Servers nennt keinen Schlüssel, um Tokens verschlüsselt aufzubewahren."
     },
     "title": "Verbindungen"
   },

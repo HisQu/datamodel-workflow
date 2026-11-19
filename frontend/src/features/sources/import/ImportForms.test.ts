@@ -74,7 +74,8 @@ vi.mock("../../../api/externalConnectionsApi", () => ({
   beginConnect: vi.fn(() => Promise.resolve("https://github.example.invalid/login/oauth/authorize")),
   checkRepository: vi.fn(() => Promise.resolve({
     outcome: fixture.repository, provider: "github", providerName: "GitHub",
-    connectionId: fixture.repository === "ready" ? "connection-gh" : null, repository: "team/letters", installationUrl: null,
+    connectionId: fixture.repository === "ready" ? "connection-gh" : null, repository: "team/letters",
+    installationUrl: fixture.repository === "not_visible" ? "https://github.example.invalid/apps/dmw/installations/new" : null,
   })),
 }));
 vi.mock("../../../api/content/corporaApi", () => ({
@@ -322,12 +323,17 @@ describe("Cloud, private repository (ADR-0035)", () => {
     expect(hostingApi.importFromCloud).toHaveBeenCalledWith("project", expect.objectContaining({ remote: "https://github.com/team/letters.git", externalConnectionId: "connection-gh" }));
   });
 
-  it("asks the server again once the App is installed, instead of keeping the old answer", async () => {
+  it("says where DMW is allowed to read a repository it cannot see, and asks the server again afterwards", async () => {
     fixture.repository = "not_visible";
     await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     await type("Repository address", "https://github.com/team/letters.git");
     await click("Connect and run the import");
-    expect(document.body.textContent).toContain("Install DMW's App on the repository first.");
+    // Johannes, 19 Nov: "this is not clear to the user!": the step says what is missing, that it
+    // may not be possible, and where it is allowed, in plain words.
+    expect(document.body.textContent).toContain("First allow DMW to read the repository.");
+    expect(document.body.textContent).toContain("DMW's App was not given team/letters.");
+    const allow = [...document.body.querySelectorAll("a")].find((link) => link.textContent === "Allow access on GitHub");
+    expect(allow?.getAttribute("href")).toBe("https://github.example.invalid/apps/dmw/installations/new");
 
     fixture.repository = "ready";
     await click("Check again");

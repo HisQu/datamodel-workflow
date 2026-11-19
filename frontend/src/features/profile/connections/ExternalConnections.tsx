@@ -2,6 +2,7 @@ import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { disconnect, listExternalConnections, type ProviderStatus, type RemoteRevocation } from "../../../api/externalConnectionsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -16,7 +17,8 @@ import { connectAndReturnHere } from "./connectProvider";
  * outside services such as GitHub, last on the Account page and condensed to one line per
  * service, its status and its action (F119, P-B). What a connection is and does is in the
  * help article the title links to (P-C); the consequences of an action show on hover or
- * focus, through the shared anchored tooltip.
+ * focus, through the shared anchored tooltip. Which repositories DMW's App may read is chosen
+ * on the provider, and the Cloud import offers that where it is needed, not here.
  */
 /** What a disconnect reported, for the provider it was about. */
 interface DisconnectReport {
@@ -63,15 +65,13 @@ function ProviderRow({ status, onDisconnected }: { status: ProviderStatus; onDis
   const connect = () => { submission.submit(() => connectAndReturnHere(status.provider)); };
   const tooltip = useAnchoredTooltip<string>();
   const hintId = useId();
-  // What an action does, on hover or focus (P-C); screen readers hear it as its description.
-  const hinted = (key: "installHint" | "disconnectHint") => ({
-    "aria-describedby": `${hintId}-${key}`,
-    ...tooltip.hoverProps(t(`profile.connections.${key}`)),
-    ...tooltip.focusProps(t(`profile.connections.${key}`)),
-  });
+  const disconnectHint = t("profile.connections.disconnectHint");
+  const { session } = useSession();
+  const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
 
-  // Not set up on the server: no action here, so the line says why and who can set it up (P-B).
-  const line = status.off !== null ? t(`profile.connections.off.${status.off}`)
+  // Not set up on the server: no action here, so the line says why and who can set it up, or,
+  // to an administrator, where (P-B).
+  const line = status.off !== null ? t(`profile.connections.${isAdministrator ? "offAdministrator" : "off"}.${status.off}`)
     : connection?.state === "active" ? t("profile.connections.connectedAs", { login: connection.accountLogin })
     : connection?.state === "needs_reconnect" ? t("profile.connections.needsReconnect", { provider })
     : t("profile.connections.notConnected");
@@ -81,13 +81,6 @@ function ProviderRow({ status, onDisconnected }: { status: ProviderStatus; onDis
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-medium">{provider}</span>
         <span className="app-help-text min-w-0 flex-1 text-sm">{line}</span>
-        {status.off === null && connection?.state === "active" && status.installationUrl !== null ? (
-          <>
-            <a className="app-link text-sm underline" href={status.installationUrl} target="_blank" rel="noopener noreferrer"
-              {...hinted("installHint")}>{t("profile.connections.install")}</a>
-            <span id={`${hintId}-installHint`} className="sr-only">{t("profile.connections.installHint")}</span>
-          </>
-        ) : null}
         {status.off === null && connection?.state !== "active" ? (
           <AppButton size="sm" variant="primary" disabled={busy} onClick={connect}>
             {t(connection === null ? "profile.connections.connect" : "profile.connections.connectAgain", { provider })}
@@ -95,13 +88,15 @@ function ProviderRow({ status, onDisconnected }: { status: ProviderStatus; onDis
         ) : null}
         {status.off === null && connection !== null ? (
           <>
-            <AppButton size="sm" variant="secondary" disabled={busy} {...hinted("disconnectHint")}
+            {/* What disconnecting does, on hover or focus (P-C); screen readers hear it as its description. */}
+            <AppButton size="sm" variant="secondary" disabled={busy} aria-describedby={hintId}
+              {...tooltip.hoverProps(disconnectHint)} {...tooltip.focusProps(disconnectHint)}
               onClick={() => {
                 submission.submit(async () => { onDisconnected({ provider, revocation: await disconnect(connection.id) }); });
               }}>
               {t("profile.connections.disconnect")}
             </AppButton>
-            <span id={`${hintId}-disconnectHint`} className="sr-only">{t("profile.connections.disconnectHint")}</span>
+            <span id={hintId} className="sr-only">{disconnectHint}</span>
           </>
         ) : null}
       </div>
