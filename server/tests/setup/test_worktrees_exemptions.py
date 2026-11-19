@@ -6,6 +6,7 @@ command that removes them named. Every other guard: test_worktrees.py."""
 from __future__ import annotations
 
 import importlib
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -87,6 +88,35 @@ def test_a_tree_another_guard_refuses_never_searches_the_other_worktrees(
     with pytest.raises(worktrees.Refused, match="changes or untracked files"):
         worktrees.retire(shared, "pkg", act=True)
     assert searched == []
+
+
+# Spec: the orchestrator's brief (19 Nov 2026): the search for links reads each folder of the other
+# worktrees once and asks nothing more per entry than its listing gave. With one lstat per entry,
+# one search over 325 worktrees took 592 s on this PC, and a retire runs it twice.
+def test_the_search_for_links_asks_nothing_per_entry_beyond_the_listing(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = made(worktrees, shared)
+    borrower = made(worktrees, shared, "borrower")
+    for number in range(20):
+        (borrower / f"entry-{number}.txt").write_text("fictional\n", encoding="utf-8")
+    asked: list[str] = []
+    # Path.stat and Path.lstat end here, as would a per-entry os.lstat; what os.scandir read
+    # doesn't (on POSIX DirEntry.stat asks the system itself, which this can't see).
+    for name in ("lstat", "stat"):
+        real = getattr(os, name)
+
+        def counted(
+            path: object, *arguments: object, _real: object = real, **options: object
+        ) -> object:
+            asked.append(Path(os.fspath(path)).name)  # type: ignore[call-overload]
+            return _real(path, *arguments, **options)  # type: ignore[operator]
+
+        monkeypatch.setattr(os, name, counted)
+    guards = worktrees_guards()
+
+    assert guards.links_into(guards.worktrees(shared), tree) == []
+    assert [name for name in asked if name.startswith("entry-")] == []
 
 
 def worktrees_guards() -> ModuleType:
