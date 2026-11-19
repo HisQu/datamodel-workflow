@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BATCH_ITEM_STATES,
@@ -15,6 +15,7 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ConfirmChecklist from "../../ui/forms/ConfirmChecklist";
+import Section from "../../ui/forms/Section";
 
 type Choice = "accept" | "reject";
 
@@ -46,7 +47,6 @@ export function WaitingResults({ batch, onChanged }: { batch: Batch; onChanged: 
 
 function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; waiting: BatchAcceptances; onChanged: () => void }) {
   const { t } = useTranslation();
-  const headingId = useId();
   const [checked, setChecked] = useState<{ of: BatchAcceptances; read: BatchAcceptances } | null>(null);
   const [outcome, setOutcome] = useState<{ choice: Choice; outcome: BulkOutcome } | null>(null);
   // One key per decision, kept until it is answered, so a retry after a lost answer is the same decision.
@@ -72,24 +72,26 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
   const acceptComment = decidable.some((result) => result.commentRequired) ? t("threads.humanStep.commentRequired") : null;
   const optionsKey = options.map((option) => option.id).join("|");
   return (
-    <section className="app-card space-y-2 p-3 text-sm" aria-labelledby={headingId}>
-      <h3 id={headingId} className="app-title font-semibold">
-        {t("batches.acceptances.title", { count: shown.results.length })}
-      </h3>
-      {current === null && decidable.length > 1 ? (
-        <AppButton
-          variant="secondary"
-          size="sm"
-          disabled={checking.state.status === "submitting"}
-          onClick={() => {
-            checking.submit(async () => {
-              setChecked({ of: waiting, read: await readBatchAcceptances(batchId, true) });
-            });
-          }}
-        >
-          {t("batches.acceptances.check", { count: decidable.length })}
-        </AppButton>
-      ) : null}
+    <Section
+      title={t("batches.acceptances.title", { count: shown.results.length })}
+      className="text-sm"
+      actions={
+        current === null && decidable.length > 1 ? (
+          <AppButton
+            variant="secondary"
+            size="sm"
+            disabled={checking.state.status === "submitting"}
+            onClick={() => {
+              checking.submit(async () => {
+                setChecked({ of: waiting, read: await readBatchAcceptances(batchId, true) });
+              });
+            }}
+          >
+            {t("batches.acceptances.check", { count: decidable.length })}
+          </AppButton>
+        ) : undefined
+      }
+    >
       {checking.state.status === "failed" ? <ErrorNotice error={checking.state.error} compact={true} /> : null}
       {current !== null && decidable.length > 1 ? (
         <div className="flex flex-wrap items-start gap-2">
@@ -119,7 +121,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
           <LeftOpen counts={countBy(outcome.outcome.leftOpen.map(leftOpenReason))} waitingElsewhere={0} />
         </div>
       )}
-    </section>
+    </Section>
   );
 }
 
