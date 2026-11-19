@@ -151,16 +151,10 @@ describe("a waiting tool version answered in the web app, through the running co
     // The API routes' check, started in the background, fails only once the runtime has stopped
     // everything else: the approval page, the last of its own parts, has stopped.
     let failLate = (): void => undefined;
-    let lateFailureDone = (): void => undefined;
-    const lateFailure = new Promise<void>((resolve) => { lateFailureDone = resolve; });
     vi.spyOn(CapabilityReporter.prototype, "refreshApiRoutes").mockReturnValue(new Promise<void>((_resolve, reject) => {
       failLate = () => { reject(new Error("fictional late failure")); };
     }));
-    const stopPage = ApprovalPageServer.prototype.stop;
-    vi.spyOn(ApprovalPageServer.prototype, "stop").mockImplementation(async function (this: ApprovalPageServer) {
-      await stopPage.call(this);
-      setImmediate(() => { failLate(); lateFailureDone(); });
-    });
+    const pageStops = vi.spyOn(ApprovalPageServer.prototype, "stop");
     const { hub, stopped, sink } = await runningConnector();
     let ended = false;
     void stopped.then(() => { ended = true; });
@@ -171,8 +165,11 @@ describe("a waiting tool version answered in the web app, through the running co
       write(line);
     });
     hub.send("connector.revoked", {});
+    await eventually(() => pageStops.mock.results.length > 0, 10_000);
+    await pageStops.mock.results[0]?.value;
+    // A turn of the event loop later: past every step the runtime takes once its page has stopped.
+    await new Promise<void>((resolve) => { setImmediate(() => { failLate(); resolve(); }); });
     await expect(stopped).resolves.toBe("revoked");
-    await lateFailure;
     expect(writtenAfterEnd).toEqual([]);
   });
 
