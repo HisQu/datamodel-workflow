@@ -13,7 +13,13 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import NOTHING_NEEDED, StepStart, WiringFacts, needed_steps
+from dmw.content.public.process import (
+    NOTHING_NEEDED,
+    StepContent,
+    StepStart,
+    WiringFacts,
+    needed_steps,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.lifecycles import StepProgressState
@@ -30,6 +36,32 @@ if TYPE_CHECKING:
 
 AUTO: Final = StepStart.AUTOMATIC
 FEEDBACK: Final = text_input("feedback")
+REVIEW: Final = StepContent.model_validate(
+    {
+        "kind": "step",
+        "definition": {
+            "kind": "human",
+            "name": "Review the marks",
+            "description": "A participant confirms or corrects the fictional marks.",
+            "instructions": "Confirm the marks, or correct them.",
+            "inputs": {"annotations": {"accepts": ["annotations"], "required": True}},
+            "response": {"kind": "review_output", "input": "annotations", "comment": "optional"},
+        },
+    }
+).definition
+ACCEPT: Final = StepContent.model_validate(
+    {
+        "kind": "step",
+        "definition": {
+            "kind": "human",
+            "name": "Accept the marks",
+            "description": "A curator accepts the fictional marks, or rejects them.",
+            "instructions": "Accept the marks, or reject them with a reason.",
+            "inputs": {"result": {"accepts": ["annotations"], "required": True}},
+            "response": {"kind": "decide_results", "input": "result"},
+        },
+    }
+).definition
 
 
 def _fed_by_outline(feedback: InputDeclaration) -> PlannedOutline:
@@ -71,6 +103,20 @@ def test_a_step_whose_output_is_there_already_is_needed_by_none() -> None:
 def test_a_run_value_that_fills_the_input_leaves_the_step_needed_by_none() -> None:
     given = WiringFacts(values={"draft.feedback": "Fictional feedback"})
     assert _needs(_fed_by_outline(FEEDBACK), given) == {}
+
+
+def test_a_review_whose_result_an_acceptance_step_decides_is_needed_by_none() -> None:
+    """ADR-0047, D3: acceptance takes up each review of its result's chain that was passed
+    over, so neither the review it decides nor an earlier review in that chain is needed, and
+    a batch's "review at the end" defers them. The step the chain reviews stays needed."""
+    reviewed: dict[str, tuple[str, str]] = {"annotations": ("annotate", "result")}
+    workflow = planned(
+        ("annotate", agent_step(), AUTO, {}),
+        ("review", REVIEW, AUTO, reviewed),
+        ("check", REVIEW, AUTO, {"annotations": ("review", "result")}),
+        ("accept", ACCEPT, AUTO, {"result": ("check", "result")}),
+    )
+    assert _needs(workflow) == {"annotate": frozenset({"review.annotations"})}
 
 
 def test_skipping_or_deferring_a_step_a_later_step_needs_is_refused() -> None:
