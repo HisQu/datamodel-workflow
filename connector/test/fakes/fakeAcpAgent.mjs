@@ -197,7 +197,7 @@ agent({ name: "fake-acp-agent" })
   .onRequest(methods.agent.authenticate, () => new Promise(() => {}))
   .onRequest(methods.agent.session.new, (context) => {
     if (scenario === "auth_required") throw RequestError.authRequired();
-    if (scenario === "session_new_hangs") return new Promise(() => {});
+    if (scenario === "session_new_hangs") return hangWithGrandchild();
     // A session refused as codex-acp passes on its program's refusal, with a fictional DMW token and a local path in it.
     if (scenario === "session_new_refused") {
       throw RequestError.internalError({ details: "thread/start failed: invalid configuration (mcp_servers.dmw: Bearer dmwm_fictionaltoken0123456789, /home/someone/.codex/config.toml)" });
