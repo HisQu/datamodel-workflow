@@ -9,7 +9,7 @@ import { ConfigurationWriter } from "../config/configurationWriter.js";
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import { ConfigurationError, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
-import { lacksItsProgram, type PinnedDownload, type PinnedDownloads } from "../packaged/pinnedDownloads.js";
+import { lacksItsProgram, pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import type { AgentProgramChoice, AgentSignInStart } from "../protocol/messages.js";
 import { signInAgent, type SignInOptions } from "../routes/acp/agentSignIn.js";
 
@@ -191,11 +191,15 @@ export class RuntimeAgentControl implements AgentControl {
     // Not here and not to be fetched: refused before anything is switched.
     if (!bundled.present && (!bundled.downloadable || lacksItsProgram(pinned))) return "not_available";
     if (!this.setProgram(agentId, "bundled")) return "not_available";
-    if (bundled.present) return "switched";
-    // Not here: this press fetches it, again after a failed download; one already running is on its way too.
-    const started = this.startDownload(agentId);
+    // Saved from here on: the answer says the state now, never "nothing changed".
     const fetching = this.pinnedFor(agentId);
-    return started || (fetching !== null && this.input.downloads.status(fetching).state === "downloading") ? "downloading" : "not_available";
+    const here = (): boolean => fetching !== null && pinnedProgramPath(fetching) !== null;
+    if (bundled.present || here()) return "switched";
+    // Not here: this press fetches it, again after a failed download.
+    if (this.startDownload(agentId)) return "downloading";
+    // None started: one runs, or one finished meanwhile. A chosen bundled program the connector
+    // fetches by itself in any case (`downloadsByItself`).
+    return here() ? "switched" : "downloading";
   }
 
   /**
