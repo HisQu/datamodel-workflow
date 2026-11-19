@@ -9,23 +9,31 @@
 # [translations."de"]
 # name = "read_pinned_ontology_files"
 # description = "Liest Ontologiedateien aus einem lokalen Git-Klon, prüft ihren Commit und berechnet ihre Dateiprüfsummen für den Import."
+# input_labels = {"manifest" = "Modulliste"}
+# input_descriptions = {"manifest" = "Die Datei im Arbeitsverzeichnis, die das Repository, seinen Commit, die Lizenz und jedes zu importierende Ontologiemodul nennt."}
+# output_labels = {"modules" = "Moduldateien", "pins" = "Festlegungen", "report" = "Bericht"}
+# output_descriptions = {"modules" = "Jede Moduldatei genau wie im Repository, damit der nächste Schritt sie unverändert vorschlägt.", "pins" = "Was das Projekt festhält, um jedes importierte Modul bei seiner geprüften Version zu halten.", "report" = "Für jede Datei: ihr Modul, ihre Größe, ihre Prüfsumme und die Ontologie, die sie angibt; keine weiteren Dateiinhalte."}
 #
 # [inputs.manifest]
+# label = "Module list"
 # accepts = ["text"]
 # required = true
-# description = "Path, relative to the workspace, of the pin manifest: a JSON object with repository, commit, checkout (the clone's folder, relative to the workspace), licence and modules (each a path inside the checkout, a name and optionally the module's item ID)."
+# description = "The file in the workspace that names the repository, its commit, the licence and each ontology module to import."
 #
 # [outputs.modules]
+# label = "Module files"
 # kind = "text"
-# description = "Each file as it is in the checkout, in a fenced turtle block headed by its path, module name and item ID, for the next step to propose unchanged."
+# description = "Each module file exactly as it is in the repository, for the next step to propose unchanged."
 #
 # [outputs.pins]
+# label = "Pins"
 # kind = "text"
-# description = "The content of the dmw-upstream-modules/1 artifact: one pin per file, with the module item ID to create or replace."
+# description = "What the project records to keep each imported module at its reviewed version."
 #
 # [outputs.report]
+# label = "Report"
 # kind = "text"
-# description = "Per file: path, module name and item ID, bytes, SHA-256, and the ontology and version IRIs it declares. No other file contents."
+# description = "For each file: its module, its size, its checksum and the ontology it declares; no other file contents."
 #
 # [limits]
 # timeout_seconds = 60

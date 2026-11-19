@@ -9,36 +9,53 @@
 # [translations."de"]
 # name = "merge_rankings"
 # description = "Führt zwei Ranglisten mit gleicher Gewichtung zusammen."
+# input_labels = {"first" = "Erste Rangfolge", "second" = "Zweite Rangfolge"}
+# input_descriptions = {"first" = "Eine Rangfolge derselben Texte, die besten zuerst.", "second" = "Die andere Rangfolge, die besten zuerst."}
+# setting_labels = {"depth" = "Gelesene Plätze", "k" = "Glättung", "maximum_results" = "Treffer"}
+# setting_descriptions = {"depth" = "Wie viele der oberen Plätze jeder Rangfolge zusammengeführt werden.", "k" = "Wie stark untere Plätze noch zählen; ein größerer Wert gleicht die beiden Rangfolgen stärker an.", "maximum_results" = "Wie viele zusammengeführte Treffer höchstens behalten werden."}
+# output_labels = {"ranking" = "Gemeinsame Rangfolge"}
+# output_descriptions = {"ranking" = "Beide Rangfolgen mit gleichem Gewicht zusammengeführt, die besten zuerst."}
 #
 # [inputs.first]
+# label = "First ranking"
 # accepts = ["item_refs"]
 # required = true
+# description = "One ranking of the same texts, best first."
 #
 # [inputs.second]
+# label = "Second ranking"
 # accepts = ["item_refs"]
 # required = true
+# description = "The other ranking, best first."
 #
 # [parameters.depth]
+# label = "Places read"
 # type = "integer"
 # minimum = 1
 # maximum = 100
 # default = 100
+# description = "How many top places of each ranking are combined."
 #
 # [parameters.k]
+# label = "Smoothing"
 # type = "integer"
 # minimum = 1
 # maximum = 1000
 # default = 60
+# description = "How much lower places still count; a larger value evens out the two rankings more."
 #
 # [parameters.maximum_results]
+# label = "Results"
 # type = "integer"
 # minimum = 1
 # maximum = 200
 # default = 100
+# description = "How many combined results to keep at most."
 #
 # [outputs.ranking]
+# label = "Combined ranking"
 # kind = "item_refs"
-# description = "Best-first fused references scored as the sum of 1/(k + one-based rank)."
+# description = "Both rankings combined with equal weight, best first."
 #
 # [limits]
 # timeout_seconds = 120

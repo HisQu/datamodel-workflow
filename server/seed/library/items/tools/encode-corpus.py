@@ -9,29 +9,43 @@
 # [translations."de"]
 # name = "encode_corpus"
 # description = "Kodiert die erweiterten Einträge eines Korpus mit dem gebundenen Embedding-Modell, ein Vektor je Untereintrag mit seinem Kopf, als gespeicherte Datensätze."
+# input_labels = {"expanded" = "Ausgeschriebene Einträge"}
+# input_descriptions = {"expanded" = "Kopf und Untereinträge jedes Dokuments mit ausgeschriebenen Abkürzungen, aus einem früheren Schritt desselben Durchlaufs."}
+# setting_labels = {"batch_size" = "Stapelgröße", "header_type" = "Kopfteil", "part_type" = "Untereintragsteil"}
+# setting_descriptions = {"batch_size" = "Wie viele Texte gemeinsam kodiert werden; mehr ist schneller, braucht aber mehr Speicher.", "header_type" = "Welche Art von Textteil als Kopf eines Dokuments gilt.", "part_type" = "Welche Art von Textteil als Untereintrag gilt."}
+# output_labels = {"vectors" = "Gespeicherte Vektoren"}
+# output_descriptions = {"vectors" = "Ein gespeicherter Datensatz je Dokument: ein Vektor für jeden seiner Texte und die Länge jedes Textes, um später ähnliche Einträge zu finden."}
 #
 # [inputs.expanded]
+# label = "Expanded entries"
 # accepts = ["derived"]
 # required = true
-# description = "expanded-units/1 from expand_abbreviations in the same Run: each document's header and subentries, abbreviations written out."
+# description = "Each document's header and subentries with abbreviations written out, from an earlier step of the same Run."
 #
 # [parameters.batch_size]
+# label = "Batch size"
 # type = "integer"
 # minimum = 1
 # maximum = 512
 # default = 32
+# description = "How many texts are encoded together; more is faster but needs more memory."
 #
 # [parameters.header_type]
+# label = "Header part"
 # type = "string"
 # default = "head"
+# description = "Which kind of text part counts as a document's header."
 #
 # [parameters.part_type]
+# label = "Subentry part"
 # type = "string"
 # default = "subentry"
+# description = "Which kind of text part counts as a subentry."
 #
 # [outputs.vectors]
+# label = "Stored vectors"
 # kind = "derived_records"
-# description = "One corpus-vectors/1 record per document: its unit vectors, L2-normalised, and their raw text lengths."
+# description = "One stored record per document: a vector for each of its texts and each text's length, to find similar entries later."
 #
 # [model]
 # location = "local"

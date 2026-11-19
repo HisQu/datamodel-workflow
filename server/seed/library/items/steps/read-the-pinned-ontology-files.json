@@ -17,7 +17,7 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a15b43-5293-75c7-aaba-5d7fa47110c6@ba12f039c80292f3bf668b7e25da347554d4e832",
+  "tool": "01a15b43-5293-75c7-aaba-5d7fa47110c6@b46f892e68560f1829817567c75ab1dbcb8ed214",
   "translations": {
     "de": {
       "description": "Prüft die Ontologiedateien gegen ihre festgelegten Versionen.",

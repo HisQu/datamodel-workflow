@@ -26,7 +26,7 @@
   "parameters": {"count": 5, "policy": "mean_pooling"},
   "propose": null,
   "requirements": [],
-  "tool": "01a19dc1-de53-7d4a-9742-36ebe8aaa9ac@2102338df27eb60433a626e48916a555834fcb76",
+  "tool": "01a19dc1-de53-7d4a-9742-36ebe8aaa9ac@19a043653110cc8960b6b68174c9179282095510",
   "translations": {
     "de": {
       "description": "Ordnet die zulässigen Beispiele nach den gespeicherten Vektoren des Eintrags und ihren und behält die ähnlichsten; nichts wird erweitert oder kodiert.",

@@ -40,7 +40,7 @@
   "parameters": {"maximum_examples": 3},
   "propose": null,
   "requirements": [],
-  "tool": "01a15806-d722-75c5-a78e-28c0aa64b7bf@6c503fad6e952bb88f880e3ea5fb37a814eb7ed2",
+  "tool": "01a15806-d722-75c5-a78e-28c0aa64b7bf@0bca9d4b3f3e5b1c7ac97af6d1e3b5fd2b3ff1c8",
   "translations": {
     "de": {
       "description": "Prüft jeden Begriffsauslöser am gebundenen Korpus und zeigt fehlende Treffer zur Prüfung an.",

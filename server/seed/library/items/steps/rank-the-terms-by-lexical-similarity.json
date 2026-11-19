@@ -28,7 +28,7 @@
   "parameters": {"depth": 20, "exclude_exact": false},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb@8b36be403fbea547d39ca6db4a013039f3129bc3",
+  "tool": "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb@e65606471c27ca5ad3fda8b99f328777b398e4d0",
   "translations": {
     "de": {
       "description": "Ordnet die Ontologiebegriffskarten nach lexikalischer Ähnlichkeit zum Eintrag.",

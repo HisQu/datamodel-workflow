@@ -2,24 +2,31 @@
 # format = "dmw-tool/1"
 # item_id = "01a158ba-27e7-7550-a673-1d9c481bb1fd"
 # name = "import_document_records"
-# description = "Read document records from a JSON Lines file in the workspace and hand them to DMW, which checks them when it proposes the import."
+# description = "Read document records from a file in the workspace and hand them to DMW, which checks them when it proposes the import."
 # runtime = "python"
 # model_use = "none"
 #
 # [translations."de"]
 # name = "import_document_records"
-# description = "Liest Dokumentdatensätze aus einer JSON-Lines-Datei im Arbeitsverzeichnis und übergibt sie DMW, das sie beim Vorschlag prüft."
+# description = "Liest Dokumentdatensätze aus einer Datei im Arbeitsverzeichnis und übergibt sie DMW, das sie beim Vorschlag prüft."
+# input_labels = {"path" = "Datensatzdatei"}
+# input_descriptions = {"path" = "Die Datei im Arbeitsverzeichnis mit den Dokumentdatensätzen, ein Datensatz je Zeile, wie DMW sie exportiert."}
+# output_labels = {"corpus" = "Dokumente", "report" = "Bericht"}
+# output_descriptions = {"corpus" = "Die Dokumentdatensätze wie gelesen; DMW prüft sie beim Vorschlag des Imports gegen das Korpus.", "report" = "Wie viele Datensätze gelesen wurden; keine Dokumentinhalte."}
 #
 # [inputs.path]
+# label = "Records file"
 # accepts = ["text"]
 # required = true
-# description = "Path to a UTF-8 JSON Lines file, relative to the workspace."
+# description = "The file in the workspace that holds the document records, one record per line, as DMW exports them."
 #
 # [outputs.corpus]
+# label = "Documents"
 # kind = "corpus_import"
-# description = "The document records as read, without conversion; DMW checks them against the destination corpus when it proposes them."
+# description = "The document records as read; DMW checks them against the corpus when it proposes the import."
 #
 # [outputs.report]
+# label = "Report"
 # kind = "text"
 # description = "How many records were read; no document contents."
 #
