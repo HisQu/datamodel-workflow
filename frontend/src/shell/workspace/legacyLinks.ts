@@ -1,7 +1,7 @@
 import { matchPath } from "react-router";
 import { ONTOLOGY_QUERY_KEYS, readOntologySelectionFromQuery, withOntologyView } from "../../features/ontology/ontologySelection";
 import { parseContentAddress } from "../../shared/references/contentReferences";
-import { appPaths, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
+import { appPaths, pathOfRenamedSection, ROUTE_PATTERNS, WORKFLOW_THREAD_PARAMETER } from "../../shared/routing/appPaths";
 import { mainPathOf, sidePathOf, SPLIT_PARAMETER, type AddressParts } from "./workspaceAddress";
 import type { AppPath } from "./workspaceTypes";
 
@@ -16,7 +16,9 @@ import type { AppPath } from "./workspaceTypes";
  * - `/threads/<id>?beside=source` → the Thread, and its subject document beside it, which
  *   only the server knows (`subjectOfThread`).
  *
- * This file is the only code that reads `beside` and `split`.
+ * This file is the only code that reads `beside` and `split`. An address from before the
+ * project was part of every address (Q-37) opens in its project through `PlaceGate`; the
+ * redirect stays (NFR-16).
  */
 const BESIDE_PARAMETER = "beside";
 const BESIDE_THREAD_PARAMETER = "thread";
@@ -68,6 +70,17 @@ export function translateLegacyLink(address: AddressParts): LegacyLinkTranslatio
     return { kind: "subjectOfThread", main, threadId: routeThreadId };
   }
   return { kind: "pair", main, side: existingSide };
+}
+
+/**
+ * The place an address from before Q-37 names, after the redirects that rename it: `/sources/…` is
+ * `/documents/…`, and a Workflow's `?thread=<id>` is that Run's graph (F103, WD-4), so the Run names the project.
+ */
+export function currentPlaceOf(address: AddressParts): AppPath {
+  const runOfWorkflow = matchPath(ROUTE_PATTERNS.workflow, address.pathname) === null ? null : new URLSearchParams(address.search).get(WORKFLOW_THREAD_PARAMETER);
+  if (runOfWorkflow !== null && runOfWorkflow !== "") return appPaths.runGraph(runOfWorkflow);
+  const renamed = [ROUTE_PATTERNS.legacySources, ROUTE_PATTERNS.legacyOntology, ROUTE_PATTERNS.legacyData].some((pattern) => matchPath(pattern, address.pathname) !== null);
+  return renamed ? pathOfRenamedSection(address.pathname, address.search, address.hash) : `${address.pathname}${address.search}${address.hash}`;
 }
 
 /** The route of a Thread's subject, a document `VersionRef` or a `SegmentRef`, or `null` without one. */

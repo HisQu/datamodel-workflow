@@ -15,8 +15,12 @@ import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows
  * and a segment of a document is the URL fragment, so the address reads as the server's
  * segment reference `<id>@<version>#<segment path>`.
  *
- * The project is chosen in the shell and not part of addresses yet (Q-37 is open). Document
- * references are unique across projects, so document addresses need none.
+ * The project is part of the address (Q-37, decided 20 Oct: "a link must name everything
+ * needed to open the same item again (NFR-16), and users can work in two projects in two
+ * tabs"). A page in a project has the address `/p/<project>` + its place; the builders below
+ * build places, and a work tab's router adds its project to them as its basename
+ * (ADR-0039). `placeAddress` names another project's place. `ROUTE_SCOPES` (`routeScopes.ts`) says which
+ * routes are places in a project and which pages stand outside every project.
  *
  * Action handoffs also use query parameters: pairing takes `?user_code=` from the
  * connector (RFC 8628), and Workflow edit mode consumes `?add=<exact item version>`
@@ -53,12 +57,15 @@ export const ROUTE_PATTERNS = {
   administrationGroup: "/administration/groups/:groupId",
   administrationDeletedProjects: "/administration/deleted-projects",
   projects: "/projects",
-  projectSettings: "/projects/:projectId/settings",
-  projectSettingsAccess: "/projects/:projectId/settings/access",
-  projectSettingsGroup: "/projects/:projectId/settings/access/groups/:groupId",
-  projectSettingsRules: "/projects/:projectId/settings/rules",
-  projectSettingsHistory: "/projects/:projectId/settings/history",
-  projectSettingsGeneral: "/projects/:projectId/settings/general",
+  /** A project's settings (WA-5), a place in the project like any other. */
+  projectSettings: "/settings",
+  projectSettingsAccess: "/settings/access",
+  projectSettingsGroup: "/settings/access/groups/:groupId",
+  projectSettingsRules: "/settings/rules",
+  projectSettingsHistory: "/settings/history",
+  projectSettingsGeneral: "/settings/general",
+  /** Settings' addresses from before the project was part of every address; they open the same tab of `/p/<project>/settings`. */
+  legacyProjectSettings: "/projects/:projectId/settings/*",
   /** The chosen project's issues (W-08b). */
   projectIssues: "/issues",
   /** The Documents section (web-app.md WA-7); the code keeps its older name "sources". */
@@ -173,8 +180,52 @@ export interface OntologyLocation {
   readonly termIri?: string | null;
 }
 
-function projectSettingsPath(projectId: string): string {
-  return `${ROUTE_PATTERNS.projects}/${encodePathSegment(projectId)}/settings`;
+/** Where a project's addresses start: `/p/<project>/…`. */
+const PROJECT_ADDRESS_START = "/p/";
+
+/** The base of project `segment`'s addresses, `/p/<segment>`: a work tab's router basename. */
+export function projectBase(segment: string): string {
+  return `${PROJECT_ADDRESS_START}${encodePathSegment(segment)}`;
+}
+
+/** The address of `place`, a path these builders make for a project page, in project `projectId`. */
+export function placeAddress(projectId: string, place: string): string {
+  return place === "/" ? projectBase(projectId) : `${projectBase(projectId)}${place.startsWith("/") ? place : `/${place}`}`;
+}
+
+/** A project address split: which project, and the place in it with its query and fragment. */
+export interface ProjectAddress {
+  /** The project as the address names it. Today its ID; a readable name could be accepted here later without another scheme (Q-37). */
+  readonly projectSegment: string;
+  readonly place: string;
+}
+
+/**
+ * The project and place `address` names, or `null` when it names no project (a page outside
+ * every project, or an address from before Q-37). Where a project address holds another one
+ * (`/p/a/p/b/…`, a full address followed as a place), the inner one is what was named.
+ */
+export function projectAddressOf(address: string): ProjectAddress | null {
+  let found: ProjectAddress | null = null;
+  let rest = address;
+  for (;;) {
+    if (!rest.startsWith(PROJECT_ADDRESS_START)) return found;
+    const end = rest.slice(PROJECT_ADDRESS_START.length).search(/[/?#]/);
+    const segmentEnd = end === -1 ? rest.length : PROJECT_ADDRESS_START.length + end;
+    const segment = safeDecode(rest.slice(PROJECT_ADDRESS_START.length, segmentEnd));
+    if (segment === null || segment === "") return found;
+    const place = rest.slice(segmentEnd);
+    rest = place.startsWith("/") ? place : `/${place}`;
+    found = { projectSegment: segment, place: rest };
+  }
+}
+
+function safeDecode(text: string): string | null {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return null;
+  }
 }
 
 export const appPaths = {
@@ -214,16 +265,16 @@ export const appPaths = {
   /** A help page, and optionally one of its sections as the fragment (WA-6). */
   help: (page: string, section: string | null = null) =>
     `${ROUTE_PATTERNS.help}/${encodePathSegment(page)}${section === null ? "" : `#${section}`}`,
-  /** One project's settings (web-app.md WA-5); it opens on Access. */
-  projectSettings: (projectId: string) => projectSettingsPath(projectId),
+  /** The project's settings (web-app.md WA-5); it opens on Access. */
+  projectSettings: () => ROUTE_PATTERNS.projectSettings,
   /** The project's groups and people; with a person, their access panel open. */
-  projectSettingsAccess: (projectId: string, personId: string | null = null) =>
-    `${projectSettingsPath(projectId)}/access${personId === null ? "" : `?${new URLSearchParams({ [ACCESS_PERSON_PARAMETER]: personId }).toString()}`}`,
+  projectSettingsAccess: (personId: string | null = null) =>
+    `${ROUTE_PATTERNS.projectSettingsAccess}${personId === null ? "" : `?${new URLSearchParams({ [ACCESS_PERSON_PARAMETER]: personId }).toString()}`}`,
   /** One of the project's groups, or an installation group it includes, on its own screen. */
-  projectSettingsGroup: (projectId: string, groupId: string) => `${projectSettingsPath(projectId)}/access/groups/${encodePathSegment(groupId)}`,
-  projectSettingsRules: (projectId: string) => `${projectSettingsPath(projectId)}/rules`,
-  projectSettingsHistory: (projectId: string) => `${projectSettingsPath(projectId)}/history`,
-  projectSettingsGeneral: (projectId: string) => `${projectSettingsPath(projectId)}/general`,
+  projectSettingsGroup: (groupId: string) => `${ROUTE_PATTERNS.projectSettingsAccess}/groups/${encodePathSegment(groupId)}`,
+  projectSettingsRules: () => ROUTE_PATTERNS.projectSettingsRules,
+  projectSettingsHistory: () => ROUTE_PATTERNS.projectSettingsHistory,
+  projectSettingsGeneral: () => ROUTE_PATTERNS.projectSettingsGeneral,
   /** The chosen project's issues; on the DMW project, the problem reports (W-08b). */
   projectIssues: () => ROUTE_PATTERNS.projectIssues,
   sources: () => ROUTE_PATTERNS.sources,

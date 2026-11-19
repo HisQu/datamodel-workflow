@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDocumentAddress } from "../references/contentReferences";
-import { appPaths, entryNumberOfFragment, pathOfRenamedSection, segmentPathOfFragment } from "./appPaths";
+import { appPaths, entryNumberOfFragment, pathOfRenamedSection, placeAddress, projectAddressOf, segmentPathOfFragment } from "./appPaths";
 
 // Fictional identifiers in the server's forms: a UUIDv7 item ID and a Git blob ID.
 const DOCUMENT_ID = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a";
@@ -40,9 +40,19 @@ describe("addresses from before a section's rename (WA-7, I-10)", () => {
   });
 });
 
-describe("project settings paths", () => {
-  it("put the project in the path", () => {
-    expect(appPaths.projectSettings("a project")).toBe("/projects/a%20project/settings");
+// Spec: Q-37 (decided 20 Oct): "a link must name everything needed to open the same item again (NFR-16), and users
+// can work in two projects in two tabs": every working route names its project, `/p/<project>/…`.
+describe("project addresses", () => {
+  it("name the project before the place, with the place's query and fragment kept", () => {
+    expect(placeAddress("project-a", appPaths.thread("run-1", 12))).toBe("/p/project-a/threads/run-1#12");
+    expect(placeAddress("a project", appPaths.projectSettingsAccess("person-1"))).toBe("/p/a%20project/settings/access?person=person-1");
+    expect(projectAddressOf("/p/a%20project/settings/access?person=person-1")).toEqual({ projectSegment: "a project", place: "/settings/access?person=person-1" });
+  });
+
+  it("read no project from an address that names none, and the inner one from an address followed as a place", () => {
+    expect(projectAddressOf(appPaths.thread("run-1"))).toBeNull();
+    expect(projectAddressOf("/profile")).toBeNull();
+    expect(projectAddressOf("/p/project-a/p/project-b/documents")).toEqual({ projectSegment: "project-b", place: "/documents" });
   });
 });
 

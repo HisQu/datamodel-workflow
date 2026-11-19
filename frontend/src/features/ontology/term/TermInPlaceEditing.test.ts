@@ -48,7 +48,6 @@ const PROJECTS = {
     status: "loaded",
     value: { project: { projectId: "fictional", name: "Fictional", installationOwned: false, basis: null }, decisions: allowing(["propose_change"], "fictional") },
   },
-  selectProject: () => undefined,
   mayChoose: () => true,
   reloadProjects: () => undefined,
   refreshSelectedProject: () => undefined,
