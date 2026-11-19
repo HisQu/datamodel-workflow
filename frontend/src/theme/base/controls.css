@@ -115,9 +115,11 @@
 .app-textarea {
   --app-textarea-frame: calc(2 * var(--app-input-padding-block, 0px) + 2 * var(--app-border-width));
   field-sizing: content;
-  min-height: calc(var(--app-textarea-rows, 2) * 1lh + var(--app-textarea-frame));
+  --app-textarea-cap: min(60vh, calc(var(--app-textarea-max-rows, 1000) * 1lh + var(--app-textarea-frame)));
+  /* It opens at its rows, but never taller than its cap: a long editor on a short window. */
+  min-height: min(var(--app-textarea-cap), calc(var(--app-textarea-rows, 2) * 1lh + var(--app-textarea-frame)));
   max-height: 60vh;
-  max-height: min(60vh, calc(var(--app-textarea-max-rows, 1000) * 1lh + var(--app-textarea-frame)));
+  max-height: var(--app-textarea-cap);
   resize: vertical;
 }
 
