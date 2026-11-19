@@ -83,7 +83,7 @@ class StepDisplayState(StrEnum):
     SKIPPED = "skipped"
     DEFERRED = "deferred"
     """A review passed over that a later step takes up: the step that accepts the result
-    reviews it there (ADR-0046, D3; built provisionally, awaiting acceptance)."""
+    reviews it there (ADR-0047, D3; built provisionally, awaiting acceptance)."""
 
 
 class WaitKind(StrEnum):

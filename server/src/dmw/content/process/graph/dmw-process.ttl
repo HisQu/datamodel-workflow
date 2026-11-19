@@ -2017,7 +2017,7 @@ dmwp:needsPersonInput a owl:DatatypeProperty ;
 
 # Johannes, 13 Nov 2026, 20:12: a step is skipped only where no later step needs what it
 # delivers. Derived like dmwp:needsPersonInput, never stated by an author; built
-# provisionally, awaiting acceptance (ADR-0046).
+# provisionally, awaiting acceptance (ADR-0047).
 
 dmwp:skippable a owl:DatatypeProperty ;
     rdfs:domain dmwp:WorkflowStep ;
@@ -2027,8 +2027,8 @@ dmwp:skippable a owl:DatatypeProperty ;
         "Ob ein Lauf den platzierten Schritt überspringen darf: Kein späterer Schritt des Workflows hat eine erforderliche Eingabe, die nur seine Ausgabe füllt, weil keine Verbindung, kein Standardwert und kein Wert des Laufs sie abdeckt."@de ;
     obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/outline dmwp:skippable false . The draft step requires the outline it writes."@en ,
         "ex:items/wf-tag-places/v2/steps/outline dmwp:skippable false . Der Entwurfsschritt braucht die Gliederung, die er schreibt."@de ;
-    skos:scopeNote "A fact of the placement before anything ran: in one run, a step whose output is there already, or whose later input a run's value fills, may be skipped too. A step that may not be skipped is run instead; until a person can give its result in its place (ADR-0046 D2), one that failed may still be skipped, and the later step asks a person for what it lacks. Not stated for a placement inside a sub-workflow, as dmwp:needsPersonInput is not."@en ,
-        "Eine Tatsache der Platzierung, bevor etwas lief: In einem Lauf darf auch ein Schritt übersprungen werden, dessen Ausgabe schon vorliegt oder dessen spätere Eingabe ein Wert des Laufs füllt. Ein Schritt, der nicht übersprungen werden darf, wird stattdessen ausgeführt; bis eine Person sein Ergebnis an seiner Stelle geben kann (ADR-0046 D2), darf einer, der fehlschlug, noch übersprungen werden, und der spätere Schritt fragt eine Person nach dem, was ihm fehlt. Nicht angegeben für eine Platzierung in einem Unter-Workflow, wie dmwp:needsPersonInput."@de ;
+    skos:scopeNote "A fact of the placement before anything ran: in one run, a step whose output is there already, or whose later input a run's value fills, may be skipped too. A step that may not be skipped is run instead; until a person can give its result in its place (ADR-0047 D2), one that failed may still be skipped, and the later step asks a person for what it lacks. Not stated for a placement inside a sub-workflow, as dmwp:needsPersonInput is not."@en ,
+        "Eine Tatsache der Platzierung, bevor etwas lief: In einem Lauf darf auch ein Schritt übersprungen werden, dessen Ausgabe schon vorliegt oder dessen spätere Eingabe ein Wert des Laufs füllt. Ein Schritt, der nicht übersprungen werden darf, wird stattdessen ausgeführt; bis eine Person sein Ergebnis an seiner Stelle geben kann (ADR-0047 D2), darf einer, der fehlschlug, noch übersprungen werden, und der spätere Schritt fragt eine Person nach dem, was ihm fehlt. Nicht angegeben für eine Platzierung in einem Unter-Workflow, wie dmwp:needsPersonInput."@de ;
     rdfs:comment "Johannes, 13 Nov 2026, 20:12 (#192.3)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 

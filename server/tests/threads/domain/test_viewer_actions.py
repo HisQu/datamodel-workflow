@@ -206,7 +206,7 @@ def test_only_the_host_skips_and_runs_to_and_never_to_a_step_that_ran() -> None:
 def test_a_step_a_later_step_needs_is_not_offered_for_skipping() -> None:
     """Johannes, 13 Nov 20:12: "How can we guarantee inputs that previous steps deliver
     otherwise". Skip is offered only where nothing later requires the step's output; the
-    refusal is about the Run, so the screen leaves Skip out (ADR-0046, D1)."""
+    refusal is about the Run, so the screen leaves Skip out (ADR-0047, D1)."""
     log = LogBuilder().started(workflow=True)
     log.attached()
     turn = TurnId.generate()

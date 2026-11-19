@@ -60,7 +60,7 @@ class OutlineStep:
     is bound to (W-11)."""
     decides_results: bool = False
     """A `decide_results` human step: curators accept the knowledge data here, and a
-    deferred review of its result is taken up here (ADR-0046, D3)."""
+    deferred review of its result is taken up here (ADR-0047, D3)."""
     decides: tuple[str, str] | None = None
     """A `decide_results` human step: the (earlier step key, output part) the input it decides
     is bound to; `None` when that input is no output of this Run (a run's value)."""
@@ -132,7 +132,7 @@ class WorkflowOutline:
         """Whether a later step takes this review up when it is passed over: a step that
         accepts the output this review's chain reviews (`decides`), as acceptance takes up
         that chain itself (`require_reviewed`, by `reviews_of`). Such a review is deferred,
-        not skipped (ADR-0046, D3)."""
+        not skipped (ADR-0047, D3)."""
         return any(
             later.decides is not None
             and key in {review.key for review in self.reviews_of(later.decides[0])}
