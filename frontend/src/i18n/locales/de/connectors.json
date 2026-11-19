@@ -146,7 +146,7 @@
       "signInOpen": "Auf {{pc}} ist schon eine Anmeldung offen. Schließen Sie sie dort im Browser ab.",
       "signInStarted": "Die Anmeldung ist auf {{pc}} geöffnet. Schließen Sie sie dort im Browser ab.",
       "testedDownloading": "{{pc}} lädt die getestete Version herunter.",
-      "testedSwitched": "{{pc}} verwendet jetzt die getestete Version.",
+      "testedSwitched": "Neue Sitzungen auf {{pc}} verwenden die getestete Version.",
       "tooSoon": "{{pc}} wurde eben schon gefragt: Schauen Sie dort nach, oder versuchen Sie es in ein paar Sekunden noch einmal.",
       "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um seine Seite von hier zu öffnen."
     },

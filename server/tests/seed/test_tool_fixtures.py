@@ -21,7 +21,8 @@ import pytest
 
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
-from dmw.content.process.tools import ToolContent, parameter_value_problem, parse_tool
+from dmw.content.process.tool_parameters import parameter_value_problem
+from dmw.content.process.tools import ToolContent, parse_tool
 from dmw.content.process.value_kinds import ValueKind, value_problems
 from dmw.kernel.digests import sha256_digest
 from dmw.seeding.process_seed import read_process_seed

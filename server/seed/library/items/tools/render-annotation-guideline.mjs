@@ -9,42 +9,63 @@
 // [translations."de"]
 // name = "render_annotation_guideline"
 // description = "Erstellt die Annotationsrichtlinie aus den Labels und den Begriffskarten des Datenmodells."
+// input_labels = {"label_list" = "Labelliste", "properties" = "Annotationseigenschaften", "terms" = "Begriffe"}
+// input_descriptions = {"label_list" = "Die Labels, die beim Annotieren verwendet werden.", "properties" = "Die Liste, die angibt, welche Eigenschaften eines Begriffs seine Auslöserphrasen, Beispiele und Anmerkungen enthalten.", "terms" = "Die Klassen und Eigenschaften des Datenmodells mit ihren Auslöserphrasen."}
+// setting_labels = {"include_term_iris" = "Begriffsadressen zeigen", "language" = "Sprache", "snippet_words" = "Wörter um Beispiele", "title" = "Titel"}
+// setting_descriptions = {"include_term_iris" = "Ob die Webadresse jedes Begriffs in der Richtlinie steht.", "language" = "Die Sprache, in der die Richtlinie die Kategorienamen, Definitionen und Anmerkungen des Datenmodells bevorzugt, etwa en für Englisch oder de für Deutsch; die Labels bleiben, wie die Labelliste sie nennt, und die festen Überschriften und allgemeinen Grundsätze bleiben englisch.", "snippet_words" = "Wie viele Wörter um eine Auslöserphrase jedes Beispiel zeigt.", "title" = "Der Titel der Richtlinie."}
+// output_labels = {"guideline" = "Richtlinie"}
+// output_descriptions = {"guideline" = "Die Annotationsrichtlinie, geschrieben aus den Labels und den Begriffen des Datenmodells."}
 //
 // [inputs.label_list]
+// label = "Label list"
 // accepts = ["item"]
 // required = true
+// description = "The labels annotators use."
 //
 // [inputs.properties]
+// label = "Annotation properties"
 // accepts = ["item"]
 // required = true
-// description = "Artifact containing annotation-property roles."
+// description = "The list that says which properties of a term hold its trigger phrases, examples and notes."
 //
 // [inputs.terms]
+// label = "Terms"
 // accepts = ["term_cards"]
 // required = true
+// description = "The data model's classes and properties with their trigger phrases."
 //
 // [parameters.include_term_iris]
+// label = "Show term addresses"
 // type = "boolean"
 // default = true
+// description = "Whether each term's web address is printed in the guideline."
 //
 // [parameters.language]
+// label = "Language"
 // type = "string"
 // pattern = "^[a-z]{2,3}$"
 // default = "en"
+// description = "The language in which the guideline prefers the data model's category names, definitions and notes, such as en for English or de for German; the labels stay as the label list names them, and the fixed headings and general principles stay in English."
 //
 // [parameters.snippet_words]
+// label = "Words around examples"
 // type = "integer"
 // minimum = 0
 // maximum = 10
 // default = 3
+// description = "How many words around a trigger phrase each example shows."
 //
 // [parameters.title]
+// label = "Title"
 // type = "string"
 // pattern = "^[^\\n]{1,120}$"
 // default = "Annotation guideline"
+// description = "The guideline's title."
 //
 // [outputs.guideline]
+// label = "Guideline"
 // kind = "item"
+// description = "The annotation guideline, written from the labels and the data model's terms."
 //
 // [limits]
 // timeout_seconds = 60

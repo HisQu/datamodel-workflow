@@ -19,7 +19,7 @@ vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() 
 // The Run's project binds no view profile and its terms read empty (AB-5): every row shows, by local names.
 vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
 vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
-vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null, selectProject: () => undefined }) }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null }) }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
 vi.mock("../../../api/content/versionsApi", async (original) => ({ ...await original(), getVersionLabels: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../api/content/workflowsApi", async (original) => ({ ...await original(), listContentVersions: vi.fn().mockResolvedValue([

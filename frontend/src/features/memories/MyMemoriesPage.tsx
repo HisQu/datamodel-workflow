@@ -1,13 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { appPaths } from "../../shared/routing/appPaths";
 import { useProjects } from "../../projects/projectContext";
 import MemoryCatalogue from "./MemoryCatalogue";
 
 /**
- * `/profile/memories`: the signed-in person's memories in the chosen project, what they kept
- * and what their agents saved for them (memory.md MEM-7, WA-8). Every memory is its owner's
- * alone (J-01 (a)); here they manage them, deleting included.
+ * `/p/<project>/profile/memories`: the signed-in person's memories in that project, what they
+ * kept and what their agents saved for them (memory.md MEM-7, WA-8). Every memory is its
+ * owner's alone (J-01 (a)); here they manage them, deleting included. The profile's own
+ * address opens it in the project last worked in (Q-37, a place like any other).
  */
 export default function MyMemoriesPage() {
   const { t } = useTranslation();
@@ -23,11 +22,7 @@ export default function MyMemoriesPage() {
           {projectName === null ? t("memories.mine.explanation") : t("memories.mine.explanationInProject", { project: projectName })}
         </p>
       </header>
-      {projectId === null ? (
-        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("projects.needed.title")}</Link>
-      ) : (
-        <MemoryCatalogue key={projectId} projectId={projectId} />
-      )}
+      {projectId === null ? null : <MemoryCatalogue key={projectId} projectId={projectId} />}
     </div>
   );
 }

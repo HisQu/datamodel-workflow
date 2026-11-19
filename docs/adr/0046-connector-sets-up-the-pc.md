@@ -180,3 +180,10 @@ counted.
 | 4 | Supplies, connector (D-1, S-5, S-6) | connector tools/python, fileSets, consent | +150/−20 | release |
 | 5 | One process, restart (D-6) | connector packaging, cli, runtime; server; web | 180 | deploy + release |
 | 7 | The release carries no wheels; the server refuses a first-party pin without its supply (S-11) | connector release build; server | +20/−60 | release + deploy, once cut 4 is in use |
+
+## As built
+
+- Cut 1: until the single runner (cut 5), two connectors on one PC can overwrite each other's
+  settings in connector.toml. The answer a person gets is still true for the connector that answered.
+- Cut 1: "Use the tested program" applies to new sessions, as every agent setting does; a session
+  already open keeps its program until its Thread ends. The answer says so.

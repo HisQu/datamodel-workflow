@@ -71,6 +71,46 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     expect(configuration.agents["codex"]?.permission_mode).toBe("read-only");
   });
 
+  it("takes in what each switch saved without reading the file again, so a file that can't be read again changes nothing of the answer", () => {
+    const file = path.join(temporaryDirectory("agent-control-saved"), "connector.toml");
+    fs.writeFileSync(file, `[agents.claude-code]
+program = "own"
+`, "utf8");
+    const configuration = loadConfiguration(file);
+    const reporter = {
+      agentProgram: () => null,
+      agentPermissionModes: () => [{ value: "read-only", name: "Read-only", description: null }],
+      onChange: () => undefined,
+      recheckAgent: () => Promise.resolve(),
+    } as unknown as CapabilityReporter;
+    const control = new RuntimeAgentControl({
+      configuration,
+      configurationFile: file,
+      signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+      downloads: new PinnedDownloads({ logger: silentLogger }),
+      logger: silentLogger,
+    });
+    control.attach(reporter);
+    const program = path.join(temporaryDirectory("saved-program"), process.platform === "win32" ? "claude.exe" : "claude");
+    fs.writeFileSync(program, "a fictional program");
+    const switches: [string, () => boolean, () => unknown, unknown][] = [
+      ["setEnabled", () => control.setEnabled("opencode", false), () => configuration.agents["opencode"], undefined],
+      ["setPermissionMode", () => control.setPermissionMode("claude-code", "read-only"), () => configuration.agents["claude-code"]?.permission_mode, "read-only"],
+      ["setProgram", () => control.setProgram("claude-code", "bundled"), () => configuration.agents["claude-code"]?.program, "bundled"],
+      ["setProgramPath", () => control.setProgramPath("claude-code", program), () => configuration.agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"], program],
+    ];
+    for (const [name, change, running, saved] of switches) {
+      const rereads = onlyTheFirstRead(file);
+      expect(change(), name).toBe(true);
+      rereads.mockRestore();
+      expect(running(), name).toEqual(saved);
+    }
+    const file_ = loadConfiguration(file);
+    expect(file_.agents["opencode"]).toBeUndefined();
+    expect(file_.agents["claude-code"]).toMatchObject({ permission_mode: "read-only", program: "own", env: { CLAUDE_CODE_EXECUTABLE: program } });
+    expect(configuration.agents["claude-code"]).toEqual(file_.agents["claude-code"]);
+  });
+
   it("downloads a bundled program chosen at setup by itself, and leaves one nobody chose for Download (Johannes, 27 Oct)", async () => {
     // Never the real registry: a download that reaches the network fails at once.
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))));
@@ -238,8 +278,45 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       expect(control.useTestedProgram("claude-code")).toBe("not_available");
       rename.mockRestore();
       expect(fs.readFileSync(file, "utf8")).toBe(untouched);
+      // One it can't even read: refused too, not thrown.
+      const readFile = fs.readFileSync;
+      const read = vi.spyOn(fs, "readFileSync").mockImplementation(((target: fs.PathOrFileDescriptor, ...rest: unknown[]) => {
+        if (target === file) throw Object.assign(new Error("fictional denial"), { code: "EACCES" });
+        return (readFile as (...args: unknown[]) => unknown)(target, ...rest);
+      }) as typeof fs.readFileSync);
+      expect(control.useTestedProgram("claude-code")).toBe("not_available");
+      read.mockRestore();
 
+      // Another connector on this PC turned the agent off: it is not switched, and keeps running here as it was.
+      const turnedOff = untouched.replace(`[agents.claude-code]
+program = "own"`, `[agents.claude-code]
+program = "own"
+enabled = false`);
+      fs.writeFileSync(file, turnedOff, "utf8");
+      expect(control.useTestedProgram("claude-code")).toBe("not_available");
+      expect(fs.readFileSync(file, "utf8")).toBe(turnedOff);
+      expect(configuration.agents["claude-code"]?.program).toBe("own");
+
+      // Another connector on this PC already saved the tested program: this one switches what it runs too.
+      fs.writeFileSync(file, untouched.replace(`[agents.claude-code]
+program = "own"`, `[agents.claude-code]
+program = "bundled"`), "utf8");
+      expect(configuration.agents["claude-code"]?.program).toBe("own");
+      // The file is read once: what runs is what that read saw, also when the file can't be read again.
+      const rereads = onlyTheFirstRead(file);
       expect(control.useTestedProgram("claude-code")).toBe("switched");
+      rereads.mockRestore();
+      expect(configuration.agents["claude-code"]?.program).toBe("bundled");
+      expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("bundled");
+
+      // The report still says the tested program runs, while this connector runs their own: the
+      // choice is the running one, so it is switched, saved and taken in, never only answered.
+      fs.writeFileSync(file, untouched, "utf8");
+      configuration.agents["claude-code"] = loadConfiguration(file).agents["claude-code"];
+      const ownCheck = checks["claude-code"];
+      checks["claude-code"] = (program) => ({ ...(ownCheck?.(program) as AgentProgramCheck), choice: "bundled" });
+      expect(control.useTestedProgram("claude-code")).toBe("switched");
+      expect(configuration.agents["claude-code"]?.program).toBe("bundled");
       expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("bundled");
 
       expect(control.useTestedProgram("codex")).toBe("downloading");
@@ -309,3 +386,13 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     await downloads.stop();
   });
 });
+
+/** Lets the first read of `file` through and refuses every later one, as a file another program then locks. */
+function onlyTheFirstRead(file: string) {
+  const readFile = fs.readFileSync;
+  let reads = 0;
+  return vi.spyOn(fs, "readFileSync").mockImplementation(((target: fs.PathOrFileDescriptor, ...rest: unknown[]) => {
+    if (target === file && ++reads > 1) throw Object.assign(new Error("fictional denial"), { code: "EACCES" });
+    return (readFile as (...args: unknown[]) => unknown)(target, ...rest);
+  }) as typeof fs.readFileSync);
+}

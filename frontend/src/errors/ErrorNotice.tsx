@@ -6,7 +6,7 @@ import { listConnectors } from "../api/connectorsApi";
 import { useIssueReport } from "../features/issueReports/issueReportContext";
 import { ProjectContext } from "../projects/projectContext";
 import { useLoad } from "../shared/loading/useLoad";
-import { appPaths } from "../shared/routing/appPaths";
+import { appPaths, placeAddress } from "../shared/routing/appPaths";
 import AppButton from "../ui/buttons/AppButton";
 import BlockedState from "../ui/feedback/BlockedState";
 import StatusMessage from "../ui/feedback/StatusMessage";
@@ -98,7 +98,7 @@ function NamedProject({ projectId }: { projectId: string }) {
   const context = useContext(ProjectContext);
   const listed = context?.projects.status === "loaded" ? context.projects.value.find((candidate) => candidate.projectId === projectId) : undefined;
   if (context === null || listed === undefined) return <span>{t("errors.anotherProject")}</span>;
-  return context.mayChoose(listed) ? <Link to={appPaths.projectSettings(listed.projectId)} className="app-link">{listed.name}</Link> : <span>{listed.name}</span>;
+  return context.mayChoose(listed) ? <Link to={placeAddress(listed.projectId, appPaths.projectSettings())} className="app-link">{listed.name}</Link> : <span>{listed.name}</span>;
 }
 
 /**

@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import type { ProblemPayload } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { OpenOnPc } from "../../connectors";
+import { FollowPcProvider, OpenOnPc } from "../../connectors";
 import { recordedProblemError, testedProgramAgent } from "./recordedProblems";
-import { useApprovalTarget } from "./useApprovalPage";
+import { useFollowedApprovalTarget } from "./useApprovalPage";
 
 /**
  * A problem a turn or tool run recorded, as its entry shows it. Marked, so the log can bring this explanation into
@@ -22,22 +22,25 @@ export default function RecordedProblemNotice({ problem, connectorId = null }: {
 
 /**
  * Only for the viewer's own PC while it is online (connector.md TA-4), and only while its current report still offers
- * the tested program, by the version it would switch to now: a later release or a rollback changes it.
+ * the tested program, by the version it would switch to now: a later release or a rollback changes it. After a press
+ * the Run follows the PC, so the offer goes once the tested program runs there.
  */
 function TestedProgramOnPc({ connectorId, agentId }: { connectorId: string; agentId: string }) {
   const { t } = useTranslation();
-  const target = useApprovalTarget(connectorId);
-  const version = target?.testedVersions[agentId];
+  const { target, follow } = useFollowedApprovalTarget(connectorId);
+  const version = target?.testedVersions.get(agentId);
   if (target === null || version === undefined) return null;
   return (
-    <OpenOnPc
-      connectorId={target.connectorId}
-      pc={target.pc}
-      section="agents"
-      testedProgramAgent={agentId}
-      label={t("connectors.providers.useTestedOn", { version, pc: target.pc })}
-      command={{ args: "tools page", aboutServer: true }}
-      variant="secondary"
-    />
+    <FollowPcProvider value={follow}>
+      <OpenOnPc
+        connectorId={target.connectorId}
+        pc={target.pc}
+        section="agents"
+        testedProgramAgent={agentId}
+        label={t("connectors.providers.useTestedOn", { version, pc: target.pc })}
+        command={{ args: "tools page", aboutServer: true }}
+        variant="secondary"
+      />
+    </FollowPcProvider>
   );
 }

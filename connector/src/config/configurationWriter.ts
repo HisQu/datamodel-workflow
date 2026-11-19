@@ -1,13 +1,22 @@
-import fs from "node:fs";
-
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 
 import { writeTextFileAtomically } from "../storage/atomicJsonFile.js";
 import { isBuiltInAgent } from "./agentCatalogue.js";
-import { ConfigurationError, parseConfiguration } from "./loadConfiguration.js";
+import type { AgentConfiguration } from "./generated/connectorConfiguration.js";
+import { ConfigurationError, parseConfiguration, readConfigurationText, type ConnectorConfiguration } from "./loadConfiguration.js";
 import { parseServerOrigin } from "./serverOrigin.js";
 
 export type ConfigurationChange = "changed" | "unchanged";
+
+/**
+ * What an agent setter left in the file: whether it wrote, and the agent as that same read (or
+ * the text it wrote) holds it, validated; `undefined` when it is off there. The running connector
+ * takes exactly this, so what it runs is what was saved, without reading the file again.
+ */
+export interface AgentChange {
+  readonly change: ConfigurationChange;
+  readonly agent: AgentConfiguration | undefined;
+}
 
 /**
  * The one writer of `connector.toml` (F49, F57): pairing adds its server and the setup's
@@ -51,17 +60,21 @@ export class ConfigurationWriter {
    * Turns an agent on or off (`[agents.<id>] enabled`). A built-in agent needs no table to
    * be on; any other agent must be in the file already.
    */
-  setAgentEnabled(agentId: string, enabled: boolean): ConfigurationChange {
-    return this.setAgentKey(agentId, "enabled", enabled, (table) => table?.["enabled"] !== false);
+  setAgentEnabled(agentId: string, enabled: boolean): AgentChange {
+    return this.changeAgent(agentId, (text) => this.withAgentKey(text, agentId, "enabled", enabled, (table) => table?.["enabled"] !== false));
   }
 
   /**
    * Chooses the agent's program (`[agents.<id>] program`): `bundled` or `own`. The choice is
    * written even where it matches what an unset one runs: a chosen bundled program is downloaded
-   * by the connector itself (`downloadsByItself`).
+   * by the connector itself (`downloadsByItself`). `onlyIf` sees the agent as this same read
+   * holds it; when it says no, nothing is written.
    */
-  setAgentProgram(agentId: string, program: "bundled" | "own"): ConfigurationChange {
-    return this.setAgentKey(agentId, "program", program, (table) => table?.["program"]);
+  setAgentProgram(agentId: string, program: "bundled" | "own", onlyIf: (saved: AgentConfiguration | undefined) => boolean = () => true): AgentChange {
+    return this.changeAgent(agentId, (text) => {
+      if (!onlyIf(parseConfiguration(text, this.configurationFile).agents[agentId])) return text;
+      return this.withAgentKey(text, agentId, "program", program, (table) => table?.["program"]);
+    });
   }
 
   /**
@@ -71,26 +84,24 @@ export class ConfigurationWriter {
    * Both are written at once or not at all: an `env` the owner wrote inline, or an env table
    * without the agent's own, stays theirs to change.
    */
-  setAgentProgramPath(agentId: string, variable: string, programPath: string | null): ConfigurationChange {
-    const text = this.read();
-    const withPath = this.withAgentEnvironment(text, agentId, variable, programPath);
-    const edited = programPath === null ? withPath : this.withAgentKey(withPath, agentId, "program", "own", (table) => table?.["program"]);
-    if (edited === text) return "unchanged";
-    this.write(edited);
-    return "changed";
+  setAgentProgramPath(agentId: string, variable: string, programPath: string | null): AgentChange {
+    return this.changeAgent(agentId, (text) => {
+      const withPath = this.withAgentEnvironment(text, agentId, variable, programPath);
+      return programPath === null ? withPath : this.withAgentKey(withPath, agentId, "program", "own", (table) => table?.["program"]);
+    });
   }
 
   /** Chooses the agent's permission mode (`[agents.<id>] permission_mode`, TA-3): one of the modes the agent offers. */
-  setAgentPermissionMode(agentId: string, mode: string): ConfigurationChange {
-    return this.setAgentKey(agentId, "permission_mode", mode, (table) => table?.["permission_mode"]);
+  setAgentPermissionMode(agentId: string, mode: string): AgentChange {
+    return this.changeAgent(agentId, (text) => this.withAgentKey(text, agentId, "permission_mode", mode, (table) => table?.["permission_mode"]));
   }
 
-  private setAgentKey(agentId: string, key: string, value: boolean | string, current: (table: Record<string, unknown> | undefined) => unknown): ConfigurationChange {
+  /** One read, one edit of that text, and one write when it differs: the agent returned is the one saved. */
+  private changeAgent(agentId: string, edit: (text: string) => string): AgentChange {
     const text = this.read();
-    const edited = this.withAgentKey(text, agentId, key, value, current);
-    if (edited === text) return "unchanged";
-    this.write(edited);
-    return "changed";
+    const edited = edit(text);
+    if (edited === text) return { change: "unchanged", agent: parseConfiguration(text, this.configurationFile).agents[agentId] };
+    return { change: "changed", agent: this.write(edited).agents[agentId] };
   }
 
   /**
@@ -162,17 +173,18 @@ export class ConfigurationWriter {
   }
 
   private read(): string {
-    return fs.existsSync(this.configurationFile) ? fs.readFileSync(this.configurationFile, "utf8") : "";
+    return readConfigurationText(this.configurationFile);
   }
 
-  private write(text: string): void {
-    parseConfiguration(text, this.configurationFile);
+  /** A file the PC does not let DMW replace (locked, read-only) is refused like one DMW cannot change safely; it stays as it was. */
+  private write(text: string): ConnectorConfiguration {
+    const configuration = parseConfiguration(text, this.configurationFile);
     try {
       writeTextFileAtomically(this.configurationFile, text);
     } catch (error) {
-      // A file the PC does not let DMW replace (locked, read-only) is refused like one DMW cannot change safely; it stays as it was.
       throw new ConfigurationError(this.configurationFile, [`it could not be written (${(error as NodeJS.ErrnoException).code ?? "unknown error"})`]);
     }
+    return configuration;
   }
 }
 

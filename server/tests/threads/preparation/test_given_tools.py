@@ -4,7 +4,8 @@ each parameter's type, choices, bounds, pattern and default. Pure; fictional too
 
 from __future__ import annotations
 
-from dmw.content.process.tools import EnumParameter, IntegerParameter, ToolInput, ToolInterface
+from dmw.content.process.tool_parameters import EnumParameter, IntegerParameter
+from dmw.content.process.tools import ToolInput, ToolInterface
 from dmw.content.public.process import ModelUse, ToolParameter, ValueKind
 from dmw.threads.preparation.given_tools import interface_text
 

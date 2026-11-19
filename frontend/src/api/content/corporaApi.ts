@@ -53,6 +53,16 @@ export function listCorpora(projectId: string, signal?: AbortSignal): Promise<re
   });
 }
 
+/** The project that holds a corpus (`GET /corpora/{corpus}`); needs `read_project` there. */
+export function readCorpusProject(corpusId: string, signal?: AbortSignal): Promise<string> {
+  return requestJson({
+    method: "GET",
+    path: `/corpora/${encodeURIComponent(corpusId)}`,
+    signal,
+    decodeResponse: (body) => readString(readObject(body, "corpus"), "project_id"),
+  });
+}
+
 /** A corpus's versions, newest first. */
 export function listCorpusVersions(corpusId: string, signal?: AbortSignal): Promise<readonly CollectionVersionSummary[]> {
   return requestJson({

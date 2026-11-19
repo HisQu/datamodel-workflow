@@ -2,20 +2,26 @@
 # format = "dmw-tool/1"
 # item_id = "01a1838a-2fe3-73c9-9488-2fae1fe59cfb"
 # name = "render_ontology_documentation"
-# description = "Create an ontology module’s HTML documentation with English labels where available."
+# description = "Create an ontology module's documentation page, with English labels where available."
 # runtime = "python"
 # model_use = "none"
 #
 # [translations."de"]
 # name = "render_ontology_documentation"
-# description = "Erstellt die HTML-Dokumentation eines Ontologiemoduls mit verfügbaren englischen Bezeichnungen."
+# description = "Erstellt die Dokumentationsseite eines Ontologiemoduls mit verfügbaren englischen Bezeichnungen."
+# input_labels = {"module" = "Modul"}
+# input_descriptions = {"module" = "Das Ontologiemodul in der Version, die veröffentlicht wird."}
+# output_labels = {"page" = "Dokumentationsseite"}
+# output_descriptions = {"page" = "Die Dokumentation des Moduls als eine Seite: Metadaten, Klassen, Eigenschaften und Individuen."}
 #
 # [inputs.module]
+# label = "Module"
 # accepts = ["item"]
 # required = true
 # description = "The ontology module at the version being released."
 #
 # [outputs.page]
+# label = "Documentation page"
 # kind = "html_page"
 # description = "The module's documentation as one page: its metadata, classes, properties and individuals."
 #

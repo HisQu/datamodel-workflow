@@ -57,7 +57,7 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a19dc6-5c02-7034-89b2-e51e32ebc871@018fefe172a58d8e15f752a5e6b45620472e8d03",
+  "tool": "01a19dc6-5c02-7034-89b2-e51e32ebc871@0c41bf6a82e83ce38e2888aa0ce5e6fd9bd6bc7d",
   "translations": {
     "de": {
       "description": "Gibt die angenommenen Beispiele eines Bestands als Kandidaten für die Rangfolge weiter: Annotationssätze, Modellierungs- oder Instanzdatenbeispiele, wie die Zulässigkeitsprüfung sie lässt.",
