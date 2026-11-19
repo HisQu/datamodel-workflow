@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listThreadHostOffers, offerFork, offerHostRole, withdrawHostOffer } from "../../../api/threads/threadHostingApi";
 import type { HostOffer } from "../../../api/threads/threadDecoders";
-import { appPaths } from "../../../shared/routing/appPaths";
+import { appPaths, placeAddress } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -73,7 +73,7 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
   };
   const earlierOffers = pending.state.status === "loaded" ? pending.state.value.filter((pendingOffer) => pendingOffer.offerId !== offer?.offerId) : [];
 
-  const offerLink = offer === null ? null : new URL(appPaths.threadHostOffer(threadId, offer.offerId), window.location.origin).toString();
+  const offerLink = offer === null ? null : new URL(placeAddress(overview.projectId, appPaths.threadHostOffer(threadId, offer.offerId)), window.location.origin).toString();
 
   return (
     <ModalShell title={t("threads.handOff.title")} onClose={onClose} size="lg">

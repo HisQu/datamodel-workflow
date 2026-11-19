@@ -39,9 +39,9 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
       refresh();
     };
   }, []);
-  const requestClose = useCallback((close: () => void, id?: string) => {
+  const requestClose = useCallback((close: () => void, id?: string, kept: () => void = () => undefined) => {
     if ([...editors.current].some(([key, entry]) => entry.dirty && (id === undefined || key === id))) {
-      setPending({ close, cancel: () => undefined, ...(id === undefined ? {} : { id }) });
+      setPending({ close, cancel: kept, ...(id === undefined ? {} : { id }) });
     } else {
       close();
     }

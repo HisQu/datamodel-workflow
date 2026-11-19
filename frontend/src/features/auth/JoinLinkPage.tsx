@@ -8,12 +8,11 @@ import { joinThroughLink, previewJoinLink, secretFromFragment, type JoinLinkOffe
 import ErrorNotice from "../../errors/ErrorNotice";
 import { toUiError, type UiError } from "../../errors/uiError";
 import { HeldPermissions, systemGroupName } from "../access";
-import { rememberChosenProject } from "../../projects/projectContext";
 import { useSession } from "../../session/sessionContext";
 import { sessionAllowsAppAccess } from "../../session/sessionMachine";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
-import { appPaths, HOME_PATH } from "../../shared/routing/appPaths";
+import { appPaths, HOME_PATH, placeAddress } from "../../shared/routing/appPaths";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ButtonLink from "../../ui/buttons/ButtonLink";
@@ -178,8 +177,8 @@ function Offer({ secret, offer }: { secret: string; offer: JoinLinkOffer }) {
     return (
       <div className="space-y-4 text-sm">
         <StatusMessage tone={inGroup === "joined" ? "success" : "info"}>{t(`joinLink.${inGroup}`, { group, project: offer.projectName })}</StatusMessage>
-        {/* An action, not a link: opened in a new tab, a link would skip choosing the project. */}
-        <AppButton variant="primary" onClick={() => { rememberChosenProject(offer.projectId); void navigate(HOME_PATH); }}>
+        {/* The project's own address (Q-37): it opens there, whatever project was worked in last. */}
+        <AppButton variant="primary" onClick={() => { void navigate(placeAddress(offer.projectId, HOME_PATH)); }}>
           {t("joinLink.open", { project: offer.projectName })}
         </AppButton>
       </div>

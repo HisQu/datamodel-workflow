@@ -1,5 +1,5 @@
 import { useCallback, type MouseEvent } from "react";
-import { useLocation, useNavigate, type Location } from "react-router";
+import { useHref, useLocation, useNavigate, type Location } from "react-router";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import { helpPlaceHref, type HelpPlace } from "../helpArticles";
@@ -50,8 +50,9 @@ export function useHelpOpener(): HelpOpener {
   const location = useLocation();
   const { preferences } = useUserPreferences();
   const inNewTab = preferences.openHelpInNewTab;
-  // Inside help, help keeps the page it was first opened from.
-  const helpReturnTo = helpReturnOf(location.state)?.helpReturnTo ?? addressOf(location);
+  // Inside help, help keeps the page it was first opened from; in a tab, by its full address, project and all (Q-37).
+  const here = useHref(addressOf(location));
+  const helpReturnTo = helpReturnOf(location.state)?.helpReturnTo ?? here;
 
   const open = useCallback((place: HelpPlace) => {
     const href = helpPlaceHref(place);

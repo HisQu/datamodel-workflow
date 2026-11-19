@@ -6,9 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { joinThroughLink, previewJoinLink, type JoinLinkOffer } from "../../api/joinLinksApi";
 import { UiErrorException } from "../../errors/uiError";
 import i18n from "../../i18n";
-import { SELECTED_PROJECT_STORAGE_KEY } from "../../projects/projectContext";
 import { HOME_PATH } from "../../shared/routing/appPaths";
-import { readStoredString, writeStoredString } from "../../shared/storage/storedString";
+import { writeStoredString } from "../../shared/storage/storedString";
 import JoinLinkPage from "./JoinLinkPage";
 
 const fixture = vi.hoisted(() => ({ signedIn: false }));
@@ -97,7 +96,8 @@ it("says what joining gives by the permissions' full names", async () => {
 // open; a person in the group already reads the same words' kind, with the same way on.
 it("says which group of which project the person joined, and opens that project", async () => {
   fixture.signedIn = true;
-  writeStoredString(SELECTED_PROJECT_STORAGE_KEY, "fictional-other-project");
+  // The project last worked in is another: the address names the joined one all the same (Q-37).
+  writeStoredString("dmw.selectedProject", "fictional-other-project");
   vi.mocked(previewJoinLink).mockResolvedValue({ state: "active", offer: READERS_OFFER });
   vi.mocked(joinThroughLink).mockResolvedValue({ projectId: "fictional-project" });
   await open("/join#secret=dmwj_fictional-joining");
@@ -105,8 +105,9 @@ it("says which group of which project the person joined, and opens that project"
 
   expect(container.textContent).toContain(i18n.t("joinLink.joined", { group: readers(), project: "Fictional register" }));
   await openProject();
-  expect(readStoredString(SELECTED_PROJECT_STORAGE_KEY)).toBe("fictional-project");
-  expect(container.textContent).toBe(`elsewhere ${HOME_PATH}`);
+  expect(container.textContent).toBe(`elsewhere /p/fictional-project${HOME_PATH}`);
+  // Joining doesn't write the project last worked in: the address names the project.
+  expect(localStorage.getItem("dmw.selectedProject")).toBe("fictional-other-project");
 });
 
 it("tells a person in the group already where they are, with the same way into the project", async () => {
@@ -119,7 +120,7 @@ it("tells a person in the group already where they are, with the same way into t
   expect(container.textContent).toContain(i18n.t("joinLink.alreadyIn", { group: readers(), project: "Fictional register" }));
   expect(i18n.t("joinLink.alreadyIn", { group: "G", project: "P" })).toContain("P");
   await openProject();
-  expect(readStoredString(SELECTED_PROJECT_STORAGE_KEY)).toBe("fictional-project");
+  expect(container.textContent).toBe(`elsewhere /p/fictional-project${HOME_PATH}`);
 });
 
 // Spec: walk dmw-sandbox-join-links-bad88625-7b7d: a wrong secret showed the general "Not found …

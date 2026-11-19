@@ -12,11 +12,10 @@ import { useProjectSettings } from "./projectSettingsContext";
 import RulesSections from "./rules/RulesSections";
 import ProjectNameField from "./ProjectNameField";
 
-/** `/projects/<id>/settings` opens on Access. */
+/** `/settings` opens on Access. */
 export function OpenAccessTab() {
-  const { overview } = useProjectSettings();
   const redirect = usePaneRedirect();
-  const to = appPaths.projectSettingsAccess(overview.project.projectId);
+  const to = appPaths.projectSettingsAccess();
   useEffect(() => { redirect(to); }, [redirect, to]);
   return null;
 }
