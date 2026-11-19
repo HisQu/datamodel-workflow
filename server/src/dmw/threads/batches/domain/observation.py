@@ -133,15 +133,18 @@ def observe_child(  # noqa: PLR0911 - one return per status
     outline: WorkflowOutline | None,
     person_inputs: PersonInputs,
     path: Sequence[ThreadEntry],
+    *,
+    handed_on: frozenset[str] = frozenset(),
 ) -> ChildObservation:
     """The item's status as its child Thread's log says it. Running and failed work comes
     before completion: a rerun clears completion, and an open turn or a failed step is
-    never reported done (E-02). `person_inputs`, as the child's runner decides with them."""
+    never reported done (E-02). `person_inputs` and `handed_on`, as the child's runner
+    decides with them."""
     usage, turns, last_problem = _fold_turns(path)
     waiting = (
         view.open_human_step.step_key
         if view.open_human_step is not None
-        else _step_waiting_for_a_person(view, outline, person_inputs)
+        else _step_waiting_for_a_person(view, outline, person_inputs, handed_on)
     )
 
     def observed(status: ChildStatus, problem: ItemProblem | None = None) -> ChildObservation:
@@ -234,10 +237,14 @@ def _blocked_problem(view: PathView, path: Sequence[ThreadEntry]) -> ItemProblem
 
 
 def _step_waiting_for_a_person(
-    view: PathView, outline: WorkflowOutline | None, person_inputs: PersonInputs
+    view: PathView,
+    outline: WorkflowOutline | None,
+    person_inputs: PersonInputs,
+    handed_on: frozenset[str],
 ) -> str | None:
-    """The first due step a participant has to act on: one that starts on request, or one a
-    person still gives an input to (F33), as the runner waits for it."""
+    """The first due step a participant has to act on: one that starts on request, one a
+    person still gives an input to (F33), or one only a passed-over review's hand-on fills,
+    as the runner waits for it."""
     if outline is None:
         return None
     for step in outline.steps:
@@ -245,7 +252,11 @@ def _step_waiting_for_a_person(
         if (
             progress is not None
             and progress.state is StepProgressState.DUE
-            and (step.start is StepStart.ON_REQUEST or person_inputs.get(step.key))
+            and (
+                step.start is StepStart.ON_REQUEST
+                or person_inputs.get(step.key)
+                or step.key in handed_on
+            )
         ):
             return step.key
     return None

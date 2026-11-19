@@ -456,6 +456,7 @@ class _Fold:
     def result(self) -> PathView:
         header = self.header
         latest = max(self.outcomes.values(), key=lambda noticed: noticed.entry, default=None)
+        progress, outputs = self.progress.view(), MappingProxyType(dict(self.made.latest))
         return PathView(
             thread_id=header.thread_id,
             last_number=header.last_number,
@@ -475,8 +476,8 @@ class _Fold:
             open_human_step=header.open_human_step,
             last_turn_outcome=header.last_turn_outcome,
             uncovered_messages=tuple(self.uncovered[number] for number in sorted(self.uncovered)),
-            step_progress=self.progress.view(),
-            outputs=MappingProxyType(dict(self.made.latest)),
+            step_progress=progress,
+            outputs=outputs,
             blocked_candidates=frozenset(self.blocked),
             earlier_outputs=tuple(self.made.earlier),
             carried=MappingProxyType(dict(self.made.carried)),
@@ -493,4 +494,7 @@ class _Fold:
             change_set_outcomes=MappingProxyType(dict(self.outcomes)),
             run_to=header.run_to,
             run_values=header.run_values,
+            handed_on=MappingProxyType({})
+            if self.outline is None
+            else self.outline.handed_on(progress, outputs),
         )

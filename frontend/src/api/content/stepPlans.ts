@@ -19,6 +19,7 @@ export type DisabledCode = ApiSchema<"DisabledCode">;
 export const VALUE_SOURCES = enumMembers<ValueSource>({
   run_value: true,
   wired_output: true,
+  handed_on: true,
   carried_output: true,
   context: true,
   workflow_default: true,
@@ -38,7 +39,7 @@ export const DISABLED_CODES = enumMembers<DisabledCode>({
 });
 const STEP_KINDS = enumMembers<StepPlan["stepKind"]>({ agent: true, human: true, tool: true });
 /** The sources whose value is an earlier step's output, which module C sums up for a person (WD-4). */
-const MADE_SOURCES: ReadonlySet<ValueSource> = new Set<ValueSource>(["wired_output", "carried_output"]);
+const MADE_SOURCES: ReadonlySet<ValueSource> = new Set<ValueSource>(["wired_output", "handed_on", "carried_output"]);
 
 export interface DisabledReason {
   readonly code: DisabledCode;
@@ -58,7 +59,7 @@ export interface PlannedInput {
   readonly source: ValueSource;
   /** The value from its source; `null` from an earlier step's output (`made`), the context, a pending wire, or when missing. */
   readonly value: unknown;
-  /** What an earlier step made, at a glance (WD-4), for a `wired_output` or `carried_output` source; `null` for the others. */
+  /** What an earlier step made, at a glance (WD-4), for a `wired_output`, `handed_on` or `carried_output` source; `null` for the others. */
   readonly made: ProjectedValue | null;
   /** The default that applies when nothing more specific fills it. */
   readonly default: unknown;

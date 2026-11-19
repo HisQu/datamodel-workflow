@@ -1609,7 +1609,7 @@
           },
           "value_source": {
             "$ref": "#/components/schemas/ValueSource",
-            "description": "`wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
+            "description": "`wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
           },
           "wired_from": {
             "anyOf": [
@@ -13968,7 +13968,7 @@
           },
           "value_source": {
             "$ref": "#/components/schemas/ValueSource",
-            "description": "`wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
+            "description": "`wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
           },
           "wired_from": {
             "anyOf": [
@@ -24869,6 +24869,7 @@
           "workflow_default",
           "step_default",
           "project_item",
+          "handed_on",
           "wired_pending",
           "missing"
         ],

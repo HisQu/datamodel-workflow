@@ -186,6 +186,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               <PlannedInputsList inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
               {inputs.otherReasons.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{inputs.otherReasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>}
               {plan.waitsFor.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map((key) => stepName(key)), t) })}</p>}
+              {/* Only a passed-over review's hand-on fills it: it waits to be run, like a step on request (#100 cut 1b). */}
+              {plan.stepKind !== "human" && plan.inputs.some((input) => input.required && input.source === "handed_on") ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.handedOn")}</p> : null}
               {inputs.folded.length === 0 && plan.prompt === null && parts === null ? null : (
                 <details open={stopped}>
                   <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount + filledParts })}</summary>

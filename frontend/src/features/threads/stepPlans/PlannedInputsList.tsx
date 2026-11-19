@@ -208,7 +208,7 @@ function Unfilled({ part }: { part: PromptPart }) {
 }
 
 /** Sources a run's value would override silently: an earlier step's output, the one a step will give, one an earlier Workflow made (F126), or the Thread's. */
-const FILLED_ELSEWHERE: ReadonlySet<PlannedInput["source"]> = new Set(["wired_output", "wired_pending", "carried_output", "context"]);
+const FILLED_ELSEWHERE: ReadonlySet<PlannedInput["source"]> = new Set(["wired_output", "handed_on", "wired_pending", "carried_output", "context"]);
 
 function SourceLabel({ input, stepName }: { input: PlannedInput; stepName: StepNameOf }) {
   const { t } = useTranslation();

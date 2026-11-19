@@ -25,6 +25,9 @@ class ValueSource(StrEnum):
     PROJECT_ITEM = "project_item"
     """The item the step's prompt reads by itself: by the project's role, or the item it names;
     the step's default for a part read from the project (Q1 option A, `item_reads.py`)."""
+    HANDED_ON = "handed_on"
+    """The part a review that was passed over reviewed, handed on as its result, unreviewed
+    (ADR-0047 D3, `step_needs.handed_on`)."""
     WIRED_PENDING = "wired_pending"
     """The earlier step the input is wired to has not run: it fills the input when it does
     (Johannes, 27 Oct, point 8)."""

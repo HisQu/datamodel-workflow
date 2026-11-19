@@ -6288,7 +6288,7 @@ export interface components {
             takes_value: boolean;
             /** @description The value from its source; `null` from the context, a wire, or missing. */
             value: components["schemas"]["JsonValue"];
-            /** @description `wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
+            /** @description `wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
             value_source: components["schemas"]["ValueSource"];
             /** @description The earlier step and part it is wired to; `null` if it is not. */
             wired_from: components["schemas"]["WireBody"] | null;
@@ -14000,7 +14000,7 @@ export interface components {
             takes_value: boolean;
             /** @description The value from its source; `null` from the context, a wire, or missing. */
             value: components["schemas"]["JsonValue"];
-            /** @description `wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
+            /** @description `wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
             value_source: components["schemas"]["ValueSource"];
             /** @description The earlier step and part it is wired to; `null` if it is not. */
             wired_from: components["schemas"]["WireBody"] | null;
@@ -20559,7 +20559,7 @@ export interface components {
          * ValueSource
          * @enum {string}
          */
-        ValueSource: "run_value" | "wired_output" | "carried_output" | "context" | "workflow_default" | "step_default" | "project_item" | "wired_pending" | "missing";
+        ValueSource: "run_value" | "wired_output" | "carried_output" | "context" | "workflow_default" | "step_default" | "project_item" | "handed_on" | "wired_pending" | "missing";
         VariableName: string;
         /**
          * VersionBump

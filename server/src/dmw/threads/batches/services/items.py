@@ -172,7 +172,13 @@ class BatchItems:
         self, batch: BatchRecord, item: BatchItemRecord, thread_id: ThreadId
     ) -> BatchItemRecord:
         loaded = await self._context.runner.load(thread_id)
-        observed = observe_child(loaded.view, loaded.outline, loaded.person_inputs, loaded.path)
+        observed = observe_child(
+            loaded.view,
+            loaded.outline,
+            loaded.person_inputs,
+            loaded.path,
+            handed_on=loaded.handed_on,
+        )
         waiting = next(
             (
                 step
@@ -193,6 +199,7 @@ class BatchItems:
                 and waiting.reviews is not None,
                 decides_results=waiting is not None and waiting.decides_results,
                 needed_later=observed.waiting_step in loaded.needed_steps,
+                handed_on=observed.waiting_step in loaded.handed_on,
             )
         ):
             # This may run inside the child's own append, while its runner holds the

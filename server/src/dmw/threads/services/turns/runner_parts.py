@@ -10,7 +10,7 @@ from dmw.threads.domain.path_types import NO_PERSON_INPUTS
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import decide
 from dmw.threads.domain.thread_status import folded_status, folded_steps
-from dmw.threads.preparation.wiring_facts import needed_by_later_steps, person_inputs
+from dmw.threads.preparation.wiring_facts import needed_by_later_steps, planned_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -74,6 +74,9 @@ class LoadedThread:
     person_inputs: PersonInputs
     """What a person still gives each step first, planned once for this path: its status and
     the runner's decision read the same."""
+    handed_on: frozenset[str]
+    """The agent and tool steps only a passed-over review's hand-on fills: each waits to be
+    run, as its runner and its batch read the same (`planned_waits`)."""
     needed_steps: NeededSteps
     """The later inputs only each step's output fills, planned once for this path: what its
     skip refuses and offers, and what a run to a step runs on the way, read the same."""
@@ -85,14 +88,18 @@ class LoadedThread:
         """The path folded with the outline of the Workflow it follows, and planned."""
         outline = None if planned is None else planned.outline
         view = fold_path(path, outline, first_own_number=thread.first_own_number)
+        asks, handed_on = (
+            (NO_PERSON_INPUTS, frozenset())
+            if planned is None
+            else planned_waits(planned.planner, view)
+        )
         return cls(
             thread=thread,
             path=path,
             outline=outline,
             view=view,
-            person_inputs=(
-                NO_PERSON_INPUTS if planned is None else person_inputs(planned.planner, view)
-            ),
+            person_inputs=asks,
+            handed_on=handed_on,
             needed_steps=(
                 NOTHING_NEEDED if planned is None else needed_by_later_steps(planned.planner, view)
             ),
@@ -111,6 +118,7 @@ class LoadedThread:
             self.person_inputs,
             serves_participants=serves_participants,
             needed_steps=self.needed_steps,
+            handed_on=self.handed_on,
         )
 
     @property

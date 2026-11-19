@@ -79,7 +79,12 @@ from dmw.content.process.declarations.step_declarations import (
     proposed_item_kinds,
     step_declarations,
 )
-from dmw.content.process.declarations.step_needs import NOTHING_NEEDED, NeededSteps, needed_steps
+from dmw.content.process.declarations.step_needs import (
+    NOTHING_NEEDED,
+    NeededSteps,
+    handed_on,
+    needed_steps,
+)
 from dmw.content.process.declarations.step_values import StepValues, step_values
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.definition_files import ProcessContent
@@ -471,6 +476,7 @@ __all__ = [
     "core_types",
     "dmw_vocabulary_summaries",
     "given_value_problems",
+    "handed_on",
     "held_item_kinds",
     "input_target",
     "listed_references",
