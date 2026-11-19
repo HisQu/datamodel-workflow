@@ -2,6 +2,7 @@ import { createContext, useContext, type RefObject } from "react";
 import type { WorkflowInputSummary } from "../../../api/content/workflowsApi";
 import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import type { ThreadOverview, ThreadSummary, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
+import type { ChangeSetOutput } from "../entries/changeSetReviews";
 import type { DeclaredStepInput } from "../entries/startInputs";
 import type { ToolApproval } from "../entries/toolApproval";
 import type { TurnProgressMap, WorkProgress } from "../live/turnProgress";
@@ -75,6 +76,8 @@ export interface ThreadContextValue {
   readonly stepInputIn: (workflow: string, destination: string) => DeclaredStepInput | null;
   /** The entry of the person step that reviews a change set, among the entries held; `null` while none does. */
   readonly changeSetReviewAt: (changeSetId: string) => number | null;
+  /** The newest step output that made a change set, among the entries held; `null` while none did. */
+  readonly changeSetOutputAt: (changeSetId: string) => ChangeSetOutput | null;
   /** A step's name by its key in one of the Workflows the Thread follows or followed (F126); `null` while unknown. */
   readonly stepNameIn: (workflow: string, stepKey: string) => string | null;
   /** The current step's section: what "Answer in the current step" brings into view (OW-08). */

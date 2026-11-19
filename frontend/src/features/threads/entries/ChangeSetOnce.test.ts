@@ -22,6 +22,7 @@ const context = vi.hoisted(() => ({
   requestInStep: null as number | null,
   currentStep: { current: null },
   changeSetReviewAt: (_changeSetId: string): number | null => null,
+  changeSetOutputAt: () => null,
 }));
 vi.mock("../page/threadPageContext", async (importOriginal) => ({ ...(await importOriginal<object>()), useThreadContext: () => context }));
 vi.mock("../../reviews", async (importOriginal) => ({ ...(await importOriginal<object>()), ReviewedChangeSet: () => "the change set in full" }));
