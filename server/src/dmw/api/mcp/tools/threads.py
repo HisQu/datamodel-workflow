@@ -40,6 +40,8 @@ TEXT_VALUE: Final = "@text"
 """An entry's own text among its values; an input value's name never starts with `@`."""
 OUTPUT_VALUE: Final = "@output"
 """The structured output an entry holds: a step's output or a person's result."""
+CHOICE_VALUE: Final = "@choice"
+"""The choice a person's answer made."""
 CARD_FIELDS: Final = 400
 """A card's room for its fields besides `text`: entry, kind, author, time and `shortened`.
 Cards share the answer cap, so a card's text gets the cap's share less this, at most
@@ -275,12 +277,14 @@ class _Value:
 def entry_card(
     reference: ThreadEntryRef, entry: ThreadEntry, *, room: int = SUMMARY_CHARACTERS
 ) -> EntryCard:
-    """The entry as a short card: its text, its output and each input value by name, each cut
-    to its room and all to `room`, counted as an answer writes them; a value with no room left
-    is only named in `shortened`, which lists every value the card cuts with its length."""
+    """The entry as a short card: each value by name, its text last with the room the others
+    leave, each cut to its room and all to `room`, counted as an answer writes them; a value
+    with no room left is only named in `shortened`, which lists every value the card cuts with
+    its length."""
     lines: list[str] = []
     shortened: list[ShortenedValue] = []
-    for name, value in _values(entry).items():
+    values = _values(entry)
+    for name, value in sorted(values.items(), key=lambda named: named[0] == TEXT_VALUE):
         label = "" if name == TEXT_VALUE else f"{name}: "
         shown_room = min(value.room, room - _answer_length(label) - 2)
         whole = _answer_length(value.whole) <= shown_room
@@ -392,8 +396,9 @@ def _author_label(entry: ThreadEntry) -> str:
 def _values(entry: ThreadEntry) -> dict[str, _Value]:
     """The entry's values an agent may read whole, by name: `@text`, the first of its text,
     instructions, comment and last agent message; `@output`, the structured output it holds,
-    as compact JSON; and each of its input values, a text as typed and anything else as compact
-    JSON."""
+    as compact JSON; `@choice`, a person's choice; and each of its input values by name (a
+    start's or a run's typed values, the frozen inputs a person step shows by slot), a text as
+    typed and anything else as compact JSON."""
     payload = entry.payload.model_dump(mode="json")
     values: dict[str, _Value] = {}
     messages = payload.get("agent_messages")
@@ -403,6 +408,9 @@ def _values(entry: ThreadEntry) -> dict[str, _Value]:
     text = next((each for each in texts if isinstance(each, str) and each), None)
     if text is not None:
         values[TEXT_VALUE] = _Value(text, SUMMARY_CHARACTERS)
+    choice = payload.get("choice")
+    if isinstance(choice, str):
+        values[CHOICE_VALUE] = _Value(choice, STRUCTURED_VALUE_CHARACTERS)
     output = payload.get("output") or payload.get("result")
     if isinstance(output, dict):
         values[OUTPUT_VALUE] = _Value(compact_json_text(output), STRUCTURED_VALUE_CHARACTERS)
@@ -411,6 +419,10 @@ def _values(entry: ThreadEntry) -> dict[str, _Value]:
     typed = payload.get("run_values")
     if isinstance(typed, dict) and isinstance(typed.get("values"), dict):
         inputs |= {f"{typed['step_key']}.{name}": each for name, each in typed["values"].items()}
+    shown = payload.get("inputs")
+    for each in shown if isinstance(shown, list) else []:
+        if isinstance(each, dict) and isinstance(each.get("slot"), str):
+            inputs[each["slot"]] = each["value"] if each.get("value") is not None else each["text"]
     for name, value in inputs.items():
         values[name] = (
             _Value(value, TEXT_VALUE_CHARACTERS)

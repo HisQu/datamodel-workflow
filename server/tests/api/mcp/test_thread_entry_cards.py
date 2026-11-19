@@ -24,7 +24,8 @@ from dmw.api.mcp.tools.threads import (
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, TurnId
 from dmw.kernel.json_forms import compact_json_text
-from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.domain.entries import HumanInputPayload
+from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
 from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
@@ -225,6 +226,37 @@ async def test_a_step_output_is_read_whole_as_output() -> None:
     read = await _read_as_told(_context(log.entries), "#2", "@output")
 
     assert ChangeSetResult.model_validate_json(read) == output
+
+
+async def test_a_person_steps_inputs_and_the_answer_are_values_of_their_entries() -> None:
+    """The input a person step shows, frozen when it asked, reads whole by its slot; the
+    answer's choice is named `@choice` and its comment reads whole as `@text`."""
+    log = LogBuilder().started(workflow=True)
+    output = ChangeSetResult(
+        output_kind="change_set", change_set_id=str(ChangeSetId.generate()), head="b" * 40
+    )
+    log.step_output(TurnId.generate(), output)
+    submitted = log.entries[-1].payload
+    assert isinstance(submitted, StepOutputPayload)
+    request = log.human_step("review", reviews=submitted)
+    comment = "Der genannte Propst fehlt noch. " * 100
+    log.appended(
+        HumanInputPayload(
+            kind="human_input",
+            answers_entry=request,
+            comment=comment,
+            choice="send_back",
+            result=None,
+        )
+    )
+    context = _context(log.entries)
+
+    shown = await _read_as_told(context, f"#{request}", "annotations")
+    answer = await _card(context, f"#{request + 1}")
+
+    assert ChangeSetResult.model_validate_json(shown) == output
+    assert "@choice: send_back" in answer.text.splitlines()
+    assert "".join(await _pieces(context, f"#{request + 1}", "@text")) == comment
 
 
 async def test_a_value_the_entry_lacks_is_refused_with_the_values_it_has() -> None:

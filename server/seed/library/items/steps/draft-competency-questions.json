@@ -58,7 +58,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@f6ceb2764d5b58ccdc05adfbb6da6cef39ae76a0",
+  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@493e0f7f2af00d099a8bb1c58c077c02d3a7b926",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
