@@ -3,10 +3,8 @@ import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import Field from "../../../ui/forms/Field";
+import ReasonField from "../../../ui/forms/ReasonField";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import TextArea from "../../../ui/forms/TextArea";
 
 interface ReasonDialogProps {
   title: string;
@@ -42,12 +40,7 @@ export default function ReasonDialog({ title, onConfirm, onClose }: ReasonDialog
       }
     >
       <div className="space-y-3 text-sm">
-        <Field label={t("common.settings.reason")}>
-          {(control) => (
-            <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={reason} required disabled={pending}
-              onChange={(event) => { setReason(event.target.value); }} />
-          )}
-        </Field>
+        <ReasonField value={reason} disabled={pending} onChange={setReason} />
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       </div>
     </ModalShell>

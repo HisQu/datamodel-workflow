@@ -285,7 +285,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         ) : null}
         <Field label={commentRequired ? t("threads.humanStep.commentRequired") : t("threads.humanStep.comment")}>
           {(control) => (
-            <TextArea {...control} className={FORM_CONTROL_CLASS} rows={3} value={comment} onChange={(event) => { setComment(event.target.value); }} />
+            <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={comment} onChange={(event) => { setComment(event.target.value); }} />
           )}
         </Field>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

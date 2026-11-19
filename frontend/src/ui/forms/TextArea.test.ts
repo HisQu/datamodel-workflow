@@ -59,3 +59,52 @@ describe("a text area that fits its text", () => {
     expect(ref.current).toBe(area);
   });
 });
+
+/**
+ * One logical line (the audit's reasons, descriptions and change lines, 19 Nov) wraps on screen
+ * as a text area does, but holds what an input field holds: no line break, and Enter submits.
+ */
+describe("one logical line that wraps", () => {
+  function line(onChange: (value: string) => void, submitDisabled = false, onSubmit: () => void = () => undefined): HTMLTextAreaElement {
+    act(() => {
+      root.render(
+        createElement("form", { onSubmit: (event: { preventDefault: () => void }) => { event.preventDefault(); onSubmit(); } },
+          createElement(TextArea, { "aria-label": "Reason", rows: 1, singleLine: true, value: "", onChange: (event: { target: { value: string } }) => { onChange(event.target.value); } }),
+          createElement("button", { type: "submit", disabled: submitDisabled }, "Send")),
+      );
+    });
+    const area = container.querySelector("textarea");
+    if (area === null) throw new Error("No text area");
+    return area;
+  }
+
+  function enter(area: HTMLTextAreaElement): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    act(() => { area.dispatchEvent(event); });
+    return event;
+  }
+
+  it("holds a pasted line break as a space", () => {
+    const onChange = vi.fn();
+    const area = line(onChange);
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, "Der Satz bricht\r\num.\nWeiter.");
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(onChange).toHaveBeenLastCalledWith("Der Satz bricht um. Weiter.");
+  });
+
+  it("submits its form on Enter and adds no line break", () => {
+    const onSubmit = vi.fn();
+    const event = enter(line(() => undefined, false, onSubmit));
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("submits nothing on Enter while the form's button is disabled, as an input field", () => {
+    const onSubmit = vi.fn();
+    const event = enter(line(() => undefined, true, onSubmit));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+  });
+});

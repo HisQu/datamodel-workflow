@@ -56,7 +56,7 @@ function StringValues({ title, values, maximum, maximumLength, onChange }: { tit
     <FieldGroup legend={title} className="space-y-1">
       {values.map((value, index) => (
         <div key={index} className="flex items-start gap-2">
-          <TextArea className={FORM_COMPACT_CONTROL_CLASS} aria-label={`${title} ${index + 1}`} rows={2} maxLength={maximumLength} value={value} onChange={(event) => { onChange(values.map((entry, at) => at === index ? event.target.value : entry)); }} />
+          <TextArea className={`${FORM_COMPACT_CONTROL_CLASS} min-w-0 flex-1`} aria-label={`${title} ${index + 1}`} rows={1} maxLength={maximumLength} value={value} onChange={(event) => { onChange(values.map((entry, at) => at === index ? event.target.value : entry)); }} />
           <AppButton variant="ghost" size="xs" aria-label={t("authoring.labelList.removeValue", { name: title, position: index + 1 })} onClick={() => { onChange(values.filter((_, at) => at !== index)); }}>{t("authoring.labelList.remove")}</AppButton>
         </div>
       ))}

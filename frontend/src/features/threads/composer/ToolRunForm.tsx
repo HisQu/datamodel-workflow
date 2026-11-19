@@ -79,7 +79,7 @@ function DeclaredRun({ tool, declared, canRun, onRequested }: ToolRunFormProps &
           {(control) => (
             <TextArea
               {...control}
-              rows={2}
+              rows={3}
               className={`${FORM_CONTROL_CLASS} font-mono text-xs`}
               required={input.required}
               value={inputs[name] ?? ""}

@@ -122,7 +122,7 @@ function InlineTextField({ initial, value, problem, onClose, onCancel, onChange,
   return (
     <div className="w-full space-y-1">
       <div className="flex flex-wrap items-start gap-2">
-        {multiline ? <TextArea {...field} rows={3} /> : <input {...field} />}
+        {multiline ? <TextArea {...field} className={classNames(field.className, "basis-full")} rows={3} /> : <input {...field} />}
         {editorAside}
         <AppButton variant="primary" size="xs" onClick={onClose}>
           {t("editing.keep")}

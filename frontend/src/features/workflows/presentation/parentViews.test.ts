@@ -85,11 +85,13 @@ describe("parent-type views (ADR-0032 D8)", () => {
     expect(field?.step).toBe("1");
   });
 
-  it("enters a type with no view in a text field", () => {
+  it("enters a type with no view in one line that wraps, as text", () => {
     act(() => {
       root.render(createElement(ValueEditor, { label: "Note", accepts: [ref(`${EX}Unknown`)], value: "x", onChange: () => undefined }));
     });
-    expect(container.querySelector("input")?.type).toBe("text");
+    const field = container.querySelector("textarea");
+    expect(field?.value).toBe("x");
+    expect(field?.getAttribute("aria-multiline")).toBe("false");
   });
 
   it("keeps a Workflow's lifecycle, declared inputs and purpose, which the graph editor does not edit", () => {

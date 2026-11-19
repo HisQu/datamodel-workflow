@@ -5,9 +5,7 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../buttons/AppButton";
 import BlockedState from "../feedback/BlockedState";
-import { FORM_CONTROL_CLASS } from "../styles/formStyles";
-import Field from "./Field";
-import TextArea from "./TextArea";
+import ReasonField from "./ReasonField";
 
 interface ReasonedChangeFormProps<T> {
   value: T;
@@ -61,12 +59,7 @@ export default function ReasonedChangeForm<T>({ value, requires, children, onSav
       }}
     >
       {children(draft, setDraft)}
-      <Field label={t("common.settings.reason")} hint={t("common.settings.reasonHint")}>
-        {(control) => (
-          <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={reason} required
-            onChange={(event) => { setReason(event.target.value); }} />
-        )}
-      </Field>
+      <ReasonField value={reason} hint={t("common.settings.reasonHint")} onChange={setReason} />
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex gap-2">
         <AppButton type="submit" variant="primary" size="sm" disabled={pending || reason.trim() === ""}>{t("common.settings.save")}</AppButton>

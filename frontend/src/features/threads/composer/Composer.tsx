@@ -165,6 +165,7 @@ export default function Composer({ facts, onFork }: ComposerProps) {
               {...control}
               ref={textArea}
               rows={3}
+              maxRows={12}
               className={FORM_CONTROL_CLASS}
               aria-autocomplete="list"
               aria-controls={suggestions.length > 0 ? suggestionListId : undefined}

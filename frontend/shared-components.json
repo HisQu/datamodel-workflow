@@ -626,8 +626,8 @@
     },
     {
       "id": "text-area",
-      "selectors": ["JSXOpeningElement[name.name='textarea']"],
       "owners": ["ui/forms/TextArea.tsx"],
+      "selectors": ["JSXOpeningElement[name.name='textarea']"],
       "use": "TextArea (src/ui/forms/TextArea.tsx), which opens at its rows and grows with its text (IM-RULES, a field fits what is typed into it)"
     },
     {
