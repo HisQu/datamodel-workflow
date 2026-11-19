@@ -128,3 +128,17 @@ describe("a Run whose waiting step can't be answered where it waits", () => {
     expect(shown).toContain('title="Why it is blocked"');
   });
 });
+
+describe("a held Run whose fork completed its process schema", () => {
+  // Spec: Sol on a7efba949: after the fork completed, the held Run's host read Input and others "Waiting for <host>",
+  // though nobody answers its step; the badge says the fork completed it, in two or three words.
+  it("reads that a fork completed it, over Input and whom it waits for", async () => {
+    for (const [language, words] of [["en", "Completed in a fork"], ["de", "In einem Fork abgeschlossen"]] as const) {
+      await i18n.changeLanguage(language);
+      for (const hostName of [null, "Konrad"]) {
+        const shown = renderToStaticMarkup(createElement(ThreadStatusBadge, { status: "input", waiting: waiting("host"), hostName, completedInFork: true }));
+        expect(shown.replace(/<[^>]*>/g, "")).toBe(words);
+      }
+    }
+  });
+});

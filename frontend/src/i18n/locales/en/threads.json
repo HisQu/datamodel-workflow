@@ -112,7 +112,7 @@
     "forkedBy": "Forked by {{user}} from",
     "free": "without a process schema.",
     "fromOffer": "as offered in entry {{entry}}",
-    "hostChanged": "Now runs on the PC of {{to}}, before on the PC of {{from}}.",
+    "hostChanged": "Now run by {{to}}, before by {{from}}.",
     "hosting": {
       "closed": "Closed",
       "reopened": "Reopened",
@@ -128,7 +128,7 @@
       "connector_revoked": "the DMW Connector was revoked",
       "detached": "the DMW Connector was disconnected",
       "hand_off": "hand-off",
-      "reopened_by_host": "reopened by the person on whose PC it runs"
+      "reopened_by_host": "reopened by the person running it"
     },
     "noRoute": "no agent",
     "outcome": {
@@ -163,7 +163,7 @@
     "corpusVersion": "Corpus version",
     "corpusVersionDetail": "On another version the fork works on the document as it is there, and its steps start again from the first one. The history up to here stays.",
     "defaultTitle": "{{title}} (fork at entry {{entry}})",
-    "explanation": "Continue from here in a copy of the Run’s history, which runs on your PC.",
+    "explanation": "Continue from here in a copy of the Run’s history, as a Run of your own.",
     "loadingPoint": "Reading the versions at this entry…",
     "needsWhy": "The fork goes on with the process schema this Run follows at that entry, and one of its steps needs a permission you don't have.",
     "onNewest": "Run the fork on the newest content version and the newest version of this process schema",
@@ -192,7 +192,7 @@
     "forkOfferedTitle": "Fork offered",
     "kinds": {
       "fork": {
-        "description": "They get their own copy from here, running on their PC. This Run stays yours.",
+        "description": "They get their own copy from here. This Run stays yours.",
         "title": "Offer a fork at entry {{entry}}"
       },
       "hostRole": {
@@ -256,6 +256,9 @@
     "accept": "Take over",
     "askExplanation": "{{host}} approves with one click. You then run its steps, for everyone in this Run. Taking over requires an online DMW Connector.",
     "askTitle": "Take this Run over from {{host}}?",
+    "handOffDescription": "If they accept, they run its steps, for everyone in this Run. Taking over requires an online DMW Connector.",
+    "handOffTitle": "Hand this Run over to them",
+    "nonePaired": "Taking this Run over requires an online DMW Connector. Install it, then pair it with this account:",
     "offerExplanation": "You then run its steps, for everyone in this Run. Taking over requires an online DMW Connector.",
     "offerTitle": "{{host}} offers to hand this Run over to you",
     "requestFrom": "{{name}} asks to take this Run over.",
@@ -378,11 +381,11 @@
     "workspaceFileHint": "Relative to the workspace folder your DMW Connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
   },
   "inbox": {
-    "badge_one": "{{count}} Run offered to your PC",
-    "badge_other": "{{count}} Runs offered to your PC",
+    "badge_one": "{{count}} Run offered to you",
+    "badge_other": "{{count}} Runs offered to you",
     "expires": "Expires {{expires}}",
-    "hostOffer": "{{from}} offers to run “{{title}}” on your PC",
-    "hostRequest": "{{from}} asks to run “{{title}}” on their PC",
+    "hostOffer": "{{from}} offers to hand “{{title}}” over to you",
+    "hostRequest": "{{from}} asks to take “{{title}}” over",
     "title": "Offers for you",
     "toolEffect": "Tool approval · Run {{tool}} on {{pc}}"
   },
@@ -478,6 +481,12 @@
     "title": "Step output"
   },
   "page": {"loading": "Loading Run…"},
+  "pcTools": {
+    "askExplanation": "{{host}} approves with one click. Its tools that need a PC then run on yours, for everyone in this Run.",
+    "handOffDescription": "If they accept, its tools that need a PC run on theirs.",
+    "nonePaired": "This Run's tools that need a PC run on yours through the DMW Connector. Install it, then pair it with this account:",
+    "offerExplanation": "Its tools that need a PC then run on yours, for everyone in this Run."
+  },
   "people": {"unknown": "Unknown person", "you": "You"},
   "plan": {
     "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
@@ -1085,14 +1094,16 @@
     "blocked": "Blocked",
     "changeSetCurators": "Waits for a curator of the change.",
     "completedInFork": "A fork of this Run completed its process schema:",
+    "completedInForkBadge": "Completed in a fork",
     "forkYourself": "Fork it to go on yourself.",
     "host": "Waits for {{name}}'s answer.",
-    "hostLacks": "This Run runs on {{name}}'s PC, but {{name}} lacks “{{permission}}”, which its process schema needs, so nobody can answer this step there.",
+    "hostLacks": "{{name}} runs this Run but lacks “{{permission}}”, which its process schema needs, so nobody can answer this step as it is.",
     "hostTurn": "Waiting for {{name}}",
     "memoryOwner": "Waits for the memory's owner.",
     "othersFork": "Someone who has “{{permission}}” can fork it and go on.",
     "othersForkUnnamed": "Someone who may do what its process schema needs can fork it and go on.",
     "participants": "Waits for an answer from someone who may write in this Run.",
+    "remedyHere": "What would let you answer it here",
     "resultCurators": "Waits for a curator of the result.",
     "workflowLeft": "Waits for {{name}} to resume the process schema.",
     "workflowLeftHost": "Left the process schema; this step still waits. Resume the process schema to answer it.",

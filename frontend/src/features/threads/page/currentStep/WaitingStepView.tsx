@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { Decision } from "../../../../api/access/decisions";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
 import AppButton from "../../../../ui/buttons/AppButton";
 import BlockedState from "../../../../ui/feedback/BlockedState";
@@ -14,8 +15,8 @@ import TalkWithAgent from "../../talk/TalkWithAgent";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
 import ForkLink from "../ForkLink";
-import { completedFork } from "../threadForks";
-import { actionDecision, asDecision, heldStepOffersFork, lackedRunPermission, type ActionDecision } from "../viewerActions";
+import { forkPastHeldStep } from "../threadForks";
+import { actionDecision, asDecision, heldStepOffersFork, type ActionDecision } from "../viewerActions";
 import EditStepView from "./EditStepView";
 
 interface WaitingStepViewProps {
@@ -41,8 +42,7 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   if (!answering.allowed) {
     // A step its host can't answer, as its host or anyone else reads it, says where a fork of the Run went on (walk 4 on
     // 07cdaf562: Konrad, its host, alone wasn't told).
-    const held = answering.refusal === "host_lacks_permission" || (viewerIsHost && lackedRunPermission(answering, overview.projectId) !== undefined);
-    const done = held ? completedFork(forks, overview.workflow) : null;
+    const done = forkPastHeldStep(answering, viewerIsHost, overview.projectId, forks, overview.workflow);
     // Module C's decision comes first, also before an owner's own view (a review, a result, a memory) adds its rules: a
     // closed Run takes no answer. Its log entry leaves the inputs to this view (F104), so they show here, to read. A
     // permission the person lacks, such as releasing in a release Run (Johannes, 17 Nov 09:07), says what would open it. A
@@ -51,7 +51,7 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
       <>
         <HumanStepInputs payload={payload} />
         {done === null ? null : <p className="text-sm">{t("threads.waits.completedInFork")} <ForkLink fork={done} /></p>}
-        {answering.refusal === "missing_permission" ? <BlockedState decision={asDecision(answering, overview.projectId)} />
+        {answering.refusal === "missing_permission" ? <OwnRemedy decision={asDecision(answering, overview.projectId)} folded={done !== null} />
           : answering.refusal === "host_lacks_permission" ? <HeldByItsHost answering={answering} done={done !== null} />
           : waiting == null ? null
           : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
@@ -118,6 +118,21 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   if (definition.kind === "propose_change") return <EditStepView entry={entry} payload={payload} />;
   if (definition.kind === "keep_memory") return <KeepMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
   return <HumanStepAnswer entry={entry} payload={payload} />;
+}
+
+/**
+ * What would let the viewer answer the step here (module A's remedy). Where a fork of the Run completed its process
+ * schema, that line leads, and the remedy stays, folded (walk 5 on 09cfe156d, h1).
+ */
+function OwnRemedy({ decision, folded }: { decision: Decision; folded: boolean }) {
+  const { t } = useTranslation();
+  if (!folded) return <BlockedState decision={decision} />;
+  return (
+    <details className="text-sm">
+      <summary className="app-link cursor-pointer">{t("threads.waits.remedyHere")}</summary>
+      <div className="mt-2"><BlockedState decision={decision} /></div>
+    </details>
+  );
 }
 
 /**
