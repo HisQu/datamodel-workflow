@@ -202,7 +202,8 @@ it("asks for a missing input instead of naming a state, so nothing competes with
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "notes", accepts: [TEXT] }], inputs: [notes], asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
   expect(button("threads.current.run")?.disabled).toBe(true);
-  expect(container.querySelector('[aria-label="Interview notes"]')).not.toBeNull();
+  // Notes are text: written in a text area that grows with them.
+  expect(container.querySelector('textarea[aria-label="Interview notes"]')).not.toBeNull();
   expect(container.textContent).not.toContain("threads.stepStates.");
   // The question is the reason: it is not said twice.
   expect(container.textContent).not.toContain("threads.plan.reasons");

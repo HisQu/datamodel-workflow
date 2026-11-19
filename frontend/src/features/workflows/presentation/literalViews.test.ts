@@ -84,13 +84,14 @@ describe("controls for plain values (AR-05)", () => {
     act(() => {
       root.render(createElement(ValueEditor, { label: "Forschungsanliegen", accepts: [ref("string")], lineages: LINEAGES, value: "", onChange }));
     });
-    const area = container.querySelector("textarea");
-    expect(area?.getAttribute("aria-label")).toBe("Forschungsanliegen");
-    if (area === null) return;
+    // Whatever control holds it, typed as a browser types into it: a one-line field drops the line break.
+    const field = container.querySelector<HTMLInputElement | HTMLTextAreaElement>('[aria-label="Forschungsanliegen"]');
+    if (field === null) throw new Error("No field for Forschungsanliegen");
     act(() => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, "Erster Satz.\nZweiter Satz.");
-      area.dispatchEvent(new Event("input", { bubbles: true }));
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set?.call(field, "Erster Satz.\nZweiter Satz.");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(onChange).toHaveBeenLastCalledWith("Erster Satz.\nZweiter Satz.");
+    expect(field.tagName).toBe("TEXTAREA");
   });
 });
