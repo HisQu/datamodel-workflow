@@ -145,7 +145,7 @@
       "signInOpen": "A sign-in is open on {{pc}} already. Finish it there in the browser.",
       "signInStarted": "The sign-in opened on {{pc}}. Finish it there in the browser.",
       "testedDownloading": "{{pc}} is downloading the tested version.",
-      "testedSwitched": "{{pc}} uses the tested version now.",
+      "testedSwitched": "New sessions on {{pc}} use the tested version.",
       "tooSoon": "Asked {{pc}} a moment ago: look there, or try again in a few seconds.",
       "updateNeeded": "Update the DMW Connector on {{pc}} to open its page from here."
     },

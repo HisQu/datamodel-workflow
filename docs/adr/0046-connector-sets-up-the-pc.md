@@ -185,3 +185,5 @@ counted.
 
 - Cut 1: until the single runner (cut 5), two connectors on one PC can overwrite each other's
   settings in connector.toml. The answer a person gets is still true for the connector that answered.
+- Cut 1: "Use the tested program" applies to new sessions, as every agent setting does; a session
+  already open keeps its program until its Thread ends. The answer says so.

@@ -63,6 +63,11 @@ export function pinnedProgramPath(download: PinnedDownload): string | null {
   return findFile(download.folder, download.executable, programDepth);
 }
 
+/** Its folder is there without its program (a virus scanner removed it, say): downloading it again would only be removed again. */
+export function lacksItsProgram(download: PinnedDownload): boolean {
+  return fs.existsSync(download.folder) && pinnedProgramPath(download) === null;
+}
+
 /**
  * Downloads the pinned archive, checks it against its pinned digest before anything is
  * unpacked, and unpacks it with the system's tar into its own folder, which appears whole or
@@ -70,10 +75,8 @@ export function pinnedProgramPath(download: PinnedDownload): string | null {
  * virus scanner, say) fails: downloading it again would only be removed again.
  */
 export async function downloadPinned(download: PinnedDownload, options: DownloadOptions): Promise<void> {
-  if (fs.existsSync(download.folder)) {
-    if (pinnedProgramPath(download) !== null) return;
-    throw new Error(`${download.name} ${download.version} is in ${download.folder} without its program; remove that folder, then download again`);
-  }
+  if (lacksItsProgram(download)) throw new Error(`${download.name} ${download.version} is in ${download.folder} without its program; remove that folder, then download again`);
+  if (fs.existsSync(download.folder)) return;
   const parent = path.dirname(download.folder);
   fs.mkdirSync(parent, { recursive: true });
   const work = fs.mkdtempSync(path.join(parent, ".download-"));
