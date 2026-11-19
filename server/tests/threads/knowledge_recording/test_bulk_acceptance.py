@@ -186,10 +186,11 @@ async def test_only_two_or_more_waiting_results_of_the_batch_are_decided_togethe
     """Spec: #100: a decision together names two or more waiting results of the batch; one
     result is decided on its own, and a Run outside the batch refuses the whole request,
     before anything is decided."""
-    _, batch_id, chosen = await _two_checked(world)
-    elsewhere = await world.threads.knowledge.acceptance_threads.ensure(
-        await recorded_result(world), CURATOR
-    )
+    (first, _), batch_id, chosen = await _two_checked(world)
+    facts = next(f for f in world.knowledge.recorded if f.key == first)
+    outside_result = facts.model_copy(update={"output_entry": 11})
+    world.knowledge.recorded.append(outside_result)
+    elsewhere = await world.threads.knowledge.acceptance_threads.ensure(outside_result.key, CURATOR)
 
     for refused_choice in ([chosen[0]], [chosen[0], chosen[0]]):
         with pytest.raises(DmwError) as refused:
