@@ -1,82 +1,62 @@
 import type { TFunction } from "i18next";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ToolEnvironment } from "../../../api/content/itemsApi";
 import type { ToolParameter, ToolScript } from "../../../api/content/authoring/processContentDecoders";
 import { formatDate } from "../../../shared/formatting/dateTimes";
 import { formatDuration } from "../../../shared/formatting/durations";
-import Chip from "../../../ui/feedback/Chip";
-import { kindsText } from "../../workflows";
+import Section from "../../../ui/forms/Section";
+import { CardMetaLine, InputCard, kindsText } from "../../workflows";
 
 /**
  * What a tool declares, in words a historian reads (P-F): what it takes and gives, the
  * settings a step may give it, the limits of a run and, for Python, the packages its code
- * pins. Everything here is read from the tool's header and script block; nothing is stored apart.
+ * pins. Inputs, settings and outputs are the input cards a step's inputs use; here their
+ * descriptions stay visible, since explaining the tool is the page's job.
  */
 export default function ToolDeclaration({ tool, environment }: { tool: ToolScript; environment: ToolEnvironment | null }) {
   const { t, i18n } = useTranslation();
   const megabytes = (value: number) => new Intl.NumberFormat(i18n.language, { style: "unit", unit: "megabyte", unitDisplay: "short" }).format(value);
-  const parameters = Object.entries(tool.parameters);
+  const card = (name: string, type: string, need: string | null, description: string | null | undefined) => (
+    <InputCard key={name} title={name} facts={{ type, version: null, origin: null, edit: null }} need={need} onEdit={null}>
+      {description === null || description === undefined ? null : <CardMetaLine text={description} />}
+    </InputCard>
+  );
   return (
     <>
-      <Part title={t("authoring.toolPage.takes")}>
-        {Object.entries(tool.inputs).map(([name, input]) => (
-          <Line key={name} name={name} kind={kindsText(input.accepts, t)} description={input.description ?? null}>
-            <Chip tone={input.required ? "info" : "neutral"}>{input.required ? t("authoring.toolPage.required") : t("authoring.toolPage.optional")}</Chip>
-          </Line>
-        ))}
-        {parameters.map(([name, parameter]) => (
-          <Line key={name} name={name} kind={parameterText(parameter, t)} description={parameter.description ?? null}>
-            <Chip>{t("authoring.toolPage.setting")}</Chip>
-          </Line>
-        ))}
-      </Part>
-      <Part title={t("authoring.toolPage.gives")}>
-        {Object.entries(tool.outputs).map(([name, output]) => <Line key={name} name={name} kind={kindsText([output.kind], t)} description={output.description} />)}
-      </Part>
-      <Part title={t("authoring.toolPage.limits")}>
-        <li>{t("authoring.toolPage.timeLimit", { duration: formatDuration(tool.limits.timeout_seconds * 1000, i18n.language) })}</li>
-        <li>{t("authoring.toolPage.memoryLimit", { size: megabytes(tool.limits.memory_megabytes) })}</li>
-        <li>{t("authoring.toolPage.outputLimit", { size: megabytes(tool.limits.output_megabytes) })}</li>
-      </Part>
+      <Section title={t("authoring.toolPage.takes")}>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {Object.entries(tool.inputs).map(([name, input]) => card(name, kindsText(input.accepts, t), t(input.required ? "threads.current.inputs.required" : "threads.current.inputs.optional"), input.description))}
+          {Object.entries(tool.parameters).map(([name, parameter]) => card(name, parameterText(parameter, t), null, parameter.description))}
+        </ul>
+      </Section>
+      <Section title={t("authoring.toolPage.gives")}>
+        <ul className="grid gap-2 sm:grid-cols-2">{Object.entries(tool.outputs).map(([name, output]) => card(name, kindsText([output.kind], t), null, output.description))}</ul>
+      </Section>
+      <Section title={t("authoring.toolPage.limits")}>
+        <ul className="space-y-1.5 text-sm">
+          <li>{t("authoring.toolPage.timeLimit", { duration: formatDuration(tool.limits.timeout_seconds * 1000, i18n.language) })}</li>
+          <li>{t("authoring.toolPage.memoryLimit", { size: megabytes(tool.limits.memory_megabytes) })}</li>
+          <li>{t("authoring.toolPage.outputLimit", { size: megabytes(tool.limits.output_megabytes) })}</li>
+        </ul>
+      </Section>
       {environment === null ? null : (
-        <Part title={t("authoring.toolPage.packages")}>
-          <li>{t("authoring.toolPage.python", { version: environment.requires_python.replace(/^==/, "") })}</li>
-          {environment.dependencies.map((dependency) => {
-            const [name = dependency, version = ""] = dependency.split("==");
-            return (
-              <li key={dependency} className="flex flex-wrap items-baseline gap-2">
-                <span className="font-mono">{name}</span>
-                <span className="app-text-muted text-xs">{version}</span>
-              </li>
-            );
-          })}
-          <li className="app-text-muted text-xs">{t("authoring.toolPage.packagesAsOf", { date: formatDate(environment.exclude_newer, i18n.language) })}</li>
-        </Part>
+        <Section title={t("authoring.toolPage.packages")}>
+          <ul className="space-y-1.5 text-sm">
+            <li>{t("authoring.toolPage.python", { version: environment.requires_python.replace(/^==/, "") })}</li>
+            {environment.dependencies.map((dependency) => {
+              const [name = dependency, version = ""] = dependency.split("==");
+              return (
+                <li key={dependency} className="flex flex-wrap items-baseline gap-2">
+                  <span className="font-mono">{name}</span>
+                  <span className="app-text-muted text-xs">{version}</span>
+                </li>
+              );
+            })}
+            <li className="app-text-muted text-xs">{t("authoring.toolPage.packagesAsOf", { date: formatDate(environment.exclude_newer, i18n.language) })}</li>
+          </ul>
+        </Section>
       )}
     </>
-  );
-}
-
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="app-card space-y-2 p-3">
-      <h3 className="app-title text-base font-semibold">{title}</h3>
-      <ul className="space-y-1.5 text-sm">{children}</ul>
-    </section>
-  );
-}
-
-function Line({ name, kind, description, children }: { name: string; kind: string; description: string | null; children?: ReactNode }) {
-  return (
-    <li>
-      <span className="flex flex-wrap items-center gap-2">
-        <span className="font-mono">{name}</span>
-        <span className="app-text-muted text-xs">{kind}</span>
-        {children}
-      </span>
-      {description === null ? null : <span className="block text-xs">{description}</span>}
-    </li>
   );
 }
 

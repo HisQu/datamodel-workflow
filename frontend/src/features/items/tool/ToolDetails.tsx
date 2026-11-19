@@ -14,8 +14,9 @@ import { toolFileName, toolLanguage } from "./toolFiles";
 
 /**
  * A tool's page (P-2, IM-WORKFLOW-LISTS "A tool is a script one can read and edit as code"):
- * what it does, what it declares in plain parts, its code as code, and the file as stored
- * behind a fold. All but the file come from the item version the page read.
+ * what it does, what it declares in plain parts, its code in the full source view as the item
+ * page shows other items, and the file as stored behind the page's fold. All but the file
+ * come from the item version the page read.
  */
 export default function ToolDetails({ item }: { item: ItemVersion }) {
   const { t } = useTranslation();
@@ -26,10 +27,7 @@ export default function ToolDetails({ item }: { item: ItemVersion }) {
     <div className="space-y-4">
       <p className="text-sm">{item.description ?? tool.description}</p>
       <ToolDeclaration tool={tool} environment={item.environment ?? null} />
-      <section className="app-card space-y-2 p-3">
-        <h3 className="app-title text-base font-semibold">{t("authoring.toolPage.code")}</h3>
-        <SourceView label={t("authoring.toolPage.codeOf", { tool: tool.name })} language={toolLanguage(tool.runtime)} value={tool.code} presentation="full" maxHeight={720} />
-      </section>
+      <SourceView label={t("authoring.toolPage.codeOf", { tool: tool.name })} language={toolLanguage(tool.runtime)} value={tool.code} presentation="full" />
       <StoredFile reference={item.reference} fileName={toolFileName(tool.name, tool.runtime)} language={toolLanguage(tool.runtime)} />
     </div>
   );
@@ -46,16 +44,21 @@ function StoredFile({ reference, fileName, language }: { reference: string; file
       {state.status !== "loaded" ? (
         <LoadStatus state={state} loadingLabel={t("authoring.toolPage.loading")} onRetry={reload} />
       ) : (
-        <>
-          <div className="mt-2 flex items-center justify-end gap-2">
-            <CopyReference value={reference} />
-            <AppButton size="xs" variant="ghost" onClick={() => { downloadText(fileName, state.value, "text/plain"); }}>
-              <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("authoring.toolPage.download", { file: fileName })}
-            </AppButton>
-          </div>
-          <SourceView label={fileName} language={language} value={state.value} className="mt-2" />
-        </>
+        <SourceView
+          label={fileName}
+          language={language}
+          value={state.value}
+          className="mt-2"
+          actions={
+            <>
+              <CopyReference value={reference} />
+              <AppButton size="xs" variant="ghost" onClick={() => { downloadText(fileName, state.value, "text/plain"); }}>
+                <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("authoring.toolPage.download", { file: fileName })}
+              </AppButton>
+            </>
+          }
+        />
       )}
     </details>
   );
