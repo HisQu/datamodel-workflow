@@ -210,9 +210,10 @@ export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload;
 
 function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; entry: number | undefined }) {
   const { t } = useTranslation();
-  const { changeSetReviewAt, requestInStep } = useThreadContext();
+  const { changeSetReviewAt, changeSetOutputAt, requestInStep, outputsInStep } = useThreadContext();
   const output = payload.output;
   const reviewAt = output.output_kind === "change_set" ? changeSetReviewAt(output.change_set_id) : null;
+  const newest = output.output_kind === "change_set" ? changeSetOutputAt(output.change_set_id) : null;
   if (output.output_kind === "value") {
     return <ToolValueBody part={payload.part} output={output} entry={entry} />;
   }
@@ -223,6 +224,17 @@ function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; ent
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
           <span>{t("threads.output.changeSetProposed")}</span>
           {requestInStep === reviewAt ? <CurrentStepLink purpose="look" /> : <EntryLink entry={reviewAt}>{t("threads.output.reviewedIn", { entry: reviewAt })}</EntryLink>}
+        </p>
+      );
+    }
+    // Else a later step's output of it draws it in its entry: this one is a line that links there, saying whether it was
+    // revised since (Johannes, 19 Nov 09:44: "there is still redundant stuff in the run threads views"). Where the current
+    // step reads that output instead, not every step draws it there, so this one stays drawn as before.
+    if (newest !== null && entry !== undefined && newest.entry > entry && !outputsInStep.has(newest.entry)) {
+      return (
+        <p className="flex flex-wrap items-center gap-x-2 text-sm">
+          <span>{t("threads.output.changeSetProposed")}</span>
+          <EntryLink entry={newest.entry}>{t(newest.head === output.head ? "threads.output.shownIn" : "threads.output.revisedIn", { entry: newest.entry })}</EntryLink>
         </p>
       );
     }
