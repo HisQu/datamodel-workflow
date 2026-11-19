@@ -122,5 +122,6 @@ src/
   opened, node IDs equal to the runner's flattened step keys. `graphLayout` places it
   (dagre for input clusters); React Flow only draws. The list view shows the same graph for
   keyboard and screen-reader use.
-- **Look.** Use the primitives in `src/ui/` and the `app-*` classes; see
+- **Look.** Use the primitives in `src/ui/` and the `app-*` classes. Before a screen, read
+  the DMW UI standard and the generated catalogue of shared parts in
   [docs/ui-primitives.md](docs/ui-primitives.md). Keep files under about 500 lines.

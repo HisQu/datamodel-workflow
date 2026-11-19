@@ -9,9 +9,12 @@ Adapted copies from pstack, pinned and reviewed (see [NOTICE.md](NOTICE.md)):
 
 The shared design lens, [architect/references/design-red-flags.md](architect/references/design-red-flags.md), is the one owner and level check for designing, building and reviewing (AGENTS.md, `owner-and-level-first`). Builder and reviewer briefs name it.
 
-Anthropic's skill, unchanged and pinned (see [NOTICE.md](NOTICE.md)):
+For screens, the DMW UI standard at the top of [frontend/docs/ui-primitives.md](../../frontend/docs/ui-primitives.md) binds first, over any design skill: the shared part for each job, the same look and words, no new look. Then:
 
-- **`/frontend-design`:** when building or reshaping UI. Grounds visual choices in the subject, avoids templated defaults, and treats interface text as design content: plain, specific, one job per element.
+- **`/design-with-intent`** (the Lords global skill, copied here): when building or reshaping UI, within the standard.
+- **`/ui-review`:** to judge the result.
+
+Anthropic's `frontend-design` (unchanged and pinned, see [NOTICE.md](NOTICE.md)) was retired in Lords on 17 Nov: it asks for a new look per page. Don't use it for DMW screens.
 
 DMW's own skill:
 
