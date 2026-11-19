@@ -258,7 +258,8 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
   what it lacks (the orchestrator, 19 Nov). A batch's review at the end is a deferral, not a
   skip ([As built: skipping a waiting human step](#as-built-skipping-a-waiting-human-step-2026-10-20)).
   A review passed over that a later step accepting knowledge data takes up shows as
-  `deferred`, not `skipped` (`WorkflowOutline.takes_up_review`); the log still records a
+  `deferred`, not `skipped` (`WorkflowOutline.takes_up_review`, by the output the acceptance
+  step decides, `OutlineStep.decides`); the log still records a
   `skipped` event, so nothing stored changes.
   Runs that skipped such a step before keep their history: the skip reads as recorded, and
   the later step still asks a person for what it lacks. The process graph states the same

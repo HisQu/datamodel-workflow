@@ -174,6 +174,12 @@ def _outline_step(
         ),
         decides_results=isinstance(definition, HumanStepDefinition)
         and isinstance(definition.response, DecideResultsResponse),
+        decides=(
+            step.input_bindings.get(definition.response.input)
+            if isinstance(definition, HumanStepDefinition)
+            and isinstance(definition.response, DecideResultsResponse)
+            else None
+        ),
         placement=(
             None
             if placement is None

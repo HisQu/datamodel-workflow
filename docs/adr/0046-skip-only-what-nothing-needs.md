@@ -65,6 +65,8 @@ path, run any step ad hoc, or switch the Workflow (ADR-0040).
 - D2: not built; its own package, with its stored event shown to Johannes first.
 - D3: needs no stored value. A batch's deferral writes today's `skipped` event; a review passed over that a later
   step accepting knowledge data takes up shows as "Deferred" (`deferred`), worked out from the process schema and
-  the log. Acceptance takes up every review of the result's chain that was passed over.
+  the log. Acceptance takes up every review of the result's chain that was passed over. Known limit: a batch unit
+  Run whose review the parent Run's vita review takes up (E4) still shows it as "Skipped", as its own process
+  schema has no step that takes it up.
 - D4: nothing stored is rewritten. An earlier Run's skipped review before an acceptance step now reads "Deferred",
   which is true of it: its acceptance takes the review up.

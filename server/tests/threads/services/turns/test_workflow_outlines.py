@@ -22,7 +22,9 @@ from dmw.threads.services.turns.outlines import _outline_step
 
 
 def _human_step(
-    key: str, response: TextResponse | WorkspaceFileResponse | DecideResultsResponse
+    key: str,
+    response: TextResponse | WorkspaceFileResponse | DecideResultsResponse,
+    bindings: dict[str, tuple[str, str]] | None = None,
 ) -> FlatStep:
     return FlatStep(
         key=key,
@@ -43,7 +45,7 @@ def _human_step(
         ),
         role=WorkflowRole.MAIN,
         start=StepStart.AUTOMATIC,
-        input_bindings=MappingProxyType({}),
+        input_bindings=MappingProxyType(bindings or {}),
         enclosing=(),
     )
 
@@ -68,3 +70,18 @@ def test_a_human_step_accepting_knowledge_data_is_marked() -> None:
 
     assert accept.decides_results
     assert not describe.decides_results
+
+
+def test_an_acceptance_step_names_the_output_it_decides_not_its_other_inputs() -> None:
+    """ADR-0046 D3, Sol r2 S1: the output an acceptance step decides is the one its
+    response names (`decided_result`), whatever else it reads; a review of that output is
+    taken up there."""
+    accept = _outline_step(
+        _human_step(
+            "accept",
+            DecideResultsResponse(kind="decide_results", input="annotations"),
+            {"annotations": ("extract", "result"), "context": ("other", "result")},
+        )
+    )
+
+    assert accept.decides == ("extract", "result")
