@@ -19589,9 +19589,23 @@
             "type": "boolean"
           },
           "file_count": {"title": "File Count", "type": "integer"},
+          "import_state": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ConnectionState"},
+              {"type": "null"}
+            ],
+            "description": "With no new commit, how the import of these files stands: up_to_date only once the corpus holds them; a failed or missing import is asked for again. Null for a new commit."
+          },
           "source": {"$ref": "#/components/schemas/RepositoryBody"}
         },
-        "required": ["source", "connection_id", "created_source", "commit", "file_count"],
+        "required": [
+          "source",
+          "connection_id",
+          "created_source",
+          "commit",
+          "import_state",
+          "file_count"
+        ],
         "title": "SourceUploadBody",
         "type": "object"
       },

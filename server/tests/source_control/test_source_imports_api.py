@@ -140,11 +140,13 @@ def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
         )
         assert first.status_code == 200, first.text
         assert (first.json()["created_source"], first.json()["file_count"]) == (True, 2)
-        assert first.json()["commit"] is not None
+        assert (first.json()["commit"] is not None, first.json()["import_state"]) == (True, None)
         assert live.api.get(path, headers=contributor).json()["workflow"] == WORKFLOW
         again = live.api.post(path, headers={**contributor, **TAR}, content=files)
         assert again.status_code == 200, again.text
         assert (again.json()["created_source"], again.json()["commit"]) == (False, None)
+        # Not imported yet, so the same files ask for their import again (#224).
+        assert again.json()["import_state"] == "update_pending"
         changed = live.api.post(
             path, headers={**contributor, **TAR}, content=_tar({"Briefe/zwei.md": b"# neu\n"})
         )

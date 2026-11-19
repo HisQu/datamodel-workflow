@@ -14,7 +14,8 @@ const POLL_MILLISECONDS = 3000;
  * The import as a Workflow run (F16): waits for the Thread the source's connection starts
  * for the new commit, and hands it to `onStarted` as soon as it exists, so the preparation
  * turns into that Thread instead of making a second one (WA-12). `commit` `null` follows the
- * connection's newest request, as after a Cloud repository's first fetch.
+ * connection's newest request, as after a Cloud repository's first fetch or an upload of
+ * files the source held already.
  */
 export default function ImportRunStatus({ projectId, sourceId, commit, onStarted }: { projectId: string; sourceId: string; commit: string | null; onStarted: (threadId: string) => void }) {
   const { t } = useTranslation();
@@ -22,7 +23,8 @@ export default function ImportRunStatus({ projectId, sourceId, commit, onStarted
   const { state, refresh } = useLoad(load);
   const view = state.status === "loaded" ? state.value.find((candidate) => candidate.connection.sourceId === sourceId) ?? null : null;
   const request = view === null ? null : commit === null ? latestUpdateRequest(view.connection) : view.connection.requests.find((candidate) => candidate.newCommit === commit) ?? null;
-  const thread = request?.thread ?? null;
+  // A request asked again names its failed Run until a new one starts.
+  const thread = request === null || request.state === "pending" ? null : request.thread;
   const settled = state.status === "failed" || thread !== null || request?.state === "failed";
   useRefreshWhileVisible(refresh, settled ? null : POLL_MILLISECONDS);
   // Once per Thread: the caller may pass a new handler with each render.
