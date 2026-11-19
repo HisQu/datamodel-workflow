@@ -27,6 +27,7 @@ import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import BoundVersions from "../../versions/labels/BoundVersions";
 import { workflowEventKey } from "./workflowEventWords";
+import { stepDisplayStatesOf } from "../../../api/threads/threadDecoders";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeUiError } from "../../../errors/errorDescriptions";
 import RouteNotReady from "./RouteNotReady";
@@ -89,13 +90,14 @@ export function SettingsChangedBody({ payload }: { payload: SettingsChangedPaylo
 /** A Workflow event in one line; `byRunner`: the runner wrote it, as a skip on the way to a run's step (PC-4). */
 export function WorkflowEventBody({ payload, byRunner }: { payload: WorkflowEventPayload; byRunner: boolean }) {
   const { t } = useTranslation();
-  const { stepName, stepNameIn, workflowNameOf } = useThreadContext();
+  const { overview, stepName, stepNameIn, workflowNameOf } = useThreadContext();
   // A Workflow by its name, never its version reference (P-F).
   const named = (workflow: string | null | undefined) => (workflow === null || workflow === undefined ? "" : (workflowNameOf(workflow) ?? t("threads.switch.someWorkflow")));
   const left = payload.from_workflow ?? null;
   // A switch (F126) names the step of the Workflow left, by that Workflow's names.
   const after = left === null || payload.after_step === null || payload.after_step === undefined ? null : stepNameIn(left, payload.after_step);
-  const key = workflowEventKey(payload, byRunner);
+  const deferred = payload.step_key !== null && stepDisplayStatesOf(overview.detail)[payload.step_key] === "deferred";
+  const key = workflowEventKey(payload, byRunner, deferred);
   return (
     <>
       {t(`threads.events.workflow.${key === "switched" && after === null ? "switchedUnsettled" : key}`, {

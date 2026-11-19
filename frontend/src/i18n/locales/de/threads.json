@@ -147,6 +147,7 @@
     "withWorkflow": "Mit Prozessschema „{{workflow}}“.",
     "workflow": {
       "completed": "Prozessschema abgeschlossen.",
+      "deferred": "Schritt {{step}} zurückgestellt: sein Ergebnis wird später geprüft.",
       "left": "Prozessschema verlassen; das Gespräch geht frei weiter.",
       "resumed": "Zurück im Prozessschema.",
       "runToStopped": "Durchlauf bis zu einem Schritt angehalten.",
