@@ -14,12 +14,12 @@ from pydantic import AwareDatetime, Field
 from dmw.accounts import (
     AccountsModule,
     ItemKindName,
+    PageRuleFacts,
     PermissionChange,
     PermissionEvent,
     ProjectPermissions,
     ProjectRole,
     ProjectRuleName,
-    RuleRecordChange,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.access.bodies import (
@@ -34,7 +34,11 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.routes.accounts.project_settings import ProjectRulesBody
+from dmw.api.routes.accounts.project_settings import (
+    HistoryGroupBody,
+    ProjectRulesBody,
+    rule_groups_body,
+)
 from dmw.api.routes.accounts.responses import ResponseBody
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 
@@ -47,11 +51,6 @@ _RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
     404: problem_response_documentation("`resource_not_found`: no such project."),
 }
-
-
-class HistoryGroupBody(ResponseBody):
-    group_id: str
-    name: str
 
 
 class PermissionEventBody(ResponseBody):
@@ -86,6 +85,11 @@ class PermissionEventBody(ResponseBody):
     group: HistoryGroupBody | None = Field(
         default=None,
         description="For a group's role (F18) or curation (F133): the group and its name then.",
+    )
+    new_members_join_readers: bool = Field(
+        default=False,
+        description="For a group's removal: it was the group new members joined, so from then "
+        "on they join Readers.",
     )
     curated_kinds: list[str] | None = Field(
         default=None, description="For a group's curation: the kinds it curates from then on."
@@ -141,13 +145,13 @@ async def list_permission_history(
 ) -> list[PermissionEventBody]:
     project = ProjectId.parse(project_id)
     events = await accounts.permission_history.history(principal, project, limit=limit)
-    rules = await accounts.permission_history.rule_record_changes(principal, project, events)
+    rules = await accounts.permission_history.rule_facts(principal, project, events)
     names = await display_names(
         accounts,
         [event.user_id for event in events if event.user_id is not None]
         + [event.actor for event in events if event.actor is not None],
     )
-    return [_event_body(event, names, rules.get(event.id)) for event in events]
+    return [_event_body(event, names, rules) for event in events]
 
 
 @permission_history_router.get(
@@ -213,8 +217,9 @@ async def _permissions_body(
 
 
 def _event_body(
-    event: PermissionEvent, names: dict[UserId, str], rules: RuleRecordChange | None
+    event: PermissionEvent, names: dict[UserId, str], facts: PageRuleFacts
 ) -> PermissionEventBody:
+    rules = facts.changes.get(event.id)
     curation = event.curation
     settings = event.settings
     group = event.group or event.group_curation or event.group_change
@@ -240,14 +245,10 @@ def _event_body(
         rules_before=None
         if rules is None or rules.before is None
         else ProjectRulesBody.of(rules.before),
-        rules_after=ProjectRulesBody.of(settings.settings) if settings is not None else None,
-        rule_groups=None
-        if rules is None
-        else [
-            HistoryGroupBody(group_id=str(group_id), name=name)
-            for group_id, name in sorted(rules.group_names.items(), key=lambda item: str(item[0]))
-        ],
+        rules_after=None if rules is None else ProjectRulesBody.of(rules.after),
+        rule_groups=None if rules is None else rule_groups_body(rules.group_names),
         reason=settings.reason if settings is not None else (change.reason if change else None),
+        new_members_join_readers=event.id in facts.new_member_group_removals,
         group=HistoryGroupBody(group_id=str(group.group_id), name=group.group_name)
         if group is not None
         else None,

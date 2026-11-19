@@ -239,6 +239,13 @@ class InvitationService:
             key=lambda group: group.name.key,
         )
 
+    async def givers(self, principal: Principal, project_id: ProjectId) -> list[str]:
+        """Who else may add people to one of the project's groups, by name: what Add people says
+        to someone who may give none of them (`offerable_groups`; walk 6, 17 Nov). Needs
+        `manage_members`, as `offerable_groups` does."""
+        await self._access.require(principal, Action.MANAGE_MEMBERS, ProjectResource(project_id))
+        return await self._access.project_givers(project_id, viewer=principal.user_id)
+
     async def preview(self, acceptance_token: SecretToken) -> InvitationPreview | InvitationState:
         """What the invitation with this token offers, for its holder before accepting: the
         token is the proof that it was handed to them. A finished one (accepted, revoked,

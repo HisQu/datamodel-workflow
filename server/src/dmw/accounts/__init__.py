@@ -133,7 +133,7 @@ from dmw.accounts.domain.projects import (
     Project,
     ProjectRole,
 )
-from dmw.accounts.domain.rule_history import RuleRecordChange
+from dmw.accounts.domain.rule_history import PageRuleFacts, RuleRecordChange
 from dmw.accounts.domain.scoped_tokens import (
     ScopedToken,
     ScopedTokenState,
@@ -325,6 +325,7 @@ __all__ = [
     "OfferedAccess",
     "OidcEngine",
     "Override",
+    "PageRuleFacts",
     "PairingTicket",
     "PairingTicketHolder",
     "PairingTicketId",

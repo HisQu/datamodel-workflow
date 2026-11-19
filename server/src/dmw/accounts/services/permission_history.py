@@ -34,18 +34,19 @@ from dmw.accounts.domain.permission_history import (
 from dmw.accounts.domain.permission_sets import SystemGroup
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.project_lifecycle import ProjectEvent
-from dmw.accounts.domain.rule_history import RuleRecordChange, named_groups, rules_before_each
+from dmw.accounts.domain.project_settings import new_members_join
+from dmw.accounts.domain.rule_history import PageRuleFacts, RuleRecordChange, named_groups
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Mapping, Sequence
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.project_lifecycle import ProjectTransition
-    from dmw.accounts.domain.project_settings import ProjectSettingsChange
+    from dmw.accounts.domain.project_settings import ProjectSettings, ProjectSettingsChange
     from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
     from dmw.accounts.domain.users import AccountState, User
     from dmw.accounts.persistence.ports import AccountRecords
@@ -86,14 +87,15 @@ class PermissionHistoryService:
         await self._require_may_read(principal, project_id)
         return await self._storage.permission_events.list_for(project_id, limit=limit)
 
-    async def rule_record_changes(
+    async def rule_facts(
         self, principal: Principal, project_id: ProjectId, page: Sequence[PermissionEvent]
-    ) -> dict[PermissionEventId, RuleRecordChange]:
-        """What each rules record of `page`, a run of the project's `history`, changed: the
-        rules before it, and the names its groups had then (walk 4 of 17 Nov). Reads bounded by
-        the page (`page_rule_changes`). Needs `manage_members`."""
+    ) -> PageRuleFacts:
+        """What `page`, a run of the project's `history`, says about its rules: each rules
+        record's rules before and after and its groups' names then (walk 4 of 17 Nov), and which
+        removals were of the group new members joined (walk 6). Reads bounded by the page
+        (`page_rule_facts`). Needs `manage_members`."""
         await self._require_may_read(principal, project_id)
-        return await page_rule_changes(self._storage.permission_events, project_id, page)
+        return await page_rule_facts(self._storage.permission_events, project_id, page)
 
     async def permissions_at(
         self, principal: Principal, project_id: ProjectId, at: datetime
@@ -319,7 +321,7 @@ class PermissionHistoryService:
 
 class RuleHistoryReads(Protocol):
     """The reads of the permission history a page's rule changes need
-    (`PermissionEventRecords`), each one indexed event."""
+    (`PermissionEventRecords`), each through an index."""
 
     async def settings_record_before(
         self, project_id: ProjectId, before: PermissionEventId
@@ -329,32 +331,70 @@ class RuleHistoryReads(Protocol):
         self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
     ) -> str | None: ...
 
+    async def removals(
+        self, project_id: ProjectId | None, group_ids: Collection[GroupId]
+    ) -> dict[GroupId, PermissionEvent]: ...
 
-async def page_rule_changes(
+
+async def page_rule_facts(
     history: RuleHistoryReads, project_id: ProjectId, page: Sequence[PermissionEvent]
-) -> dict[PermissionEventId, RuleRecordChange]:
-    """What each rules record of `page`, a run of the project's events in recorded order,
-    changed, with work bounded by the page, never by the history (Sol, 17 Nov): one read of the
-    record before its first rules record, and for each rules record one read per group its rules
-    before and after name (today at most two), each a single indexed event. A page with no rules
-    record reads nothing more."""
-    records = [event for event in page if event.settings is not None]
-    if not records:
-        return {}
-    previous = await history.settings_record_before(project_id, records[0].id)
-    befores = rules_before_each(
-        records, previous.settings.settings if previous and previous.settings else None
-    )
+) -> PageRuleFacts:
+    """What `page`, a run of the project's events in recorded order, says about its rules, with
+    work bounded by the page, never by the history (Sol, 17 Nov): if it holds a rules record or
+    a group's removal, one read of the rules record before it and one of the removals of the
+    groups its rules name (it scans the project's removal events, which are few); then for
+    each rules record one read per group its rules before and after name (today at most two),
+    for the name it had then. A page with neither reads nothing more."""
+    if not any(event.settings is not None or _removed_group(event) for event in page):
+        return PageRuleFacts(changes={}, new_member_group_removals=frozenset())
+    previous = await history.settings_record_before(project_id, page[0].id)
+    rules = previous.settings.settings if previous and previous.settings else None
+    every = [rules] + [event.settings.settings for event in page if event.settings is not None]
+    named = frozenset().union(*(named_groups(each) for each in every if each is not None))
+    removals = await history.removals(project_id, named)
     changes: dict[PermissionEventId, RuleRecordChange] = {}
-    for record in records:
-        before = befores[record.id]
-        named = frozenset() if before is None else named_groups(before)
-        if record.settings is not None:
-            named |= named_groups(record.settings.settings)
-        names: dict[GroupId, str] = {}
-        for group_id in sorted(named, key=str):
-            name = await history.group_name_at(project_id, group_id, through=record.id)
-            if name is not None:
-                names[group_id] = name
-        changes[record.id] = RuleRecordChange(before=before, group_names=names)
-    return changes
+    joined_readers: set[PermissionEventId] = set()
+    for event in page:
+        if event.settings is not None:
+            after = event.settings.settings
+            changes[event.id] = await rule_record_change(
+                history, project_id, event.id, before=rules, after=after, removals=removals
+            )
+            rules = after
+        elif (removed := _removed_group(event)) is not None and rules is not None:
+            if rules.new_member_group == removed:
+                joined_readers.add(event.id)
+    return PageRuleFacts(changes=changes, new_member_group_removals=frozenset(joined_readers))
+
+
+def _removed_group(event: PermissionEvent) -> GroupId | None:
+    """The group `event` removed, where it is a group's removal."""
+    if event.change is PermissionChange.GROUP_REMOVED and event.group_change is not None:
+        return event.group_change.group_id
+    return None
+
+
+async def rule_record_change(  # noqa: PLR0913 - one record, by keyword
+    history: RuleHistoryReads,
+    project_id: ProjectId,
+    record: PermissionEventId,
+    *,
+    before: ProjectSettings | None,
+    after: ProjectSettings,
+    removals: Mapping[GroupId, PermissionEvent],
+) -> RuleRecordChange:
+    """One rules record's change, the rules before and after it as they acted then
+    (`new_members_join`, with the groups `removals` removed before it): one indexed read per
+    group they name, for its last name by `record`; a group no event named is left out."""
+    gone = {group for group, removal in removals.items() if removal.id.value < record.value}
+    named = named_groups(after) | (frozenset() if before is None else named_groups(before))
+    names: dict[GroupId, str] = {}
+    for group_id in sorted(named, key=str):
+        name = await history.group_name_at(project_id, group_id, through=record)
+        if name is not None:
+            names[group_id] = name
+    return RuleRecordChange(
+        before=None if before is None else new_members_join(before, gone),
+        after=new_members_join(after, gone),
+        group_names=names,
+    )

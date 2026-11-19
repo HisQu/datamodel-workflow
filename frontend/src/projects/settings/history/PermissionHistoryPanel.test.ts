@@ -26,6 +26,7 @@ const LIST: AccessList = {
 const event = (groupId: string, name: string): PermissionEvent => ({
   eventId: `event-${groupId}`, change: "group_made", person: null, role: null, itemKind: null, itemId: null, actor: null,
   at: "2026-11-17T09:00:00Z", reconstructed: false, rules: null, reason: null, group: { groupId, name }, curatedKinds: null, joinLinkId: null,
+  newMembersJoinReaders: false,
 });
 
 const RULES: ProjectRules = {
@@ -136,4 +137,23 @@ it("names a join through a link by its joiner, the link by its maker", async () 
   expect(lines[0]).toBe(`Nina Neuling ${i18n.t("permissionHistory.joinedThroughLinkOf", { group: i18n.t("access.systemGroups.contributors"), maker: "Bruno Beispiel" })}`);
   expect(lines[1]).not.toContain(i18n.t("permissionHistory.by", { name: "Bruno Beispiel" }));
   await unmount();
+});
+
+// Spec: walk 6 of 17 Nov, fault 1: deleting the group new members join left no trace in the
+// History. The orchestrator, 18 Nov: the server derives it from the group's removal, which then
+// says, in the reader's language, that new members join Readers from then on; another group's
+// removal says nothing of it.
+it("says at the removal of the group new members joined that they join Readers from then on", async () => {
+  await i18n.changeLanguage("de");
+  const removal = (groupId: string, name: string, joined: boolean): PermissionEvent => ({
+    ...event(groupId, name), eventId: `removed-${groupId}`, change: "group_removed", newMembersJoinReaders: joined,
+  });
+  const { container, unmount } = await render([removal(SEMINAR.groupId, "Transcribers", true), removal("fictional-proofreaders", "Proofreaders", false)]);
+
+  const entries = [...container.querySelectorAll(":scope > ol > li")].map((entry) => entry.textContent);
+  const joinReaders = i18n.t("permissionHistory.newMembersJoinReaders", { readers: i18n.t("access.systemGroups.readers") });
+  expect(entries.find((entry) => entry.includes("Transcribers"))).toContain(joinReaders);
+  expect(entries.find((entry) => entry.includes("Proofreaders"))).not.toContain(joinReaders);
+  await unmount();
+  await i18n.changeLanguage("en");
 });

@@ -37,6 +37,7 @@
   "joinedThroughLink": "joined the group {{group}} through a join link",
   "joinedThroughLinkOf": "joined the group {{group}} through a join link {{maker}} made",
   "mergeRows": "{{administrators}}: {{administratorsValue}}; {{others}}: {{othersValue}}",
+  "newMembersJoinReaders": "New members joined this group; from then on they join the group {{readers}}.",
   "noProject": "no project",
   "oneItemOf": "one item of the kind {{kind}}",
   "reason": "Reason: {{reason}}",

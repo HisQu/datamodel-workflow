@@ -21,7 +21,7 @@ from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.config import ChangeKind, SelfMerge
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Container, Iterable, Mapping
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId
@@ -147,6 +147,15 @@ class ProjectSettingsChange:
     settings: ProjectSettings
     changed: frozenset[ProjectRuleName]
     reason: str
+
+
+def new_members_join(settings: ProjectSettings, removed: Container[GroupId]) -> ProjectSettings:
+    """The rules as they act (GS-7a), the one policy for every reader: new members join the
+    rule's group while it exists, else Readers (None). `removed`: the groups removed by then; a
+    group's removal is final, whatever its history records for it later (Sol, 18 Nov)."""
+    if settings.new_member_group in removed:
+        return replace(settings, new_member_group=None)
+    return settings
 
 
 def project_settings_at(
