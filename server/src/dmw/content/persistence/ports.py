@@ -68,6 +68,11 @@ class ItemLocations(Protocol):
 
     async def collection_of(self, item_id: ItemId) -> CollectionId | None: ...
 
+    async def lives_in(self, item_id: ItemId, collection_ids: Sequence[CollectionId]) -> bool:
+        """Whether the item lives in one of these collections; where an item outside them
+        lives is never read, so it answers as for an item that does not exist."""
+        ...
+
 
 class ChangeSetRecords(Protocol):
     async def find_by_client_key(

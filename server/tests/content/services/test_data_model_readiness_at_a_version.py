@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.services import DataModelReadiness
     from dmw.kernel.refs import CollectionVersionRef
+    from tests.content.in_memory_records import InMemoryContentRecords
 
 AUTHOR: Final = UserId.generate()
 OWL_CLASS: Final = "http://www.w3.org/2002/07/owl#Class"
@@ -245,9 +246,12 @@ async def test_a_fact_quoted_from_its_passage_makes_a_version_ready_and_a_misquo
 @pytest.mark.asyncio
 async def test_a_source_outside_the_projects_corpora_reads_as_one_that_does_not_exist(
     content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """S2 (review): a passage of another project's corpus is never anchored, so a reader of
-    this project learns nothing of it; it reads exactly as a document that does not exist."""
+    this project learns nothing of it; it reads exactly as a document that does not exist,
+    and where another project's document lives is never looked up."""
     content = content_module
     project = ProjectId.generate()
     elsewhere = await _register_head(content, ProjectId.generate())
@@ -263,8 +267,16 @@ async def test_a_source_outside_the_projects_corpora_reads_as_one_that_does_not_
         CreateItem(_example("Quoted nowhere", QUOTED, str(nowhere), ORTWIN)),
     )
 
+    looked_up: list[ItemId] = []
+
+    async def collection_of(item_id: ItemId) -> None:
+        looked_up.append(item_id)
+
+    monkeypatch.setattr(content_records.item_locations, "collection_of", collection_of)
+
     readiness = await _readiness(content, await content.project_content.latest_version(project))
 
+    assert looked_up == []
     rehearsals = {
         case.title: (case.status, case.summary)
         for case in readiness.cases

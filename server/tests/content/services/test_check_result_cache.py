@@ -22,7 +22,11 @@ from dmw.kernel.checks import (
 )
 
 REQUEST = CheckRequest(
-    (RdfGraphSource("head", b"<urn:s> <urn:p> <urn:o> ."),), (), (), (), run_consistency_checks=True
+    (RdfGraphSource("head", b"<urn:s> <urn:p> <urn:o> ."),),
+    (),
+    (),
+    (),
+    run_consistency_checks=False,
 )
 REPORT = CheckReport("fictional-engine/1", 1, 1, ())
 SCOPE = ("collection@head", "base", "library@pin")
@@ -85,7 +89,7 @@ async def test_heads_pins_context_content_and_engine_versions_each_invalidate() 
         replace(REQUEST, data=REQUEST.model),
         replace(REQUEST, context_graphs=(ContextGraph("urn:context", REQUEST.model),)),
         replace(REQUEST, context_graphs=(ContextGraph("urn:context", (), "missing"),)),
-        replace(REQUEST, run_consistency_checks=False),
+        replace(REQUEST, run_consistency_checks=True),
     )
     for request in requests:
         await cache.run(engine, request, scope=SCOPE)
@@ -153,3 +157,17 @@ async def test_failed_checks_are_reused_and_engine_instances_are_isolated() -> N
     other = Engine()
     assert await cache.run(other, REQUEST, scope=SCOPE) == REPORT
     assert other.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_a_report_that_leaves_out_a_requested_check_is_retried() -> None:
+    """A report answers every check its request names (`CheckRequest.requested_check_ids`);
+    one that leaves one out is incomplete, so the next look runs the checks again (#216 cut 3,
+    Sol round 3: else a readiness case that could not run would stay so)."""
+    engine, cache = Engine(), CheckResultCache()
+    consistency = replace(REQUEST, run_consistency_checks=True)
+
+    for _ in range(2):
+        assert await cache.run(engine, consistency, scope=SCOPE) == REPORT
+
+    assert engine.calls == 2

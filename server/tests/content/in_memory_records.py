@@ -95,6 +95,9 @@ class InMemoryItemLocations:
     async def collection_of(self, item_id: ItemId) -> CollectionId | None:
         return self.locations.get(item_id)
 
+    async def lives_in(self, item_id: ItemId, collection_ids: Sequence[CollectionId]) -> bool:
+        return self.locations.get(item_id) in collection_ids
+
 
 class InMemoryChangeSetRecords:
     def __init__(self) -> None:

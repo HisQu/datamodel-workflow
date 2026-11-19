@@ -47,3 +47,7 @@ class MongoItemLocations:
         if document is None:
             return None
         return CollectionId(_ItemLocationDocument.from_document(document).collection_id)
+
+    async def lives_in(self, item_id: ItemId, collection_ids: Sequence[CollectionId]) -> bool:
+        scoped = {"_id": item_id.value, "collection_id": {"$in": [c.value for c in collection_ids]}}
+        return await self._collection.find_one(scoped) is not None

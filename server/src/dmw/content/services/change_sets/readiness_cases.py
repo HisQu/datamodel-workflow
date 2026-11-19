@@ -225,8 +225,8 @@ def rehearsal_case(
         return replace(
             evidence,
             status=CheckStatus.CANNOT_RUN,
-            summary=f"Whether the data model alone answers {unknown[0].title} could not be "
-            "checked.",
+            summary=f"Could not check the expected rows of {unknown[0].title} on the "
+            "data model alone.",
         )
     found = "Its quote is found in its passage and its output is admitted"
     if witness:
