@@ -34,7 +34,8 @@ switch (behaviour) {
     writeResult({ expanded: request.inputs.units.map((unit) => ({ ...unit, text: `${model().id}@${model().revision}` })) });
     break;
   case "undeclared_output":
-    writeResult({ expanded: [], extra: true });
+    // A name of the tool's own choosing, shaped like a credential: it must not reach the Run.
+    writeResult({ expanded: [], "Bearer abc": true });
     break;
   case "staged":
     // What the SDK reads from a staged file set: its units in order, and the scope's digest.

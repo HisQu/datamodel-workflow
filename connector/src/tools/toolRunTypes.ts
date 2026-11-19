@@ -23,6 +23,8 @@ export interface ToolRunLimits {
   readonly maximumOutputBytes: number;
   /** `out/result.json` alone. Its outputs travel inline in `turn.finished`, so it must fit in one frame. */
   readonly maximumResultBytes: number;
+  /** The threads a tool's numeric libraries may start: the step's share of this PC's cores (#207). */
+  readonly threads: number;
 }
 
 /**

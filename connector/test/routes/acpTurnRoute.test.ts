@@ -310,7 +310,25 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("permission_modes", {}, 'permission_mode = "read-only"');
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
+    // The PC's own setting stays on the PC (D-4): the sentence says what was refused.
+    expect(test.result.build().problem?.details).toEqual({});
     expect(test.readRecord().prompt).toBeUndefined();
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): what a Run is told of the agent that ran is checked
+  // identity, never the agent's free text: a name that is no program name becomes the agent's ID on this PC, a
+  // version that is no release version or a model ID that is not shaped as one becomes null, and the raw values
+  // go to the PC's log.
+  it("tells the Run only checked agent identity, its usage too, and keeps the agent's own text for the log", async () => {
+    const test = setUp("unchecked_identity");
+    await test.run();
+    const finished = test.result.build();
+    expect(finished).toMatchObject({ outcome: "completed", agent: { name: "fake", version: null, model_id: null } });
+    expect(JSON.stringify(finished)).not.toMatch(/Bearer|dmwm_|fictional\/agent/);
+    expect(test.logger.lines).toContainEqual({
+      event: "acp_agent_identity_unchecked",
+      fields: expect.objectContaining({ name: "Bearer dmwm_fictionaltoken0123456789", version: "see /home/fictional/agent.log", model_id: "Bearer dmwm_fictionaltoken0123456789" }) as LogFields,
+    });
   });
 
   // Spec: F106 CN-5 selects a supplied thought_level before prompting; absence keeps the agent's own effort.
@@ -398,21 +416,25 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.observations.statuses).toEqual(["not_logged_in"]);
   });
 
-  // Spec: package codex-session-open step 3: a failed session open keeps which stage failed and the
-  // ACP error's code and message, without a token or a path, in the turn and the log, and says what to do.
-  it("keeps a refused session's stage, ACP code and cleaned message in the turn and the log", async () => {
+  // Spec: package codex-session-open step 3, and D-4 of the connector-setup draft (15 Nov 09:41): a failed
+  // session open tells the turn which stage failed, the ACP error's code and what to do, in DMW's words only;
+  // the agent's own message goes to the PC's log.
+  it("tells the turn a refused session's stage and ACP code, and keeps the agent's words for the log", async () => {
     const test = setUp("session_new_refused");
     await test.run();
     const problem = test.result.build().problem;
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none" });
     expect(problem).toMatchObject({ code: "agent_failed", details: { stage: "session_new", agent_error_code: -32603 } });
-    expect(problem?.details["agent_message"]).toContain("invalid configuration");
     expect(problem?.detail).toContain("refused to open a session (ACP error -32603)");
     expect(problem?.detail).toContain("PC's page");
     const shown = JSON.stringify(problem);
+    expect(shown).not.toContain("invalid configuration");
     expect(shown).not.toContain("dmwm_fictional");
     expect(shown).not.toContain("someone");
-    expect(test.logger.lines).toContainEqual({ event: "acp_session_open_failed", fields: expect.objectContaining({ stage: "session_new", agent_error_code: -32603 }) as LogFields });
+    expect(test.logger.lines).toContainEqual({
+      event: "acp_session_open_failed",
+      fields: expect.objectContaining({ stage: "session_new", agent_error_code: -32603, agent_message: expect.stringContaining("invalid configuration") as string }) as LogFields,
+    });
   });
 
   it("names an adapter that exits before it answers as the initialize stage", async () => {
@@ -442,14 +464,16 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.observations.statuses).toEqual(["not_logged_in"]);
   });
 
-  it("names the provider's refusal and passes the agent's words on without the key or the path (F-2)", async () => {
+  // Spec: F-2, and D-4 of the connector-setup draft (15 Nov 09:41): the provider's refusal is named in DMW's words.
+  it("names the provider's refusal in DMW's words and keeps the agent's for the PC's log (F-2)", async () => {
     const test = setUp("prompt_usage_limit");
     await test.run();
     const problem = test.result.build().problem;
     expect(problem).toMatchObject({ code: "agent_failed", details: { reason: "usage_limit", agent_error_code: -32603 } });
+    expect(problem?.detail).toContain("a usage or rate limit is reached");
     const shown = JSON.stringify(problem);
-    expect(shown).toContain("usage limit");
     expect(shown).not.toContain("sk-fictional");
     expect(shown).not.toContain("someone");
+    expect(test.logger.lines).toContainEqual({ event: "acp_prompt_failed", fields: expect.objectContaining({ reason: "usage_limit", agent_message: expect.any(String) as string }) as LogFields });
   });
 });

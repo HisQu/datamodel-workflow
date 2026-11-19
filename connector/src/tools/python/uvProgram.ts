@@ -4,8 +4,9 @@ import path from "node:path";
 import { parse as parseToml } from "smol-toml";
 
 import { bundledFilePath } from "../../packaged/bundledFiles.js";
+import { releaseVersionOf } from "../../protocol/identifiers.js";
 import { pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../../packaged/pinnedDownloads.js";
-import type { UvCommand } from "./pythonEnvironments.js";
+import { ToolSetupFailure, type UvCommand } from "./pythonEnvironments.js";
 
 /** Where the uv the connector downloaded lives, below its data folder. */
 export function toolProgramsFolder(dataDirectory: string): string {
@@ -39,6 +40,21 @@ export function pinnedUvOf(
     folder: path.join(toolProgramsFolder(dataDirectory), `uv-${version}-${system.platform}-${system.arch}`),
     executable: system.platform === "win32" ? "uv.exe" : "uv",
   };
+}
+
+/** What a run report says of a uv that starts but whose `--version` banner is not uv's. */
+export const uvVersionNotRecognised = "uv (version not recognised)";
+
+/**
+ * uv's version as a run report names it, `uv 0.9.17`, read from its `--version` banner
+ * (`uv 0.9.17 (b0b2e1a 2025-12-01)`); never the banner itself (D-4). Only results an earlier
+ * connector journaled need it: up to 0.1.11 a connector could run the PC's own uv and name its
+ * banner (`resentResults`); this one runs only the pinned uv, whose version is the pin.
+ */
+export function uvVersionOf(banner: string): string {
+  const [program, version] = banner.split(" ");
+  const checked = program === "uv" ? releaseVersionOf(version) : null;
+  return checked === null ? uvVersionNotRecognised : `uv ${checked}`;
 }
 
 /** Whether Python tools can run on this PC, as its own page shows it. */
@@ -100,13 +116,15 @@ export class UvProgram implements UvCommand {
   /** The pinned uv to run, downloaded first if it isn't here. */
   async ensure(signal: AbortSignal): Promise<string> {
     const pinned = this.pinned;
-    if (pinned === null) throw new Error("DMW pins no uv for this system.");
+    if (pinned === null) throw new ToolSetupFailure("DMW pins no uv for this system.", null, `No uv is pinned for ${process.platform}-${process.arch}.`);
     const present = pinnedProgramPath(pinned);
     if (present !== null) return present;
     this.download();
     await untilAborted(this.downloads.ended(pinned), signal);
     const downloaded = pinnedProgramPath(pinned);
-    if (downloaded === null) throw new Error(`uv ${pinned.version} could not be downloaded: ${this.downloads.status(pinned).problem ?? "unknown"}`);
+    if (downloaded === null) {
+      throw new ToolSetupFailure(`uv ${pinned.version} could not be downloaded to this PC; the connector's log says why.`, null, this.downloads.status(pinned).problem ?? "unknown");
+    }
     return downloaded;
   }
 }

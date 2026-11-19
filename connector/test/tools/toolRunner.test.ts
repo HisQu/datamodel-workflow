@@ -3,7 +3,8 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { silentLogger } from "../../src/logging/logger.js";
+import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
+import { FileSetStagingRefused, type FileSetReader } from "../../src/tools/fileSets/fileSetReader.js";
 import { spawnProcessTree, waitForExit, type ProcessLaunch } from "../../src/childProcess/processTree.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { runFileOf } from "../../src/tools/runFile.js";
@@ -49,7 +50,7 @@ function specification(
     workspaceFiles: {},
     workspaceRoot: null,
     maximumWorkspaceFileBytes: 1024 * 1024,
-    limits: { timeoutMilliseconds: 10_000, memoryMegabytes: 64, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024, ...overrides },
+    limits: { timeoutMilliseconds: 10_000, memoryMegabytes: 64, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024, threads: 1, ...overrides },
     workspace,
     uploads: {},
   };
@@ -88,7 +89,8 @@ const fictionalModel: ToolModelIdentity = { location: "local", id: "example-org/
 class FetchingNodeRuntime extends NodeToolRuntime {
   readonly fetchLog = path.join(temporaryDirectory("fetch-log"), "fetches.txt");
 
-  constructor(public fetch: { readonly kind: "writes"; readonly seconds: number } | { readonly kind: "cut_short" } | { readonly kind: "offline" } | { readonly kind: "shared_store"; readonly bytes: number }) {
+  /** `holds`: writes the snapshot, then runs until it is stopped, so it never ends ready by itself. */
+  constructor(public fetch: { readonly kind: "writes"; readonly seconds: number } | { readonly kind: "holds" } | { readonly kind: "cut_short" } | { readonly kind: "offline" } | { readonly kind: "shared_store"; readonly bytes: number }) {
     super();
   }
 
@@ -104,7 +106,7 @@ class FetchingNodeRuntime extends NodeToolRuntime {
     const shared = this.fetch.kind === "shared_store"
       ? `fs.mkdirSync(${JSON.stringify(snapshot)}, { recursive: true }); fs.writeFileSync(${JSON.stringify(path.join(snapshot, "weights.bin"))}, ""); fs.mkdirSync(${JSON.stringify(path.dirname(store))}, { recursive: true }); fs.writeFileSync(${JSON.stringify(store)}, Buffer.alloc(${String(this.fetch.bytes)})); setTimeout(() => {}, 1000);`
       : "";
-    const body = this.fetch.kind === "writes" ? `${write} setTimeout(() => {}, ${String(this.fetch.seconds * 1000)});` : this.fetch.kind === "cut_short" ? `${write} ${offline}` : this.fetch.kind === "shared_store" ? shared : offline;
+    const body = this.fetch.kind === "writes" ? `${write} setTimeout(() => {}, ${String(this.fetch.seconds * 1000)});` : this.fetch.kind === "holds" ? `${write} setInterval(() => {}, 1000);` : this.fetch.kind === "cut_short" ? `${write} ${offline}` : this.fetch.kind === "shared_store" ? shared : offline;
     const script = `const fs = require("node:fs"); fs.appendFileSync(${JSON.stringify(this.fetchLog)}, "fetch\\n"); ${body}`;
     return { command: process.execPath, args: ["-e", script], cwd: modelDirectory, environment: { ...process.env } };
   }
@@ -135,6 +137,27 @@ describe("the tool runner with the Node runtime", () => {
     expect(result.sdkDigest).toMatch(/^sha256-jcs:[0-9a-f]{64}$/);
     expect(fs.readdirSync(runFoldersDirectory(test.dataDirectory))).toEqual([]);
     expect(test.runner.identityOf("node")).toEqual({ runtime: "node", runtime_version: process.versions.node });
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): a file set that can't be staged tells the Run DMW's
+  // sentence; the exception's own text (here a parser's, quoting the server's answer) stays in the PC's log.
+  it("tells the Run DMW's sentence when a file set can't be staged, never the exception's text", async () => {
+    const lines: string[] = [];
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools-staging"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: new StructuredLogger({ write: (line) => lines.push(line) }) });
+    const unparsable = new SyntaxError(`Unexpected token 'B', "Bearer abc" is not valid JSON`);
+    const reader: FileSetReader = { page: () => Promise.reject(unparsable), contents: () => Promise.reject(unparsable), content: () => Promise.reject(unparsable) };
+    const spec = { ...specification("echo"), fileSets: { source: { digest: `sha256:${"0".repeat(64)}`, file_count: 1, total_bytes: 1 } } };
+    const result = await runner.run(spec, new AbortController().signal, null, reader);
+    expect(result.outcome).toEqual({ kind: "failed", reason: "input_unavailable", exitCode: null, detail: "A file set the tool needs could not be staged on this PC; the connector's log says why." });
+    expect(lines.some((line) => line.includes("tool_input_staging_failed") && line.includes("not valid JSON"))).toBe(true);
+  });
+
+  it("keeps the stager's own refusal, in DMW's words, for the Run", async () => {
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools-refused"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: silentLogger });
+    const refused = new FileSetStagingRefused("A file set answer exceeds its byte bound.");
+    const reader: FileSetReader = { page: () => Promise.reject(refused), contents: () => Promise.reject(refused), content: () => Promise.reject(refused) };
+    const spec = { ...specification("echo"), fileSets: { source: { digest: `sha256:${"0".repeat(64)}`, file_count: 1, total_bytes: 1 } } };
+    expect((await runner.run(spec, new AbortController().signal, null, reader)).outcome).toMatchObject({ reason: "input_unavailable", detail: "A file set answer exceeds its byte bound." });
   });
 
   it("hands on each new count a tool reports of its work while it runs (F67)", async () => {
@@ -237,12 +260,15 @@ describe("the tool runner with the Node runtime", () => {
   });
 
   it("lets a run that comes while a given-up fetch still ends wait for that end, then fetch anew (Sol r2 S3)", async () => {
-    const runtime = new FetchingNodeRuntime({ kind: "writes", seconds: 2 });
+    // The first fetch runs until it is stopped: on a slow host a fetch with a deadline of its own could end ready
+    // before the test gave it up (gate c439b5e0, 16 Nov), and then there is no given-up fetch to wait for.
+    const runtime = new FetchingNodeRuntime({ kind: "holds" });
     const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50 });
     const stopFirst = new AbortController();
     const seen: ToolRunProgress[] = [];
     const first = runner.run(withModel(specification("echo"), fictionalModel), stopFirst.signal, null, null, (progress) => { seen.push(progress); });
-    await eventually(() => seen.length > 0);
+    // The fetch has started, and the run is waiting on it.
+    await eventually(() => runtime.fetches === 1 && seen.length > 0);
     stopFirst.abort();
     runtime.fetch = { kind: "writes", seconds: 0 };
     const second = await runner.run(withModel(specification("echo"), fictionalModel), new AbortController().signal);

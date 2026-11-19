@@ -7,18 +7,18 @@ import type { RunFolder } from "../runFolder.js";
 import { toolEnvironment } from "../toolEnvironment.js";
 import type { FailureMarkers, PreparedRuntime, RunAccess, RunFolderSupportFile, RuntimePreparation, ToolRuntime } from "../toolRuntime.js";
 import type { RuntimeIdentity, ToolModelIdentity, ToolRunLimits, ToolRuntimeKind } from "../toolRunTypes.js";
-import { safeOneLine } from "../../logging/redaction.js";
 import { ToolSetupFailure, type PythonEnvironment, type PythonEnvironments } from "./pythonEnvironments.js";
 import { readScriptMetadata } from "./scriptMetadata.js";
 import type { UvProgram } from "./uvProgram.js";
 
 const launcherName = "dmw_tool_launcher.py";
-/** A cause the Run shows under Details: uv's headline and its first reasons, not its whole output. */
-const maximumProblemLength = 400;
 /** The launcher is the sandbox's part of a Python run: the connector's own, never sent. */
 const pythonLauncherFiles: readonly RunFolderSupportFile[] = [
   { get sourcePath() { return bundledFilePath("tool-launchers/python/dmw_tool_launcher.py"); }, name: launcherName },
 ];
+
+/** The thread pools of the numeric libraries tools use: OpenMP (PyTorch too), MKL, OpenBLAS, Accelerate, numexpr, Rust's rayon. */
+const threadPoolVariables = ["OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS", "RAYON_NUM_THREADS"] as const;
 
 /** Python's message when an allocation fails at the limit, and the launcher's refusal. */
 const pythonFailureMarkers: FailureMarkers = {
@@ -64,14 +64,16 @@ export class PythonToolRuntime implements ToolRuntime {
 
   async prepare(toolSource: string, stopSignal: AbortSignal): Promise<RuntimePreparation> {
     const reading = readScriptMetadata(toolSource);
-    if (reading.kind === "invalid") return { kind: "failed", detail: reading.problem, problem: safeOneLine(reading.problem, maximumProblemLength) };
+    if (reading.kind === "invalid") return { kind: "failed", detail: reading.cause === undefined ? reading.problem : `${reading.problem} ${reading.cause}`, problem: reading.problem };
     try {
       return { kind: "ready", prepared: preparedRuntime(await this.environments.ensure(reading.metadata, stopSignal)) };
     } catch (error) {
-      // The Run gets the cause in words without local paths (#207); the PC's log keeps uv's own.
-      if (error instanceof ToolSetupFailure) return { kind: "failed", detail: `${error.message} uv: ${error.uvMessage.trim().slice(-2000)}`, problem: error.message, setupCause: error.setupCause };
-      const { message } = error as Error;
-      return { kind: "failed", detail: message, problem: safeOneLine(message, maximumProblemLength) };
+      // The Run gets DMW's words for the cause, never uv's or another program's (D-4); the PC's log keeps theirs.
+      if (error instanceof ToolSetupFailure) {
+        const setupCause = error.setupCause === null ? {} : { setupCause: error.setupCause };
+        return { kind: "failed", detail: `${error.message} uv: ${error.uvMessage.trim().slice(-2000)}`, problem: error.message, ...setupCause };
+      }
+      return { kind: "failed", detail: (error as Error).message };
     }
   }
 }
@@ -86,6 +88,7 @@ function preparedRuntime(environment: PythonEnvironment): PreparedRuntime {
         cwd: folder.path,
         environment: toolEnvironment(folder.path, {
           DMW_MEMORY_LIMIT_MEGABYTES: String(limits.memoryMegabytes),
+          ...Object.fromEntries(threadPoolVariables.map((variable) => [variable, String(limits.threads)])),
           DMW_READ_PATHS: JSON.stringify(access.readPaths),
           DMW_WRITE_PATHS: JSON.stringify(access.writePaths),
           // Python's `tempfile` and the libraries a tool uses need a temporary folder.

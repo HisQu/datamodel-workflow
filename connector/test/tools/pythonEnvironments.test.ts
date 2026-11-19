@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { ConfigurationError, parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { childEnvironment } from "../../src/childProcess/environment.js";
-import { lockCommands, PythonEnvironments, pythonVersionOf, setupFailureOf } from "../../src/tools/python/pythonEnvironments.js";
+import { lockCommands, PythonEnvironments, pythonVersionOf, setupFailureOf, ToolSetupFailure } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
@@ -25,14 +25,27 @@ describe("tool environments install without credentials and from wheels only (se
   it("turns uv's resolver messages into problems that name the package and no path", () => {
     const sourceOnly = setupFailureOf(
       "  × No solution found when resolving dependencies:\n  ╰─▶ Because docopt==0.6.2 has no usable\n      wheels and you require docopt==0.6.2, we can conclude …\n  C:\\Users\\fictional\\AppData\\uv",
-      [],
+      ["docopt==0.6.2"],
     );
     expect(sourceOnly?.message).toMatch(/^The tool pins docopt==0\.6\.2, which has no wheel for this PC\..*just tool-wheels/);
-    const unknown = setupFailureOf("╰─▶ Because embedding was not found in the package registry and you require embedding==0.5.0", []);
+    const unknown = setupFailureOf("╰─▶ Because embedding was not found in the package registry and you require embedding==0.5.0", ["embedding==0.5.0"]);
     expect(unknown?.message).toMatch(/^The tool pins embedding, which is neither on the package index nor among this PC's first-party wheels/);
     expect([sourceOnly?.setupCause, unknown?.setupCause]).toEqual(["tool_pin", "tool_pin"]);
     expect(setupFailureOf("error: No interpreter found for Python ==3.12.* in managed installations", [])).toBeNull();
     expect(`${sourceOnly?.message ?? ""} ${unknown?.message ?? ""}`).not.toMatch(/[A-Z]:\\|\/tmp\//);
+  });
+
+  // Spec: D-4 of the connector-setup draft: a Run names a package only as a checked field, as the tool
+  // declares it (or as one of DMW's own); a name only uv's text gives stays in the PC's log.
+  it("names no package the tool does not declare", () => {
+    const pins = ["requests==2.32.0"];
+    const fromUvOnly = [
+      setupFailureOf("╰─▶ Because sk-fictional0123456789abcdef was not found in the package registry and you require requests==2.32.0", pins),
+      setupFailureOf("╰─▶ Because sk-fictional0123456789abcdef==1.0 has no usable wheels and you require requests==2.32.0", pins),
+      setupFailureOf("╰─▶ you require sk-fictional0123456789abcdef ∅", pins),
+    ];
+    expect(fromUvOnly.map((failure) => failure?.setupCause)).toEqual(["tool_pin", "tool_pin", "package_not_carried"]);
+    for (const failure of fromUvOnly) expect(failure?.message).not.toContain("sk-fictional");
   });
 
   // Spec: #206: a first-party package this connector carries no wheel of is reserved from the index
@@ -48,8 +61,8 @@ describe("tool environments install without credentials and from wheels only (se
       expect(failure?.setupCause).toBe("package_not_carried");
       expect(failure?.message).toMatch(/^This DMW Connector does not carry embedding 0\.5\.1, which the tool pins\./);
     }
-    // A package the tool needs through another one: named without a version.
-    expect(setupFailureOf("╰─▶ you require dmw-fictional ∅", pins)?.message).toMatch(/^This DMW Connector does not carry dmw-fictional, which the tool needs\./);
+    // A first-party package the tool needs through another one: named, as DMW's own, without a version.
+    expect(setupFailureOf("╰─▶ you require dmw-text-corpus ∅", pins)?.message).toMatch(/^This DMW Connector does not carry dmw-text-corpus, which the tool needs\./);
   });
 
   // Spec: #206, #214: "Check that PC's internet connection" only where uv could not reach the network.
@@ -75,17 +88,32 @@ describe("tool environments install without credentials and from wheels only (se
     expect(() => versionOf("implementation = CPython\nuv = 0.12.9\n")).toThrow(/names no Python version/);
   });
 
-  // Spec: #207 first box, #214: a step whose environment can't be set up tells the Run the real
-  // cause, with no local path; the PC's log keeps the full text.
-  it("gives the Run the cause of any failed setup, without local paths", async () => {
-    const failingUv = { ensure: () => Promise.reject(new Error("uv (C:\\Users\\fictional\\bin\\uv.exe) does not start, and DMW pins no uv for this system.")) };
+  // Spec: #207 first box, #214, and D-4 of the connector-setup draft (15 Nov 09:41): a step whose
+  // environment can't be set up tells the Run the cause in DMW's own words, never a program's; the
+  // PC's log keeps the program's text.
+  it("gives the Run DMW's words for a failed setup, and the PC's log the program's", async () => {
+    const failingUv = { ensure: () => Promise.reject(new ToolSetupFailure("uv does not start on this PC, and DMW pins no uv for this system.", null, "uv (C:\\Users\\fictional\\bin\\uv.exe) does not start")) };
     const environments = new PythonEnvironments({ purpose: "tools", uv: failingUv, pythonPreference: "managed", findLinks: [], torchBackend: "cpu", installTimeoutMilliseconds: 1000, uvCacheDirectory: null, directory: temporaryDirectory("setup-cause"), logger: silentLogger });
     const runtime = PythonToolRuntime.offer({ runtimeVersion: "uv 0.9.17" }, environments);
     const preparation = await runtime?.prepare(fakePythonToolSource, new AbortController().signal);
-    expect(preparation).toMatchObject({ kind: "failed", problem: "uv ([path]) does not start, and DMW pins no uv for this system." });
-    expect(preparation?.kind === "failed" ? preparation.detail : "").toContain("C:\\Users\\fictional");
+    expect(preparation).toEqual({ kind: "failed", problem: "uv does not start on this PC, and DMW pins no uv for this system.", detail: expect.stringContaining("C:\\Users\\fictional") as string });
     const unpinned = await runtime?.prepare(fakePythonToolSource.replace("dependencies = []", 'dependencies = ["requests>=2"]'), new AbortController().signal);
-    expect(unpinned).toMatchObject({ kind: "failed", problem: "Dependency 'requests>=2' is not pinned as 'name==version'." });
+    expect(unpinned).toMatchObject({ kind: "failed", problem: "Dependency 'requests' is not pinned as 'name==version'." });
+    // The Run names the package only: an entry may hold a URL with a password, which only the PC's log keeps.
+    const withUrl = await runtime?.prepare(fakePythonToolSource.replace("dependencies = []", 'dependencies = ["https://faye:fictional@index.example/simple"]'), new AbortController().signal);
+    expect(withUrl).toMatchObject({ kind: "failed", problem: "A dependency is not pinned as 'name==version'." });
+    expect(withUrl?.kind === "failed" ? withUrl.detail : "").toContain("faye:fictional@");
+    // A TOML parser's message quotes the tool's text; the Run gets DMW's sentence, the log the parser's.
+    const notToml = await runtime?.prepare(fakePythonToolSource.replace("dependencies = []", "dependencies = [\"x==1\""), new AbortController().signal);
+    expect(notToml).toMatchObject({ kind: "failed", problem: "The script block is not TOML." });
+    expect(notToml?.kind === "failed" ? notToml.detail.length : 0).toBeGreaterThan("The script block is not TOML.".length);
+  });
+
+  it("tells the Run only DMW's sentence for an error it does not know, so a program's words stay on the PC", async () => {
+    const failingUv = { ensure: () => Promise.reject(new Error("uv pip failed: cannot read C:\\Users\\Faye O'Vale\\pip.conf")) };
+    const environments = new PythonEnvironments({ purpose: "tools", uv: failingUv, pythonPreference: "managed", findLinks: [], torchBackend: "cpu", installTimeoutMilliseconds: 1000, uvCacheDirectory: null, directory: temporaryDirectory("setup-unknown"), logger: silentLogger });
+    const preparation = await PythonToolRuntime.offer({ runtimeVersion: "uv 0.9.17" }, environments)?.prepare(fakePythonToolSource, new AbortController().signal);
+    expect(preparation).toEqual({ kind: "failed", detail: "uv pip failed: cannot read C:\\Users\\Faye O'Vale\\pip.conf" });
   });
 
   // Spec: the orchestrator, 3 Nov 18:32, GPU-1: a tool environment takes PyTorch's build for

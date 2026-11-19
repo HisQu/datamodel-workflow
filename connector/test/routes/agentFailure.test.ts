@@ -21,21 +21,22 @@ describe("an agent's failure reason (F-2)", () => {
     expect(describeAgentFailure(new Error("connection closed"), false)).toMatchObject({ reason: "exited", agentErrorCode: null });
   });
 
-  // The words go through the connector's one cleaner of failure texts (logging/redaction.ts safeOneLine, whose own
-  // tests hold the cases of paths and user names).
-  const reported = (words: string) => describeAgentFailure(agentError(-32603, "Internal error", words), false).details["agent_message"];
+  // Spec: D-4 of the connector-setup draft (Johannes, 15 Nov 09:41): a Run is told DMW's own words for the
+  // reason, never the agent's; the agent's words are kept for the PC's log only.
+  const words = "failed:\n Bearer abcdefghijklmnop at /home/someone/.codex/auth.json and C:\\Users\\Faye O'Vale\\work";
+  const failure = describeAgentFailure(agentError(-32603, "Internal error", words), false);
 
-  it("quotes the agent's words without keys, tokens, local paths or line breaks", () => {
-    expect(reported("failed:\n Bearer abcdefghijklmnop at /home/someone/.codex/auth.json and D:\\work\\secret.txt")).toBe("Internal error: failed: [redacted:bearer] at [path] and [path]");
+  it("tells the Run DMW's sentence for the reason and checked fields only", () => {
+    expect(failure.detail).toBe("The agent returned an error.");
+    expect(failure.details).toEqual({ reason: "error", agent_error_code: -32603 });
   });
 
-  // Spec: package codex-session-open (#203): no part of a user name, also where the profile folder holds a space.
-  it("leaves no part of a Windows profile folder's name", () => {
-    expect(reported("Invalid cwd C:\\Users\\Alice O'Brien\\dmw-fictional-workspace")).toBe("Internal error: Invalid cwd [path]");
+  it("keeps the agent's own words for the PC's log", () => {
+    expect(failure.agentMessage).toBe(`Internal error: ${words}`);
   });
 
-  it("keeps a long message short", () => {
-    expect(reported("x".repeat(500))).toHaveLength(200);
+  it("keeps no words for the log where the connection closed without a code", () => {
+    expect(describeAgentFailure(new Error("ACP connection closed"), false).agentMessage).toBeNull();
   });
 });
 
@@ -48,6 +49,8 @@ describe("why an agent's session did not open", () => {
     expect(failure.details).toMatchObject({ stage: "session_new", reason: "error", agent_error_code: -32603, program_choice: "own", program_version: "0.167.2", tested_version: "0.160.1" });
     expect(failure.detail).toContain("It ran Codex 0.167.2, the PC owner's own install");
     expect(failure.detail).toContain("choose the tested Codex 0.160.1 on the PC's page");
+    expect(failure.detail).not.toContain("thread/start");
+    expect(JSON.stringify(failure.details)).not.toContain("thread/start");
   });
 
   it("says the tested program ran when it was the bundled one", () => {

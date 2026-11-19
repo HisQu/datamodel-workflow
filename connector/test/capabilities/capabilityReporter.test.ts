@@ -67,6 +67,21 @@ note = "checked by hand"
     expect(report.agents[0]).toMatchObject({ agent_id: "fake", status: "ready", runtime: "acp" });
   });
 
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41), identity scope provisional, awaiting Johannes: the
+  // agent's name and version and an observed LLM ID leave the PC only shape-checked; raw values stay local.
+  it("reports the agent's identity and observed LLM IDs only shape-checked, keeping the agent listed", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    useFakeAgent("unchecked_identity");
+    await reporter.discoverAgents();
+    reporter.observeContextWindow("fake", "Bearer dmwm_fictionaltoken0123456789", { tokens: 100_000, authoritative: true });
+    const report = reporter.buildReport("0192f0d0-0000-7000-8000-000000000009");
+    const agent = report.agents.find((reported) => reported.agent_id === "fake");
+    expect(agent).toMatchObject({ status: "ready", agent_info: { name: "fake", title: "Fake agent", version: null } });
+    expect(JSON.stringify(report.facts)).not.toContain("Bearer");
+    expect(reporter.facts().some((fact) => fact.subject.model_id === "Bearer dmwm_fictionaltoken0123456789")).toBe(true);
+    expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report }, null, "0192f0d0-0000-7000-8000-000000000009"))).toEqual([]);
+  });
+
   it("reports a missing key without asking the provider, and a refused key as such", async () => {
     const missing = reporterFor("", listed, {});
     await missing.reporter.discover();

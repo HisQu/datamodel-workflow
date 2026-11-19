@@ -280,7 +280,15 @@ cancel_grace_seconds = 10
 The result holds every agent message of the turn in order (the last is the answer), the
 local tool calls (kind, status, title, workspace-relative paths; no content), usage, the
 agent's name and version and the LLM actually selected, and whether the session was
-continued, fresh, isolated or resumed. Isolated and resumed sessions are closed after the
+continued, fresh, isolated or resumed.
+
+What leaves the PC in three kinds (D-4; scope provisional, awaiting Johannes):
+- **Failure texts** are DMW's wording only; another program's text stays in the PC's log.
+- **Identity fields** (the agent's name and version, the LLM ID it confirms, uv's version) are
+  provenance, discovered at run time: they are sent only if they pass a shape check with a
+  bounded length. Otherwise the name becomes the agent's ID on this PC and the other fields
+  become `null`. The raw value goes to the log (`acp_agent_identity_unchecked`).
+- **Transcript** (agent messages, tool-call titles) is the agent's own text, relayed as written. Isolated and resumed sessions are closed after the
 turn. **As built (F105, 28 Oct):** the journal keeps each session key's agent session ID
 (processes.md E-2); a `resume` turn reopens the session its `resumes` key names, in the
 same working folder, with `session/resume`, else `session/load`, as the adapter's
@@ -458,7 +466,10 @@ flowchart TB
   answered with the turn's current state ([connector-protocol.md](connector-protocol.md#delivery-acknowledgements-and-idempotency)).
 - **Reconnect** with exponential back-off and jitter (1 s doubling to 60 s). On
   reconnect, the hello lists running turns and live session keys, and every
-  unacknowledged result is sent again.
+  unacknowledged result is sent again. A result journaled before the connector last started
+  (perhaps by an older version) goes again with its problem code's title as the detail, its
+  `details.reason` alone, and checked agent identity and runtime version; the journal's
+  stored shape is unchanged.
 - **Connector restart:** turns that were accepted but not finished are reported
   `failed`, `turn_interrupted`, `provider_contact: possible`. Their agent processes died
   with the connector; children are started so that they do. Sessions are gone; the
@@ -467,21 +478,24 @@ flowchart TB
   `session.closed` is sent for the lost session.
 - **A session that does not open** (#203): `failed`, `agent_failed`, `provider_contact: none`.
   The problem and the log line `acp_session_open_failed` name the stage (`program_start`,
-  `initialize` or `session_new`), the reason, the ACP error's code and its cleaned message,
-  and the program that ran (bundled or the PC owner's own, its version and the tested one).
-  The detail names the next action on the PC's page. No stderr, path or secret.
+  `initialize` or `session_new`), the reason, the ACP error's code and the program that ran
+  (bundled or the PC owner's own, its version and the tested one). The detail names the next
+  action on the PC's page. A Run is told DMW's words only, never the agent's: its message
+  (`agent_message`) goes to the PC's log alone, as for a failed prompt (`acp_prompt_failed`),
+  whose redaction holds keys, tokens and a URL's credentials (agreed 15 Nov).
 
 ### CN-13 · What is logged where
 
 | Where | What | Never |
 |---|---|---|
-| Connector log (rotating JSON lines in the data folder) | message types, turn and session IDs, durations, sizes, statuses, error codes, agent and LLM names | keys, tokens, the keychain secret, prompts, agent output, tool arguments, file contents, local paths outside the data folder |
+| Connector log (rotating JSON lines in the data folder) | message types, turn and session IDs, durations, sizes, statuses, error codes, agent and LLM names; a failure's own text from the program that failed (an agent's error message, uv's, the system's), which may name a local path: it stays on this PC, and a Run is told DMW's words instead (agreed 15 Nov) | keys, tokens, the keychain secret, a URL's credentials, prompts, agent answers, tool arguments, file contents |
 | Protocol trace (off by default; `run --trace-protocol`, with a warning) | ACP and hub frames, local only, for debugging | uploaded anywhere |
 | Server log | connections, authentication results, message types, IDs, sizes, durations, error codes | payloads, tokens, signatures, keychain data |
 | Thread log | the turn result (CN-5) | keys, tokens, local paths outside the workspace |
 
-Redaction runs on every log line: values shaped like keys or DMW tokens are replaced
-before writing, as a second line of defence.
+Redaction runs on every log line: values shaped like keys, DMW tokens, bearer tokens of any
+length and a URL's user and password (a password holding "@" included) are replaced before
+writing, as a second line of defence.
 
 ### CN-14 · Agent process slots: an idle session gives way (X-2, 29 Oct)
 
@@ -833,6 +847,7 @@ Node. A runtime now has a `prepare` step before the tool's time starts; Node's d
 | Child processes | refused by the permission model | refused by the audit hook; on Windows also by a job object (one process), on macOS by `RLIMIT_NPROC` 0 |
 | Network | not governed (review is the boundary) | sockets and DNS lookups refused by the audit hook |
 | Memory | `--max-old-space-size` | the memory it really holds, never its address space (#208): a Windows job object (committed memory); elsewhere the launcher, as its supervising parent, ends it once its resident memory passes the limit |
+| Threads | not set | the numeric libraries' thread pools (`OMP_NUM_THREADS`, MKL, OpenBLAS, Accelerate, numexpr, rayon) get the step's share of this PC's cores: the cores the system offers the connector, divided by `limits.maximum_concurrent_tool_runs`, at least one (#207; built provisionally, awaiting acceptance) |
 | Time, output size, process-tree kill, stderr cap | the `ToolRunner`'s, the same for both | |
 
 **Honest limits.** Python has no permission model. The launcher's audit hook (PEP 578) is
@@ -894,8 +909,9 @@ once, from its pinned commit, with the user's own SSH and outside every sandbox,
 release carries, the carried wheel wins over a `find_links` file of that version (another build
 has other bytes); two different `find_links` files of a version nothing carries still count as
 ambiguous, and the tool is refused. A tool whose environment can't be set up fails before it
-runs, with `tool_environment_failed`, whose message says the cause in words with no local path
-(uv's full text stays in the PC's log) and whose `details.reason` names the kind the Run has
+runs, with `tool_environment_failed`, whose message says the cause in DMW's words, never uv's
+or another program's (their text stays in the PC's log; an error the connector does not know
+gets "the connector's log says why"), and whose `details.reason` names the kind the Run has
 its own text for (#206, #207, #214): `tool_pin` (a pinned package has no wheel, or is on no
 index), `package_not_carried` (a first-party package this connector carries no wheel of, named
 with the version the tool pins) and `network` (uv could not reach a package source), the only
@@ -1386,7 +1402,9 @@ them only through the SDK.
 **What the connector checks before anything runs:**
 
 1. `input_digest` over `run`.
-2. The tool file against its Git blob ID, and the PC owner's answer for that tool version.
+2. The tool file against its Git blob ID, which its reference (`<item>@<blob ID>`) must end in,
+   and the PC owner's answer for that tool version: an answer is kept by reference, so it covers
+   only those bytes.
 3. The SDK: its file names (`dmw_…` or `dmw-…`, never a name the run folder uses), its identity
    (`sdk_digest`, the SHA-256 of `{file name: "sha256:<bytes>"}`, computed here), and the PC
    owner's answer for that digest.

@@ -22,3 +22,12 @@ export function matchesGitBlobId(text: string, expectedBlobId: string): boolean 
   if (expectedBlobId.length !== 40 && expectedBlobId.length !== 64) return false;
   return gitBlobIdOf(text, expectedBlobId.length) === expectedBlobId;
 }
+
+/**
+ * Whether a tool file is byte for byte the version its reference (`<item>@<blob ID>`) names. The
+ * PC owner's consent is kept by reference, so this binds an approval to the bytes that run: a
+ * reference reused for other text fails here (security review H-1).
+ */
+export function isToolVersionOfItsReference(tool: { readonly ref: string; readonly blob_id: string; readonly text: string }): boolean {
+  return tool.ref.endsWith(`@${tool.blob_id}`) && matchesGitBlobId(tool.text, tool.blob_id);
+}
