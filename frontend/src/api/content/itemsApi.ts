@@ -1,5 +1,6 @@
-import { requestJson, withQuery } from "../http/httpClient";
-import { isJsonObject, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { requestBlob, requestJson, withQuery } from "../http/httpClient";
+import type { ApiSchema } from "../apiSchema";
+import { isJsonObject, readArray, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readableJsonText } from "../../shared/formatting/readableJson";
 
@@ -20,7 +21,11 @@ export interface ItemVersion {
   readonly definition: JsonObject | null;
   /** A prompt's text or a skill's instructions: the Markdown the item is written in, read as text; `null` for other items. */
   readonly markdown: string | null;
+  /** A Python tool's environment, as the server reads it from the code's script block; absent or `null` for any other item. */
+  readonly environment?: ToolEnvironment | null;
 }
+
+export type ToolEnvironment = ApiSchema<"ToolEnvironmentBody">;
 
 /** Where a definition keeps its Markdown body: a prompt's `text`, a skill's `body` (prompts.py, skills.py). */
 const MARKDOWN_BODIES: Partial<Record<ItemKind, string>> = { prompt: "text", skill: "body" };
@@ -32,6 +37,12 @@ export function getItemVersion(reference: string, signal?: AbortSignal): Promise
     signal,
     decodeResponse: readItemVersion,
   });
+}
+
+/** The item version's stored file, byte for byte, read as text (`GET /content/items/{version ref}/file`): a tool's header and code. */
+export async function readItemFile(reference: string, signal?: AbortSignal): Promise<string> {
+  const file = await requestBlob({ method: "GET", accept: "application/octet-stream", path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}/file`, signal });
+  return file.text();
 }
 
 /**
@@ -80,6 +91,19 @@ function readItemVersion(body: unknown): ItemVersion {
     textIsTurtle: rdf !== null,
     definition,
     markdown: typeof markdown === "string" ? markdown : null,
+    environment: decodeToolEnvironment(item["environment"]),
+  };
+}
+
+function decodeToolEnvironment(value: unknown): ToolEnvironment | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const environment = readObject(value, "tool environment");
+  return {
+    requires_python: readString(environment, "requires_python"),
+    dependencies: readArray(environment["dependencies"], "dependencies", (dependency) => readString({ dependency }, "dependency")),
+    exclude_newer: readString(environment, "exclude_newer"),
   };
 }
 
