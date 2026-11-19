@@ -1,0 +1,136 @@
+// @vitest-environment happy-dom
+// Spec: Johannes, 19 Nov 09:44: "there is still redundant stuff in the run threads views": an agent step's result
+// (#24) and a tool step's (#31) each showed "Proposed a change set." and the same change set's whole description. With
+// no later review, the newest step output of a change set draws it; an earlier one is one line that links there,
+// "Revised in entry N" where it recorded another revision. With a later review, everything stays as before (round 6).
+// Each test renders the log as the Run page composes it and loads the change set through its API. Fictional data only.
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Review } from "../../../api/content/reviewDecoders";
+import { getReview } from "../../../api/content/reviewsApi";
+import type { HumanStepRequestedPayload, StepDisplayState, ThreadEntry } from "../../../api/threads/liveMessages";
+import i18n from "../../../i18n";
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
+import { appPaths } from "../../../shared/routing/appPaths";
+import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
+import { changeSetOutputs, changeSetReviews } from "./changeSetReviews";
+import { entry, toolFinished, toolRequested } from "./logFixtures";
+import { logView } from "./logBlocks";
+import ThreadEntryView from "./ThreadEntryView";
+import ToolStepBlockView from "./ToolStepBlockView";
+
+vi.mock("../../../api/content/reviewsApi", () => ({ getReview: vi.fn() }));
+vi.mock("./useApprovalPage", () => ({ useApprovalTarget: () => ({ connectorId: null, pc: null, pageServed: false, elsewhere: false }) }));
+
+const RUN = "fictional-run";
+const DESCRIBED = "Drafted questions on the fictional register.";
+
+/** The change set's review as module B answers it: its current content, whichever entry asks. */
+const REVIEW = {
+  reviewSubject: null,
+  changeSet: { changeSetId: "change-1", projectId: "fictional-project", title: "Drafted questions", description: DESCRIBED, state: "open", openedBy: "agent", openedAt: "2026-11-19T09:00:00Z", history: [], originThreadEntries: [] },
+  head: "head-2",
+  items: [],
+  checks: null,
+  conflictCheck: null,
+  summary: { coverage: [], uncovered: [], callerCurates: [], callerCovered: [] },
+} as unknown as Review;
+
+const changeSet = (head: string) => ({ output_kind: "change_set", change_set_id: "change-1", head, collection: "project_content" });
+
+/** A step's result that is `change-1` at `head`. */
+const made = (number: number, turnId: string, head: string): ThreadEntry =>
+  entry(number, { kind: "step_output", turn_id: turnId, part: "proposal", output: changeSet(head) } as unknown as ThreadEntry["payload"]);
+
+/** A tool step from `requested` to `finished`, whose result `output` is `change-1` at `head`. */
+const toolStep = (requested: number, output: number, finished: number, head: string): ThreadEntry[] =>
+  [toolRequested(requested, `tool-${String(requested)}`), made(output, `tool-${String(requested)}`, head), toolFinished(finished, `tool-${String(requested)}`, "completed", [output])];
+
+let container: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  vi.mocked(getReview).mockResolvedValue(REVIEW);
+  container = document.createElement("div");
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+});
+
+/** The Run page's log, its context as `ThreadView` builds it from the entries held. */
+async function page(entries: readonly ThreadEntry[]): Promise<void> {
+  const reviews = changeSetReviews(entries);
+  const view = logView(entries);
+  const context = {
+    threadId: RUN, overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: { open_human_step: null }, host: "host", waitingForSender: [] },
+    nameOf: () => "Hanna", currentUserId: "viewer", viewerIsHost: true, highlightedEntry: null, onForkAt: null, forks: null,
+    openHumanStepEntry: null, requestInStep: null, supersededRequests: new Set<number>(), outputsInStep: new Set<number>(),
+    openRuns: new Map<string, StepDisplayState>(), turnProgress: new Map(), currentStep: { current: null },
+    stepName: (stepKey: string | null) => stepKey ?? "",
+    changeSetReviewAt: (changeSetId: string) => reviews.get(changeSetId) ?? null,
+    changeSetOutputAt: (changeSetId: string) => changeSetOutputs(entries).get(changeSetId) ?? null,
+  } as unknown as ThreadContextValue;
+  const log = view.blocks.map((block) => {
+    if (block.kind === "toolStep") return createElement(ToolStepBlockView, { key: block.request.number, block });
+    if (block.kind !== "entry") return null;
+    return createElement(ThreadEntryView, { key: block.entry.number, entry: block.entry, turnStep: null, reviewed: view.reviewed.get(block.entry.number) });
+  });
+  await act(async () => {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement("ol", null, log)))));
+    await Promise.resolve();
+  });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+}
+
+const count = (part: string) => (container.textContent ?? "").split(part).length - 1;
+const inEntry = (number: number) => container.querySelector(`#entry-${String(number)}`);
+/** A tool step's block, by the entry that finished it; a link to one of its outputs opens its Details there. */
+const inBlock = (finished: number) => container.querySelector(`[data-entry="${String(finished)}"]`);
+const linkIn = (place: Element | null, words: string) => [...(place?.querySelectorAll("a") ?? [])].find((anchor) => anchor.textContent === words);
+
+it("shows his example's change set once, at the tool step's result, and the agent's result links there", async () => {
+  await page([made(24, "draft", "head-1"), ...toolStep(29, 30, 31, "head-2")]);
+
+  expect(count(DESCRIBED)).toBe(1);
+  expect(inBlock(31)?.textContent).toContain(DESCRIBED);
+  expect(linkIn(inEntry(24), i18n.t("threads.output.revisedIn", { entry: 30 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 30));
+});
+
+it("shows a change set three steps made once, at the newest; each earlier one says whether it was revised since", async () => {
+  await page([made(24, "draft", "head-1"), ...toolStep(29, 30, 31, "head-2"), made(40, "polish", "head-2")]);
+
+  expect(count(DESCRIBED)).toBe(1);
+  expect(inEntry(40)?.textContent).toContain(DESCRIBED);
+  expect(linkIn(inEntry(24), i18n.t("threads.output.revisedIn", { entry: 40 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 40));
+  expect(linkIn(inBlock(31), i18n.t("threads.output.shownIn", { entry: 40 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 40));
+});
+
+it("leaves a tool step's result a line inside its block when a later step's output shows the change set", async () => {
+  await page([...toolStep(29, 30, 31, "head-1"), made(40, "polish", "head-1")]);
+
+  expect(count(DESCRIBED)).toBe(1);
+  expect(inEntry(40)?.textContent).toContain(DESCRIBED);
+  expect(linkIn(inBlock(31), i18n.t("threads.output.shownIn", { entry: 40 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 40));
+});
+
+// Round 6 stays: a later review draws the change set, and every step that made it links to that review.
+it("leaves every output of a change set a line to a later review that reads it, as before", async () => {
+  const review = entry(50, {
+    kind: "human_step_requested", step: "review@1", step_key: "review", instructions: "Look at the questions.",
+    inputs: [{ slot: "questions", label: "Questions", from_entry: 30, part: null, text: "", value: changeSet("head-2") }],
+    response: { kind: "review_output", input: "questions", comment: "optional" },
+  } as unknown as HumanStepRequestedPayload);
+  await page([made(24, "draft", "head-1"), ...toolStep(29, 30, 31, "head-2"), review]);
+
+  expect(count(DESCRIBED)).toBe(1);
+  expect(inEntry(50)?.textContent).toContain(DESCRIBED);
+  for (const maker of [inEntry(24), inBlock(31)]) {
+    expect(linkIn(maker, i18n.t("threads.output.reviewedIn", { entry: 50 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 50));
+  }
+});

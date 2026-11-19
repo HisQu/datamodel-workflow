@@ -17,6 +17,7 @@ const context = vi.hoisted(() => ({
   requestInStep: 12,
   currentStep: { current: null },
   changeSetReviewAt: () => null,
+  changeSetOutputAt: () => null,
 }));
 vi.mock("../page/threadPageContext", async (importOriginal) => ({ ...(await importOriginal<object>()), useThreadContext: () => context }));
 
