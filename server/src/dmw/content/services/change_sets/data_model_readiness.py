@@ -1,39 +1,14 @@
-"""Whether a merged data model version is ready for the task its reviewed examples state (I-216;
-ADR-0045, D1-D11).
-
-Readiness is computed, never stored: a claim about one exact version and the cases it holds,
-never inferred from a green report or from an agent's turn ending. The cases are the version's
-own isolated examples and the questions asked over them (X-05); a pinned library's shapes and
-questions are its own and need no example here (D10). Everything it reads at a version is
-exact (the commit, its pins, the document versions its examples quote), so a verdict is kept
-in memory for its version once computed; one with a case that could not run is computed
-again, as the check results are (`check_result_cache.py`).
-
-- **Positive example** (an example that must conform, `expected_violations: []`): its test
-  data check must pass, and its output must be admitted as instance data is, through the
-  terms gate, the reasoning and the shapes on the closure (`InstanceDataService.check`, D2).
-- **Negative example** (it names its expected violations): its test data check must pass,
-  so the shapes still report exactly those (D4).
-- **Question** over an example: it must give its expected answer; one naming an example the
-  version lacks cannot run, so it withholds readiness. A deliberate zero-answer
-  question passes as a negative test; only a question that recovers declared rows over a
-  positive example is the positive witness (D6).
-- **Evidence rehearsal** of each positive example: one known statement through normal
-  evidence admission, with the example's source and quoted input (D2, D3). The case is
-  `not_checked` where no rehearsal is given (`rehearsals`), so no version is ready without it.
-- **Shape terms**: each of the version's own shapes items names only classes and properties
-  the terms gate admits (D7, `shape_term_references.py`).
-
-The verdict (D10): `fail` if a case fails, else `cannot_run` if one could not run, else
-`not_checked` (not exercised) while a case was not checked or a positive example, a
-question recovering its rows over one, or a rehearsal is missing; else `pass`: ready for
-these cases, no more.
+"""A data model version's readiness for the task its reviewed examples state (I-216; ADR-0045):
+the service that reads its inputs and composes the verdict by the rules of
+`readiness_cases.py`. Everything it reads at a version is exact (the commit, its pins, the
+document versions its examples quote), so a verdict is kept in memory for its version once
+computed; one with a case that could not run, or a source not settled, is computed again,
+as the check results are (`check_result_cache.py`).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from enum import StrEnum
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.content.domain.collections import CollectionKind
@@ -41,16 +16,22 @@ from dmw.content.domain.project_items import FewShotExampleVersion
 from dmw.content.project.check_requests import version_checks_at
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.project_repository import read_item_version
+from dmw.content.services.change_sets.readiness_cases import (
+    DataModelReadiness,
+    ReadinessCase,
+    ReadinessCaseKind,
+    readiness_cases,
+    readiness_verdict,
+    rehearsal_case,
+)
 from dmw.content.services.change_sets.shape_term_references import unresolved_shape_terms
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.bounded_cache import BoundedCache
-from dmw.kernel.checks import CheckStatus, ExactSolutions
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
-
     from dmw.content.domain.documents import CorpusDocument
     from dmw.content.project.check_requests import VersionChecks
     from dmw.content.project.item_contents import FewShotExampleContent
@@ -59,51 +40,14 @@ if TYPE_CHECKING:
         CheckedInstanceData,
         InstanceDataService,
     )
-    from dmw.content.services.change_sets.shape_term_references import UnresolvedShapeTerm
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.services.project.ontology import OntologyService
     from dmw.content.versioning.ports import VersionStore
-    from dmw.kernel.checks import (
-        CheckReport,
-        CheckResult,
-        CompetencyQuestionCheck,
-        TestDataCheck,
-    )
+    from dmw.kernel.checks import CheckReport, TestDataCheck
     from dmw.kernel.refs import CollectionVersionRef
 
-_LISTED_PROBLEMS: Final = 3
 MAXIMUM_KEPT_VERDICTS: Final = 64
-
-
-class ReadinessCaseKind(StrEnum):
-    POSITIVE_EXAMPLE = "positive_example"
-    NEGATIVE_EXAMPLE = "negative_example"
-    EVIDENCE_REHEARSAL = "evidence_rehearsal"
-    QUESTION = "question"
-    SHAPE_TERMS = "shape_terms"
-
-
-@dataclass(frozen=True, slots=True)
-class ReadinessCase:
-    kind: ReadinessCaseKind
-    check_id: str
-    """The `VersionRef` of the example, question or shapes item, as its check names it."""
-    title: str | None
-    status: CheckStatus
-    summary: str
-    witness: bool = False
-    """A positive example that conforms and is admitted, its evidence rehearsal, or a question that
-    recovered its declared rows over one: what readiness needs at least one of each of."""
-
-
-@dataclass(frozen=True, slots=True)
-class DataModelReadiness:
-    version: CollectionVersionRef
-    status: CheckStatus
-    """`pass`: ready for these cases; `not_checked`: not exercised (D6, D10)."""
-    summary: str
-    cases: tuple[ReadinessCase, ...]
 
 
 class QuoteAnchoring(Protocol):
@@ -287,163 +231,6 @@ class DataModelReadinessService:
         )
 
 
-def readiness_cases(
-    checks: VersionChecks,
-    results: Mapping[str, CheckResult],
-    admissions: Mapping[str, CheckedInstanceData],
-    shape_terms: Mapping[str, Sequence[UnresolvedShapeTerm]],
-    rehearsals: Mapping[str, ReadinessCase] | None = None,
-) -> tuple[ReadinessCase, ...]:
-    """The cases of the module docstring, in the version's order: examples (each positive one
-    with its rehearsal), questions over examples, shapes items. `results` are the version's
-    check results by check ID; `rehearsals` each positive example's evidence rehearsal by its
-    check ID, `not_checked` where none is given."""
-    cases: list[ReadinessCase] = []
-    admitted: set[str] = set()
-    """The positive examples that conform and are admitted: a question witnesses only over one."""
-    for example in checks.test_data:
-        result = results.get(example.check_id)
-        if example.expected_violations:
-            cases.append(
-                _from_result(
-                    ReadinessCaseKind.NEGATIVE_EXAMPLE, example.check_id, example.title, result
-                )
-            )
-            continue
-        case = _positive_example(
-            example.check_id, example.title, result, admissions[example.check_id]
-        )
-        if case.witness:
-            admitted.add(example.check_id)
-        cases.append(case)
-        cases.append((rehearsals or {}).get(example.check_id) or _not_rehearsed(example))
-    for question in checks.question_checks[CheckedGraph.MODEL]:
-        if question.test_data is None:
-            continue  # asked over the pooled examples: no fixed data, no case (X-05)
-        case = _from_result(
-            ReadinessCaseKind.QUESTION,
-            question.check_id,
-            question.title,
-            results.get(question.check_id),
-        )
-        if (
-            case.status is CheckStatus.PASSED
-            and _recovers_rows(question)
-            and question.test_data in admitted
-        ):
-            case = ReadinessCase(
-                case.kind, case.check_id, case.title, case.status, case.summary, witness=True
-            )
-        cases.append(case)
-    for shapes in checks.shapes_checks[CheckedGraph.MODEL]:
-        unresolved = shape_terms.get(shapes.check_id, ())
-        cases.append(
-            ReadinessCase(
-                kind=ReadinessCaseKind.SHAPE_TERMS,
-                check_id=shapes.check_id,
-                title=shapes.title,
-                status=CheckStatus.FAILED if unresolved else CheckStatus.PASSED,
-                summary=_shape_terms_summary(unresolved),
-            )
-        )
-    return tuple(cases)
-
-
-def readiness_verdict(cases: Sequence[ReadinessCase]) -> tuple[CheckStatus, str]:
-    """The verdict of the module docstring, and a sentence saying why."""
-    counted = {status: sum(case.status is status for case in cases) for status in CheckStatus}
-    if counted[CheckStatus.FAILED]:
-        return (
-            CheckStatus.FAILED,
-            f"Not ready: {counted[CheckStatus.FAILED]} of {len(cases)} cases fail.",
-        )
-    if counted[CheckStatus.CANNOT_RUN]:
-        return (
-            CheckStatus.CANNOT_RUN,
-            f"Not ready: {counted[CheckStatus.CANNOT_RUN]} of {len(cases)} cases could not run.",
-        )
-    missing = [
-        text
-        for kind, text in (
-            (ReadinessCaseKind.POSITIVE_EXAMPLE, "no positive example conforms and is admitted"),
-            (ReadinessCaseKind.QUESTION, "no question recovers its expected rows over one"),
-            (
-                ReadinessCaseKind.EVIDENCE_REHEARSAL,
-                "no known statement is rehearsed through evidence admission",
-            ),
-        )
-        if not any(case.kind is kind and case.witness for case in cases)
-    ]
-    if counted[CheckStatus.NOT_CHECKED]:
-        missing.append(f"{counted[CheckStatus.NOT_CHECKED]} of {len(cases)} cases are not checked")
-    if missing:
-        return CheckStatus.NOT_CHECKED, f"Not exercised: {'; '.join(missing)}."
-    return CheckStatus.PASSED, f"Ready for these {len(cases)} cases."
-
-
-def rehearsal_case(
-    evidence: ReadinessCase,
-    admission: CheckedInstanceData,
-    control: CheckReport | None,
-    questions: Sequence[CompetencyQuestionCheck],
-) -> ReadinessCase:
-    """A positive example's evidence rehearsal (D2, D3): `evidence` says whether its quote is
-    found in its passage; then each question asked over the example must give its expected
-    answer over the admitted output, which the admission asked them over. The witness: the
-    quote is found and a question recovers its declared rows there, every value bound, rows
-    `control` (the same questions over the data model alone) does not give."""
-    if evidence.status is not CheckStatus.PASSED:
-        return evidence
-    answered = [(question, _result_of(admission.report, question)) for question in questions]
-    for status in (CheckStatus.FAILED, CheckStatus.CANNOT_RUN):
-        stopped = [
-            f"{question.title}: {'not asked' if result is None else result.summary}"
-            for question, result in answered
-            if (CheckStatus.CANNOT_RUN if result is None else result.status) is status
-        ]
-        if stopped:
-            return replace(
-                evidence,
-                status=status,
-                summary=f"Over its admitted output: {'; '.join(stopped[:_LISTED_PROBLEMS])}",
-            )
-    recovered = [
-        question
-        for question, result in answered
-        if result is not None and result.status is CheckStatus.PASSED and _recovers_rows(question)
-    ]
-    alone = [q for q in recovered if _passes(_result_of(control, q))]
-    witness = len(recovered) > len(alone)
-    found = "Its quote is found in its passage and its output is admitted"
-    if witness:
-        summary = f"{found}; a question recovers its declared rows there."
-    elif alone:
-        summary = f"{found}; the data model alone already answers {alone[0].title}."
-    else:
-        summary = f"{found}; no question recovers declared rows there."
-    return replace(evidence, summary=summary, witness=witness)
-
-
-def _result_of(report: CheckReport | None, question: CompetencyQuestionCheck) -> CheckResult | None:
-    if report is None:
-        return None
-    return next((r for r in report.results if r.check_id == question.check_id), None)
-
-
-def _passes(result: CheckResult | None) -> bool:
-    return result is not None and result.status is CheckStatus.PASSED
-
-
-def _recovers_rows(question: CompetencyQuestionCheck) -> bool:
-    """Whether the question expects exact rows, at least one, every value bound."""
-    expected = question.expected
-    return (
-        isinstance(expected, ExactSolutions)
-        and bool(expected.rows)
-        and all(value is not None for row in expected.rows for value in row)
-    )
-
-
 def _unexercised(
     admission: CheckedInstanceData, content: FewShotExampleContent | None, *, anchors: bool
 ) -> str | None:
@@ -463,72 +250,3 @@ def _example_content(
     """The example item a test data check names, for its source and input text."""
     item = read_item_version(store, VersionRef.parse(check_id), codec)
     return item.content if isinstance(item, FewShotExampleVersion) else None
-
-
-def _not_rehearsed(example: TestDataCheck) -> ReadinessCase:
-    return ReadinessCase(
-        ReadinessCaseKind.EVIDENCE_REHEARSAL,
-        example.check_id,
-        example.title,
-        CheckStatus.NOT_CHECKED,
-        "Not exercised: no known statement of this example is rehearsed through evidence "
-        "admission yet.",
-    )
-
-
-def _from_result(
-    kind: ReadinessCaseKind, check_id: str, title: str | None, result: CheckResult | None
-) -> ReadinessCase:
-    if result is None:
-        return ReadinessCase(
-            kind,
-            check_id,
-            title,
-            CheckStatus.CANNOT_RUN,
-            "The version's checks hold no result for it.",
-        )
-    return ReadinessCase(kind, check_id, title, result.status, result.summary)
-
-
-def _positive_example(
-    check_id: str,
-    title: str,
-    result: CheckResult | None,
-    admission: CheckedInstanceData,
-) -> ReadinessCase:
-    """Its test data check and its admission as instance data, the worse of the two."""
-    checked = _from_result(ReadinessCaseKind.POSITIVE_EXAMPLE, check_id, title, result)
-    admitted = admission.status
-    if admitted is CheckStatus.FAILED or (
-        admitted is CheckStatus.CANNOT_RUN and checked.status is not CheckStatus.FAILED
-    ):
-        reasons = "; ".join(problem.reason for problem in admission.problems[:_LISTED_PROBLEMS])
-        verb = "is refused" if admitted is CheckStatus.FAILED else "could not be checked"
-        return ReadinessCase(
-            checked.kind,
-            check_id,
-            title,
-            admitted,
-            f"Its output {verb} as instance data{': ' + reasons if reasons else '.'}",
-        )
-    if checked.status is not CheckStatus.PASSED:
-        return checked
-    return ReadinessCase(
-        checked.kind,
-        check_id,
-        title,
-        CheckStatus.PASSED,
-        f"{checked.summary} Admitted as instance data.",
-        witness=True,
-    )
-
-
-def _shape_terms_summary(unresolved: Sequence[UnresolvedShapeTerm]) -> str:
-    if not unresolved:
-        return "Every class and property the shapes name is in the data model."
-    listed = ", ".join(
-        f"<{term.iri}> ({term.where}, no {term.role} of the data model)"
-        for term in unresolved[:_LISTED_PROBLEMS]
-    )
-    more = len(unresolved) - _LISTED_PROBLEMS
-    return f"Unresolved: {listed}{f', and {more} more' if more > 0 else ''}."

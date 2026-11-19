@@ -15,14 +15,14 @@ from dmw.content.process.selectors import OntologyTermKind
 from dmw.content.project.check_requests import VersionChecks
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
-from dmw.content.services.change_sets.data_model_readiness import (
+from dmw.content.services.change_sets.instance_data import CheckedInstanceData, InstanceProblem
+from dmw.content.services.change_sets.readiness_cases import (
     ReadinessCase,
     ReadinessCaseKind,
     readiness_cases,
     readiness_verdict,
     rehearsal_case,
 )
-from dmw.content.services.change_sets.instance_data import CheckedInstanceData, InstanceProblem
 from dmw.content.services.change_sets.shape_term_references import (
     ShapeTermRole,
     UnresolvedShapeTerm,
