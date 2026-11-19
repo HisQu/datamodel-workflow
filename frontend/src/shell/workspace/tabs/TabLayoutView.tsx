@@ -15,6 +15,8 @@ import { placePathnameOf } from "../workspaceAddress";
 import { tabPlace } from "./tabLayout";
 import { layoutString, PAGE_LABELS } from "./tabLabels";
 import TabHost from "./TabHost";
+import { useProjects } from "../../../projects/projectContext";
+import Chip from "../../../ui/feedback/Chip";
 
 const ICONS: IIcons = {
   close: <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />,
@@ -33,7 +35,9 @@ interface TabLayoutViewProps {
  */
 export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewProps) {
   const { t } = useTranslation();
-  const { recentlyClosed } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const { recentlyClosed, tabProjects, activeProject } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const { projects } = useProjects();
+  const projectName = (projectId: string | null) => (projectId === null || projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId)?.name ?? null);
   const tooltip = useAnchoredTooltip<string>();
   const factory = useCallback(
     (node: TabNode) => {
@@ -97,8 +101,18 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
         const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
           ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
         const title = layoutString(node.getName(), t);
+        // Two projects in two tabs (Q-37; built provisionally, awaiting acceptance): the hover names each tab's project,
+        // and a tab in another project than the active tab's carries that project's name. The title still names what it shows.
+        const project = tabProjects[node.getId()] ?? null;
+        const inProject = projectName(project);
+        const hover = inProject === null ? title : `${title} · ${t("shell.tabs.inProject", { project: inProject })}`;
         values.leading = <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />;
-        values.content = <span {...tooltip.hoverProps(title)}>{title}</span>;
+        values.content = (
+          <span className="flex min-w-0 items-center gap-1.5" {...tooltip.hoverProps(hover)}>
+            <span className="truncate">{title}</span>
+            {inProject !== null && project !== activeProject ? <Chip className="max-w-[8rem] shrink-0 truncate">{inProject}</Chip> : null}
+          </span>
+        );
       }}
       onRenderTabSet={(group, values) => {
         const from = group.getSelectedNode();
