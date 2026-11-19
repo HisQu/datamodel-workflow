@@ -4,7 +4,7 @@ import type { ConnectorStatus } from "../../../api/connectorStatus";
 import { pcDiagnosticsText } from "./pcDiagnostics";
 
 const reported: ConnectorStatus = {
-  online: true, lastSeenAt: "2026-11-19T08:00:00.000Z", reportReceivedAt: "2026-11-19T08:00:00.000Z", runningVersion: "0.1.12",
+  online: true, lastSeenAt: "2026-11-19T08:00:00.000Z", reportReceivedAt: "2026-11-19T08:00:00.000Z", runningVersion: "0.1.12+private.client.example",
   agents: [{
     // IDs are names the PC's owner chose in connector.toml.
     agentId: "Fictional-Agent-Name", status: "failed", unavailableBecause: "failed", title: "Codex", models: [], modelsObservedAt: null,
@@ -23,7 +23,7 @@ function pc(status: ConnectorStatus): ListedConnector {
   return {
     connectorId: "fictional-pc", userId: "fictional-owner", state: "active", name: "Fictional laptop", givenName: "Fictional laptop",
     toolApproval: "automatic", pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
-    device: { label: "FICTIONAL-DEVICE", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.10", keyFingerprint: "00:11:22" },
+    device: { label: "FICTIONAL-DEVICE", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.10-private.client.example", keyFingerprint: "00:11:22" },
     status,
   };
 }
@@ -38,7 +38,7 @@ describe("the diagnostics a PC's line copies for an issue", () => {
     }
   });
 
-  it("leaves out the PC's and the computer's names, the key, addresses and what the connector wrote in words", () => {
+  it("leaves out the PC's and the computer's names, the key, addresses, a version's suffix and what the connector wrote in words", () => {
     const text = pcDiagnosticsText(pc(reported));
     for (const personal of ["Fictional", "FICTIONAL-DEVICE", "00:11:22", "fictional-institute", "private.client", "127.0.0.1", "C:\\", "sk-", "quota"]) {
       expect(text).not.toContain(personal);
@@ -47,8 +47,9 @@ describe("the diagnostics a PC's line copies for an issue", () => {
 
   it("says when the PC has not reported, and leaves the program out where an older connector sent none", () => {
     const silent = pcDiagnosticsText(pc({ ...reported, reportReceivedAt: null, runningVersion: null, agents: [], apiRoutes: [], gta: null }));
-    expect(silent).toContain("0.1.10");
+    expect(silent).toContain("DMW connector 0.1.10 on win32-x64");
     expect(silent).toContain("no report");
+    expect(silent).not.toContain("private.client");
     const older = pcDiagnosticsText(pc({ ...reported, agents: reported.agents.map((agent) => ({ ...agent, program: null })) }));
     expect(older).toContain("agent 1: failed");
     expect(older).not.toContain("program");

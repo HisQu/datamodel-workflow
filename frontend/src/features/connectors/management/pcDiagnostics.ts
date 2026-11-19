@@ -1,20 +1,20 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { ReportedAgent, ReportedApiRoute } from "../../../api/connectorStatus";
 
-/** A release version as connectors, GTA and agent programs name them; anything else is copied as `unknown`. */
-const releaseVersion = /^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:[-+][0-9A-Za-z.-]{1,40})?$/;
+/** A release version as connectors, GTA and agent programs name them; only its numeric core is copied, since a suffix is free text. */
+const releaseVersion = /^([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})(?:[-+][0-9A-Za-z.-]{1,40})?$/;
 /** Node's names for the systems and architectures a connector runs on. */
 const systems = new Set(["win32", "darwin", "linux"]);
 const architectures = new Set(["x64", "arm64", "ia32", "arm"]);
 
 const checked = (value: string | null, allowed: (value: string) => boolean): string => (value !== null && allowed(value) ? value : "unknown");
-const version = (value: string | null): string => checked(value, (text) => releaseVersion.test(text));
+const version = (value: string | null): string => (value === null ? null : releaseVersion.exec(value)?.[1]) ?? "unknown";
 
 /**
  * What "Copy diagnostics" puts on the clipboard for an issue (ADR-0046 D-4, #207): versions, the
  * system, programs and reason codes, in one fixed English form. Only closed forms leave: agents
- * and API routes are numbered, since their IDs are names the PC's owner chose; a version or
- * system in another form is `unknown`. Never a name, path, address, key or what the connector
+ * and API routes are numbered, since their IDs are names the PC's owner chose; a version keeps only
+ * its numeric core, and one or a system in another form is `unknown`. Never a name, path, address, key or what the connector
  * or an agent wrote in words; the raw text stays on the PC's own page.
  */
 export function pcDiagnosticsText({ device, status }: ListedConnector): string {
