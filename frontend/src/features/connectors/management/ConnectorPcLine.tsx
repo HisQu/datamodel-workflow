@@ -76,7 +76,8 @@ export default function ConnectorPcLine({ connector, onChanged, update, thisPcAc
           )}
           <div className="flex flex-wrap gap-2">
             <PcRename connector={connector} onRenamed={onChanged} />
-            <CopyButton value={pcDiagnosticsText(connector)} variant="ghost">{t("connectors.list.copyDiagnostics")}</CopyButton>
+            {/* A PC's own facts, for an issue; a DMW server host is no PC of the person's. */}
+            {connector.hostedByServer ? null : <CopyButton value={pcDiagnosticsText(connector)} variant="ghost">{t("connectors.list.copyDiagnostics")}</CopyButton>}
             {thisPcAction === undefined ? null : (
               <AppButton type="button" variant="ghost" size="xs" onClick={thisPcAction.onClick}>{thisPcAction.label}</AppButton>
             )}
