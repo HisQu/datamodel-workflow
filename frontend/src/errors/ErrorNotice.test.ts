@@ -70,7 +70,7 @@ it("links the library's name to the library where the reader may open it", async
   await show("de", inProjects(true, notice()));
   const link = container.querySelector("a");
   expect(link?.textContent).toBe("Fictional basis");
-  expect(link?.getAttribute("href")).toBe(`/projects/${LIBRARY_ID}/settings`);
+  expect(link?.getAttribute("href")).toBe(`/p/${LIBRARY_ID}/settings`);
 });
 
 // Spec: Sol B1: a project's name is text, never markup that could point the link elsewhere.
@@ -78,7 +78,7 @@ it("shows a library name holding markup as text, with the link still to the libr
   const name = '</project><project to="https://example.invalid">Fictional basis</project><project>';
   await show("en", inProjects(true, notice(), name));
   const links = [...container.querySelectorAll("a")];
-  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([[name, `/projects/${LIBRARY_ID}/settings`]]);
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([[name, `/p/${LIBRARY_ID}/settings`]]);
 });
 
 it("says another project's library where the projects list is not at hand, with the request's reference", async () => {

@@ -26,7 +26,7 @@ export default function TopBar({ owner }: { owner: WorkspaceOwner }) {
     <header className="app-topbar relative z-50 flex h-11 shrink-0 items-center gap-2">
       <div className="flex min-w-0 items-center">
         <h1 className="ml-4 text-sm font-semibold">{t("app.title")}</h1>
-        <ProjectMenu className="ml-3" />
+        <ProjectMenu className="ml-3" moveTo={(projectId) => { owner.controller.moveActiveToProject(projectId); }} />
       </div>
       <div className="flex min-w-0 items-center gap-1">
         <TopbarControl className="relative" onClick={() => { owner.controller.openSection(ROUTE_PATTERNS.threads, false); }}>
