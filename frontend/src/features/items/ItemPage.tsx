@@ -6,22 +6,24 @@ import { useProjects } from "../../projects/projectContext";
 import { useTabTitle } from "../../shell/workspace";
 import { useLoad } from "../../shared/loading/useLoad";
 import CopyReference from "../../ui/content/CopyReference";
-import DiscussionPanel from "../discussion/DiscussionPanel";
+import { DiscussionPanel } from "../discussion";
 import ItemLifecycleBadge from "./ItemLifecycleBadge";
 import KindOfLine from "./KindOfLine";
 import ArtifactDetails from "./artifact/ArtifactDetails";
 import ProcessItemActions from "./ProcessItemActions";
+import ToolDetails from "./tool/ToolDetails";
 import Chip from "../../ui/feedback/Chip";
 import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
 import SourceView from "../../ui/content/source/SourceView";
 import LoadStatus from "../../ui/feedback/LoadStatus";
-import { itemKindText } from "../workflows/inputCards/typeWords";
+import { itemKindText } from "../workflows";
 
 /**
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
  * comments and issues (FR-VERSION-6). Reviews link here for connected items. Process items
  * offer Edit and Ask the agent; an artifact shows its versions, who or what made each, what
- * it was made from and what reads it (authoring-ui.md AU-5, AU-7).
+ * it was made from and what reads it (authoring-ui.md AU-5, AU-7); a tool shows its
+ * declaration and its code (`tool/ToolDetails`).
  */
 export default function ItemPage() {
   const { t } = useTranslation();
@@ -39,7 +41,8 @@ export default function ItemPage() {
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="app-title text-xl font-bold">{item.name}</h2>
           <Chip>{itemKindText(item.kind, t)}</Chip>
-          <CopyReference value={item.reference} />
+          {/* A tool keeps its reference in its stored-file fold (P-F). */}
+          {item.kind === "tool" ? null : <CopyReference value={item.reference} />}
         </div>
         <KindOfLine definition={item.definition} />
         <ItemLifecycleBadge projectId={projectId} definition={item.definition} />
@@ -54,6 +57,9 @@ export default function ItemPage() {
             <SourceView label={t("authoring.artifactPage.storedFile")} language="json" value={item.text} className="mt-2" />
           </details>
         </>
+      ) : item.kind === "tool" ? (
+        // A tool reads as the script it is (IM-WORKFLOW-LISTS), never as its stored JSON.
+        <ToolDetails item={item} />
       ) : item.markdown !== null ? (
         // A prompt or a skill reads as the text it is written in; its stored definition on request.
         <>

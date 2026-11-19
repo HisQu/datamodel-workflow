@@ -6,7 +6,7 @@ import { useReportShown } from "../../../../shared/loading/shownToConfirm";
 import { useTheme } from "../../../../theme/themeContext";
 import AppButton from "../../../buttons/AppButton";
 import SegmentedControl from "../../../navigation/SegmentedControl";
-import type { SourceLanguage } from "../sourceLanguage";
+import { wrapsLines, type SourceLanguage } from "../sourceLanguage";
 import { markEditableSurface } from "./editableSurface";
 import { EDITOR_THEMES } from "./editorThemes";
 import { EDITOR_LANGUAGES } from "./monacoSetup";
@@ -53,7 +53,7 @@ function useContentHeight(maxHeight: number): { height: number; follow: (editor:
 
 const FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
 
-/** What every source editor shares: no minimap, visible scrollbars, wrapped lines, page scroll at the ends. */
+/** What every source editor shares: no minimap, visible scrollbars, page scroll at the ends; lines wrap unless the language is code (`wrapsLines`). */
 const COMMON_OPTIONS: MonacoApi.editor.IEditorOptions = {
   automaticLayout: true,
   contextmenu: true,
@@ -66,8 +66,9 @@ const COMMON_OPTIONS: MonacoApi.editor.IEditorOptions = {
   renderLineHighlight: "line",
   scrollBeyondLastLine: false,
   scrollbar: { vertical: "visible", horizontal: "auto", alwaysConsumeMouseWheel: false, verticalScrollbarSize: 12 },
-  wordWrap: "on",
 };
+
+const wordWrap = (language: SourceLanguage): MonacoApi.editor.IEditorOptions["wordWrap"] => (wrapsLines(language) ? "on" : "off");
 
 /**
  * The full source view and comparison, on the bundled Monaco (loaded lazily by SourceView
@@ -101,7 +102,7 @@ function MonacoView({ language, label, value, maxHeight, onChange, errorId, edit
           follow(mounted);
         }}
         onChange={(next) => onChange?.(next ?? "")}
-        options={{ ...COMMON_OPTIONS, ariaLabel: label, readOnly: onChange === undefined }}
+        options={{ ...COMMON_OPTIONS, wordWrap: wordWrap(language), ariaLabel: label, readOnly: onChange === undefined }}
       />
     </div>
   );
@@ -144,6 +145,7 @@ function MonacoDiff({ language, label, original, modified, maxHeight, editorThem
           }}
           options={{
             ...COMMON_OPTIONS,
+            wordWrap: wordWrap(language),
             ariaLabel: label,
             readOnly: true,
             originalEditable: false,
