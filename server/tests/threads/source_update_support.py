@@ -61,13 +61,26 @@ async def source(world: World, tmp_path: Path) -> tuple[Path, CollectionVersionR
         source_id, MirrorIn(str(upstream), ("main",), None)
     )
     fetched = await world.content.hosting.fetch_mirror(source_id)
+    assert fetched is not None
     ((_branch, _old, commit),) = fetched.moved
     return upstream, CollectionVersionRef(source_id, commit)
+
+
+async def update_now(world: World, view: ConnectionView) -> None:
+    """A person's "Update now" on a source that follows an upstream: the request asks for a
+    fetch and answers at once; the mirror loop's job fetches, then asks for the import of
+    what it brought."""
+    connection = view.connection
+    await world.content.source_connections.request_update(
+        connection.source_id, connection.connection_id
+    )
+    await world.content.mirror_jobs.run_due()
 
 
 async def advance(world: World, upstream: Path, version: CollectionVersionRef) -> GitObjectId:
     commit = commit_file(upstream, "rg_json/rg1.json", compact_json_text(ENTRIES_B).encode())
     fetched = await world.content.hosting.fetch_mirror(version.collection_id)
+    assert fetched is not None
     ((_branch, old, new),) = fetched.moved
     assert old == version.commit
     assert str(new) == commit

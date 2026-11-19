@@ -102,6 +102,8 @@ class FakeGitHub:
     _installation_tokens: dict[str, _InstallationToken] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
     port: int = 0
+    redirect_git_to: str | None = None
+    """An address an authorized Git request is sent on to (`301`), as a moved repository is."""
 
     # ------------------------------------------------------------ set-up
 
@@ -345,6 +347,9 @@ class FakeGitHub:
             return HTTPStatus.NOT_FOUND, {}, b""
         if repository.private and not self._git_authorized(handler, repository):
             return HTTPStatus.UNAUTHORIZED, {"WWW-Authenticate": 'Basic realm="GitHub"'}, b""
+        if self.redirect_git_to is not None:
+            location = f"{self.redirect_git_to}{path}" + (f"?{query}" if query else "")
+            return HTTPStatus.MOVED_PERMANENTLY, {"Location": location}, b""
         return _http_backend(self.root, handler, path, query, body)
 
     def _git_authorized(self, handler: _Handler, repository: FakeRepository) -> bool:

@@ -1,15 +1,15 @@
-"""One mirror fetch, public or private (SC-23; ADR-0035 D5, D6).
+"""One mirror fetch, public or private, on one path (SC-23; ADR-0035 D5, D6).
 
-A public upstream is fetched straight into the source's tracking refs, as before. A private
-one is fetched with a lease from module A into a quarantine (`quarantine.py`). Only while
-A confirms that the grant still holds, and keeps it so, are the quarantined objects
-admitted and the followed branches published; otherwise the quarantine is deleted, so an
-object the upstream sent is never readable by its ID through DMW's Git host unless its
-grant held at publication.
+The upstream is fetched into a quarantine (`quarantine.py`) by a `git` child process
+(`upstream_git.py`), outside the source's write lock: nothing waits behind the network.
+Only then, holding the lock, `publish` admits the quarantine and moves the followed
+branches, against the settings and refs as they are then. A private upstream's objects are
+admitted only while module A confirms the grant still holds, and keeps it so. A failed or
+killed fetch leaves nothing in the source: its quarantine is deleted.
 
-Git work runs in worker threads, which a cancellation cannot stop. So each one is awaited
-to its end even when the fetch is cancelled: the write lock and A's grant stay held until
-the thread is done, and the quarantine is deleted only once nothing writes to it.
+Git work in worker threads cannot be stopped by a cancellation, so each one is awaited to
+its end even when the fetch is cancelled: the write lock and A's grant stay held until the
+thread is done, and the quarantine is deleted only once nothing writes to it.
 """
 
 from __future__ import annotations
@@ -17,13 +17,12 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING
 
-from dmw.content.git_host.mirror import fetch_tracking_refs
 from dmw.content.git_host.quarantine import (
-    admit_quarantine,
     discard_quarantine,
-    fill_quarantine,
     new_quarantine,
+    prepare_quarantine,
 )
+from dmw.content.git_host.upstream_git import fetch_into
 from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -33,47 +32,51 @@ if TYPE_CHECKING:
 
     from dmw.content.git_host.model import MirrorFetchResult, MirrorIn
     from dmw.content.git_host.ports import UpstreamCredentials
+    from dmw.content.git_host.upstream_git import FetchLimits
     from dmw.kernel.ids import ProjectId
 
 
-async def fetch_upstream(
+async def fetch_upstream(  # noqa: PLR0913 - the fetch's facts, by keyword
     directory: Path,
     mirror: MirrorIn,
     *,
     project_id: ProjectId,
     credentials: UpstreamCredentials | None,
-    publish: Callable[[], MirrorFetchResult],
-) -> MirrorFetchResult:
-    """Fetch `mirror` into the repository at `directory`, then run `publish` (in a worker
-    thread). The caller holds the repository's write lock."""
-    if mirror.credential_binding is None:
-        await _to_the_end(fetch_tracking_refs, directory, mirror.remote, mirror.branches)
-        return await _to_the_end(publish)
-    if credentials is None:
-        raise DmwError(
-            ErrorCode.DEPENDENCY_UNAVAILABLE,
-            "This source follows a private repository, and external connections are not "
-            "configured on this server.",
-            details={"reason": "not_configured"},
+    limits: FetchLimits,
+    write_lock: asyncio.Lock,
+    publish: Callable[[Path], MirrorFetchResult | None],
+) -> MirrorFetchResult | None:
+    """Fetch `mirror` for the repository at `directory`, then, holding `write_lock`, run
+    `publish` with the quarantine (in a worker thread). One fetch of a source runs at a
+    time: its job (`mirror_jobs.py`) starts it."""
+    lease = None
+    if mirror.credential_binding is not None:
+        if credentials is None:
+            raise DmwError(
+                ErrorCode.DEPENDENCY_UNAVAILABLE,
+                "This source follows a private repository, and external connections are not "
+                "configured on this server.",
+                details={"reason": "not_configured"},
+            )
+        lease = await credentials.lease(
+            project_id=project_id, binding=mirror.credential_binding, remote=mirror.remote
         )
-    lease = await credentials.lease(
-        project_id=project_id, binding=mirror.credential_binding, remote=mirror.remote
-    )
     quarantine = await _to_the_end(new_quarantine, directory)
     try:
-        await _to_the_end(
-            fill_quarantine, directory, quarantine, mirror.remote, mirror.branches, lease
-        )
-        async with credentials.publishing(lease) as granted:
-            if not granted:
-                raise DmwError(
-                    ErrorCode.PERMISSION_DENIED,
-                    "The connection of this source no longer grants access; nothing that "
-                    "was fetched was kept.",
-                    details={"rule": "revoked_during_fetch"},
-                )
-            await _to_the_end(admit_quarantine, directory, quarantine, mirror.branches)
-            return await _to_the_end(publish)
+        await _to_the_end(prepare_quarantine, directory, quarantine)
+        await fetch_into(quarantine, mirror.remote, mirror.branches, lease, limits)
+        async with write_lock:
+            if lease is None or credentials is None:
+                return await _to_the_end(publish, quarantine)
+            async with credentials.publishing(lease) as granted:
+                if not granted:
+                    raise DmwError(
+                        ErrorCode.PERMISSION_DENIED,
+                        "The connection of this source no longer grants access; nothing "
+                        "that was fetched was kept.",
+                        details={"rule": "revoked_during_fetch"},
+                    )
+                return await _to_the_end(publish, quarantine)
     finally:
         await _to_the_end(discard_quarantine, quarantine)
 

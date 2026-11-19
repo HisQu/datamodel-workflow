@@ -92,6 +92,11 @@ class HostingSettings(SettingsSection):
     """Whether a mirror's upstream may be a local path or file:// address. Tests only."""
     mirror_check_interval_seconds: PositiveInt
     """How often the server looks for mirrors whose interval has passed."""
+    mirror_fetch_deadline_seconds: PositiveInt
+    """Longest one fetch of an upstream may run; then its `git` is killed and nothing it
+    brought is kept."""
+    mirror_fetch_stall_seconds: PositiveInt
+    """Longest an upstream may send (next to) nothing during a fetch; then the fetch stops."""
     token_lifetime_hours: PositiveInt
     """How long a Git token for a connector or a person works."""
     maximum_source_version_bytes: PositiveInt

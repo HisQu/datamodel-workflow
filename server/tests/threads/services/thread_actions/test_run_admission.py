@@ -28,7 +28,7 @@ from tests.threads.batch_support import planned_batch, with_entries
 from tests.threads.hub_support import connected
 from tests.threads.services.thread_actions.test_change_set_reviews import _answer, _review_waiting
 from tests.threads.services.tool_turns.test_release_workflow import release_pipeline, release_steps
-from tests.threads.source_update_support import connect, connection_view, source
+from tests.threads.source_update_support import connect, connection_view, source, update_now
 from tests.threads.support import FakeRunPermissions, World, build_world, threads_settings_toml
 
 if TYPE_CHECKING:
@@ -188,9 +188,7 @@ async def test_a_refused_source_update_says_which_permission_its_host_lacks_unti
     assert await admitted.runs() == 0
 
     admitted.permissions.holders.add(world.host)
-    await world.content.source_connections.request_update(
-        version.collection_id, initial.connection.connection_id
-    )
+    await update_now(world, initial)
     await world.threads.source_updates.sweep()
     (request,) = (await connection_view(world, initial)).connection.requests
     assert request.state is UpdateRequestState.STARTED

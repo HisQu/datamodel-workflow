@@ -84,6 +84,10 @@ class LiveServer:
         repository_id: str = created.json()["repository_id"]
         return repository_id
 
+    def fetch_upstream(self, source_id: str) -> dict[str, object]:
+        """`fetch_upstream` as the administrator of this server's project."""
+        return fetch_upstream(self.api, self.administrator, self.project_id, source_id)
+
     def issue_token(self, headers: dict[str, str] | None = None) -> str:
         issued = self.api.post(
             f"/api/projects/{self.project_id}/git-tokens",
@@ -96,6 +100,26 @@ class LiveServer:
 
 
 GIT: Final = shutil.which("git") or "git"
+
+
+def fetch_upstream(
+    api: httpx2.Client, headers: dict[str, str], project_id: str, source_id: str
+) -> dict[str, object]:
+    """Ask for a fetch of the source's upstream (the webhook path, answered at once) and wait
+    until the server's mirror loop has run it: the source's `fetch` as the listing serves it."""
+    asked = api.post(f"/api/sources/{source_id}/mirror/fetch", headers=headers)
+    assert asked.status_code == 200, asked.text
+    assert asked.json()["fetching"] is True
+    deadline = time.monotonic() + 60
+    while True:
+        listed = api.get(f"/api/projects/{project_id}/sources", headers=headers).json()
+        fetch: dict[str, object] = next(
+            item["fetch"] for item in listed if item["repository_id"] == source_id
+        )
+        if not fetch["fetching"]:
+            return fetch
+        assert time.monotonic() < deadline, "The mirror loop fetched nothing within 60 s."
+        time.sleep(0.05)
 
 
 def git(*arguments: str, cwd: Path, committed_at: datetime | None = None) -> GitResult:

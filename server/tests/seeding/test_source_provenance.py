@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import time
 from typing import TYPE_CHECKING
 
 import pytest
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from fastapi.testclient import TestClient
+    from pydantic import JsonValue
 
 
 @pytest.fixture
@@ -122,6 +124,28 @@ def _source_fixture(
     return client.portal.call(source_fixture)
 
 
+def _update_now(api: DmwApiClient, source_id: str, connection_id: str) -> list[JsonValue]:
+    """A person's "Update now" through the API: answered at once; the application's mirror
+    loop fetches and its job asks for the import. The connection's requests after."""
+    update = api.json("POST", f"/sources/{source_id}/connections/{connection_id}/update")
+    assert isinstance(update, dict)
+    assert update["state"] == "fetching", "answered at once; the mirror loop fetches"
+    deadline = time.monotonic() + 60
+    while (served := _served_connection(api, source_id))["state"] == "fetching":
+        assert time.monotonic() < deadline, "The mirror loop fetched nothing within 60 s."
+        time.sleep(0.05)
+    requests = served["requests"]
+    assert isinstance(requests, list)
+    return requests
+
+
+def _served_connection(api: DmwApiClient, source_id: str) -> dict[str, JsonValue]:
+    served = api.json("GET", f"/sources/{source_id}/connections")
+    assert isinstance(served, list)
+    assert isinstance(served[0], dict)
+    return served[0]
+
+
 @pytest.mark.mongo_integration
 @pytest.mark.parametrize("all_records", [False, True])
 def test_merged_seed_source_supplies_a_scoped_baseline_to_a_later_connection(
@@ -175,12 +199,7 @@ def test_merged_seed_source_supplies_a_scoped_baseline_to_a_later_connection(
     assert connection["imported"] == commit
     assert connection["state"] == ("up_to_date" if all_records else "update_available")
     assert connection["imported_selection"] == (None if all_records else ["fictional-1"])
-    update = api.json(
-        "POST", f"/sources/{source_id}/connections/{connection['connection_id']}/update"
-    )
-    assert isinstance(update, dict)
-    requests = update["requests"]
-    assert isinstance(requests, list)
+    requests = _update_now(api, source_id, str(connection["connection_id"]))
     if all_records:
         # The head is imported in full: nothing is asked for (content.md D-18).
         assert requests == []

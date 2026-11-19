@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from dmw.content.git_host.checkpoints.service import ProjectCheckpoints
     from dmw.content.git_host.host import GitRepositoryHost
+    from dmw.content.git_host.mirror_jobs import MirrorJobs
     from dmw.content.git_host.source_connections import SourceConnectionService
     from dmw.content.git_host.source_imports import SourceImports
     from dmw.content.git_host.source_versions import SourceVersionReads
@@ -150,5 +151,7 @@ class ContentModule:
     hosting: GitRepositoryHost
     """DMW's Git host: sources, workspaces, pushes, mirrors and `ref_updated` events
     (ADR-0022, built provisionally, awaiting acceptance)."""
+    mirror_jobs: MirrorJobs
+    """The fetch jobs of the sources that follow an upstream, run by the mirror loop."""
     checkpoints: ProjectCheckpoints
     """The project's own Git as one Git bundle to download (F6; ADR-0042, provisional)."""

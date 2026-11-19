@@ -193,9 +193,8 @@ def _assert_refused_fetch_kept_nothing(
     tmp_path: Path, live: LiveServer, source: str, first_head: str, second: str
 ) -> None:
     """After a disconnect, a fetch is refused and nothing it might have brought is kept."""
-    denied = live.api.post(f"/api/sources/{source}/mirror/fetch", headers=live.administrator)
-    assert denied.status_code == 403, denied.text
-    assert denied.json()["code"] == "permission_denied"
+    denied = live.fetch_upstream(source)
+    assert denied["failure"] == "access_withdrawn"
     assert _head(live, source) == first_head
     # Nothing the refused fetch might have brought is readable by its object ID.
     repository = tmp_path / "repositories" / f"{source}.git"
@@ -250,12 +249,11 @@ def test_a_private_repository_is_imported_through_a_connection_and_stops_with_it
         assert [(item["upstream_remote"], item["upstream_private"]) for item in listing] == [
             (remote, True)
         ]
-        fetched = live.api.post(f"/api/sources/{source}/mirror/fetch", headers=live.administrator)
-        assert fetched.status_code == 200, fetched.text
-        assert fetched.json()["status"] == "fetched"
+        fetched = live.fetch_upstream(source)
+        assert fetched["failure"] is None
         first_head = _head(live, source)
         assert first_head is not None
-        responses += [created.text, fetched.text, str(listing)]
+        responses += [created.text, str(fetched), str(listing)]
 
         # Every use refreshed the person's token; no refresh token was ever refused.
         assert fake.refreshes >= 2
@@ -317,15 +315,13 @@ def test_a_member_who_may_no_longer_manage_curators_stops_their_source(
         )
         assert created.status_code == 201, created.text
         source = created.json()["source"]["repository_id"]
-        fetch = f"/api/sources/{source}/mirror/fetch"
-        assert live.api.post(fetch, headers=live.administrator).status_code == 200
+        assert live.fetch_upstream(source)["failure"] is None
 
         # From the project's Administrators into its Readers: no longer manages curators.
         join_project_group(*groups, SystemGroup.READERS, member_id)
         leave_project_group(*groups, SystemGroup.PROJECT_ADMINISTRATORS, member_id)
-        denied = live.api.post(fetch, headers=live.administrator)
-        assert denied.status_code == 403, denied.text
-        assert denied.json()["code"] == "permission_denied"
+        denied = live.fetch_upstream(source)
+        assert denied["failure"] == "access_withdrawn"
 
 
 def test_without_the_app_s_settings_github_says_it_is_not_configured(tmp_path: Path) -> None:

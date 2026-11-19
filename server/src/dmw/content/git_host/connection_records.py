@@ -19,6 +19,8 @@ from dmw.kernel.refs import GitObjectId
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from dmw.content.git_host.model import FetchFailure
+
 CONNECTIONS_FILE_NAME: Final = "dmw-connections.json"
 
 
@@ -124,6 +126,10 @@ class ConnectionState(StrEnum):
     UPDATE_PENDING = "update_pending"
     UPDATE_RUNNING = "update_running"
     UPDATE_FAILED = "update_failed"
+    FETCHING = "fetching"
+    """Its source's upstream is being fetched, and no update of it is pending or runs."""
+    FETCH_FAILED = "fetch_failed"
+    """Its source's last fetch failed (`fetch_failure`), and no update is pending or runs."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +138,7 @@ class ConnectionView:
     upstream: GitObjectId | None
     """The source branch's head now: "upstream at B"."""
     state: ConnectionState
+    fetch_failure: FetchFailure | None = None
 
 
 @dataclass(frozen=True, slots=True)

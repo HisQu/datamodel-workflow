@@ -26,7 +26,7 @@ from tests.mvp3.upstream import (
     extraction_path,
     read_result,
 )
-from tests.source_control.live_git import commit_file, git
+from tests.source_control.live_git import commit_file, fetch_upstream, git
 from tests.support import at, each
 from tests.threads.tool_run_support import input_value
 
@@ -52,8 +52,14 @@ def _mirror(state: RoundTrip, name: str) -> str:
         headers=state.administrator_headers,
     )
     assert configured.status_code == 204, configured.text
-    fetched = state.post(f"/api/sources/{source_id}/mirror/fetch", {})
-    assert at(fetched, "moved", 0, "new") == state.upstream.commit_a
+    fetched = fetch_upstream(state.client, state.administrator_headers, state.project_id, source_id)
+    assert fetched["failure"] is None
+    events = state.client.get(
+        f"/api/repositories/{source_id}/ref-events", headers=state.administrator_headers
+    )
+    assert events.status_code == 200, events.text
+    main = [e["new"] for e in events.json() if e["ref"] == "refs/heads/main"]
+    assert main == [state.upstream.commit_a]
     return source_id
 
 
@@ -281,7 +287,10 @@ def step_4_move_upstream(state: RoundTrip) -> None:
     assert state.upstream is not None
     state.commit_b = state.upstream.advance()
     for source in (state.source_id, state.on_demand_source_id):
-        state.post(f"/api/sources/{source}/mirror/fetch", {})
+        fetched = fetch_upstream(
+            state.client, state.administrator_headers, state.project_id, source
+        )
+        assert fetched["failure"] is None
     response = state.client.get(
         f"/api/repositories/{state.source_id}/ref-events", headers=state.administrator_headers
     )

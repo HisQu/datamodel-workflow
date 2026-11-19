@@ -24,6 +24,7 @@ from dmw.api.routes.content.dependencies import (
 from dmw.content.public.git_host import (
     ConnectionState,
     ConnectionView,
+    FetchFailure,
     UpdateFailure,
     UpdatePolicy,
     UpdateRequestState,
@@ -76,6 +77,10 @@ class ConnectionBody(_Body):
         default=None, description="Selected keys of a partial seed; null means a full import."
     )
     state: ConnectionState
+    fetch_failure: FetchFailure | None = Field(
+        default=None,
+        description="Why the source's last fetch failed, while `state` is fetch_failed.",
+    )
     requests: list[UpdateRequestBody]
 
     @classmethod
@@ -96,6 +101,7 @@ class ConnectionBody(_Body):
             if connection.imported_selection is None
             else list(connection.imported_selection),
             state=view.state,
+            fetch_failure=view.fetch_failure,
             requests=[
                 UpdateRequestBody(
                     new_commit=str(request.new_commit),

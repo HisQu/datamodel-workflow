@@ -3,7 +3,9 @@ connections (public, Q-132)."""
 
 from dmw.content.git_host.checkpoints.service import CheckpointFile
 from dmw.content.git_host.host import GitRepositoryHost
+from dmw.content.git_host.mirror_jobs import MirrorJobs
 from dmw.content.git_host.model import (
+    FetchFailure,
     MirrorFetchResult,
     MirrorIn,
     MirrorStatus,
@@ -49,6 +51,7 @@ __all__ = [
     "CloudImport",
     "ConnectionState",
     "ConnectionView",
+    "FetchFailure",
     "GitHttpAnswer",
     "GitHttpRequest",
     "GitRepositoryHost",
@@ -56,6 +59,7 @@ __all__ = [
     "ImportedSource",
     "MirrorFetchResult",
     "MirrorIn",
+    "MirrorJobs",
     "MirrorStatus",
     "MountPolicy",
     "MountedSource",

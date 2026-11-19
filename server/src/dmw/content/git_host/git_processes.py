@@ -4,6 +4,7 @@ what it started too (`upload-pack`, `pack-objects`)."""
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import os
 import signal
@@ -11,7 +12,7 @@ import sys
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    import asyncio
+    from collections.abc import Mapping, Sequence
 
 _INHERITED_ENVIRONMENT: Final = (
     "PATH",
@@ -49,3 +50,32 @@ def kill_with_children(process: asyncio.subprocess.Process) -> None:
             os.killpg(process.pid, signal.SIGKILL)
         else:
             process.kill()
+
+
+async def run_git(
+    git_executable: str,
+    arguments: Sequence[str],
+    *,
+    environment: Mapping[str, str],
+    given: bytes | None = None,
+) -> tuple[int, bytes]:
+    """Run one `git` with `arguments`, fed `given`, and return its exit code and standard
+    error. If the caller stops waiting (its deadline or a cancellation), `git` is killed with
+    what it started. `OSError` if it cannot start."""
+    process = await asyncio.create_subprocess_exec(
+        git_executable,
+        *arguments,
+        stdin=asyncio.subprocess.DEVNULL if given is None else asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=asyncio.subprocess.PIPE,
+        env=dict(environment),
+        start_new_session=OWN_PROCESS_GROUP,
+    )
+    try:
+        _, stderr = await process.communicate(given)
+    except BaseException:
+        kill_with_children(process)
+        with contextlib.suppress(Exception):
+            await process.wait()
+        raise
+    return (process.returncode or 0), stderr

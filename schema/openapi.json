@@ -4343,6 +4343,13 @@
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
+          "fetch_failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FetchFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why the source's last fetch failed, while `state` is fetch_failed."
+          },
           "host": {
             "description": "Whose Threads run the updates.",
             "title": "Host",
@@ -4429,7 +4436,9 @@
           "update_available",
           "update_pending",
           "update_running",
-          "update_failed"
+          "update_failed",
+          "fetching",
+          "fetch_failed"
         ],
         "title": "ConnectionState",
         "type": "string"
@@ -4448,6 +4457,13 @@
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
+          "fetch_failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FetchFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why the source's last fetch failed, while `state` is fetch_failed."
+          },
           "host": {
             "description": "Whose Threads run the updates.",
             "title": "Host",
@@ -7462,6 +7478,42 @@
         "title": "FavouriteWorkflowChangeBody",
         "type": "object"
       },
+      "FetchBody": {
+        "additionalProperties": false,
+        "description": "How the fetch of a source's upstream stands. The server's mirror loop runs it, never\nthe request that asked for it; a restart forgets it.",
+        "properties": {
+          "failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FetchFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why the last fetch failed; null after a success or before any."
+          },
+          "fetching": {
+            "description": "Asked for, or running.",
+            "title": "Fetching",
+            "type": "boolean"
+          }
+        },
+        "required": ["fetching", "failure"],
+        "title": "FetchBody",
+        "type": "object"
+      },
+      "FetchFailure": {
+        "description": "Why a mirror fetch failed, as far as the server can tell; the web app words each.",
+        "enum": [
+          "deadline",
+          "stalled",
+          "unreachable",
+          "not_found",
+          "access_withdrawn",
+          "not_configured",
+          "history_rewritten",
+          "other"
+        ],
+        "title": "FetchFailure",
+        "type": "string"
+      },
       "FewShotExampleContent": {
         "additionalProperties": false,
         "description": "An input text and the output a step should give for it (reviews.md R-6).",
@@ -8686,6 +8738,13 @@
             "type": "string"
           },
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "fetch": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FetchBody"},
+              {"type": "null"}
+            ],
+            "description": "How the fetch of its upstream stands; null without one."
+          },
           "kind": {"title": "Kind", "type": "string"},
           "name": {"title": "Name", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
@@ -12234,37 +12293,6 @@
         "title": "MetadataScope",
         "type": "object"
       },
-      "MirrorFetchBody": {
-        "additionalProperties": false,
-        "properties": {
-          "moved": {
-            "items": {"$ref": "#/components/schemas/MirrorMovedBody"},
-            "title": "Moved",
-            "type": "array"
-          },
-          "status": {"$ref": "#/components/schemas/MirrorStatus"}
-        },
-        "required": ["status", "moved"],
-        "title": "MirrorFetchBody",
-        "type": "object"
-      },
-      "MirrorMovedBody": {
-        "additionalProperties": false,
-        "properties": {
-          "branch": {"title": "Branch", "type": "string"},
-          "new": {"title": "New", "type": "string"},
-          "old": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Old"
-          }
-        },
-        "required": ["branch", "old", "new"],
-        "title": "MirrorMovedBody",
-        "type": "object"
-      },
       "MirrorSettingsBody": {
         "additionalProperties": false,
         "properties": {
@@ -12294,11 +12322,6 @@
         "required": ["remote", "branches"],
         "title": "MirrorSettingsBody",
         "type": "object"
-      },
-      "MirrorStatus": {
-        "enum": ["unchanged", "fetched"],
-        "title": "MirrorStatus",
-        "type": "string"
       },
       "ModelCatalogueFailureCause": {
         "description": "Why a catalogue was not read, in safe words only: never its output, stderr or a path.",
@@ -50571,6 +50594,7 @@
     },
     "/api/sources/{source_id}/mirror/fetch": {
       "post": {
+        "description": "The server's mirror loop fetches; the source list's `fetch` says how it stands.",
         "operationId": "fetch_mirror_api_sources__source_id__mirror_fetch_post",
         "parameters": [
           {
@@ -50584,7 +50608,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/MirrorFetchBody"}
+                "schema": {"$ref": "#/components/schemas/FetchBody"}
               }
             },
             "description": "Successful Response"
@@ -50662,7 +50686,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Fetch the upstream now (the webhook path)",
+        "summary": "Ask for a fetch of the upstream (the webhook path); answers at once",
         "tags": ["git host"]
       }
     },

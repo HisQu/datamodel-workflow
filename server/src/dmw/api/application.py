@@ -90,7 +90,7 @@ if TYPE_CHECKING:
 
     from dmw.api.dmw_library import DmwLibrarySeed
     from dmw.content import ContentModule
-    from dmw.content.public.git_host import GitRepositoryHost
+    from dmw.content.public.git_host import MirrorJobs
     from dmw.data import KnowledgeData
     from dmw.kernel.config import DmwSettings
     from dmw.threads import ThreadsModule
@@ -167,17 +167,17 @@ async def prepare_search_in_background(content: ContentModule, stop: asyncio.Eve
 
 
 async def run_mirrors_in_background(
-    hosting: GitRepositoryHost, stop: asyncio.Event, *, interval_seconds: float
+    jobs: MirrorJobs, stop: asyncio.Event, *, interval_seconds: float
 ) -> None:
-    """Fetch the pull mirrors whose interval has passed until `stop` is set. A failing
-    fetch is logged by the host and tried again at the next round."""
+    """Run the mirror fetch jobs until `stop` is set: a queued one at once, and the mirrors
+    whose interval has passed every `interval_seconds`. A failed fetch is recorded by its
+    job and tried again when due."""
     while not stop.is_set():
         try:
-            await hosting.run_due_mirrors()
+            await jobs.run_due()
         except Exception:
             _logger.exception("Mirror fetching failed unexpectedly; trying again")
-        with contextlib.suppress(TimeoutError):
-            await asyncio.wait_for(stop.wait(), timeout=interval_seconds)
+        await jobs.wait_for_ask(stop, interval_seconds)
 
 
 def create_app(  # noqa: PLR0915 - the composition root wires every module and task here
@@ -324,7 +324,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             workspaces = asyncio.create_task(run_workspace_sweeps(workspace_notifier, stop))
             mirrors = asyncio.create_task(
                 run_mirrors_in_background(
-                    content.hosting,
+                    content.mirror_jobs,
                     stop,
                     interval_seconds=settings.content.hosting.mirror_check_interval_seconds,
                 )
