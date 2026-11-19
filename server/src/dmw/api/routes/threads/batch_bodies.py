@@ -7,13 +7,14 @@ is the stored shape.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Final, Self
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, model_validator
 
 from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
 from dmw.content.public.corpus import ResolvedScope, SourceScope
 from dmw.content.public.process import AboxBatchContent, BatchUnit
+from dmw.data import BulkDecisionRefusal
 from dmw.threads import (
     BatchItemRecord,
     BatchItemState,
@@ -22,6 +23,8 @@ from dmw.threads import (
     BatchSource,
     BatchState,
     BatchView,
+    BulkOutcome,
+    BulkStepRefusal,
     ChunkState,
     HumanStepHandling,
     ItemProblem,
@@ -30,7 +33,11 @@ from dmw.threads import (
     ThreadSettings,
     TurnOutcome,
     UsageSum,
+    WaitingAcceptances,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 PREVIEWED_UNITS: Final = 50
 _SCOPES: Final[TypeAdapter[SourceScope]] = TypeAdapter(SourceScope)
@@ -360,3 +367,100 @@ class BatchItemBody(_Body):
             started_at=item.started_at,
             finished_at=item.finished_at,
         )
+
+
+class WaitingAcceptanceBody(_Body):
+    """One result waiting at its acceptance step in an item's Run (#100, #180)."""
+
+    thread_id: str
+    request_entry: int = Field(description="The step's request, which its answer names.")
+    document_key: str
+    segment_path: str | None
+    statements: int | None = Field(description="Its statements; `None` for annotations.")
+    comment_required: bool = Field(description="Its review asks for a comment.")
+    bulk_refusal: BulkDecisionRefusal | BulkStepRefusal | None = Field(
+        description="Why it stays open, to be decided on its own (a refusal code); `null`: it "
+        "may be decided together with others."
+    )
+
+
+class BatchAcceptancesBody(_Body):
+    """A batch's results waiting at their acceptance steps, as the caller may decide them."""
+
+    results: list[WaitingAcceptanceBody]
+    waiting_elsewhere: int = Field(description="Items whose Runs wait for a person elsewhere.")
+
+    @classmethod
+    def of(cls, waiting: WaitingAcceptances, items: Sequence[BatchItemRecord]) -> Self:
+        by_thread = {item.thread_id: item for item in items}
+        results = []
+        for result in waiting.results:
+            item = by_thread[result.thread_id]
+            data = result.record.facts.instance_data
+            results.append(
+                WaitingAcceptanceBody(
+                    thread_id=str(result.thread_id),
+                    request_entry=result.request_entry,
+                    document_key=item.document_key,
+                    segment_path=item.segment_path,
+                    statements=len(data.statements) if data is not None else None,
+                    comment_required=result.comment_required,
+                    bulk_refusal=result.refusal,
+                )
+            )
+        return cls(results=results, waiting_elsewhere=waiting.waiting_elsewhere)
+
+
+class ChosenAcceptanceBody(_Body):
+    thread_id: str
+    request_entry: int
+
+
+class DecideTogetherBody(_Body):
+    """One decision given to the chosen waiting results together (#100): each result's own
+    acceptance step gets it. A retry sends the same `client_request_id`."""
+
+    choice: Literal["accept", "reject"]
+    comment: str | None = None
+    results: list[ChosenAcceptanceBody] = Field(min_length=2)
+    client_request_id: ClientKey
+
+
+class LeftOpenBody(_Body):
+    thread_id: str
+    request_entry: int
+    code: str = Field(description="The refusal's error code.")
+    refusal: BulkDecisionRefusal | None = Field(
+        description="Module D's bulk refusal, where the result changed since it was checked."
+    )
+    detail: str
+
+
+class BulkOutcomeBody(_Body):
+    decided: int
+    left_open: list[LeftOpenBody]
+
+    @classmethod
+    def of(cls, outcome: BulkOutcome) -> Self:
+        return cls(
+            decided=outcome.decided,
+            left_open=[
+                LeftOpenBody(
+                    thread_id=str(left.chosen.thread_id),
+                    request_entry=left.chosen.request_entry,
+                    code=left.refusal.code.identifier,
+                    refusal=_bulk_refusal(left.refusal.details.get("refusal")),
+                    detail=left.refusal.message,
+                )
+                for left in outcome.left_open
+            ],
+        )
+
+
+def _bulk_refusal(value: JsonValue) -> BulkDecisionRefusal | None:
+    """Module D's bulk refusal a left-open answer names, if it names one."""
+    return (
+        BulkDecisionRefusal(value)
+        if isinstance(value, str) and value in BulkDecisionRefusal
+        else None
+    )

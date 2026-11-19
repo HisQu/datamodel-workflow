@@ -346,9 +346,9 @@ async def test_one_entry_runs_its_unit_as_a_sub_run_then_assembles_and_decides_o
 
     await _decide(world, thread, request, "accept")
     assert len(world.knowledge.decided) == 1, "one decision for the one result"
-    (key, (kind, curator, _)) = next(iter(world.knowledge.decided.items()))
+    (key, decision) = next(iter(world.knowledge.decided.items()))
     assert key == str(_key(assembly.part_outputs[0]))
-    assert (kind, curator) == (CurationDecisionKind.ACCEPT, str(CURATOR))
+    assert (decision.kind, decision.curator) == (CurationDecisionKind.ACCEPT, str(CURATOR))
     assert world.knowledge.checked == [(key,)], "checked once before it was accepted"
 
 

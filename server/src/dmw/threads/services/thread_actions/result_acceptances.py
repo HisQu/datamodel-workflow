@@ -24,18 +24,25 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import ValidationError
 
 from dmw.content.public.process import AboxBatchContent, ArtifactContent, ValueKind
-from dmw.data import AgentGeneration, CurationDecisionKind, ResultKey
+from dmw.data import (
+    AgentGeneration,
+    BulkDecisionRefusal,
+    CurationDecisionKind,
+    ResultKey,
+    replay_refusal,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.answering import DECIDE_RESULTS_RESPONSE
-from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
+from dmw.threads.domain.entries import EntryKind, HumanInputPayload, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
 
 if TYPE_CHECKING:
-    from dmw.data import AcceptanceSubject, ExtractionRecord
+    from dmw.data import AcceptanceSubject, BulkMark, ExtractionRecord
     from dmw.kernel.ids import UserId
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.ports import ResultCuration, ResultDecisions
     from dmw.threads.services.dependencies import ServiceContext
@@ -134,7 +141,7 @@ class ResultAcceptances:
             sources = (
                 assembly_parts(assembly)
                 if assembly is not None
-                else ((await self._admitted(loaded, payload))[0],)
+                else ((await self.admitted(loaded, payload))[0],)
             )
             for source in sources:
                 if assembly is not None:
@@ -155,8 +162,12 @@ class ResultAcceptances:
         comment: str | None,
         actor: UserId,
         answer_key: str,
+        bulk: BulkMark | None = None,
     ) -> None:
-        """Decide the step's result as `actor`, who must curate it, in this Thread only."""
+        """Decide the step's result as `actor`, who must curate it, in this Thread only.
+        `bulk`: as one of several results decided together (#100): its checks must pass,
+        rejecting too, and module D decides it only while it may go with others. A retry
+        finishes the decision as module D wrote it, whatever it sends."""
         thread = loaded.thread
         kind = DECISIONS.get(choice or "")
         if kind is None:
@@ -166,6 +177,14 @@ class ResultAcceptances:
                 details={"field": "choice"},
             )
         assembly = decided_assembly(request)
+        if bulk is not None and (
+            assembly is not None or request.response.get("kind") != DECIDE_RESULTS_RESPONSE
+        ):
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "Only one result's acceptance step is decided together with others.",
+                details={"field": "bulk"},
+            )
         if assembly is not None:
             await self._decide_assembly(
                 loaded,
@@ -177,27 +196,24 @@ class ResultAcceptances:
                 answer_key=answer_key,
             )
             return
-        source, record = await self._admitted(loaded, request)
+        source, record = await self.admitted(loaded, request)
         await self.require_reviewed(record)
         subject = await self._knowledge.claim_acceptance(
             source, thread_id=thread.thread_id, step_key=request.step_key
         )
         _require_this_step(subject, thread.thread_id, request.step_key)
-        if self._curation is None or not await self._curation.curates(actor, record):
+        if not await self.curates(actor, record):
             raise DmwError(
                 ErrorCode.PERMISSION_DENIED,
                 "Only a curator of the result's curation scope accepts or rejects it.",
                 details={"extraction": str(source)},
             )
         decision_key = f"{thread.thread_id}:{answer_key}"
-        if kind is CurationDecisionKind.ACCEPT:
+        text = (comment or "").strip()
+        if kind is CurationDecisionKind.ACCEPT or bulk is not None:
             await self._knowledge.require_checks_pass([source], answer_key=decision_key)
         await self._knowledge.decide(
-            source,
-            kind=kind,
-            comment=(comment or "").strip(),
-            curator=actor,
-            answer_key=decision_key,
+            source, kind=kind, comment=text, curator=actor, answer_key=decision_key, bulk=bulk
         )
 
     async def _decide_assembly(  # noqa: PLR0913 - keyword-only facts of one answer
@@ -230,7 +246,7 @@ class ResultAcceptances:
             )
             _require_this_step(subject, thread.thread_id, request.step_key)
         for source, record in zip(sources, records, strict=True):
-            if self._curation is None or not await self._curation.curates(actor, record):
+            if not await self.curates(actor, record):
                 raise DmwError(
                     ErrorCode.PERMISSION_DENIED,
                     "Only a curator of the result's curation scope accepts or rejects it.",
@@ -296,7 +312,7 @@ class ResultAcceptances:
             )
         return record
 
-    async def _admitted(
+    async def admitted(
         self, loaded: LoadedThread, request: HumanStepRequestedPayload
     ) -> tuple[ResultKey, ExtractionRecord]:
         """The result the step may claim and decide: one of its Thread's project. Knowing
@@ -342,6 +358,35 @@ class ResultAcceptances:
             "accepted there.",
             details={"extraction": str(record.facts.key), "thread_id": record.facts.thread_id},
         )
+
+    async def require_given_by(
+        self, answer: ThreadEntry, answers_entry: int, answer_key: str, bulk: BulkMark | None
+    ) -> None:
+        """Refuse an answer recorded already as one of `bulk`'s unless it answers this request
+        of a single result's step and module D's decision for it carries that mark: a result
+        decided on its own, or by another decision together, was not decided by this one
+        (#100, Sol r1 S1, r2). No `bulk`: nothing to ask."""
+        if bulk is None:
+            return
+        thread_id = ThreadId.parse(answer.thread_id)
+        loaded = await self._context.runner.load(thread_id)
+        request = next((e for e in loaded.path if e.number == answers_entry), None)
+        if (
+            not isinstance(answer.payload, HumanInputPayload)
+            or answer.payload.answers_entry != answers_entry
+            or request is None
+            or not isinstance(request.payload, HumanStepRequestedPayload)
+            or decided_assembly(request.payload) is not None
+        ):
+            raise DmwError(ErrorCode.OUTPUT_INVALID, "This answer decides no single result here.")
+        _, record = await self.admitted(loaded, request.payload)
+        recorded = record.decision_of_answer(f"{thread_id}:{answer_key}")
+        if recorded is None or replay_refusal(recorded, bulk) is not None:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This result was decided apart from this decision.",
+                details={"refusal": BulkDecisionRefusal.RESULT_DECIDED.value},
+            )
 
     async def curates(self, actor: UserId, record: ExtractionRecord) -> bool:
         """Whether `actor` may decide the result: the one rule the step's answer uses."""

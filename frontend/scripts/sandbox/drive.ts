@@ -30,6 +30,11 @@
 //    "clicking"?: "button text"}: waits until it shows ("gone": until it no longer shows), for a
 //    real agent's turn; meanwhile clicks each "clicking" button that shows (a tool's approval,
 //    each one logged), and fails after "within" ms
+//   {"drop": "text or /regex/i", "method"?: "POST", "first"?: "@call"}: the next request whose
+//    address (and method) matches reaches the server, and its answer is lost on the way back, as a
+//    dropped connection loses it (a retry's walk). "first": just before it reaches the server, an
+//    API call as the segment's person, which the seed names as JSON text {"method", "path",
+//    "body"}: what someone else did meanwhile; the walk fails unless that call succeeds
 // Only what walks use is here; README.md says how to add an action.
 import fs from "node:fs";
 import path from "node:path";
@@ -99,7 +104,8 @@ type Step =
   | { readonly kind: "fill"; readonly value: string; readonly field: Field }
   | { readonly kind: "select"; readonly option: string; readonly field: Field }
   | { readonly kind: "attach"; readonly files: readonly Attached[]; readonly field: Field; readonly optional: boolean }
-  | { readonly kind: "until"; readonly aim: Aim; readonly within: number; readonly gone: boolean; readonly clicking: string | undefined };
+  | { readonly kind: "until"; readonly aim: Aim; readonly within: number; readonly gone: boolean; readonly clicking: string | undefined }
+  | { readonly kind: "drop"; readonly address: string; readonly method: string | undefined; readonly first: string | undefined };
 interface Action {
   readonly step: Step;
   // Milliseconds to wait after the step, before its dump and shot.
@@ -201,7 +207,7 @@ function attached(fields: Fields): Attached[] {
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "attach", "until"] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "attach", "until", "drop"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
@@ -214,6 +220,7 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "fill": return { kind, value: text(fields, kind), field: field(fields) };
     case "select": return { kind, option: text(fields, kind), field: field(fields) };
     case "attach": return { kind, files: attached(fields), field: field(fields), optional: flag(fields, "optional") };
+    case "drop": return { kind, address: text(fields, kind), method: optionalText(fields, "method"), first: optionalText(fields, "first") };
     case "until": {
       const within = count(fields, "within", 0);
       if (within === 0) throw new Error(`"within" is the most milliseconds it waits`);
@@ -424,7 +431,40 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       }
       return;
     case "until": await until(page, todo); return;
+    case "drop": await dropAnswer(page, todo, async () => { if (todo.first !== undefined) await request(page, origin, named, todo.first); }); return;
   }
+}
+
+/** Lets the next matching request reach the server, after `first`, and loses its answer, once. */
+async function dropAnswer(page: Page, todo: Extract<Step, { kind: "drop" }>, first: () => Promise<void>): Promise<void> {
+  const address = matcher(todo.address);
+  let armed = true;
+  const matches = (url: URL): boolean => armed && (typeof address === "string" ? url.href.includes(address) : address.test(url.href));
+  await page.route(matches, async (route) => {
+    if (!armed || (todo.method !== undefined && route.request().method() !== todo.method)) {
+      await route.fallback();
+      return;
+    }
+    armed = false;
+    await first();
+    const answer = await route.fetch();
+    say(`DROPPED the answer to ${route.request().method()} ${route.request().url()}: ${String(answer.status())}`);
+    await route.abort("connectionreset");
+  });
+}
+
+/** The seed's named call, as the signed-in person, with the session's CSRF token. */
+async function request(page: Page, origin: string, named: Map<string, string>, name: string): Promise<void> {
+  const text = name.startsWith("@") ? named.get(name.slice(1)) : undefined;
+  if (text === undefined) throw new Error(`the seed names no call ${name}`);
+  const call = fieldsOf(JSON.parse(text), name);
+  const method = String(call["method"]);
+  const target = addressIn(origin, String(call["path"]));
+  const session = await page.request.get(addressIn(origin, "/api/accounts/sessions/current"));
+  const token = String(fieldsOf(await session.json(), "the session")["csrf_token"]);
+  const answer = await page.request.fetch(target, { method, data: call["body"], headers: { "X-CSRF-Token": token } });
+  say(`REQUEST ${method} ${target}: ${String(answer.status())}`);
+  if (!answer.ok()) throw new Error(`${method} ${target} answered ${String(answer.status())}: ${(await answer.text()).slice(0, 300)}`);
 }
 
 /** How often `until` looks again while it waits. */

@@ -29,6 +29,7 @@ from dmw.threads.batches.persistence.batches import BatchRecord
 from dmw.threads.batches.persistence.chunks import ChunkRecord, ChunkState
 from dmw.threads.batches.persistence.items import BatchItemRecord, StoredAttempt
 from dmw.threads.batches.persistence.storage import BatchStorage
+from dmw.threads.batches.services.acceptances import BatchAcceptances
 from dmw.threads.batches.services.chunks import ChunkProposals
 from dmw.threads.batches.services.controls import BatchControls
 from dmw.threads.batches.services.items import BatchItems
@@ -55,6 +56,8 @@ class BatchRuns:
     storage: BatchStorage
     planning: BatchPlanning
     controls: BatchControls
+    acceptances: BatchAcceptances
+    """Its items' waiting results, decided together by a curator (#100)."""
     reads: BatchReads
     scheduler: BatchScheduler
     chunks: ChunkProposals
@@ -98,6 +101,7 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
             conversation=conversation,
             chunks=chunks,
         ),
+        acceptances=BatchAcceptances(storage, conversation),
         reads=BatchReads(context, storage, scheduler),
         scheduler=scheduler,
         chunks=chunks,

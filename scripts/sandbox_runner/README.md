@@ -84,7 +84,9 @@ Absent descriptors retain the neutral default. The same declaration works with
   `wait`, and `until` (a text shows, or with `gone` no longer shows, within `within` ms; with
   `clicking`, each such button that shows meanwhile is clicked, as a tool's **Approve**), and
   `attach` (files beside the walk file, set on a file input by `selector`; read from the walk's
-  own folder only, at most 64 KiB in all, and carried in the walk's text). One per
+  own folder only, at most 64 KiB in all, and carried in the walk's text), and `drop` (the next
+  matching request reaches the server and its answer is lost, for a retry; with `first`, a call
+  the seed names runs just before it, as what someone else did meanwhile). One per
   object; `wait` beside one pauses
   after it; any may add `shot` (the file is `<shot>.png`), `full` (the window grows to the
   tallest scrolling pane first) and `dump` (the page's controls). The options are in the header

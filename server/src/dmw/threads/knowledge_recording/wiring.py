@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceThreads
+from dmw.threads.knowledge_recording.bulk_acceptances import BulkAcceptances
 from dmw.threads.knowledge_recording.service import KnowledgeHandoff
 from dmw.threads.services.thread_actions.document_presentations import DocumentPresentations
 from dmw.threads.services.thread_actions.result_acceptances import ResultAcceptances
@@ -29,6 +30,8 @@ class KnowledgeRecording:
     acceptances: ResultAcceptances
     """The answers of acceptance steps, for the Thread's conversation."""
     acceptance_threads: AcceptanceThreads
+    bulk_acceptances: BulkAcceptances
+    """Which results waiting at their acceptance steps may be decided together (#100)."""
     presentations: DocumentPresentations
     """A project's presentation of a document, started on request (PC-2)."""
 
@@ -56,5 +59,6 @@ def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
             acceptances=acceptances,
             starts=starts,
         ),
+        bulk_acceptances=BulkAcceptances(context, knowledge, acceptances),
         presentations=DocumentPresentations(content=content, starts=starts),
     )

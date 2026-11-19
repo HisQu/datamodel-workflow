@@ -28,6 +28,18 @@ export type PauseReason = ApiSchema<"PauseReason">;
 export type HumanStepHandling = ApiSchema<"HumanStepHandling">;
 export type RouteCondition = ApiSchema<"RouteCondition">;
 export type ChunkState = ApiSchema<"ChunkState">;
+/** Why a result waiting at its acceptance step is left out of a bulk decision: module D's rule, then its step's. */
+export type BulkRefusal = ApiSchema<"BulkDecisionRefusal"> | ApiSchema<"BulkStepRefusal">;
+const BULK_REFUSALS = enumMembers<BulkRefusal>({
+  result_decided: true,
+  uncertain_statement: true,
+  closes_other_proposals: true,
+  fails_its_checks: true,
+  checks_cannot_run: true,
+  not_its_curator: true,
+  waits_for_its_review: true,
+  decided_in_another_step: true,
+});
 /** A source scope (V-1, `source_scope@1`), as the server's grammar has it. */
 export type SourceScope = ApiSchema<"ScopePreviewRequestBody">["scope"];
 export type BatchSettings = ApiSchema<"BatchSettings">;
@@ -392,4 +404,97 @@ export function retryBatchItem(batchId: string, index: number): Promise<BatchIte
 export function changeBatchSettings(batchId: string, concurrency: number | null, humanSteps: HumanStepHandling): Promise<Batch> {
   const body = { concurrency, human_steps: humanSteps } satisfies ApiSchema<"BatchSettingsChangeBody">;
   return requestJson({ method: "PATCH", path: batchPath(batchId, "/settings"), body: jsonBody(body), decodeResponse: decodeBatch });
+}
+
+/** One result waiting at its acceptance step in an item's Run (#100, #180). */
+export interface WaitingAcceptance {
+  readonly threadId: string;
+  /** The step's request, which its answer names. */
+  readonly requestEntry: number;
+  readonly documentKey: string;
+  readonly segmentPath: string | null;
+  /** Its statements; `null` for annotations. */
+  readonly statements: number | null;
+  readonly commentRequired: boolean;
+  /** Why it stays open, to be decided on its own; `null`: it may be decided together with others. */
+  readonly bulkRefusal: BulkRefusal | null;
+}
+
+export interface BatchAcceptances {
+  readonly results: readonly WaitingAcceptance[];
+  /** Items whose Runs wait for a person at another step. */
+  readonly waitingElsewhere: number;
+}
+
+function decodeWaitingAcceptance(value: unknown): WaitingAcceptance {
+  const waiting = readObject(value, "waiting acceptance");
+  return {
+    threadId: readString(waiting, "thread_id"),
+    requestEntry: readInteger(waiting, "request_entry"),
+    documentKey: readString(waiting, "document_key"),
+    segmentPath: readNullableString(waiting, "segment_path"),
+    statements: readNullableInteger(waiting, "statements"),
+    commentRequired: readBoolean(waiting, "comment_required"),
+    bulkRefusal: waiting["bulk_refusal"] == null ? null : readOneOf(waiting, "bulk_refusal", BULK_REFUSALS),
+  };
+}
+
+/**
+ * A batch's results waiting at their acceptance steps, and which the caller may decide together. `checked`: the server
+ * runs the acceptance checks of each result nothing else leaves out, and one that does not pass stays out too.
+ */
+export function readBatchAcceptances(batchId: string, checked: boolean, signal?: AbortSignal): Promise<BatchAcceptances> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(batchPath(batchId, "/acceptances"), { checked: checked ? "true" : null }),
+    signal,
+    decodeResponse: (body) => {
+      const read = readObject(body, "batch acceptances");
+      return { results: readArray(read["results"], "results", decodeWaitingAcceptance), waitingElsewhere: readInteger(read, "waiting_elsewhere") };
+    },
+  });
+}
+
+/** What one decision together decided, and each result it left open, with why. */
+export interface BulkOutcome {
+  readonly decided: number;
+  readonly leftOpen: readonly { readonly threadId: string; readonly code: string; readonly refusal: BulkRefusal | null }[];
+}
+
+/**
+ * One decision for the chosen waiting results (#100): the server gives it to each one's own acceptance step. A retry
+ * sends the same `clientRequestId`, so the decisions it already wrote keep one mark.
+ */
+export function decideBatchAcceptances(
+  batchId: string,
+  chosen: readonly WaitingAcceptance[],
+  choice: "accept" | "reject",
+  comment: string | null,
+  clientRequestId: string,
+): Promise<BulkOutcome> {
+  const body = {
+    choice,
+    comment,
+    results: chosen.map((result) => ({ thread_id: result.threadId, request_entry: result.requestEntry })),
+    client_request_id: clientRequestId,
+  } satisfies ApiSchema<"DecideTogetherBody">;
+  return requestJson({
+    method: "POST",
+    path: batchPath(batchId, "/acceptances"),
+    body: jsonBody(body),
+    decodeResponse: (response) => {
+      const outcome = readObject(response, "bulk outcome");
+      return {
+        decided: readInteger(outcome, "decided"),
+        leftOpen: readArray(outcome["left_open"], "left open", (value) => {
+          const left = readObject(value, "left open");
+          return {
+            threadId: readString(left, "thread_id"),
+            code: readString(left, "code"),
+            refusal: left["refusal"] == null ? null : readOneOf(left, "refusal", BULK_REFUSALS),
+          };
+        }),
+      };
+    },
+  });
 }

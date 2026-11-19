@@ -6,8 +6,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.data.knowledge.domain.bulk_decisions import bulk_refusal, refused_together, replay_refusal
 from dmw.data.knowledge.domain.curation import (
     AcceptanceSubject,
+    BulkMark,
     CurationDecision,
     CurationDecisionKind,
     CurationState,
@@ -144,7 +146,7 @@ class Extractions:
                 return RecordedExtraction(existing, created=False)
             revision += 1
 
-    async def decide(
+    async def decide(  # noqa: PLR0913 - keyword-only facts of one decision
         self,
         source: ResultReference,
         *,
@@ -152,6 +154,7 @@ class Extractions:
         comment: str,
         curator: UserId,
         answer_key: str | None = None,
+        bulk: BulkMark | None = None,
     ) -> DecidedExtraction:
         """Decide after the caller checked the result's curation scope (K-9a).
         A merge follows proposed bases to the accepted head, then closes newer
@@ -160,17 +163,22 @@ class Extractions:
         decision instead of deciding again (ADR-0026 slice 3a), and closes what that
         acceptance left open before it returns: the acceptance is the commit point, its
         closures follow it.
+        `bulk`: one decision for several results (#100), refused where `bulk_refusal` or the
+        decision its answer key holds says no (`replay_refusal`); it closes nothing.
         """
         record = await self.view(source)
         recorded = None if answer_key is None else record.decision_of_answer(answer_key)
         if recorded is not None:
-            acceptance = record.acceptance
+            if bulk is not None and (refusal := replay_refusal(recorded, bulk)) is not None:
+                raise refused_together(record, refusal)
+            acceptance = None if recorded.bulk is not None else record.acceptance
             if acceptance is None or acceptance.decision_id != recorded.decision_id:
                 return DecidedExtraction(record)
             return await self._close_lineage(record, acceptance)
         lineage_records = await self.lineage(source)
-        lineage = lineage_of(record.facts)
-        if kind is CurationDecisionKind.ACCEPT and lineage is not None:
+        if bulk is not None and (refusal := bulk_refusal(record, lineage_records)) is not None:
+            raise refused_together(record, refusal)
+        if kind is CurationDecisionKind.ACCEPT and lineage_of(record.facts) is not None:
             stale = stale_correction(record, lineage_records)
             if stale is not None:
                 raise DmwError(
@@ -193,6 +201,7 @@ class Extractions:
                 comment=comment,
                 at=self._context.now(),
                 answer_key=answer_key,
+                bulk=bulk,
             )
         except ValueError as error:
             raise DmwError(
@@ -201,7 +210,7 @@ class Extractions:
                 details={"field": "comment"},
             ) from error
         decided = await self._context.records.extractions.decide(record, decision)
-        if kind is not CurationDecisionKind.ACCEPT:
+        if kind is not CurationDecisionKind.ACCEPT or bulk is not None:
             return DecidedExtraction(decided)
         return await self._close_lineage(decided, decision, lineage_records)
 

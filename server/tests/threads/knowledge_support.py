@@ -11,12 +11,17 @@ from dmw.data import (
     AcceptanceSubject,
     AcceptedInstanceData,
     AcceptedStatement,
+    BulkMark,
+    CurationDecision,
+    CurationDecisionId,
     CurationDecisionKind,
     CurationState,
     DecidedExtraction,
     ExtractionRecord,
     GraphDigests,
     RecordedExtraction,
+    bulk_refusal,
+    replay_refusal,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -42,8 +47,10 @@ class FakeKnowledgeIntake:
     """The document version each `accepted_instance_data` call named, `None` for a project."""
     subjects: dict[str, AcceptanceSubject] = field(default_factory=dict)
     """Each result's acceptance step, by result key, once claimed."""
-    decided: dict[str, tuple[CurationDecisionKind, str, str]] = field(default_factory=dict)
-    """Each result's decision: its kind, curator and answer key."""
+    decided: dict[str, CurationDecision] = field(default_factory=dict)
+    """Each result's decision, as module D records it."""
+    lineages: dict[str, list[ExtractionRecord]] = field(default_factory=dict)
+    """Other records of a result's lineage, by its key; none unless a test adds them."""
     failing_checks: set[str] = field(default_factory=set)
     """Results whose checks block their acceptance, by result key."""
     checked: list[tuple[str, ...]] = field(default_factory=list)
@@ -61,17 +68,25 @@ class FakeKnowledgeIntake:
                     CurationState.PROPOSED
                     if decided is None
                     else CurationState.ACCEPTED
-                    if decided[0] is CurationDecisionKind.ACCEPT
+                    if decided.kind is CurationDecisionKind.ACCEPT
                     else CurationState.REJECTED
                 )
                 return _proposed(facts).model_copy(
-                    update={"state": state, "acceptance_subject": self.subjects.get(str(source))}
+                    update={
+                        "state": state,
+                        "decisions": () if decided is None else (decided,),
+                        "acceptance_subject": self.subjects.get(str(source)),
+                    }
                 )
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
             "No extraction result.",
             details={"resource_kind": "extraction"},
         )
+
+    async def lineage(self, source: ResultReference) -> list[ExtractionRecord]:
+        """The result and the other records `lineages` gives its lineage."""
+        return [await self.view(source), *self.lineages.get(str(source), ())]
 
     async def claim_acceptance(
         self, source: ResultReference, *, thread_id: ThreadId, step_key: str
@@ -97,7 +112,7 @@ class FakeKnowledgeIntake:
         keys = tuple(str(source) for source in sources)
         decisions = [self.decided.get(key) for key in keys]
         if answer_key is not None and all(
-            decision is not None and decision[2] == answer_key for decision in decisions
+            decision is not None and decision.answer_key == answer_key for decision in decisions
         ):
             return
         self.checked.append(keys)
@@ -116,13 +131,42 @@ class FakeKnowledgeIntake:
         comment: str,
         curator: UserId,
         answer_key: str | None = None,
+        bulk: BulkMark | None = None,
     ) -> DecidedExtraction:
-        del comment
+        """Module D's decision: once per answer key; with `bulk`, only while D's own rule
+        lets the result go with others, read from its lineage right before the write."""
         earlier = self.decided.get(str(source))
-        if earlier is None or earlier[2] != answer_key:
+        if (
+            earlier is not None
+            and earlier.answer_key == answer_key
+            and bulk is not None
+            and (refusal := replay_refusal(earlier, bulk)) is not None
+        ):
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "Decided apart from this decision.",
+                details={"refusal": refusal.value},
+            )
+        if earlier is None or earlier.answer_key != answer_key:
             if earlier is not None:
                 raise DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "Decided before.")
-            self.decided[str(source)] = (kind, str(curator), answer_key or "")
+            record = await self.view(source)
+            if bulk is not None and (refusal := bulk_refusal(record, await self.lineage(source))):
+                raise DmwError(
+                    ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "It may no longer go with the others.",
+                    details={"refusal": refusal.value},
+                )
+            self.decided[str(source)] = CurationDecision(
+                decision_id=str(CurationDecisionId.generate()),
+                extraction=str(source),
+                kind=kind,
+                curator=str(curator),
+                comment=comment,
+                at=datetime.now(UTC),
+                answer_key=answer_key,
+                bulk=bulk,
+            )
         return DecidedExtraction(await self.view(source))
 
     async def accepted_instance_data(

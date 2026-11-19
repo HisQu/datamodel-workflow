@@ -1923,6 +1923,25 @@
         "title": "AvatarBody",
         "type": "object"
       },
+      "BatchAcceptancesBody": {
+        "additionalProperties": false,
+        "description": "A batch's results waiting at their acceptance steps, as the caller may decide them.",
+        "properties": {
+          "results": {
+            "items": {"$ref": "#/components/schemas/WaitingAcceptanceBody"},
+            "title": "Results",
+            "type": "array"
+          },
+          "waiting_elsewhere": {
+            "description": "Items whose Runs wait for a person elsewhere.",
+            "title": "Waiting Elsewhere",
+            "type": "integer"
+          }
+        },
+        "required": ["results", "waiting_elsewhere"],
+        "title": "BatchAcceptancesBody",
+        "type": "object"
+      },
       "BatchBody": {
         "additionalProperties": false,
         "properties": {
@@ -2456,6 +2475,18 @@
         "title": "BuiltinToolRoute",
         "type": "object"
       },
+      "BulkDecisionRefusal": {
+        "description": "Why a result is left out of a bulk decision and stays open, to be decided on its own.",
+        "enum": [
+          "result_decided",
+          "uncertain_statement",
+          "closes_other_proposals",
+          "fails_its_checks",
+          "checks_cannot_run"
+        ],
+        "title": "BulkDecisionRefusal",
+        "type": "string"
+      },
       "BulkKeepBody": {
         "additionalProperties": false,
         "properties": {
@@ -2511,10 +2542,30 @@
         "title": "BulkMarkBody",
         "type": "object"
       },
+      "BulkOutcomeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "decided": {"title": "Decided", "type": "integer"},
+          "left_open": {
+            "items": {"$ref": "#/components/schemas/LeftOpenBody"},
+            "title": "Left Open",
+            "type": "array"
+          }
+        },
+        "required": ["decided", "left_open"],
+        "title": "BulkOutcomeBody",
+        "type": "object"
+      },
       "BulkRefusal": {
         "description": "Why a unit is not marked in bulk.",
         "enum": ["not_a_change", "finding", "open_candidate", "failing_check"],
         "title": "BulkRefusal",
+        "type": "string"
+      },
+      "BulkStepRefusal": {
+        "description": "Why a waiting acceptance step's result is left out of a bulk decision by its step.",
+        "enum": ["not_its_curator", "waits_for_its_review", "decided_in_another_step"],
+        "title": "BulkStepRefusal",
         "type": "string"
       },
       "BundledArtifact": {
@@ -3844,6 +3895,16 @@
         },
         "required": ["kind", "options"],
         "title": "ChoiceResponse",
+        "type": "object"
+      },
+      "ChosenAcceptanceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "request_entry": {"title": "Request Entry", "type": "integer"},
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "request_entry"],
+        "title": "ChosenAcceptanceBody",
         "type": "object"
       },
       "ChunkBody": {
@@ -5868,6 +5929,38 @@
         },
         "required": ["input", "kind"],
         "title": "DecideResultsResponse",
+        "type": "object"
+      },
+      "DecideTogetherBody": {
+        "additionalProperties": false,
+        "description": "One decision given to the chosen waiting results together (#100): each result's own\nacceptance step gets it. A retry sends the same `client_request_id`.",
+        "properties": {
+          "choice": {
+            "enum": ["accept", "reject"],
+            "title": "Choice",
+            "type": "string"
+          },
+          "client_request_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
+            "title": "Client Request Id",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Comment"
+          },
+          "results": {
+            "items": {"$ref": "#/components/schemas/ChosenAcceptanceBody"},
+            "minItems": 2,
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": ["choice", "results", "client_request_id"],
+        "title": "DecideTogetherBody",
         "type": "object"
       },
       "DecisionBody": {
@@ -11537,6 +11630,25 @@
         },
         "required": ["reference", "corpus_version"],
         "title": "LatestDocumentVersionBody",
+        "type": "object"
+      },
+      "LeftOpenBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {"description": "The refusal's error code.", "title": "Code", "type": "string"},
+          "detail": {"title": "Detail", "type": "string"},
+          "refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/BulkDecisionRefusal"},
+              {"type": "null"}
+            ],
+            "description": "Module D's bulk refusal, where the result changed since it was checked."
+          },
+          "request_entry": {"title": "Request Entry", "type": "integer"},
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "request_entry", "code", "refusal", "detail"],
+        "title": "LeftOpenBody",
         "type": "object"
       },
       "LibrarySearchBody": {
@@ -25541,6 +25653,59 @@
         "title": "WaitKind",
         "type": "string"
       },
+      "WaitingAcceptanceBody": {
+        "additionalProperties": false,
+        "description": "One result waiting at its acceptance step in an item's Run (#100, #180).",
+        "properties": {
+          "bulk_refusal": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/BulkDecisionRefusal"},
+              {"$ref": "#/components/schemas/BulkStepRefusal"},
+              {"type": "null"}
+            ],
+            "description": "Why it stays open, to be decided on its own (a refusal code); `null`: it may be decided together with others.",
+            "title": "Bulk Refusal"
+          },
+          "comment_required": {
+            "description": "Its review asks for a comment.",
+            "title": "Comment Required",
+            "type": "boolean"
+          },
+          "document_key": {"title": "Document Key", "type": "string"},
+          "request_entry": {
+            "description": "The step's request, which its answer names.",
+            "title": "Request Entry",
+            "type": "integer"
+          },
+          "segment_path": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Segment Path"
+          },
+          "statements": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Its statements; `None` for annotations.",
+            "title": "Statements"
+          },
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": [
+          "thread_id",
+          "request_entry",
+          "document_key",
+          "segment_path",
+          "statements",
+          "comment_required",
+          "bulk_refusal"
+        ],
+        "title": "WaitingAcceptanceBody",
+        "type": "object"
+      },
       "WaitingTool": {
         "additionalProperties": false,
         "properties": {
@@ -30700,6 +30865,177 @@
           }
         },
         "summary": "A batch: state, progress, cost so far, ETA, its connector and change sets",
+        "tags": ["batches"]
+      }
+    },
+    "/api/batches/{batch_id}/acceptances": {
+      "get": {
+        "description": "Each is decided in its own acceptance step; one decision for several of them is a\nbulk decision (#100, #180). An uncertain result, one waiting for its review, one that\nwould close other proposals or one the caller doesn't curate stays open, with why.\n`checked`: run each remaining result's acceptance checks; one that fails them, or that\nthey cannot check, stays open too.",
+        "operationId": "read_batch_acceptances_api_batches__batch_id__acceptances_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {"title": "Batch Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "checked",
+            "required": false,
+            "schema": {"default": false, "title": "Checked", "type": "boolean"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/BatchAcceptancesBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A batch's results waiting at their acceptance steps, and which may be decided together",
+        "tags": ["batches"]
+      },
+      "post": {
+        "description": "Each chosen result's own acceptance step gets the answer, marked as one decision\n(#100). A result its step refuses stays open and is listed with why.",
+        "operationId": "decide_batch_acceptances_api_batches__batch_id__acceptances_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {"title": "Batch Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/DecideTogetherBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/BulkOutcomeBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Accept or reject chosen waiting results of a batch with one decision",
         "tags": ["batches"]
       }
     },

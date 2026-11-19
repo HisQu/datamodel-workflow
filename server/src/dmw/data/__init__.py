@@ -29,8 +29,15 @@ from dmw.data.knowledge.domain.accepted_data import (
     AcceptedInstanceData,
     AcceptedStatement,
 )
+from dmw.data.knowledge.domain.bulk_decisions import (
+    BulkDecisionRefusal,
+    bulk_refusal,
+    checks_refusal,
+    replay_refusal,
+)
 from dmw.data.knowledge.domain.curation import (
     AcceptanceSubject,
+    BulkMark,
     CurationDecision,
     CurationDecisionKind,
     CurationState,
@@ -141,6 +148,8 @@ __all__ = [
     "AdmissionState",
     "AgentGeneration",
     "AgentIri",
+    "BulkDecisionRefusal",
+    "BulkMark",
     "CarriedAnchor",
     "CarriedForwardGeneration",
     "CheckLimits",
@@ -227,12 +236,15 @@ __all__ = [
     "ThreadIri",
     "VersionRequest",
     "build_check_engine",
+    "bulk_refusal",
+    "checks_refusal",
     "evidence_spans",
     "load_provenance_mapping",
     "named_triples",
     "open_data_module",
     "project_regest",
     "project_regest_turtle",
+    "replay_refusal",
     "source_graph_quads",
     "uses_by_document",
 ]

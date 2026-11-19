@@ -10,6 +10,8 @@ import pytest
 import pytest_asyncio
 
 from dmw.data import (
+    BulkDecisionRefusal,
+    BulkMark,
     CarriedAnchor,
     CarriedForwardGeneration,
     CurationDecision,
@@ -241,6 +243,69 @@ async def test_an_answer_repeated_after_a_stop_completes_its_closures(
             assert (closing.curator, closing.at) == (stopped.curator, stopped.at)
         untouched = await knowledge.extractions.view(later.source)
         assert (untouched.state, untouched.decisions) == (CurationState.PROPOSED, ())
+
+
+async def test_a_decision_given_together_closes_no_other_proposal(
+    knowledge: KnowledgeData,
+) -> None:
+    # Spec: #100, #180 (Johannes, 13 Nov 19:58): a result decided together with others never
+    # closes another proposal of its lineage, which only its own decision confirms. Module D
+    # refuses it at its lineage read, and nothing is decided; one that closes nothing is
+    # decided, marked, and its retry returns it as written, whatever the retry sends.
+    first = _first()
+    await knowledge.extractions.record(first)
+    await _accept(knowledge, first)
+    older = _correction(11, first, "Ada of Elsewhy", minutes=1)
+    newer = _correction(15, first, "Adelheid", minutes=2)
+    for facts in (older, newer):
+        await knowledge.extractions.record(facts)
+    bulk = BulkMark(bulk_id="bulk-1", size=2)
+
+    with pytest.raises(DmwError) as refused:
+        await knowledge.extractions.decide(
+            older.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR, bulk=bulk
+        )
+    assert refused.value.details["refusal"] == BulkDecisionRefusal.CLOSES_OTHER_PROPOSALS.value
+    for facts in (older, newer):
+        assert (await knowledge.extractions.view(facts.source)).decisions == ()
+
+    answer = "thread:human-input:accept"
+    for sent in (bulk, None):
+        decided = await knowledge.extractions.decide(
+            newer.source,
+            kind=CurationDecisionKind.ACCEPT,
+            comment="",
+            curator=CURATOR,
+            answer_key=answer,
+            bulk=sent,
+        )
+        assert decided.record.state is CurationState.ACCEPTED
+        (decision,) = decided.record.decisions
+        assert decision.bulk == bulk
+        assert decided.superseded == ()
+    assert (await knowledge.extractions.view(older.source)).state is CurationState.PROPOSED
+
+    # Sol r2 S1: a single answer that decided first under the same answer key is not this
+    # decision's: D refuses to count it at its own replay, and keeps it as it was written.
+    alone = "thread:human-input:reject"
+    single = await knowledge.extractions.decide(
+        older.source,
+        kind=CurationDecisionKind.REJECT,
+        comment="Fictional reason.",
+        curator=CURATOR,
+        answer_key=alone,
+    )
+    with pytest.raises(DmwError) as decided_alone:
+        await knowledge.extractions.decide(
+            older.source,
+            kind=CurationDecisionKind.REJECT,
+            comment="Fictional reason.",
+            curator=CURATOR,
+            answer_key=alone,
+            bulk=bulk,
+        )
+    assert decided_alone.value.details["refusal"] == BulkDecisionRefusal.RESULT_DECIDED.value
+    assert (await knowledge.extractions.view(older.source)).decisions == single.record.decisions
 
 
 async def test_no_head_means_never_stale(knowledge: KnowledgeData) -> None:

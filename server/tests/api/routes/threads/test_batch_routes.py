@@ -133,10 +133,30 @@ def test_a_batch_runs_on_the_starters_connector_and_reports_its_progress(
     assert item["thread_id"] is not None
     assert at(item, "turns", 0, "turn_id") == turn_id
     assert at(item, "turns", 0, "key") == f"batch:{batch_id}:0:1:annotate"
+    _no_waiting_results_and_bulk_refusals(world, batch_id, str(item["thread_id"]))
     listed = world.client.get(f"/api/projects/{world.project_id}/batches", headers=world.headers)
     assert [at(entry, "batch_id") for entry in listed.json()] == [batch_id]
     # A scope batch's record holds no plan: its listing names no document count (#209 6.1).
     assert [at(entry, "document_count") for entry in listed.json()] == [None]
+
+
+def _no_waiting_results_and_bulk_refusals(world: ApiWorld, batch_id: str, run: str) -> None:
+    """Spec: #100: a finished batch has no results waiting at an acceptance step; a decision
+    together names two or more, of the batch's own Runs."""
+    acceptances = f"/api/batches/{batch_id}/acceptances"
+    waiting = world.client.get(acceptances, headers=world.headers)
+    assert waiting.json() == {"results": [], "waiting_elsewhere": 0}, waiting.text
+    chosen = {"thread_id": run, "request_entry": 3}
+    elsewhere = {"thread_id": "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a", "request_entry": 3}
+    decide = {"choice": "accept", "client_request_id": "fictional-bulk"}
+    alone = world.client.post(
+        acceptances, headers=world.headers, json={**decide, "results": [chosen]}
+    )
+    assert alone.status_code == 422, "one result is decided on its own"
+    outside = world.client.post(
+        acceptances, headers=world.headers, json={**decide, "results": [chosen, elsewhere]}
+    )
+    assert outside.status_code == 404, outside.text
 
 
 def test_refusals_name_the_problem(api_world: ApiWorld) -> None:
