@@ -220,6 +220,7 @@ agent({ name: "fake-acp-agent" })
   })
   .onRequest(methods.agent.session.setConfigOption, (context) => {
     remember("setConfigOption", context.params);
+    if (scenario === "set_config_hangs") return hangWithGrandchild();
     if (scenario === "reasoning_efforts") {
       const session = sessions.get(context.params.sessionId);
       if (context.params.configId === modelOption.id) session.model = context.params.value;

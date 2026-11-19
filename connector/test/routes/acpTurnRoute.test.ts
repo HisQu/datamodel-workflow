@@ -312,6 +312,26 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.logger.lines).toContainEqual({ event: "acp_session_open_failed", fields: expect.objectContaining({ stage: "initialize", reason: "exited" }) as LogFields });
   });
 
+  // Spec: CN-5 step 4, CN-12 and IM-RULES P-B: selecting the LLM is bounded like opening the session, and names its stage.
+  it("ends a turn whose agent never answers the LLM's selection at the limit, names the stage, and stops the adapter's tree", async () => {
+    const test = setUp("set_config_hangs", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } }, "", "agent_session_open_timeout_seconds = 1");
+    await test.run();
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_failed", details: { stage: "session_config", reason: "timed_out" } } });
+    expect(test.result.build().problem?.detail).toContain("did not answer in time while it set the session's LLM and mode");
+    await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
+  });
+
+  // Spec: CN-11: the person's Stop reaches a turn whose agent has not answered the LLM's selection; nothing reached a provider.
+  it("stops a turn at once while the agent has not answered the LLM's selection, and stops the adapter's tree", async () => {
+    const test = setUp("set_config_hangs", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } });
+    const running = test.run();
+    await eventually(() => test.readRecord().grandchildPid !== undefined);
+    test.stop.abort("cancel");
+    await running;
+    expect(test.result.build()).toMatchObject({ outcome: "cancelled", provider_contact: "none" });
+    await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
+  });
+
   // Spec: CN-12 and IM-RULES P-B: a session/new never answered ends the turn at the limit, names stage and why, stops the tree.
   it("ends a turn whose agent never answers session/new at the limit, names the stage, and stops the adapter's tree", async () => {
     const test = setUp("session_new_hangs", {}, "", "agent_session_open_timeout_seconds = 1");
