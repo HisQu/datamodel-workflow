@@ -59,8 +59,6 @@
     "title": "Which project should this open in?"
   },
   "placeGate": {
-    "notFound": "It was not found: it may have been removed, or the address is wrong.",
-    "refused": "It belongs to a project you can't open. A person who manages that project can add you.",
     "things": {
       "batch": "this batch",
       "dataModelVersion": "this content version",

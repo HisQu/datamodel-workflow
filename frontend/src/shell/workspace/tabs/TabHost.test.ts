@@ -155,8 +155,17 @@ describe("a work tab shows its pages in its own project (Q-37)", () => {
     vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException(problem("resource_not_found", 404)));
     await open(["/p/project-b/threads/run-gone"]);
     expect(shown).toEqual([]);
-    expect(container().textContent).toContain(i18n.t("projects.placeGate.notFound"));
     expect(container().textContent).toContain(i18n.t("projects.placeGate.title", { thing: i18n.t("projects.placeGate.things.run") }));
+    // Not found is no failure: nothing to try again.
+    expect([...container().querySelectorAll("button")].some((button) => button.textContent === i18n.t("errors.retry"))).toBe(false);
+  });
+
+  // Spec: P-B (a refusal says why and where), and the audit of 19 Nov: one notice for a project the person can't open.
+  it("says a thing is in a project the person can't open, as a tab of that project does, and never shows the page", async () => {
+    vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException(problem("permission_denied", 403)));
+    await open(["/p/project-b/threads/run-closed"]);
+    expect(shown).toEqual([]);
+    expect(container().textContent).toContain(i18n.t("projects.outOfReach.title"));
   });
 
   it("offers a retry when the check failed, and shows the page once it succeeds", async () => {

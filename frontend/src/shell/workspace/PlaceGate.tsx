@@ -2,25 +2,26 @@ import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, ty
 import { useTranslation } from "react-i18next";
 import { createPath, useLocation } from "react-router";
 import ErrorNotice from "../../errors/ErrorNotice";
+import ProjectList from "../../projects/list/ProjectList";
+import ProjectOutOfReach from "../../projects/ProjectOutOfReach";
 import { readLastProject } from "../../projects/lastProject";
 import { useProjectList, useProjects } from "../../projects/projectContext";
 import { useLoad } from "../../shared/loading/useLoad";
-import { appPaths, placeAddress } from "../../shared/routing/appPaths";
+import { placeAddress } from "../../shared/routing/appPaths";
 import { isOutsideProjects, thingNamedBy, type ThingKind, type ThingNamed } from "../../shared/routing/routeScopes";
-import AppButton from "../../ui/buttons/AppButton";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { currentPlaceOf } from "./legacyLinks";
 import { askThingProjects, projectForPlace, ThingProjectsContext, type PlaceProject } from "./thingProjects";
 import { useWorkspace } from "./useWorkspace";
-import WorkspaceLink from "./WorkspaceLink";
 import { pathParts } from "./workspaceAddress";
 
 /**
  * A work tab's page shows only in its own project (Q-37). Under a project's address, a page
  * that names a thing (`ROUTE_SCOPES`) waits until the thing's project is known: this tab's,
- * it shows; another the person can read, the address becomes that project's; none, or the
- * check failed, the tab says so (a failure with a retry). Outside every project, a place
+ * it shows; another the person can read, the address becomes that project's; one they can't,
+ * the tab says so as a tab of that project does; not found, or the check failed, the shared
+ * error notice says so (a failure with a retry). Outside every project, a place
  * opens in its thing's project, a section in the default one (the last worked in, else the
  * only one), and otherwise the person chooses: so does an item, which names no project.
  */
@@ -74,16 +75,8 @@ function ProjectOfPlace({ place, thingKind, thingId, tabProject, children }: Pro
   if (state.status === "failed") return <ErrorNotice error={state.error} title={t("projects.placeGate.title", { thing: what })} onRetry={reload} className="p-4" />;
   if (verdict?.kind === "open" && verdict.projectId === tabProject) return children;
   if (verdict === null || verdict.kind === "open") return <LoadStatus state={{ status: "loading" }} loadingLabel={t("common.loading")} />;
-  if (verdict.kind === "unreachable") {
-    return (
-      <div className="max-w-lg p-4">
-        <StatusMessage tone="warning" title={t("projects.placeGate.title", { thing: what })}>
-          <p>{t(`projects.placeGate.${verdict.reason}`)}</p>
-          <WorkspaceLink route={appPaths.projects()} className="app-link underline">{t("projects.outOfReach.action")}</WorkspaceLink>
-        </StatusMessage>
-      </div>
-    );
-  }
+  // In a project the person can't open, as a tab of that project says (P-B).
+  if (verdict.kind === "refused") return <ProjectOutOfReach />;
   return <ProjectChooser choices={verdict.choices} onChoose={openPlaceIn} />;
 }
 
@@ -91,19 +84,13 @@ function ProjectOfPlace({ place, thingKind, thingId, tabProject, children }: Pro
 function ProjectChooser({ choices, onChoose }: { choices: readonly string[]; onChoose: (projectId: string) => void }) {
   const { t } = useTranslation();
   const { projects } = useProjectList();
-  const names = new Map(projects.status === "loaded" ? projects.value.map((project) => [project.projectId, project.name]) : []);
+  const choosable = projects.status === "loaded" ? projects.value.filter(({ projectId }) => choices.includes(projectId)) : [];
   return (
-    <div className="space-y-4 p-4">
+    <div className="max-w-2xl space-y-4 p-4">
       <StatusMessage tone="info" title={t("projects.placeChooser.title")}>
-        {choices.length === 0 ? t("projects.placeChooser.none") : t("projects.placeChooser.text")}
+        {choosable.length === 0 ? t("projects.placeChooser.none") : t("projects.placeChooser.text")}
       </StatusMessage>
-      <ul className="space-y-1">
-        {choices.map((projectId) => (
-          <li key={projectId}>
-            <AppButton variant="secondary" size="sm" onClick={() => { onChoose(projectId); }}>{names.get(projectId) ?? projectId}</AppButton>
-          </li>
-        ))}
-      </ul>
+      <ProjectList projects={choosable} onChoose={onChoose} />
     </div>
   );
 }

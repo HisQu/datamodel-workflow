@@ -6,7 +6,7 @@ const held = (...projects: string[]) => ({ kind: "held", projects }) as const;
 
 // Spec: Q-37 and the orchestrator's decisions of 19 Nov: a thing opens in its own project; a section in the default
 // project (the last worked in, else the only one, else the chooser); never a guess between two projects; a thing
-// that can't be found or read says so, never "no project".
+// that can't be read says so, never "no project".
 describe("where a place opens (Q-37)", () => {
   it("opens a thing in its own project, whichever project the tab or the person was in", () => {
     expect(projectForPlace(held("project-b"), "project-a", null, READABLE)).toEqual({ kind: "open", projectId: "project-b" });
@@ -26,9 +26,8 @@ describe("where a place opens (Q-37)", () => {
     expect(projectForPlace(held(...READABLE), null, "project-b", READABLE)).toEqual({ kind: "open", projectId: "project-b" });
   });
 
-  it("says a thing was not found or can't be read, and never opens it in the project last worked in", () => {
-    expect(projectForPlace({ kind: "unreachable", reason: "notFound" }, null, "project-a", READABLE)).toEqual({ kind: "unreachable", reason: "notFound" });
-    expect(projectForPlace({ kind: "unreachable", reason: "refused" }, "project-a", null, READABLE)).toEqual({ kind: "unreachable", reason: "refused" });
+  it("says a thing is in a project the person can't open, and never opens it in the project last worked in", () => {
+    expect(projectForPlace({ kind: "refused" }, null, "project-a", READABLE)).toEqual({ kind: "refused" });
   });
 
   // An item names no project of its own: a library's item belongs to every project that pins it.
