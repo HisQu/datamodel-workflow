@@ -9,6 +9,7 @@ import { sidebarSectionOfPath } from "../../appSections";
 import DetourBack from "../../detour/DetourBack";
 import Sidebar from "../../Sidebar";
 import { PaneSidebarContext, type PaneSidebar } from "../paneSidebar";
+import { useThingInItsProject } from "../useThingInItsProject";
 import type { WorkspaceController } from "../workspaceController";
 import { WorkspaceContext } from "../workspaceContext";
 import type { TabId, TabRoutes } from "../workspaceTypes";
@@ -66,6 +67,8 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
   const openModified = modifiedLinkClick((route, placement) => { controller.open(tabId, route, placement); });
   // Pages outside the sections (projects, items, the profile), sections without a sidebar and a tab outside every project have nothing for it.
   const inProject = useProjects().selectedProjectId !== null;
+  // A thing of another project, named under this tab's project's address, moves to its own (Q-37).
+  useThingInItsProject();
   const section = sidebarSectionOfPath(useLocation().pathname);
   const sidebarOpen = useSyncExternalStore(controller.subscribe, () => !controller.getSnapshot().closedSidebars.includes(tabId));
   const paneSidebar = useMemo<PaneSidebar>(() => ({ isOpen: sidebarOpen, open: () => { controller.setSidebarOpen(tabId, true); } }), [controller, tabId, sidebarOpen]);

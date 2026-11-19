@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
 import { stepProgressOf, type ThreadOverview } from "../../../api/threads/threadDecoders";
 import { isProblemWithCode } from "../../../errors/uiError";
-import { useOwnProjectAddress } from "../../../projects/useOwnProjectAddress";
 import Composer from "../composer/Composer";
 import WithoutAgent from "./WithoutAgent";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
@@ -77,8 +76,6 @@ export default function ThreadView(props: ThreadViewProps) {
 }
 
 function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
-  // The Run is shown in its own project, whatever project's address opened it (Q-37).
-  useOwnProjectAddress(overview.projectId);
   // Step names and input labels in the reader's language.
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage;

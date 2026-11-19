@@ -1,7 +1,7 @@
-import { Fragment, useCallback } from "react";
+import { Fragment, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
-import { overviewDecision, readProject } from "../../api/projectsApi";
+import { overviewDecision } from "../../api/projectsApi";
 import { readProjectSettings } from "../../api/settingsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -17,10 +17,11 @@ import type { ProjectSettingsContext } from "./projectSettingsContext";
  */
 export default function ProjectSettingsLayout() {
   const { t } = useTranslation();
-  const { selectedProjectId, refreshSelectedProject } = useProjects();
+  // The tab's project scope holds the overview (Q-37): read again on opening, so access lost meanwhile shows the scope's notice.
+  const { selectedProjectId, selectedProject, refreshSelectedProject } = useProjects();
   const projectId = selectedProjectId ?? "";
-  const loadProject = useCallback((signal: AbortSignal) => readProject(projectId, signal), [projectId]);
-  const { state: project, reload: reloadProject, refresh: refreshProject } = useLoad(loadProject);
+  useEffect(() => { refreshSelectedProject(); }, [refreshSelectedProject]);
+  const project = selectedProject ?? ({ status: "loading" } as const);
   const loadSettings = useCallback((signal: AbortSignal) => readProjectSettings(projectId, signal), [projectId]);
   const { state: settings, reload: reloadSettings, refresh: refreshSettings } = useLoad(loadSettings);
 
@@ -28,12 +29,9 @@ export default function ProjectSettingsLayout() {
   const heading = project.status === "loaded" ? t("projects.settings.title", { project: project.value.project.name }) : null;
   useTabTitle(heading === null ? null : { kind: "other", name: heading });
 
-  const permissionsChanged = useCallback(() => {
-    refreshProject();
-    refreshSelectedProject();
-  }, [refreshProject, refreshSelectedProject]);
+  const permissionsChanged = refreshSelectedProject;
 
-  if (project.status !== "loaded") return <LoadStatus state={project} loadingLabel={t("common.loading")} onRetry={reloadProject} />;
+  if (project.status !== "loaded") return <LoadStatus state={project} loadingLabel={t("common.loading")} onRetry={refreshSelectedProject} />;
   if (settings.status !== "loaded") return <LoadStatus state={settings} loadingLabel={t("common.loading")} onRetry={reloadSettings} />;
   const summary = project.value.project;
   const context: ProjectSettingsContext = {

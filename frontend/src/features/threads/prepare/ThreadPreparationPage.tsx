@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { useOwnProjectAddress } from "../../../projects/useOwnProjectAddress";
 import { appPaths, HOME_PATH } from "../../../shared/routing/appPaths";
 import { usePaneQuery, useTabTitle, useWorkspace } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -25,8 +24,6 @@ export default function ThreadPreparationPage() {
   const [query] = usePaneQuery();
   const workspace = useWorkspace();
   const address = readPreparationAddress(query);
-  // The work is prepared in the intent's project, whichever project's address it was opened under (Q-37).
-  useOwnProjectAddress(address?.intent.projectId ?? null);
   // The tab names what is prepared, the item by its name where there is one (F116), not the section.
   useTabTitle(address === null ? null : {
     kind: "preparation",
