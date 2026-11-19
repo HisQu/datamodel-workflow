@@ -31,6 +31,10 @@ from dmw.content.search.mongo_corpus_search import (
 )
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
+from dmw.content.services.change_sets.data_model_readiness import (
+    DataModelReadinessService,
+    QuoteAnchoring,
+)
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.content.services.change_sets.merge_admissions import all_admissions
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
@@ -124,6 +128,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     upstream_credentials: UpstreamCredentials | None = None,
     required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES,
     recorded_results: RecordedResults = NO_RECORDED_RESULTS,
+    quote_anchoring: QuoteAnchoring | None = None,
 ) -> ContentModule:
     """The module over pygit2 repositories, MongoDB records and the configured search,
     checking change sets with `check_engine` (module D's) and definitions against
@@ -132,7 +137,8 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     `project_curators` (module A's) the curators it names; `upstream_credentials` (A's
     external connections) lets mirrors fetch private repositories, and `required_libraries`
     (A's) names the DMW library no project may unpin; `recorded_results` (D's) what
-    knowledge data recorded on documents. Does no I/O."""
+    knowledge data recorded on documents; `quote_anchoring` (C's) anchors an example's quote
+    as a submission's evidence is, for readiness (ADR-0045). Does no I/O."""
     logs = RefEventLogs(durable=settings.synchronise_writes_to_disk)
     provider = Pygit2VersionStoreProvider(
         root_directory=settings.repositories_root_directory,
@@ -156,6 +162,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
         upstream_credentials=upstream_credentials,
         required_libraries=required_libraries,
         recorded_results=recorded_results,
+        quote_anchoring=quote_anchoring,
     )
 
 
@@ -193,6 +200,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES,
     recorded_results: RecordedResults = NO_RECORDED_RESULTS,
     model_cores: ModelCores = PACKAGED_CORES,
+    quote_anchoring: QuoteAnchoring | None = None,
 ) -> ContentModule:
     """The module over any adapters, for tests and other compositions. `ref_event_logs`
     are the ones the provider's stores write to; without them the host rebuilds events
@@ -260,6 +268,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
     ontology = OntologyService(context)
+    instance_data = InstanceDataService(context, ontology)
     project_libraries = ProjectLibraryService(context)
     project_change_sets = ProjectChangeSetService(
         context,
@@ -397,7 +406,10 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         examples=ExampleEligibility(
             context, ontology, version_labels, project_content, process_items
         ),
-        instance_data=InstanceDataService(context, ontology),
+        instance_data=instance_data,
+        data_model_readiness=DataModelReadinessService(
+            context, ontology, instance_data, corpora, quote_anchoring
+        ),
         term_alignments=TermAlignmentService(context, project_change_sets),
         reference_vocabularies=ReferenceVocabularyService(context),
         reviews=reviews,

@@ -52,3 +52,15 @@ def test_a_failed_build_is_built_again_by_the_next_caller() -> None:
     with pytest.raises(ValueError, match="fictional parse error"):
         cache.get_or_build("graph", failing)
     assert cache.get_or_build("graph", lambda: "built") == "built"
+
+
+def test_a_value_put_is_got_back_until_it_is_the_least_recently_used_beyond_the_maximum() -> None:
+    """For values built outside the cache, such as by a coroutine (`get`, then `put`)."""
+    cache: BoundedCache[str, int] = BoundedCache(2)
+    cache.put("a", 1)
+    cache.put("b", 2)
+
+    assert cache.get("a") == 1  # now the most recently used
+    cache.put("c", 3)
+
+    assert (cache.get("a"), cache.get("b"), cache.get("c")) == (1, None, 3)

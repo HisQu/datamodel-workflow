@@ -38,6 +38,7 @@ from dmw.content.rdf.terms import (
 from dmw.content.services.change_sets.check_runs import library_checks
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import library_closure
+from dmw.content.services.project.term_alignments import model_context_graphs
 from dmw.kernel.checks import (
     CheckKind,
     CheckRequest,
@@ -56,18 +57,25 @@ if TYPE_CHECKING:
 
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.ontology import OntologyService
-    from dmw.kernel.checks import CheckReport, ReasoningProfile
+    from dmw.kernel.checks import (
+        CheckReport,
+        CheckResult,
+        CompetencyQuestionCheck,
+        ReasoningProfile,
+    )
     from dmw.kernel.refs import CollectionVersionRef
 
 ENTITY_PREFIX_DECLARATION: Final = f"@prefix entity: <{LOCAL_ENTITY_NAMESPACE}> .\n"
 _ALLOWED_ANNOTATIONS: Final = frozenset({f"{RDFS_NAMESPACE}label", f"{RDFS_NAMESPACE}comment"})
-_PROPERTY_KINDS: Final = frozenset(
+ADMITTED_PROPERTY_KINDS: Final = frozenset(
     {
         OntologyTermKind.OBJECT_PROPERTY,
         OntologyTermKind.DATATYPE_PROPERTY,
         OntologyTermKind.ANNOTATION_PROPERTY,
     }
 )
+"""The kinds of model term the terms gate admits as a predicate; shapes must name properties
+of these kinds too (`shape_term_references.py`)."""
 _MAXIMUM_PROBLEMS: Final = 50
 
 
@@ -86,7 +94,15 @@ class CheckedInstanceData:
 
     statements: tuple[tuple[str, ...], ...]
     problems: tuple[InstanceProblem, ...]
+    """Each once, the first `_MAXIMUM_PROBLEMS` of them."""
     report: CheckReport | None
+    problem_count: int | None = None
+    """Every problem found: the gate's violations as the engine counts them, each occurrence
+    listed or not, and every other problem once; `None`: as many as `problems` holds."""
+
+    @property
+    def problems_found(self) -> int:
+        return len(self.problems) if self.problem_count is None else self.problem_count
 
     @property
     def status(self) -> CheckStatus:
@@ -109,7 +125,7 @@ class InstanceDataService:
         self._context = context
         self._ontology = ontology
 
-    async def check(
+    async def check(  # noqa: PLR0913 - the statements and what they are checked with
         self,
         content_version: CollectionVersionRef,
         *,
@@ -117,11 +133,14 @@ class InstanceDataService:
         statements: Sequence[str],
         claims: Sequence[ClaimKind] = (),
         reasoning_profile: ReasoningProfile | None = None,
+        questions: Sequence[CompetencyQuestionCheck] = (),
     ) -> CheckedInstanceData:
         """The terms gate, then the reasoning in `reasoning_profile` (the engine's own when
         `None`) and the version's shapes, in the engine's order, on the statements' triples
         together. With each statement's claim (R6), an interpretive one is a problem; a
-        submission records it as it is, and its acceptance passes them."""
+        submission records it as it is, and its acceptance passes them. `questions` are
+        asked over the admitted triples in the same run, their results in the report beside
+        the gate's, which never reads them: an example's own questions (ADR-0045 D3)."""
         if claims and len(claims) != len(statements):
             message = "claims, when given, name one kind per statement"
             raise ValueError(message)
@@ -129,9 +148,11 @@ class InstanceDataService:
         if checked.problems:
             return checked
         graph = "\n".join(line for statement in checked.statements for line in statement)
-        report = await self._run_checks(content_version, graph.encode(), reasoning_profile)
+        report = await self._run_checks(
+            content_version, graph.encode(), reasoning_profile, questions
+        )
         problems = (*_claim_problems(claims), *_gate_problems(report))
-        return CheckedInstanceData(checked.statements, _distinct(problems), report)
+        return _checked(checked.statements, problems, report)
 
     async def check_terms(
         self, content_version: CollectionVersionRef, *, prefixes: str, statements: Sequence[str]
@@ -170,7 +191,7 @@ class InstanceDataService:
         lines = tuple(
             tuple(sorted({n_triples_line(triple) for triple in triples})) for triples in parsed
         )
-        return CheckedInstanceData(lines, _distinct(problems), None)
+        return _checked(lines, problems, None)
 
     async def check_published(
         self, content_version: CollectionVersionRef, graph: bytes
@@ -180,11 +201,19 @@ class InstanceDataService:
         members merged (D4). The report lists the consistency results, then the shapes ones."""
         return await self._run(content_version, graph, kind="published-instance-data")
 
+    async def answers_without_data(
+        self, content_version: CollectionVersionRef, questions: Sequence[CompetencyQuestionCheck]
+    ) -> CheckReport:
+        """`questions` over the version's model with no instance data: which answers the data
+        model gives alone, a readiness rehearsal's control (ADR-0045 D3)."""
+        return await self._run(content_version, b"", kind="model-alone", questions=questions)
+
     async def _run_checks(
         self,
         content_version: CollectionVersionRef,
         graph: bytes,
         reasoning_profile: ReasoningProfile | None,
+        questions: Sequence[CompetencyQuestionCheck],
     ) -> CheckReport:
         return await self._run(
             content_version,
@@ -192,9 +221,10 @@ class InstanceDataService:
             kind="instance-data",
             reasoning_profile=reasoning_profile,
             shapes_on_closure=True,
+            questions=questions,
         )
 
-    async def _run(
+    async def _run(  # noqa: PLR0913 - the graph and how the run checks it
         self,
         content_version: CollectionVersionRef,
         graph: bytes,
@@ -202,15 +232,17 @@ class InstanceDataService:
         kind: str,
         reasoning_profile: ReasoningProfile | None = None,
         shapes_on_closure: bool = False,
+        questions: Sequence[CompetencyQuestionCheck] = (),
     ) -> CheckReport:
         """The version's model with `graph` as its only data: the consistency checks, then
         its shapes (and its libraries'), in the engine's order. With `shapes_on_closure`,
         every shape validates the closure the reasoning built, whatever its item says, so
         data typed only by inference is checked too (WI-8.2, R8); the stored shapes stay as
-        they are. No competency question is declared over instance data yet: every question
-        is asked over its own test data or the model's examples, whose fixed answers no
-        extraction's data must give (proposal section 9), and test data is about the model
-        too."""
+        they are. No competency question of the version is asked over an extraction's data:
+        every question is asked over its own test data or the model's examples, whose fixed
+        answers no extraction's data must give (proposal section 9). Only `questions` are
+        asked here, with the version's context graphs as its own questions are: a readiness
+        check's example questions over that example's admitted output."""
         context = self._context
 
         def build() -> tuple[CheckRequest, tuple[str, ...]]:
@@ -220,6 +252,9 @@ class InstanceDataService:
                 store,
                 content_version.commit,
                 library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
+                context_graphs=(
+                    model_context_graphs(context, content_version, None) if questions else ()
+                ),
             )
             shapes = request.shapes_checks
             if shapes_on_closure:
@@ -229,7 +264,7 @@ class InstanceDataService:
                     request,
                     data=(RdfGraphSource(name="instance data", turtle=graph),),
                     shapes_checks=shapes,
-                    competency_question_checks=(),
+                    competency_question_checks=tuple(questions),
                     test_data_checks=(),
                     run_consistency_checks=True,
                     reasoning_profile=reasoning_profile,
@@ -264,7 +299,7 @@ def _refusal(triple: RdfTriple, kinds: dict[str, OntologyTermKind]) -> str | Non
                 "so nothing can have this type."
             )
         return None
-    if kinds.get(predicate.value) not in _PROPERTY_KINDS and predicate.value not in (
+    if kinds.get(predicate.value) not in ADMITTED_PROPERTY_KINDS and predicate.value not in (
         _ALLOWED_ANNOTATIONS
     ):
         return f"<{predicate.value}> is no property of the bound data model."
@@ -285,8 +320,26 @@ def _shown(term: object) -> str:
     return f"<{term.value}>" if isinstance(term, Iri) else "This value"
 
 
-def _distinct(problems: Sequence[InstanceProblem]) -> tuple[InstanceProblem, ...]:
-    return tuple(dict.fromkeys(problems))[:_MAXIMUM_PROBLEMS]
+def _checked(
+    statements: tuple[tuple[str, ...], ...],
+    problems: Sequence[InstanceProblem],
+    report: CheckReport | None,
+) -> CheckedInstanceData:
+    """Each problem once, the first `_MAXIMUM_PROBLEMS` listed. The count takes the gate's
+    violations as the engine counts them, every occurrence, listed or not, and every other
+    problem once, so it never depends on where a listing stops."""
+    distinct = tuple(dict.fromkeys(problems))
+    count = len(distinct)
+    if report is not None:
+        blocking = acceptance_gate(report).blocking
+        listed = {problem for result in blocking for problem in _violation_problems(result)}
+        count = sum(problem not in listed for problem in distinct) + sum(
+            len(_violation_problems(result))
+            if result.violation_count is None
+            else result.violation_count
+            for result in blocking
+        )
+    return CheckedInstanceData(statements, distinct[:_MAXIMUM_PROBLEMS], report, count)
 
 
 def _claim_problems(claims: Sequence[ClaimKind]) -> tuple[InstanceProblem, ...]:
@@ -316,15 +369,19 @@ def _gate_problems(report: CheckReport) -> tuple[InstanceProblem, ...]:
         what = _BLOCKING_NAMES[result.kind]
         if result.status is CheckStatus.CANNOT_RUN:
             problems.append(InstanceProblem(None, f"The {what} could not run: {result.summary}"))
-        for finding in result.findings:
-            if finding.severity is FindingSeverity.VIOLATION:
-                where = f" at {finding.focus}" if finding.focus else ""
-                problems.append(
-                    InstanceProblem(
-                        None, f"{_FINDING_NAMES[result.kind]}{where}: {finding.message}"
-                    )
-                )
-    return _distinct(problems)
+        problems.extend(_violation_problems(result))
+    return tuple(problems)
+
+
+def _violation_problems(result: CheckResult) -> list[InstanceProblem]:
+    """The violations a blocking result lists, as problems."""
+    problems: list[InstanceProblem] = []
+    for finding in result.findings:
+        if finding.severity is FindingSeverity.VIOLATION:
+            where = f" at {finding.focus}" if finding.focus else ""
+            message = f"{_FINDING_NAMES[result.kind]}{where}: {finding.message}"
+            problems.append(InstanceProblem(None, message))
+    return problems
 
 
 _BLOCKING_NAMES: Final = {

@@ -59,7 +59,7 @@ is allowed; import only open ontologies.**
 | **ESRS XBRL taxonomy** (EFRAG, 2024) | XBRL, no RDF/OWL | "EFRAG's intellectual property"; no open licence found | Not imported; datapoint identifiers cited only |
 | **WICI Intangibles Reporting Framework** (2016), **Wissensbilanz – Made in Germany**, MERITUM | PDF frameworks; WICI had an XBRL taxonomy in 2008 | no reuse licence stated | The general three-capital frame (human, organisational, relational capital) as class names; cited, not copied |
 | **DRS 20** (German group management reports) | DRSC standard | DRSC copyright | Paragraph numbers cited (R&D reporting) |
-| **PROV-O, Web Annotation, SKOS** | OWL/RDF (W3C) | W3C licences, permissive | PROV-O is already in DMW's core ontology; evidence uses `prov:wasDerivedFrom` |
+| **PROV-O, Web Annotation, SKOS** | OWL/RDF (W3C) | W3C licences, permissive | PROV-O is already in DMW's core ontology; DMW's knowledge-data graph writes each statement's evidence with `prov:wasDerivedFrom`, so the model itself does not state it (DM-4) |
 | **FIBO** | OWL, large | MIT | Not imported: no clear intangible-asset coverage found; too big for a demo |
 | **LEI data (GLEIF)** | RDF available | open data (to verify) | Optional later: identify companies by LEI |
 
@@ -223,7 +223,7 @@ ia:asOf a owl:DatatypeProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:ra
 ia:forFiscalYear a owl:DatatypeProperty ; rdfs:domain ia:QuantitativeDisclosure ; rdfs:range xsd:integer ;
     skos:scopeNote "For flows such as additions or expense: the fiscal year."@en .
 
-# Links between disclosures; evidence is prov:wasDerivedFrom a segment version IRI.
+# Links between disclosures. Evidence is no triple: each statement names its passages.
 ia:linkedTo a owl:ObjectProperty , owl:SymmetricProperty ; rdfs:domain ia:Disclosure ; rdfs:range ia:Disclosure ;
     rdfs:label "linked to"@en .
 ia:sameFigureAs a owl:ObjectProperty , owl:SymmetricProperty ; rdfs:subPropertyOf ia:linkedTo ;
@@ -299,6 +299,15 @@ and DMW refuses a statement without a passage (NFR-3). A `prov:wasDerivedFrom` s
 refuse every extracted disclosure. The examples, written as Turtle, still name their
 passage with `prov:wasDerivedFrom`, and CQ-8 asks for it.
 
+**Evidence is no triple in the examples either** (changed 19 Nov, ADR-0045 D8). The 2 Nov
+note above left the examples and the starter's convention asking for
+`prov:wasDerivedFrom`. The module declares no such term, so the terms gate refuses output
+that follows that convention, and an example could never show that the model is ready
+(ADR-0045 A7). Evidence belongs to DMW: an example quotes its passage in its input text
+and names it as its source, and the readiness check finds the quote there. The convention,
+the two prompts and the examples now name individuals `entity:<local name>` and state no
+evidence triple; CQ-8, which asked for the triple, is retired.
+
 ## DM-5 · Competency questions
 
 From the researcher's interests (several companies and years, linked parts, figures and
@@ -314,7 +323,7 @@ start; the others are the model's to-do list and get SPARQL in the demo.
 | CQ-5 | Which figures appear both in the management report and in the notes, and do they agree? | cross-part | yes |
 | CQ-6 | Which disclosures of a year continue a disclosure of the previous year, and which are new? | cross-year | yes |
 | CQ-7 | Which human-capital indicators does the sustainability statement report, for which scope? | ESRS S1 | no: needs scope (group, country) in the model |
-| CQ-8 | Is there any disclosure without a source passage? (expected: none) | provenance | yes, expected empty |
+| ~~CQ-8~~ | Retired 19 Nov (DM-4): evidence is no triple, so this question had nothing to ask. | provenance | removed |
 
 ```sparql
 # CQ-1
@@ -361,11 +370,6 @@ SELECT ?company ?d ?earlier WHERE {
   ?d ia:inReport ?report . ?report ia:reportingEntity ?company ; ia:fiscalYear 2025 .
   OPTIONAL { ?d ia:continuesFrom ?earlier }
 }
-
-# CQ-8 (expected result: no rows)
-PREFIX ia: <http://example.invalid/intangibles#>
-PREFIX prov: <http://www.w3.org/ns/prov#>
-SELECT ?d WHERE { ?d a ia:Disclosure . FILTER NOT EXISTS { ?d prov:wasDerivedFrom ?passage } }
 ```
 
 Competency questions default to OWL 2 RL inference (content D-8), so `rdfs:subClassOf`
@@ -411,41 +415,37 @@ The modelling step writes the chapter's facts as an example graph into the chang
 figures):
 
 ```turtle
-@prefix ia:   <http://example.invalid/intangibles#> .
-@prefix ex:   <http://example.invalid/examples/fabelwerk-2025#> .
-@prefix prov: <http://www.w3.org/ns/prov#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ia:     <http://example.invalid/intangibles#> .
+@prefix entity: <urn:dmw:entity:> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
 
-ex:Fabelwerk a ia:ReportingEntity .
-ex:Report2025 a ia:AnnualReport ; ia:reportingEntity ex:Fabelwerk ; ia:fiscalYear 2025 .
-ex:Report2024 a ia:AnnualReport ; ia:reportingEntity ex:Fabelwerk ; ia:fiscalYear 2024 .
-ex:Development a ia:CapitalisedDevelopmentCosts ; ia:heldBy ex:Fabelwerk .
+entity:fabelwerk a ia:ReportingEntity .
+entity:report-2025 a ia:AnnualReport ; ia:reportingEntity entity:fabelwerk ; ia:fiscalYear 2025 .
+entity:report-2024 a ia:AnnualReport ; ia:reportingEntity entity:fabelwerk ; ia:fiscalYear 2024 .
+entity:development a ia:CapitalisedDevelopmentCosts ; ia:heldBy entity:fabelwerk .
 
-ex:NotesCarryingAmount2025 a ia:QuantitativeDisclosure ;
-    ia:about ex:Development ; ia:measure ia:CarryingAmount ;
+entity:notes-carrying-amount-2025 a ia:QuantitativeDisclosure ;
+    ia:about entity:development ; ia:measure ia:CarryingAmount ;
     ia:amount 1873.0 ; ia:unit "EUR" ; ia:scale 6 ; ia:asOf "2025-12-31"^^xsd:date ;
-    ia:inReport ex:Report2025 ; ia:inPart ia:Notes ;
-    prov:wasDerivedFrom <http://example.invalid/sources/fabelwerk-2025-de/3.4#subsection.2/table.1/row.3> .
+    ia:inReport entity:report-2025 ; ia:inPart ia:Notes .
 
-ex:ManagementCarryingAmount2025 a ia:QuantitativeDisclosure ;
-    ia:about ex:Development ; ia:measure ia:CarryingAmount ;
+entity:management-carrying-amount-2025 a ia:QuantitativeDisclosure ;
+    ia:about entity:development ; ia:measure ia:CarryingAmount ;
     ia:amount 1.9 ; ia:unit "EUR" ; ia:scale 9 ; ia:asOf "2025-12-31"^^xsd:date ;
-    ia:inReport ex:Report2025 ; ia:inPart ia:ManagementReport ;
-    ia:sameFigureAs ex:NotesCarryingAmount2025 ;
-    prov:wasDerivedFrom <http://example.invalid/sources/fabelwerk-2025-de/1.4#paragraph.6> .
+    ia:inReport entity:report-2025 ; ia:inPart ia:ManagementReport ;
+    ia:sameFigureAs entity:notes-carrying-amount-2025 .
 
-ex:NotesCarryingAmount2024 a ia:QuantitativeDisclosure ;
-    ia:about ex:Development ; ia:measure ia:CarryingAmount ;
+entity:notes-carrying-amount-2024 a ia:QuantitativeDisclosure ;
+    ia:about entity:development ; ia:measure ia:CarryingAmount ;
     ia:amount 1702.0 ; ia:unit "EUR" ; ia:scale 6 ; ia:asOf "2024-12-31"^^xsd:date ;
-    ia:inReport ex:Report2024 ; ia:inPart ia:Notes ;
-    prov:wasDerivedFrom <http://example.invalid/sources/fabelwerk-2024-de/3.4#subsection.2/table.1/row.3> .
+    ia:inReport entity:report-2024 ; ia:inPart ia:Notes .
 
-ex:NotesCarryingAmount2025 ia:continuesFrom ex:NotesCarryingAmount2024 .
+entity:notes-carrying-amount-2025 ia:continuesFrom entity:notes-carrying-amount-2024 .
 ```
 
-(The evidence IRIs stand for segment version IRIs, which the server forms under its
-configured base, K-4.) Checked on 2026-10-20 with the server's rdflib, pySHACL and owlrl:
+Its evidence is no triple: its input text quotes the three passages by their segment paths
+(DM-4, changed 19 Nov). Checked on 2026-10-20 with the server's rdflib, pySHACL and owlrl:
 the module, shapes and example parse; the example conforms; CQ-1, CQ-5 and CQ-6 return
-rows, CQ-2 and CQ-4 none yet, CQ-8 none as expected. A negative sample (no evidence, a
-cross-company link, a wrong year in `continuesFrom`, both a date and a year) raises all four
-messages. Real examples come from the demo's own Threads.
+rows, CQ-2 and CQ-4 none yet. A negative sample (a cross-company link, a wrong year in
+`continuesFrom`, both a date and a year) raises the three shape messages; the fourth, for
+missing evidence, went on 2 Nov (DM-4). Real examples come from the demo's own Threads.

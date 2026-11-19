@@ -1,4 +1,4 @@
-import type { ModelVersionChecks } from "../../../api/content/ontologyApi";
+import type { DataModelReadiness, ModelVersionChecks } from "../../../api/content/ontologyApi";
 import type { CheckStatus } from "../../../api/content/reviewDecoders";
 import { CHECK_STATUS_TONE } from "../../reviews/checks/checkStatusTone";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
@@ -28,4 +28,21 @@ export function versionCheckSummary(checks: ModelVersionChecks): VersionCheckSum
     if (count > 0) return { tone: CHECK_STATUS_TONE[status], key: CHIP_KEY[status], count };
   }
   return { tone: CHECK_STATUS_TONE.pass, key: CHIP_KEY.pass, count: 0 };
+}
+
+/** The readiness verdict as the page words it (ADR-0045): its status and two counts the page holds, so it reads in the
+ * page's language; the server's sentence stays its hover. */
+export interface ReadinessVerdict {
+  readonly key: (typeof VERDICT_KEY)[CheckStatus];
+  /** The cases with the verdict's status; every case for a version that is ready. */
+  readonly count: number;
+  readonly total: number;
+}
+
+const VERDICT_KEY = { fail: "fail", cannot_run: "cannotRun", not_checked: "notShown", pass: "ready" } as const satisfies Record<CheckStatus, string>;
+
+export function readinessVerdict(readiness: DataModelReadiness): ReadinessVerdict {
+  const total = readiness.cases.length;
+  const count = readiness.status === "pass" ? total : readiness.cases.filter((c) => c.status === readiness.status).length;
+  return { key: VERDICT_KEY[readiness.status], count, total };
 }

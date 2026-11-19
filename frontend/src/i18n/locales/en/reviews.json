@@ -22,7 +22,11 @@
     "kinds": {
       "competency_question": "Question",
       "consistency": "Consistency",
+      "evidence_rehearsal": "Evidence",
+      "negative_example": "Counter-example",
+      "positive_example": "Example",
       "run": "Run",
+      "shape_terms": "Terms of the shapes",
       "shapes": "Shapes",
       "test_data": "Test data",
       "unsatisfiable_classes": "Unsatisfiable classes"

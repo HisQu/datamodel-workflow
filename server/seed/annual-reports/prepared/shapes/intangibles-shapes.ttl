@@ -8,7 +8,7 @@
 # explicitly. Two shapes show what the demo is about: links that stay within one company
 # and run one year back. Evidence is not a shape: extracted knowledge data names each
 # statement's passages beside its triples (K-9), and DMW refuses a statement without one;
-# an example's `prov:wasDerivedFrom` is CQ-8's question.
+# an example quotes its passage in its input text and names it as its source.
 
 @prefix ia:   <http://example.invalid/intangibles#> .
 @prefix sh:   <http://www.w3.org/ns/shacl#> .

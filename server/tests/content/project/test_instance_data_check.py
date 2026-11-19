@@ -48,19 +48,21 @@ PREFIX_LINES: Final = (
 pytestmark = pytest.mark.asyncio
 
 
-async def _model(content_module: ContentModule) -> CollectionVersionRef:
+async def _model(
+    content_module: ContentModule, shapes_names: tuple[str, ...] = ("Persons have names",)
+) -> CollectionVersionRef:
     view = await content_module.project_change_sets.propose_change_set(
         project_id=ProjectId.generate(),
         title="Add the fictional model",
         edits=[
             CreateItem(OntologyModuleContent(kind="ontology_module", name="Core", turtle=MODEL)),
-            CreateItem(
-                ShapesContent(
-                    kind="shapes",
-                    name="Persons have names",
-                    turtle=SHAPES,
-                    inference=InferenceMode.NONE,
+            *(
+                CreateItem(
+                    ShapesContent(
+                        kind="shapes", name=name, turtle=SHAPES, inference=InferenceMode.NONE
+                    )
                 )
+                for name in shapes_names
             ),
         ],
         actor=UserId.generate(),
@@ -185,3 +187,51 @@ async def test_extraction_may_not_declare_or_invent_model_terms(
     _, problems = await _check(content_module, statement)
 
     assert any(reason in problem for problem in problems), problems
+
+
+async def test_refused_statements_beyond_the_listed_problems_are_still_counted(
+    content_module: ContentModule,
+) -> None:
+    """The check lists its first problems and counts them all, so a reader told "50 listed"
+    is told how many there are (#216 cut 2, Sol round 1)."""
+    version = await _model(content_module)
+    statements = [f"<{EX}person{number}> a ex:Person ." for number in range(60)]
+
+    checked = await content_module.instance_data.check(
+        version, prefixes=PREFIX_LINES, statements=statements
+    )
+
+    assert len(checked.problems) == 50
+    assert checked.problems_found == 60
+
+
+async def test_violations_beyond_the_engines_listing_are_still_counted(
+    content_module: ContentModule,
+) -> None:
+    """The engine lists at most `maximum_findings_per_check` findings of a check (100 by
+    default) and counts every violation; the admission's count includes those it did not
+    list (#216 cut 2, Sol round 2)."""
+    version = await _model(content_module)
+    nameless = " ".join(f"entity:person{number} a ex:Person ." for number in range(101))
+
+    checked = await content_module.instance_data.check(
+        version, prefixes=PREFIX_LINES, statements=[nameless]
+    )
+
+    assert checked.problems_found == 101
+
+
+async def test_a_violation_two_shapes_report_is_listed_once_and_counted_as_the_engine_counts(
+    content_module: ContentModule,
+) -> None:
+    """Violations count as the engine counts them, every occurrence, listed or not, so the
+    total never depends on where its listing stops; the list names each problem once (#216
+    cut 2, Sol round 3)."""
+    version = await _model(content_module, ("Persons have names", "Persons are named"))
+
+    checked = await content_module.instance_data.check(
+        version, prefixes=PREFIX_LINES, statements=["entity:nameless a ex:Person ."]
+    )
+
+    assert len(checked.problems) == 1
+    assert checked.problems_found == 2

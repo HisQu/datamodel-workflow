@@ -14,6 +14,16 @@
     "close": "Prüfungen schließen",
     "failsHere": "Hier schlägt eine Prüfung fehl",
     "process": "Prozessprüfungen",
+    "readiness": "Bereit für seine Beispiele",
+    "readinessVerdict": {
+      "cannotRun_one": "Nicht bereit: {{count}} von {{total}} Fällen konnte nicht geprüft werden.",
+      "cannotRun_other": "Nicht bereit: {{count}} von {{total}} Fällen konnten nicht geprüft werden.",
+      "fail_one": "Nicht bereit: {{count}} von {{total}} Fällen schlägt fehl.",
+      "fail_other": "Nicht bereit: {{count}} von {{total}} Fällen schlagen fehl.",
+      "notShown": "Für seine Beispiele noch nicht gezeigt.",
+      "ready_one": "Bereit für diesen {{count}} Fall.",
+      "ready_other": "Bereit für diese {{count}} Fälle."
+    },
     "running": "Die Prüfungen laufen…",
     "title": "Prüfungen"
   },

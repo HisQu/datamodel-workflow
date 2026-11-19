@@ -1,6 +1,7 @@
 """Anchor a quote to an exact span of a document version (workflows.md W-6): an agent names
 a segment path, a quote and which occurrence of it; the server finds the half-open
-code-point offsets. Shared by annotations and the evidence of instance data (K-9).
+code-point offsets. Shared by annotations, the evidence of instance data (K-9) and a data
+model's readiness, whose examples' quotes it anchors for module B (ADR-0045).
 
 Where a quote may lie is one rule (`Admitted`): the entries a run selected, or its subject
 segment, or the whole document. It admits a path and bounds where a refused quote's repair is
@@ -70,6 +71,22 @@ def anchor_span(  # noqa: PLR0913 - the draft's three parts and where it may lie
         start=segment.start + start,
         end=segment.start + start + len(quote),
     )
+
+
+class ThreadsQuoteAnchoring:
+    """Module B's `QuoteAnchoring` for a data model's readiness (ADR-0045 D2): an example's
+    quote lies in its passage exactly as a submission's evidence must, its first occurrence."""
+
+    def refusal(self, document: CorpusDocument, passage: SegmentRef, quote: str) -> str | None:
+        span = anchor_span(
+            document,
+            passage.document,
+            segment_path=str(passage.segment_path),
+            quote=quote,
+            occurrence=1,
+            within=(passage,),
+        )
+        return span if isinstance(span, str) else None
 
 
 def _roots(within: Admitted, reference: VersionRef) -> tuple[_Root, ...]:

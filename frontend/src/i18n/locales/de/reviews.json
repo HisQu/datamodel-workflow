@@ -22,7 +22,11 @@
     "kinds": {
       "competency_question": "Frage",
       "consistency": "Konsistenz",
+      "evidence_rehearsal": "Belege",
+      "negative_example": "Gegenbeispiel",
+      "positive_example": "Beispiel",
       "run": "Durchlauf",
+      "shape_terms": "Begriffe der Shapes",
       "shapes": "Shapes",
       "test_data": "Testdaten",
       "unsatisfiable_classes": "Unerfüllbare Klassen"

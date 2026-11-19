@@ -54,3 +54,20 @@ class BoundedCache[KeyT: Hashable, ValueT]:
                 self._entries.popitem(last=False)
         building.set_result(value)
         return value
+
+    def get(self, key: KeyT) -> ValueT | None:
+        """The value kept for `key`, now the most recently used; `None` if none is kept."""
+        with self._lock:
+            if key not in self._entries:
+                return None
+            self._entries.move_to_end(key)
+            return self._entries[key]
+
+    def put(self, key: KeyT, value: ValueT) -> None:
+        """Keep `value` for `key`, built elsewhere, such as by a coroutine that
+        `get_or_build` cannot wait on."""
+        with self._lock:
+            self._entries[key] = value
+            self._entries.move_to_end(key)
+            while len(self._entries) > self._maximum:
+                self._entries.popitem(last=False)

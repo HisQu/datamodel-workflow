@@ -15,7 +15,7 @@ from dmw.content.services.context import NO_RECORDED_RESULTS, PACKAGED_CORES
 from dmw.data import build_check_engine, open_data_module
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from dmw.threads import ThreadsStepCatalogue
+from dmw.threads import ThreadsQuoteAnchoring, ThreadsStepCatalogue
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -103,6 +103,7 @@ async def content_module(
             events=content_events,
             model_cores=model_cores,
             recorded_results=recorded_results,
+            quote_anchoring=ThreadsQuoteAnchoring(),
         )
         yield module
         # Imports prepare their versions' search in the background; light mode's is quick.

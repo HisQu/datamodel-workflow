@@ -17,6 +17,11 @@ from dmw.content.services.change_sets.instance_data import (
     InstanceProblem,
 )
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+from dmw.content.services.change_sets.readiness_cases import (
+    DataModelReadiness,
+    ReadinessCase,
+    ReadinessCaseKind,
+)
 from dmw.content.services.context import ModelCores, ProjectCurators, RequiredLibraries
 from dmw.content.services.corpus.corpora import CorpusOverview, CorpusService, LatestDocumentVersion
 from dmw.content.services.corpus.corpus_change_set_reads import (
@@ -153,6 +158,7 @@ __all__ = [
     "CorpusService",
     "CorpusTextDiffPage",
     "CoverageOf",
+    "DataModelReadiness",
     "Dependent",
     "DependentSource",
     "DiscussionService",
@@ -202,6 +208,8 @@ __all__ = [
     "ProjectChangeSetService",
     "ProjectContentService",
     "ProjectCurators",
+    "ReadinessCase",
+    "ReadinessCaseKind",
     "RebuildDue",
     "ReferenceConceptResult",
     "ReferenceSearchResult",

@@ -93,6 +93,11 @@ async def test_collection_and_item_location_records_round_trip(tmp_path: Path) -
         assert raised.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
         assert await records.item_locations.collection_of(item_ids[-1]) == record.collection_id
         assert await records.item_locations.collection_of(ItemId.generate()) is None
+        # Scoped (#216 cut 3, S2): an item of another collection reads as one that does not exist.
+        own = (record.collection_id,)
+        assert await records.item_locations.lives_in(item_ids[-1], own)
+        assert not await records.item_locations.lives_in(item_ids[-1], (CollectionId.generate(),))
+        assert not await records.item_locations.lives_in(ItemId.generate(), own)
 
 
 async def test_change_set_record_replace_expects_the_previous_revision(tmp_path: Path) -> None:

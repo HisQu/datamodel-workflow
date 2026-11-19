@@ -14,6 +14,16 @@
     "close": "Close the checks",
     "failsHere": "A check fails here",
     "process": "Process checks",
+    "readiness": "Ready for its examples",
+    "readinessVerdict": {
+      "cannotRun_one": "Not ready: {{count}} of {{total}} cases could not be checked.",
+      "cannotRun_other": "Not ready: {{count}} of {{total}} cases could not be checked.",
+      "fail_one": "Not ready: {{count}} of {{total}} cases fails.",
+      "fail_other": "Not ready: {{count}} of {{total}} cases fail.",
+      "notShown": "Not shown yet for its examples.",
+      "ready_one": "Ready for this {{count}} case.",
+      "ready_other": "Ready for these {{count}} cases."
+    },
     "running": "Running the checks…",
     "title": "Checks"
   },

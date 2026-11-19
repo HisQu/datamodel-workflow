@@ -19,7 +19,7 @@ Which links from the table above to keep, with corrections. Only these links go 
 
 1. Use the ontology-lookup skill to read the link properties (`ia:sameFigureAs`, `ia:explains`, `ia:continuesFrom`), the disclosure classes and their shapes. Read its conventions reference before you write Turtle.
 2. Write one Turtle graph, the ABox of the kept links:
-   - for each side of a link, a disclosure node with its type, `ia:about`, `ia:inReport`, `ia:inPart` and `prov:wasDerivedFrom` its segment, and for a figure its measure, amount, unit, scale and date or year as printed;
+   - for each side of a link, a disclosure node with its type, `ia:about`, `ia:inReport`, `ia:inPart`, and for a figure its measure, amount, unit, scale and date or year as printed;
    - one node per report (`ia:reportingEntity`, `ia:fiscalYear`) and per company, and one per intangible resource, shared by the disclosures about it;
    - the link itself, from the disclosure in this chapter to the related one; `ia:continuesFrom` from the later year to the earlier one.
    State only what the passages say. A figure without a stated date stays without one; the shapes will report it.

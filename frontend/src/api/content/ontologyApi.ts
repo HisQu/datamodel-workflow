@@ -3,6 +3,7 @@ import { requestJson, withQuery } from "../http/httpClient";
 import {
   readArray,
   readBoolean,
+  readInteger,
   readNullableInteger,
   readNullableString,
   readObject,
@@ -299,6 +300,15 @@ export interface ModelVersionChecks {
   readonly processResults: readonly CheckResult[];
   /** The IRIs failing findings of both name as their focus, such as a term a shape rejects. */
   readonly failingFocuses: ReadonlySet<string>;
+  /** Whether the version is ready for the task its reviewed examples state (ADR-0045): no merge rule, so the chip leaves it out. */
+  readonly readiness: DataModelReadiness;
+}
+
+export interface DataModelReadiness {
+  readonly status: CheckStatus;
+  readonly summary: string;
+  /** Each example, its evidence, its questions and the shapes' terms, read as the checks list reads a check. */
+  readonly cases: readonly CheckResult[];
 }
 
 /** The checks of the model version; `commit` `null` checks the latest. The server keeps the
@@ -308,20 +318,41 @@ export function readModelVersionChecks(projectId: string, commit: string | null,
     method: "GET",
     path: withQuery(ontologyPath(projectId, "checks"), { version: commit }),
     signal,
-    decodeResponse: (body) => {
-      const report = readObject(body, "model version checks");
-      const process = readObject(report["process"], "process checks");
-      return {
-        version: readString(report, "version"),
-        status: readOneOf(report, "status", CHECK_STATUSES),
-        engine: readString(report, "engine"),
-        results: readCheckResults(report["results"]),
-        processStatus: readOneOf(process, "status", CHECK_STATUSES),
-        processResults: readCheckResults(process["results"]),
-        failingFocuses: new Set([...failingFocuses(report["results"]), ...failingFocuses(process["results"])]),
-      };
-    },
+    decodeResponse: readModelVersionChecksBody,
   });
+}
+
+export function readModelVersionChecksBody(body: unknown): ModelVersionChecks {
+  const report = readObject(body, "model version checks");
+  const process = readObject(report["process"], "process checks");
+  const readiness = readObject(report["readiness"], "readiness");
+  return {
+    version: readString(report, "version"),
+    status: readOneOf(report, "status", CHECK_STATUSES),
+    engine: readString(report, "engine"),
+    results: readCheckResults(report["results"]),
+    processStatus: readOneOf(process, "status", CHECK_STATUSES),
+    processResults: readCheckResults(process["results"]),
+    failingFocuses: new Set([...failingFocuses(report["results"]), ...failingFocuses(process["results"])]),
+    readiness: {
+      status: readOneOf(readiness, "status", CHECK_STATUSES),
+      summary: readString(readiness, "summary"),
+      cases: readArray(readiness["cases"], "readiness cases", (item) => {
+        const readinessCase = readObject(item, "readiness case");
+        return {
+          checkId: readString(readinessCase, "check_id"),
+          kind: readString(readinessCase, "kind"),
+          status: readOneOf(readinessCase, "status", CHECK_STATUSES),
+          title: readNullableString(readinessCase, "title"),
+          summary: readString(readinessCase, "summary"),
+          findingMessages: readStringList(readinessCase, "findings"),
+          findingCount: readInteger(readinessCase, "finding_count"),
+          ruleSet: null,
+          consolidation: null,
+        };
+      }),
+    },
+  };
 }
 
 /** The IRIs failing results' findings focus on; `<iri>` as the engine writes them. */

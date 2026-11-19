@@ -16,6 +16,9 @@ if TYPE_CHECKING:
     from dmw.content.git_host.workspaces import WorkspaceService
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.change_sets.collection_versions import CollectionVersionService
+    from dmw.content.services.change_sets.data_model_readiness import (
+        DataModelReadinessService,
+    )
     from dmw.content.services.change_sets.instance_data import InstanceDataService
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.change_sets.run_proposal_erasure import RunProposalErasure
@@ -111,6 +114,9 @@ class ContentModule:
     """Which accepted examples still count at a version (vector-search.md V-7)."""
     instance_data: InstanceDataService
     """The gate of an extraction's instance data: model terms and shapes (K-9)."""
+    data_model_readiness: DataModelReadinessService
+    """Whether a merged data model version is ready for its reviewed examples (I-216,
+    provisional)."""
     term_alignments: TermAlignmentService
     reference_vocabularies: ReferenceVocabularyService
     """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""

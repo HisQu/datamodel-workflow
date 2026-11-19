@@ -56,7 +56,7 @@
     },
     "review_comment": {"input": "review_comment", "source": "input"}
   },
-  "prompt": "01a15428-d25d-7514-a2ed-789c7e5ca68b@ee3d53ede203266053ac75dd2754b0611305bb0c",
+  "prompt": "01a15428-d25d-7514-a2ed-789c7e5ca68b@fa0fa91c4ec0876efb16e8e0708bc9e0907f824e",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},

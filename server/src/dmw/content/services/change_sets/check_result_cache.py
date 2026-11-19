@@ -3,7 +3,8 @@
 No parsed graphs, engine working sets or request bodies survive a completed call.
 The digest covers source bytes/names, checks, inference, expected answers and context
 graphs, in addition to caller-supplied heads/library pins and the engine identity.
-Failed checks are reusable; incomplete/cannot-run reports and exceptions are retried.
+Failed checks are reusable; incomplete reports (a requested check unanswered,
+`CheckRequest.requested_check_ids`), cannot-run ones and exceptions are retried.
 Each caller still persists its own CheckRun and provenance in check_runs.py.
 """
 
@@ -67,16 +68,21 @@ class CheckResultCache:
                 return await engine.run_checks(request)
             pending = asyncio.create_task(engine.run_checks(request))
             self._pending[key] = pending
-            pending.add_done_callback(lambda task: self._finished(key, task))
+            requested = frozenset(request.requested_check_ids())
+            pending.add_done_callback(lambda task: self._finished(key, requested, task))
         # One cancelled HTTP request must not cancel another user's accepted check.
         return await asyncio.shield(pending)
 
-    def _finished(self, key: bytes, task: asyncio.Task[CheckReport]) -> None:
+    def _finished(
+        self, key: bytes, requested: frozenset[str], task: asyncio.Task[CheckReport]
+    ) -> None:
         self._pending.pop(key, None)
         if task.cancelled() or task.exception() is not None:
             return
         report = task.result()
         if any(result.status is CheckStatus.CANNOT_RUN for result in report.results):
+            return
+        if not requested <= {result.check_id for result in report.results}:
             return
         size = _retained_size(report, set()) + sys.getsizeof(key)
         if size > self._maximum_bytes or self._maximum_reports < 1:
