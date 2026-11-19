@@ -33,8 +33,9 @@ Standards are cited, never imported: `ia:standardReference` holds a paragraph ("
 
 - One individual per statement or figure, typed `ia:QuantitativeDisclosure` (a figure) or `ia:QualitativeDisclosure` (text) or one of their subclasses, never both.
 - Every disclosure has `ia:about` (the resource), `ia:inReport` and `ia:inPart`.
-- The passage a disclosure comes from is its evidence, never a triple. Extraction names it beside each statement. An example quotes it in its input text, with the segment path as the reading tools name it, never built by hand. An example that quotes one passage exactly names it as its source, so its quote can be checked there.
-- Every individual is named `entity:<local name>`, never a blank node. Local names are lower case with hyphens, from part, measure and year: `entity:notes-carrying-amount-2025`. Name an individual the same way every time.
+- The passage a disclosure comes from is its evidence, never a triple. Extraction names it beside each statement. An example quotes its passages in its input text, one per line as `[<segment path>] <quote>`, with the segment path as the reading tools name it, never built by hand.
+- An example that shows the data model is ready for its task quotes a single passage: its input text is the quote alone, character for character, and its source is the passage's full segment reference (`<document version>#<segment path>`) as the reading tools give it.
+- Every individual you create is named `entity:<local name>`, never a blank node. The module's fixed individuals, the report parts and measures, keep their `ia:` names. A local name is short and ASCII: lower-case letters, digits and hyphens, from part, measure and year, and the resource where two disclosures would otherwise share a name: `entity:notes-carrying-amount-2025`, `entity:management-development-additions-2025`. Two disclosures never share a name; name an individual the same way every time.
 
 ## Figures
 
