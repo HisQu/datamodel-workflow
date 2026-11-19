@@ -60,6 +60,7 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
         ) : null}
         <HostingChoiceForm
           threadId={threadId}
+          needs={overview.needs}
           current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: overview.attachedConnector }}
           submitLabel={t("threads.hosting.attach")}
           moveRefused={moving?.refusal == null ? undefined : refusalText(t, moving.refusal)}

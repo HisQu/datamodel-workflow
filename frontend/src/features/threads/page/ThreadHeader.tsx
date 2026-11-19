@@ -19,6 +19,7 @@ import ThreadSubjectLink from "./ThreadSubjectLink";
 import { useThreadContext } from "./threadPageContext";
 import { actionDecision, allows, forkAtLatestLacking } from "./viewerActions";
 import { blockedWaitText } from "../status/requestWaitWords";
+import { forkPastHeldStep } from "./threadForks";
 
 interface ThreadHeaderProps {
   status: ThreadDisplayStatus;
@@ -32,15 +33,19 @@ interface ThreadHeaderProps {
  */
 export default function ThreadHeader({ status, lastEntryNumber, actions }: ThreadHeaderProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, overview, viewerIsHost, nameOf, onForkAt } = useThreadContext();
+  const { threadId, overview, viewerIsHost, nameOf, onForkAt, forks } = useThreadContext();
   const waiting = overview.projection.open_human_step;
   const imported = overview.importedExample;
   const parent = overview.parent === null ? null : parseThreadEntryRef(overview.parent);
   useTabTitle({ kind: "thread", name: overview.title });
   const hostName = viewerIsHost ? null : nameOf(overview.host);
-  // The badge says what the waiting step says to this viewer, where nobody answers it there.
+  // The badge says what the waiting step says to this viewer, where nobody answers it there; once a fork completed the
+  // process schema where its host can't answer it, that leads the step, and the badge says so (walk 5 on 09cfe156d, h1;
+  // Sol on a7efba949 and e0eb24fe2).
   const mayFork = onForkAt !== null && !forkAtLatestLacking(overview.viewer);
-  const blocked = waiting == null ? null : blockedWaitText(actionDecision(overview.viewer, "answer_request"), overview.projectId, hostName, mayFork, t);
+  const answering = actionDecision(overview.viewer, "answer_request");
+  const completedInFork = waiting != null && forkPastHeldStep(answering, viewerIsHost, overview.projectId, forks, overview.workflow) !== null;
+  const blocked = waiting == null || completedInFork ? null : blockedWaitText(answering, overview.projectId, hostName, mayFork, t);
 
   return (
     <header className="space-y-2">
@@ -48,7 +53,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         <h2 className="app-title min-w-0 flex-1 text-xl font-bold">{overview.title}</h2>
         {allows(overview.viewer, "rename") ? <RenameButton lastEntryNumber={lastEntryNumber} /> : null}
         {/* Its connection the hosting line says in its own words (F55). */}
-        <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={hostName} blocked={blocked} />
+        <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={hostName} blocked={blocked} completedInFork={completedInFork} />
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

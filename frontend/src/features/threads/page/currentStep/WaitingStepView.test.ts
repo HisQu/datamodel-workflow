@@ -159,13 +159,18 @@ it("says a fork of the Run completed its process schema, with the way there, and
   expect(container.querySelector("button")?.className).toContain("app-button-primary");
 });
 
-it("tells the held Run's own host too that a fork completed its process schema, beside what they lack", async () => {
+it("tells the held Run's own host first that a fork completed its process schema, and keeps what they lack folded", async () => {
   // Spec: the orchestrator's walk 4 on 07cdaf562 (h-en-07, h-de-04): after Bruno's fork released, everyone reading
   // held-release was told so but Konrad, its host, whose step says what he lacks. A reader who isn't held isn't told.
+  // Walk 5 on 09cfe156d, h1: under that line "You need … Ask for it" still led; the line leads, the remedy stays, folded.
   const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
   const released = [{ threadId: "fork-done", projection: { workflow: { reference: "release-workflow@0003", completed: true, active: false } } }];
   await show(request({ kind: "release_part", part: "what" }), "missing_permission", null, remedy, null, released, true);
-  expect(container.textContent).toBe("inputs, to read threads.waits.completedInFork link to fork-doneneeds release in fictional-project");
+  expect(container.textContent).toBe("inputs, to read threads.waits.completedInFork link to fork-donethreads.waits.remedyHereneeds release in fictional-project");
+  const folded = container.querySelector("details");
+  expect(folded?.open).toBe(false);
+  expect(folded?.querySelector("summary")?.textContent).toBe("threads.waits.remedyHere");
+  expect(folded?.textContent).toContain("needs release in fictional-project");
   await show(request({ kind: "release_part", part: "what" }), "missing_permission", null, remedy, null, released);
   expect(container.textContent).toBe("inputs, to read needs release in fictional-project");
 });
