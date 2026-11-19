@@ -11,6 +11,8 @@ import signal
 import sys
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.background_tasks import finish_despite_cancellation
+
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
@@ -81,9 +83,7 @@ async def run_git(
     try:
         _, stderr = await process.communicate(given)
     except BaseException:
-        kill_with_children(process)
-        with contextlib.suppress(Exception):
-            await process.wait()
+        await _stop(process)
         raise
     return (process.returncode or 0), stderr
 
@@ -96,7 +96,12 @@ async def _stop_once_started(starting: asyncio.Future[asyncio.subprocess.Process
             await asyncio.wait({starting})
     if starting.cancelled() or starting.exception() is not None:
         return
-    process = starting.result()
+    await _stop(starting.result())
+
+
+async def _stop(process: asyncio.subprocess.Process) -> None:
+    """Kill `git` with what it started and wait for its end, through another cancellation
+    too: what the caller does next (deleting a quarantine) never meets a `git` still alive."""
     kill_with_children(process)
     with contextlib.suppress(Exception):
-        await process.wait()
+        await finish_despite_cancellation(process.wait())

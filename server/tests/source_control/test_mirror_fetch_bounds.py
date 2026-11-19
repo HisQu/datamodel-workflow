@@ -151,7 +151,10 @@ def _running(pid: int) -> bool:
     return state != "Z"
 
 
-@pytest.mark.skipif(not OWN_PROCESS_GROUP, reason="a process group of its own exists on POSIX")
+@pytest.mark.skipif(
+    not OWN_PROCESS_GROUP or not Path("/proc").is_dir(),
+    reason="process groups exist on POSIX; the check reads a child's state in /proc (Linux)",
+)
 async def test_a_cancellation_while_git_starts_stops_what_it_started(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -177,19 +180,24 @@ async def test_a_cancellation_while_git_starts_stops_what_it_started(
         written = pid_file.exists() and pid_file.read_text(encoding="utf-8").strip()
         return True if started.is_set() and written else None
 
-    await wait_until(child_started, "`git` to start its child", within=10)
-    running.cancel()
-    proceed.set()
-    with pytest.raises(asyncio.CancelledError):
-        await running
-
-    pid = int(pid_file.read_text(encoding="utf-8"))
+    pid: int | None = None
 
     async def child_ended() -> bool | None:
-        return None if _running(pid) else True
+        return None if pid is not None and _running(pid) else True
 
     try:
+        await wait_until(child_started, "`git` to start its child", within=10)
+        pid = int(pid_file.read_text(encoding="utf-8"))
+        running.cancel()
+        proceed.set()
+        with pytest.raises(asyncio.CancelledError):
+            await running
         await wait_until(child_ended, "the child of `git` to stop", within=5)
     finally:
-        with contextlib.suppress(ProcessLookupError):
-            os.kill(pid, signal.SIGTERM)
+        proceed.set()  # a failed wait above still lets `run_git` stop what it started
+        running.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await running
+        if pid is not None:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGTERM)
