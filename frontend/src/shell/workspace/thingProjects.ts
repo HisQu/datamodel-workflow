@@ -1,7 +1,7 @@
 import { createContext } from "react";
 import { readCorpusProject } from "../../api/content/corporaApi";
 import { getImportProposal } from "../../api/content/importProposalsApi";
-import { getItemVersionById } from "../../api/content/itemsApi";
+import { getItemVersion } from "../../api/content/itemsApi";
 import { getReview } from "../../api/content/reviewsApi";
 import { findDocumentCorpus } from "../../api/content/sourcesApi";
 import { listContentVersions } from "../../api/content/workflowsApi";
@@ -14,9 +14,15 @@ import { SharedReads } from "../../shared/loading/sharedReads";
 import { parseDocumentAddress } from "../../shared/references/contentReferences";
 import type { ThingNamed } from "../../shared/routing/routeScopes";
 
-/** Which projects hold a thing an address names (Q-37), or why none can be named. */
+/**
+ * Which projects hold a thing an address names (Q-37), or why none can be named. An item (a
+ * process schema too) names no project of its own: a library's item belongs to every project
+ * that pins it, and one at a change set's version to none's latest content, so its read says
+ * only whether the person may read it (`anyProject`).
+ */
 export type ThingProjects =
   | { readonly kind: "held"; readonly projects: readonly string[] }
+  | { readonly kind: "anyProject" }
   | { readonly kind: "unreachable"; readonly reason: "notFound" | "refused" };
 
 /** Where a place opens: in a project, by the person's choice among `choices`, or nowhere and why. */
@@ -38,19 +44,23 @@ export const newThingProjectsCache = () => new SharedReads<ThingProjects>(THINGS
 
 /**
  * Which projects hold `thing`, by its kind's read: a Run, preparation, batch, review, import
- * proposal and release name their project, a document its corpus, which names its project.
- * A data model version and an item (a process schema too) name none: each project among
- * `readable` is asked whether it holds it, `preferred` first and the others only when it doesn't.
- * Throws when a read failed (no answer, a server error).
+ * proposal and release name their project, a document its corpus, which names its project; an
+ * item says whether the person may read it. A data model version names none: each project
+ * among `readable` is asked whether it holds that commit, `preferred` first and the others only
+ * when it doesn't. Throws when a read failed (no answer, a server error).
  */
 export function askThingProjects(cache: SharedReads<ThingProjects>, thing: ThingNamed, preferred: string | null, readable: readonly string[], signal: AbortSignal): Promise<ThingProjects> {
-  const askedInProjects = thing.kind === "dataModelVersion" || thing.kind === "item";
+  const askedInProjects = thing.kind === "dataModelVersion";
   const key = `${thing.kind}:${thing.id}${askedInProjects ? `@${preferred ?? ""}` : ""}`;
   return cache.read(key, (readSignal) => (askedInProjects ? projectsHolding(thing, preferred, readable, readSignal) : projectNamedBy(thing, readSignal)), signal);
 }
 
 async function projectNamedBy(thing: ThingNamed, signal: AbortSignal): Promise<ThingProjects> {
   try {
+    if (thing.kind === "item") {
+      await getItemVersion(thing.id, signal);
+      return { kind: "anyProject" };
+    }
     const projectId = await namedProject(thing, signal);
     return projectId === null ? NOT_FOUND : { kind: "held", projects: [projectId] };
   } catch (caught) {
@@ -92,14 +102,10 @@ async function projectsHolding(thing: ThingNamed, preferred: string | null, read
   return projects.length === 0 ? NOT_FOUND : { kind: "held", projects };
 }
 
-/** Whether project `projectId` holds a data model version (its commit) or an item (at its latest content). */
+/** Whether project `projectId`'s content holds data model version (commit) `thing.id`. */
 async function holds(thing: ThingNamed, projectId: string, signal: AbortSignal): Promise<boolean> {
   try {
-    if (thing.kind === "dataModelVersion") return (await listContentVersions(projectId, signal, thing.id)).length > 0;
-    const itemId = parseDocumentAddress(thing.id)?.documentId;
-    if (itemId === undefined) return false;
-    await getItemVersionById(projectId, itemId, null, signal);
-    return true;
+    return (await listContentVersions(projectId, signal, thing.id)).length > 0;
   } catch (caught) {
     if (absence(caught) === null) throw caught;
     return false;
@@ -115,12 +121,15 @@ function absence(caught: unknown): "notFound" | "refused" | null {
 
 /**
  * Where a place opens (Q-37), given which projects hold the thing it names (`null` for a
- * section): `preferred`, the tab's project or else the one last worked in, where that holds it;
- * else the one project that does; never a guess between two: then the person chooses. A section
- * is held by every project in `readable`.
+ * section): the tab's project, else the one last worked in, where that holds it; else the one
+ * project that does; never a guess between two: then the person chooses. A section is held by
+ * every project in `readable`. A thing that names no project of its own shows in the tab's
+ * project; outside every project the person chooses, never the project last worked in.
  */
-export function projectForPlace(answer: ThingProjects | null, preferred: string | null, readable: readonly string[]): PlaceProject {
+export function projectForPlace(answer: ThingProjects | null, tabProject: string | null, lastProject: string | null, readable: readonly string[]): PlaceProject {
   if (answer?.kind === "unreachable") return answer;
+  if (answer?.kind === "anyProject") return tabProject === null ? { kind: "choose", choices: readable } : { kind: "open", projectId: tabProject };
+  const preferred = tabProject ?? lastProject;
   const candidates = answer === null ? readable : answer.projects;
   if (preferred !== null && candidates.includes(preferred)) return { kind: "open", projectId: preferred };
   if (candidates.length === 1 && candidates[0] !== undefined) return { kind: "open", projectId: candidates[0] };

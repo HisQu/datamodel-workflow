@@ -23,7 +23,7 @@ from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
 from tests.api.project_groups import starter_group_in
 from tests.api.routes.data.test_instance_data_routes import MODEL
-from tests.api.threads_setup import ENTRY, SEGMENTATION, _ok, build_api_world
+from tests.api.threads_setup import ENTRY, SEGMENTATION, _ok, build_api_world, publish_workflow
 from tests.e2e.sandbox_seed import (
     KONRAD,
     Membership,
@@ -113,8 +113,8 @@ def _stage(client: TestClient) -> Seed:
     document = str(at(bindings, "subject"))
     commit = str(at(bindings, "content_version")).split("@")[1]
     term = f"{FICTIONAL_NAMESPACE}Person"
-    workflows = admin.json("GET", f"/projects/{world.project_id}/content/workflows")
-    item = str(at(next(iter(each(workflows, "workflows"))), "reference"))
+    # An item of the first project: a Workflow published for the walk.
+    item, _ = publish_workflow(world.client, world.headers, world.project_id)
     run_place = f"/threads/{_segment(world.thread_id)}#1"
     document_place = f"/documents/{_segment(document)}"
     term_place = f"/data-model/{_segment(commit)}/terms/{_segment(term)}"

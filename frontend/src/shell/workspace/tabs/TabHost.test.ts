@@ -3,7 +3,8 @@ import { act, createElement, useContext, useEffect, useRef, useSyncExternalStore
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, createPath, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listCorpora } from "../../../api/content/corporaApi";
+import { listCorpora, readCorpusProject } from "../../../api/content/corporaApi";
+import { findDocumentCorpus } from "../../../api/content/sourcesApi";
 import { listContentVersions } from "../../../api/content/workflowsApi";
 import { listProjects, readProject } from "../../../api/projectsApi";
 import { readThread } from "../../../api/threads/threadsApi";
@@ -40,13 +41,9 @@ vi.mock("../../../api/content/corporaApi", async (original) => ({
   readCorpusProject: vi.fn(() => Promise.resolve("project-a")),
   listCorpora: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{ corpusId: "corpus-a", name: "Fictional corpus", latestVersion: { collectionId: "corpus-a", commit: "c1" }, segmentation: {}, segmentTypes: [], writesShortKeys: false }] : [])),
 }));
-// Project A holds data model version `c0ffee` and the items `step` and `flow`; project B holds neither.
+// Project A holds data model version `c0ffee`; project B doesn't. Every item can be read.
 vi.mock("../../../api/content/workflowsApi", async (original) => ({ ...(await original<object>()), listContentVersions: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{}] : [])) }));
-vi.mock("../../../api/content/itemsApi", async (original) => {
-  const { UiErrorException: Refusal } = await import("../../../errors/uiError");
-  const notFound = { kind: "problem", problem: { type: "urn:dmw:error:resource_not_found", title: "", status: 404, detail: "", instance: "", code: "resource_not_found", requestId: "", details: {} } } as const;
-  return { ...(await original<object>()), getItemVersionById: vi.fn((projectId: string) => (projectId === "project-a" ? Promise.resolve({}) : Promise.reject(new Refusal(notFound)))) };
-});
+vi.mock("../../../api/content/itemsApi", async (original) => ({ ...(await original<object>()), getItemVersion: vi.fn(() => Promise.resolve({})) }));
 vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: {} }) }));
 vi.mock("../../../session/sessionMachine", async (original) => {
   const { ALLOWED } = await import("../../../api/access/decisionFixtures");
@@ -145,6 +142,14 @@ describe("a work tab shows its pages in its own project (Q-37)", () => {
     expect(readThread).toHaveBeenCalledTimes(1);
   });
 
+  // The orchestrator's decision 1: "say the measured request count for opening a document and a Run" (a Run: one, above).
+  it("finds a document's project with two reads, its corpus and the corpus's project, and none again after the move", async () => {
+    const { routes } = await open(["/p/project-b/documents/doc-1@v1"]);
+    expect(routes()).toEqual(["/p/project-a/documents/doc-1@v1"]);
+    expect(shown.every((page) => page === "project-a:/documents/doc-1@v1")).toBe(true);
+    expect([vi.mocked(findDocumentCorpus).mock.calls.length, vi.mocked(readCorpusProject).mock.calls.length]).toEqual([1, 1]);
+  });
+
   it("says what could not be opened, and offers a retry for a failure, but never shows the page", async () => {
     vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException(problem("resource_not_found", 404)));
     await open(["/p/project-b/threads/run-gone"]);
@@ -183,8 +188,6 @@ describe("an address from before Q-37", () => {
     ["/sources/doc-1@v1", "/p/project-a/documents/doc-1@v1"],
     ["/data-model/c0ffee", "/p/project-a/data-model/c0ffee"],
     ["/data-model/c0ffee/terms/term", "/p/project-a/data-model/c0ffee/terms/term"],
-    ["/items/step@v2", "/p/project-a/items/step@v2"],
-    ["/workflows/flow@v3", "/p/project-a/workflows/flow@v3"],
     ["/documents", "/p/project-b/documents"],
     ["/profile/memories", "/p/project-b/profile/memories"],
   ];
@@ -193,6 +196,14 @@ describe("an address from before Q-37", () => {
     rememberLastProject("project-b");
     const { routes } = await open([old]);
     expect(routes()).toEqual([expected]);
+  });
+
+  // An item names no project of its own (a library's item belongs to every project that pins it).
+  it.each(["/items/step@v2", "/workflows/flow@v3"])("lets the person choose the project for %s, an item, never the one last worked in", async (old) => {
+    rememberLastProject("project-b");
+    const { routes } = await open([old]);
+    expect(routes()).toEqual([old]);
+    expect(container().textContent).toContain(i18n.t("projects.placeChooser.title"));
   });
 
   it("says a failed check is a failure, with a retry, and never opens the project last worked in", async () => {

@@ -22,7 +22,7 @@ import { pathParts } from "./workspaceAddress";
  * it shows; another the person can read, the address becomes that project's; none, or the
  * check failed, the tab says so (a failure with a retry). Outside every project, a place
  * opens in its thing's project, a section in the default one (the last worked in, else the
- * only one), and otherwise the person chooses.
+ * only one), and otherwise the person chooses: so does an item, which names no project.
  */
 export default function PlaceGate({ children }: { children: ReactNode }) {
   const { selectedProjectId: tabProject } = useProjects();
@@ -56,9 +56,10 @@ function ProjectOfPlace({ place, thingKind, thingId, tabProject, children }: Pro
   const decide = useCallback(async (signal: AbortSignal): Promise<PlaceProject | null> => {
     const choices = readableNow.current;
     if (!listLoaded || choices === null || cache === null) return null;
-    const preferred = tabProject ?? readLastProject();
+    const lastProject = readLastProject();
     const thing: ThingNamed | null = thingKind === null ? null : { kind: thingKind, id: thingId };
-    return projectForPlace(thing === null ? null : await askThingProjects(cache, thing, preferred, choices, signal), preferred, choices);
+    const answer = thing === null ? null : await askThingProjects(cache, thing, tabProject ?? lastProject, choices, signal);
+    return projectForPlace(answer, tabProject, lastProject, choices);
   }, [listLoaded, cache, tabProject, thingKind, thingId]);
   const { state, reload } = useLoad(decide);
   const verdict = state.status === "loaded" ? state.value : null;
