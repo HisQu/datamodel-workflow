@@ -125,9 +125,10 @@ def merged(repository: Path, revision: str) -> bool:
     return result.returncode == 0 and result.stdout.split("\n", 1)[0] == tip_tree
 
 
-def is_link(path: Path) -> bool:
-    """A symlink, junction or other reparse point, looked at without following it."""
-    info = path.lstat()
+def is_link(path: Path | os.DirEntry[str]) -> bool:
+    """A symlink, junction or other reparse point, looked at without following it; a directory
+    entry answers from what `os.scandir` read, on Windows without asking the system again."""
+    info = path.stat(follow_symlinks=False)
     return stat.S_ISLNK(info.st_mode) or bool(
         getattr(info, "st_file_attributes", 0) & REPARSE_POINT
     )
@@ -226,17 +227,17 @@ def links_into(registered: dict[Path, Registration], tree: Path) -> list[str]:
         try:
             with os.scandir(folder) as entries:
                 for entry in entries:
-                    path = Path(entry.path)
-                    if is_link(path):
-                        target = Path(os.path.realpath(path))
+                    # One lstat per entry over 325 trees took 592 s on 19 Nov; the entry knows.
+                    if is_link(entry):
+                        target = Path(os.path.realpath(entry.path))
                         if target.is_relative_to(inside) or inside.is_relative_to(target):
-                            found.append(str(path))
+                            found.append(entry.path)
                     elif not entry.is_dir(follow_symlinks=False) or entry.name == ".git":
                         continue
                     elif not built:
-                        stack.append((path, entry.name in BUILD_FOLDERS))
+                        stack.append((Path(entry.path), entry.name in BUILD_FOLDERS))
                     elif entry.name.startswith(SCOPED_PACKAGE) and folder.name in BUILD_FOLDERS:
-                        stack.append((path, True))
+                        stack.append((Path(entry.path), True))
         except OSError as error:
             message = f"another worktree can't be searched for links into {tree}: {error}"
             raise Refused(message) from error
