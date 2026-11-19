@@ -69,7 +69,7 @@ from dmw.content.process.declarations.model import (
     OutputDeclaration,
     WorkflowInputDeclaration,
 )
-from dmw.content.process.declarations.step_axes import KIND_AXES, KindAxes, StepKind
+from dmw.content.process.declarations.step_axes import KIND_AXES, StepKind
 from dmw.content.process.declarations.step_declarations import (
     ROUTE_TYPE,
     InputTarget,
@@ -79,14 +79,9 @@ from dmw.content.process.declarations.step_declarations import (
     proposed_item_kinds,
     step_declarations,
 )
-from dmw.content.process.declarations.step_needs import (
-    NOTHING_NEEDED,
-    NeededSteps,
-    handed_on,
-    needed_steps,
-)
-from dmw.content.process.declarations.step_values import StepValues, step_values
-from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.step_needs import NOTHING_NEEDED, NeededSteps, needed_steps
+from dmw.content.process.declarations.step_values import step_values
+from dmw.content.process.declarations.value_sources import ValueSource, handed_on
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_rules import DefinitionProblem
 from dmw.content.process.definition_values import (
@@ -360,7 +355,6 @@ __all__ = [
     "ItemValue",
     "ItemValueSelector",
     "KeepMemoryResponse",
-    "KindAxes",
     "Label",
     "LabelListContent",
     "LabelListSelector",
@@ -431,7 +425,6 @@ __all__ = [
     "StepPlan",
     "StepStart",
     "StepUse",
-    "StepValues",
     "StringParameter",
     "SubWorkflowUse",
     "SubjectRendering",

@@ -1,15 +1,25 @@
 """Where a step input's value comes from (ADR-0032 D4): its sources, the ones that give a
 value which must fit the input's types, and which default applies without a run value.
-`fitting.py` and `input_sources.py` apply them. Pure.
+`fitting.py` and `input_sources.py` apply them; and what a review passed over hands on.
+Pure.
 """
 
 from __future__ import annotations
 
 from enum import StrEnum
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.step_responses import ReviewOutputResponse
+from dmw.content.process.steps import HumanStepDefinition, OutputPartName
+
 if TYPE_CHECKING:
+    from collections.abc import Collection, Mapping
+
     from pydantic import JsonValue
+
+    from dmw.content.process.declarations.input_sources import Wire
+    from dmw.content.process.flattening import FlatWorkflow
 
 
 class ValueSource(StrEnum):
@@ -27,7 +37,7 @@ class ValueSource(StrEnum):
     the step's default for a part read from the project (Q1 option A, `item_reads.py`)."""
     HANDED_ON = "handed_on"
     """The part a review that was passed over reviewed, handed on as its result, unreviewed
-    (ADR-0047 D3, `step_needs.handed_on`)."""
+    (ADR-0047 D3, `handed_on`)."""
     WIRED_PENDING = "wired_pending"
     """The earlier step the input is wired to has not run: it fills the input when it does
     (Johannes, 27 Oct, point 8)."""
@@ -68,3 +78,42 @@ def item_read_default(
     if workflow_default is not None:
         return ValueSource.WORKFLOW_DEFAULT, workflow_default
     return ValueSource.PROJECT_ITEM, own_reading
+
+
+def handed_on(
+    reviewed: Mapping[str, Wire], passed_over: Collection[str], produced: Collection[Wire]
+) -> Mapping[Wire, Wire]:
+    """What a review passed over delivers (ADR-0047 D3; #100 cut 1b, the orchestrator's
+    decision of 19 Nov 18:19; built provisionally, awaiting acceptance): a review step in
+    `passed_over` with no result of its own hands on, as its `result`, the part it reviewed;
+    along a chain of such reviews, the first part not handed on. Each passed-over review's
+    result wire → that part's wire. `reviewed`: each review step's reviewed wire, by key.
+    Unreviewed, so acceptance still takes the review up, and a step it fills does not start
+    by itself. A wire names an earlier step only, so a chain ends."""
+    found: dict[Wire, Wire] = {}
+    for key in passed_over:
+        start: Wire = (key, OutputPartName.RESULT.value)
+        wire = start
+        while (
+            wire not in produced
+            and wire[0] in passed_over
+            and wire[1] == OutputPartName.RESULT
+            and (earlier := reviewed.get(wire[0])) is not None
+        ):
+            wire = earlier
+        if wire != start:
+            found[start] = wire
+    return MappingProxyType(found)
+
+
+def reviewed_wires(flat: FlatWorkflow) -> Mapping[str, Wire]:
+    """Each review step's reviewed wire, by flat key: what it hands on when passed over."""
+    return MappingProxyType(
+        {
+            step.key: wire
+            for step in flat.steps
+            if isinstance(step.definition, HumanStepDefinition)
+            and isinstance(step.definition.response, ReviewOutputResponse)
+            and (wire := step.input_bindings.get(step.definition.response.input)) is not None
+        }
+    )
