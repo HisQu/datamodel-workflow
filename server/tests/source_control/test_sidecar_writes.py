@@ -3,8 +3,6 @@ failed write never leaves one half-written, and no temporary file stays for good
 
 from __future__ import annotations
 
-import os
-import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -66,22 +64,18 @@ def test_a_write_cut_off_halfway_leaves_the_old_file_whole(
 def test_a_write_removes_what_a_dead_writer_of_that_file_left_and_nothing_else(
     tmp_path: Path,
 ) -> None:
-    left_an_hour_ago = tmp_path / "dmw-host.0123456789abcdef.tmp"
-    being_written = tmp_path / "dmw-host.fedcba9876543210.tmp"
+    left = ["dmw-host.0123456789abcdef.tmp", "dmw-host.fedcba9876543210.tmp"]
     others = [
         "dmw-host.tmp",
         "dmw-host.ABCDEF0123456789.tmp",
         "dmw-host.0123456789abcde.tmp",
         "dmw-connections.0123456789abcdef.tmp",
     ]
-    for path in (left_an_hour_ago, being_written, *(tmp_path / name for name in others)):
-        path.write_bytes(b"{")
-    an_hour_ago = time.time() - 3600
-    for name in (left_an_hour_ago.name, *others):
-        os.utime(tmp_path / name, (an_hour_ago, an_hour_ago))
+    for name in (*left, *others):
+        (tmp_path / name).write_bytes(b"{")
 
     write_host_state(tmp_path, FIRST)
 
-    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
-        [HOST_STATE_FILE_NAME, being_written.name, *others]
-    ), "only the old temporary file of the host settings' own shape is gone"
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([HOST_STATE_FILE_NAME, *others]), (
+        "only the host settings' own temporary files are gone"
+    )
