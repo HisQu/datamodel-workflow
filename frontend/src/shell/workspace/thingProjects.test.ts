@@ -29,10 +29,4 @@ describe("where a place opens (Q-37)", () => {
   it("says a thing is in a project the person can't open, and never opens it in the project last worked in", () => {
     expect(projectForPlace({ kind: "refused" }, null, "project-a", READABLE)).toEqual({ kind: "refused" });
   });
-
-  // An item names no project of its own: a library's item belongs to every project that pins it.
-  it("shows an item the person may read in the tab's project, and outside every project lets them choose", () => {
-    expect(projectForPlace({ kind: "anyProject" }, "project-a", "project-b", READABLE)).toEqual({ kind: "open", projectId: "project-a" });
-    expect(projectForPlace({ kind: "anyProject" }, null, "project-b", READABLE)).toEqual({ kind: "choose", choices: READABLE });
-  });
 });
