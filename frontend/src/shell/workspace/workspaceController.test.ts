@@ -1,11 +1,51 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMemoryRouter, createPath } from "react-router";
-import { groupCount, settle, start, STORAGE_KEY } from "./workspaceControllerFixture";
-
-const PAGE_ROUTES = [{ path: "*", element: null }];
+import { createMemoryRouter, createPath, type DataRouter } from "react-router";
+import { WorkspaceController } from "./workspaceController";
 
 vi.mock("../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
+
+const STORAGE_KEY = "dmw.workspace.tabs.fictional-account";
+const PAGE_ROUTES = [{ path: "*", element: null }];
+
+/** The window, as `App` gives it: one router whose catch-all is the workspace; `/login` is the window's own. */
+function windowAt(path: string) {
+  const router = createMemoryRouter([{ id: "workspace", path: "*" }, { path: "/login" }], { initialEntries: [path] });
+  return { router, isWorkspacePath: (candidate: string) => !candidate.startsWith("/login") };
+}
+
+/** Starts the owner and mounts every tab's router, as each `TabHost` does when its tab shows. */
+function start(path: string, openContentInNewTab = true) {
+  const browser = windowAt(path);
+  const controller = new WorkspaceController(browser, STORAGE_KEY, openContentInNewTab);
+  const detach = controller.attach();
+  const routers = new Map<string, DataRouter>();
+  const mountAll = () => {
+    for (const { id } of controller.listTabs()) {
+      if (routers.has(id)) continue;
+      const route = controller.model.getNodeById(id)?.toJson() as { config: { route: string } };
+      const router = createMemoryRouter(PAGE_ROUTES, { initialEntries: [route.config.route] });
+      routers.set(id, router);
+      controller.mountTab(id, router);
+    }
+  };
+  mountAll();
+  const address = () => createPath(browser.router.state.location);
+  const active = () => controller.getSnapshot().activeTab;
+  const tabRouter = (id: string) => {
+    const router = routers.get(id);
+    if (router === undefined) throw new Error(`tab ${id} is not mounted`);
+    return router;
+  };
+  return { browser, controller, detach, mountAll, address, active, tabRouter };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const groupCount = (controller: WorkspaceController) => {
+  let count = 0;
+  controller.model.visitNodes((node) => { if (node.getType() === "tabset") count += 1; });
+  return count;
+};
 
 afterEach(() => { localStorage.clear(); });
 

@@ -1,9 +1,47 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { placeAddress } from "../../shared/routing/appPaths";
-import { settle, start } from "./workspaceControllerFixture";
+import { createMemoryRouter, createPath, type DataRouter } from "react-router";
+import { WorkspaceController } from "./workspaceController";
 
 vi.mock("../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
+
+const STORAGE_KEY = "dmw.workspace.tabs.fictional-account";
+const PAGE_ROUTES = [{ path: "*", element: null }];
+/** The project a tab's address names, read as the address shows it: `/p/<project>/…`. */
+const projectIn = (route: string) => /^\/p\/([^/?#]+)/.exec(route)?.[1] ?? null;
+
+/**
+ * Starts the owner with `lastProject` as the project last worked in, and mounts every tab's
+ * router as `TabHost` does: with its project's basename, and anew when its project changes.
+ */
+function start(path: string, lastProject: string | null = null) {
+  const router = createMemoryRouter([{ id: "workspace", path: "*" }], { initialEntries: [path] });
+  const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, STORAGE_KEY, true, lastProject);
+  const detach = controller.attach();
+  const routers = new Map<string, { readonly router: DataRouter; readonly project: string | null; readonly unmount: () => void }>();
+  const mountAll = () => {
+    for (const { id } of controller.listTabs()) {
+      const route = (controller.model.getNodeById(id)?.toJson() as { config: { route: string } }).config.route;
+      const project = projectIn(route);
+      const mounted = routers.get(id);
+      if (mounted?.project === project) continue;
+      mounted?.unmount();
+      const tabRouter = createMemoryRouter(PAGE_ROUTES, { initialEntries: [route], ...(project === null ? {} : { basename: `/p/${project}` }) });
+      routers.set(id, { router: tabRouter, project, unmount: controller.mountTab(id, tabRouter) });
+    }
+  };
+  mountAll();
+  return {
+    controller,
+    detach,
+    mountAll,
+    address: () => createPath(router.state.location),
+    active: () => controller.getSnapshot().activeTab,
+    tabRouter: (id: string) => routers.get(id)?.router ?? createMemoryRouter(PAGE_ROUTES),
+  };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 afterEach(() => { localStorage.clear(); });
 
@@ -12,9 +50,9 @@ afterEach(() => { localStorage.clear(); });
 // another tab's project or on a project chosen elsewhere.
 describe("tabs in projects (Q-37)", () => {
   it("keeps two tabs in two projects, and opens what a page in each names in that tab's own project", async () => {
-    const { controller, active, mountAll } = start(placeAddress("project-a", "/documents"));
+    const { controller, active, mountAll } = start("/p/project-a/documents");
     const inA = active();
-    controller.open(inA, placeAddress("project-b", "/threads"), "newTab");
+    controller.open(inA, "/p/project-b/threads", "newTab");
     mountAll();
     await settle();
     const inB = active();
@@ -24,8 +62,8 @@ describe("tabs in projects (Q-37)", () => {
     mountAll();
     await settle();
 
-    expect(controller.getSnapshot().openRoutes).toEqual(["/p/project-a/threads/run-1#4", "/p/project-b/documents/letter@v1"]);
     expect(controller.getSnapshot().tabProjects).toEqual({ [inA]: "project-a", [inB]: "project-b" });
+    expect(controller.getSnapshot().openRoutes).toEqual(["/p/project-a/threads/run-1#4", "/p/project-b/documents/letter@v1"]);
     // A link's address, to copy or open in a new browser tab, names the page's project too.
     expect(controller.workspaceOf(inA, false).addressOf("/items/step@v2")).toBe("/p/project-a/items/step@v2");
   });
@@ -40,7 +78,7 @@ describe("tabs in projects (Q-37)", () => {
     await settle();
     before.detach();
 
-    const restored = start("/documents", true, "project-a");
+    const restored = start("/documents", "project-a");
     expect(restored.controller.getSnapshot().openRoutes).toEqual(["/p/project-a/documents", "/p/project-a/threads/run-1#4", "/profile"]);
     restored.detach();
 
@@ -56,12 +94,12 @@ describe("tabs in projects (Q-37)", () => {
 
   // Spec: the orchestrator's answer of 19 Nov: the top bar's project menu names the active tab's project, and
   // choosing another moves only that tab.
-  it("moves only the tab worked in to another project, on the same section", async () => {
-    const { controller, active, mountAll, address } = start(placeAddress("project-a", "/documents/letter@v1"));
-    const other = active();
-    controller.open(other, placeAddress("project-a", "/threads/run-1"), "newTab");
+  it("names the active tab's project, and moves only that tab to another project, on the same section", async () => {
+    const { controller, active, mountAll, address } = start("/p/project-a/documents/letter@v1");
+    controller.open(active(), "/p/project-a/threads/run-1", "newTab");
     mountAll();
     await settle();
+    expect(controller.getSnapshot().activeProject).toBe("project-a");
 
     controller.moveActiveToProject("project-b");
     mountAll();
@@ -72,10 +110,10 @@ describe("tabs in projects (Q-37)", () => {
   });
 
   it("leaves the project for a page outside every project, and takes a full address of the tab's project as its place", async () => {
-    const { controller, active, tabRouter, mountAll, address } = start(placeAddress("project-a", "/documents"));
+    const { controller, active, tabRouter, mountAll, address } = start("/p/project-a/documents");
     const tab = active();
     // As a `Link` in the project's router does: the basename comes first.
-    await tabRouter(tab).navigate(placeAddress("project-a", "/threads/run-1"));
+    await tabRouter(tab).navigate("/p/project-a/threads/run-1");
     await settle();
     expect(address()).toBe("/p/project-a/threads/run-1");
 
