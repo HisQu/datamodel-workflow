@@ -168,3 +168,41 @@ it("gives the focus back to the offer when the curator cancels a decision whose 
 
   expect(document.activeElement?.textContent).toBe("batches.acceptances.offerAccept");
 });
+
+it("forgets a check once the waiting results changed, also when a later read finds the old ones again", async () => {
+  await openAccept();
+  vi.mocked(readBatchAcceptances).mockResolvedValue({ results: [...READ.results, waiting("run-4")], waitingElsewhere: 0 });
+  show({ ...BATCH, counts: { ...BATCH.counts, waiting_for_human: 4 } });
+  await settle();
+  vi.mocked(readBatchAcceptances).mockResolvedValue(READ);
+  show({ ...BATCH, counts: { ...BATCH.counts, waiting_for_human: 3, done: 1 } });
+  await settle();
+
+  expect(container.textContent).toContain("batches.acceptances.check");
+  expect(container.textContent).not.toContain("batches.acceptances.offer");
+});
+
+it("closes the open checklist when a new check replaces the one it listed", async () => {
+  vi.mocked(readBatchAcceptances).mockResolvedValue({ ...READ, results: [waiting("run-1"), waiting("run-2"), waiting("run-3", "checks_cannot_run")] });
+  show(BATCH);
+  await settle();
+  await click("batches.acceptances.check");
+  await click("batches.acceptances.offerAccept");
+
+  await click("batches.acceptances.check");
+
+  expect(container.textContent).toContain("batches.acceptances.offerAccept");
+  expect(container.textContent).toContain("batches.acceptances.offerReject");
+  expect(container.textContent).not.toContain("batches.acceptances.confirmAccept");
+});
+
+it("counts the Runs waiting elsewhere by the newest read, a check's included", async () => {
+  vi.mocked(readBatchAcceptances).mockImplementation((_batch, checked) => Promise.resolve(checked ? { ...READ, waitingElsewhere: 1 } : READ));
+  show(BATCH);
+  await settle();
+  expect(container.textContent).not.toContain("batches.acceptances.waitingElsewhere");
+
+  await click("batches.acceptances.check");
+
+  expect(container.textContent).toContain("batches.acceptances.waitingElsewhere");
+});

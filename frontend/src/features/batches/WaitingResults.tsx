@@ -30,6 +30,18 @@ interface Decision {
   readonly key: string;
 }
 
+/**
+ * One check of the waiting results and what hangs on it: the checklist open for it, and the read it was asked from, so
+ * its count of Runs waiting elsewhere holds until a newer read comes (Sol S8, S9). A new check replaces it whole.
+ */
+interface Checked {
+  readonly of: string;
+  readonly read: BatchAcceptances;
+  readonly from: BatchAcceptances;
+  readonly sequence: number;
+  readonly opened: Choice | null;
+}
+
 const CHOICES: readonly Choice[] = ["accept", "reject"];
 const OFFER_WORDS = { accept: "batches.acceptances.offerAccept", reject: "batches.acceptances.offerReject" } as const;
 const CONFIRM_WORDS = { accept: "batches.acceptances.confirmAccept", reject: "batches.acceptances.confirmReject" } as const;
@@ -71,9 +83,7 @@ export function WaitingResults({ batch, onChanged }: { batch: Batch; onChanged: 
 
 function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; waiting: BatchAcceptances; onChanged: () => void }) {
   const { t } = useTranslation();
-  const [checked, setChecked] = useState<{ of: string; read: BatchAcceptances } | null>(null);
-  // Which checklist is open, for the checked read it lists: a read that replaces it closes both (Sol S8).
-  const [opened, setOpened] = useState<{ readonly choice: Choice; readonly read: BatchAcceptances } | null>(null);
+  const [checked, setChecked] = useState<Checked | null>(null);
   // The offer each choice's checklist folds back to: a cancelled retry gives the focus back there (Sol S10).
   const offers = useRef<Record<Choice, HTMLDivElement | null>>({ accept: null, reject: null });
   const refocus = useRef<Choice | null>(null);
@@ -81,23 +91,26 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
   const [outcome, setOutcome] = useState<{ choice: Choice; outcome: BulkOutcome } | null>(null);
   const checking = useSubmission();
   const deciding = useSubmission();
-  // The checked read holds while the same results wait, also across a read that finds them again.
-  const current = checked?.of === waitingKey(waiting) ? checked.read : null;
-  const openChoice = opened !== null && opened.read === current ? opened.choice : null;
+  // The check holds while the same results wait, also across a read that finds them again; once they change it is gone,
+  // also when a later read finds the old ones again.
+  const current = checked?.of === waitingKey(waiting) ? checked : null;
+  if (checked !== null && current === null) setChecked(null);
+  const openChoice = current?.opened ?? null;
+  const elsewhere = current?.from === waiting ? current.read.waitingElsewhere : waiting.waitingElsewhere;
   useEffect(() => {
     if (pending !== null || refocus.current === null) return;
     const offer = offers.current[refocus.current]?.querySelector("button");
     refocus.current = null;
     offer?.focus();
   }, [pending]);
-  const shown = current ?? waiting;
+  const shown = current?.read ?? waiting;
   const decidable = shown.results.filter((result) => result.bulkRefusal === null);
   // A result the last decision left open is counted there, not again here.
   const reported = new Set(outcome?.outcome.leftOpen.map((left) => left.threadId));
   const leftOut = countBy(shown.results.flatMap((result) => (result.bulkRefusal === null || reported.has(result.threadId) ? [] : [result.bulkRefusal])));
   const checkable = waiting.results.filter((result) => result.bulkRefusal === null).length;
-  const mayCheck = current === null || current.results.some((result) => result.bulkRefusal === "checks_cannot_run");
-  if (shown.results.length === 0 && shown.waitingElsewhere === 0 && outcome === null && pending === null) return null;
+  const mayCheck = current === null || current.read.results.some((result) => result.bulkRefusal === "checks_cannot_run");
+  if (shown.results.length === 0 && elsewhere === 0 && outcome === null && pending === null) return null;
   const send = (decision: Decision) => {
     setPending(decision);
     deciding.submit(async () => {
@@ -116,7 +129,6 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
     const unit = result.segmentPath === null ? result.documentKey : `${result.documentKey} #${result.segmentPath}`;
     return { id: result.threadId, label: result.statements === null ? unit : t("batches.acceptances.row", { unit, count: result.statements }) };
   });
-  const optionsKey = options.map((option) => option.id).join("|");
   const minimum = { count: 2, note: t("batches.acceptances.decideAlone") };
   // Where one chosen review asks for a comment with every decision, the one decision carries one.
   const acceptComment = decidable.some((result) => result.commentRequired) ? t("threads.humanStep.commentRequired") : null;
@@ -132,7 +144,8 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
             disabled={checking.state.status === "submitting"}
             onClick={() => {
               checking.submit(async () => {
-                setChecked({ of: waitingKey(waiting), read: await readBatchAcceptances(batchId, true) });
+                const read = await readBatchAcceptances(batchId, true);
+                setChecked((previous) => ({ of: waitingKey(waiting), read, from: waiting, sequence: (previous?.sequence ?? 0) + 1, opened: null }));
               });
             }}
           >
@@ -173,7 +186,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
           {CHOICES.filter((choice) => openChoice === null || openChoice === choice).map((choice) => (
             <div key={choice} ref={(element) => { offers.current[choice] = element; }} className="contents">
               <ConfirmChecklist
-                key={`${choice}:${optionsKey}`}
+                key={`${choice}:${String(current.sequence)}`}
                 options={options}
                 offer={(count) => t(OFFER_WORDS[choice], { count })}
                 confirm={(count) => t(CONFIRM_WORDS[choice], { count })}
@@ -181,7 +194,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
                 variant={choice === "reject" ? "danger" : "secondary"}
                 minimum={minimum}
                 onOpenChange={(open) => {
-                  setOpened(open ? { choice, read: current } : null);
+                  setChecked((previous) => (previous === null ? null : { ...previous, opened: open ? choice : null }));
                 }}
                 run={decide(choice)}
               />
@@ -189,7 +202,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
           ))}
         </div>
       ) : null}
-      <LeftOpen counts={leftOut} waitingElsewhere={waiting.waitingElsewhere} />
+      <LeftOpen counts={leftOut} waitingElsewhere={elsewhere} />
       {outcome === null ? null : (
         <div role="status" className="space-y-1">
           <p>{t(outcome.choice === "accept" ? "batches.acceptances.accepted" : "batches.acceptances.rejected", { count: outcome.outcome.decided })}</p>
