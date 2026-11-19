@@ -4,6 +4,8 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ApprovalPageServer } from "../../src/approvalPage/approvalPageServer.js";
+import { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
@@ -142,6 +144,36 @@ describe("a waiting tool version answered in the web app, through the running co
     await expect(stopped).resolves.toBe("protocol_version_unsupported");
     expect(readPairingRecord(serverDirectory)).toEqual(pairing);
     expect(fs.existsSync(path.join(serverDirectory, `pairing-ended-${connectorId}.json`))).toBe(false);
+  });
+
+  // Spec: once `runConnector` has resolved, none of the work it started still runs: none of it writes a log line.
+  it("ends the work it started in the background before it says it has ended", async () => {
+    // The API routes' check, started in the background, fails only once the runtime has stopped
+    // everything else: the approval page, the last of its own parts, has stopped.
+    let failLate = (): void => undefined;
+    let lateFailureDone = (): void => undefined;
+    const lateFailure = new Promise<void>((resolve) => { lateFailureDone = resolve; });
+    vi.spyOn(CapabilityReporter.prototype, "refreshApiRoutes").mockReturnValue(new Promise<void>((_resolve, reject) => {
+      failLate = () => { reject(new Error("fictional late failure")); };
+    }));
+    const stopPage = ApprovalPageServer.prototype.stop;
+    vi.spyOn(ApprovalPageServer.prototype, "stop").mockImplementation(async function (this: ApprovalPageServer) {
+      await stopPage.call(this);
+      setImmediate(() => { failLate(); lateFailureDone(); });
+    });
+    const { hub, stopped, sink } = await runningConnector();
+    let ended = false;
+    void stopped.then(() => { ended = true; });
+    const writtenAfterEnd: string[] = [];
+    const write = sink.write.bind(sink);
+    vi.spyOn(sink, "write").mockImplementation((line: string) => {
+      if (ended) writtenAfterEnd.push((JSON.parse(line) as { event: string }).event);
+      write(line);
+    });
+    hub.send("connector.revoked", {});
+    await expect(stopped).resolves.toBe("revoked");
+    await lateFailure;
+    expect(writtenAfterEnd).toEqual([]);
   });
 
   // Spec: refusal belongs to the running pairing; a newly approved replacement stays (R1-S2).
