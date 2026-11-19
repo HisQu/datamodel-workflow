@@ -251,7 +251,7 @@ def rehearsal_case(
             evidence, summary=f"{found}; a question finds its expected answers there.", witness=True
         )
     if alone:
-        summary = f"{found}; the data model alone already gives its questions' answers."
+        summary = f"{found}; the data model alone already answers the questions listed."
         return _with_findings(replace(evidence, summary=summary), (q.title for q in alone))
     return replace(evidence, summary=f"{found}; no question finds its expected answers there.")
 

@@ -57,7 +57,12 @@ if TYPE_CHECKING:
 
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.ontology import OntologyService
-    from dmw.kernel.checks import CheckReport, CompetencyQuestionCheck, ReasoningProfile
+    from dmw.kernel.checks import (
+        CheckReport,
+        CheckResult,
+        CompetencyQuestionCheck,
+        ReasoningProfile,
+    )
     from dmw.kernel.refs import CollectionVersionRef
 
 ENTITY_PREFIX_DECLARATION: Final = f"@prefix entity: <{LOCAL_ENTITY_NAMESPACE}> .\n"
@@ -146,7 +151,7 @@ class InstanceDataService:
             content_version, graph.encode(), reasoning_profile, questions
         )
         problems = (*_claim_problems(claims), *_gate_problems(report))
-        return _checked(checked.statements, problems, report, _unlisted_violations(report))
+        return _checked(checked.statements, problems, report)
 
     async def check_terms(
         self, content_version: CollectionVersionRef, *, prefixes: str, statements: Sequence[str]
@@ -318,26 +323,22 @@ def _checked(
     statements: tuple[tuple[str, ...], ...],
     problems: Sequence[InstanceProblem],
     report: CheckReport | None,
-    unlisted: int = 0,
 ) -> CheckedInstanceData:
-    """Each problem once: the first `_MAXIMUM_PROBLEMS` listed, all of them counted, with the
-    `unlisted` ones the engine counted beyond its own listing."""
+    """Each problem once, the first `_MAXIMUM_PROBLEMS` listed. The count takes the gate's
+    violations as the engine counts them, every occurrence, listed or not, and every other
+    problem once, so it never depends on where a listing stops."""
     distinct = tuple(dict.fromkeys(problems))
-    return CheckedInstanceData(
-        statements, distinct[:_MAXIMUM_PROBLEMS], report, len(distinct) + unlisted
-    )
-
-
-def _unlisted_violations(report: CheckReport) -> int:
-    """The gate's violations the engine counted but did not list (its listing limit)."""
-    return sum(
-        max(
-            0,
-            (result.violation_count or 0)
-            - sum(finding.severity is FindingSeverity.VIOLATION for finding in result.findings),
+    count = len(distinct)
+    if report is not None:
+        blocking = acceptance_gate(report).blocking
+        listed = {problem for result in blocking for problem in _violation_problems(result)}
+        count = sum(problem not in listed for problem in distinct) + sum(
+            len(_violation_problems(result))
+            if result.violation_count is None
+            else result.violation_count
+            for result in blocking
         )
-        for result in acceptance_gate(report).blocking
-    )
+    return CheckedInstanceData(statements, distinct[:_MAXIMUM_PROBLEMS], report, count)
 
 
 def _claim_problems(claims: Sequence[ClaimKind]) -> tuple[InstanceProblem, ...]:
@@ -367,15 +368,19 @@ def _gate_problems(report: CheckReport) -> tuple[InstanceProblem, ...]:
         what = _BLOCKING_NAMES[result.kind]
         if result.status is CheckStatus.CANNOT_RUN:
             problems.append(InstanceProblem(None, f"The {what} could not run: {result.summary}"))
-        for finding in result.findings:
-            if finding.severity is FindingSeverity.VIOLATION:
-                where = f" at {finding.focus}" if finding.focus else ""
-                problems.append(
-                    InstanceProblem(
-                        None, f"{_FINDING_NAMES[result.kind]}{where}: {finding.message}"
-                    )
-                )
+        problems.extend(_violation_problems(result))
     return tuple(problems)
+
+
+def _violation_problems(result: CheckResult) -> list[InstanceProblem]:
+    """The violations a blocking result lists, as problems."""
+    problems: list[InstanceProblem] = []
+    for finding in result.findings:
+        if finding.severity is FindingSeverity.VIOLATION:
+            where = f" at {finding.focus}" if finding.focus else ""
+            message = f"{_FINDING_NAMES[result.kind]}{where}: {finding.message}"
+            problems.append(InstanceProblem(None, message))
+    return problems
 
 
 _BLOCKING_NAMES: Final = {

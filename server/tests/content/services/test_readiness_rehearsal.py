@@ -88,7 +88,7 @@ def test_a_question_the_data_model_alone_answers_is_no_witness() -> None:
 
     assert rehearsal.status is CheckStatus.PASSED
     assert not rehearsal.witness
-    assert "the data model alone already gives" in rehearsal.summary
+    assert "the data model alone already answers the questions listed" in rehearsal.summary
     assert "CQ-8" not in rehearsal.summary
     assert rehearsal.findings == (titled.title,)
 
