@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, type ReactElement } from "react";
+import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { createPath, useLocation } from "react-router";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -54,10 +54,12 @@ function useProjectOfPlace(asked: PlaceAsked | null): ReactElement | null {
   const cache = useContext(ThingProjectsContext);
   const { projects, mayChoose, reloadProjects } = useProjectList();
   const readable = useMemo(() => (projects.status === "loaded" ? projects.value.filter(mayChoose).map(({ projectId }) => projectId) : null), [projects, mayChoose]);
-  // The decision reads the list as it is, but runs again only when the thing does: a list read again keeps the page.
+  // The decision reads the list as it was last read, but runs again only when the thing does: a list
+  // read again (a project renamed) keeps the tab's place, its page and its sidebar.
   const readableNow = useRef(readable);
-  useEffect(() => { readableNow.current = readable; });
-  const listLoaded = readable !== null;
+  useEffect(() => { if (readable !== null) readableNow.current = readable; });
+  const [listLoaded, setListLoaded] = useState(false);
+  if (readable !== null && !listLoaded) setListLoaded(true);
   const isAsked = asked !== null;
   const tabProject = asked?.tabProject ?? null;
   const thingKind = asked?.thingKind ?? null;

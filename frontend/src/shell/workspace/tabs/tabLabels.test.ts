@@ -17,5 +17,7 @@ describe("Recently closed", () => {
     expect(refused).toBe(i18n.t("sections.sources"));
     // A page outside every project names no project.
     expect(closedTabLabel({ route: "/profile", name: "Fictional profile" }, projectName, i18n.t)).toBe("Fictional profile");
+    // Sol r1 S2: a title saved before addresses named their project may name one the person can't open now.
+    expect(closedTabLabel({ route: "/documents/doc-1@v1", name: "Fictional entry of project B" }, projectName, i18n.t)).toBe(i18n.t("sections.sources"));
   });
 });

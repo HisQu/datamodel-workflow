@@ -288,9 +288,8 @@ describe("what a tab reads to open a thing of another project under this project
 // Spec: the fix check of 19 Nov: a lookup that never settles left the tab loading for good.
 it("gives up on a lookup that never answers after its deadline, with a retry, and never shows the page", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  vi.mocked(readThread).mockImplementationOnce((_threadId, signal) => new Promise((_resolve, reject) => {
-    signal?.addEventListener("abort", () => { reject(new DOMException("The read was stopped.", "AbortError")); });
-  }));
+  // A read that waits on something no abort reaches (Sol r1 S1: the build check after a malformed answer).
+  vi.mocked(readThread).mockImplementationOnce(() => new Promise(() => undefined));
   const { routes } = await open(["/p/project-b/threads/run-a"]);
   const retry = () => [...container().querySelectorAll("button")].some((button) => button.textContent === i18n.t("errors.retry"));
   expect(retry()).toBe(false);
@@ -299,6 +298,17 @@ it("gives up on a lookup that never answers after its deadline, with a retry, an
   expect(routes()).toEqual(["/p/project-b/threads/run-a"]);
   expect(shown).toEqual([]);
   expect(retry()).toBe(true);
+});
+
+// Spec: the orchestrator's decision 1 of 19 Nov ("a list read again keeps the page") and Sol r1 S4: renaming a
+// project reads the list again; the tab keeps its place, its page and its sidebar, and asks nothing again.
+it("keeps a tab's page when the window reads the project list again", async () => {
+  await open(["/p/project-a/threads/run-a"]);
+  const before = shown.length;
+  await act(async () => { windowProjects?.reloadProjects(); await Promise.resolve(); });
+  await settle();
+  expect(shown.length).toBe(before);
+  expect(readThread).toHaveBeenCalledTimes(1);
 });
 
 // Spec: the fix check of 19 Nov (P2): the Data model showing a Run's slice (F95) showed another project's Run over this project's data model.
