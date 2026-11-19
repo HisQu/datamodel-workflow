@@ -204,6 +204,12 @@ export class WorkspaceController {
     }
     const tab = tabById(this.model, from) ?? activeTab(this.model);
     if (tab === null) return;
+    // A link to content opens its page once: a tab already on it is focused, as at the start.
+    const open = placement === "content" ? tabShowing(this.model, route) : null;
+    if (open !== null) {
+      this.model.doAction(selectTab(open.getId()));
+      return;
+    }
     switch (this.contentOpening.resolve(placement)) {
       case "active":
         this.navigateTab(tab, route, replace);
