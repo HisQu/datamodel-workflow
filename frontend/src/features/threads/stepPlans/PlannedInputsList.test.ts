@@ -255,9 +255,11 @@ it("says under a part's input card why it isn't filled", () => {
 // value the card opens with, so a card does not move while someone writes into it.
 it("gives a text with no value yet the full row, and keeps a short code's card compact while a long text is typed into it", () => {
   const research = missing("research", [TEXT], false);
-  const pool: PlannedInput = { ...missing("pool", [TEXT], false), required: false, source: "workflow_default", value: "abox", default: "abox" };
   function Host() {
     const [values, setValues] = useState<GivenValues>({});
+    // A start re-plans with what is typed: the plan gives the typed value back as the input's value.
+    const typed = values.pool;
+    const pool: PlannedInput = { ...missing("pool", [TEXT], false), required: false, source: "workflow_default", value: typeof typed === "string" ? typed : "abox", default: "abox" };
     return createElement(PlannedInputsList, { inputs: [research, pool], stepName: (key: string) => key, values, onChange: setValues });
   }
   act(() => { root.render(createElement(Host)); });

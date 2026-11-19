@@ -117,8 +117,11 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const reference = itemReferenceOf(input);
         const item = reference === null ? null : (items.get(reference) ?? null);
         const unfilled = unfilledOf(input);
-        // Prose gets the full row, a short code keeps its compact card: by the value it opens with (19 Nov).
-        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages) === "text" && textNeedsRow(prefilled);
+        // Prose gets the full row, a short code keeps its compact card: by the value it opens with (19 Nov). A
+        // start re-plans with what is typed and the plan echoes it as the input's value, so once a person types, the
+        // declared default decides, and the card stays where it was.
+        const opening = given === undefined ? prefilled : input.default;
+        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages) === "text" && textNeedsRow(opening);
         return (
           <InputCard
             key={key}
