@@ -1,10 +1,8 @@
-import fs from "node:fs";
-
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 
 import { writeTextFileAtomically } from "../storage/atomicJsonFile.js";
 import { isBuiltInAgent } from "./agentCatalogue.js";
-import { ConfigurationError, parseConfiguration } from "./loadConfiguration.js";
+import { ConfigurationError, parseConfiguration, readConfigurationText } from "./loadConfiguration.js";
 import { parseServerOrigin } from "./serverOrigin.js";
 
 export type ConfigurationChange = "changed" | "unchanged";
@@ -162,26 +160,18 @@ export class ConfigurationWriter {
   }
 
   private read(): string {
-    try {
-      return fs.existsSync(this.configurationFile) ? fs.readFileSync(this.configurationFile, "utf8") : "";
-    } catch (error) {
-      throw unusable(this.configurationFile, "read", error);
-    }
+    return readConfigurationText(this.configurationFile);
   }
 
+  /** A file the PC does not let DMW replace (locked, read-only) is refused like one DMW cannot change safely; it stays as it was. */
   private write(text: string): void {
     parseConfiguration(text, this.configurationFile);
     try {
       writeTextFileAtomically(this.configurationFile, text);
     } catch (error) {
-      throw unusable(this.configurationFile, "written", error);
+      throw new ConfigurationError(this.configurationFile, [`it could not be written (${(error as NodeJS.ErrnoException).code ?? "unknown error"})`]);
     }
   }
-}
-
-/** A file the PC does not let DMW read or replace (locked, read-only): refused like one DMW cannot change safely; it stays as it was. */
-function unusable(configurationFile: string, failed: "read" | "written", error: unknown): ConfigurationError {
-  return new ConfigurationError(configurationFile, [`it could not be ${failed} (${(error as NodeJS.ErrnoException).code ?? "unknown error"})`]);
 }
 
 /** The agent's own table as the file writes it, or `undefined` without one. */

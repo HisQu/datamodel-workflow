@@ -162,6 +162,9 @@ export class RuntimeAgentControl implements AgentControl {
     const agent = this.input.configuration.agents[agentId];
     if (agent === undefined || agentProgramOf(agent)?.bundledPackage == null) return false;
     try {
+      // As the file says now: an agent another connector on this PC turned off is not switched.
+      const saved = loadConfiguration(this.input.configurationFile).agents[agentId];
+      if (saved === undefined || agentProgramOf(saved)?.bundledPackage == null) return false;
       const change = new ConfigurationWriter(this.input.configurationFile).setAgentProgram(agentId, program);
       // Unchanged in the file but not here: another connector on this PC saved it; this one runs it now too.
       if (change === "changed" || agent.program !== program) this.apply(agentId);

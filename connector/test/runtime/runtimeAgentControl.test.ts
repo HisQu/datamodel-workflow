@@ -247,11 +247,30 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       expect(control.useTestedProgram("claude-code")).toBe("not_available");
       read.mockRestore();
 
+      // Another connector on this PC turned the agent off: it is not switched, and keeps running here as it was.
+      const turnedOff = untouched.replace(`[agents.claude-code]
+program = "own"`, `[agents.claude-code]
+program = "own"
+enabled = false`);
+      fs.writeFileSync(file, turnedOff, "utf8");
+      expect(control.useTestedProgram("claude-code")).toBe("not_available");
+      expect(fs.readFileSync(file, "utf8")).toBe(turnedOff);
+      expect(configuration.agents["claude-code"]?.program).toBe("own");
+
       // Another connector on this PC already saved the tested program: this one switches what it runs too.
       fs.writeFileSync(file, untouched.replace(`[agents.claude-code]
 program = "own"`, `[agents.claude-code]
 program = "bundled"`), "utf8");
       expect(configuration.agents["claude-code"]?.program).toBe("own");
+      // The file becomes unreadable between the check and taking it in: refused, not thrown.
+      let reads = 0;
+      const lateRead = vi.spyOn(fs, "readFileSync").mockImplementation(((target: fs.PathOrFileDescriptor, ...rest: unknown[]) => {
+        if (target === file && ++reads === 3) throw Object.assign(new Error("fictional denial"), { code: "EACCES" });
+        return (readFile as (...args: unknown[]) => unknown)(target, ...rest);
+      }) as typeof fs.readFileSync);
+      expect(control.useTestedProgram("claude-code")).toBe("not_available");
+      expect(reads).toBe(3);
+      lateRead.mockRestore();
       expect(control.useTestedProgram("claude-code")).toBe("switched");
       expect(configuration.agents["claude-code"]?.program).toBe("bundled");
       expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("bundled");
