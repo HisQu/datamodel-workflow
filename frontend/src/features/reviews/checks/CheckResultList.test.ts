@@ -97,4 +97,19 @@ describe("the one list of check results", () => {
 
     expect(text([consistency])).not.toContain("questions:");
   });
+
+  // Spec: #216 cut 2 (ADR-0045) and P-F: a question asked over an example for the version's readiness reads by its
+  // sentence alone, as the question's own check does, and counts in no question line of the checks.
+  it.each(["en", "de"])("names a readiness question by its sentence, without its ID (%s)", async (language) => {
+    await i18n.changeLanguage(language);
+    const asked = { ...question("pass", "CQ-8: Which fictional amount does the report state?", "Recovered its rows."), kind: "question" };
+
+    const markup = text([asked]);
+
+    expect(markup).toContain("Which fictional amount does the report state?");
+    expect(markup).not.toContain("CQ-8");
+    expect(markup).toContain(i18n.t("reviews.checks.kinds.question"));
+    expect(markup).not.toContain("question: ");
+    expect(markup).not.toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 1, notChecked: 0 }));
+  });
 });

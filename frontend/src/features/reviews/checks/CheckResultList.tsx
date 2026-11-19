@@ -10,12 +10,16 @@ const SHOWN_FINDINGS = 5;
 
 const QUESTION_KIND = "competency_question";
 
+/** A question asked over an example for the version's readiness (ADR-0045): titled as the question, counted in no question line. */
+const READINESS_QUESTION_KIND = "question";
+
 /** The stable ID a question's text starts with ("PCQ-9: ", "CQ-12a: "): it names the question in documents, never on the screen (P-F). */
 const QUESTION_ID = /^[A-Z]+-\d+[a-z]?:\s+/u;
 
 /** A result's title as people read it: a question by its sentence alone. */
 function shownTitle(result: CheckResult): string | null {
-  return result.title !== null && result.kind === QUESTION_KIND ? result.title.replace(QUESTION_ID, "") : result.title;
+  const question = result.kind === QUESTION_KIND || result.kind === READINESS_QUESTION_KIND;
+  return result.title !== null && question ? result.title.replace(QUESTION_ID, "") : result.title;
 }
 
 /**

@@ -23,6 +23,7 @@ const checks = (model: readonly CheckResult[], process: readonly CheckResult[]):
   processStatus: "pass",
   processResults: process,
   failingFocuses: new Set(),
+  readiness: { status: "not_checked", summary: "Not exercised.", cases: [] },
 });
 
 describe("the version's check chip (design pass section 9)", () => {
@@ -53,5 +54,13 @@ describe("the version's check chip (design pass section 9)", () => {
       key: "pass",
       count: 2,
     });
+  });
+
+  // Spec: #216 (ADR-0045): readiness is a claim about the version for its examples, no merge rule; the chip counts
+  // the checks alone, so a version not ready for its examples still reads as its checks say.
+  it("leaves the version's readiness for its examples out of the chip", () => {
+    const failing = { ...checks([result("a", "pass")], []), readiness: { status: "fail" as const, summary: "A case fails.", cases: [result("r", "fail")] } };
+
+    expect(versionCheckSummary(failing)).toEqual(versionCheckSummary(checks([result("a", "pass")], [])));
   });
 });
