@@ -16,7 +16,7 @@
       "key": "convert_documents",
       "role": "main",
       "start": "automatic",
-      "step": "01a17af9-081d-72ed-bd7f-bcf9ff84c070@3840f123c8d251842e11fa87cb6476b9cf7d90dc"
+      "step": "01a17af9-081d-72ed-bd7f-bcf9ff84c070@8f85b11be765a724667fc174b7917344f1dc7746"
     },
     {
       "input_bindings": {

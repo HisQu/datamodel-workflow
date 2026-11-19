@@ -9,21 +9,30 @@
 # [translations."de"]
 # name = "convert_text_documents"
 # description = "Konvertiert TXT-, Markdown-, HTML-, DOCX- und PDF-Dateien der ausgewählten Quellversion."
+# input_labels = {"documents" = "Quelldateien", "rules" = "Segmentierungsregeln"}
+# input_descriptions = {"documents" = "Die Quellversion, die konvertiert wird: ein hochgeladener Ordner oder ein Repository.", "rules" = "Die geprüften Regeln, die jedes Dokument in Einträge und Abschnitte teilen."}
+# output_labels = {"corpus" = "Dokumente", "findings" = "Befunde"}
+# output_descriptions = {"corpus" = "Die konvertierten Dokumente, zum Import ins Korpus vorgeschlagen.", "findings" = "Anzahlen, Abschnittsgrößen und was genauer anzusehen ist, für die Person, die den Import prüft."}
 #
 # [inputs.documents]
+# label = "Source files"
 # accepts = ["source_version"]
 # required = true
-# description = "The bound source version, staged for the run: an uploaded folder or a repository."
+# description = "The source version to convert: an uploaded folder or a repository."
 #
 # [inputs.rules]
+# label = "Segmentation rules"
 # accepts = ["item"]
 # required = true
-# description = "The reviewed segmentation rules (dmw-text-segmentation/1)."
+# description = "The reviewed rules that split each document into entries and segments."
 #
 # [outputs.corpus]
+# label = "Documents"
 # kind = "corpus_import"
+# description = "The converted documents, proposed for import into the corpus."
 #
 # [outputs.findings]
+# label = "Findings"
 # kind = "text"
 # description = "Counts, segment sizes and what needs a look, for the person checking the import."
 #
