@@ -91,10 +91,10 @@ async function keep(itemId: string): Promise<void> {
 }
 
 async function words(text: string): Promise<void> {
-  const input = container.querySelector<HTMLInputElement>("input[type=text]");
+  const input = container.querySelector<HTMLTextAreaElement>("textarea");
   if (input === null) throw new Error("no question words");
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, text);
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(input, text);
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await Promise.resolve();
   });

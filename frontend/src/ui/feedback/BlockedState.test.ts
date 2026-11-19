@@ -65,10 +65,10 @@ it("says what is missing, who has it and who can add one, and asks for it with t
   expect(container.textContent).toContain("You need “Propose changes”");
   expect(container.textContent).toContain("Contributors and Administrators have it. Ada Fiktiva or Bruno Beispiel can add you.");
 
-  const reason = container.querySelector<HTMLInputElement>("input");
+  const reason = container.querySelector<HTMLTextAreaElement>("textarea");
   await act(async () => {
     if (reason === null) return;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(reason, " To correct three regests ");
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(reason, " To correct three regests ");
     reason.dispatchEvent(new Event("input", { bubbles: true }));
     await Promise.resolve();
   });

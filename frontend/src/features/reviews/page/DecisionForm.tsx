@@ -121,8 +121,10 @@ export default function DecisionForm({
             />
             <span>{t("reviews.merge.acknowledge")}</span>
           </OptionLabel>
-          <input
+          <TextArea
             className={FORM_COMPACT_CONTROL_CLASS}
+            rows={1}
+            singleLine
             autoFocus={true}
             value={input.note}
             aria-label={t("reviews.merge.note")}

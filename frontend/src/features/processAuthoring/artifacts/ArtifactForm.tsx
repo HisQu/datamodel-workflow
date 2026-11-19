@@ -27,6 +27,7 @@ import RowHints from "./RowHints";
 import { CONTROL_ROW_TEXT_CLASS } from "../shared/authoringStyles";
 import Field from "../../../ui/forms/Field";
 import OptionLabel from "../../../ui/forms/OptionLabel";
+import TextArea from "../../../ui/forms/TextArea";
 
 export interface ArtifactBase {
   readonly reference: string;
@@ -106,7 +107,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
           <FieldProblems check={check} path="name" />
           <Field label={t("authoring.artifact.description")}>
             {(control) => (
-              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={artifact.description ?? ""} onChange={(event) => { setArtifact(withDescription(artifact, event.target.value)); }} />
+              <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={1} singleLine value={artifact.description ?? ""} onChange={(event) => { setArtifact(withDescription(artifact, event.target.value)); }} />
             )}
           </Field>
           <FieldProblems check={check} path="description" />

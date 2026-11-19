@@ -111,7 +111,7 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
           </Field>
           <Field label={t("authoring.step.agent.promptDescription")}>
             {(control) => (
-              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={draft.description} onChange={(event) => { onChange({ ...draft, description: event.target.value }, null); }} />
+              <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={1} singleLine value={draft.description} onChange={(event) => { onChange({ ...draft, description: event.target.value }, null); }} />
             )}
           </Field>
           <Field label={t("authoring.step.agent.promptText")}>

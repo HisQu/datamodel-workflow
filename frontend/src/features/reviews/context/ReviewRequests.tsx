@@ -164,8 +164,10 @@ function RequestRow({ request, people, onChanged }: { request: ReviewRequest; pe
             });
           }}
         >
-          <input
-            className={`${FORM_COMPACT_CONTROL_CLASS} min-w-0 flex-1`}
+          <TextArea
+            className={`${FORM_COMPACT_CONTROL_CLASS} basis-full`}
+            rows={1}
+            singleLine
             aria-label={t("reviews.collaboration.requests.declineReason")}
             placeholder={t("reviews.collaboration.requests.declineReason")}
             value={reason}

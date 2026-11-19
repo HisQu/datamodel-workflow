@@ -16,6 +16,7 @@ import Section from "../../../ui/forms/Section";
 import { defaultValueOf, emptyEntry, valueOfText, type CapabilityOverrideEntry, type CapabilityOverridesContent } from "./overrideDrafts";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import TextArea from "../../../ui/forms/TextArea";
 
 export interface CapabilityOverridesBase {
   readonly reference: string;
@@ -167,7 +168,7 @@ function EntryFields({ entry, vocabulary, check, index, onChange }: EntryFieldsP
       </Field>
       <Field label={t("authoring.capabilities.note")} className="sm:col-span-2">
         {(control) => (
-          <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={entry.note} maxLength={2000} placeholder={t("authoring.capabilities.notePlaceholder")} onChange={(event) => { onChange({ ...entry, note: event.target.value }); }} />
+          <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={1} singleLine value={entry.note} maxLength={2000} placeholder={t("authoring.capabilities.notePlaceholder")} onChange={(event) => { onChange({ ...entry, note: event.target.value }); }} />
         )}
       </Field>
       <div className="sm:col-span-2">

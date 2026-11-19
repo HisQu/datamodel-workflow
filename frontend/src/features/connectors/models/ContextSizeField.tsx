@@ -9,6 +9,7 @@ import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import { itemEditAt, type ItemTarget } from "../../processAuthoring/draft/itemEdits";
 import { useThreadContext } from "../../threads/page/threadPageContext";
 import { contextSizeItem, contextTokensOfText, unknownContextSizeOf, type ContextSizeSubject } from "./contextSizeOverride";
+import TextArea from "../../../ui/forms/TextArea";
 
 /**
  * Asks for a model's context size where the model is picked, while no source knows it (F39), and
@@ -44,8 +45,8 @@ function ContextSizeQuestion({ subject }: { subject: ContextSizeSubject }) {
         <Field label={t("connectors.models.contextSize.tokens")}>
           {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} inputMode="numeric" value={text} onChange={(event) => { setText(event.target.value); }} />}
         </Field>
-        <Field label={t("connectors.models.contextSize.note")}>
-          {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} maxLength={2000} placeholder={t("connectors.models.contextSize.notePlaceholder")} value={note} onChange={(event) => { setNote(event.target.value); }} />}
+        <Field label={t("connectors.models.contextSize.note")} className="sm:col-span-2">
+          {(control) => <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={1} singleLine maxLength={2000} placeholder={t("connectors.models.contextSize.notePlaceholder")} value={note} onChange={(event) => { setNote(event.target.value); }} />}
         </Field>
       </div>
       <AddToChangeSet

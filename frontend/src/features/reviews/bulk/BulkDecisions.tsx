@@ -11,6 +11,7 @@ import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { bulkKeepableCandidates, bulkMarkableRows } from "./bulkSelection";
 import OptionLabel from "../../../ui/forms/OptionLabel";
+import TextArea from "../../../ui/forms/TextArea";
 
 /**
  * Bulk decisions, only where safe (curation-ui.md CU-9): mark OK the units I curate that
@@ -154,8 +155,10 @@ function Checklist({
         ))}
       </ul>
       {needsReason ? (
-        <input
+        <TextArea
           className={FORM_COMPACT_CONTROL_CLASS}
+          rows={1}
+          singleLine
           aria-label={t("reviews.collaboration.bulk.reason")}
           placeholder={t("reviews.collaboration.bulk.reason")}
           value={reason}

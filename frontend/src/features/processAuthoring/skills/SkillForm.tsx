@@ -21,6 +21,7 @@ import Section from "../../../ui/forms/Section";
 import { bundledFileRow, NEW_SKILL, skillContent, skillDraftProblems, type BundledFileRow, type SkillDraft } from "./skillDraft";
 import Field from "../../../ui/forms/Field";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import TextArea from "../../../ui/forms/TextArea";
 
 /**
  * The form for a new skill (processes.md P-4, Johannes 2026-10-19: "not only create
@@ -57,7 +58,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
           <FieldProblems check={check} path="name" />
           <Field label={t("authoring.skill.description")} hint={t("authoring.skill.descriptionHelp")}>
             {(control) => (
-              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={draft.description} onChange={(event) => { setDraft({ ...draft, description: event.target.value }); }} />
+              <TextArea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={1} singleLine value={draft.description} onChange={(event) => { setDraft({ ...draft, description: event.target.value }); }} />
             )}
           </Field>
           <FieldProblems check={check} path="description" />

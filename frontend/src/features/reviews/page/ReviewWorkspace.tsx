@@ -98,7 +98,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const setOutlineOpen = narrowStep ? setNarrowOutlineOpen : setStoredOutlineOpen;
   const setContextOpen = narrowStep ? setNarrowContextOpen : setStoredContextOpen;
   const filterInput = useRef<HTMLInputElement>(null);
-  const noteInput = useRef<HTMLInputElement>(null);
+  const noteInput = useRef<HTMLTextAreaElement>(null);
   const marking = useSubmission();
   const loaded = review.state.status === "loaded" ? review.state.value : null;
   const people = useMemberNames(loaded?.changeSet.projectId ?? null);
