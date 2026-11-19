@@ -314,8 +314,13 @@ Status: decided by Johannes on 26 Oct (F10's split)
   19 Nov): it opens at its rows and grows with its text up to most of the window, then
   scrolls. CSS `field-sizing` sizes it where the browser has it; elsewhere (Firefox, Safari
   before 26.2) TextArea sets its height as the text changes, but not when only the width
-  changes. A step input of `xsd:string` is one, two lines high; numbers and one-line values
-  stay input fields. The `text-area` check in `shared-components.json` keeps raw text areas
+  changes. `singleLine` makes it one logical line, for what an input field held before
+  (reasons, descriptions, the version change line): it wraps on screen, holds no line
+  break, and Enter presses the form's default button. A recorded change's reason is
+  `ui/forms/ReasonField`. A step input's control comes from its types
+  (`stepPlans/valueControl.ts`): a string starts on one line, grows and keeps line breaks,
+  and its card takes the full row; a type with no view is one logical line; numbers stay
+  number fields. The `text-area` check in `shared-components.json` keeps raw text areas
   out.
 
 ## WA-9 · One Importieren button on Dokumente (F4)
