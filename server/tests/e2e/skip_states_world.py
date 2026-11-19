@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import StepContent
 from dmw.kernel.json_forms import compact_json_text
+from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import (
     _ok,
     accept_turn,
@@ -29,9 +30,9 @@ from tests.api.threads_setup import (
     message,
     receive_until,
 )
-from tests.e2e.run_actions_world import _started
+from tests.e2e.run_actions_world import ANNOTATIONS, _started
 from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
-from tests.support import at, facts_of
+from tests.support import at, facts_of, step_progress
 from tests.threads.batch_support import REVIEW_OUTPUT_STEP
 from tests.threads.fictional_threads import finished_payload
 
@@ -151,7 +152,8 @@ def _deferred(
     world: ApiWorld, connector: WebSocketTestSession, workflow: str, version: str
 ) -> tuple[str, str]:
     """A batch over the world's one entry that leaves reviews for the end; its child's agent
-    turn finishes, the batch passes the review over, and the acceptance step waits."""
+    submits its marks and finishes, the batch passes the review over, and the acceptance step
+    waits."""
     facts = facts_of(world.thread_body)
     bindings = facts["bindings"]
     assert isinstance(bindings, dict)
@@ -182,6 +184,18 @@ def _deferred(
     start = receive_until(connector, "turn.start")["payload"]
     assert isinstance(start, dict)
     accept_turn(connector, start)
+    submitted = _tool(
+        world,
+        str(at(start, "mcp", "token")),
+        "submit_annotations",
+        {
+            "annotations": [
+                {"segment_path": path, "quote": words, "label": label}
+                for path, words, label in ANNOTATIONS
+            ]
+        },
+    )
+    assert submitted["isError"] is False, submitted
     connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
     receive_until(connector, "turn.finished.ack")
     child = _waiting_child(world, batch_id)
@@ -191,15 +205,17 @@ def _deferred(
 def _waiting_child(world: ApiWorld, batch_id: str) -> str:
     """The batch's child, once its review is passed over."""
     deadline = time.monotonic() + SETTLE_SECONDS
+    progress: dict[str, object] = {}
     while time.monotonic() < deadline:
         items = world.client.get(f"/api/batches/{batch_id}/items", headers=world.headers).json()
         child = items[0]["thread_id"] if items else None
         if child is not None:
             overview = _ok(world.client.get(f"/api/threads/{child}", headers=world.headers))
-            if '"skipped"' in compact_json_text(at(overview, "facts")):
+            progress = step_progress(overview)
+            if progress.get("review") == "skipped":
                 return str(child)
         time.sleep(0.5)
-    message_text = "The batch did not pass its child's review over in time."
+    message_text = f"The batch did not pass its child's review over in time: {progress}"
     raise AssertionError(message_text)
 
 
