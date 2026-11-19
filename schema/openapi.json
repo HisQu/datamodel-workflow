@@ -2419,6 +2419,28 @@
         "title": "BulkKeepBody",
         "type": "object"
       },
+      "BulkMark": {
+        "additionalProperties": false,
+        "description": "One decision a curator gave several results together (#100): each result's own\ndecision carries it, so the group is told apart from single decisions, also after a\nretry. Decided by the orchestrator on Johannes's delegation of 19 Nov; built\nprovisionally, awaiting acceptance. Read since the skip record's first cut, before any\nserver writes it, so a rollback to that cut still reads it.",
+        "properties": {
+          "bulk_id": {
+            "description": "The key of the one request that gave the decision, as its client sent it; a retry\nsends it again. Its format is the request's, checked where the request arrives.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Bulk Id",
+            "type": "string"
+          },
+          "size": {
+            "description": "How many results the decision was given to.",
+            "minimum": 2,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": ["bulk_id", "size"],
+        "title": "BulkMark",
+        "type": "object"
+      },
       "BulkMarkBody": {
         "additionalProperties": false,
         "properties": {
@@ -5408,6 +5430,13 @@
             "title": "Answer Key"
           },
           "at": {"format": "date-time", "title": "At", "type": "string"},
+          "bulk": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/BulkMark"},
+              {"type": "null"}
+            ],
+            "description": "Given to several results together (#100); absent on a single decision."
+          },
           "comment": {
             "description": "Markdown; required to reject or withdraw, so the decision always says why.",
             "maxLength": 10000,

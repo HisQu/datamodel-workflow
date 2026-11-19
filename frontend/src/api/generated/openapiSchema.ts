@@ -6730,6 +6730,27 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * BulkMark
+         * @description One decision a curator gave several results together (#100): each result's own
+         *     decision carries it, so the group is told apart from single decisions, also after a
+         *     retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; built
+         *     provisionally, awaiting acceptance. Read since the skip record's first cut, before any
+         *     server writes it, so a rollback to that cut still reads it.
+         */
+        BulkMark: {
+            /**
+             * Bulk Id
+             * @description The key of the one request that gave the decision, as its client sent it; a retry
+             *     sends it again. Its format is the request's, checked where the request arrives.
+             */
+            bulk_id: string;
+            /**
+             * Size
+             * @description How many results the decision was given to.
+             */
+            size: number;
+        };
         /** BulkMarkBody */
         BulkMarkBody: {
             /**
@@ -8570,6 +8591,8 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** @description Given to several results together (#100); absent on a single decision. */
+            bulk?: components["schemas"]["BulkMark"] | null;
             /**
              * Comment
              * @description Markdown; required to reject or withdraw, so the decision always says why.
