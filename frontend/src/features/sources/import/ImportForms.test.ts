@@ -193,7 +193,7 @@ describe("Lokal", () => {
 
     await click("Upload and run the import");
 
-    expect(document.body.textContent).toContain("“Fictional plays” already holds these files, but they aren’t in “Fictional plays” yet.");
+    expect(document.body.textContent).toContain("These files were uploaded before, but they aren’t in “Fictional plays” yet.");
     expect(document.body.textContent).not.toContain("nothing new to import");
     expect([...document.body.querySelectorAll("a")].find((link) => link.textContent === "Open the Run")?.getAttribute("href")).toBe("/threads/thread-1");
     expect(onStarted).not.toHaveBeenCalled();

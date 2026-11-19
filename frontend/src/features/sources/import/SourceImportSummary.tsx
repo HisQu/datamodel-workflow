@@ -24,7 +24,7 @@ export default function SourceImportSummary({ projectId, outcome, onStarted }: {
         ) : (
           <>
             <p>{upload.commit === null
-              ? t("sources.import.result.uploadNotImported", { source: upload.sourceName, corpus: outcome.corpusName })
+              ? t("sources.import.result.uploadNotImported", { corpus: outcome.corpusName })
               : t("sources.import.result.uploaded", { count: upload.fileCount, commit: shortReference("gitObject", upload.commit), source: upload.sourceName, corpus: outcome.corpusName })}</p>
             <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.commit} onStarted={startsRun ? onStarted : undefined} />
           </>
