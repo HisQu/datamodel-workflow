@@ -27,7 +27,7 @@
       "key": "read_files",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@406f8bde2309c3c5d9f07a5e47a49f5332113b53"
+      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@dbeab0acd28bbb3f8bd6d986b9e326e320e68e36"
     },
     {
       "input_bindings": {

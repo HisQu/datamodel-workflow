@@ -12,7 +12,7 @@
 # input_labels = {"candidates" = "Vorgeschlagene Änderung", "existing" = "Vorhandene Fragen"}
 # input_descriptions = {"candidates" = "Die Änderung, deren neue und geänderte Kompetenzfragen geprüft werden.", "existing" = "Die Kompetenzfragen, die das Datenmodell bereits stellt."}
 # setting_labels = {"coverage" = "Fragenliste", "similarity" = "Ähnlichkeitsschwelle"}
-# setting_descriptions = {"coverage" = "Ob die Änderung die Liste des Agenten mit den Fragen enthalten muss, die sie abdeckt (required), oder nicht (none); mit der Liste wird jede neue oder geänderte Frage markiert, die sie nicht nennt, und die darin vorgeschlagenen Fragen werden ergänzt.", "similarity" = "Wie ähnlich sich zwei Fragen sein müssen, von 0 bis 1, um als mögliche Dubletten zu gelten."}
+# setting_descriptions = {"coverage" = "Ob die Liste des Agenten mit den Fragen, die die Änderung abdeckt, geprüft wird: bei required muss die Änderung die Liste enthalten, jede neue oder geänderte Frage, die sie nicht nennt, wird markiert, und eine dort vorgeschlagene Frage wird vorgeschlagen, sofern sie keine wiederholt; bei none wird die Liste nicht gelesen.", "similarity" = "Wie ähnlich sich zwei Fragen sein müssen, von 0 bis 1, um als mögliche Dubletten zu gelten."}
 # output_labels = {"consolidated" = "Vorgeschlagene Bearbeitungen", "matches" = "Ähnliche Fragen", "report" = "Bericht"}
 # output_descriptions = {"consolidated" = "Die für die Änderung vorgeschlagenen Bearbeitungen: eine Frage, die das Datenmodell schon stellt, wird entfernt, und die vom Agenten vorgeschlagenen Fragen werden ergänzt; nichts wird übernommen.", "matches" = "Die Fragen des Datenmodells und die anderen Fragen derselben Änderung, die eine neue wiederholt oder doppeln könnte, die ähnlichsten zuerst.", "report" = "Für jede neue oder geänderte Frage, wie sie sich zu den Fragen des Datenmodells und zu den anderen Fragen der Änderung verhält."}
 #
@@ -33,7 +33,7 @@
 # type = "enum"
 # values = ["none", "required"]
 # default = "none"
-# description = "Whether the change must hold the agent's list of the questions it covers (required) or not (none); with the list, every new or changed question it does not name is flagged, and the questions the agent suggests in it are added."
+# description = "Whether the agent's list of the questions the change covers is checked: with required, the change must hold the list, every new or changed question it does not name is flagged, and a question the agent suggests there is proposed unless it repeats one; with none, the list is not read."
 #
 # [parameters.similarity]
 # label = "Similarity threshold"

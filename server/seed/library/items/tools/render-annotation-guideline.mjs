@@ -12,7 +12,7 @@
 // input_labels = {"label_list" = "Labelliste", "properties" = "Annotationseigenschaften", "terms" = "Begriffe"}
 // input_descriptions = {"label_list" = "Die Labels, die beim Annotieren verwendet werden.", "properties" = "Die Liste, die angibt, welche Eigenschaften eines Begriffs seine Auslöserphrasen, Beispiele und Anmerkungen enthalten.", "terms" = "Die Klassen und Eigenschaften des Datenmodells mit ihren Auslöserphrasen."}
 // setting_labels = {"include_term_iris" = "Begriffsadressen zeigen", "language" = "Sprache", "snippet_words" = "Wörter um Beispiele", "title" = "Titel"}
-// setting_descriptions = {"include_term_iris" = "Ob die Webadresse jedes Begriffs in der Richtlinie steht.", "language" = "Die Sprache, deren Wortlaut von Labels, Definitionen und Anmerkungen die Richtlinie bevorzugt, etwa en für Englisch oder de für Deutsch; Überschriften und allgemeine Grundsätze bleiben englisch.", "snippet_words" = "Wie viele Wörter um eine Auslöserphrase jedes Beispiel zeigt.", "title" = "Der Titel der Richtlinie."}
+// setting_descriptions = {"include_term_iris" = "Ob die Webadresse jedes Begriffs in der Richtlinie steht.", "language" = "Die Sprache, in der die Richtlinie die Kategorienamen, Definitionen und Anmerkungen des Datenmodells bevorzugt, etwa en für Englisch oder de für Deutsch; die Labels bleiben, wie die Labelliste sie nennt, und die festen Überschriften und allgemeinen Grundsätze bleiben englisch.", "snippet_words" = "Wie viele Wörter um eine Auslöserphrase jedes Beispiel zeigt.", "title" = "Der Titel der Richtlinie."}
 // output_labels = {"guideline" = "Richtlinie"}
 // output_descriptions = {"guideline" = "Die Annotationsrichtlinie, geschrieben aus den Labels und den Begriffen des Datenmodells."}
 //
@@ -45,7 +45,7 @@
 // type = "string"
 // pattern = "^[a-z]{2,3}$"
 // default = "en"
-// description = "The language whose wording of labels, definitions and notes the guideline prefers, such as en for English or de for German; its headings and general principles stay in English."
+// description = "The language in which the guideline prefers the data model's category names, definitions and notes, such as en for English or de for German; the labels stay as the label list names them, and the fixed headings and general principles stay in English."
 //
 // [parameters.snippet_words]
 // label = "Words around examples"

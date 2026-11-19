@@ -50,7 +50,7 @@
     "title": "Annotation guideline from the current label list and ontology"
   },
   "requirements": [],
-  "tool": "01a15806-d722-75c5-a78e-28c21211b044@26cdb13fd7ebac05bf0d301a1c9b8f1724a7e0af",
+  "tool": "01a15806-d722-75c5-a78e-28c21211b044@189d8ac4d2f53ebae66c56bad3f9ee239f348666",
   "translations": {
     "de": {
       "description": "Erstellt die Annotationsrichtlinie aus der Labelliste und den Begriffskarten der Ontologie durch Code ohne Prompt und schlägt sie zur Prüfung vor.",
