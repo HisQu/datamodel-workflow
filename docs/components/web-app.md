@@ -313,13 +313,14 @@ Status: decided by Johannes on 26 Oct (F10's split)
 - Every text area is `ui/forms/TextArea` (IM-RULES, "A field fits what is typed into it",
   19 Nov): it opens at its rows and grows with its text up to most of the window, then
   scrolls. CSS `field-sizing` sizes it where the browser has it; elsewhere (Firefox, Safari
-  before 26.2) TextArea sets its height as the text changes, but not when only the width
-  changes. `singleLine` makes it one logical line, for what an input field held before
+  before 26.2) TextArea sets its height when the text or the field's width changes (a
+  narrower pane, a field shown from a closed disclosure); it starts no taller than its cap. `singleLine` makes it one logical line, for what an input field held before
   (reasons, descriptions, the version change line): it wraps on screen, holds no line
   break, and Enter presses the form's default button. A recorded change's reason is
   `ui/forms/ReasonField`. A step input's control comes from its types
-  (`stepPlans/valueControl.ts`): a string starts on one line, grows and keeps line breaks,
-  and its card takes the full row; a type with no view is one logical line; numbers stay
+  (`stepPlans/valueControl.ts`): a string starts on one line, grows and keeps line breaks;
+  its card takes the full row when the value it opens with is empty, long or has a line
+  break, and stays compact for a short code, whatever is typed later; a type with no view is one logical line; numbers stay
   number fields. The `text-area` check in `shared-components.json` keeps raw text areas
   out.
 

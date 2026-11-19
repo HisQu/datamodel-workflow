@@ -15,7 +15,7 @@ import FilledText, { VALUE_PREVIEW_CLASS } from "./FilledText";
 import { shownValue, sourceNote, sourceText, type StepNameOf } from "./planText";
 import { partItemReference, promptPartTitle } from "./promptPartWords";
 import PlannedValueField from "./PlannedValueField";
-import { valueControlOf } from "./valueControl";
+import { textNeedsRow, valueControlOf } from "./valueControl";
 import { picksItsValue } from "./valuePicking";
 import ValueEditor from "./ValueEditor";
 
@@ -117,8 +117,8 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const reference = itemReferenceOf(input);
         const item = reference === null ? null : (items.get(reference) ?? null);
         const unfilled = unfilledOf(input);
-        // Text written here may be sentences: its card takes the full row (19 Nov).
-        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages) === "text";
+        // Prose gets the full row, a short code keeps its compact card: by the value it opens with (19 Nov).
+        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages) === "text" && textNeedsRow(prefilled);
         return (
           <InputCard
             key={key}

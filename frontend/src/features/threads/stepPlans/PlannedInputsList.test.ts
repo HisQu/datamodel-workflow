@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { literalType, processTerm } from "../../../api/content/processTerms";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import type { PromptParts } from "../../../api/threads/promptPartsApi";
 import i18n from "../../../i18n";
-import PlannedInputsList from "./PlannedInputsList";
+import PlannedInputsList, { type GivenValues } from "./PlannedInputsList";
 
 /**
  * Spec: the 1a taste round (T2, the product lead, 31 Oct): an input's own editor, by its kind,
@@ -251,3 +251,26 @@ it("says under a part's input card why it isn't filled", () => {
   expect(card?.querySelector("[role='alert']")).not.toBeNull();
 });
 
+// Johannes, 19 Nov, and Sol r1: prose gets the row, a short code keeps its compact card, by the
+// value the card opens with, so a card does not move while someone writes into it.
+it("gives a text with no value yet the full row, and keeps a short code's card compact while a long text is typed into it", () => {
+  const research = missing("research", [TEXT], false);
+  const pool: PlannedInput = { ...missing("pool", [TEXT], false), required: false, source: "workflow_default", value: "abox", default: "abox" };
+  function Host() {
+    const [values, setValues] = useState<GivenValues>({});
+    return createElement(PlannedInputsList, { inputs: [research, pool], stepName: (key: string) => key, values, onChange: setValues });
+  }
+  act(() => { root.render(createElement(Host)); });
+  const cardOfField = (label: string) => container.querySelector(`textarea[aria-label="${label}"]`)?.closest("li");
+  expect(cardOfField("research")?.className).toContain("sm:col-span-2");
+  expect(cardOfField("pool")?.className).not.toContain("sm:col-span-2");
+
+  const field = container.querySelector<HTMLTextAreaElement>('textarea[aria-label="pool"]');
+  act(() => {
+    if (field === null) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "Ein langer Text, der weit über einen kurzen Code hinausgeht und mehrere Zeilen füllt.");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(field?.value).toContain("Ein langer Text");
+  expect(cardOfField("pool")?.className).not.toContain("sm:col-span-2");
+});
