@@ -6,7 +6,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { joinThroughLink, previewJoinLink, type JoinLinkOffer } from "../../api/joinLinksApi";
 import { UiErrorException } from "../../errors/uiError";
 import i18n from "../../i18n";
-import { readLastProject } from "../../projects/lastProject";
 import { HOME_PATH } from "../../shared/routing/appPaths";
 import { writeStoredString } from "../../shared/storage/storedString";
 import JoinLinkPage from "./JoinLinkPage";
@@ -107,7 +106,8 @@ it("says which group of which project the person joined, and opens that project"
   expect(container.textContent).toContain(i18n.t("joinLink.joined", { group: readers(), project: "Fictional register" }));
   await openProject();
   expect(container.textContent).toBe(`elsewhere /p/fictional-project${HOME_PATH}`);
-  expect(readLastProject()).toBe("fictional-other-project");
+  // Joining doesn't write the project last worked in: the address names the project.
+  expect(localStorage.getItem("dmw.selectedProject")).toBe("fictional-other-project");
 });
 
 it("tells a person in the group already where they are, with the same way into the project", async () => {
