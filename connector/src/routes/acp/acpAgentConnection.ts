@@ -62,12 +62,18 @@ function answerWithin<T>(connection: ClientConnection, answer: Promise<T>, metho
   const stop = (): void => { connection.close(); };
   if (stopSignal?.aborted === true) stop();
   else stopSignal?.addEventListener("abort", stop, { once: true });
-  return withTimeout(answer, limit.milliseconds, () => new AgentAnswerTimeoutError(`The agent did not answer ${method} in time.`))
-    .then((reply) => {
+  // The check and the listener's removal in one step: no Stop closes the connection after it.
+  return withTimeout(answer, limit.milliseconds, () => new AgentAnswerTimeoutError(`The agent did not answer ${method} in time.`)).then(
+    (reply) => {
+      stopSignal?.removeEventListener("abort", stop);
       if (stopSignal?.aborted === true) throw new Error(`Stopped while the agent answered ${method}.`);
       return reply;
-    })
-    .finally(() => { stopSignal?.removeEventListener("abort", stop); });
+    },
+    (error: unknown) => {
+      stopSignal?.removeEventListener("abort", stop);
+      throw error;
+    },
+  );
 }
 
 /** The system would not start the agent's program; `systemError` is its reason (such as `EACCES`), never a path. */
