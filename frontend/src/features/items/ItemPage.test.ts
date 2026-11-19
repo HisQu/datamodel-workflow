@@ -97,7 +97,15 @@ describe("a tool's page", () => {
     expect(views.map((view) => [view.dataset["language"], view.textContent])).toEqual([["python", code]]);
     expect(container.textContent).not.toContain('"code":');
     expect(container.textContent).toContain(i18n.t("authoring.toolPage.takes"));
-    expect(container.textContent).toContain("dmw-fictional-converter");
+  });
+
+  it("keeps the packages behind a closed fold that counts them (IM-RULES P-C)", async () => {
+    await openToolPage();
+    const fold = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("authoring.toolPage.packages", { count: 1 }));
+    const section = fold?.closest("section");
+    expect(section?.textContent).not.toContain("dmw-fictional-converter");
+    await act(async () => { fold?.click(); await Promise.resolve(); });
+    expect(section?.textContent).toContain("dmw-fictional-converter");
   });
 
   it("names each part by its label where it has one and explains it", async () => {

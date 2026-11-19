@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ToolEnvironment, ToolTexts } from "../../../api/content/itemsApi";
 import type { ToolParameter, ToolScript } from "../../../api/content/authoring/processContentDecoders";
@@ -6,18 +7,20 @@ import { formatDate } from "../../../shared/formatting/dateTimes";
 import { formatDuration } from "../../../shared/formatting/durations";
 import Section from "../../../ui/forms/Section";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
+import ExpandableSection from "../../../ui/layout/ExpandableSection";
 import { CardMetaLine, InputCard, kindsText } from "../../workflows";
 
 /**
  * What a tool declares, in words a historian reads (P-F): what it takes and gives, the
  * settings a step may give it, the limits of a run and, for Python, the packages its code
- * pins. Inputs, settings and outputs are the input cards a step's inputs use, each under its
+ * pins, behind a closed fold, since few need them (IM-RULES P-C). Inputs, settings and outputs are the input cards a step's inputs use, each under its
  * label and with its description in the person's language where the tool gives them (the
  * item body's `toolTexts`); here the descriptions stay visible, since explaining the tool is
  * the page's job.
  */
 export default function ToolDeclaration({ tool, texts, environment }: { tool: ToolScript; texts: ToolTexts | null; environment: ToolEnvironment | null }) {
   const { t, i18n } = useTranslation();
+  const [packagesShown, setPackagesShown] = useState(false);
   const megabytes = (value: number) => new Intl.NumberFormat(i18n.language, { style: "unit", unit: "megabyte", unitDisplay: "short" }).format(value);
   const card = (part: keyof ToolTexts, name: string, type: string, need: string | null) => {
     const text = texts?.[part][name];
@@ -47,7 +50,12 @@ export default function ToolDeclaration({ tool, texts, environment }: { tool: To
         </ul>
       </Section>
       {environment === null ? null : (
-        <Section title={t("authoring.toolPage.packages")}>
+        <ExpandableSection
+          title={t("authoring.toolPage.packages", { count: environment.dependencies.length })}
+          expanded={packagesShown}
+          onToggle={() => { setPackagesShown((shown) => !shown); }}
+          bodyClassName="space-y-3"
+        >
           <p className="text-sm">{t("authoring.toolPage.python", { version: environment.requires_python.replace(/^==/, "") })}</p>
           <dl className="space-y-1 text-sm">
             {environment.dependencies.map((dependency) => {
@@ -56,7 +64,7 @@ export default function ToolDeclaration({ tool, texts, environment }: { tool: To
             })}
           </dl>
           <p className="app-text-muted text-xs">{t("authoring.toolPage.packagesAsOf", { date: formatDate(environment.exclude_newer, i18n.language) })}</p>
-        </Section>
+        </ExpandableSection>
       )}
     </>
   );
