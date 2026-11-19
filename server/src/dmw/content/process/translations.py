@@ -161,7 +161,7 @@ def translated_label(
     of 3 Nov); a label the Workflow authored differently keeps its words (Sol review)."""
     step = () if filled is None or filled[1] != label else ((filled[0], filled[2]),)
     for name, texts in ((input_name, translations), *step):
-        found = _translation(texts, language)
+        found: Translation | None = _translation(texts, language)
         translated = None if found is None else (found.input_labels or {}).get(name)
         if translated is not None:
             return translated
