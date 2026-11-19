@@ -276,3 +276,40 @@ it("gives a text with no value yet the full row, and keeps a short code's card c
   expect(field?.value).toContain("Ein langer Text");
   expect(cardOfField("pool")?.className).not.toContain("sm:col-span-2");
 });
+
+// Sol, fix check 1: the card keeps the width it opened with across edits and re-plans, in both directions.
+function typeOnce(label: string, text: string): void {
+  const field = container.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${label}"]`);
+  act(() => {
+    if (field === null) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, text);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function showReplanned(opening: string, declared: string | null): void {
+  function Host() {
+    const [values, setValues] = useState<GivenValues>({});
+    // The plan gives a typed value back as the input's value, as a start's re-plan does.
+    const typed = values["note"];
+    const note: PlannedInput = { ...missing("note", [TEXT], false), source: "workflow_default", value: typeof typed === "string" ? typed : opening, default: declared };
+    return createElement(PlannedInputsList, { inputs: [note], stepName: (key: string) => key, values, onChange: setValues });
+  }
+  act(() => { root.render(createElement(Host)); });
+}
+
+const noteCard = () => container.querySelector('textarea[aria-label="note"]')?.closest("li")?.className ?? "";
+
+it("keeps the full row of a card that opened with a long text, though its declared default is short, when it is typed into", () => {
+  showReplanned("Ein langer vorbelegter Text aus dem Start, der weit über einen kurzen Code hinausgeht.", "de");
+  expect(noteCard()).toContain("sm:col-span-2");
+  typeOnce("note", "Ein langer vorbelegter Text aus dem Start, der weit über einen kurzen Code hinausgeht!");
+  expect(noteCard()).toContain("sm:col-span-2");
+});
+
+it("keeps the compact card of a short value with no declared default when it is typed into", () => {
+  showReplanned("de", null);
+  expect(noteCard()).not.toContain("sm:col-span-2");
+  typeOnce("note", "den");
+  expect(noteCard()).not.toContain("sm:col-span-2");
+});

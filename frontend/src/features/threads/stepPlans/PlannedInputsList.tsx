@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import type { PromptPart, PromptParts } from "../../../api/threads/promptPartsApi";
@@ -117,66 +118,65 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const reference = itemReferenceOf(input);
         const item = reference === null ? null : (items.get(reference) ?? null);
         const unfilled = unfilledOf(input);
-        // Prose gets the full row, a short code keeps its compact card: by the value it opens with (19 Nov). A
-        // start re-plans with what is typed and the plan echoes it as the input's value, so once a person types, the
-        // declared default decides, and the card stays where it was.
-        const opening = given === undefined ? prefilled : input.default;
-        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages) === "text" && textNeedsRow(opening);
+        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages) === "text";
         return (
-          <InputCard
-            key={key}
-            title={input.label}
-            facts={plannedCardFacts(input, item, t)}
-            need={input.required ? t("threads.current.inputs.required") : t("threads.current.inputs.optional")}
-            description={input.description}
-            onEdit={onEditItem}
-            className={writesText ? "sm:col-span-2" : undefined}
-          >
-            {editable ? (
-              <>
-                <PlannedValueField
-                  input={input}
-                  value={given ?? prefilled}
-                  onChange={(value) => { onChange({ ...values, [key]: value }); }}
-                  pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
-                  itemName={item?.name ?? null}
-                />
-                {/* What the prompt reads of the value given here, where that is more than the field shows: a picked item's text. */}
-                {filledOf(input) === (given ?? prefilled) ? null : filledText(item?.name ?? input.label, filledOf(input))}
-              </>
-            ) : input.made !== null ? (
-              // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value; it opens to
-              // the text the prompt reads from it (F148).
-              <Preview summary={valueText(input.made, t)} filled={filledOf(input)} />
-            ) : prefilled === null ? (
-              filledText(input.label, filledOf(input))
-            ) : typeof prefilled === "boolean" ? (
-              <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={prefilled} disabled={true} onChange={() => undefined} />
-            ) : (
-              <Preview summary={item === null ? shownValue(prefilled) : item.name} filled={filledOf(input)} />
+          <OpenedWidth key={key} opening={given ?? prefilled}>
+            {(needsRow) => (
+              <InputCard
+                title={input.label}
+                facts={plannedCardFacts(input, item, t)}
+                need={input.required ? t("threads.current.inputs.required") : t("threads.current.inputs.optional")}
+                description={input.description}
+                onEdit={onEditItem}
+                className={writesText && needsRow ? "sm:col-span-2" : undefined}
+              >
+                {editable ? (
+                  <>
+                    <PlannedValueField
+                      input={input}
+                      value={given ?? prefilled}
+                      onChange={(value) => { onChange({ ...values, [key]: value }); }}
+                      pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
+                      itemName={item?.name ?? null}
+                    />
+                    {/* What the prompt reads of the value given here, where that is more than the field shows: a picked item's text. */}
+                    {filledOf(input) === (given ?? prefilled) ? null : filledText(item?.name ?? input.label, filledOf(input))}
+                  </>
+                ) : input.made !== null ? (
+                  // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value; it opens to
+                  // the text the prompt reads from it (F148).
+                  <Preview summary={valueText(input.made, t)} filled={filledOf(input)} />
+                ) : prefilled === null ? (
+                  filledText(input.label, filledOf(input))
+                ) : typeof prefilled === "boolean" ? (
+                  <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={prefilled} disabled={true} onChange={() => undefined} />
+                ) : (
+                  <Preview summary={item === null ? shownValue(prefilled) : item.name} filled={filledOf(input)} />
+                )}
+                {unfilled === null ? null : <Unfilled part={unfilled} />}
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {given === undefined ? (
+                    ownEditor && input.source === "missing" ? null : <SourceLabel input={input} stepName={stepName} />
+                  ) : (
+                    <>
+                      <Chip tone="info" size="compact">{t("threads.current.inputs.changed")}</Chip>
+                      <button
+                        type="button"
+                        className="app-link"
+                        onClick={() => {
+                          const { [key]: _reset, ...rest } = values ?? {};
+                          onChange(rest);
+                        }}
+                      >
+                        {t("threads.current.inputs.reset")}
+                      </button>
+                    </>
+                  )}
+                </div>
+                {note === null ? null : <p className="app-text-muted text-xs">{note}</p>}
+              </InputCard>
             )}
-            {unfilled === null ? null : <Unfilled part={unfilled} />}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {given === undefined ? (
-                ownEditor && input.source === "missing" ? null : <SourceLabel input={input} stepName={stepName} />
-              ) : (
-                <>
-                  <Chip tone="info" size="compact">{t("threads.current.inputs.changed")}</Chip>
-                  <button
-                    type="button"
-                    className="app-link"
-                    onClick={() => {
-                      const { [key]: _reset, ...rest } = values ?? {};
-                      onChange(rest);
-                    }}
-                  >
-                    {t("threads.current.inputs.reset")}
-                  </button>
-                </>
-              )}
-            </div>
-            {note === null ? null : <p className="app-text-muted text-xs">{note}</p>}
-          </InputCard>
+          </OpenedWidth>
         );
       })}
     </ul>
@@ -212,6 +212,15 @@ function Unfilled({ part }: { part: PromptPart }) {
 
 /** Sources a run's value would override silently: an earlier step's output, the one a step will give, one an earlier Workflow made (F126), or the Thread's. */
 const FILLED_ELSEWHERE: ReadonlySet<PlannedInput["source"]> = new Set(["wired_output", "wired_pending", "carried_output", "context"]);
+
+/**
+ * Whether a text card takes the full row, decided once, from the value the card opens with, and kept for the card's
+ * life (19 Nov, Sol): edits and re-plans never move it. Prose gets the row, a short code keeps its compact card.
+ */
+function OpenedWidth({ opening, children }: { opening: unknown; children: (needsRow: boolean) => ReactNode }) {
+  const [needsRow] = useState(() => textNeedsRow(opening));
+  return children(needsRow);
+}
 
 function SourceLabel({ input, stepName }: { input: PlannedInput; stepName: StepNameOf }) {
   const { t } = useTranslation();
