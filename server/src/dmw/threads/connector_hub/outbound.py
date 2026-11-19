@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.ids import generate_uuid7
+from dmw.threads.protocol.agent_program_messages import AgentProgramRequest
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInRequest
 from dmw.threads.protocol.codec import (
     encode_server_message,
@@ -13,6 +14,7 @@ from dmw.threads.protocol.codec import (
 from dmw.threads.protocol.envelope import ErrorMessage, ProblemPayload
 from dmw.threads.protocol.page_messages import PageOpen
 from dmw.threads.protocol.server_messages import (
+    AgentProgramUseTestedMessage,
     AgentSessionClose,
     AgentSessionCloseMessage,
     AgentSessionCloseReason,
@@ -276,6 +278,21 @@ def agent_sign_in_start(now: datetime, agent_id: str) -> tuple[str, str]:
                 **envelope,
                 "type": "agent_sign_in.start",
                 "payload": AgentSignInRequest(agent_id=agent_id),
+            }
+        )
+    )
+    return frame, str(envelope["message_id"])
+
+
+def agent_program_use_tested(now: datetime, agent_id: str) -> tuple[str, str]:
+    """The frame and its message ID, which the connector's `agent_program.chosen` names."""
+    envelope = _envelope(now, None)
+    frame = encode_server_message(
+        AgentProgramUseTestedMessage.model_validate(
+            {
+                **envelope,
+                "type": "agent_program.use_tested",
+                "payload": AgentProgramRequest(agent_id=agent_id),
             }
         )
     )

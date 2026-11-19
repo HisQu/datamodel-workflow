@@ -87,6 +87,7 @@ async def _source(harness: GitHostHarness, tmp_path: Path) -> CollectionVersionR
     ).collection_id
     await harness.host.configure_mirror(source, MirrorIn(str(upstream), ("main",), None))
     fetched = await harness.host.fetch_mirror(source)
+    assert fetched is not None
     ((_branch, _old, commit),) = fetched.moved
     return CollectionVersionRef(collection_id=source, commit=commit)
 

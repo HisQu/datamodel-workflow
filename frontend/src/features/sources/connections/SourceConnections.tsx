@@ -73,6 +73,7 @@ function ConnectionRow({ view, corpusName, mayUpdate, refresh }: {
           )}
           <span role="status">{request?.thread && request.state !== "pending" ? <WorkspaceLink className="app-link underline" route={appPaths.thread(request.thread)}>{label}</WorkspaceLink> : label}</span>
           {request?.failure ? <span className="app-text-muted">{t(`sources.connections.failures.${request.failure}`)}</span> : null}
+          {status === "fetch_failed" && connection.fetchFailure ? <span className="app-text-muted">{t(`sources.connections.fetchFailures.${connection.fetchFailure}`)}</span> : null}
         </p>
         {mayRequestUpdate(connection, status) && mayUpdate ? <AppButton size="sm" disabled={state.status === "submitting"}
           onClick={() => { submit(async () => { await requestSourceUpdate(connection); refresh(); }); }}>{t("sources.connections.updateNow")}</AppButton> : null}

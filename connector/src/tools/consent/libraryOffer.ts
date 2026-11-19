@@ -1,5 +1,5 @@
 import type { ToolRunStart } from "../../protocol/messages.js";
-import { matchesGitBlobId } from "../gitBlobId.js";
+import { isToolVersionOfItsReference } from "../gitBlobId.js";
 import type { LibraryOffer } from "./consentStore.js";
 import { toolDetailsOfFile, type ToolDetails } from "./toolDetails.js";
 
@@ -14,7 +14,7 @@ export function libraryOfferOf(turn: ToolRunStart, offeredAt: Date): LibraryOffe
   if (library === null) return null;
   const tools: ToolDetails[] = [];
   for (const { tool, provenance } of library.tools) {
-    if (!tool.ref.endsWith(`@${tool.blob_id}`) || !matchesGitBlobId(tool.text, tool.blob_id)) return null;
+    if (!isToolVersionOfItsReference(tool)) return null;
     const details = toolDetailsOfFile(tool.ref, tool.text, provenance);
     if (details === null) return null;
     tools.push(details);

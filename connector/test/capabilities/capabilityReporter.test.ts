@@ -3,7 +3,10 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import type { AgentProgramCheck } from "../../src/agentPrograms/agentPrograms.js";
 import { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
+import { agentProgramOf, claudeAdapter } from "../../src/config/agentCatalogue.js";
+import { reportedProgram } from "../../src/routes/acp/agentIdentity.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
 import { checkOutbound, reportFactLimit } from "../../src/protocol/validation.js";
 import { FactStore, maximumObservationsPerRoute } from "../../src/capabilities/facts/factStore.js";
@@ -65,6 +68,39 @@ note = "checked by hand"
       provider_status: { state: "insufficient_credits", retry_after_seconds: 60, observed_at: "2026-10-20T09:00:00.000Z" },
     });
     expect(report.agents[0]).toMatchObject({ agent_id: "fake", status: "ready", runtime: "acp" });
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41), identity scope provisional, awaiting Johannes: the
+  // agent's name and version and an observed LLM ID leave the PC only shape-checked; raw values stay local.
+  it("reports the agent's identity and observed LLM IDs only shape-checked, keeping the agent listed", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    useFakeAgent("unchecked_identity");
+    await reporter.discoverAgents();
+    reporter.observeContextWindow("fake", "Bearer dmwm_fictionaltoken0123456789", { tokens: 100_000, authoritative: true });
+    const report = reporter.buildReport("0192f0d0-0000-7000-8000-000000000009");
+    const agent = report.agents.find((reported) => reported.agent_id === "fake");
+    expect(agent).toMatchObject({ status: "ready", agent_info: { name: "fake", title: "Fake agent", version: null } });
+    expect(JSON.stringify(report.facts)).not.toContain("Bearer");
+    expect(reporter.facts().some((fact) => fact.subject.model_id === "Bearer dmwm_fictionaltoken0123456789")).toBe(true);
+    expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report }, null, "0192f0d0-0000-7000-8000-000000000009"))).toEqual([]);
+  });
+
+  // ADR-0046 D-5, S-10 (#203): the app shows which program an agent runs and the tested one, from the report.
+  it("reports an agent's program as a choice and release versions only, and a configured command as none", async () => {
+    const program = agentProgramOf({ adapter: claudeAdapter });
+    if (program === null) throw new Error("The Claude adapter names a program.");
+    const own: AgentProgramCheck = { kind: "found", program, choice: "own", bundled: { version: "2.1.300", present: false, downloadable: true }, installed: null, path: "/fictional/claude", identity: null, ownership: "user", version: "2.1.311" };
+    expect(reportedProgram(own)).toEqual({ choice: "own", version: "2.1.311", tested_version: "2.1.300", tested_present: false });
+    expect(reportedProgram({ ...own, version: "C:\\Users\\Fictional\\claude.exe" })).toMatchObject({ version: null });
+    expect(reportedProgram({ kind: "missing", program, choice: "bundled", bundled: null, installed: null })).toEqual({ choice: "bundled", version: null, tested_version: null, tested_present: false });
+    expect(reportedProgram(null)).toBeNull();
+
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    const report = reporter.buildReport("0192f0d0-0000-7000-8000-00000000000a");
+    expect(report.agents.find((reported) => reported.agent_id === "fake")?.program).toBeNull();
+    const withProgram = { ...report, agents: report.agents.map((agent) => ({ ...agent, program: reportedProgram(own) })) };
+    expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report: withProgram }, null, "0192f0d0-0000-7000-8000-00000000000a"))).toEqual([]);
   });
 
   it("reports a missing key without asking the provider, and a refused key as such", async () => {

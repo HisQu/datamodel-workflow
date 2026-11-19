@@ -7,6 +7,7 @@ import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { AgentReport, CapabilityFact, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { currentModelIdOf, offeredModelsOf, offeredPermissionModesOf, offeredReasoningEffortsOf, type PermissionMode } from "../routes/acp/acpSessionOpener.js";
+import { isModelIdShaped, reportedAgentInfo, reportedProgram } from "../routes/acp/agentIdentity.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { agentProgramLine, checkAgentProgram, programFingerprint, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { agentCompatibility, type AgentCompatibility } from "./agentCompatibility.js";
@@ -347,7 +348,8 @@ export class CapabilityReporter implements AgentObservations {
       skill_servers: Object.keys(configuration.skill_servers),
       // The PC owner's agents at once (CN-14); `null`: unlimited.
       maximum_concurrent_turns: configuration.limits.agents_at_once === "unlimited" ? null : configuration.limits.agents_at_once,
-      facts: assembled.facts,
+      // An observed LLM ID is the agent's text: it leaves the PC only shape-checked (D-4); the PC's facts keep it.
+      facts: assembled.facts.filter((fact) => fact.source !== "observed" || fact.subject.model_id == null || isModelIdShaped(fact.subject.model_id)),
       gta: this.dependencies.gta.identity,
       approval_page: this.dependencies.approvalPageUrl == null ? null : { url: this.dependencies.approvalPageUrl },
     };
@@ -474,7 +476,7 @@ export class CapabilityReporter implements AgentObservations {
       agent_id: agentId,
       status,
       problem: reportedProblem(problem, reportMessageId, { agent_id: agentId }),
-      agent_info: initialized?.agentInfo ?? null,
+      agent_info: initialized?.agentInfo == null ? null : reportedAgentInfo(initialized.agentInfo, agentId),
       adapter: probe?.adapter ?? null,
       acp_protocol_version: initialized?.acpProtocolVersion ?? null,
       prompt_capabilities: initialized?.promptCapabilities ?? null,
@@ -486,6 +488,7 @@ export class CapabilityReporter implements AgentObservations {
       profile_kind: profileKind,
       runtime: "acp",
       model_catalogue: catalogueReport(state?.catalogue, budget),
+      program: reportedProgram(state?.program ?? null),
     };
   }
 

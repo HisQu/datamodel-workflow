@@ -93,10 +93,18 @@ describe("tool turns on the connector", () => {
     ["a denied read", { behaviour: "read_outside", parameters: { outside_file: path.resolve("package.json") } }, { code: "tool_failed", details: { reason: "access_denied" } }],
     ["too large output", { behaviour: "large_output" }, { code: "tool_output_too_large", details: { limit: "output_folder" } }],
     ["a non-zero exit", { behaviour: "exit_code" }, { code: "tool_failed", details: { reason: "exited_with_error", exit_code: 3 } }],
-    ["outputs it did not declare", { behaviour: "undeclared_output" }, { code: "tool_failed", details: { reason: "outputs_not_declared" } }],
   ] as const)("fails the turn on %s, with no outputs", async (_case, options, problem) => {
     const finished = await runToolTurn(options);
     expect(finished).toMatchObject({ outcome: "failed", provider_contact: "none", problem, run_report: { outputs: {} } });
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): a name the tool chose is its own word, here shaped like a
+  // credential; the Run gets the declared names it left out and how many others it wrote, nothing more.
+  it("fails the turn on outputs it did not declare, without naming them", async () => {
+    const finished = await runToolTurn({ behaviour: "undeclared_output" });
+    expect(finished).toMatchObject({ outcome: "failed", run_report: { outputs: {} }, problem: { code: "tool_failed" } });
+    expect(finished.problem?.details).toEqual({ reason: "outputs_not_declared", declared: ["expanded"], missing: [], undeclared_count: 1 });
+    expect(JSON.stringify(finished.problem)).not.toContain("Bearer");
   });
 
   it("is refused when the PC owner's profile denies item tools, and nothing is journaled", () => {
@@ -124,6 +132,29 @@ describe("tool turns on the connector", () => {
     expect(test.ofType("turn.accepted")[0]?.payload.turn_id).toBe(again.payload.turn_id);
     await eventually(() => test.toolResults().length === 1, 15_000);
     expect(test.toolResults()[0]?.outcome).toBe("completed");
+  });
+
+  it("refuses other tool bytes sent under a reference the owner approved, before anything runs: the approval is bound to the bytes", () => {
+    const test = setUp(undefined, "", true);
+    const approved = toolTurnStartMessage();
+    test.runner.handleTurnStart(approved);
+    const [waiting] = test.consentStore.openRequests();
+    if (waiting === undefined) throw new Error("No request waits.");
+    expect(test.consentStore.answerWhileWaiting(waiting.target, "approved", new Date(), "web_app")).toBe(true);
+
+    // A faulty or compromised server: another tool file with its own true blob ID, under the approved reference, with a digest that matches.
+    const other = toolTurnStartMessage({ variant: "other bytes" });
+    const approvedRef = approved.payload.run.tool.ref;
+    const run = {
+      ...other.payload.run,
+      tool: { ...other.payload.run.tool, ref: approvedRef },
+      request: { text: other.payload.run.request.text.replace(other.payload.run.tool.ref, approvedRef) },
+    };
+    test.runner.handleTurnStart({ ...other, payload: { ...other.payload, run, input_digest: turnInputDigest(run) } });
+
+    expect(test.ofType("turn.accepted")).toEqual([]);
+    expect(test.ofType("turn.rejected").at(-1)?.payload).toMatchObject({ turn_id: other.payload.turn_id, retriable: false, problem: { code: "turn_input_digest_mismatch", detail: "The tool file is not the version its reference names." } });
+    expect(test.journal.find(other.payload.turn_id)).toBeUndefined();
   });
 
   it("refuses a version the owner declined", () => {

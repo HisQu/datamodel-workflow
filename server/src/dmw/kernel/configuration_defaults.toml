@@ -297,6 +297,11 @@ request_timeout_seconds = 600
 # A mirror follows a public https:// address. Local paths are for tests.
 allow_local_mirrors = false
 mirror_check_interval_seconds = 30
+# One fetch of an upstream runs in the background, outside the source's write lock. A
+# 240 MB repository took 289 s on the server (19 Nov), so an hour leaves room for ten times
+# that; an upstream that sends next to nothing for two minutes is given up.
+mirror_fetch_deadline_seconds = 3600
+mirror_fetch_stall_seconds = 120
 # A Git token (a person's, or the one a connector gets for its workspace) works this long.
 token_lifetime_hours = 168
 # Most bytes a tool may receive from one source version (processes.md P-6). 2147483648 = 2 GiB.

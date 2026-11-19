@@ -127,6 +127,27 @@ class MirrorStatus(StrEnum):
     FETCHED = "fetched"
 
 
+class FetchFailure(StrEnum):
+    """Why a mirror fetch failed, as far as the server can tell; the web app words each."""
+
+    DEADLINE = "deadline"
+    """It ran past `mirror_fetch_deadline_seconds`; nothing it brought was kept."""
+    STALLED = "stalled"
+    """The upstream sent next to nothing for `mirror_fetch_stall_seconds`."""
+    UNREACHABLE = "unreachable"
+    """The upstream's address did not resolve or accept a connection."""
+    NOT_FOUND = "not_found"
+    """The upstream says the repository is not there, or needs access DMW lacks."""
+    ACCESS_WITHDRAWN = "access_withdrawn"
+    """The connection to the repository's host no longer grants access."""
+    NOT_CONFIGURED = "not_configured"
+    """External connections are not configured on this server."""
+    HISTORY_REWRITTEN = "history_rewritten"
+    """The upstream branch no longer continues DMW's copy; nothing was changed."""
+    OTHER = "other"
+    """Anything else; the server's log names the cause."""
+
+
 @dataclass(frozen=True, slots=True)
 class MirrorIn:
     """A pull mirror (SC-23): fetch `branches` of an HTTPS `remote` into the repository.

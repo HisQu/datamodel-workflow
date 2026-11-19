@@ -1,7 +1,7 @@
 """What a person asks of their own PC through the server, and waits on: open the connector's
-page there at a section (F85), start one agent's sign-in there (F122), or answer a tool
-version waiting there (TA-6). And one that waits on nothing: have its tray install the newer
-connector release (F159).
+page there at a section (F85), start one agent's sign-in there (F122), have one agent run the
+tested program there (ADR-0046 D-5), or answer a tool version waiting there (TA-6). And one
+that waits on nothing: have its tray install the newer connector release (F159).
 
 The server sends the request and waits up to `PC_REQUEST_ANSWER_SECONDS` for the
 connector's one answer, `in_reply_to` the request. The PC decides and does the rest itself;
@@ -16,12 +16,18 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.threads.connector_hub import outbound
+from dmw.threads.protocol.agent_program_messages import AGENT_PROGRAMS_FEATURE
+from dmw.threads.protocol.agent_sign_in_messages import AGENT_SIGN_IN_FEATURE
+from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.update_messages import UPDATES_FEATURE, UpdateRequested
 
 if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.threads.connector_hub.connection import ConnectorConnection
+    from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
+    from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
+    from dmw.threads.protocol.page_messages import PageOpening, PageSection
 
 PC_REQUEST_ANSWER_SECONDS: Final = 10
 """How long a web request waits for the connector's answer."""
@@ -81,3 +87,36 @@ async def send_update_install(
     if not await connection.send(outbound.update_install(now)):
         return PcRequestUnanswered.NO_ANSWER
     return UpdateRequested.SENT
+
+
+async def ask_page_open(
+    connection: ConnectorConnection, now: datetime, section: PageSection
+) -> PageOpening | PcRequestUnanswered:
+    """Open the connector's own page on its PC at `section`, signed in with a link only it
+    makes (feature `pages/1`, F85)."""
+    frame, message_id = outbound.page_open(now, section)
+    return await connection.page_openings.ask(
+        connection, feature=PAGES_FEATURE, frame=frame, message_id=message_id
+    )
+
+
+async def ask_agent_sign_in(
+    connection: ConnectorConnection, now: datetime, agent_id: str
+) -> AgentSignInStart | PcRequestUnanswered:
+    """Start one agent's own login on its PC (feature `agent_sign_in/1`, F122); only the person
+    there completes it."""
+    frame, message_id = outbound.agent_sign_in_start(now, agent_id)
+    return await connection.sign_in_starts.ask(
+        connection, feature=AGENT_SIGN_IN_FEATURE, frame=frame, message_id=message_id
+    )
+
+
+async def ask_tested_program(
+    connection: ConnectorConnection, now: datetime, agent_id: str
+) -> AgentProgramChoice | PcRequestUnanswered:
+    """Have one agent run the program the connector's release pins (feature `agent_programs/1`,
+    ADR-0046 D-5). The request names only the agent."""
+    frame, message_id = outbound.agent_program_use_tested(now, agent_id)
+    return await connection.program_choices.ask(
+        connection, feature=AGENT_PROGRAMS_FEATURE, frame=frame, message_id=message_id
+    )

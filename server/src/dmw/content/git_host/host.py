@@ -18,7 +18,6 @@ from dmw.content.domain.collections import CollectionKind, CollectionRecord
 from dmw.content.git_host import intake
 from dmw.content.git_host.intake import HEADS
 from dmw.content.git_host.mirror import (
-    HostState,
     check_mirror_settings,
     publish_tracked_branches,
     read_host_state,
@@ -33,6 +32,7 @@ from dmw.content.git_host.model import (
     RefUpdateRequest,
 )
 from dmw.content.git_host.push_policy import decide_push
+from dmw.content.git_host.quarantine import admit_quarantine
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
 from dmw.content.git_host.uploads import publish_upload
 from dmw.content.git_host.upstream_fetch import fetch_upstream
@@ -42,6 +42,7 @@ from dmw.content.versioning.ports import (
     UnreadableReferencesError,
 )
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.structured_logging import log_fields
@@ -60,6 +61,7 @@ if TYPE_CHECKING:
     from dmw.content.git_host.ports import UpstreamCredentials
     from dmw.content.git_host.ref_events import RefEventLogs
     from dmw.content.git_host.uploads import UploadedFile
+    from dmw.content.git_host.upstream_git import FetchLimits
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.versioning.ports import (
         CommitDescription,
@@ -80,6 +82,7 @@ _logger: Final = logging.getLogger(__name__)
 class GitRepositoryHost:
     __slots__ = (
         "_allow_local_mirrors",
+        "_fetch_limits",
         "_locks",
         "_logs",
         "_main_branch_name",
@@ -100,6 +103,7 @@ class GitRepositoryHost:
         root_directory: Path,
         main_branch_name: str,
         now: Callable[[], datetime],
+        fetch_limits: FetchLimits,
         allow_local_mirrors: bool = False,
         upstream_credentials: UpstreamCredentials | None = None,
     ) -> None:
@@ -109,6 +113,7 @@ class GitRepositoryHost:
         self._root_directory = root_directory
         self._main_branch_name = main_branch_name
         self._now = now
+        self._fetch_limits = fetch_limits
         self._allow_local_mirrors = allow_local_mirrors
         self._upstream_credentials = upstream_credentials
         self._locks: dict[CollectionId, asyncio.Lock] = {}
@@ -273,7 +278,8 @@ class GitRepositoryHost:
 
     async def configure_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
         """A private upstream's binding stays while the remote stays the same: it was
-        consented to for that repository (ADR-0035 D3)."""
+        consented to for that repository (ADR-0035 D3). Under the write lock, which a fetch
+        holds only to publish, so a fetch's publication can't overwrite the change."""
         record = await self.writable(repository_id)
         if record.kind is not CollectionKind.SOURCE:
             raise DmwError(
@@ -281,15 +287,18 @@ class GitRepositoryHost:
                 "Only a source follows an upstream.",
                 details={"field": "kind", "rule": "source_only"},
             )
-        current = await self.mirror_of(repository_id)
-        if (
-            mirror is not None
-            and mirror.credential_binding is None
-            and current is not None
-            and current.remote == mirror.remote
-        ):
-            mirror = replace(mirror, credential_binding=current.credential_binding)
-        await self.write_mirror(repository_id, mirror)
+        async with self.write_lock(repository_id):
+            current = await self.mirror_of(repository_id)
+            if (
+                mirror is not None
+                and mirror.credential_binding is None
+                and current is not None
+                and current.remote == mirror.remote
+            ):
+                mirror = replace(mirror, credential_binding=current.credential_binding)
+            # Cancelled mid-write, the lock is held until the write ends: a publication
+            # waiting for it reads the new settings, never the old ones it would write back.
+            await finish_despite_cancellation(self.write_mirror(repository_id, mirror))
 
     async def write_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
         """Check and store a source's mirror settings, also before its record is written
@@ -329,26 +338,35 @@ class GitRepositoryHost:
                 lambda: publish_upload(self._provider.open(repository_id), main, files, description)
             )
 
-    async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult:
-        """Fetch, then publish (`upstream_fetch`; a private upstream through module A)."""
+    async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult | None:
+        """Fetch outside the write lock, then admit and publish under it (`upstream_fetch`;
+        a private upstream through module A). `None`: the mirror's settings changed during
+        the fetch, so nothing was published; a failure of a remote no longer followed is
+        none of the source's. Its job (`mirror_jobs.py`) is the one caller."""
         record = await self.writable(repository_id)
         directory = self.directory_of(repository_id)
-        async with self.write_lock(repository_id):
-            state = await asyncio.to_thread(read_host_state, directory)
-            mirror = state.mirror_in
-            if mirror is None:
-                raise DmwError(
-                    ErrorCode.INVALID_VALUE,
-                    "This repository follows no upstream.",
-                    details={"field": "mirror_in", "rule": "configured"},
-                )
+        mirror = (await asyncio.to_thread(read_host_state, directory)).mirror_in
+        if mirror is None:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "This repository follows no upstream.",
+                details={"field": "mirror_in", "rule": "configured"},
+            )
+        try:
             return await fetch_upstream(
                 directory,
                 mirror,
                 project_id=record.project_id,
                 credentials=self._upstream_credentials,
-                publish=lambda: self._publish_mirror(repository_id, state, mirror),
+                limits=self._fetch_limits,
+                write_lock=self.write_lock(repository_id),
+                unchanged=lambda: self._follows(repository_id, mirror),
+                publish=lambda quarantine: self._publish_mirror(repository_id, mirror, quarantine),
             )
+        except DmwError:
+            if await asyncio.to_thread(self._follows, repository_id, mirror):
+                raise
+            return None
 
     async def events_after(
         self, repository_id: CollectionId, cursor: int, limit: int
@@ -375,34 +393,6 @@ class GitRepositoryHost:
             return log.read_after(cursor, limit)
 
         return await asyncio.to_thread(read)
-
-    async def run_due_mirrors(self) -> int:
-        """Fetch every mirror whose interval has passed; failures are logged and retried at
-        the next call. Returns how many fetches ran."""
-        ran = 0
-        directories = await asyncio.to_thread(lambda: sorted(self._root_directory.glob("*.git")))
-        for directory in directories:
-            try:
-                repository_id = CollectionId.parse(directory.name.removesuffix(".git"))
-                state = read_host_state(directory)
-                if not self._is_due(state):
-                    continue
-                ran += 1
-                await self.fetch_mirror(repository_id)
-            except DmwError as error:
-                _logger.warning(
-                    "Mirror fetch failed; trying again later",
-                    extra=log_fields(error_code=error.code.identifier, repository=directory.name),
-                )
-        return ran
-
-    def _is_due(self, state: HostState) -> bool:
-        mirror = state.mirror_in
-        if mirror is None or mirror.interval_seconds is None:
-            return False
-        if state.last_fetched_at is None:
-            return True
-        return (self._now() - state.last_fetched_at).total_seconds() >= mirror.interval_seconds
 
     def _publish(
         self, record: CollectionRecord, pusher: Pusher, requests: Sequence[RefUpdateRequest]
@@ -435,16 +425,29 @@ class GitRepositoryHost:
                 store.update_references(moves)
         return PushResult(tuple(outcomes))
 
+    def _follows(self, repository_id: CollectionId, fetched: MirrorIn) -> bool:
+        """Under the write lock: whether the source still follows the remote, branches and
+        binding that were fetched."""
+        current = read_host_state(self.directory_of(repository_id)).mirror_in
+        return current is not None and (
+            current.remote,
+            current.branches,
+            current.credential_binding,
+        ) == (fetched.remote, fetched.branches, fetched.credential_binding)
+
     def _publish_mirror(
-        self, repository_id: CollectionId, state: HostState, mirror: MirrorIn
+        self, repository_id: CollectionId, fetched: MirrorIn, quarantine: Path
     ) -> MirrorFetchResult:
+        """Under the write lock, after `_follows`: against the refs and settings as they are
+        now. A settings change or a push made during the fetch stays."""
+        directory = self.directory_of(repository_id)
+        state = read_host_state(directory)
+        admit_quarantine(directory, quarantine, fetched.branches)
         result = publish_tracked_branches(
             self._provider.open(repository_id),
-            {branch: _branch_reference_or_invalid(branch) for branch in mirror.branches},
+            {branch: _branch_reference_or_invalid(branch) for branch in fetched.branches},
         )
-        write_host_state(
-            self.directory_of(repository_id), replace(state, last_fetched_at=self._now())
-        )
+        write_host_state(directory, replace(state, last_fetched_at=self._now()))
         return result
 
     def unstorable_references(

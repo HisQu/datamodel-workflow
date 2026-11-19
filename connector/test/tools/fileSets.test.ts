@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { canonicalJsonText } from "../../src/protocol/canonicalJson.js";
 import { FileCache } from "../../src/tools/fileSets/fileCache.js";
 import { FileSetPaths, plainFileSetPath } from "../../src/tools/fileSets/filePaths.js";
-import type { FileSetReader } from "../../src/tools/fileSets/fileSetReader.js";
+import { FileSetStagingRefused, type FileSetReader } from "../../src/tools/fileSets/fileSetReader.js";
 import { allocationChargeBytes, stageFileSets, type StagingBudget } from "../../src/tools/fileSets/stageFileSets.js";
 import { gitBlobIdOfBytes } from "../../src/tools/gitBlobId.js";
 import { temporaryDirectory } from "../support/fixtures.js";
@@ -203,5 +203,16 @@ describe("file set paths (A-3)", () => {
     const reverse = new FileSetPaths(false);
     reverse.add("a/b");
     expect(() => { reverse.add("a"); }).toThrow(/one place twice/);
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): a path refusal is the stager's own, in DMW's words, so
+  // it reaches the Run as such instead of the generic staging sentence.
+  it("refuses a bad path with a staging refusal the Run may be told", () => {
+    const refusals = [
+      () => { new FileSetPaths(false).add("../outside"); },
+      () => { const twice = new FileSetPaths(false); twice.add("a"); twice.add("a"); },
+      () => { const nested = new FileSetPaths(false); nested.add("a"); nested.add("a/b"); },
+    ];
+    for (const refusal of refusals) expect(refusal).toThrow(FileSetStagingRefused);
   });
 });

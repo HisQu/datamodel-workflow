@@ -9,11 +9,13 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
+import CopyButton from "../../../ui/content/CopyButton";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
 import ConnectorRoutes from "./ConnectorRoutes";
 import { GUIDE_STARTS_AT_PAIRING } from "../setup/useConnectorSetup";
 import type { UpdateOffer } from "./connectorUpdate";
+import { pcDiagnosticsText } from "./pcDiagnostics";
 import PcRename from "./PcRename";
 import PcToolApproval from "./PcToolApproval";
 import PcUpdate from "./PcUpdate";
@@ -38,7 +40,7 @@ interface ConnectorPcLineProps {
 
 /**
  * One paired PC (F49, F78): its name and whether it is connected, or what to do to connect it.
- * Rename, its tool approval, the computer's own name once renamed, system, version, key
+ * Rename, Copy diagnostics, its tool approval, the computer's own name once renamed, system, version, key
  * fingerprint, the routes it reported (Q-93), Revoke and correcting which PC this browser is on
  * wait behind Details.
  */
@@ -74,6 +76,8 @@ export default function ConnectorPcLine({ connector, onChanged, update, thisPcAc
           )}
           <div className="flex flex-wrap gap-2">
             <PcRename connector={connector} onRenamed={onChanged} />
+            {/* A PC's own facts, for an issue; a DMW server host is no PC of the person's. */}
+            {connector.hostedByServer ? null : <CopyButton value={pcDiagnosticsText(connector)} variant="ghost">{t("connectors.list.copyDiagnostics")}</CopyButton>}
             {thisPcAction === undefined ? null : (
               <AppButton type="button" variant="ghost" size="xs" onClick={thisPcAction.onClick}>{thisPcAction.label}</AppButton>
             )}

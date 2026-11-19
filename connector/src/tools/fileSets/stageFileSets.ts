@@ -8,7 +8,7 @@ import type { FileSetReference } from "../../protocol/generated/serverToConnecto
 import type { FileCache } from "./fileCache.js";
 import { cacheKeyOf, matchesFileDigest, parsedFileDigest, type FileDigest } from "./fileDigest.js";
 import { FileSetPaths } from "./filePaths.js";
-import { fileContentsPageBytes, fileContentsPageFiles, fileSetPageEntries, type FileSetEntry, type FileSetReader } from "./fileSetReader.js";
+import { fileContentsPageBytes, fileContentsPageFiles, FileSetStagingRefused, fileSetPageEntries, type FileSetEntry, type FileSetReader } from "./fileSetReader.js";
 
 /**
  * What one run may stage on this PC, together over all its file sets: the PC owner's
@@ -59,16 +59,16 @@ export async function stageFileSets(
     .flatMap(([name, reference]) => (reference === undefined ? [] : [{ name, reference }]))
     .sort((left, right) => (left.name < right.name ? -1 : 1));
   if (named.length === 0) return {};
-  if (reader === null) throw new Error("A file set needs an authenticated turn read.");
+  if (reader === null) throw new FileSetStagingRefused("A file set needs an authenticated turn read.");
   const spent = { bytes: 0, files: 0 };
   const charge = (bytes: number, files: number): void => {
     spent.bytes += bytes;
     spent.files += files;
-    if (spent.bytes > budget.maximumBytes || spent.files > budget.maximumFiles) throw new Error("The tool's inputs are larger than this PC lets a run stage.");
+    if (spent.bytes > budget.maximumBytes || spent.files > budget.maximumFiles) throw new FileSetStagingRefused("The tool's inputs are larger than this PC lets a run stage.");
   };
   const staged: Record<string, StagedFileSet> = {};
   for (const { name, reference } of named) {
-    if (!inputNamePattern.test(name)) throw new Error("Invalid file set input name.");
+    if (!inputNamePattern.test(name)) throw new FileSetStagingRefused("Invalid file set input name.");
     const folder = path.join(folders.inputDirectory, name);
     const listing = path.join(folders.listingDirectory, `${name}.jsonl`);
     fs.mkdirSync(folder);
@@ -100,7 +100,7 @@ async function stageListing(
       const page = await reader.page(name, offset, signal);
       if (page.digest !== reference.digest || page.file_count !== reference.file_count || page.offset !== offset ||
           page.entries.length > fileSetPageEntries || page.entries.length > reference.file_count - offset) {
-        throw new Error("A file set listing page differs from the turn.");
+        throw new FileSetStagingRefused("A file set listing page differs from the turn.");
       }
       for (const entry of page.entries) {
         const canonical = canonicalEntry(entry);
@@ -110,7 +110,7 @@ async function stageListing(
         if (parsed === null || !Number.isSafeInteger(entry.size_bytes) || entry.size_bytes < 0 ||
             (canonical.label !== undefined && Buffer.byteLength(canonicalJsonText(canonical.label), "utf8") > maximumLabelBytes) ||
             (previous !== null && Buffer.compare(previous, current) >= 0)) {
-          throw new Error("A file set listing entry is invalid or out of order.");
+          throw new FileSetStagingRefused("A file set listing entry is invalid or out of order.");
         }
         previous = current;
         const newFolders = places.add(entry.path);
@@ -124,14 +124,14 @@ async function stageListing(
       }
       offset += page.entries.length;
       const next = offset < reference.file_count ? offset : null;
-      if (page.next_offset !== next || (page.entries.length === 0 && next !== null)) throw new Error("A file set listing made no progress.");
+      if (page.next_offset !== next || (page.entries.length === 0 && next !== null)) throw new FileSetStagingRefused("A file set listing made no progress.");
       if (next === null) break;
     }
   } finally {
     fs.closeSync(output);
   }
   if (files.length !== reference.file_count || total !== reference.total_bytes || `sha256:${digest.digest("hex")}` !== reference.digest) {
-    throw new Error("A file set listing does not match its digest, count and size.");
+    throw new FileSetStagingRefused("A file set listing does not match its digest, count and size.");
   }
   return files;
 }
@@ -183,23 +183,23 @@ async function stageContents(name: string, files: readonly ListedFile[], reader:
       bytes += file.size;
     }
     const page = await reader.contents(name, batch.map((file) => file.path), signal);
-    if (page.files.length === 0 || page.files.length > batch.length) throw new Error("A file set contents page made no progress.");
+    if (page.files.length === 0 || page.files.length > batch.length) throw new FileSetStagingRefused("A file set contents page made no progress.");
     for (const [index, content] of page.files.entries()) {
       // In the order asked: the n-th file of the page is the n-th file asked for.
       const file = batch[index];
-      if (file === undefined || file.path !== content.path) throw new Error("A file set contents page holds a file not asked for.");
+      if (file === undefined || file.path !== content.path) throw new FileSetStagingRefused("A file set contents page holds a file not asked for.");
       write(file, Buffer.from(content.base64, "base64"), cache);
     }
     start += page.files.length;
   }
   for (const [file, first] of copies) {
     fs.copyFileSync(first.file, file.file, fs.constants.COPYFILE_EXCL);
-    if (!verified(file)) throw new Error("A staged file differs from its listed size and digest.");
+    if (!verified(file)) throw new FileSetStagingRefused("A staged file differs from its listed size and digest.");
   }
 }
 
 function write(file: ListedFile, bytes: Buffer, cache: FileCache): void {
-  if (bytes.length !== file.size || !matchesFileDigest(bytes, file.digest)) throw new Error("A staged file differs from its listed size and digest.");
+  if (bytes.length !== file.size || !matchesFileDigest(bytes, file.digest)) throw new FileSetStagingRefused("A staged file differs from its listed size and digest.");
   fs.writeFileSync(file.file, bytes, { flag: "wx" });
   cache.put(cacheKeyOf(file.digest), file.file);
 }

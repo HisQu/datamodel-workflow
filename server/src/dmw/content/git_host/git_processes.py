@@ -4,14 +4,17 @@ what it started too (`upload-pack`, `pack-objects`)."""
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import os
 import signal
 import sys
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.background_tasks import finish_despite_cancellation
+
 if TYPE_CHECKING:
-    import asyncio
+    from collections.abc import Mapping, Sequence
 
 _INHERITED_ENVIRONMENT: Final = (
     "PATH",
@@ -49,3 +52,58 @@ def kill_with_children(process: asyncio.subprocess.Process) -> None:
             os.killpg(process.pid, signal.SIGKILL)
         else:
             process.kill()
+
+
+async def run_git(
+    git_executable: str,
+    arguments: Sequence[str],
+    *,
+    environment: Mapping[str, str],
+    given: bytes | None = None,
+) -> tuple[int, bytes]:
+    """Run one `git` with `arguments`, fed `given`, and return its exit code and standard
+    error. If the caller stops waiting (its deadline or a cancellation), `git` is killed with
+    what it started, also while it is still starting. `OSError` if it cannot start."""
+    starting = asyncio.ensure_future(
+        asyncio.create_subprocess_exec(
+            git_executable,
+            *arguments,
+            stdin=asyncio.subprocess.DEVNULL if given is None else asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+            env=dict(environment),
+            start_new_session=OWN_PROCESS_GROUP,
+        )
+    )
+    try:
+        process = await asyncio.shield(starting)
+    except asyncio.CancelledError:
+        await _stop_once_started(starting)
+        raise
+    try:
+        _, stderr = await process.communicate(given)
+    except BaseException:
+        await _stop(process)
+        raise
+    return (process.returncode or 0), stderr
+
+
+async def _stop_once_started(starting: asyncio.Future[asyncio.subprocess.Process]) -> None:
+    """The caller stopped waiting while `git` started: let the start end, so that `git` and
+    what it started already are stopped as one group, never left running."""
+    while not starting.done():
+        with contextlib.suppress(asyncio.CancelledError):
+            await asyncio.wait({starting})
+    if starting.cancelled() or starting.exception() is not None:
+        return
+    await _stop(starting.result())
+
+
+async def _stop(process: asyncio.subprocess.Process) -> None:
+    """Kill `git` with what it started and wait for its end, through another cancellation
+    too: what the caller does next (deleting a quarantine) never meets a `git` still alive.
+    Its standard error is read to its end, which the kill brings: a full pipe whose reading
+    is paused would otherwise hold the wait open after `git` has ended."""
+    kill_with_children(process)
+    with contextlib.suppress(Exception):
+        await finish_despite_cancellation(process.communicate())

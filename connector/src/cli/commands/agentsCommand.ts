@@ -32,7 +32,7 @@ export async function agentsCommand(action: string | undefined, agentId: string 
     case "enable":
     case "disable": {
       if (agentId === undefined) throw new UsageError(usage);
-      const change = new ConfigurationWriter(context.paths.configurationFile).setAgentEnabled(agentId, action === "enable");
+      const { change } = new ConfigurationWriter(context.paths.configurationFile).setAgentEnabled(agentId, action === "enable");
       printLine(`${agentId} is ${action === "enable" ? "on" : "off"}${change === "unchanged" ? " already" : ""}. A running connector applies it when it starts again; its page applies it at once.`);
       return 0;
     }

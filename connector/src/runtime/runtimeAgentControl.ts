@@ -6,10 +6,11 @@ import { takeInSystemPath } from "../childProcess/systemPath.js";
 import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
 import { agentProgramOf, builtInAgents, isBuiltInAgent, neverAskingModeOf } from "../config/agentCatalogue.js";
 import { ConfigurationWriter } from "../config/configurationWriter.js";
-import { ConfigurationError, loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
+import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
+import { ConfigurationError, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
-import type { PinnedDownload, PinnedDownloads } from "../packaged/pinnedDownloads.js";
-import type { AgentSignInStart } from "../protocol/messages.js";
+import { lacksItsProgram, pinnedProgramPath, type PinnedDownload, type PinnedDownloads } from "../packaged/pinnedDownloads.js";
+import type { AgentProgramChoice, AgentSignInStart } from "../protocol/messages.js";
 import { signInAgent, type SignInOptions } from "../routes/acp/agentSignIn.js";
 
 const loginTimeoutMilliseconds = 10 * 60 * 1000;
@@ -109,9 +110,8 @@ export class RuntimeAgentControl implements AgentControl {
   setPermissionMode(agentId: string, mode: string): boolean {
     if (this.input.configuration.agents[agentId] === undefined || !(this.reporter?.agentPermissionModes(agentId) ?? []).some((offered) => offered.value === mode)) return false;
     try {
-      new ConfigurationWriter(this.input.configurationFile).setAgentPermissionMode(agentId, mode);
       // Also when the file says so already: a connector run for another server may have written it.
-      this.apply(agentId);
+      this.apply(agentId, new ConfigurationWriter(this.input.configurationFile).setAgentPermissionMode(agentId, mode).agent);
       return true;
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;
@@ -162,14 +162,44 @@ export class RuntimeAgentControl implements AgentControl {
     const agent = this.input.configuration.agents[agentId];
     if (agent === undefined || agentProgramOf(agent)?.bundledPackage == null) return false;
     try {
-      const change = new ConfigurationWriter(this.input.configurationFile).setAgentProgram(agentId, program);
-      if (change === "changed") this.apply(agentId);
+      // As the same read of the file says: an agent another connector on this PC turned off is not switched.
+      const switchable = (current: AgentConfiguration | undefined): current is AgentConfiguration => current !== undefined && agentProgramOf(current)?.bundledPackage != null;
+      const saved = new ConfigurationWriter(this.input.configurationFile).setAgentProgram(agentId, program, switchable);
+      if (!switchable(saved.agent)) return false;
+      // Unchanged in the file but not here: another connector on this PC saved it; this one runs it now too.
+      if (saved.change === "changed" || agent.program !== program) this.apply(agentId, saved.agent);
       return true;
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;
       this.input.logger.log("warn", "agent_program_refused", { agent_id: agentId, problem: error.message });
       return false;
     }
+  }
+
+  /**
+   * The PC owner's "Use the tested program" from the app (ADR-0046 D-5): the agent runs the
+   * program this release pins, through the page's own switch, and it is fetched if it isn't
+   * here. Never another version, and the person's own install is never touched (27 Oct).
+   * A refusal changes nothing.
+   */
+  useTestedProgram(agentId: string): AgentProgramChoice {
+    // The report says only whether the pinned program is here or can be fetched; the choice is
+    // the saved one, which the switch reads and this connector then runs.
+    const bundled = this.stopping ? null : (this.reporter?.agentProgram(agentId)?.bundled ?? null);
+    const pinned = this.pinnedFor(agentId);
+    if (bundled === null || pinned === null) return "not_available";
+    // Not here and not to be fetched: refused before anything is switched.
+    if (!bundled.present && (!bundled.downloadable || lacksItsProgram(pinned))) return "not_available";
+    if (!this.setProgram(agentId, "bundled")) return "not_available";
+    // Saved from here on: the answer says the state now, never "nothing changed".
+    const fetching = this.pinnedFor(agentId);
+    const here = (): boolean => fetching !== null && pinnedProgramPath(fetching) !== null;
+    if (bundled.present || here()) return "switched";
+    // Not here: this press fetches it, again after a failed download.
+    if (this.startDownload(agentId)) return "downloading";
+    // None started: one runs, or one finished meanwhile. A chosen bundled program the connector
+    // fetches by itself in any case (`downloadsByItself`).
+    return here() ? "switched" : "downloading";
   }
 
   /**
@@ -184,7 +214,8 @@ export class RuntimeAgentControl implements AgentControl {
     const chosen = given === null ? null : chosenProgramPath(program, given);
     if (given !== null && chosen === null) return false;
     try {
-      if (new ConfigurationWriter(this.input.configurationFile).setAgentProgramPath(agentId, program.pathVariable, chosen) === "changed") this.apply(agentId);
+      const saved = new ConfigurationWriter(this.input.configurationFile).setAgentProgramPath(agentId, program.pathVariable, chosen);
+      if (saved.change === "changed") this.apply(agentId, saved.agent);
       return true;
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;
@@ -198,8 +229,14 @@ export class RuntimeAgentControl implements AgentControl {
     const check = this.reporter?.agentProgram(agentId) ?? null;
     const reporter = this.reporter;
     if (this.stopping || agent === undefined || reporter === null || check?.choice !== "bundled" || check.bundled?.downloadable !== true || check.bundled.present) return false;
+    return this.startDownload(agentId);
+  }
+
+  /** The agent's pinned program through the one download owner, which never runs one destination twice. */
+  private startDownload(agentId: string): boolean {
+    const reporter = this.reporter;
     const pinned = this.pinnedFor(agentId);
-    if (pinned === null) return false;
+    if (reporter === null || pinned === null) return false;
     return this.input.downloads.start(pinned, () => {
       // Every agent that runs this program sees it arrive, not only the one that asked.
       for (const sharing of Object.keys(this.input.configuration.agents)) {
@@ -209,10 +246,11 @@ export class RuntimeAgentControl implements AgentControl {
     });
   }
 
-  /** The download of the agent's bundled program, as a packaged connector installs it; `null` when it has none. */
+  /** The download of the running agent's bundled program, as a packaged connector installs it; `null` when it has none. */
   private pinnedFor(agentId: string): PinnedDownload | null {
-    const program = this.reporter?.agentProgram(agentId)?.program;
-    const bundled = program === undefined ? null : bundledProgramOf(program, this.input.signIn.dataDirectory);
+    const agent = this.input.configuration.agents[agentId];
+    const program = agent === undefined ? null : agentProgramOf(agent);
+    const bundled = program === null ? null : bundledProgramOf(program, this.input.signIn.dataDirectory);
     return bundled === null ? null : pinnedDownloadOf(bundled);
   }
 
@@ -241,8 +279,8 @@ export class RuntimeAgentControl implements AgentControl {
     // An agent turned off signs in no further.
     if (!enabled) this.signingIn.get(agentId)?.cancel.abort();
     try {
-      const change = new ConfigurationWriter(this.input.configurationFile).setAgentEnabled(agentId, enabled);
-      if (change === "changed") this.apply(agentId);
+      const saved = new ConfigurationWriter(this.input.configurationFile).setAgentEnabled(agentId, enabled);
+      if (saved.change === "changed") this.apply(agentId, saved.agent);
       return true;
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;
@@ -286,9 +324,8 @@ export class RuntimeAgentControl implements AgentControl {
     }
   }
 
-  /** Takes the agent as the file now says into the running configuration, and checks it again. */
-  private apply(agentId: string): void {
-    const agent = loadConfiguration(this.input.configurationFile).agents[agentId];
+  /** Takes the agent as the writer saved it into the running configuration, and checks it again; the file is not read again. */
+  private apply(agentId: string, agent: AgentConfiguration | undefined): void {
     const { agents } = this.input.configuration;
     if (agent === undefined) Reflect.deleteProperty(agents, agentId);
     else agents[agentId] = agent;

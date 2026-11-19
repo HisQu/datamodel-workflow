@@ -27,8 +27,20 @@ const configurationValidator = createJsonSchemaValidator<ConnectorConfiguration>
 
 /** Loads connector.toml; a missing file is an empty configuration with every default. */
 export function loadConfiguration(configurationFile: string): ConnectorConfiguration {
-  const text = fs.existsSync(configurationFile) ? fs.readFileSync(configurationFile, "utf8") : "";
-  return parseConfiguration(text, configurationFile);
+  return parseConfiguration(readConfigurationText(configurationFile), configurationFile);
+}
+
+/**
+ * connector.toml's text, `""` for a missing file. A file the PC does not let DMW read (locked,
+ * no permission) is a ConfigurationError naming only the error's code, refused like one DMW
+ * cannot change safely, never a crash of whoever asked.
+ */
+export function readConfigurationText(configurationFile: string): string {
+  try {
+    return fs.existsSync(configurationFile) ? fs.readFileSync(configurationFile, "utf8") : "";
+  } catch (error) {
+    throw new ConfigurationError(configurationFile, [`it could not be read (${(error as NodeJS.ErrnoException).code ?? "unknown error"})`]);
+  }
 }
 
 export function parseConfiguration(tomlText: string, configurationFile: string): ConnectorConfiguration {

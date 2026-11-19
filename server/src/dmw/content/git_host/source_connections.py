@@ -34,6 +34,7 @@ from dmw.content.git_host.connection_records import (
     asked_again,
     moves_forward,
     read_connections,
+    view_of,
     with_request,
     write_connections,
 )
@@ -46,6 +47,7 @@ if TYPE_CHECKING:
 
     from dmw.content.git_host.connection_records import SourceBaseline
     from dmw.content.git_host.host import GitRepositoryHost
+    from dmw.content.git_host.mirror_jobs import MirrorJobs
     from dmw.content.git_host.model import RefUpdated
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -69,16 +71,18 @@ _VERSION_REFERENCE: Final = re.compile(r"^[0-9a-f-]{36}@(?:[0-9a-f]{40}|[0-9a-f]
 
 @final
 class SourceConnectionService:
-    __slots__ = ("_host", "_seed_baseline")
+    __slots__ = ("_host", "_jobs", "_seed_baseline")
 
     def __init__(
         self,
         host: GitRepositoryHost,
+        jobs: MirrorJobs,
         *,
         seed_baseline: Callable[[CollectionId, CollectionId], Awaitable[SourceBaseline | None]]
         | None = None,
     ) -> None:
         self._host = host
+        self._jobs = jobs
         self._seed_baseline = seed_baseline
 
     async def connect(  # noqa: PLR0913 - the facts of one connection, by keyword
@@ -193,33 +197,56 @@ class SourceConnectionService:
 
     async def views(self, source_id: CollectionId) -> list[ConnectionView]:
         await self._host.describe(source_id)
+        # A fetch that ends during these reads still shows: they may predate what it brought.
+        fetching = self._jobs.fetching(source_id)
         data = await self._load(source_id)
         return [
-            self._view(connection, await self._head(source_id, connection.branch))
+            self._view(
+                connection, await self._head(source_id, connection.branch), fetching=fetching
+            )
             for connection in data.connections
         ]
 
     async def request_update(self, source_id: CollectionId, connection_id: str) -> ConnectionView:
         """Ask for the import of the branch's current head (the `on_demand` path, "update
-        now", or a retry after a failure). A source that follows an upstream fetches it first
-        (built provisionally: whoever may propose changes may make DMW fetch). Nothing new is
-        created if that commit is imported or has a request already; a failed one is asked
-        again: pending, with the Thread it had, so that module C starts a new one."""
+        now", or a retry after a failure). A source that follows an upstream queues its fetch
+        job and is answered at once; the job asks for the head it brought (built
+        provisionally: whoever may propose changes may make DMW fetch)."""
         if await self._host.mirror_of(source_id) is not None:
-            await self._host.fetch_mirror(source_id)
-        async with self._host.write_lock(source_id):
-            data = await self._load(source_id)
-            connection = _find(data, connection_id)
+            connection = _find(await self._load(source_id), connection_id)
+            await self._jobs.ask(source_id, connection_id)
             head = await self._head(source_id, connection.branch)
-            if head is None:
-                raise _invalid(_Reason.NO_COMMIT)
-            if head == connection.full_baseline:
-                return self._view(connection, head)
-            updated = with_request(connection, head, connection.full_baseline)
-            if updated is connection:
-                updated = asked_again(connection, head)
-            if updated is not connection:
-                await self._store(source_id, _replace(data, updated))
+            return self._view(connection, head, fetching=True)  # what was read may predate it
+        async with self._host.write_lock(source_id):
+            return await self._request_head(source_id, connection_id)
+
+    async def answer_fetched(self, source_id: CollectionId, connection_ids: frozenset[str]) -> None:
+        """A fetch job published: ask for the head it brought for each connection that waited
+        for it. One whose branch has no commit, or that is gone, asks nothing."""
+        async with self._host.write_lock(source_id):
+            for connection_id in sorted(connection_ids):
+                try:
+                    await self._request_head(source_id, connection_id)
+                except DmwError as error:
+                    if error.code not in {ErrorCode.INVALID_VALUE, ErrorCode.RESOURCE_NOT_FOUND}:
+                        raise
+
+    async def _request_head(self, source_id: CollectionId, connection_id: str) -> ConnectionView:
+        """Under the write lock. Nothing new is created if the head is imported or has a
+        request already; a failed one is asked again: pending, with the Thread it had, so
+        that module C starts a new one."""
+        data = await self._load(source_id)
+        connection = _find(data, connection_id)
+        head = await self._head(source_id, connection.branch)
+        if head is None:
+            raise _invalid(_Reason.NO_COMMIT)
+        if head == connection.full_baseline:
+            return self._view(connection, head)
+        updated = with_request(connection, head, connection.full_baseline)
+        if updated is connection:
+            updated = asked_again(connection, head)
+        if updated is not connection:
+            await self._store(source_id, _replace(data, updated))
         return self._view(updated, head)
 
     async def pending(
@@ -389,20 +416,12 @@ class SourceConnectionService:
             )
         return replace(connection, available=head)
 
-    def _view(self, connection: SourceConnection, head: GitObjectId | None) -> ConnectionView:
-        if head is None or head == connection.full_baseline:
-            state = ConnectionState.UP_TO_DATE
-        else:
-            matching = next((r for r in connection.requests if r.new_commit == head), None)
-            if matching is None:
-                state = ConnectionState.UPDATE_AVAILABLE
-            elif matching.state is UpdateRequestState.PENDING:
-                state = ConnectionState.UPDATE_PENDING
-            elif matching.state is UpdateRequestState.FAILED:
-                state = ConnectionState.UPDATE_FAILED
-            else:
-                state = ConnectionState.UPDATE_RUNNING
-        return ConnectionView(connection, head, state)
+    def _view(
+        self, connection: SourceConnection, head: GitObjectId | None, *, fetching: bool = False
+    ) -> ConnectionView:
+        source = connection.source_id
+        fetching = fetching or self._jobs.fetching(source)
+        return view_of(connection, head, fetching=fetching, failure=self._jobs.failure(source))
 
     async def _head(self, source_id: CollectionId, branch: str) -> GitObjectId | None:
         return await self._host.branch_head(source_id, branch)

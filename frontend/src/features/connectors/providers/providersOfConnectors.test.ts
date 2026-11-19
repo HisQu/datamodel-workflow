@@ -25,7 +25,7 @@ function pc(id: string, status: Partial<ConnectorStatus>, extra: Partial<ListedC
 
 function agent(agentId: string, status: ReportedAgent["status"], models = 0): ReportedAgent {
   const offered = Array.from({ length: models }, (_, index) => ({ modelId: `m${String(index)}`, displayName: `M${String(index)}` }));
-  return { agentId, status, unavailableBecause: status === "ready" ? null : status, title: null, models: offered, modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: status === "ready" ? null : "The agent asks for a login.", omittedFacts: 0 };
+  return { agentId, status, unavailableBecause: status === "ready" ? null : status, title: null, models: offered, modelsObservedAt: null, defaultModelId: null, reasoningEfforts: [], catalogue: null, problem: status === "ready" ? null : "The agent asks for a login.", omittedFacts: 0, program: null };
 }
 
 const route: ReportedApiRoute = { routeId: "openai", status: "ready", baseUrlHost: "api.openai.com", keyPresent: false, models: [], api: "openai", providerState: null, unavailableBecause: "no_key", problem: null, omittedFacts: 0 };
@@ -56,5 +56,19 @@ describe("one card per provider on the person's PCs (F49)", () => {
       pc("gone", { agents: [agent("revoked-only", "ready")] }, { state: "revoked" }),
     ]);
     expect(cards.map((card) => [card.key, card.state, card.repairOn.length])).toEqual([["agent:claude-code", "offline", 0]]);
+  });
+
+  // ADR-0046 D-5 (#203): the update button for an agent's program is in the app, on its card.
+  it("names each connected PC's program and offers the tested version there where another runs or it is missing", () => {
+    const withProgram = (program: ReportedAgent["program"]): ReportedAgent => ({ ...agent("claude-code", "ready"), program });
+    const cards = providerCardsOf([
+      pc("own", { agents: [withProgram({ choice: "own", version: "2.1.311", testedVersion: "2.1.300", testedPresent: false })] }),
+      pc("tested", { agents: [withProgram({ choice: "bundled", version: "2.1.300", testedVersion: "2.1.300", testedPresent: true })] }),
+      // Offline, its last report kept: the bundled program was missing there.
+      pc("asleep", { online: false, agents: [{ ...agent("claude-code", "not_installed"), program: { choice: "bundled", version: null, testedVersion: "2.1.300", testedPresent: false } }] }),
+    ]);
+    const card = cards[0];
+    expect(card?.pcs.map((onPc) => onPc.program?.choice ?? null)).toEqual(["own", "bundled", null]);
+    expect(card?.testedOn.map((onPc) => onPc.pcLabel)).toEqual(["fictional-own"]);
   });
 });

@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -5,8 +6,10 @@ import { describe, expect, it } from "vitest";
 import { TurnJournal } from "../../src/journal/turnJournal.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
-import type { ConnectorToServerMessage, ServerMessageOfType } from "../../src/protocol/messages.js";
+import type { ConnectorToServerMessage, ServerMessageOfType, TurnFinished, UsageRecord } from "../../src/protocol/messages.js";
+import { createProblem } from "../../src/protocol/problems.js";
 import { checkOutbound } from "../../src/protocol/validation.js";
+import { totalUsage } from "../../src/routes/turnResultBuilder.js";
 import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { CombinedSessionDirectory, type AgentSlots, type LiveSessionSummary, type SessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnExecution, TurnRoute } from "../../src/routes/turnRoute.js";
@@ -120,6 +123,61 @@ describe("the turn runner", () => {
     restarted.runner.handleTurnStart(start);
     expect(restarted.ofType("turn.status")[0]?.payload.state).toBe("finishing");
     expect(restarted.route.runs).toHaveLength(0);
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): a Run is told only DMW's words. A result an earlier run
+  // of the connector journaled (perhaps an older version, with the agent's or another program's text in it) is
+  // resent with its code's DMW title, its reason code and checked identity; one journaled in this run as it is.
+  it("resends an earlier run's journaled failure only through DMW's checked words, and this run's unchanged", async () => {
+    const first = setUp();
+    const start = turnStartMessage();
+    first.runner.handleTurnStart(start);
+    await eventually(() => first.route.runs.length === 1);
+    first.route.finishAll();
+    await eventually(() => first.ofType("turn.finished").length === 1);
+    first.runner.resendPendingResults();
+    expect(first.ofType("turn.finished")[1]?.payload).toEqual(first.ofType("turn.finished")[0]?.payload);
+
+    // What a 0.1.10 connector journaled for a failed prompt.
+    const raw = "Internal error: Bearer dmwm_fictionaltoken0123456789 at /home/fictional/.codex/config.toml";
+    const journal = JSON.parse(fs.readFileSync(first.journalFile, "utf8")) as { turns: { result: TurnFinished }[] };
+    const [record] = journal.turns;
+    if (record === undefined) throw new Error("The journal holds no turn.");
+    const failed = createProblem("agent_failed", `The agent failed. The agent said: "${raw}"`, start.message_id, { reason: "agent_error", agent_error_code: -32603, agent_message: raw });
+    const agent = { name: "Bearer dmwm_fictionaltoken0123456789", version: "see /home/fictional/agent.log", model_id: "fake model a" };
+    const usage: UsageRecord = { route_kind: "agent", agent_name: agent.name, agent_version: agent.version, provider: null, model_id: agent.model_id, input_tokens: 1, output_tokens: 1, cached_input_tokens: null, reasoning_tokens: null, cost: null, source: "agent_reported" };
+    record.result = { ...record.result, outcome: "failed", stop_reason: null, problem: failed, agent, usage: { records: [usage], total: totalUsage([usage]) } };
+    fs.writeFileSync(first.journalFile, JSON.stringify(journal));
+
+    const restarted = setUp(first.journalFile);
+    restarted.runner.resendPendingResults();
+    const [resent] = restarted.ofType("turn.finished");
+    expect(resent?.payload).toMatchObject({
+      outcome: "failed",
+      agent: { name: "unknown", version: null, model_id: null },
+      problem: { code: "agent_failed", detail: failed.title, details: { reason: "agent_error" } },
+    });
+    expect(JSON.stringify(resent)).not.toMatch(/Bearer|dmwm_|home\/fictional|fake model/);
+    expect(resent?.payload).toMatchObject({ agent_messages: ["A fictional answer."] }); // the transcript goes as journaled
+    for (const message of restarted.sent) expect(checkOutbound(message)).toEqual([]);
+  });
+
+  // Spec: D-4, as above: a turn an older connector left unfinished gets its interrupted result on recovery from
+  // what that connector journaled, so that result is resent through the same checked words.
+  it("resends the interrupted result of a turn an earlier run left unfinished through DMW's checked words", () => {
+    const journalFile = path.join(temporaryDirectory("runner"), "journal.json");
+    const start = toolTurnStartMessage();
+    TurnJournal.open(journalFile).recordAccepted({
+      turnKind: "tool", turnId: start.payload.turn_id, attempt: 1, threadId: start.payload.thread_id, routeName: "python", startMessageId: start.message_id,
+      runDigest: start.payload.run.run_digest,
+      // What a 0.1.10 connector journaled before the tool's environment existed: uv's whole banner.
+      runtime: { runtime: "python", runtime_version: "uv 0.9.17 (b0b2e1a 2025-12-01)", sdk_version: "0.0.1" },
+    });
+    const restarted = setUp(journalFile);
+    restarted.journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
+    restarted.runner.resendPendingResults();
+    const [resent] = restarted.ofType("turn.finished");
+    expect(resent?.payload).toMatchObject({ problem: { code: "turn_interrupted", details: {} }, run_report: { runtime: { runtime_version: "uv 0.9.17" } } });
   });
 
   it("rejects a continue turn whose session is gone, not retriable, contacting nothing", () => {

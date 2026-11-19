@@ -3,7 +3,7 @@ import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
 import type { PendingToolApproval, ToolRun, ToolRunStart, ToolRuntimeKind } from "../protocol/messages.js";
 import type { ToolConsentCheck } from "../tools/consent/toolConsent.js";
-import { matchesGitBlobId } from "../tools/gitBlobId.js";
+import { isToolVersionOfItsReference } from "../tools/gitBlobId.js";
 import { runFolderNamesProblem } from "../tools/runFolder.js";
 import { stagingBudgetOf } from "./toolTurnSpecification.js";
 import type { TurnAdmission } from "./turnAdmission.js";
@@ -52,7 +52,8 @@ function modelUseProblem(run: ToolRun): ModelUseProblem | null {
 /**
  * The checks before a tool turn is accepted (processes.md P-5, P-6). A rejected turn ran
  * nothing. What it runs must be exactly what the server pinned: `input_digest` over the whole
- * run, and the tool file's Git blob ID. The SDK must fit a run folder of its runtime, and the
+ * run, and the tool file's Git blob ID, which its reference must end in, so the owner's consent
+ * to a reference covers only those bytes (`isToolVersionOfItsReference`). The SDK must fit a run folder of its runtime, and the
  * inputs this PC's staging limits, before anything is read. The PC owner's profile decides
  * whether reviewed tools run at all (`item_tools`, Q-81), and whether a tool may be given a
  * file from the profile's workspace (`item_tools_workspace`). An embedding tool runs only with
@@ -66,8 +67,8 @@ export function admitToolTurn(turn: ToolRunStart, context: ToolAdmissionContext)
   if (turnInputDigest(run) !== turn.input_digest) {
     return reject("turn_input_digest_mismatch", "The tool run does not match its digest.");
   }
-  if (!matchesGitBlobId(run.tool.text, run.tool.blob_id)) {
-    return reject("turn_input_digest_mismatch", "The tool file does not match its blob ID.");
+  if (!isToolVersionOfItsReference(run.tool)) {
+    return reject("turn_input_digest_mismatch", "The tool file is not the version its reference names.");
   }
 
   if (turn.output_upload != null && !isOnServerOrigin(turn.output_upload.url, context.serverOrigin)) {

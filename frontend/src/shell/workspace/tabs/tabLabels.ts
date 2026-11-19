@@ -1,8 +1,11 @@
 import { I18nLabelDefaults } from "flexlayout-react";
 import type { TFunction } from "i18next";
+import { matchPath } from "react-router";
 import { ArchiveBoxIcon, ArrowDownTrayIcon, Cog6ToothIcon, ExclamationTriangleIcon, FolderIcon, LinkIcon, PlusIcon, Squares2X2Icon, UserCircleIcon, WrenchScrewdriverIcon, ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
-import { isAppPath, placePathnameOf } from "../workspaceAddress";
+import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
+import { isOutsideProjects } from "../../../shared/routing/routeScopes";
+import { isAppPath, placePathnameOf, projectOfAddress } from "../workspaceAddress";
 
 /** The library's own words DMW shows, by its key; the rest are never shown (no pop-out, rename, maximize, pinning, tab groups or the library's own menu). */
 const LIBRARY_LABELS: Readonly<Record<string, string>> = {
@@ -45,4 +48,18 @@ export function layoutString(key: string, t: TFunction): string {
   if (ownKey !== undefined) return t(ownKey);
   if (key in I18nLabelDefaults) return I18nLabelDefaults[key] ?? key;
   return isAppPath(key) ? routeLabel(key, t) : key;
+}
+
+/**
+ * What Recently closed calls a closed tab: its saved title where it can name nothing the person
+ * may not see now (a page outside every project, or one of a project they can open:
+ * `projectName` knows it); otherwise only the kind of page its route shows, so a project the
+ * person can't open is named nowhere (Q-37), also by a title saved before addresses named it
+ * (the old settings address `/projects/<project>/settings` names its project too).
+ */
+export function closedTabLabel(closed: { readonly route: string; readonly name: string }, projectName: (projectId: string) => string | null, t: TFunction): string {
+  const pathname = placePathnameOf(closed.route);
+  const project = projectOfAddress(closed.route) ?? matchPath(ROUTE_PATTERNS.legacyProjectSettings, pathname)?.params["projectId"] ?? null;
+  const named = project === null ? isOutsideProjects(pathname) : projectName(project) !== null;
+  return layoutString(named ? closed.name : closed.route, t);
 }

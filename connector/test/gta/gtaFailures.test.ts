@@ -5,7 +5,10 @@ import { expect, it, vi } from "vitest";
 
 import type { GtaRouteConfig } from "../../src/gta/gtaContract.js";
 import { GtaCancelledError, GtaSidecar } from "../../src/gta/gtaSidecar.js";
-import { silentLogger } from "../../src/logging/logger.js";
+import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
+import { JsonRpcError } from "../../src/gta/jsonRpcConnection.js";
+import { ToolSetupFailure } from "../../src/tools/python/pythonEnvironments.js";
+import { gtaProblemOf } from "../../src/routes/apiKey/apiFailures.js";
 import * as processes from "../../src/childProcess/processTree.js";
 import { defaultConfiguration } from "../support/gtaTestInstallation.js";
 import { eventually, temporaryDirectory } from "../support/fixtures.js";
@@ -128,4 +131,34 @@ it("reads a key stored during a route read that was already under way (W-06, Sol
   } finally {
     await gta.stop();
   }
+});
+
+// Spec: D-4 of the connector-setup draft (15 Nov 09:41): a Run and the PC's page are told DMW's words for GTA's
+// failure; another program's text (an installer's, the system's) stays in the PC's log, and GTA's code is relayed
+// only as a code GTA publishes.
+it.each([
+  ["an installer's error", new Error("spawn C:\\Users\\Fictional\\gta\\python.exe ENOENT"), "GTA could not be started on this PC; the connector's log says why."],
+  ["a setup failure", new ToolSetupFailure("uv does not start on this PC, and DMW pins no uv for this system.", null, "uv (C:\\Fictional\\uv.exe) does not start."), "GTA could not be started: uv does not start on this PC, and DMW pins no uv for this system."],
+])("tells a turn DMW's words when GTA can't start for %s, and keeps the program's text for the log", async (_case, cause, detail) => {
+  const lines: string[] = [];
+  const gta = new GtaSidecar({
+    gta: { ...defaultConfiguration.gta, restart_initial_delay_milliseconds: 10 },
+    cacheDirectory: path.join(temporaryDirectory("gta-start-failure"), "cache"),
+    install: () => Promise.reject(cause),
+    routes: () => Promise.resolve([]), connectorVersion: "test", logger: new StructuredLogger({ write: (line) => lines.push(line) }),
+    cancellationGraceMilliseconds: 20,
+  });
+  try {
+    const failure = await gta.routesStatus().then(() => null, (error: unknown) => error);
+    expect(gtaProblemOf(failure)).toEqual({ code: "agent_unavailable", detail, details: {} });
+    expect(lines.some((line) => line.includes("gta_start_failed") && line.includes("Fictional"))).toBe(true);
+  } finally {
+    await gta.stop();
+  }
+});
+
+it("relays GTA's code only when it is one GTA publishes", () => {
+  const failed = (gtaCode: string) => gtaProblemOf(new JsonRpcError(-32000, "fictional", { gta_code: gtaCode })).details["gta_code"];
+  expect(failed("provider_timeout")).toBe("provider_timeout");
+  for (const unpublished of ["Bearer abc", "dmwm_fictional0123456789", "unsupported_feature"]) expect(failed(unpublished)).toBeNull();
 });

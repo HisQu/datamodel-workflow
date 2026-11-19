@@ -7,7 +7,8 @@ import type { JsonValue, ToolOutputUploadPlan, ToolOutputUploader } from "./tool
 
 export type UploadedOutputs =
   | { readonly kind: "uploaded"; readonly outputs: Readonly<Record<string, JsonValue>> }
-  | { readonly kind: "failed"; readonly output: string; readonly detail: string };
+  /** `detail` is DMW's sentence, which the Run shows; `cause`, an exception's own text, is for the PC's log only. */
+  | { readonly kind: "failed"; readonly output: string; readonly detail: string; readonly cause?: string };
 
 /**
  * Uploads the files of outputs declared with an upload (processes.md P-7), while the run
@@ -46,7 +47,7 @@ export async function uploadOutputFiles(
     try {
       stored = await uploader(output, file, signal);
     } catch (error) {
-      return failed(`The upload failed: ${(error as Error).message}`);
+      return { kind: "failed", output, detail: "The upload failed; the connector's log says why.", cause: (error as Error).message };
     }
     if (stored.sha256 !== local || stored.size_bytes !== size) return failed("The server stored other bytes than the tool wrote.");
     replaced[output] = { ...value, [plan.field]: { sha256: stored.sha256, size_bytes: stored.size_bytes } };

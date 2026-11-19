@@ -74,25 +74,39 @@ async function loadHelpCenter() {
 /** The window's route that is the workspace: every path the window's own pages don't take (F90). */
 export const WORKSPACE_ROUTE_ID = "workspace";
 
-/** The window's own pages, outside the workspace: signing in, setup, help. Paths come from `ROUTE_PATTERNS` only. */
+/**
+ * The window's own pages, each a route outside every project (`ROUTE_SCOPES`): a path that is
+ * no route of `ROUTE_PATTERNS`, or a project's page, stops the app at start, so no page of the
+ * window escapes the route check (Q-37).
+ */
+function windowPages(pages: RouteObject[]): RouteObject[] {
+  for (const { path } of pages) {
+    if (path !== undefined && scopeOfPattern(path) !== "outside") throw new Error(`${path} is a page in a project: it belongs to the work tabs (TAB_PAGES)`);
+  }
+  return pages;
+}
+
+/** The window's own pages, outside the workspace: signing in, setup, help. */
 export const WINDOW_ROUTES: RouteObject[] = [
   {
     errorElement: <RouteErrorPage />,
     children: [
-      { path: ROUTE_PATTERNS.landing, element: <AuthCubeShell /> },
-      { path: ROUTE_PATTERNS.login, element: <AuthCubeShell /> },
-      { path: ROUTE_PATTERNS.firstAdministratorSetup, element: <FirstAdministratorSetupPage /> },
-      { path: ROUTE_PATTERNS.invitationAcceptance, element: <InvitationAcceptancePage /> },
-      { path: ROUTE_PATTERNS.joinLink, element: <JoinLinkPage /> },
-      { path: ROUTE_PATTERNS.waitingApproval, element: <WaitingForApprovalPage /> },
-      { path: ROUTE_PATTERNS.verifyEmail, element: <VerifyEmailPage /> },
-      { path: ROUTE_PATTERNS.forgotPassword, element: <ForgotPasswordPage /> },
-      { path: ROUTE_PATTERNS.resetPassword, element: <ResetPasswordPage /> },
-      { path: ROUTE_PATTERNS.register, element: <RegisterPage /> },
-      // The help center (WA-6) is open without signing in, and loads only when opened.
-      { path: ROUTE_PATTERNS.help, lazy: loadHelpCenter },
-      { path: ROUTE_PATTERNS.helpPage, lazy: loadHelpCenter },
-      { path: ROUTE_PATTERNS.legacyGuide, element: <LegacyGuideRedirect /> },
+      ...windowPages([
+        { path: ROUTE_PATTERNS.landing, element: <AuthCubeShell /> },
+        { path: ROUTE_PATTERNS.login, element: <AuthCubeShell /> },
+        { path: ROUTE_PATTERNS.firstAdministratorSetup, element: <FirstAdministratorSetupPage /> },
+        { path: ROUTE_PATTERNS.invitationAcceptance, element: <InvitationAcceptancePage /> },
+        { path: ROUTE_PATTERNS.joinLink, element: <JoinLinkPage /> },
+        { path: ROUTE_PATTERNS.waitingApproval, element: <WaitingForApprovalPage /> },
+        { path: ROUTE_PATTERNS.verifyEmail, element: <VerifyEmailPage /> },
+        { path: ROUTE_PATTERNS.forgotPassword, element: <ForgotPasswordPage /> },
+        { path: ROUTE_PATTERNS.resetPassword, element: <ResetPasswordPage /> },
+        { path: ROUTE_PATTERNS.register, element: <RegisterPage /> },
+        // The help center (WA-6) is open without signing in, and loads only when opened.
+        { path: ROUTE_PATTERNS.help, lazy: loadHelpCenter },
+        { path: ROUTE_PATTERNS.helpPage, lazy: loadHelpCenter },
+        { path: ROUTE_PATTERNS.legacyGuide, element: <LegacyGuideRedirect /> },
+      ]),
       // Signed in, `App` shows the workspace here: its tabs route `TAB_ROUTES` each on their own.
       { id: WORKSPACE_ROUTE_ID, path: "*" },
     ],

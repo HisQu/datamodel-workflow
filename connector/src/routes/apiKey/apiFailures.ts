@@ -16,6 +16,16 @@ export interface ProblemParts {
   readonly details: Readonly<Record<string, string | number | null>>;
 }
 
+/**
+ * The `gta_code`s GTA sends (its `completion/errors.py`, `provider_errors.py`, `serve/`). GTA's contract types
+ * the field as a string, so the connector relays only these. The list belongs in GTA's contract as an enum.
+ */
+const publishedGtaCodes: ReadonlySet<string> = new Set([
+  "authentication", "invalid_request", "invalid_params", "context_too_long", "deadline_exceeded", "unavailable", "provider_cleanup",
+  "output_limit", "insufficient_credits", "rate_limited", "provider_error", "provider_timeout", "unknown_route", "mcp_unavailable",
+  "reserved_method", "unknown_method", "not_initialized", "cancelled", "internal", "contract_version_mismatch", "discovery_unavailable",
+]);
+
 /** Problems that still show the provider accepted the key: a limit, not a refusal. */
 const keyAcceptingCodes: ReadonlySet<string> = new Set<ConnectorProblemCode>(["provider_insufficient_credits", "provider_rate_limited"]);
 
@@ -54,7 +64,8 @@ export function gtaProblemOf(error: unknown): ProblemParts {
       return {
         code: "provider_request_failed",
         detail: error.gtaCode === "invalid_params" || error.gtaCode === "invalid_request" ? "GTA refused the request." : "The provider refused or failed the request.",
-        details: { gta_code: error.gtaCode, provider_status: null },
+        // A code GTA publishes is a reason code; any other value is GTA's own text and stays off the Run (D-4).
+        details: { gta_code: error.gtaCode !== null && publishedGtaCodes.has(error.gtaCode) ? error.gtaCode : null, provider_status: null },
       };
   }
 }

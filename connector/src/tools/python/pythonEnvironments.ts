@@ -10,7 +10,7 @@ import type { PythonRuntimeConfiguration } from "../../config/generated/connecto
 import type { CarriedWheel } from "../../packaged/bundledFiles.js";
 import type { ToolSetupCause } from "../toolRunTypes.js";
 import type { PythonScriptMetadata } from "./scriptMetadata.js";
-import { localWheelConstraints } from "./localWheelSources.js";
+import { isFirstPartyPackage, localWheelConstraints } from "./localWheelSources.js";
 
 /**
  * What an environment is made of: a tool's PEP 723 block, or the connector's own pinned
@@ -101,14 +101,14 @@ const readyFileName = "ready.json";
 const lockFileName = "requirements.lock";
 
 /**
- * A tool's environment that could not be set up for a cause the connector recognised in uv's
- * message (`setupCause`, the Run's `details.reason`). The message names packages only, never a
- * local path, so it may go to the server.
+ * A tool's environment that could not be set up, in DMW's words: the message names packages
+ * only, never a local path or a program's own text, so it may go to the server. `setupCause`
+ * (the Run's `details.reason`) is the cause the connector recognised in uv's message, if any.
  */
 export class ToolSetupFailure extends Error {
   override readonly name = "ToolSetupFailure";
 
-  constructor(message: string, readonly setupCause: ToolSetupCause, /** uv's own words, for the PC's log only. */ readonly uvMessage: string) {
+  constructor(message: string, readonly setupCause: ToolSetupCause | null, /** uv's own words, for the PC's log only. */ readonly uvMessage: string) {
     super(message);
   }
 }
@@ -121,31 +121,41 @@ const networkFailure = /error sending request|dns error|tcp connect error|failed
  * The cause of a failed uv run for a tool, from uv's message and the tool's pinned dependencies:
  * a pin the author fixes, a first-party package this connector carries no wheel of (reserved
  * from the index as `name>=0,<0`, `localWheelConstraints`), or the network; `null` for any other.
+ * The message names a package only as the tool declares it, a checked field: a name uv's text
+ * gives that the tool does not declare (a package another one needs) goes unnamed (D-4).
  */
 export function setupFailureOf(uvMessage: string, dependencies: readonly string[]): ToolSetupFailure | null {
   const message = uvMessage.replace(/\s+/g, " ");
-  const sourceOnly = /Because ([A-Za-z0-9][A-Za-z0-9._[\],-]*)==([A-Za-z0-9.+!_-]+) has no usable wheels/.exec(message);
-  if (sourceOnly !== null) {
+  const declared = (name: string | undefined) => {
+    const found = name === undefined ? undefined : dependencies.find((dependency) => normalizedName(dependency.split(/[[=<>!~ ;]/)[0] ?? "") === normalizedName(name));
+    return found === undefined ? null : { name: found.split(/[[=<>!~ ;]/)[0] ?? "", version: found.split("==")[1]?.trim() ?? null };
+  };
+  const sourceOnly = declared(/Because ([A-Za-z0-9][A-Za-z0-9._[\],-]*)==[A-Za-z0-9.+!_-]+ has no usable wheels/.exec(message)?.[1]?.replace(/\[.*$/, ""));
+  if (sourceOnly !== null || /has no usable wheels/.test(message)) {
+    const pinned = sourceOnly === null ? "a package the tool needs" : `${sourceOnly.name}==${sourceOnly.version ?? ""}`;
     return new ToolSetupFailure(
-      `The tool pins ${sourceOnly[1] ?? ""}==${sourceOnly[2] ?? ""}, which has no wheel for this PC. Tool environments install binary wheels only (security review H-2): pin a version with a wheel, or for a first-party package build it with \`just tool-wheels\`.`,
+      `The tool pins ${pinned}, which has no wheel for this PC. Tool environments install binary wheels only (security review H-2): pin a version with a wheel, or for a first-party package build it with \`just tool-wheels\`.`,
       "tool_pin",
       uvMessage,
     );
   }
-  const unknown = /Because ([A-Za-z0-9][A-Za-z0-9._[\],-]*) was not found in the package registry/.exec(message);
-  if (unknown !== null) {
+  const unknownName = /Because ([A-Za-z0-9][A-Za-z0-9._[\],-]*) was not found in the package registry/.exec(message)?.[1];
+  if (unknownName !== undefined) {
+    const unknown = declared(unknownName.replace(/\[.*$/, ""));
     return new ToolSetupFailure(
-      `The tool pins ${unknown[1] ?? ""}, which is neither on the package index nor among this PC's first-party wheels: for a first-party package run \`just tool-wheels\`, then try again.`,
+      `The tool pins ${unknown === null ? "a package" : unknown.name}, which is neither on the package index nor among this PC's first-party wheels: for a first-party package run \`just tool-wheels\`, then try again.`,
       "tool_pin",
       uvMessage,
     );
   }
   // uv 0.9 writes the reserved name's empty range as `name ∅`, others as both bounds.
   const reserved = new RegExp(`you require (${packageName}) ∅|\\b(${packageName})<0 and \\2>=0`).exec(message);
-  const reservedName = reserved?.[1] ?? reserved?.[2];
-  if (reservedName !== undefined) {
-    const version = dependencies.find((dependency) => normalizedName(dependency.split(/[[=<>!~ ;]/)[0] ?? "") === normalizedName(reservedName))?.split("==")[1]?.trim();
-    const needed = version === undefined ? `${reservedName}, which the tool needs` : `${reservedName} ${version}, which the tool pins`;
+  if (reserved !== null) {
+    const name = reserved[1] ?? reserved[2] ?? "";
+    const pin = declared(name);
+    // A first-party name is DMW's own list, so a checked field too, where the tool needs it through another package.
+    const unpinned = isFirstPartyPackage(name) ? `${name}, which the tool needs` : "a first-party package the tool needs";
+    const needed = pin === null ? unpinned : pin.version === null ? `${pin.name}, which the tool needs` : `${pin.name} ${pin.version}, which the tool pins`;
     return new ToolSetupFailure(
       `This DMW Connector does not carry ${needed}. A connector release carries it; until then the PC's owner can name a folder with its reviewed wheel in \`[tool_runtimes.python] find_links\`.`,
       "package_not_carried",

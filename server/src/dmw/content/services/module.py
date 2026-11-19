@@ -11,10 +11,12 @@ from dmw.content.corpus.import_input import ImportLimits
 from dmw.content.domain.segmentation import SegmentationLimits
 from dmw.content.git_host.checkpoints.service import ProjectCheckpoints
 from dmw.content.git_host.host import GitRepositoryHost
+from dmw.content.git_host.mirror_jobs import MirrorJobs
 from dmw.content.git_host.ref_events import RefEventLogs
 from dmw.content.git_host.source_connections import SourceConnectionService
 from dmw.content.git_host.source_imports import SourceImports
 from dmw.content.git_host.source_versions import SourceVersionReads
+from dmw.content.git_host.upstream_git import FetchLimits
 from dmw.content.git_host.workspaces import WorkspaceService
 from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.process.definition_files import DefinitionLimits
@@ -306,6 +308,11 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         root_directory=settings.repositories_root_directory,
         main_branch_name=settings.main_branch_name,
         now=now,
+        fetch_limits=FetchLimits(
+            git_executable=settings.hosting.git_executable,
+            deadline_seconds=settings.hosting.mirror_fetch_deadline_seconds,
+            stall_seconds=settings.hosting.mirror_fetch_stall_seconds,
+        ),
         allow_local_mirrors=settings.hosting.allow_local_mirrors,
         upstream_credentials=upstream_credentials,
     )
@@ -315,7 +322,16 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         context, document_annotations, process_items, corpora, project_content
     )
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
-    source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)
+    # A finished fetch job asks the connections it carried for their heads; the lambda binds
+    # `source_connections`, which needs the jobs, once it is built.
+    mirror_jobs = MirrorJobs(
+        hosting,
+        now,
+        lambda source, asked: source_connections.answer_fetched(source, asked),  # noqa: PLW0108
+    )
+    source_connections = SourceConnectionService(
+        hosting, mirror_jobs, seed_baseline=seed_sources.baseline
+    )
     corpus_change_sets.on_source_imported(source_connections.imported_into)
     process_lifecycles = ProcessLifecycleService(context, project_content, process_items)
     process_contracts = ProcessContractService(context, project_libraries, process_lifecycles)
@@ -410,6 +426,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         ),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,
+        mirror_jobs=mirror_jobs,
         checkpoints=ProjectCheckpoints(
             hosting,
             git_executable=settings.hosting.git_executable,

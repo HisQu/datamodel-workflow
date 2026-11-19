@@ -16,6 +16,7 @@ export type ConnectorToServerMessage =
   | AgentSessionClosedMessage
   | PageOpenedMessage
   | AgentSignInStartedMessage
+  | AgentProgramChosenMessage
   | ToolApprovalAnsweredMessage
   | HeartbeatMessage
   | ErrorMessage;
@@ -225,6 +226,22 @@ export type Type1 = string;
  * Whether the agent runs with a profile of its own (CN-3) or the user's normal one.
  */
 export type AgentProfileKind = "dedicated" | "user";
+/**
+ * `bundled`: the tested program the release pins; `own`: the person's own install.
+ */
+export type Choice = "bundled" | "own";
+/**
+ * Whether the tested program is on that PC.
+ */
+export type TestedPresent = boolean;
+/**
+ * The tested program's version; `null` where DMW bundles none for that system.
+ */
+export type TestedVersion = string | null;
+/**
+ * The version that runs; `null` when it printed none the connector could read.
+ */
+export type Version2 = string | null;
 export type Audio = boolean;
 export type EmbeddedContext = boolean;
 export type Image = boolean;
@@ -308,7 +325,7 @@ export type EnvironmentDigest = string;
  * The Git commit GTA was installed from; `null` when its metadata names none.
  */
 export type Revision = string | null;
-export type Version2 = string | null;
+export type Version3 = string | null;
 /**
  * The PC owner's agents at once (connector.md CN-14), `null` for unlimited. Connectors before
  * PK-2 report their turn limit.
@@ -438,7 +455,7 @@ export type Digest = string;
  * Its file names in the run folder.
  */
 export type Files = string[];
-export type Version3 = string;
+export type Version4 = string;
 export type ToolName = string;
 export type ToolRef = string;
 /**
@@ -541,7 +558,7 @@ export type MessageId7 = string;
 export type Payload = TurnFinished | ToolRunFinished;
 export type ModelId2 = string | null;
 export type Name2 = string;
-export type Version4 = string | null;
+export type Version5 = string | null;
 export type AgentCompactedContext = boolean;
 /**
  * Every agent message of the turn, in order; the last is the answer.
@@ -554,7 +571,7 @@ export type AgentMessages = string[];
 export type InstructionsSha256 = string | null;
 export type Name3 = string;
 export type Sha256 = string;
-export type Version5 = string;
+export type Version6 = string;
 export type Skills = DmwSkillRecord[];
 /**
  * How DMW's skills reached the agent (processes.md P-10).
@@ -577,7 +594,7 @@ export type MemoryUse = "on" | "off";
 export type MemoryWrite = "off";
 export type Loaded1 = boolean;
 export type Name5 = string;
-export type Version6 = string | null;
+export type Version7 = string | null;
 export type Plugins = PersonalPlugin[];
 export type Name6 = string;
 /**
@@ -765,15 +782,15 @@ export type InReplyTo12 = string | null;
  */
 export type MessageId12 = string;
 /**
- * What came of a `tool_approval.answer`, as the connector reports it.
+ * What came of an `agent_program.use_tested`, as the connector reports it.
  */
-export type ToolApprovalOutcome = "recorded" | "not_pending" | "expired" | "not_owner";
+export type AgentProgramChoice = "switched" | "downloading" | "not_available";
 export type Protocol12 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt12 = string;
-export type Type13 = "tool_approval.answered";
+export type Type13 = "agent_program.chosen";
 /**
  * The message this one answers.
  */
@@ -783,16 +800,15 @@ export type InReplyTo13 = string | null;
  */
 export type MessageId13 = string;
 /**
- * Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.
+ * What came of a `tool_approval.answer`, as the connector reports it.
  */
-export type FreeTurnSlots = number | null;
-export type RunningTurnIds = string[];
+export type ToolApprovalOutcome = "recorded" | "not_pending" | "expired" | "not_owner";
 export type Protocol13 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt13 = string;
-export type Type14 = "heartbeat";
+export type Type14 = "tool_approval.answered";
 /**
  * The message this one answers.
  */
@@ -801,12 +817,31 @@ export type InReplyTo14 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId14 = string;
+/**
+ * Agent slots free now (connector.md CN-14); `null` where the PC owner set no limit.
+ */
+export type FreeTurnSlots = number | null;
+export type RunningTurnIds = string[];
 export type Protocol14 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt14 = string;
-export type Type15 = "error";
+export type Type15 = "heartbeat";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo15 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId15 = string;
+export type Protocol15 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt15 = string;
+export type Type16 = "error";
 
 export interface AuthResponseMessage {
   in_reply_to: InReplyTo;
@@ -877,6 +912,11 @@ export interface AgentReport {
   omitted_facts?: OmittedFacts;
   problem: Problem | null;
   profile_kind: AgentProfileKind;
+  /**
+   * The agent's program; `null` for an agent without a known program, or from connectors
+   * that predate it.
+   */
+  program?: AgentProgramReport | null;
   prompt_capabilities: PromptCapabilities | null;
   reasoning_efforts?: ReasoningEfforts;
   runtime?: AgentRuntime;
@@ -938,6 +978,16 @@ export interface Problem {
 }
 export interface Details {
   [k: string]: JsonValue | undefined;
+}
+/**
+ * Which program an agent runs, and the one the connector's release pins and was tested
+ * with (ADR-0046 D-5, S-10). Versions are release versions only; never a path.
+ */
+export interface AgentProgramReport {
+  choice: Choice;
+  tested_present: TestedPresent;
+  tested_version: TestedVersion;
+  version: Version2;
 }
 export interface PromptCapabilities {
   audio: Audio;
@@ -1011,7 +1061,7 @@ export interface GtaComponent {
   contract_version: ContractVersion;
   environment_digest: EnvironmentDigest;
   revision: Revision;
-  version: Version2;
+  version: Version3;
 }
 /**
  * A permission profile by name and access levels (connector.md CN-8).
@@ -1135,7 +1185,7 @@ export interface ToolRunLimits {
 export interface ToolApprovalSdk {
   digest: Digest;
   files: Files;
-  version: Version3;
+  version: Version4;
 }
 export interface TurnStatusMessage {
   in_reply_to: InReplyTo5;
@@ -1249,7 +1299,7 @@ export interface AgentRan {
   gta?: GtaComponent | null;
   model_id: ModelId2;
   name: Name2;
-  version: Version4;
+  version: Version5;
 }
 /**
  * What an agent turn ran with (agent-profiles.md AP-3), written by the connector.
@@ -1271,7 +1321,7 @@ export interface DmwLayerRecord {
 export interface DmwSkillRecord {
   name: Name3;
   sha256: Sha256;
-  version: Version5;
+  version: Version6;
 }
 /**
  * The user's own setup in an `extend` turn, by names, counts and digests; never
@@ -1304,7 +1354,7 @@ export interface PersonalServer {
 export interface PersonalPlugin {
   loaded: Loaded1;
   name: Name5;
-  version: Version6;
+  version: Version7;
 }
 export interface PersonalSkill {
   name: Name6;
@@ -1494,16 +1544,31 @@ export interface AgentSignInAnswer {
   outcome: AgentSignInStart;
 }
 /**
+ * Feature `agent_programs/1`: the answer to `agent_program.use_tested`, `in_reply_to` its
+ * message ID.
+ */
+export interface AgentProgramChosenMessage {
+  in_reply_to: InReplyTo12;
+  message_id: MessageId12;
+  payload: AgentProgramAnswer;
+  protocol: Protocol12;
+  sent_at: SentAt12;
+  type: Type13;
+}
+export interface AgentProgramAnswer {
+  outcome: AgentProgramChoice;
+}
+/**
  * Feature `tool_approvals/1`: the answer to `tool_approval.answer`, `in_reply_to` its
  * message ID.
  */
 export interface ToolApprovalAnsweredMessage {
-  in_reply_to: InReplyTo12;
-  message_id: MessageId12;
+  in_reply_to: InReplyTo13;
+  message_id: MessageId13;
   payload: ToolApprovalAnswered;
-  protocol: Protocol12;
-  sent_at: SentAt12;
-  type: Type13;
+  protocol: Protocol13;
+  sent_at: SentAt13;
+  type: Type14;
 }
 export interface ToolApprovalAnswered {
   outcome: ToolApprovalOutcome;
@@ -1512,12 +1577,12 @@ export interface ToolApprovalAnswered {
  * Lossy: never repeated.
  */
 export interface HeartbeatMessage {
-  in_reply_to: InReplyTo13;
-  message_id: MessageId13;
+  in_reply_to: InReplyTo14;
+  message_id: MessageId14;
   payload: Heartbeat;
-  protocol: Protocol13;
-  sent_at: SentAt13;
-  type: Type14;
+  protocol: Protocol14;
+  sent_at: SentAt14;
+  type: Type15;
 }
 export interface Heartbeat {
   free_turn_slots: FreeTurnSlots;
@@ -1528,12 +1593,12 @@ export interface Heartbeat {
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo14;
-  message_id: MessageId14;
+  in_reply_to: InReplyTo15;
+  message_id: MessageId15;
   payload: ProblemPayload;
-  protocol: Protocol14;
-  sent_at: SentAt14;
-  type: Type15;
+  protocol: Protocol15;
+  sent_at: SentAt15;
+  type: Type16;
 }
 export interface ProblemPayload {
   problem: Problem;

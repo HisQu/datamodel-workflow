@@ -52,6 +52,90 @@ export const connectorToServerSchema: object = {
       "title": "AgentProfileKind",
       "type": "string"
     },
+    "AgentProgramAnswer": {
+      "properties": {
+        "outcome": {"$ref": "#/$defs/AgentProgramChoice"}
+      },
+      "required": ["outcome"],
+      "title": "AgentProgramAnswer",
+      "type": "object"
+    },
+    "AgentProgramChoice": {
+      "description": "What came of an `agent_program.use_tested`, as the connector reports it.",
+      "enum": ["switched", "downloading", "not_available"],
+      "title": "AgentProgramChoice",
+      "type": "string"
+    },
+    "AgentProgramChosenMessage": {
+      "description": "Feature `agent_programs/1`: the answer to `agent_program.use_tested`, `in_reply_to` its\nmessage ID.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/AgentProgramAnswer"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "agent_program.chosen", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "AgentProgramChosenMessage",
+      "type": "object"
+    },
+    "AgentProgramReport": {
+      "description": "Which program an agent runs, and the one the connector's release pins and was tested\nwith (ADR-0046 D-5, S-10). Versions are release versions only; never a path.",
+      "properties": {
+        "choice": {
+          "description": "`bundled`: the tested program the release pins; `own`: the person's own install.",
+          "enum": ["bundled", "own"],
+          "title": "Choice",
+          "type": "string"
+        },
+        "tested_present": {
+          "description": "Whether the tested program is on that PC.",
+          "title": "Tested Present",
+          "type": "boolean"
+        },
+        "tested_version": {
+          "anyOf": [
+            {"maxLength": 200, "minLength": 1, "type": "string"},
+            {"type": "null"}
+          ],
+          "description": "The tested program's version; `null` where DMW bundles none for that system.",
+          "title": "Tested Version"
+        },
+        "version": {
+          "anyOf": [
+            {"maxLength": 200, "minLength": 1, "type": "string"},
+            {"type": "null"}
+          ],
+          "description": "The version that runs; `null` when it printed none the connector could read.",
+          "title": "Version"
+        }
+      },
+      "required": ["choice", "version", "tested_version", "tested_present"],
+      "title": "AgentProgramReport",
+      "type": "object"
+    },
     "AgentRan": {
       "description": "What actually ran.",
       "properties": {
@@ -164,6 +248,14 @@ export const connectorToServerSchema: object = {
           ]
         },
         "profile_kind": {"$ref": "#/$defs/AgentProfileKind"},
+        "program": {
+          "anyOf": [
+            {"$ref": "#/$defs/AgentProgramReport"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The agent's program; `null` for an agent without a known program, or from connectors\nthat predate it."
+        },
         "prompt_capabilities": {
           "anyOf": [
             {"$ref": "#/$defs/PromptCapabilities"},
@@ -2653,6 +2745,7 @@ export const connectorToServerSchema: object = {
     {"$ref": "#/$defs/AgentSessionClosedMessage"},
     {"$ref": "#/$defs/PageOpenedMessage"},
     {"$ref": "#/$defs/AgentSignInStartedMessage"},
+    {"$ref": "#/$defs/AgentProgramChosenMessage"},
     {"$ref": "#/$defs/ToolApprovalAnsweredMessage"},
     {"$ref": "#/$defs/HeartbeatMessage"},
     {"$ref": "#/$defs/ErrorMessage"}

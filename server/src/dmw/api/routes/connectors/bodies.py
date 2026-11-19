@@ -16,6 +16,7 @@ from dmw.accounts import (
 )
 from dmw.api.server_keys_ports import SERVER_HOST_PLATFORM
 from dmw.threads import (
+    AgentProgramChoice,
     AgentSignInStart,
     CapabilityReport,
     ConnectorStatus,
@@ -327,6 +328,17 @@ class ConnectorAgentSignInBody(_Body):
         description=(
             "The connector's answer; `no_answer` when it gave none in time, "
             "`update_needed` when its version cannot be asked, so its page is the way."
+        )
+    )
+
+
+class ConnectorTestedProgramBody(_Body):
+    """What came of asking a connector that an agent run the tested program (ADR-0046 D-5)."""
+
+    outcome: AgentProgramChoice | PcRequestUnanswered = Field(
+        description=(
+            "The connector's answer; `no_answer` when it gave none in time, "
+            "`update_needed` when its version cannot be asked, so its update is the way."
         )
     )
 

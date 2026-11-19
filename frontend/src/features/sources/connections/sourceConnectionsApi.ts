@@ -4,6 +4,8 @@ import { readArray, readNullableString, readObject, readOneOf, readString } from
 import { readThread } from "../../../api/threads/threadsApi";
 import { listProjectPeople } from "../../../api/access/accessApi";
 import { readStringList } from "../../../api/content/contentDecoders";
+import { CONNECTION_STATES, type ConnectionState } from "../../../api/content/hostingApi";
+import { enumMembers, type ApiSchema } from "../../../api/apiSchema";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { latestUpdateRequest, type UpdateThread } from "./connectionState";
 
@@ -32,7 +34,16 @@ export interface SourceConnection {
     /** Why a failed request can't go on by itself. */
     readonly failure?: UpdateFailure | null;
   }[];
+  /** The server's state of the connection; its update's details come from the request and its Thread. */
+  readonly state: ConnectionState;
+  /** Why the source's last fetch failed, while `state` is `fetch_failed`. */
+  readonly fetchFailure?: FetchFailure | null;
 }
+
+export type FetchFailure = ApiSchema<"FetchFailure">;
+export const FETCH_FAILURES = enumMembers<FetchFailure>({
+  deadline: true, stalled: true, unreachable: true, not_found: true, access_withdrawn: true, not_configured: true, history_rewritten: true, other: true,
+});
 
 export const UPDATE_FAILURES = ["workflow_unavailable", "corpus_missing", "source_commit_missing", "host_may_not_release"] as const;
 export type UpdateFailure = (typeof UPDATE_FAILURES)[number];
@@ -68,6 +79,8 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
           imported: readNullableString(item, "imported"), importedAt: readNullableString(item, "imported_at"),
           importedSelection: item["imported_selection"] == null ? null : readStringList(item, "imported_selection"),
           available: readNullableString(item, "available"),
+          state: readOneOf(item, "state", CONNECTION_STATES),
+          fetchFailure: item["fetch_failure"] == null ? null : readOneOf(item, "fetch_failure", FETCH_FAILURES),
           requests: readArray(item["requests"], "update requests", (value) => {
             const request = readObject(value, "update request");
             return { newCommit: readString(request, "new_commit"), thread: readNullableString(request, "thread"),

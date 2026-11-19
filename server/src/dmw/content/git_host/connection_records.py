@@ -19,6 +19,8 @@ from dmw.kernel.refs import GitObjectId
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from dmw.content.git_host.model import FetchFailure
+
 CONNECTIONS_FILE_NAME: Final = "dmw-connections.json"
 
 
@@ -124,6 +126,11 @@ class ConnectionState(StrEnum):
     UPDATE_PENDING = "update_pending"
     UPDATE_RUNNING = "update_running"
     UPDATE_FAILED = "update_failed"
+    FETCHING = "fetching"
+    """Its source's upstream is being fetched, and no update of it is pending or runs (a
+    failed one is asked again once the fetch ends)."""
+    FETCH_FAILED = "fetch_failed"
+    """Its source's last fetch failed (`fetch_failure`), and no update is pending or runs."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +139,40 @@ class ConnectionView:
     upstream: GitObjectId | None
     """The source branch's head now: "upstream at B"."""
     state: ConnectionState
+    fetch_failure: FetchFailure | None = None
+
+
+_FETCH_SPEAKS: Final = frozenset(
+    {ConnectionState.UP_TO_DATE, ConnectionState.UPDATE_AVAILABLE, ConnectionState.UPDATE_FAILED}
+)
+
+
+def view_of(
+    connection: SourceConnection,
+    head: GitObjectId | None,
+    *,
+    fetching: bool,
+    failure: FetchFailure | None,
+) -> ConnectionView:
+    """The connection's state at the source branch's `head`. Its source's fetch, running or
+    failed, speaks for it while no update of it is pending or runs."""
+    if head is None or head == connection.full_baseline:
+        state = ConnectionState.UP_TO_DATE
+    else:
+        matching = next((r for r in connection.requests if r.new_commit == head), None)
+        if matching is None:
+            state = ConnectionState.UPDATE_AVAILABLE
+        elif matching.state is UpdateRequestState.PENDING:
+            state = ConnectionState.UPDATE_PENDING
+        elif matching.state is UpdateRequestState.FAILED:
+            state = ConnectionState.UPDATE_FAILED
+        else:
+            state = ConnectionState.UPDATE_RUNNING
+    if state in _FETCH_SPEAKS and fetching:
+        return ConnectionView(connection, head, ConnectionState.FETCHING)
+    if state in _FETCH_SPEAKS and failure is not None:
+        return ConnectionView(connection, head, ConnectionState.FETCH_FAILED, failure)
+    return ConnectionView(connection, head, state)
 
 
 @dataclass(frozen=True, slots=True)

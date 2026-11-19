@@ -9,7 +9,7 @@ and time; the server resolves them (CAP-3).
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Final
+from typing import Annotated, Final, Literal
 
 from pydantic import Field, StrictBool, StrictInt, StringConstraints, model_validator
 
@@ -207,6 +207,20 @@ class ModelCatalogueReport(ProtocolModel):
     """Why a `failed` read failed; `null` for a read one, or from connectors that predate it."""
 
 
+class AgentProgramReport(ProtocolModel):
+    """Which program an agent runs, and the one the connector's release pins and was tested
+    with (ADR-0046 D-5, S-10). Versions are release versions only; never a path."""
+
+    choice: Literal["bundled", "own"]
+    """`bundled`: the tested program the release pins; `own`: the person's own install."""
+    version: ShortText | None
+    """The version that runs; `null` when it printed none the connector could read."""
+    tested_version: ShortText | None
+    """The tested program's version; `null` where DMW bundles none for that system."""
+    tested_present: bool
+    """Whether the tested program is on that PC."""
+
+
 class AgentReport(ProtocolModel):
     """One configured agent. Facts the connector could not observe are `null`."""
 
@@ -234,6 +248,9 @@ class AgentReport(ProtocolModel):
     omitted_facts: Annotated[int, Field(ge=0)] = 0
     """This route's optional facts (observations, reports) left out at the report's shared
     limit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it."""
+    program: AgentProgramReport | None = None
+    """The agent's program; `null` for an agent without a known program, or from connectors
+    that predate it."""
 
 
 class ApiRouteReport(ProtocolModel):

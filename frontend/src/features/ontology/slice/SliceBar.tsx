@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { WorkspaceLink, useWorkspace } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
-import { ONTOLOGY_SLICE_PARAMETER, slicePath, type SliceLens } from "./sliceLens";
+import { ONTOLOGY_SLICE_PARAMETER } from "../../../shared/routing/sliceAddress";
+import { slicePath, type SliceLens } from "./sliceLens";
 import { processTerm } from "../../../api/content/processTerms";
 import { classText } from "../../workflows/inputCards/typeWords";
 

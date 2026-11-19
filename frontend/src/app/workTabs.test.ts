@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, createPath, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listCorpora, readCorpusProject } from "../api/content/corporaApi";
-import { findDocumentCorpus } from "../api/content/sourcesApi";
+import { findDocumentCorpus, findLatestDocumentVersion, readSourceDocument } from "../api/content/sourcesApi";
 import { listProjects, readProject } from "../api/projectsApi";
 import { readThread } from "../api/threads/threadsApi";
 import { TAB_ROUTES } from "./appRoutes";
@@ -18,6 +18,10 @@ import { useTabTitle } from "../shell/workspace/useWorkspace";
 import { WorkspaceController } from "../shell/workspace/workspaceController";
 import type { TabRoutes } from "../shell/workspace/workspaceTypes";
 import TabHost from "../shell/workspace/tabs/TabHost";
+import type SidebarComponent from "../shell/Sidebar";
+import { PROJECT_LOOKUP_DEADLINE_MS } from "../shell/workspace/thingProjects";
+import { READ_THROUGH, SourceDocumentContext } from "../features/sources";
+import { ThreadLiveClient, ThreadLiveContext } from "../features/threads";
 
 const PROJECTS = ["project-a", "project-b"].map((projectId) => ({ projectId, name: `Fictional ${projectId}`, installationOwned: false, basis: null }));
 const problem = (code: string, status: number): UiError => ({ kind: "problem", problem: { type: `urn:dmw:error:${code}`, title: "", status, detail: "", instance: "", code, requestId: "", details: {} } });
@@ -49,12 +53,18 @@ vi.mock("../session/sessionMachine", async (original) => {
   return { ...(await original<object>()), sessionDecision: () => ALLOWED };
 });
 vi.mock("../features/items", async (original) => ({ ...(await original<object>()), ItemNameProvider: ({ children }: { children: ReactNode }) => children }));
-vi.mock("../shell/Sidebar", () => ({ default: () => null }));
+// The tab's sidebar: left out, or the real one where a test counts what it reads.
+const sidebar = vi.hoisted(() => ({ real: false }));
+vi.mock("../shell/Sidebar", async (original) => {
+  const { default: RealSidebar } = await original<{ default: typeof SidebarComponent }>();
+  return { default: (props: Parameters<typeof SidebarComponent>[0]) => (sidebar.real ? createElement(RealSidebar, props) : null) };
+});
 
 const STORAGE_KEY = "dmw.workspace.tabs.fictional-account";
 /** Each page shown: the project its scope is in, and its place. */
 const shown: string[] = [];
 let windowProjects: ProjectListValue | null = null;
+let liveClient: ThreadLiveClient | null = null;
 
 function Page() {
   const { selectedProjectId } = useProjects();
@@ -75,13 +85,15 @@ function WindowNames() {
 function Tabs({ controller, routes }: { controller: WorkspaceController; routes: TabRoutes }) {
   const ids = useSyncExternalStore(controller.subscribe, () => controller.listTabs().map(({ id }) => id).join(" "));
   const tabs = ids.split(" ").map((tabId) => createElement(TabHost, { key: tabId, controller, tabId, tabRoutes: routes }));
-  return createElement(ProjectProvider, { workedIn: null, children: [createElement(WindowNames, { key: "names" }), ...tabs] });
+  const window = createElement(ProjectProvider, { workedIn: null, children: [createElement(WindowNames, { key: "names" }), ...tabs] });
+  // The real pages and sidebar also read through the window's live socket and its documents, as in the app (`AppShell`).
+  return liveClient === null ? window : createElement(ThreadLiveContext.Provider, { value: liveClient }, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, window));
 }
 
 let root: Root | null = null;
 let detach: () => void = () => undefined;
 const container = () => document.body;
-const settle = () => act(async () => { for (let round = 0; round < 8; round++) await new Promise((resolve) => setTimeout(resolve, 0)); });
+const settle = () => act(async () => { for (let round = 0; round < 8; round++) await (vi.isFakeTimers() ? vi.advanceTimersByTimeAsync(0) : new Promise((resolve) => setTimeout(resolve, 0))); });
 
 /** The workspace opened on `paths` (the first is the window's address), every tab shown with `routes`. */
 async function open(paths: readonly string[], routes: TabRoutes = PAGES) {
@@ -105,6 +117,10 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await act(async () => { root?.unmount(); await Promise.resolve(); });
+  sidebar.real = false;
+  liveClient?.dispose();
+  liveClient = null;
+  vi.useRealTimers();
   root = null;
   detach();
   container().replaceChildren();
@@ -186,6 +202,132 @@ describe("a work tab shows its pages in its own project (Q-37)", () => {
     expect(routes()).toEqual(["/p/project-b/threads/run-b"]);
     expect(shown.at(-1)).toBe("project-b:/threads/run-b");
   });
+});
+
+/**
+ * Every read a tab makes from now, sorted: a read of the gate's or the window's by its name and
+ * what it names, and any other (a page's, a sidebar's) by the request that reached the network,
+ * where it fails as offline.
+ */
+function recordReads(): () => string[] {
+  const requests: string[] = [];
+  // The window's live socket, which never opens here: what a page or sidebar follows over it counts as a read.
+  const socket = { readyState: 0, send: () => undefined, close: () => undefined, addEventListener: () => undefined, removeEventListener: () => undefined };
+  const client = new ThreadLiveClient({
+    socketUrl: "ws://dmw.test/live",
+    readEntries: (threadId) => { requests.push(`live entries ${threadId}`); return Promise.reject(new UiErrorException({ kind: "serverUnreachable" })); },
+    onSessionEnded: () => undefined,
+    createSocket: () => socket as unknown as WebSocket,
+  });
+  const followed = vi.spyOn(client, "watch");
+  const listed = vi.spyOn(client, "watchProject");
+  liveClient = client;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), "http://dmw.test");
+    requests.push(`${init?.method ?? "GET"} ${url.pathname}`);
+    return Promise.reject(new TypeError("offline"));
+  });
+  const named = { readThread, findDocumentCorpus, readCorpusProject, readSourceDocument, findLatestDocumentVersion, listCorpora };
+  const live = () => [...followed.mock.calls.map(([threadId]) => `live Run ${threadId}`), ...listed.mock.calls.map(([projectId]) => `live Runs of ${projectId}`)];
+  return () => [...Object.entries(named).flatMap(([name, read]) => vi.mocked(read).mock.calls.map((call) => `${name} ${JSON.stringify(call[0])}`)), ...live(), ...requests].sort();
+}
+
+/** The reads of `all` that `earlier` didn't hold, each counted. */
+function readsAfter(all: readonly string[], earlier: readonly string[]): string[] {
+  const held = [...earlier];
+  return all.filter((read) => {
+    const at = held.indexOf(read);
+    if (at !== -1) held.splice(at, 1);
+    return at === -1;
+  });
+}
+
+// Spec: the fix check of 19 Nov (P2): the sidebar stood outside the gate and read a document of another project
+// before its project was known; and the orchestrator's decision 1: "say the measured request count for opening a
+// document and a Run", counted on the real pages and the real sidebar.
+describe("what a tab reads to open a thing of another project under this project's address", () => {
+  it("reads nothing of a Run, in its page or its sidebar, before its project is known, and then only in that project", async () => {
+    sidebar.real = true;
+    const reads = recordReads();
+    let answer: (run: { projectId: string }) => void = () => undefined;
+    vi.mocked(readThread).mockImplementation(() => Promise.reject(new UiErrorException({ kind: "serverUnreachable" })));
+    vi.mocked(readThread).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve as never; }));
+    const { routes } = await open(["/p/project-b/threads/run-a"], TAB_ROUTES);
+    const waiting = reads();
+    await act(async () => { answer({ projectId: "project-a" }); await Promise.resolve(); });
+    await settle();
+    expect(routes()).toEqual(["/p/project-a/threads/run-a"]);
+    // Waiting: the lookup, and this tab's own project's corpora (its scope's); nothing of the page or the sidebar.
+    expect(waiting).toEqual(["listCorpora \"project-b\"", "readThread \"run-a\""]);
+    // Then the page and the sidebar read, only in the Run's project; the page's overview is the Run's one more read.
+    const opened = readsAfter(reads(), waiting);
+    expect(opened.filter((read) => read.includes("project-b"))).toEqual([]);
+    expect(opened.filter((read) => read === "readThread \"run-a\"")).toHaveLength(1);
+    expect(opened).toEqual(expect.arrayContaining(["GET /api/projects/project-a/threads", "live Runs of project-a"]));
+  });
+
+  it("reads nothing of a document, in its page or its sidebar, before its project is known, and then only in that project", async () => {
+    sidebar.real = true;
+    const reads = recordReads();
+    let answer: (corpus: string) => void = () => undefined;
+    vi.mocked(findDocumentCorpus).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    const { routes } = await open(["/p/project-b/documents/doc-1@v1"], TAB_ROUTES);
+    const waiting = reads();
+    await act(async () => { answer("corpus-a"); await Promise.resolve(); });
+    await settle();
+    expect(routes()).toEqual(["/p/project-a/documents/doc-1@v1"]);
+    // Waiting: the lookup's first read, and this tab's own project's corpora; nothing of the page or the sidebar.
+    expect(waiting).toEqual(["findDocumentCorpus \"doc-1\"", "listCorpora \"project-b\""]);
+    // Then the lookup's second read, and the page and the sidebar, only in the document's project; the lookup isn't read again.
+    const opened = readsAfter(reads(), waiting);
+    expect(opened.filter((read) => read.includes("project-b") || read.startsWith("findDocumentCorpus"))).toEqual([]);
+    expect(opened).toEqual(expect.arrayContaining(["readCorpusProject \"corpus-a\"", "GET /api/corpora/corpus-a/versions/c1/documents", "readSourceDocument {\"documentId\":\"doc-1\",\"version\":\"v1\"}"]));
+  });
+});
+
+// Spec: the fix check of 19 Nov: a lookup that never settles left the tab loading for good.
+it("gives up on a lookup that never answers after its deadline, with a retry, and never shows the page", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  // A read that waits on something no abort reaches (Sol r1 S1: the build check after a malformed answer).
+  vi.mocked(readThread).mockImplementationOnce(() => new Promise(() => undefined));
+  const { routes } = await open(["/p/project-b/threads/run-a"]);
+  const retry = () => [...container().querySelectorAll("button")].some((button) => button.textContent === i18n.t("errors.retry"));
+  expect(retry()).toBe(false);
+  await act(async () => { await vi.advanceTimersByTimeAsync(PROJECT_LOOKUP_DEADLINE_MS); });
+  await settle();
+  expect(routes()).toEqual(["/p/project-b/threads/run-a"]);
+  expect(shown).toEqual([]);
+  expect(retry()).toBe(true);
+});
+
+// Spec: the orchestrator's decision 1 of 19 Nov ("a list read again keeps the page") and Sol r1 S4: renaming a
+// project reads the list again; the tab keeps its place, its page and its sidebar, and asks nothing again.
+it("keeps a tab's page when the window reads the project list again", async () => {
+  await open(["/p/project-a/threads/run-a"]);
+  const before = shown.length;
+  await act(async () => { windowProjects?.reloadProjects(); await Promise.resolve(); });
+  await settle();
+  expect(shown.length).toBe(before);
+  expect(readThread).toHaveBeenCalledTimes(1);
+  // Sol r2 S4: a list read that fails keeps the place too; its project's scope still answers for itself.
+  vi.mocked(listProjects).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+  await act(async () => { windowProjects?.reloadProjects(); await Promise.resolve(); });
+  await settle();
+  expect(shown.length).toBe(before);
+  expect(container().textContent).toContain("page project-a:/threads/run-a");
+});
+
+// Spec: the fix check of 19 Nov (P2): the Data model showing a Run's slice (F95) showed another project's Run over this project's data model.
+it("opens the Data model showing a Run's slice in the Run's project", async () => {
+  const { routes } = await open(["/p/project-b/data-model?slice=run-a.4"]);
+  expect(routes()).toEqual(["/p/project-a/data-model?slice=run-a.4"]);
+  expect(shown).not.toContain("project-b:/data-model");
+});
+
+// Spec: the fix check of 19 Nov (P3): an old address's redirect dropped the view its query named.
+it("keeps the view an old address names when it redirects to the page that replaced it", async () => {
+  const { routes } = await open(["/p/project-a/data-model/checks?display=raw"], TAB_ROUTES);
+  expect(routes()).toEqual(["/p/project-a/data-model?display=raw"]);
 });
 
 // Spec: the orchestrator's decision 2 of 19 Nov: old addresses, three outcomes told apart: a section opens in the

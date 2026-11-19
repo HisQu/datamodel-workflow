@@ -12,7 +12,6 @@ from dmw.content.public.git_host import (
     ConnectionState,
     MirrorIn,
     RequestProgress,
-    SourceConnectionService,
     UpdatePolicy,
     UpdateRequestState,
 )
@@ -23,6 +22,7 @@ from tests.source_control.git_harness import GitHostHarness, GitUpstream
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from dmw.content.public.git_host import ConnectionView
     from dmw.kernel.ids import CollectionId
     from dmw.kernel.refs import GitObjectId
 
@@ -36,7 +36,7 @@ HOST = UserId.generate()
 class _Fixture:
     def __init__(self, harness: GitHostHarness) -> None:
         self.harness = harness
-        self.service = SourceConnectionService(harness.host)
+        self.service = harness.connections()
         self.upstream: GitUpstream = harness.upstream()
         self.source: CollectionId
         self.corpus: CollectionId
@@ -56,6 +56,20 @@ class _Fixture:
         await host.configure_mirror(self.source, MirrorIn(self.upstream.remote, ("main",), None))
         await host.fetch_mirror(self.source)
         return first
+
+    async def update_now(self, connection_id: str) -> ConnectionView:
+        """A person's "Update now", twice: answered at once while the upstream is asked
+        for; the mirror loop's job fetches once however often it was asked, then asks for the
+        import of what it brought."""
+        await self.service.request_update(self.source, connection_id)
+        await self.service.request_update(self.source, connection_id)
+        assert await self.harness.jobs.run_due() == 1
+        (view,) = [
+            v
+            for v in await self.service.views(self.source)
+            if v.connection.connection_id == connection_id
+        ]
+        return view
 
     async def upstream_moves(self, text: bytes) -> GitObjectId:
         commit = self.upstream.commit("main", {"entries/1.txt": text})
@@ -128,9 +142,9 @@ async def test_an_on_demand_connection_only_notes_news_until_asked(fixture: _Fix
     assert await fixture.service.process_events(fixture.source) == 0
     assert await fixture.service.pending(fixture.source) == []
 
-    asked = await fixture.service.request_update(fixture.source, view.connection.connection_id)
+    asked = await fixture.update_now(view.connection.connection_id)
     assert [r.new_commit for r in asked.connection.requests] == [second]
-    again = await fixture.service.request_update(fixture.source, view.connection.connection_id)
+    again = await fixture.update_now(view.connection.connection_id)
     assert again.connection.requests == asked.connection.requests
 
 
@@ -157,7 +171,7 @@ async def test_progress_only_moves_forward_and_survives_a_restart(fixture: _Fixt
         RequestProgress(request.new_commit, UpdateRequestState.PENDING),
     )
 
-    reopened = SourceConnectionService(fixture.harness.host)
+    reopened = fixture.harness.connections()
     (found,) = await reopened.views(fixture.source)
     (stored,) = found.connection.requests
     assert (stored.state, stored.thread) == (UpdateRequestState.STARTED, "thread-1")

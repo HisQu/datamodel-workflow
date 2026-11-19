@@ -5,7 +5,7 @@ import type { SourceConnection } from "./sourceConnectionsApi";
 const connection: SourceConnection = {
   connectionId: "connection", sourceId: "source", sourceName: "Fictional source", sourceRemote: null, corpusId: "corpus",
   branch: "main", host: "fictional-host", policy: "on_demand", upstream: "B", imported: "A",
-  upstreamAt: null, importedAt: null, requests: [],
+  upstreamAt: null, importedAt: null, requests: [], state: "update_available",
 };
 
 describe("source connection state", () => {
@@ -20,19 +20,19 @@ describe("source connection state", () => {
   });
   it("treats equal or absent upstream as up to date, even with old requests", () => {
     const requests = [{ newCommit: "B", state: "failed", thread: "thread" }] as const;
-    expect(connectionStatus({ ...connection, upstream: "A", requests }, null)).toBe("up_to_date");
-    expect(connectionStatus({ ...connection, upstream: null, requests }, null)).toBe("up_to_date");
+    expect(connectionStatus({ ...connection, upstream: "A", requests, state: "up_to_date" }, null)).toBe("up_to_date");
+    expect(connectionStatus({ ...connection, upstream: null, requests, state: "up_to_date" }, null)).toBe("up_to_date");
   });
   it("does not use an older running request for a newer upstream", () => {
     const older = { ...connection, requests: [{ newCommit: "A", state: "started", thread: "old" }] } as const;
     expect(latestUpdateRequest(older)).toBeNull();
     expect(connectionStatus(older, { status: "ready", threadState: "saved", connectorOnline: false })).toBe("update_available");
   });
-  it.each(["pending", "proposed", "failed"] as const)("preserves %s instead of claiming the Thread is running", (state) => {
-    expect(connectionStatus({ ...connection, requests: [{ newCommit: "B", state, thread: null }] }, null)).toBe(state);
+  it.each([["pending", "update_pending"], ["proposed", "update_running"], ["failed", "update_failed"]] as const)("preserves %s instead of claiming the Thread is running", (state, served) => {
+    expect(connectionStatus({ ...connection, state: served, requests: [{ newCommit: "B", state, thread: null }] }, null)).toBe(state);
   });
   it("shows waiting only for an offline saved update Thread", () => {
-    const running = { ...connection, requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
+    const running = { ...connection, state: "update_running", requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
     expect(connectionStatus(running, { status: "ready", threadState: "saved", connectorOnline: false })).toBe("waiting_for_host");
     expect(connectionStatus(running, { status: "ready", threadState: "saved", connectorOnline: true })).toBe("pending");
     expect(connectionStatus(running, { status: "working", threadState: "live", connectorOnline: true })).toBe("running");
@@ -44,7 +44,7 @@ describe("source connection state", () => {
   });
   // Spec: the card shows the update Thread's real state from the server, not "running" for any live Thread.
   it("shows a failed step and a waiting human step of a live update Thread as such", () => {
-    const running = { ...connection, requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
+    const running = { ...connection, state: "update_running", requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
     expect(connectionStatus(running, { status: "failed", threadState: "live", connectorOnline: true })).toBe("failed");
     expect(connectionStatus(running, { status: "input", threadState: "live", connectorOnline: true })).toBe("waiting_for_you");
   });
@@ -60,11 +60,20 @@ describe("source connection state", () => {
   });
   // Spec: a failed request can be asked for again; a Run whose step failed is rerun in the Run, not from here.
   it("lets a person ask a failed request again, but not a running update whose step failed", () => {
-    const failed = { ...connection, requests: [{ newCommit: "B", state: "failed", thread: "thread", failure: "workflow_unavailable" }] } as const;
+    const failed = { ...connection, state: "update_failed", requests: [{ newCommit: "B", state: "failed", thread: "thread", failure: "workflow_unavailable" }] } as const;
     expect(mayRequestUpdate(failed, connectionStatus(failed, null))).toBe(true);
-    const running = { ...connection, requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
+    const running = { ...connection, state: "update_running", requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
     const status = connectionStatus(running, { status: "failed", threadState: "live", connectorOnline: true });
     expect(status).toBe("failed");
     expect(mayRequestUpdate(running, status)).toBe(false);
+  });
+
+  // Spec: the server's state says when the source's fetch speaks for the connection; a failed fetch can be asked again.
+  it("shows the server's fetch states and offers a failed fetch again", () => {
+    expect(connectionStatus({ ...connection, state: "fetching" }, null)).toBe("fetching");
+    expect(mayRequestUpdate({ ...connection, state: "fetching" }, "fetching")).toBe(false);
+    const failed = { ...connection, state: "fetch_failed", fetchFailure: "stalled" } as const;
+    expect(connectionStatus(failed, null)).toBe("fetch_failed");
+    expect(mayRequestUpdate(failed, "fetch_failed")).toBe(true);
   });
 });

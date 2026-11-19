@@ -1,9 +1,9 @@
 """Pull mirrors: a source repository follows branches of an upstream (SC-23, M3-10).
 
-The fetch goes through libgit2 (pygit2), HTTPS or a local path. A public upstream needs no
-credentials. A private one is fetched with a lease from module A (ADR-0035 D6): libgit2's
-credentials callback offers it for the leased address alone, once, and the remote URL
-never holds it. The fetch lands in tracking refs `refs/dmw/mirror/<branch>`; the host then
+The fetch is a `git` child process (`upstream_git.py`), HTTPS or a local path, into a
+quarantine (`upstream_fetch.py`). A public upstream needs no credentials; a private one is
+fetched with a lease from module A (ADR-0035 D6), and the remote URL never holds it. The
+fetch lands in tracking refs `refs/dmw/mirror/<branch>`; the host then
 moves the accepted `refs/heads/<branch>` fast-forward, as the service, so a mirrored
 movement is one `ref_updated` with origin `mirror`. The mirror's settings live in the
 repository folder as `dmw-host.json`, with the time of the last fetch and, for a private
@@ -15,11 +15,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TYPE_CHECKING, Final, override
-
-import pygit2
-from pygit2.enums import CredentialType
-from pygit2.errors import Passthrough
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.git_host.model import MirrorFetchResult, MirrorIn, MirrorStatus, RefOrigin
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
@@ -28,10 +24,9 @@ from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
     from pathlib import Path
 
-    from dmw.content.git_host.model import UpstreamLease
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.refs import GitObjectId
 
@@ -97,6 +92,12 @@ def write_host_state(directory: Path, state: HostState) -> None:
 def check_mirror_settings(mirror: MirrorIn, *, allow_local: bool) -> None:
     """Refuse a remote that is not HTTPS. `allow_local` (tests) also lets a local path, and
     `http://` on loopback for a private upstream's stand-in."""
+    if any(character in mirror.remote for character in "\0\r\n"):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A mirror's remote holds no line break or NUL.",
+            details={"field": "remote", "rule": "no_control_characters"},
+        )
     allowed = _ALLOWED_REMOTE_SCHEMES if allow_local else _ALLOWED_REMOTE_SCHEMES[:1]
     local_path = allow_local and "://" not in mirror.remote
     loopback = allow_local and mirror.remote.startswith(_LOOPBACK_HTTP)
@@ -135,57 +136,6 @@ def check_mirror_settings(mirror: MirrorIn, *, allow_local: bool) -> None:
             "A mirror's interval is at least one second.",
             details={"field": "interval_seconds", "rule": "positive"},
         )
-
-
-class _LeaseCallbacks(pygit2.RemoteCallbacks):
-    """Offers the lease once, and only for its own address: a redirect to another URL, or a
-    second request after the upstream refused it, gets nothing."""
-
-    def __init__(self, lease: UpstreamLease) -> None:
-        super().__init__()
-        self._lease = lease
-        self._offered = False
-
-    @override
-    def credentials(
-        self, url: str, username_from_url: str | None, allowed_types: CredentialType
-    ) -> pygit2.UserPass:
-        if (
-            self._offered
-            or url != self._lease.remote
-            or not allowed_types & CredentialType.USERPASS_PLAINTEXT
-        ):
-            raise Passthrough
-        self._offered = True
-        return pygit2.UserPass(self._lease.username, self._lease.password.get_secret_value())
-
-
-def fetch_tracking_refs(
-    directory: Path, remote: str, branches: Sequence[str], lease: UpstreamLease | None = None
-) -> None:
-    """Fetch the branches into `refs/dmw/mirror/<branch>`; the accepted refs do not move.
-    With a `lease`, its credential is offered for `remote` alone."""
-    if lease is not None and lease.remote != remote:
-        raise DmwError(ErrorCode.INTERNAL_ERROR, "A mirror lease names another remote.")
-    repository: pygit2.Repository | None = None
-    try:
-        repository = pygit2.Repository(str(directory))
-        anonymous = repository.remotes.create_anonymous(remote)
-        anonymous.fetch(
-            [f"+refs/heads/{branch}:{MIRROR_TRACKING_PREFIX}{branch}" for branch in branches],
-            callbacks=None if lease is None else _LeaseCallbacks(lease),
-        )
-    except (pygit2.GitError, OSError, ValueError) as error:
-        raise DmwError(
-            ErrorCode.DEPENDENCY_UNAVAILABLE,
-            "The mirror's upstream could not be fetched.",
-            details={"remote": remote},
-            cause=error,
-        ) from error
-    finally:
-        # libgit2 keeps pack files open until freed; Windows cannot delete them before.
-        if repository is not None:
-            repository.free()
 
 
 def publish_tracked_branches(

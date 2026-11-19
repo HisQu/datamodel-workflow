@@ -843,6 +843,47 @@
         "title": "AgentProfileKind",
         "type": "string"
       },
+      "AgentProgramChoice": {
+        "description": "What came of an `agent_program.use_tested`, as the connector reports it.",
+        "enum": ["switched", "downloading", "not_available"],
+        "title": "AgentProgramChoice",
+        "type": "string"
+      },
+      "AgentProgramReport": {
+        "description": "Which program an agent runs, and the one the connector's release pins and was tested\nwith (ADR-0046 D-5, S-10). Versions are release versions only; never a path.",
+        "properties": {
+          "choice": {
+            "description": "`bundled`: the tested program the release pins; `own`: the person's own install.",
+            "enum": ["bundled", "own"],
+            "title": "Choice",
+            "type": "string"
+          },
+          "tested_present": {
+            "description": "Whether the tested program is on that PC.",
+            "title": "Tested Present",
+            "type": "boolean"
+          },
+          "tested_version": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The tested program's version; `null` where DMW bundles none for that system.",
+            "title": "Tested Version"
+          },
+          "version": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The version that runs; `null` when it printed none the connector could read.",
+            "title": "Version"
+          }
+        },
+        "required": ["choice", "version", "tested_version", "tested_present"],
+        "title": "AgentProgramReport",
+        "type": "object"
+      },
       "AgentRan": {
         "description": "What actually ran.",
         "properties": {
@@ -952,6 +993,13 @@
             ]
           },
           "profile_kind": {"$ref": "#/components/schemas/AgentProfileKind"},
+          "program": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AgentProgramReport"},
+              {"type": "null"}
+            ],
+            "description": "The agent's program; `null` for an agent without a known program, or from connectors\nthat predate it."
+          },
           "prompt_capabilities": {
             "anyOf": [
               {"$ref": "#/components/schemas/PromptCapabilities"},
@@ -4433,6 +4481,13 @@
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
+          "fetch_failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FetchFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why the source's last fetch failed, while `state` is fetch_failed."
+          },
           "host": {
             "description": "Whose Threads run the updates.",
             "title": "Host",
@@ -4519,7 +4574,9 @@
           "update_available",
           "update_pending",
           "update_running",
-          "update_failed"
+          "update_failed",
+          "fetching",
+          "fetch_failed"
         ],
         "title": "ConnectionState",
         "type": "string"
@@ -4538,6 +4595,13 @@
           "branch": {"title": "Branch", "type": "string"},
           "connection_id": {"title": "Connection Id", "type": "string"},
           "corpus_id": {"title": "Corpus Id", "type": "string"},
+          "fetch_failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FetchFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why the source's last fetch failed, while `state` is fetch_failed."
+          },
           "host": {
             "description": "Whose Threads run the updates.",
             "title": "Host",
@@ -4844,6 +4908,23 @@
           "route_availability"
         ],
         "title": "ConnectorStatusBody",
+        "type": "object"
+      },
+      "ConnectorTestedProgramBody": {
+        "additionalProperties": false,
+        "description": "What came of asking a connector that an agent run the tested program (ADR-0046 D-5).",
+        "properties": {
+          "outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AgentProgramChoice"},
+              {"$ref": "#/components/schemas/PcRequestUnanswered"}
+            ],
+            "description": "The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked, so its update is the way.",
+            "title": "Outcome"
+          }
+        },
+        "required": ["outcome"],
+        "title": "ConnectorTestedProgramBody",
         "type": "object"
       },
       "ConnectorUpdateBody": {
@@ -7609,6 +7690,42 @@
         "title": "FavouriteWorkflowChangeBody",
         "type": "object"
       },
+      "FetchBody": {
+        "additionalProperties": false,
+        "description": "How the fetch of a source's upstream stands. The server's mirror loop runs it, never\nthe request that asked for it; a restart forgets it.",
+        "properties": {
+          "failure": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FetchFailure"},
+              {"type": "null"}
+            ],
+            "description": "Why the last fetch failed; null after a success or before any."
+          },
+          "fetching": {
+            "description": "Asked for, or running.",
+            "title": "Fetching",
+            "type": "boolean"
+          }
+        },
+        "required": ["fetching", "failure"],
+        "title": "FetchBody",
+        "type": "object"
+      },
+      "FetchFailure": {
+        "description": "Why a mirror fetch failed, as far as the server can tell; the web app words each.",
+        "enum": [
+          "deadline",
+          "stalled",
+          "unreachable",
+          "not_found",
+          "access_withdrawn",
+          "not_configured",
+          "history_rewritten",
+          "other"
+        ],
+        "title": "FetchFailure",
+        "type": "string"
+      },
       "FewShotExampleContent": {
         "additionalProperties": false,
         "description": "An input text and the output a step should give for it (reviews.md R-6).",
@@ -8833,6 +8950,13 @@
             "type": "string"
           },
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "fetch": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FetchBody"},
+              {"type": "null"}
+            ],
+            "description": "How the fetch of its upstream stands; null without one."
+          },
           "kind": {"title": "Kind", "type": "string"},
           "name": {"title": "Name", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
@@ -12441,37 +12565,6 @@
         "title": "MetadataScope",
         "type": "object"
       },
-      "MirrorFetchBody": {
-        "additionalProperties": false,
-        "properties": {
-          "moved": {
-            "items": {"$ref": "#/components/schemas/MirrorMovedBody"},
-            "title": "Moved",
-            "type": "array"
-          },
-          "status": {"$ref": "#/components/schemas/MirrorStatus"}
-        },
-        "required": ["status", "moved"],
-        "title": "MirrorFetchBody",
-        "type": "object"
-      },
-      "MirrorMovedBody": {
-        "additionalProperties": false,
-        "properties": {
-          "branch": {"title": "Branch", "type": "string"},
-          "new": {"title": "New", "type": "string"},
-          "old": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Old"
-          }
-        },
-        "required": ["branch", "old", "new"],
-        "title": "MirrorMovedBody",
-        "type": "object"
-      },
       "MirrorSettingsBody": {
         "additionalProperties": false,
         "properties": {
@@ -12501,11 +12594,6 @@
         "required": ["remote", "branches"],
         "title": "MirrorSettingsBody",
         "type": "object"
-      },
-      "MirrorStatus": {
-        "enum": ["unchanged", "fetched"],
-        "title": "MirrorStatus",
-        "type": "string"
       },
       "ModelCatalogueFailureCause": {
         "description": "Why a catalogue was not read, in safe words only: never its output, stderr or a path.",
@@ -33081,6 +33169,98 @@
         "tags": ["connectors"]
       }
     },
+    "/api/connectors/{connector_id}/agents/{agent_id}/tested-program": {
+      "post": {
+        "description": "The connector switches the agent to the program its own release pins, as its page does, and fetches it if it isn't on the PC (ADR-0046 D-5). The request names only the agent; the person's own install is never changed.",
+        "operationId": "use_connector_tested_program_api_connectors__connector_id__agents__agent_id__tested_program_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          },
+          {
+            "description": "The agent, as the connector names it.",
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "description": "The agent, as the connector names it.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorTestedProgramBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: not an agent ID."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector that an agent run its release's tested program",
+        "tags": ["connectors"]
+      }
+    },
     "/api/connectors/{connector_id}/capabilities/refresh": {
       "post": {
         "description": "The connector reads each agent's model catalogue, opens one probe session without a prompt and reads the API listings again (capabilities.md, D17); its next capability report carries what it found.",
@@ -51575,6 +51755,7 @@
     },
     "/api/sources/{source_id}/mirror/fetch": {
       "post": {
+        "description": "The server's mirror loop fetches; the source list's `fetch` says how it stands.",
         "operationId": "fetch_mirror_api_sources__source_id__mirror_fetch_post",
         "parameters": [
           {
@@ -51588,7 +51769,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/MirrorFetchBody"}
+                "schema": {"$ref": "#/components/schemas/FetchBody"}
               }
             },
             "description": "Successful Response"
@@ -51666,7 +51847,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Fetch the upstream now (the webhook path)",
+        "summary": "Ask for a fetch of the upstream (the webhook path); answers at once",
         "tags": ["git host"]
       }
     },

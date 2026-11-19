@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { agentProgramLine, checkAgentProgram, programFingerprint, versionIn } from "../../src/agentPrograms/agentPrograms.js";
+import { agentProgramLine, bundledOfferOf, checkAgentProgram, programFingerprint, versionIn } from "../../src/agentPrograms/agentPrograms.js";
 import { bundledProgramOf, managedProgramsFolder } from "../../src/agentPrograms/bundledPrograms.js";
 import { agentProgramOf, claudeAdapter, type AgentProgram } from "../../src/config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
@@ -85,14 +85,18 @@ describe("the agent programs: bundled or the person's own (Johannes, 27 Oct)", (
     const lock = {
       root: "/fictional/connector",
       packages: {
-        "node_modules/@anthropic-ai/claude-agent-sdk": { optionalDependencies: { "@anthropic-ai/claude-agent-sdk-linux-x64": "1.0.0", "@anthropic-ai/claude-agent-sdk-linux-x64-musl": "1.0.0", "@anthropic-ai/claude-agent-sdk-win32-x64": "1.0.0" } },
-        "node_modules/@anthropic-ai/claude-agent-sdk-linux-x64": entry("linux", "x64"),
+        "node_modules/@anthropic-ai/claude-agent-sdk": { version: "1.0.0", optionalDependencies: { "@anthropic-ai/claude-agent-sdk-linux-x64": "1.0.0", "@anthropic-ai/claude-agent-sdk-linux-x64-musl": "1.0.0", "@anthropic-ai/claude-agent-sdk-win32-x64": "1.0.0" } },
+        // As Codex's platform packages are versioned (`0.160.1-linux-x64`).
+        "node_modules/@anthropic-ai/claude-agent-sdk-linux-x64": entry("linux", "x64", { version: "1.0.0-linux-x64" }),
         "node_modules/@anthropic-ai/claude-agent-sdk-linux-x64-musl": entry("linux", "x64", { libc: ["musl"] }),
         "node_modules/@anthropic-ai/claude-agent-sdk-win32-x64": entry("win32", "x64"),
       },
     };
     const fromSource = bundledProgramOf(claude, "/data", lock, { platform: "linux", arch: "x64", packaged: false });
     expect(fromSource).toMatchObject({ packageName: "@anthropic-ai/claude-agent-sdk-linux-x64", tarballUrl: "https://registry.example/linux-x64.tgz" });
+    // Spec: the tested version a PC reports and offers is the program's own release version (walk of 19 Nov:
+    // Codex offered none, its platform package's `0.160.1-linux-x64` being no release version).
+    expect(fromSource === null ? null : bundledOfferOf(fromSource, "/data").version).toBe("1.0.0");
     expect(fromSource?.folder).toBe(path.join("/fictional/connector", "node_modules/@anthropic-ai/claude-agent-sdk-linux-x64"));
     const packaged = bundledProgramOf(claude, "/data", lock, { platform: "win32", arch: "x64", packaged: true });
     expect(packaged?.folder).toBe(path.join(managedProgramsFolder("/data"), "anthropic-ai-claude-agent-sdk-win32-x64-1.0.0", "package"));

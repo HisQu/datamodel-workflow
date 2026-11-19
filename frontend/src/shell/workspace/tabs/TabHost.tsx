@@ -9,7 +9,7 @@ import { sidebarSectionOfPath } from "../../appSections";
 import DetourBack from "../../detour/DetourBack";
 import Sidebar from "../../Sidebar";
 import { PaneSidebarContext, type PaneSidebar } from "../paneSidebar";
-import PlaceGate from "../PlaceGate";
+import { usePlaceGate } from "../PlaceGate";
 import { newThingProjectsCache, ThingProjectsContext } from "../thingProjects";
 import type { WorkspaceController } from "../workspaceController";
 import { WorkspaceContext } from "../workspaceContext";
@@ -72,6 +72,8 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
   const openModified = modifiedLinkClick((route, placement) => { controller.open(tabId, route, placement); });
   // Pages outside the sections (projects, items, the profile), sections without a sidebar and a tab outside every project have nothing for it.
   const inProject = useProjects().selectedProjectId !== null;
+  // A place that names a thing shows only in the thing's own project (Q-37): until then the tab shows what the gate says, and no sidebar.
+  const held = usePlaceGate();
   const section = sidebarSectionOfPath(useLocation().pathname);
   const sidebarOpen = useSyncExternalStore(controller.subscribe, () => !controller.getSnapshot().closedSidebars.includes(tabId));
   const paneSidebar = useMemo<PaneSidebar>(() => ({ isOpen: sidebarOpen, open: () => { controller.setSidebarOpen(tabId, true); } }), [controller, tabId, sidebarOpen]);
@@ -80,14 +82,13 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
       <TabGuard controller={controller} tabId={tabId} />
       <PaneSidebarContext.Provider value={paneSidebar}>
         <div className="flex h-full min-h-0 overflow-clip" onClickCapture={openModified} onAuxClickCapture={openModified}>
-          {section === null || !inProject ? null : (
+          {section === null || !inProject || held !== null ? null : (
             <Sidebar open={sidebarOpen} section={section} onOpenChange={(open) => { controller.setSidebarOpen(tabId, open); }} />
           )}
           <div className="app-main h-full min-h-0 min-w-0 flex-1 overflow-auto px-6 [container-type:inline-size]">
             {/* One back control for every detour page, in the tab's frame rather than per page (F87, F80). */}
             <DetourBack />
-            {/* A page that names a thing shows only in the thing's own project (Q-37). */}
-            <PlaceGate><Outlet /></PlaceGate>
+            {held ?? <Outlet />}
           </div>
         </div>
       </PaneSidebarContext.Provider>

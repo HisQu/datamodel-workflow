@@ -14,6 +14,7 @@ const connection = {
   connection_id: "connection", corpus_id: "corpus", branch: "main", host: "fictional-host", policy: "automatic",
   upstream: "B", upstream_at: null, imported: "A", imported_at: null, imported_selection: null, available: null,
   requests: [{ new_commit: "B", old_commit: "A", state: "started", thread: "removed-run", failure: null }],
+  state: "update_running", fetch_failure: null,
 };
 
 beforeEach(() => {

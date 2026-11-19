@@ -10,6 +10,16 @@
       "source_commit_missing": "Die Quelle enthält diese Version nicht mehr.",
       "workflow_unavailable": "Ihre Prozessschema-Version ist in diesem Projekt nicht mehr verfügbar."
     },
+    "fetchFailures": {
+      "access_withdrawn": "Die Verbindung zum Anbieter des Repositorys gewährt keinen Zugriff mehr darauf. Prüfen Sie diese Verbindung in Ihrem Konto und wählen Sie dann „Jetzt aktualisieren“.",
+      "deadline": "Der Abruf dauerte länger, als dieser Server erlaubt, und wurde abgebrochen; nichts davon wurde behalten. Eine Administratorin oder ein Administrator kann die Grenze anheben.",
+      "history_rewritten": "Die Geschichte des Repositorys wurde beim Anbieter umgeschrieben; hier wurde nichts geändert.",
+      "not_configured": "Auf diesem Server sind keine Verbindungen zu Repository-Anbietern eingerichtet; eine Administratorin oder ein Administrator kann sie einrichten.",
+      "not_found": "Der Anbieter sagt, das Repository gibt es nicht oder es braucht Zugriff, den DMW nicht hat. Prüfen Sie Adresse und Zugriff.",
+      "other": "Der Abruf ist fehlgeschlagen; das Protokoll des Servers nennt den Grund. „Jetzt aktualisieren“ versucht es erneut.",
+      "stalled": "Der Anbieter des Repositorys hat keine Daten mehr gesendet. „Jetzt aktualisieren“ versucht es erneut.",
+      "unreachable": "Die Adresse des Repositorys war nicht erreichbar. Prüfen Sie die Adresse oder wählen Sie später „Jetzt aktualisieren“."
+    },
     "host": "Läuft auf dem PC von",
     "loading": "Quellverbindungen werden geladen…",
     "none": "noch keiner",
@@ -19,6 +29,8 @@
     "sample_other": "Stichprobe mit {{count}} Einträgen",
     "states": {
       "failed": "Aktualisierung fehlgeschlagen",
+      "fetch_failed": "Abruf fehlgeschlagen",
+      "fetching": "Repository wird abgerufen",
       "pending": "Aktualisierung vorgemerkt",
       "proposed": "Aktualisierung wartet auf Review",
       "running": "Aktualisierungs-Durchlauf läuft",
@@ -174,10 +186,9 @@
       "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
       "documentsVersion": "Das Korpus ist jetzt bei Version {{version}}.",
       "firstFetch": {
+        "asked": "DMW ruft das Repository ab; ein großes kann einige Minuten dauern.",
         "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. „Jetzt aktualisieren“ unter Quellverbindungen versucht es erneut.",
-        "fetched": "Der erste Abruf ist da.",
-        "pending": "Der Server hat noch nicht geantwortet. Ein großes Repository abzurufen kann einige Minuten dauern.",
-        "unchanged": "Der erste Abruf fand auf diesem Branch noch keine Commits."
+        "pending": "Der Server hat noch nicht geantwortet. Ein großes Repository abzurufen kann einige Minuten dauern."
       },
       "open": "Dokumente öffnen",
       "segmentationChanged": "Diese Version wendet die neue Segmentierung auf jedes Dokument an.",
@@ -190,7 +201,9 @@
       "uploaded_other": "{{count}} Dateien sind jetzt Commit {{commit}} von „{{source}}“, für „{{corpus}}“."
     },
     "run": {
+      "empty": "Der Abruf fand auf diesem Branch noch keine Commits. Sobald es einen gibt, importiert ihn „Jetzt aktualisieren“ unter Quellverbindungen.",
       "failed": "Der Import-Durchlauf konnte nicht starten; die Quellverbindungen sagen, warum.",
+      "fetchFailed": "Der Abruf ist fehlgeschlagen.",
       "fetching": "Das Repository ist noch nicht da …",
       "open": "Durchlauf öffnen",
       "overdue": "Nach {{minutes}} Minuten ist noch nichts angekommen. Die Quellverbindungen zeigen es, sobald es da ist.",

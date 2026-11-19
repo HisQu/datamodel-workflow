@@ -11,6 +11,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field
 
+from dmw.threads.protocol.agent_program_messages import AgentProgramAnswer
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInAnswer
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
@@ -216,6 +217,14 @@ class AgentSignInStartedMessage(ProtocolMessage):
     payload: AgentSignInAnswer
 
 
+class AgentProgramChosenMessage(ProtocolMessage):
+    """Feature `agent_programs/1`: the answer to `agent_program.use_tested`, `in_reply_to` its
+    message ID."""
+
+    type: Literal["agent_program.chosen"]
+    payload: AgentProgramAnswer
+
+
 class ToolApprovalAnsweredMessage(ProtocolMessage):
     """Feature `tool_approvals/1`: the answer to `tool_approval.answer`, `in_reply_to` its
     message ID."""
@@ -231,6 +240,16 @@ class HeartbeatMessage(ProtocolMessage):
     payload: Heartbeat
 
 
+type PcRequestAnswerMessage = (
+    PageOpenedMessage
+    | AgentSignInStartedMessage
+    | AgentProgramChosenMessage
+    | ToolApprovalAnsweredMessage
+)
+"""A connector's answer to a person's request of their PC, which a web request waits on
+(`pc_requests`); `in_reply_to` names the request."""
+
+
 ConnectorToServerMessage = Annotated[
     AuthResponseMessage
     | ConnectorHelloMessage
@@ -244,6 +263,7 @@ ConnectorToServerMessage = Annotated[
     | AgentSessionClosedMessage
     | PageOpenedMessage
     | AgentSignInStartedMessage
+    | AgentProgramChosenMessage
     | ToolApprovalAnsweredMessage
     | HeartbeatMessage
     | ErrorMessage,

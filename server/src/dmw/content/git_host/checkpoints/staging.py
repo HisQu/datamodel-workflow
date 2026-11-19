@@ -11,7 +11,6 @@ checkpoint's ref names are long, and share one deadline.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
 from typing import TYPE_CHECKING, Final
 
@@ -25,11 +24,7 @@ from dmw.content.git_host.checkpoints.layout import (
     MANIFEST_REFERENCE,
     manifest_document,
 )
-from dmw.content.git_host.git_processes import (
-    OWN_PROCESS_GROUP,
-    git_process_environment,
-    kill_with_children,
-)
+from dmw.content.git_host.git_processes import git_process_environment, run_git
 from dmw.content.git_host.scratch_repositories import borrow_objects
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import GitObjectId
@@ -100,34 +95,21 @@ async def _git(
     """Run one `git` command on the repository at `directory`, fed `given`; killed if the
     caller stops waiting. `CONTENT_STORE_FAILED` if it cannot start or fails."""
     try:
-        process = await asyncio.create_subprocess_exec(
+        returncode, stderr = await run_git(
             git_executable,
-            "-c",
-            "core.longpaths=true",
-            f"--git-dir={directory}",
-            *arguments,
-            stdin=asyncio.subprocess.DEVNULL if given is None else asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.PIPE,
-            env=git_process_environment(),
-            start_new_session=OWN_PROCESS_GROUP,  # A kill reaches its `pack-objects` too.
+            ("-c", "core.longpaths=true", f"--git-dir={directory}", *arguments),
+            environment=git_process_environment(),
+            given=None if given is None else given.encode(),
         )
     except OSError as error:
         _logger.warning("git could not be started for a checkpoint", exc_info=error)
         raise _not_written(error) from error
-    try:
-        _, stderr = await process.communicate(None if given is None else given.encode())
-    except BaseException:
-        kill_with_children(process)
-        with contextlib.suppress(Exception):
-            await process.wait()
-        raise
-    if process.returncode != 0:
+    if returncode != 0:
         _logger.warning(
             "git failed for a checkpoint",
             extra=log_fields(
                 command=arguments[0],
-                returncode=process.returncode,
+                returncode=returncode,
                 stderr=stderr.decode("utf-8", "replace")[-_STDERR_LOGGED_CHARACTERS:],
             ),
         )

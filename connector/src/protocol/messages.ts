@@ -32,6 +32,8 @@ export const workspacesFeature = "workspaces/1";
 export const pagesFeature = "pages/1";
 /** Starting one agent's own sign-in on this PC when the person asks in the web app (F122). */
 export const agentSignInFeature = "agent_sign_in/1";
+/** The PC owner's "Use the tested program" in the web app switches one agent to the program this release pins (ADR-0046 D-5). */
+export const agentProgramsFeature = "agent_programs/1";
 /** Answering a waiting tool version in the web app, relayed by the server (connector.md TA-6). */
 export const toolApprovalsFeature = "tool_approvals/1";
 /** An idle agent session gives its process slot to a new one and is reported `evicted` (connector.md CN-14). */
@@ -131,6 +133,8 @@ export type SessionUse = ToServer.SessionUse;
 export type PageOpening = ToServer.PageOpening;
 /** What came of a request to start an agent's sign-in here. */
 export type AgentSignInStart = ToServer.AgentSignInStart;
+/** What came of a request that an agent run the tested program. */
+export type AgentProgramChoice = ToServer.AgentProgramChoice;
 /** The request a tool turn waits on, reported with its `turn.rejected` (TA-6). */
 export type PendingToolApproval = ToServer.PendingToolApproval;
 /** What the PC owner sees about a tool version before answering, here and in the web app. */

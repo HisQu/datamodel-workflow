@@ -1,5 +1,6 @@
 import { matchRoutes, type Params } from "react-router";
 import { PREPARATION_INTENT_PARAMETER, ROUTE_PATTERNS } from "./appPaths";
+import { ONTOLOGY_SLICE_PARAMETER, parseSliceAddress } from "./sliceAddress";
 
 export type RouteKey = keyof typeof ROUTE_PATTERNS;
 
@@ -101,6 +102,9 @@ export const ROUTE_SCOPES: Readonly<Record<RouteKey, RouteScope>> = {
   legacyGuide: "outside",
 };
 
+/** The Data model's routes, which show a Run's slice when the query names one (`?slice=`, F95): the Run is the thing the place names. */
+const SLICE_ROUTES: ReadonlySet<RouteKey> = new Set<RouteKey>(["ontology", "ontologyVersion", "ontologyTerm"]);
+
 const ROUTE_KEYS = Object.keys(ROUTE_PATTERNS) as RouteKey[];
 const KEY_OF_PATTERN = new Map<string, RouteKey>(ROUTE_KEYS.map((key) => [ROUTE_PATTERNS[key], key]));
 const PATTERN_ROUTES = ROUTE_KEYS.map((key) => ({ id: key, path: ROUTE_PATTERNS[key] }));
@@ -130,9 +134,11 @@ export interface ThingNamed {
   readonly id: string;
 }
 
-/** The thing `pathname` (with its query `search`) names, or `null` for a section or a page outside every project. */
+/** The thing `pathname` (with its query `search`) names, or `null` for a section or a page outside every project; a Data model place showing a Run's slice names that Run. */
 export function thingNamedBy(pathname: string, search = ""): ThingNamed | null {
   const route = routeOf(pathname);
+  const slice = route !== null && SLICE_ROUTES.has(route.key) ? parseSliceAddress(new URLSearchParams(search).get(ONTOLOGY_SLICE_PARAMETER)) : null;
+  if (slice !== null) return { kind: "run", id: slice.threadId };
   const scope = route === null ? null : ROUTE_SCOPES[route.key];
   if (route === null || scope === null || typeof scope !== "object") return null;
   if (scope.thing === "preparation") return new URLSearchParams(search).has(scope.by) ? { kind: "preparation", id: search } : null;

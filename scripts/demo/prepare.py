@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 import subprocess
+import time
 from contextlib import closing
 from pathlib import Path
 
@@ -38,6 +39,22 @@ def request(client, method, path, body=None):
     response = client.request(method, path, json=body)
     response.raise_for_status()
     return response.json() if response.content else None
+
+
+def fetched(client, project, source_id):
+    """Ask for the upstream's fetch (answered at once) and wait, at most a minute, until
+    the server's mirror loop has run it."""
+    request(client, "POST", f"/sources/{source_id}/mirror/fetch")
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        sources = request(client, "GET", f"/projects/{project}/sources")
+        fetch = next(s["fetch"] for s in sources if s["repository_id"] == source_id)
+        if not fetch["fetching"]:
+            if fetch["failure"] is not None:
+                raise SystemExit(f"The demo upstream's fetch failed: {fetch['failure']}")
+            return
+        time.sleep(0.5)
+    raise SystemExit("The demo upstream was not fetched within a minute.")
 
 
 def receipt(name, value):
@@ -162,7 +179,7 @@ def source(policy="automatic"):
                     "interval_seconds": None,
                 },
             )
-            request(client, "POST", f"/sources/{source['repository_id']}/mirror/fetch")
+            fetched(client, project, source["repository_id"])
         source_id = source["repository_id"]
         workspace_id = workspace["repository"]["repository_id"]
         if not workspace["mounts"]:

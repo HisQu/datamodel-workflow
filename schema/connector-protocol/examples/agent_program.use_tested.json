@@ -1,0 +1,8 @@
+{
+  "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-0000000000a1",
+  "payload": {"agent_id": "codex"},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:07:00.000Z",
+  "type": "agent_program.use_tested"
+}

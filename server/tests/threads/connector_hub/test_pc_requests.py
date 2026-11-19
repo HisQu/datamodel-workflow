@@ -11,6 +11,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads import (
+    AgentProgramChoice,
     AgentSignInStart,
     PageOpening,
     PageSection,
@@ -18,6 +19,7 @@ from dmw.threads import (
     UpdateRequested,
 )
 from dmw.threads.connector_hub import pc_requests
+from dmw.threads.protocol.agent_program_messages import AGENT_PROGRAMS_FEATURE
 from dmw.threads.protocol.agent_sign_in_messages import AGENT_SIGN_IN_FEATURE
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.update_messages import UPDATES_FEATURE
@@ -87,6 +89,35 @@ async def test_an_agent_sign_in_starts_on_the_named_connector_and_its_answer_com
             in_reply_to=str(request["message_id"]),
         )
         assert await asking is AgentSignInStart.ALREADY_OPEN
+
+
+async def test_the_tested_program_is_chosen_on_the_named_connector_and_its_answer_comes_back(
+    world: World,
+) -> None:
+    """ADR-0046 D-5 (#203): the PC's owner asks in the app that one agent run the program the
+    connector's release pins; the request names only the agent, never a program, version or
+    place, and the connector's answer comes back. An older connector is never sent it, so the
+    app offers its update instead."""
+    hub = world.threads.connector_hub
+    with pytest.raises(DmwError) as offline:
+        await hub.use_tested_program(world.connector_id, "fake-agent")
+    assert offline.value.code is ErrorCode.CONNECTOR_OFFLINE
+    async with connected(world, features=[AGENT_SIGN_IN_FEATURE]) as older:
+        assert await hub.use_tested_program(world.connector_id, "fake-agent") is (
+            PcRequestUnanswered.UPDATE_NEEDED
+        )
+    assert older.of_type("agent_program.use_tested") == []
+    async with connected(world, features=[AGENT_PROGRAMS_FEATURE]) as socket:
+        asking = asyncio.create_task(hub.use_tested_program(world.connector_id, "fake-agent"))
+        await socket.wait_for("agent_program.use_tested")
+        request = socket.of_type("agent_program.use_tested")[0]
+        assert at(request, "payload") == {"agent_id": "fake-agent"}
+        socket.push(
+            "agent_program.chosen",
+            {"outcome": "downloading"},
+            in_reply_to=str(request["message_id"]),
+        )
+        assert await asking is AgentProgramChoice.DOWNLOADING
 
 
 async def test_update_reaches_only_a_connector_with_a_tray_and_the_server_chooses_nothing(
