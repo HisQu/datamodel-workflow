@@ -149,48 +149,50 @@ def refuse_occupied(retired: Path, moving: list[Path]) -> None:
 
 
 def guarded(
-    repository: Path, root: Path, package: str, *, act: bool
+    repository: Path, root: Path, package: str, *, act: bool, automatic: bool = False
 ) -> tuple[Path, list[Path], int]:
     """The tree in `root`, what beside it goes too, and their size, once every guard has passed
     on the tree as Lords would leave it and, to act, once Lords took back its own copies and the
     guards passed again right before the move. It runs while the tree is in .local/wt, the only
     place Lords takes it from (worktree_lords.py). Lords acts only after the first guards, so a
-    refused retire changes nothing, also on its way through another agent's tree (`on_the_way`)."""
+    refused retire changes nothing, also on its way through another agent's tree (`on_the_way`);
+    an `automatic` one reads the owner file again right before Lords acts and before the move."""
     tree = root / package
     refuse_links([tree])  # Lords is never pointed through a link
     taken = worktree_lords.take_back(tree, apply=False)
     if taken and not act:
         print(f"Lords would take back {', '.join(sorted(taken))} first.")  # noqa: T201
     checked = retirement(repository, root, package, set_aside=taken)
+    refuse_occupied(root.parent / RETIRED_FOLDER, [checked[0], *checked[1]])  # Sol r1 S1
     if not act:
         return checked
-    refuse_occupied(root.parent / RETIRED_FOLDER, [checked[0], *checked[1]])  # Sol r1 S1
+    if automatic:
+        refuse_unless_due(root, package)  # renewed while the guards ran: nothing is taken back
     worktree_lords.take_back(tree, apply=True)
     # Lords' exit 0 is its ledger at that moment (its Q3 T9): the guards see what it left.
     try:
-        return retirement(repository, root, package)
-    except Refused as refusal:  # something came into the tree while Lords took its copies back
+        checked = retirement(repository, root, package)
+        refuse_occupied(root.parent / RETIRED_FOLDER, [checked[0], *checked[1]])
+        if automatic:
+            refuse_unless_due(root, package)  # the last read, right before the move
+    except Refused as refusal:  # what keeps the tree once Lords took its copies back
         again = f"lords sync --repo {worktree_lords.REPOSITORY} --place {tree} --apply"
         message = f"{refusal}\n(Lords took back its copies just before: `{again}` puts them back)"
         raise Refused(message) from refusal
+    return checked
 
 
-def refuse_renewed(root: Path, package: str) -> None:
-    """Refuse a package whose owner file no longer has a date that has passed."""
+def refuse_unless_due(root: Path, package: str, *, stopped: bool = False) -> None:
+    """Refuse an automatic retire of a package whose retire stopped part way, since its owner may
+    have worked on since (Johannes, 19 Nov), or one whose owner file's date no longer passed."""
+    if stopped:
+        message = f"its retire stopped part way; `just wt retire {package}` shows what is left"
+        raise Refused(message)
     owner_file = root / f"{package}.owner.toml"
     expires = expiry(owner_file) if owner_file.is_file() else "no owner file"
     if not (isinstance(expires, datetime.date) and expires < today()):
         message = f"no longer expired: its owner file says {expires}"
         raise Refused(message)
-
-
-def refuse_unless_due(root: Path, package: str, *, stopped: bool) -> None:
-    """Refuse an automatic retire of a package whose retire stopped part way, since its owner may
-    have worked on since (Johannes, 19 Nov), or one no longer expired."""
-    if stopped:
-        message = f"its retire stopped part way; `just wt retire {package}` shows what is left"
-        raise Refused(message)
-    refuse_renewed(root, package)
 
 
 def retire(repository: Path, package: str, *, act: bool, automatic: bool = False) -> None:
@@ -213,7 +215,7 @@ def retire(repository: Path, package: str, *, act: bool, automatic: bool = False
     # date isn't asked; the guards protect what could be lost (Johannes, 19 Nov).
     tree, destination = root / package, retired / package
     if stage is None or os.path.lexists(tree):
-        tree, beside, size = guarded(repository, root, package, act=act)
+        tree, beside, size = guarded(repository, root, package, act=act, automatic=automatic)
         moving = [tree, *beside]
     else:  # the tree moved before the retire stopped: every guard a retire runs, where it is now
         refuse_links([destination])
@@ -221,9 +223,7 @@ def retire(repository: Path, package: str, *, act: bool, automatic: bool = False
             message = f"{package}'s tree is in neither {root} nor {retired}: `git worktree list`"
             raise Refused(message)
         _, moving, size = retirement(repository, root, package, at=retired)
-    refuse_occupied(retired, moving)
-    if automatic:
-        refuse_renewed(root, package)  # right before the move: renewed while the guards ran
+        refuse_occupied(retired, moving)
     names = ", ".join(map(str, moving))
     if not act:
         print(  # noqa: T201
