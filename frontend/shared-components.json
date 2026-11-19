@@ -1104,16 +1104,6 @@
       "check": "fold",
       "file": "projects/settings/rules/RuleHistory.tsx",
       "reason": "A small inline fold for details on demand (P-C): ExpandableSection is controlled only, always a card with a p-4 header, takes a text title only and is not a native disclosure, so it moves once ExpandableSection has a light inline form."
-    },
-    {
-      "check": "card",
-      "file": "features/items/tool/ToolDetails.tsx",
-      "reason": "The item page's fold copied, drawn as a card (the same details element as its fold entry); waits for the shared inline fold."
-    },
-    {
-      "check": "fold",
-      "file": "features/items/tool/ToolDetails.tsx",
-      "reason": "The item page's fold copied; waits for the shared inline fold."
     }
   ],
   "checks": [
