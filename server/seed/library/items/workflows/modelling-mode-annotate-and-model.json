@@ -84,9 +84,12 @@
       "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@811689e1eebcce4df2517ccf9a970e830c6bc9a1"
     },
     {
+      "input_bindings": {
+        "intent": {"from_step": "annotation", "part": "intent"}
+      },
       "key": "questions",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@9a57813c1f869fae8378ea1bbbc47b89afea6d82"
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@155668bb0b4bf4a5b771dc781e00a0db49d7a16c"
     },
     {
       "input_bindings": {

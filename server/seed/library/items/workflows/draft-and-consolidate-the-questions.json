@@ -1,4 +1,17 @@
 {
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "What the person wants the questions to serve, in their own words.",
+      "destination": "draft.intent",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    }
+  ],
   "derived_from": null,
   "description": "Draft plain-language competency questions from a research intent and the entries, consolidate them with the data model's, and check them; the process schema that nests it reviews them.",
   "exports": {
@@ -18,7 +31,7 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@68bf28be66bc7f0d7f69a13cb066af7e42f33ac5"
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@d1ed28c70addbba488a859276c5a31aff81dc302"
     },
     {
       "input_bindings": {
@@ -44,6 +57,7 @@
   "translations": {
     "de": {
       "description": "Entwerfen Sie aus Forschungsanliegen und Einträgen Kompetenzfragen in einfacher Sprache, gleichen Sie sie mit dem Datenmodell ab und prüfen Sie sie; das umgebende Prozessschema lässt sie durchsehen.",
+      "input_labels": {"intent": "Forschungsanliegen"},
       "name": "Fragen entwerfen und abgleichen"
     }
   }

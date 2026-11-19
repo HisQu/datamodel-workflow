@@ -3,8 +3,8 @@
 2026): "Draft and consolidate the questions" alone, and "Draft competency questions", which
 nests it and merges (the next version of that item since the sweep, Johannes 3 Nov 17:05).
 The project's data model asks one question already. The root asks the person for the research
-intent; the fake agent reads it from the Run (a nested step can't bind its parent's outputs
-until E1) and proposes plain-language candidates. The library's consolidation tool runs as
+intent and wires it into the nested drafting step, whose prompt holds it whole; the fake agent
+proposes plain-language candidates. The library's consolidation tool runs as
 shipped on the change set it is given, with its questions, and on the data model's questions;
 the server commits the revision it stages, the checks run on that head, and the curator answers
 the review (0.4: draft, consolidate, check, review; D5). Loop L-C: a duplicate candidate is
@@ -128,10 +128,11 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
     """0.4, Competency questions: the research intent, the nested Draft the questions, then the
     curators' review and the merge. The review is the Run's only person stop after the intent,
     and it shows the consolidation's flags beside the questions (D6 (b); Johannes, 4 Nov 06:51:
-    "only the very last gate for the datamodel merge waits for a curator"). The agent reads the
-    intent from the Run. A candidate worded like the data model's question is flagged as a
-    possible duplicate and never merged into it: the curator keeps both, and the merge saves two
-    questions of their own beside it, each in plain language and not checked."""
+    "only the very last gate for the datamodel merge waits for a curator"). The intent reaches
+    the drafting step as its wired input (ADR-0043 acceptance 16). A candidate worded like the
+    data model's question is flagged as a possible duplicate and never merged into it: the
+    curator keeps both, and the merge saves two questions of their own beside it, each in plain
+    language and not checked."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     asked = _ask_persons(library_world, project)
     demo = project.demo
@@ -139,9 +140,7 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
         thread = project.start(COMPETENCY_QUESTIONS, "Questions about the register's persons")
         go_live(demo, thread)
         answer(demo, thread, "intent", comment=REQUEST)
-        change_set = _draft(
-            project, connector, "questions.draft", [REWORDED, BENEFICE], request=REQUEST
-        )
+        change_set = _draft(project, connector, "questions.draft", [REWORDED, BENEFICE])
         consolidated = _consolidate(project, connector, thread, "questions.", tmp_path)
         reason = "Named and asked are two questions."
         # The questions are new, so they check nothing yet: the curator acknowledges that (D-2).
@@ -152,6 +151,8 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
 
     stops = person_stops(demo, thread)
     assert stops == {"intent", "review"}, "the intent, then the curators' one review"
+    given = input_text(requested(demo, thread, "turn_requested", "questions.draft"))
+    assert REQUEST in given, "the draft's prompt holds the research intent the person gave"
     assert shown_inputs(demo, thread, "review") == {"change_set", "question_flags"}
     worded = consolidated.question(REWORDED)
     assert at(worded, "consolidation") == "possible_duplicate"
@@ -197,20 +198,13 @@ def _draft(
     connector: WebSocketTestSession,
     step_key: str,
     questions: list[str],
-    *,
-    request: str | None = None,
 ) -> str:
-    """The agent step `step_key` reads the Run's first entries as its prompt says, finding
-    `request` there if the Run has one, then proposes `questions` in plain language, with no
-    query and no expected answer, as one change set; its ID."""
+    """The agent step `step_key` proposes `questions` in plain language, with no query and no
+    expected answer, as one change set; its ID."""
     demo = project.demo
     start = demo.next_start(connector)
     assert at(start, "step_key") == step_key
     accept_turn(connector, start)
-    read = call(demo, start, "read_thread_entries", {"entry": "#1", "after": 20})
-    texts = [str(at(entry, "text")) for entry in each(read, "entries")]
-    if request is not None:
-        assert request in texts, "the agent reads the research intent the Run recorded"
     edits: list[JsonValue] = [
         {
             "operation": "create",

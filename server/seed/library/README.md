@@ -45,9 +45,10 @@ checks in code: the runner needs them, so a commit is refused without them.
   candidates with their evidence and no invented answers (they stay "not checked", H-01),
   consolidates them and runs the checks on the consolidated head. The part asks no person and
   never merges: it exports the consolidated change set open, with the consolidation's report,
-  and the root's curators review and merge it, as Modelling mode merges it with the model. The draft reads the intent from the Run
-  (`read_thread_entries`): a nested step can't bind its parent's outputs until E1
-  (provisional, the package lead's).
+  and the root's curators review and merge it, as Modelling mode merges it with the model. The part declares the draft's
+  `intent` input, which the root wires from its intent step and Modelling mode from its
+  `annotation` export, so the draft's prompt holds the intent whole (ADR-0043 acceptance 16,
+  19 Nov; it read the intent from the Run before).
   `consolidate_competency_questions` reads the change set it is given, with its questions, and
   the data model's questions, and stages a revision there (G-C1): a candidate that repeats a
   question the data model asks is removed, so that question keeps its ID; a possible duplicate

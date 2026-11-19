@@ -22,9 +22,12 @@
       "step": "01a19dab-0fba-766e-8fb2-e0a46f2f37ea@cbc355ac561c5c83ae47eb30d5c8b35225d55be5"
     },
     {
+      "input_bindings": {
+        "intent": {"from_step": "intent", "part": "comment"}
+      },
       "key": "questions",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@9a57813c1f869fae8378ea1bbbc47b89afea6d82"
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@155668bb0b4bf4a5b771dc781e00a0db49d7a16c"
     },
     {
       "input_bindings": {
