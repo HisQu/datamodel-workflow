@@ -358,28 +358,63 @@ QUOTE_FOUND: Final = ReadinessCase(
 )
 
 
-def _admitted_with(*questions: tuple[CompetencyQuestionCheck, CheckStatus]) -> CheckedInstanceData:
-    """An admission whose report also holds the example's questions, asked over its output."""
+def _answers(*questions: tuple[CompetencyQuestionCheck, CheckStatus]) -> CheckReport:
+    """A report holding the reasoning's result and these questions' results."""
     assert ADMITTED.report is not None
     results = tuple(
         _result(question.check_id, status, CheckKind.COMPETENCY_QUESTION)
         for question, status in questions
     )
-    return CheckedInstanceData(
-        statements=(),
-        problems=(),
-        report=replace(ADMITTED.report, results=(*ADMITTED.report.results, *results)),
-    )
+    return replace(ADMITTED.report, results=(*ADMITTED.report.results, *results))
+
+
+def _admitted_with(*questions: tuple[CompetencyQuestionCheck, CheckStatus]) -> CheckedInstanceData:
+    """An admission whose report also holds the example's questions, asked over its output."""
+    return CheckedInstanceData(statements=(), problems=(), report=_answers(*questions))
+
+
+MODEL_ALONE_MISSES: Final = _answers((AMOUNT, CheckStatus.FAILED))
+"""The data model without the example's triples does not give the amount."""
 
 
 def test_a_known_fact_recovered_over_the_admitted_output_is_the_rehearsal_witness() -> None:
     """D2, D3: the quote is found and a question recovers its declared rows over what was
-    admitted, not over the supplied graph alone; with every other case passing, it is ready."""
-    rehearsal = rehearsal_case(QUOTE_FOUND, _admitted_with((AMOUNT, CheckStatus.PASSED)), (AMOUNT,))
+    admitted, which the data model alone does not give; with every other case passing, it is
+    ready."""
+    rehearsal = rehearsal_case(
+        QUOTE_FOUND, _admitted_with((AMOUNT, CheckStatus.PASSED)), MODEL_ALONE_MISSES, (AMOUNT,)
+    )
 
     assert rehearsal.status is CheckStatus.PASSED
     assert rehearsal.witness
     assert _verdict(rehearsal=rehearsal)[0] is CheckStatus.PASSED
+
+
+def test_a_question_the_data_model_alone_answers_is_no_witness() -> None:
+    """Rows the data model gives without the example show nothing about what was admitted."""
+    rehearsal = rehearsal_case(
+        QUOTE_FOUND,
+        _admitted_with((AMOUNT, CheckStatus.PASSED)),
+        _answers((AMOUNT, CheckStatus.PASSED)),
+        (AMOUNT,),
+    )
+
+    assert rehearsal.status is CheckStatus.PASSED
+    assert not rehearsal.witness
+    assert "the data model alone already answers" in rehearsal.summary
+
+
+def test_an_expected_row_with_an_unbound_value_is_no_witness() -> None:
+    """An OPTIONAL query expecting nothing bound recovers no known fact."""
+    unbound = _question("unbound@1", ExactSolutions(("amount",), ((None,),)), POSITIVE.check_id)
+    rehearsal = rehearsal_case(
+        QUOTE_FOUND,
+        _admitted_with((unbound, CheckStatus.PASSED)),
+        _answers((unbound, CheckStatus.FAILED)),
+        (unbound,),
+    )
+
+    assert not rehearsal.witness
 
 
 def test_wrong_evidence_fails_readiness() -> None:
@@ -387,7 +422,9 @@ def test_wrong_evidence_fails_readiness() -> None:
         QUOTE_FOUND, status=CheckStatus.FAILED, summary="Evidence: the quote is not in the passage."
     )
 
-    rehearsal = rehearsal_case(refused, _admitted_with((AMOUNT, CheckStatus.PASSED)), (AMOUNT,))
+    rehearsal = rehearsal_case(
+        refused, _admitted_with((AMOUNT, CheckStatus.PASSED)), MODEL_ALONE_MISSES, (AMOUNT,)
+    )
 
     assert rehearsal.status is CheckStatus.FAILED
     assert not rehearsal.witness
@@ -395,7 +432,9 @@ def test_wrong_evidence_fails_readiness() -> None:
 
 
 def test_a_question_failing_over_the_admitted_output_fails_the_rehearsal() -> None:
-    rehearsal = rehearsal_case(QUOTE_FOUND, _admitted_with((AMOUNT, CheckStatus.FAILED)), (AMOUNT,))
+    rehearsal = rehearsal_case(
+        QUOTE_FOUND, _admitted_with((AMOUNT, CheckStatus.FAILED)), MODEL_ALONE_MISSES, (AMOUNT,)
+    )
 
     assert rehearsal.status is CheckStatus.FAILED
     assert AMOUNT.title in rehearsal.summary
@@ -404,7 +443,10 @@ def test_a_question_failing_over_the_admitted_output_fails_the_rehearsal() -> No
 def test_a_zero_answer_question_over_the_admitted_output_passes_but_witnesses_nothing() -> None:
     """D6: a deliberate zero-answer question still passes; it shows no known fact."""
     rehearsal = rehearsal_case(
-        QUOTE_FOUND, _admitted_with((NO_UNSOURCED, CheckStatus.PASSED)), (NO_UNSOURCED,)
+        QUOTE_FOUND,
+        _admitted_with((NO_UNSOURCED, CheckStatus.PASSED)),
+        _answers((NO_UNSOURCED, CheckStatus.PASSED)),
+        (NO_UNSOURCED,),
     )
 
     assert rehearsal.status is CheckStatus.PASSED
@@ -413,6 +455,6 @@ def test_a_zero_answer_question_over_the_admitted_output_passes_but_witnesses_no
 
 
 def test_a_question_the_admission_did_not_ask_cannot_run() -> None:
-    rehearsal = rehearsal_case(QUOTE_FOUND, ADMITTED, (AMOUNT,))
+    rehearsal = rehearsal_case(QUOTE_FOUND, ADMITTED, MODEL_ALONE_MISSES, (AMOUNT,))
 
     assert rehearsal.status is CheckStatus.CANNOT_RUN

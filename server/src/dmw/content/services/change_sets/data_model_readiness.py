@@ -36,6 +36,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Protocol, final
 
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import FewShotExampleVersion
 from dmw.content.project.check_requests import version_checks_at
 from dmw.content.project.item_contents import CheckedGraph
@@ -182,16 +183,22 @@ class DataModelReadinessService:
             )
             for example in positives
         }
-        rehearsals = {
-            example.check_id: rehearsal_case(
-                await self._evidence(
-                    example, examples[example.check_id], admissions[example.check_id]
-                ),
-                admissions[example.check_id],
-                asked[example.check_id],
+        rehearsals: dict[str, ReadinessCase] = {}
+        settled = True
+        for example in positives:
+            check_id = example.check_id
+            evidence, resolved = await self._evidence(
+                version, example, examples[check_id], admissions[check_id]
             )
-            for example in positives
-        }
+            settled = settled and resolved
+            control = (
+                await self._instance_data.answers_without_data(version, asked[check_id])
+                if evidence.status is CheckStatus.PASSED and asked[check_id]
+                else None
+            )
+            rehearsals[check_id] = rehearsal_case(
+                evidence, admissions[check_id], control, asked[check_id]
+            )
         model = await self._ontology.model_graph(version)
         kinds = {iri: term.kind for iri, term in model.terms.items()}
         syntax = context.item_files.rdf.syntax
@@ -214,19 +221,22 @@ class DataModelReadinessService:
         )
         status, summary = readiness_verdict(cases)
         readiness = DataModelReadiness(version=version, status=status, summary=summary, cases=cases)
-        if all(case.status is not CheckStatus.CANNOT_RUN for case in cases):
+        if settled and all(case.status is not CheckStatus.CANNOT_RUN for case in cases):
             self._verdicts.put(version, readiness)
         return readiness
 
     async def _evidence(
         self,
+        version: CollectionVersionRef,
         example: TestDataCheck,
         content: FewShotExampleContent | None,
         admission: CheckedInstanceData,
-    ) -> ReadinessCase:
+    ) -> tuple[ReadinessCase, bool]:
         """Whether the example's input, as the quote, is found in the passage its source
         names, as a submission's evidence must be (D2); not exercised where its output is
-        not admitted, it names no passage, or no module anchors quotes here."""
+        not admitted, it names no passage, no module anchors quotes here, or the passage is
+        outside this project's corpora. With it, whether the outcome is settled: a source
+        that is not in this project's corpora (yet) or cannot be read now is read again."""
 
         def case(status: CheckStatus, summary: str) -> ReadinessCase:
             return ReadinessCase(
@@ -237,26 +247,44 @@ class DataModelReadinessService:
                 summary,
             )
 
-        if admission.status is not CheckStatus.PASSED:
-            return case(CheckStatus.NOT_CHECKED, "Not exercised: its output is not admitted.")
-        if content is None or content.source is None or SEGMENT_SEPARATOR not in content.source:
+        anchoring = self._quote_anchoring
+        reason = _unexercised(admission, content, anchors=anchoring is not None)
+        if reason is not None or anchoring is None or content is None or content.source is None:
+            return case(CheckStatus.NOT_CHECKED, f"Not exercised: {reason}"), True
+        passage = SegmentRef.parse(content.source)
+        if not await self._in_own_corpora(version, passage.document):
             return case(
                 CheckStatus.NOT_CHECKED,
-                "Not exercised: the example names no passage its text is quoted from.",
-            )
-        if self._quote_anchoring is None:
-            return case(CheckStatus.NOT_CHECKED, "Not exercised: no quote can be anchored here.")
-        passage = SegmentRef.parse(content.source)
+                "Not exercised: its source is not in this project's corpora.",
+            ), False
         try:
             document = (await self._corpora.open_document(passage.document)).document
         except DmwError as error:
-            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+            if error.code not in {ErrorCode.RESOURCE_NOT_FOUND, ErrorCode.CONTENT_STORE_FAILED}:
                 raise
-            return case(CheckStatus.FAILED, f"Evidence: {error.message}")
-        refusal = self._quote_anchoring.refusal(document, passage, content.input_text)
+            return case(CheckStatus.CANNOT_RUN, f"Evidence: {error.message}"), False
+        refusal = anchoring.refusal(document, passage, content.input_text)
         if refusal is not None:
-            return case(CheckStatus.FAILED, f"Evidence: {refusal}")
-        return case(CheckStatus.PASSED, "Its quote is found in its passage.")
+            return case(CheckStatus.FAILED, f"Evidence: {refusal}"), True
+        return case(CheckStatus.PASSED, "Its quote is found in its passage."), True
+
+    async def _in_own_corpora(self, version: CollectionVersionRef, document: VersionRef) -> bool:
+        """Whether `document` is in a corpus of the project `version` belongs to. A reader of
+        the project may read its corpora, never another project's (S2): so a document of
+        another project and one that does not exist read alike, with the same record
+        reads."""
+        records = self._context.records
+        await records.ensure_ready()
+        location = await records.item_locations.collection_of(document.item_id)
+        own = await records.collections.find(version.collection_id)
+        corpus = await records.collections.find(location or version.collection_id)
+        return (
+            location is not None
+            and own is not None
+            and corpus is not None
+            and corpus.kind is CollectionKind.CORPUS
+            and corpus.project_id == own.project_id
+        )
 
 
 def readiness_cases(
@@ -356,16 +384,17 @@ def readiness_verdict(cases: Sequence[ReadinessCase]) -> tuple[CheckStatus, str]
 def rehearsal_case(
     evidence: ReadinessCase,
     admission: CheckedInstanceData,
+    control: CheckReport | None,
     questions: Sequence[CompetencyQuestionCheck],
 ) -> ReadinessCase:
     """A positive example's evidence rehearsal (D2, D3): `evidence` says whether its quote is
     found in its passage; then each question asked over the example must give its expected
     answer over the admitted output, which the admission asked them over. The witness: the
-    quote is found and a question recovers its declared rows there."""
+    quote is found and a question recovers its declared rows there, every value bound, rows
+    `control` (the same questions over the data model alone) does not give."""
     if evidence.status is not CheckStatus.PASSED:
         return evidence
-    results = {} if admission.report is None else {r.check_id: r for r in admission.report.results}
-    answered = [(question, results.get(question.check_id)) for question in questions]
+    answered = [(question, _result_of(admission.report, question)) for question in questions]
     for status in (CheckStatus.FAILED, CheckStatus.CANNOT_RUN):
         stopped = [
             f"{question.title}: {'not asked' if result is None else result.summary}"
@@ -378,22 +407,54 @@ def rehearsal_case(
                 status=status,
                 summary=f"Over its admitted output: {'; '.join(stopped[:_LISTED_PROBLEMS])}",
             )
-    witness = any(
-        result is not None and result.status is CheckStatus.PASSED and _recovers_rows(question)
+    recovered = [
+        question
         for question, result in answered
-    )
+        if result is not None and result.status is CheckStatus.PASSED and _recovers_rows(question)
+    ]
+    alone = [q for q in recovered if _passes(_result_of(control, q))]
+    witness = len(recovered) > len(alone)
     found = "Its quote is found in its passage and its output is admitted"
-    return replace(
-        evidence,
-        summary=f"{found}; a question recovers its declared rows there."
-        if witness
-        else f"{found}; no question recovers declared rows there.",
-        witness=witness,
-    )
+    if witness:
+        summary = f"{found}; a question recovers its declared rows there."
+    elif alone:
+        summary = f"{found}; the data model alone already answers {alone[0].title}."
+    else:
+        summary = f"{found}; no question recovers declared rows there."
+    return replace(evidence, summary=summary, witness=witness)
+
+
+def _result_of(report: CheckReport | None, question: CompetencyQuestionCheck) -> CheckResult | None:
+    if report is None:
+        return None
+    return next((r for r in report.results if r.check_id == question.check_id), None)
+
+
+def _passes(result: CheckResult | None) -> bool:
+    return result is not None and result.status is CheckStatus.PASSED
 
 
 def _recovers_rows(question: CompetencyQuestionCheck) -> bool:
-    return isinstance(question.expected, ExactSolutions) and bool(question.expected.rows)
+    """Whether the question expects exact rows, at least one, every value bound."""
+    expected = question.expected
+    return (
+        isinstance(expected, ExactSolutions)
+        and bool(expected.rows)
+        and all(value is not None for row in expected.rows for value in row)
+    )
+
+
+def _unexercised(
+    admission: CheckedInstanceData, content: FewShotExampleContent | None, *, anchors: bool
+) -> str | None:
+    """Why the example's evidence cannot be rehearsed, settled at its version; `None` if it can."""
+    if admission.status is not CheckStatus.PASSED:
+        return "its output is not admitted."
+    if content is None or content.source is None or SEGMENT_SEPARATOR not in content.source:
+        return "the example names no passage its text is quoted from."
+    if not anchors:
+        return "no quote can be anchored here."
+    return None
 
 
 def _example_content(

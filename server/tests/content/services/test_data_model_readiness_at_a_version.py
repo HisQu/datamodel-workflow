@@ -21,11 +21,20 @@ from dmw.content.public.project import (
     SolutionsExpectedResult,
 )
 from dmw.content.public.services import ReadinessCaseKind
-from dmw.kernel.checks import CheckStatus
-from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.checks import (
+    BooleanAnswer,
+    CheckStatus,
+    CompetencyQuestionCheck,
+    InferenceMode,
+)
+from dmw.kernel.dmw_terms import REFERENCE_VOCABULARIES_GRAPH
+from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.instance_iris import LOCAL_ENTITY_NAMESPACE
-from dmw.kernel.refs import SegmentPath, SegmentRef
+from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
+from tests.content.term_alignment.test_reference_vocabularies import (
+    _project as vocabulary_project,
+)
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins
 
@@ -35,6 +44,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef
 
 AUTHOR: Final = UserId.generate()
+OWL_CLASS: Final = "http://www.w3.org/2002/07/owl#Class"
 MONK: Final = PREFIXES + 'ex:Monk a owl:Class ; rdfs:label "Monk"@en .\n'
 NAME: Final = 'ex:name a owl:DatatypeProperty ; rdfs:label "name"@en .\n'
 NAME_SHAPES: Final = (
@@ -157,6 +167,10 @@ async def _readiness(content: ContentModule, version: CollectionVersionRef) -> D
 
 QUOTED: Final = "Ortwin Fabelmann, cleric of the invented diocese of Nirgendwo."
 """The head of the invented register entry `REGISTER_RECORDS[0]`."""
+ORTWIN: Final = PREFIXES + (
+    f"@prefix entity: <{LOCAL_ENTITY_NAMESPACE}> .\n"
+    'entity:ortwin a ex:Monk ; ex:name "Ortwin Fabelmann" .\n'
+)
 
 
 @pytest.mark.asyncio
@@ -168,29 +182,7 @@ async def test_a_fact_quoted_from_its_passage_makes_a_version_ready_and_a_misquo
     input the passage does not hold fails, as a submission with that evidence would."""
     content = content_module
     project = ProjectId.generate()
-    corpus = await content.corpora.create_corpus(
-        project_id=project,
-        name="Fictional register",
-        segmentation=REGISTER_SEGMENTATION,
-        actor=AUTHOR,
-    )
-    imported = await content.corpora.import_documents(
-        corpus_id=corpus.record.collection_id,
-        request=CorpusImportRequest(
-            records=(REGISTER_RECORDS[0],), mode=ImportMode.UPSERT, segmentation=None
-        ),
-        expected_version=None,
-        actor=AUTHOR,
-    )
-    (document,) = imported.added_item_ids
-    passage = SegmentRef(
-        document=(await content.corpora.latest_document_version(document)).reference,
-        segment_path=SegmentPath.parse("head"),
-    )
-    ortwin = PREFIXES + (
-        f"@prefix entity: <{LOCAL_ENTITY_NAMESPACE}> .\n"
-        'entity:ortwin a ex:Monk ; ex:name "Ortwin Fabelmann" .\n'
-    )
+    passage = await _register_head(content, project)
     view = await content.project_change_sets.propose_change_set(
         project_id=project,
         title="A fictional model with a quoted example",
@@ -199,7 +191,7 @@ async def test_a_fact_quoted_from_its_passage_makes_a_version_ready_and_a_misquo
                 OntologyModuleContent(kind="ontology_module", name="Core", turtle=MONK + NAME)
             ),
             CreateItem(ShapesContent(kind="shapes", name="Monks have names", turtle=NAME_SHAPES)),
-            CreateItem(_example("A quoted monk", QUOTED, str(passage), ortwin)),
+            CreateItem(_example("A quoted monk", QUOTED, str(passage), ORTWIN)),
         ],
         actor=AUTHOR,
         admit_pins=admit_any_pins,
@@ -237,7 +229,7 @@ async def test_a_fact_quoted_from_its_passage_makes_a_version_ready_and_a_misquo
 
     misquoted = "Ortwin Fabelmann, abbot of the invented diocese of Nirgendwo."
     await _merge(
-        content, project, CreateItem(_example("A misquoted monk", misquoted, str(passage), ortwin))
+        content, project, CreateItem(_example("A misquoted monk", misquoted, str(passage), ORTWIN))
     )
 
     after = await _readiness(content, await content.project_content.latest_version(project))
@@ -248,6 +240,120 @@ async def test_a_fact_quoted_from_its_passage_makes_a_version_ready_and_a_misquo
         (ReadinessCaseKind.EVIDENCE_REHEARSAL, "A misquoted monk")
     ]
     assert failed[0].summary.startswith("Evidence: ")
+
+
+@pytest.mark.asyncio
+async def test_a_source_outside_the_projects_corpora_reads_as_one_that_does_not_exist(
+    content_module: ContentModule,
+) -> None:
+    """S2 (review): a passage of another project's corpus is never anchored, so a reader of
+    this project learns nothing of it; it reads exactly as a document that does not exist."""
+    content = content_module
+    project = ProjectId.generate()
+    elsewhere = await _register_head(content, ProjectId.generate())
+    nowhere = SegmentRef(
+        document=VersionRef(item_id=ItemId.generate(), version=elsewhere.document.version),
+        segment_path=elsewhere.segment_path,
+    )
+    await _merge(
+        content,
+        project,
+        CreateItem(OntologyModuleContent(kind="ontology_module", name="Core", turtle=MONK + NAME)),
+        CreateItem(_example("Quoted elsewhere", QUOTED, str(elsewhere), ORTWIN)),
+        CreateItem(_example("Quoted nowhere", QUOTED, str(nowhere), ORTWIN)),
+    )
+
+    readiness = await _readiness(content, await content.project_content.latest_version(project))
+
+    rehearsals = {
+        case.title: (case.status, case.summary)
+        for case in readiness.cases
+        if case.kind is ReadinessCaseKind.EVIDENCE_REHEARSAL
+    }
+    assert rehearsals["Quoted elsewhere"] == rehearsals["Quoted nowhere"]
+    assert rehearsals["Quoted nowhere"] == (
+        CheckStatus.NOT_CHECKED,
+        "Not exercised: its source is not in this project's corpora.",
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_source_version_the_corpus_does_not_hold_yet_cannot_run_and_is_read_again(
+    content_module: ContentModule,
+) -> None:
+    """S4 (review): a document version not imported yet is no settled failure; the next look
+    reads it again."""
+    content = content_module
+    project = ProjectId.generate()
+    imported = await _register_head(content, project)
+    pending = SegmentRef(
+        document=VersionRef.parse(f"{imported.document.item_id}@{'1' * 40}"),
+        segment_path=imported.segment_path,
+    )
+    await _merge(
+        content,
+        project,
+        CreateItem(OntologyModuleContent(kind="ontology_module", name="Core", turtle=MONK + NAME)),
+        CreateItem(_example("Quoted from a pending version", QUOTED, str(pending), ORTWIN)),
+    )
+    version = await content.project_content.latest_version(project)
+
+    first = await _readiness(content, version)
+
+    (rehearsal,) = (c for c in first.cases if c.kind is ReadinessCaseKind.EVIDENCE_REHEARSAL)
+    assert rehearsal.status is CheckStatus.CANNOT_RUN
+    assert rehearsal.summary.startswith("Evidence: ")
+    assert await _readiness(content, version) is not first
+
+
+@pytest.mark.asyncio
+async def test_an_examples_questions_over_its_admitted_output_read_the_reference_vocabularies(
+    content_module: ContentModule,
+) -> None:
+    """S3 (review): asked again over the admitted output, an example's question reads the
+    project's reference vocabularies as its own check does (TA-2)."""
+    version = await vocabulary_project(content_module)
+    question = CompetencyQuestionCheck(
+        check_id="vocabulary@1",
+        title="Does the bound vocabulary hold a class?",
+        query=f"ASK {{ GRAPH <{REFERENCE_VOCABULARIES_GRAPH}> {{ ?c a <{OWL_CLASS}> }} }}",
+        expected=BooleanAnswer(value=True),
+        inference=InferenceMode.NONE,
+    )
+
+    admitted = await content_module.instance_data.check(
+        version,
+        prefixes="",
+        statements=('entity:x <http://www.w3.org/2000/01/rdf-schema#label> "X" .',),
+        questions=(question,),
+    )
+
+    assert admitted.report is not None
+    (answer,) = (r for r in admitted.report.results if r.check_id == question.check_id)
+    assert answer.status is CheckStatus.PASSED, answer.summary
+
+
+async def _register_head(content: ContentModule, project: ProjectId) -> SegmentRef:
+    """The head of the invented register entry, imported into a corpus of `project`."""
+    corpus = await content.corpora.create_corpus(
+        project_id=project,
+        name="Fictional register",
+        segmentation=REGISTER_SEGMENTATION,
+        actor=AUTHOR,
+    )
+    imported = await content.corpora.import_documents(
+        corpus_id=corpus.record.collection_id,
+        request=CorpusImportRequest(
+            records=(REGISTER_RECORDS[0],), mode=ImportMode.UPSERT, segmentation=None
+        ),
+        expected_version=None,
+        actor=AUTHOR,
+    )
+    (document,) = imported.added_item_ids
+    return SegmentRef(
+        document=(await content.corpora.latest_document_version(document)).reference,
+        segment_path=SegmentPath.parse("head"),
+    )
 
 
 def _example(name: str, quote: str, source: str, output: str) -> FewShotExampleContent:
@@ -263,11 +369,11 @@ def _example(name: str, quote: str, source: str, output: str) -> FewShotExampleC
     )
 
 
-async def _merge(content: ContentModule, project: ProjectId, edit: CreateItem) -> None:
+async def _merge(content: ContentModule, project: ProjectId, *edits: CreateItem) -> None:
     view = await content.project_change_sets.propose_change_set(
         project_id=project,
-        title="One more item",
-        edits=[edit],
+        title="More items",
+        edits=list(edits),
         actor=AUTHOR,
         admit_pins=admit_any_pins,
     )

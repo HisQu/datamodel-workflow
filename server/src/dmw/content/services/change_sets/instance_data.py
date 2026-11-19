@@ -38,6 +38,7 @@ from dmw.content.rdf.terms import (
 from dmw.content.services.change_sets.check_runs import library_checks
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import library_closure
+from dmw.content.services.project.term_alignments import model_context_graphs
 from dmw.kernel.checks import (
     CheckKind,
     CheckRequest,
@@ -187,6 +188,13 @@ class InstanceDataService:
         members merged (D4). The report lists the consistency results, then the shapes ones."""
         return await self._run(content_version, graph, kind="published-instance-data")
 
+    async def answers_without_data(
+        self, content_version: CollectionVersionRef, questions: Sequence[CompetencyQuestionCheck]
+    ) -> CheckReport:
+        """`questions` over the version's model with no instance data: which answers the data
+        model gives alone, a readiness rehearsal's control (ADR-0045 D3)."""
+        return await self._run(content_version, b"", kind="model-alone", questions=questions)
+
     async def _run_checks(
         self,
         content_version: CollectionVersionRef,
@@ -220,8 +228,8 @@ class InstanceDataService:
         they are. No competency question of the version is asked over an extraction's data:
         every question is asked over its own test data or the model's examples, whose fixed
         answers no extraction's data must give (proposal section 9). Only `questions` are
-        asked here: a readiness check's example questions over that example's admitted
-        output."""
+        asked here, with the version's context graphs as its own questions are: a readiness
+        check's example questions over that example's admitted output."""
         context = self._context
 
         def build() -> tuple[CheckRequest, tuple[str, ...]]:
@@ -231,6 +239,9 @@ class InstanceDataService:
                 store,
                 content_version.commit,
                 library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
+                context_graphs=(
+                    model_context_graphs(context, content_version, None) if questions else ()
+                ),
             )
             shapes = request.shapes_checks
             if shapes_on_closure:

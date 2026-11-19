@@ -20,6 +20,7 @@ from dmw.kernel.checks import (
     CheckReport,
     CheckResult,
     CheckStatus,
+    CompetencyQuestionCheck,
     ReasoningProfile,
 )
 from dmw.kernel.ids import ThreadId, UserId
@@ -32,7 +33,7 @@ from tests.api.threads_setup import ENTRY
 from tests.support import at, each
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Sequence
 
     from pydantic import JsonValue
 
@@ -165,7 +166,13 @@ def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accept
 def _checks_stopped(
     reason: CannotRunReason,
 ) -> Callable[
-    [InstanceDataService, CollectionVersionRef, bytes, ReasoningProfile | None],
+    [
+        InstanceDataService,
+        CollectionVersionRef,
+        bytes,
+        ReasoningProfile | None,
+        Sequence[CompetencyQuestionCheck],
+    ],
     Awaitable[CheckReport],
 ]:
     """B's check run, replaced by one whose shapes could not run for `reason`."""
@@ -175,6 +182,7 @@ def _checks_stopped(
         _content_version: CollectionVersionRef,
         _graph: bytes,
         _reasoning_profile: ReasoningProfile | None,
+        _questions: Sequence[CompetencyQuestionCheck],
     ) -> CheckReport:
         return CheckReport(
             engine="fictional",
