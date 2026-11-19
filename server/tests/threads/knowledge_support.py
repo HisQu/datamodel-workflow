@@ -21,6 +21,7 @@ from dmw.data import (
     GraphDigests,
     RecordedExtraction,
     bulk_refusal,
+    replay_refusal,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -135,6 +136,17 @@ class FakeKnowledgeIntake:
         """Module D's decision: once per answer key; with `bulk`, only while D's own rule
         lets the result go with others, read from its lineage right before the write."""
         earlier = self.decided.get(str(source))
+        if (
+            earlier is not None
+            and earlier.answer_key == answer_key
+            and bulk is not None
+            and (refusal := replay_refusal(earlier, bulk)) is not None
+        ):
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "Decided apart from this decision.",
+                details={"refusal": refusal.value},
+            )
         if earlier is None or earlier.answer_key != answer_key:
             if earlier is not None:
                 raise DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "Decided before.")

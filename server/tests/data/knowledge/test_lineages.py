@@ -285,6 +285,28 @@ async def test_a_decision_given_together_closes_no_other_proposal(
         assert decided.superseded == ()
     assert (await knowledge.extractions.view(older.source)).state is CurationState.PROPOSED
 
+    # Sol r2 S1: a single answer that decided first under the same answer key is not this
+    # decision's: D refuses to count it at its own replay, and keeps it as it was written.
+    alone = "thread:human-input:reject"
+    single = await knowledge.extractions.decide(
+        older.source,
+        kind=CurationDecisionKind.REJECT,
+        comment="Fictional reason.",
+        curator=CURATOR,
+        answer_key=alone,
+    )
+    with pytest.raises(DmwError) as decided_alone:
+        await knowledge.extractions.decide(
+            older.source,
+            kind=CurationDecisionKind.REJECT,
+            comment="Fictional reason.",
+            curator=CURATOR,
+            answer_key=alone,
+            bulk=bulk,
+        )
+    assert decided_alone.value.details["refusal"] == BulkDecisionRefusal.RESULT_DECIDED.value
+    assert (await knowledge.extractions.view(older.source)).decisions == single.record.decisions
+
 
 async def test_no_head_means_never_stale(knowledge: KnowledgeData) -> None:
     first = _first()

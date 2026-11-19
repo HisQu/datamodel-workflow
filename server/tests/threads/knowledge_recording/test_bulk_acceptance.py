@@ -111,10 +111,11 @@ async def _decide(
     *,
     comment: str | None = None,
     request_key: str = "bulk-1",
+    actor: UserId = CURATOR,
 ) -> BulkOutcome:
     """As the batch page sends it: one request, with the key it keeps for a retry."""
     return await world.threads.batches.acceptances.decide_together(
-        batch_id, chosen, choice=choice, comment=comment, actor=CURATOR, request_key=request_key
+        batch_id, chosen, choice=choice, comment=comment, actor=actor, request_key=request_key
     )
 
 
@@ -388,7 +389,8 @@ async def test_only_result_acceptance_steps_take_a_decision_together(world: Worl
         runs.append(started.thread.thread_id)
     batch_id, chosen = await _items_of_a_batch(world, runs)
 
-    outcome = await _decide(world, batch_id, chosen, "accept")
+    # As their host, who may answer them: only the step's own rule refuses (Sol r2).
+    outcome = await _decide(world, batch_id, chosen, "accept", actor=world.host)
 
     assert outcome.decided == 0
     assert {left.refusal.code for left in outcome.left_open} == {ErrorCode.OUTPUT_INVALID}

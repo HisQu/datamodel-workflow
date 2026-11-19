@@ -21,7 +21,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.data.knowledge.domain.curation import ExtractionRecord
+    from dmw.data.knowledge.domain.curation import BulkMark, CurationDecision, ExtractionRecord
 
 
 class BulkDecisionRefusal(DecisionRefusal):
@@ -59,6 +59,12 @@ def bulk_refusal(
     if proposals_to_supersede(record, lineage):
         return BulkDecisionRefusal.CLOSES_OTHER_PROPOSALS
     return None
+
+
+def replay_refusal(recorded: CurationDecision, bulk: BulkMark) -> BulkDecisionRefusal | None:
+    """Why `bulk` may not take up the decision its answer key holds: one written without this
+    mark, on the result's own screen or by another decision together, is not this one's."""
+    return BulkDecisionRefusal.RESULT_DECIDED if recorded.bulk != bulk else None
 
 
 def refused_together(record: ExtractionRecord, refusal: BulkDecisionRefusal) -> DmwError:

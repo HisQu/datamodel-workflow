@@ -383,7 +383,7 @@ class Conversation:
         async with context.runner.locks.held(thread_id):
             existing = await context.storage.entries.find_by_key(thread_id, key)
             if existing is not None:
-                await self._acceptances.require_given_by(thread_id, answers_entry, key, bulk)
+                await self._acceptances.require_given_by(existing.entry(), answers_entry, key, bulk)
                 return existing.entry()
             loaded = await context.runner.load(thread_id)
             open_step = loaded.view.open_human_step

@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.data.knowledge.domain.bulk_decisions import bulk_refusal, refused_together
+from dmw.data.knowledge.domain.bulk_decisions import bulk_refusal, refused_together, replay_refusal
 from dmw.data.knowledge.domain.curation import (
     AcceptanceSubject,
     BulkMark,
@@ -163,13 +163,14 @@ class Extractions:
         decision instead of deciding again (ADR-0026 slice 3a), and closes what that
         acceptance left open before it returns: the acceptance is the commit point, its
         closures follow it.
-        `bulk`: one decision given to several results together (#100), refused at the lineage
-        read right before the write for a result that may not go with others (`bulk_refusal`):
-        it closes nothing, and the retry of its answer reads that, never what the retry sends.
+        `bulk`: one decision for several results (#100), refused where `bulk_refusal` or the
+        decision its answer key holds says no (`replay_refusal`); it closes nothing.
         """
         record = await self.view(source)
         recorded = None if answer_key is None else record.decision_of_answer(answer_key)
         if recorded is not None:
+            if bulk is not None and (refusal := replay_refusal(recorded, bulk)) is not None:
+                raise refused_together(record, refusal)
             acceptance = None if recorded.bulk is not None else record.acceptance
             if acceptance is None or acceptance.decision_id != recorded.decision_id:
                 return DecidedExtraction(record)
@@ -177,8 +178,7 @@ class Extractions:
         lineage_records = await self.lineage(source)
         if bulk is not None and (refusal := bulk_refusal(record, lineage_records)) is not None:
             raise refused_together(record, refusal)
-        lineage = lineage_of(record.facts)
-        if kind is CurationDecisionKind.ACCEPT and lineage is not None:
+        if kind is CurationDecisionKind.ACCEPT and lineage_of(record.facts) is not None:
             stale = stale_correction(record, lineage_records)
             if stale is not None:
                 raise DmwError(

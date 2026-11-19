@@ -33,6 +33,7 @@ from dmw.data.knowledge.domain.bulk_decisions import (
     BulkDecisionRefusal,
     bulk_refusal,
     checks_refusal,
+    replay_refusal,
 )
 from dmw.data.knowledge.domain.curation import (
     AcceptanceSubject,
@@ -243,6 +244,7 @@ __all__ = [
     "open_data_module",
     "project_regest",
     "project_regest_turtle",
+    "replay_refusal",
     "source_graph_quads",
     "uses_by_document",
 ]

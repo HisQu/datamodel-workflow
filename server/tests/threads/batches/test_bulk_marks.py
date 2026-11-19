@@ -26,3 +26,5 @@ def test_a_retry_keeps_the_mark_and_another_selection_gets_its_own() -> None:
     assert bulk_mark(BATCH, OTHER_PAIR, "bulk-1").bulk_id != mark.bulk_id
     assert bulk_mark(BatchId.generate(), PAIR, "bulk-1").bulk_id != mark.bulk_id
     assert bulk_mark(BATCH, PAIR, "bulk-2").bulk_id != mark.bulk_id
+    later_request = (PAIR[0], ChosenAcceptance(PAIR[1].thread_id, 9))
+    assert bulk_mark(BATCH, later_request, "bulk-1").bulk_id != mark.bulk_id
