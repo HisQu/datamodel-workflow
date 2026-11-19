@@ -24,8 +24,10 @@ NO_DOC: Final = "**No doc comment.**"
 HEADER: Final = ("| Part | File | What it is for | Job check | Named in |", "|---|---|---|---|---|")
 
 IMPORT: Final = re.compile(r"^\s*import\b[^;]*?from\s*\"[^\"]*\"", re.MULTILINE)
-EXPORT: Final = re.compile(  # PascalCase: components, not constants
-    r"^export\s+(?:default\s+)?(?:function|const|class)\s+([A-Z][a-z]\w*)", re.MULTILINE
+EXPORT: Final = re.compile(  # components (a capital and a lowercase letter), not CONSTANTS
+    r"^export\s+(?:default\s+(?:React\.)?memo\(|(?:default\s+)?(?:function|const|class)\s+)"
+    r"([A-Z]\w*[a-z]\w*)",
+    re.MULTILINE,
 )
 DECLARATION: Final = re.compile(
     r"/\*\*((?:(?!\*/).)*)\*/\s*(?:export\s+)?(default\s+)?(?:function|const|class)\s+(\w+)",

@@ -113,11 +113,15 @@ def repository(tmp_path: Path) -> Path:
     _write(tmp_path, "frontend/docs/ui-primitives.md", CATALOGUE)
     _write(tmp_path, "frontend/shared-components.json", compact_json_text(SHARED_COMPONENTS))
     _write(tmp_path, "frontend/src/ui/forms/Section.tsx", SECTION)
-    _write(tmp_path, "frontend/src/ui/layout/Fold.tsx", "export default function Fold() {}\n")
+    _write(
+        tmp_path,
+        "frontend/src/ui/layout/Fold.tsx",
+        "function ABFold() {}\nexport default memo(ABFold);\n",
+    )
     _write(
         tmp_path,
         "frontend/src/app/ToolPage.tsx",
-        'import Section from "../ui/forms/Section";\nimport type { X } from "../ui/layout/Fold";\n',
+        'import Section from "../ui/forms/Section";\nimport ABFold from "../ui/layout/Fold";\n',
     )
     return tmp_path
 
@@ -164,7 +168,8 @@ def test_the_ui_catalogue_lists_each_part_with_its_doc_job_and_users_and_goes_st
         "| `Section` | `forms/Section.tsx` | One titled part of a form, as a card. | `card` | 1 |"
         in text
     )
-    assert "| `Fold` | `layout/Fold.tsx` | **No doc comment.** | — | 1 |" in text
+    # A memo-wrapped default export with a name that starts in capitals is a part too (Sol S1).
+    assert "| `ABFold` | `layout/Fold.tsx` | **No doc comment.** | — | 1 |" in text
     _write(repository, "frontend/src/ui/forms/Section.tsx", SECTION.replace("form", "page"))
     assert code_map.main(["--root", str(repository), "--check"]) == 1
     assert "frontend/docs/ui-primitives.md is stale" in capsys.readouterr().err
