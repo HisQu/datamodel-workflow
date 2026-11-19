@@ -44,6 +44,7 @@ def found(
     *,
     packaged: bool = False,
     tray: bool = False,
+    server_tests: frozenset[str] = frozenset(),
 ) -> SimpleNamespace:
     """What levels.classify found that the planner reads."""
     return SimpleNamespace(
@@ -51,6 +52,7 @@ def found(
         focused_tests=focused,
         packaged_in_full_gate=packaged,
         tray_in_full_gate=tray,
+        server_tests=server_tests,
     )
 
 
@@ -150,6 +152,31 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
     (rest,) = (unit for unit in units if unit.label == "server-rest")
     shards = ("tests/api", "tests/seeding", "tests/seed", "tests/threads")
     assert rest.ignores == (*shards, *OWN_CONTAINER_TESTS)
+
+
+# Spec: the gate-tool-lanes brief (18 Nov 2026): a focused selection holding more test modules than
+# the lane was measured for (plan.FOCUSED_MODULES) runs as the merge gate's shards, each path in
+# the job of the shard holding it, others in the rest shard's; one within it stays one job.
+@pytest.mark.parametrize("extra", [0, 1])
+def test_a_large_focused_selection_runs_as_the_merge_gates_shards(extra: int) -> None:
+    def modules(folder: str, count: int) -> set[str]:
+        return {f"{folder}/test_{number}.py" for number in range(count)}
+
+    limit = plan.FOCUSED_MODULES
+    selection = ("tests/api", "tests/content", OWN_CONTAINER_TESTS[0], "tests/threads/a")
+    tests = modules("tests/api", limit // 2) | modules("tests/threads/a", limit // 2 - 1)
+    tests |= modules("tests/content", extra) | {OWN_CONTAINER_TESTS[0]}
+    tests |= modules("tests/threads/b", limit) | {"tests/api/support.py"}
+    change = found(focused=selection, server_tests=frozenset(tests))
+    units = plan.units_for(plan.Request(), FICTIONAL_COMMIT, change)[1:]
+
+    shards = [
+        ("server-api", {"server-tests"}, ("tests/api",)),
+        ("server-rest", {"server-tests"}, ("tests/content",)),
+        ("server-containers", {"server-tests"}, OWN_CONTAINER_TESTS[:1]),
+        ("server-threads", {"server-tests"}, ("tests/threads/a",)),
+    ]
+    assert lanes(units) == (shards if extra else [("focused", {"server-tests"}, selection)])
 
 
 # Spec: slice 3 (S8, 31 Oct 2026): each declared shard path, a folder or a file, exists under

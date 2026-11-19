@@ -361,19 +361,24 @@ def purge_remains(repository: Path, root: Path, package: str) -> None:
         refuse_unlanded(repository, None, branch, root / f"{package}.owner.toml")
 
 
-def retirement(
+def retirement(  # noqa: PLR0912, PLR0913 - every guard a retire or purge runs, in one place
     repository: Path,
     root: Path,
     package: str,
     *,
     purge_stopped: bool = False,
     set_aside: frozenset[str] = frozenset(),
+    at: Path | None = None,
 ) -> tuple[Path, list[Path], int]:
     """The tree in `root`, what beside it goes too, and their size, once every guard has passed:
     before a retire moves it, and again before a purge removes it. A purge that stopped part way
     removed tracked files, so then those may be missing, and nothing else may differ. Before Lords
-    acts, a retire sets aside the ignored paths it would take back (worktree_lords.py)."""
-    tree, branch = root / package, f"wt/{package}"
+    acts, a retire sets aside the ignored paths it would take back (worktree_lords.py). `at`: the
+    folder a stopped retire moved the tree to, what beside it is still in `root`."""
+    tree, branch = (at or root) / package, f"wt/{package}"
+    owner_file = root / f"{package}.owner.toml"
+    if not owner_file.is_file():  # a stopped retire may have moved it beside the tree
+        owner_file = tree.parent / owner_file.name
     if purge_stopped and not os.path.lexists(tree):
         purge_remains(repository, root, package)
         return tree, [], 0
@@ -400,7 +405,7 @@ def retirement(
     if not registered_here(repository, tree):
         message = f"{tree}/.git isn't its own: another repository's or another worktree's"
         raise Refused(message)
-    refuse_unlanded(repository, tree, branch, root / f"{package}.owner.toml")
+    refuse_unlanded(repository, tree, branch, owner_file)
     if not succeeds(tree, "diff-index", "--cached", "--quiet", "HEAD", "--"):
         staged = git(tree, "diff-index", "--cached", "--name-only", "HEAD", "--").split()
         message = "staged changes, which only the index holds:\n  " + "\n  ".join(staged)

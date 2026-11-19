@@ -5,11 +5,13 @@ fleet-jobs skill's "A proof job instead of a local slot hold"). Fictional reposi
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import json
 import re
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -279,6 +281,23 @@ def test_a_proof_is_red_only_when_each_named_test_fails_on_its_own(
     assert why in outcome.why
 
 
+# Spec: the orchestrator, 19 Nov 2026: a file named whole is judged whole; when tests in it
+# passed on the base (17 Nov: one older test passed and five new ones' red read as "failed"), the
+# verdict names them and asks for the new tests by `::` name. A test named by `::` gets no such
+# advice.
+def test_a_whole_file_that_passed_on_the_base_names_those_tests_and_asks_for_the_new(
+    reports: Path,
+) -> None:
+    whole, named = JUDGE.judged(
+        ("server/tests/test_passes.py", "server/tests/test_passes.py::test_old"), reports
+    )
+
+    assert not whole.red
+    assert "test_old" in whole.why
+    assert "name the new tests with `::`" in whole.why
+    assert "`::`" not in named.why
+
+
 # Spec: Sol r1 S4 and attack 18: vitest writes errors no test owns as a suite of their own; they
 # make each named test of that package not red, whatever its own outcome.
 def test_vitest_errors_no_test_owns_are_never_red(reports: Path) -> None:
@@ -421,3 +440,42 @@ def test_a_proof_runs_alone(
 
     assert cli.main(["--proof", "server/tests/test_fix.py", *extra]) == 1
     assert "--proof" in capsys.readouterr().err
+
+
+# Spec: the gate-tool-lanes brief (18 Nov 2026): `--proof` given twice takes every value; it kept
+# only the last, silently.
+def test_every_proof_given_counts() -> None:
+    cli = importlib.import_module("gate_runner.cli")
+    named = ["--proof", "server/tests/a.py", "--proof", "server/tests/b.py", "server/tests/c.py"]
+
+    assert cli.parser().parse_args(named).proof == [
+        "server/tests/a.py",
+        "server/tests/b.py",
+        "server/tests/c.py",
+    ]
+
+
+# Spec: the brief (18 Nov 2026): a proof that names a server test reading TypeScript through the
+# web app's compiler (plan.WEB_PACKAGE_TESTS) installs the web app's packages first, as the server
+# lanes do, and runs no vitest for it.
+@pytest.mark.parametrize(
+    "item",
+    ["server/tests/setup/test_test_waits.py", "server/tests/setup/test_test_waits.py::test_a"],
+)
+def test_a_proof_of_a_typescript_reading_test_installs_the_web_packages(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, item: str
+) -> None:
+    installed: list[list[str]] = []
+    monkeypatch.setattr(
+        JUDGE, "install_node_packages", lambda _at, _phase, packages: installed.append(packages)
+    )
+    monkeypatch.setattr(JUDGE, "vitest", lambda *_: pytest.fail("no web test is named"))
+    monkeypatch.setattr(JUDGE, "server_tests", lambda *_: None)
+    monkeypatch.setattr(
+        JUDGE, "judged", lambda items, _at: [JUDGE.ItemOutcome(i, red=True, why="") for i in items]
+    )
+    phases = SimpleNamespace(phase=lambda _name: contextlib.nullcontext())
+
+    JUDGE.body(tmp_path, phases, unit=PROOF.proof_unit(FICTIONAL_COMMIT, (item,)), gate_run=None)
+
+    assert installed == [["frontend"]]
