@@ -15,7 +15,6 @@ from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.domain.action_rules import ActionRefusal, run_to_refusal, skip_refusal
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     HostingChange,
@@ -26,9 +25,7 @@ from dmw.threads.domain.entries import (
     user_author,
 )
 from dmw.threads.domain.lifecycles import (
-    STEP_PROGRESS_STATE_MACHINE,
     THREAD_STATE_MACHINE,
-    StepProgressEvent,
     StepProgressState,
     ThreadEvent,
     ThreadState,
@@ -42,8 +39,11 @@ from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import (
+    require_deferrable,
     require_host,
     require_no_open_turn,
+    require_run_target,
+    require_skippable,
     require_writer,
 )
 from dmw.threads.services.thread_log.log import DecidedEntry, EntryDraft, log_conflict
@@ -311,55 +311,53 @@ class Hosting:
         run_values: RunValues | None = None
         match event:
             case WorkflowEventKind.SKIPPED:
-                progress = view.step_progress.get(step_key or "")
-                if progress is None:
-                    raise DmwError(
-                        ErrorCode.RESOURCE_NOT_FOUND,
-                        "The Thread's Workflow has no step with this key.",
-                        details={"resource_kind": "step", "step_key": step_key},
-                    )
-                match skip_refusal(view, progress_key := step_key or ""):
-                    case ActionRefusal.TURN_OPEN:
-                        require_no_open_turn(view)  # a running turn is cancelled first
-                    case ActionRefusal.STEP_NOT_SKIPPABLE if (
-                        progress.state is not StepProgressState.IN_PROGRESS
-                    ):
-                        STEP_PROGRESS_STATE_MACHINE.apply(progress.state, StepProgressEvent.SKIP)
-                    case ActionRefusal.STEP_NOT_SKIPPABLE:
-                        # Only a waiting human step is skipped while in progress (FR-WF-4).
-                        raise DmwError(
-                            ErrorCode.ILLEGAL_STATE_TRANSITION,
-                            "Only a human step waiting for an answer is skipped while it is in "
-                            "progress.",
-                            details={"state_machine": "step_progress", "step_key": progress_key},
-                        )
-                    case _:
-                        pass
+                require_skippable(view, step_key or "", loaded.needed_steps)
             case WorkflowEventKind.LEFT | WorkflowEventKind.RESUMED:
                 if view.workflow is None:
                     raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no Workflow.")
             case WorkflowEventKind.RUN_TO:
-                _require_run_target(view, step_key)
+                require_run_target(view, step_key)
                 run_values = await self._run_values(view, input_values)
+        keyed = event in {WorkflowEventKind.SKIPPED, WorkflowEventKind.RUN_TO}
+        return await self._workflow_event(
+            loaded,
+            _event(event, step_key if keyed else None, run_values),
+            expected_last_entry=expected_last_entry,
+            actor=actor,
+        )
+
+    async def defer_step(
+        self, thread_id: ThreadId, *, step_key: str, expected_last_entry: int, actor: UserId
+    ) -> ThreadEntry:
+        """A batch's review at the end defers a waiting step (ADR-0047,
+        D3, built provisionally, awaiting acceptance): the review is taken up where the
+        result is accepted. Written as today's skip, by a person's skip rules, what later
+        steps require included, until a deferral of its own is stored."""
+        loaded = await self._context.runner.load(thread_id)
+        require_host(loaded.view, actor)
+        require_writer(loaded.view, actor)
+        require_deferrable(loaded.view, loaded.outline, step_key, loaded.needed_steps)
+        return await self._workflow_event(
+            loaded,
+            _event(WorkflowEventKind.SKIPPED, step_key, None),
+            expected_last_entry=expected_last_entry,
+            actor=actor,
+        )
+
+    async def _workflow_event(
+        self,
+        loaded: LoadedThread,
+        payload: WorkflowEventPayload,
+        *,
+        expected_last_entry: int,
+        actor: UserId,
+    ) -> ThreadEntry:
         appended = await self._context.log.append(
             loaded.thread,
-            EntryDraft(
-                author=user_author(actor),
-                payload=WorkflowEventPayload(
-                    kind="workflow_event",
-                    event=event,
-                    step_key=(
-                        step_key
-                        if event in {WorkflowEventKind.SKIPPED, WorkflowEventKind.RUN_TO}
-                        else None
-                    ),
-                    workflow=None,
-                    run_values=run_values,
-                ),
-            ),
+            EntryDraft(author=user_author(actor), payload=payload),
             expected_last=expected_last_entry,
         )
-        self._context.wakes.wake(thread_id)
+        self._context.wakes.wake(loaded.thread.thread_id)
         return appended.entry
 
     async def _run_values(
@@ -455,6 +453,14 @@ class Hosting:
         return await self._context.runner.load(thread_id)
 
 
+def _event(
+    event: StepAction, step_key: str | None, run_values: RunValues | None
+) -> WorkflowEventPayload:
+    return WorkflowEventPayload(
+        kind="workflow_event", event=event, step_key=step_key, workflow=None, run_values=run_values
+    )
+
+
 def _hosting_change(
     change: HostingChange, reason: HostingReason, connector_id: ConnectorId | None = None
 ) -> HostingChangedPayload:
@@ -476,25 +482,3 @@ def _require_attachable(view: PathView, leaves: ConnectorId | None) -> None:
     THREAD_STATE_MACHINE.apply(view.state, ThreadEvent.ATTACH)
     if leaves is not None:
         require_no_open_turn(view)
-
-
-def _require_run_target(view: PathView, step_key: str | None) -> None:
-    """A run to a step (F100) needs an active Workflow and a step of it that has not run yet;
-    no step stops the run."""
-    refusal = run_to_refusal(view, step_key)
-    if refusal is ActionRefusal.NO_ACTIVE_WORKFLOW:
-        raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no active Workflow.")
-    if step_key is None:
-        return
-    if view.step_progress.get(step_key) is None:
-        raise DmwError(
-            ErrorCode.RESOURCE_NOT_FOUND,
-            "The Thread's Workflow has no step with this key.",
-            details={"resource_kind": "step", "step_key": step_key},
-        )
-    if refusal is ActionRefusal.STEP_ALREADY_RAN:
-        raise DmwError(
-            ErrorCode.ILLEGAL_STATE_TRANSITION,
-            "The Workflow runs only to a step that has not run yet.",
-            details={"state_machine": "step_progress", "step_key": step_key},
-        )

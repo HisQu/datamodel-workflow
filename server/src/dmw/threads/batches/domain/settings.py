@@ -25,24 +25,39 @@ class HumanStepHandling(StrEnum):
     """A human step waits in its child Thread for a participant; the batch goes on with
     other items, and the item finishes once the step is answered."""
     SKIP = "skip"
-    """The batch skips every human step of its child Threads ("review at the end"): the
-    proposals are reviewed as change sets instead."""
+    """"Review at the end": the batch defers the human steps of its child Threads, and the
+    proposals are reviewed as change sets instead. A step that accepts knowledge data waits,
+    and takes up the deferred review of its result; so does a step whose output a later
+    step requires (`defers_waiting_step`)."""
 
 
-def skips_waiting_step(
+def defers_waiting_step(  # noqa: PLR0913 - the setting, the unit, and the step's facts by keyword
     handling: HumanStepHandling,
     unit: BatchUnit | None,
     *,
     vita_review_follows: bool,
     reviews_a_result: bool,
+    decides_results: bool,
+    needed_later: bool,
+    handed_on: bool = False,
 ) -> bool:
-    """Whether a batch item's waiting step is skipped ("review at the end").
+    """Whether a batch item's waiting step is deferred ("review at the end"; the draft record
+    "A step can be skipped only when no later step needs what it delivers", D3, built
+    provisionally, awaiting acceptance). It is written as today's skip.
 
+    `decides_results`: the step accepts knowledge data. It is never deferred: it is where a
+    deferred review is taken up, so it waits for its curators, and the item with it.
+    `needed_later`: a later step requires what the step delivers (D1). It is never deferred
+    either, as a person may not skip it: it waits to be answered or run.
+    `handed_on`: an agent or tool step that only a passed-over review's hand-on fills. It
+    waits to be run by a person (#100 cut 1b) and is never deferred either.
     `vita_review_follows`: a Workflow step runs the batch and reviews each assembled vita
-    after it (E4). Then a unit that holds only whole vitae skips its own review of its
+    after it (E4). Then a unit that holds only whole vitae defers its own review of its
     result (`reviews_a_result`, with the talk the review offers), so one vita takes one
     decision. A producer started on request, or any other input a person gives, still
     waits; so do the reviews of a split vita's parts."""
+    if decides_results or needed_later or handed_on:
+        return False
     if handling is HumanStepHandling.SKIP:
         return True
     return (

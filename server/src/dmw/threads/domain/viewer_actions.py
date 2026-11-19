@@ -41,6 +41,7 @@ from dmw.threads.domain.values import ThreadsModel
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.content.public.process import NeededSteps
     from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
@@ -221,14 +222,17 @@ def _action(
     return ViewerAction(action=action, target=target, refusal=refusal)
 
 
-def thread_viewer(
+def thread_viewer(  # noqa: PLR0913 - the Run, the person, and the Run's plan by keyword
     view: PathView,
     actor: str,
     outline: WorkflowOutline | None,
     *,
     permissions: ViewerPermissions,
     serves_participants: bool,
+    needed_steps: NeededSteps,
 ) -> ThreadViewer:
+    """`needed_steps`: the later inputs only each step's output fills (the Run's plan), which
+    refuse its skip."""
     commenting = permissions.commenting
 
     def written(*refusals: ActionRefusal | None) -> _Refusal:
@@ -266,7 +270,12 @@ def thread_viewer(
         )
     actions.extend(
         _step_actions(
-            view, actor, outline, commenting=commenting, serves_participants=serves_participants
+            view,
+            actor,
+            outline,
+            commenting=commenting,
+            serves_participants=serves_participants,
+            needed_steps=needed_steps,
         )
     )
     proposing = permissions.proposing
@@ -299,13 +308,14 @@ def _commented(commenting: _Lacking | None, *refusals: ActionRefusal | None) -> 
     return commenting or next((refusal for refusal in refusals if refusal is not None), None)
 
 
-def _step_actions(
+def _step_actions(  # noqa: PLR0913 - the Run, the person, and the Run's plan by keyword
     view: PathView,
     actor: str,
     outline: WorkflowOutline | None,
     *,
     commenting: _Lacking | None,
     serves_participants: bool,
+    needed_steps: NeededSteps,
 ) -> list[ViewerAction]:
     """Each step of the Workflow followed now: run it (the turn route, COMMENT), skip it and
     run to it (the host's Workflow actions); and stop a run to a step."""
@@ -318,7 +328,9 @@ def _step_actions(
         actions += [
             _action(ViewerActionName.RUN_STEP, _commented(commenting, running), target=step.key),
             _action(
-                ViewerActionName.SKIP_STEP, hosting or skip_refusal(view, step.key), target=step.key
+                ViewerActionName.SKIP_STEP,
+                hosting or skip_refusal(view, step.key, needed_steps),
+                target=step.key,
             ),
             _action(
                 ViewerActionName.RUN_TO, hosting or run_to_refusal(view, step.key), target=step.key

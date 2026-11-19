@@ -68,6 +68,7 @@
     "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfen Sie also den Verlauf, bevor Sie es erneut versuchen.",
     "filled": "Automatisch ausgefüllt ({{count}})",
     "goTo": "Zum aktuellen Schritt",
+    "handedOn": "Seine Eingabe kam ungeprüft, darum startet der Schritt erst, wenn Sie ihn ausführen.",
     "inputs": {
       "changed": "Für diesen Durchlauf geändert",
       "choose": "Auswählen …",
@@ -146,6 +147,7 @@
     "withWorkflow": "Mit Prozessschema „{{workflow}}“.",
     "workflow": {
       "completed": "Prozessschema abgeschlossen.",
+      "deferred": "Schritt {{step}} zurückgestellt: sein Ergebnis wird später geprüft.",
       "left": "Prozessschema verlassen; das Gespräch geht frei weiter.",
       "resumed": "Zurück im Prozessschema.",
       "runToStopped": "Durchlauf bis zu einem Schritt angehalten.",
@@ -533,6 +535,7 @@
     "sources": {
       "carried_output": "Aus einem früheren Prozessschema übernommen",
       "context": "Aus diesem Durchlauf",
+      "handed_on": "Ungeprüft weitergegeben von „{{step}}“",
       "missing": "Bitte einen Wert eingeben",
       "missingFromThread": "Für diesen Durchlauf nicht gesetzt",
       "projectRole": "{{role}} des Projekts",
@@ -778,6 +781,7 @@
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
   "stepStates": {
+    "deferred": "Zurückgestellt",
     "done": "Erledigt",
     "failed": "Fehlgeschlagen",
     "input": "Eingabe",

@@ -81,6 +81,9 @@ class StepDisplayState(StrEnum):
     DONE = "done"
     FAILED = "failed"
     SKIPPED = "skipped"
+    DEFERRED = "deferred"
+    """A review passed over that a later step takes up: the step that accepts the result
+    reviews it there (ADR-0047, D3; built provisionally, awaiting acceptance)."""
 
 
 class WaitKind(StrEnum):
@@ -94,6 +97,8 @@ class FoldedStep:
     progress: StepProgressState
     missing_inputs: tuple[str, ...]
     """Due, and the runner waits for a person to give these inputs (`PersonInputs`)."""
+    deferred: bool = False
+    """Skipped, and a later step takes its review up (`WorkflowOutline.takes_up_review`)."""
 
     @property
     def lacks_input(self) -> bool:
@@ -166,6 +171,8 @@ def folded_steps(
             missing_inputs=tuple(sorted(person_inputs.get(step.key, ())))
             if progress.state is StepProgressState.DUE
             else (),
+            deferred=progress.state is StepProgressState.SKIPPED
+            and outline.takes_up_review(step.key),
         )
         for step in outline.steps
         if (progress := view.step_progress.get(step.key)) is not None
@@ -330,6 +337,8 @@ def step_display_state(
     """A step in progress reads its own turns (`FoldedStatus.step_of`) by the one turn rule
     (`turn_display_state`): its open turn's record and what they wait for; else its person's
     answer. `open_turn_on_server`, as for `display_status`."""
+    if step.deferred:
+        return StepDisplayState.DEFERRED
     settled = _SETTLED.get(step.progress)
     if settled is not None:
         return settled
@@ -351,18 +360,22 @@ def step_display_state(
     return StepDisplayState.RUNNING
 
 
-SETTLED_SHOWN: Final = frozenset({StepDisplayState.DONE, StepDisplayState.SKIPPED})
+SETTLED_SHOWN: Final = frozenset(
+    {StepDisplayState.DONE, StepDisplayState.SKIPPED, StepDisplayState.DEFERRED}
+)
 
 
 def group_display_state(inner: Sequence[StepDisplayState]) -> StepDisplayState:
     """A sub-workflow's steps taken together (P-14), in the Workflow's order: the group shows
     what its first step not yet settled shows, so a closed group says whether it runs,
     waits or failed, and one that stopped part way reads upcoming, never running (X08);
-    `ProjectedGroup.settled_steps` says how far it got. Once all settled it is done, or
-    skipped when every step was. `inner` is never empty."""
+    `ProjectedGroup.settled_steps` says how far it got. Once all settled it is done, or,
+    when every step was passed over, deferred if each was deferred and skipped otherwise.
+    `inner` is never empty."""
     first = next((state for state in inner if state not in SETTLED_SHOWN), None)
     if first is not None:
         return first
-    if all(state is StepDisplayState.SKIPPED for state in inner):
-        return StepDisplayState.SKIPPED
-    return StepDisplayState.DONE
+    if StepDisplayState.DONE in inner:
+        return StepDisplayState.DONE
+    deferred = all(state is StepDisplayState.DEFERRED for state in inner)
+    return StepDisplayState.DEFERRED if deferred else StepDisplayState.SKIPPED

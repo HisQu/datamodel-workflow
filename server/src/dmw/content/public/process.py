@@ -62,17 +62,14 @@ from dmw.content.process.declarations.input_sources import (
     at_step,
 )
 from dmw.content.process.declarations.input_types import held_item_kinds
-from dmw.content.process.declarations.item_references import (
-    listed_references,
-    picked_reference,
-)
+from dmw.content.process.declarations.item_references import listed_references, picked_reference
 from dmw.content.process.declarations.model import (
     DESTINATION_SEPARATOR,
     InputDeclaration,
     OutputDeclaration,
     WorkflowInputDeclaration,
 )
-from dmw.content.process.declarations.step_axes import KIND_AXES, KindAxes, StepKind
+from dmw.content.process.declarations.step_axes import KIND_AXES, StepKind
 from dmw.content.process.declarations.step_declarations import (
     ROUTE_TYPE,
     InputTarget,
@@ -82,8 +79,9 @@ from dmw.content.process.declarations.step_declarations import (
     proposed_item_kinds,
     step_declarations,
 )
-from dmw.content.process.declarations.step_values import StepValues, step_values
-from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.step_needs import NOTHING_NEEDED, NeededSteps, needed_steps
+from dmw.content.process.declarations.step_values import step_values
+from dmw.content.process.declarations.value_sources import ValueSource, handed_on
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_rules import DefinitionProblem
 from dmw.content.process.definition_values import (
@@ -275,6 +273,7 @@ __all__ = [
     "KEY_SEPARATOR",
     "KIND_AXES",
     "MAXIMUM_LIBRARIES",
+    "NOTHING_NEEDED",
     "OUTPUT_DESTINATIONS",
     "PROCESS_VOCABULARY_VERSION",
     "PROPOSED_CHANGE_SET_PART",
@@ -356,7 +355,6 @@ __all__ = [
     "ItemValue",
     "ItemValueSelector",
     "KeepMemoryResponse",
-    "KindAxes",
     "Label",
     "LabelListContent",
     "LabelListSelector",
@@ -365,6 +363,7 @@ __all__ = [
     "ModelLocation",
     "ModelUse",
     "ModuleKind",
+    "NeededSteps",
     "NumberParameter",
     "OntologyCore",
     "OntologyTermFilter",
@@ -426,7 +425,6 @@ __all__ = [
     "StepPlan",
     "StepStart",
     "StepUse",
-    "StepValues",
     "StringParameter",
     "SubWorkflowUse",
     "SubjectRendering",
@@ -473,9 +471,11 @@ __all__ = [
     "core_types",
     "dmw_vocabulary_summaries",
     "given_value_problems",
+    "handed_on",
     "held_item_kinds",
     "input_target",
     "listed_references",
+    "needed_steps",
     "offered_each",
     "packaged_term_words",
     "parameter_value_problem",

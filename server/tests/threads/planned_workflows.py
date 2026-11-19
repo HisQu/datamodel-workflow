@@ -16,8 +16,8 @@ from dmw.content.process.flattening import FlatStep, FlatWorkflow
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import WorkflowRole
 from dmw.kernel.ids import ItemId
-from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
-from dmw.threads.services.turns.outlines import PlannedOutline
+from dmw.threads.domain.path_types import WorkflowOutline
+from dmw.threads.services.turns.outlines import PlannedOutline, _outline_step
 from tests.content.fictional_definitions import proposal_step
 from tests.threads.log_builder import WORKFLOW
 
@@ -75,19 +75,7 @@ def planned(*steps: PlannedStep, workflow: VersionRef = WORKFLOW) -> PlannedOutl
     return PlannedOutline(
         outline=WorkflowOutline(
             workflow=workflow,
-            steps=tuple(
-                OutlineStep(
-                    key=step.key,
-                    step=step.step,
-                    start=step.start,
-                    kind="human" if step.definition.kind == "human" else "agent",
-                    role=step.role,
-                    input_bindings=step.input_bindings,
-                    requirements=None,
-                    runs_on_server=False,
-                )
-                for step in flat.steps
-            ),
+            steps=tuple(_outline_step(step) for step in flat.steps),
         ),
         planner=WorkflowPlanner(
             flat,

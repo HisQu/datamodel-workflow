@@ -161,6 +161,7 @@ export const processVocabulary = {
     "selectorKind",
     "selectorVersion",
     "sessionMode",
+    "skippable",
     "startMode",
     "stepRole",
     "toolParameter",

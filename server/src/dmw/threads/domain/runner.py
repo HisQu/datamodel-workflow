@@ -24,6 +24,9 @@ rebuilt (F105).
 While the Run stops before agent steps (O4, built provisionally), an `automatic` agent step
 waits like one on request, until a person runs it or a run to a step reaches it.
 
+An agent or tool step whose required input only a passed-over review hands on waits like
+one on request, so no work starts on a value nobody reviewed (#100 cut 1b, ADR-0047 D3).
+
 A tool step (processes.md P-1) is a turn too: an `automatic` one is requested like an agent
 step, with no messages handed over. A built-in tool runs on the server and needs no
 connector; an item tool runs on the host's connector and waits for it.
@@ -35,7 +38,9 @@ the host tries it again and runs on. Once
 the step is reached, the run stops there: the next step waits to be run, even one that starts
 by itself (the fold, as a notebook's "run to here"). On the way, a step that starts on request
 runs only if the run needs it (`run_needs`); otherwise the runner records it as skipped
-(PC-4, Johannes, 28 Oct: "We want to not do unecessary work").
+(PC-4, Johannes, 28 Oct: "We want to not do unecessary work"). A step a later step requires
+is needed too: it is never skipped (Johannes, 13 Nov 20:12, "How can we guarantee inputs that
+previous steps deliver otherwise"; built provisionally, awaiting acceptance).
 """
 
 from __future__ import annotations
@@ -43,7 +48,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 
-from dmw.content.public.process import StepStart
+from dmw.content.public.process import NOTHING_NEEDED, StepStart
 from dmw.kernel.ids import UserId
 from dmw.threads.domain.answering import own_messages, replies
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
@@ -51,6 +56,7 @@ from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, Workflo
 from dmw.threads.protocol.turns import TurnKind
 
 if TYPE_CHECKING:
+    from dmw.content.public.process import NeededSteps
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
 
@@ -120,21 +126,34 @@ def reply_candidate(last_message: int) -> str:
     return f"reply:{last_message}"
 
 
-def decide(
+def decide(  # noqa: PLR0913 - the path, then its plan's facts by name
     view: PathView,
     outline: WorkflowOutline | None,
     person_inputs: PersonInputs,
     *,
     serves_participants: bool,
+    needed_steps: NeededSteps = NOTHING_NEEDED,
+    handed_on: frozenset[str] = frozenset(),
 ) -> Decision:
     """`person_inputs`: what a person still gives each step first, by module B's plan with
     what has run; `serves_participants`: the attached connector also runs other
-    participants' turns (a server host, ADR-0023); a PC's connector runs only its host's."""
+    participants' turns (a server host, ADR-0023); a PC's connector runs only its host's;
+    `needed_steps`: the later inputs only each step's output fills, by the same plan, which a
+    run to a step runs on the way (the runner passes the path's; a decision without it, in a
+    test, plans no such need); `handed_on`: the agent and tool steps only a passed-over
+    review's hand-on fills, which wait to be run (`wiring_facts.planned_waits`)."""
     if view.state is ThreadState.CLOSED or view.open_turn is not None:
         return NOTHING
     if outline is not None and view.workflow_active and view.workflow == str(outline.workflow):
         host_messages = own_messages(view.uncovered_messages, view.host)
-        workflow_decision = _workflow_decision(view, outline, person_inputs, host_messages)
+        workflow_decision = _workflow_decision(
+            view,
+            outline,
+            person_inputs,
+            host_messages,
+            needed_steps=needed_steps,
+            handed_on=handed_on,
+        )
         if workflow_decision is not None:
             return workflow_decision
     if view.attached_connector is None:
@@ -155,16 +174,19 @@ def decide(
     return NOTHING
 
 
-def run_needs(outline: WorkflowOutline, target: str) -> frozenset[str]:
+def run_needs(outline: WorkflowOutline, target: str, needed_steps: NeededSteps) -> frozenset[str]:
     """The steps a run to `target` runs (PC-4): the target, every step before it that starts
-    by itself, and every step whose output one of those reads, directly or through another.
-    Every other step before it that starts on request is skipped on the way."""
+    by itself or that a later step requires (`needed_steps`), and every step whose output one
+    of those reads, directly or through another. Every other step before it that starts on
+    request is skipped on the way."""
     keys = outline.keys
     if target not in keys:
         return frozenset()
     before = {step.key: step for step in outline.steps[: keys.index(target) + 1]}
     needed = {
-        key for key, step in before.items() if key == target or step.start is StepStart.AUTOMATIC
+        key
+        for key, step in before.items()
+        if key == target or step.start is StepStart.AUTOMATIC or needed_steps.get(key)
     }
     pending = list(needed)
     while pending:
@@ -179,11 +201,11 @@ def run_needs(outline: WorkflowOutline, target: str) -> frozenset[str]:
     return frozenset(needed)
 
 
-def run_skips(outline: WorkflowOutline) -> dict[str, tuple[str, ...]]:
+def run_skips(outline: WorkflowOutline, needed_steps: NeededSteps) -> dict[str, tuple[str, ...]]:
     """For each step, the steps on request before it that a run to it skips (`run_needs`)."""
     skips: dict[str, tuple[str, ...]] = {}
     for index, target in enumerate(outline.steps):
-        needed = run_needs(outline, target.key)
+        needed = run_needs(outline, target.key, needed_steps)
         skips[target.key] = tuple(
             step.key
             for step in outline.steps[:index]
@@ -203,11 +225,14 @@ def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:
     )
 
 
-def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
+def _workflow_decision(  # noqa: PLR0911, PLR0913 - each rule ends the decision; the plan by name
     view: PathView,
     outline: WorkflowOutline,
     person_inputs: PersonInputs,
     host_messages: tuple[UncoveredMessage, ...],
+    *,
+    needed_steps: NeededSteps,
+    handed_on: frozenset[str],
 ) -> Decision | None:
     states = [view.step_progress[step.key].state for step in outline.steps]
     if not view.workflow_completed and all(
@@ -216,8 +241,9 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
         return COMPLETE_WORKFLOW
     for step in outline.steps:
         progress = view.step_progress[step.key]
+        # A fresh retry starts by itself, so not on a value only a hand-on gives (Sol, cut 1b).
         retry = progress.state is StepProgressState.FAILED and progress.retry_fresh
-        if retry and view.attached_connector is not None:
+        if retry and view.attached_connector is not None and step.key not in handed_on:
             candidate = f"{step_candidate(step.key)}:fresh"
             if candidate not in view.blocked_candidates:
                 return RequestAgentTurn(
@@ -231,11 +257,15 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             continue
         candidate = step_candidate(step.key)
         run_to = _runs_to(outline, view.run_to, step.key)
-        if run_to and view.run_to is not None and step.key not in run_needs(outline, view.run_to):
+        if (
+            run_to
+            and view.run_to is not None
+            and step.key not in run_needs(outline, view.run_to, needed_steps)
+        ):
             return RecordWorkflowEvent(WorkflowEventKind.SKIPPED, step.key)
         if not (progress.automatic_eligible or run_to) or candidate in view.blocked_candidates:
             return None
-        if person_inputs.get(step.key):
+        if person_inputs.get(step.key) or (step.key in handed_on and not run_to):
             return None
         if step.kind == "human":
             waiting = view.open_human_step is not None

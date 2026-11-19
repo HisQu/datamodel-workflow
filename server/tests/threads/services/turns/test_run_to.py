@@ -12,7 +12,7 @@ from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from dmw.content.public.process import OutputPartName, StepStart
+from dmw.content.public.process import NOTHING_NEEDED, OutputPartName, StepStart
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import NO_PERSON_INPUTS, WorkflowOutline
@@ -23,6 +23,7 @@ from dmw.threads.domain.runner import (
     RequestAgentTurn,
     RequestHumanStep,
     decide,
+    run_skips,
 )
 from dmw.threads.domain.workflow_event_entries import (
     RunValues,
@@ -33,6 +34,7 @@ from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 from tests.threads.log_builder import OUTLINE, WORKFLOW, LogBuilder
 
 if TYPE_CHECKING:
+    from dmw.content.public.process import NeededSteps
     from dmw.threads.domain.path_types import PathView
 
 
@@ -154,12 +156,15 @@ def _first_done_running_to(outline: WorkflowOutline, target: str) -> LogBuilder:
     return log
 
 
-def _decide(log: LogBuilder, outline: WorkflowOutline) -> object:
+def _decide(
+    log: LogBuilder, outline: WorkflowOutline, needed: NeededSteps = NOTHING_NEEDED
+) -> object:
     return decide(
         fold_path(log.entries, outline, first_own_number=1),
         outline,
         NO_PERSON_INPUTS,
         serves_participants=False,
+        needed_steps=needed,
     )
 
 
@@ -184,6 +189,26 @@ def test_a_run_skips_a_step_on_request_that_nothing_on_the_way_reads_and_goes_on
     decision = _decide(log, outline)
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "target"
+
+
+def test_a_run_runs_a_step_on_request_a_later_step_requires_and_never_skips_it() -> None:
+    """Johannes, 13 Nov 20:12: a skip must not leave a later step without its input. A run
+    to a step before that later step runs the step it requires (ADR-0047,
+    D1), and says so in what it skips."""
+    outline = _agents(
+        ("first", AUTO, None),
+        ("optional", ON_REQUEST, None),
+        ("target", AUTO, None),
+        ("later", AUTO, "optional"),
+    )
+    needed = {"optional": frozenset({"later.input"})}
+
+    decision = _decide(_first_done_running_to(outline, "target"), outline, needed)
+
+    assert isinstance(decision, RequestAgentTurn)
+    assert decision.step_key == "optional"
+    assert run_skips(outline, needed)["target"] == ()
+    assert run_skips(outline, NOTHING_NEEDED)["target"] == ("optional",)
 
 
 def test_a_run_runs_a_step_on_request_whose_output_the_target_reads() -> None:

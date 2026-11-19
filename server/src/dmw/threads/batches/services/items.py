@@ -27,7 +27,7 @@ from dmw.threads.batches.domain.observation import (
     observe_child,
 )
 from dmw.threads.batches.domain.progress import item_events
-from dmw.threads.batches.domain.settings import skips_waiting_step
+from dmw.threads.batches.domain.settings import defers_waiting_step
 from dmw.threads.batches.domain.states import (
     BatchEvent,
     BatchItemEvent,
@@ -44,7 +44,6 @@ from dmw.threads.batches.persistence.items import (
 )
 from dmw.threads.batches.services.plan_execution import PlanExecution
 from dmw.threads.domain.lifecycles import ThreadState
-from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.protocol.turns import AgentSetupKind
 
 if TYPE_CHECKING:
@@ -173,7 +172,13 @@ class BatchItems:
         self, batch: BatchRecord, item: BatchItemRecord, thread_id: ThreadId
     ) -> BatchItemRecord:
         loaded = await self._context.runner.load(thread_id)
-        observed = observe_child(loaded.view, loaded.outline, loaded.person_inputs, loaded.path)
+        observed = observe_child(
+            loaded.view,
+            loaded.outline,
+            loaded.person_inputs,
+            loaded.path,
+            handed_on=loaded.handed_on,
+        )
         waiting = next(
             (
                 step
@@ -185,21 +190,24 @@ class BatchItems:
         if (
             observed.waiting_step is not None
             and loaded.view.open_turn is None
-            and skips_waiting_step(
+            and defers_waiting_step(
                 batch.settings.human_steps,
                 item.plan_unit,
                 vita_review_follows=batch.parent is not None,
                 reviews_a_result=waiting is not None
                 and waiting.kind == "human"
                 and waiting.reviews is not None,
+                decides_results=waiting is not None and waiting.decides_results,
+                needed_later=observed.waiting_step in loaded.needed_steps,
+                handed_on=observed.waiting_step in loaded.handed_on,
             )
         ):
             # This may run inside the child's own append, while its runner holds the
-            # Thread's lock: the skip runs once that append has returned. It follows from
-            # the log: an entry that lands first is synced and decides it again, and a
+            # Thread's lock: the deferral runs once that append has returned. It follows
+            # from the log: an entry that lands first is synced and decides it again, and a
             # round after a stop does it again if it was lost.
             self._background.start(
-                self._skip_waiting_step(
+                self._defer_waiting_step(
                     batch, thread_id, observed.waiting_step, loaded.view.last_number
                 )
             )
@@ -296,13 +304,12 @@ class BatchItems:
             now=now,
         )
 
-    async def _skip_waiting_step(
+    async def _defer_waiting_step(
         self, batch: BatchRecord, thread_id: ThreadId, step_key: str, last_number: int
     ) -> None:
         try:
-            await self._hosting.workflow_action(
+            await self._hosting.defer_step(
                 thread_id,
-                event=WorkflowEventKind.SKIPPED,
                 step_key=step_key,
                 expected_last_entry=last_number,
                 actor=batch.created_by,
@@ -310,14 +317,14 @@ class BatchItems:
         except DmwError as error:
             if error.code is ErrorCode.THREAD_LOG_CONFLICT:
                 _logger.info(
-                    "A batch's step skip met a newer entry; that entry's sync decides again",
+                    "A batch's step deferral met a newer entry; that entry's sync decides again",
                     extra=log_fields(
                         thread_id=str(thread_id), step_key=step_key, read_entry=last_number
                     ),
                 )
                 return
             _logger.warning(
-                "A batch could not skip a waiting step; the next round tries again",
+                "A batch could not defer a waiting step; the next round tries again",
                 extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
             )
 

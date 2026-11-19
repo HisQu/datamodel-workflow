@@ -5811,7 +5811,7 @@ export interface components {
          * @description Why an action is not open to a person now; the web says it, and where it can be done.
          * @enum {string}
          */
-        ActionRefusal: "closed" | "saved_not_host" | "host_lacks_permission" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
+        ActionRefusal: "closed" | "saved_not_host" | "host_lacks_permission" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_output_needed" | "step_already_ran";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -6421,7 +6421,7 @@ export interface components {
             takes_value: boolean;
             /** @description The value from its source; `null` from the context, a wire, or missing. */
             value: components["schemas"]["JsonValue"];
-            /** @description `wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
+            /** @description `wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
             value_source: components["schemas"]["ValueSource"];
             /** @description The earlier step and part it is wired to; `null` if it is not. */
             wired_from: components["schemas"]["WireBody"] | null;
@@ -6863,6 +6863,27 @@ export interface components {
             expected_head: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * BulkMark
+         * @description One decision a curator gave several results together (#100): each result's own
+         *     decision carries it, so the group is told apart from single decisions, also after a
+         *     retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; built
+         *     provisionally, awaiting acceptance. Read since the skip record's first cut, before any
+         *     server writes it, so a rollback to that cut still reads it.
+         */
+        BulkMark: {
+            /**
+             * Bulk Id
+             * @description The key of the one request that gave the decision, as its client sent it; a retry
+             *     sends it again. Its format is the request's, checked where the request arrives.
+             */
+            bulk_id: string;
+            /**
+             * Size
+             * @description How many results the decision was given to.
+             */
+            size: number;
         };
         /** BulkMarkBody */
         BulkMarkBody: {
@@ -8719,6 +8740,8 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** @description Given to several results together (#100); absent on a single decision. */
+            bulk?: components["schemas"]["BulkMark"] | null;
             /**
              * Comment
              * @description Markdown; required to reject or withdraw, so the decision always says why.
@@ -14164,7 +14187,7 @@ export interface components {
             takes_value: boolean;
             /** @description The value from its source; `null` from the context, a wire, or missing. */
             value: components["schemas"]["JsonValue"];
-            /** @description `wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
+            /** @description `wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
             value_source: components["schemas"]["ValueSource"];
             /** @description The earlier step and part it is wired to; `null` if it is not. */
             wired_from: components["schemas"]["WireBody"] | null;
@@ -18086,7 +18109,7 @@ export interface components {
          *     difference that progress alone does not name.
          * @enum {string}
          */
-        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped" | "deferred";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */
@@ -20800,7 +20823,7 @@ export interface components {
          * ValueSource
          * @enum {string}
          */
-        ValueSource: "run_value" | "wired_output" | "carried_output" | "context" | "workflow_default" | "step_default" | "project_item" | "wired_pending" | "missing";
+        ValueSource: "run_value" | "wired_output" | "carried_output" | "context" | "workflow_default" | "step_default" | "project_item" | "handed_on" | "wired_pending" | "missing";
         VariableName: string;
         /**
          * VersionBump

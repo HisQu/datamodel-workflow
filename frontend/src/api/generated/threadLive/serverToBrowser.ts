@@ -962,7 +962,8 @@ export type StepDisplayState =
   | "running"
   | "done"
   | "failed"
-  | "skipped";
+  | "skipped"
+  | "deferred";
 /**
  * Its flattened key: the prefix of its steps' keys.
  */
@@ -991,7 +992,8 @@ export type StepDisplayState1 =
   | "running"
   | "done"
   | "failed"
-  | "skipped";
+  | "skipped"
+  | "deferred";
 export type RequestEntry2 = number;
 export type TurnId7 = string;
 export type OpenRuns = OpenRun[];
@@ -1011,7 +1013,8 @@ export type StepDisplayState2 =
   | "running"
   | "done"
   | "failed"
-  | "skipped";
+  | "skipped"
+  | "deferred";
 /**
  * Who runs it: the agent, or a tool (no agent works on a tool step).
  */
@@ -1333,6 +1336,7 @@ export type ActionRefusal =
   | "already_host"
   | "no_active_workflow"
   | "step_not_skippable"
+  | "step_output_needed"
   | "step_already_ran";
 /**
  * Module A's refusal, served by every module that asks A (decided by A's access owner,

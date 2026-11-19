@@ -5,21 +5,25 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from dmw.content.public.process import NOTHING_NEEDED
 from dmw.threads.domain.path_types import NO_PERSON_INPUTS
 from dmw.threads.domain.path_view import fold_path
+from dmw.threads.domain.runner import decide
 from dmw.threads.domain.thread_status import folded_status, folded_steps
-from dmw.threads.preparation.wiring_facts import person_inputs
+from dmw.threads.preparation.wiring_facts import needed_by_later_steps, planned_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
     from dmw.content import ContentModule
+    from dmw.content.public.process import NeededSteps
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
+    from dmw.threads.domain.runner import Decision
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
@@ -70,6 +74,12 @@ class LoadedThread:
     person_inputs: PersonInputs
     """What a person still gives each step first, planned once for this path: its status and
     the runner's decision read the same."""
+    handed_on: frozenset[str]
+    """The agent and tool steps only a passed-over review's hand-on fills: each waits to be
+    run, as its runner and its batch read the same (`planned_waits`)."""
+    needed_steps: NeededSteps
+    """The later inputs only each step's output fills, planned once for this path: what its
+    skip refuses and offers, and what a run to a step runs on the way, read the same."""
 
     @classmethod
     def of(
@@ -78,13 +88,20 @@ class LoadedThread:
         """The path folded with the outline of the Workflow it follows, and planned."""
         outline = None if planned is None else planned.outline
         view = fold_path(path, outline, first_own_number=thread.first_own_number)
+        asks, handed_on = (
+            (NO_PERSON_INPUTS, frozenset())
+            if planned is None
+            else planned_waits(planned.planner, view)
+        )
         return cls(
             thread=thread,
             path=path,
             outline=outline,
             view=view,
-            person_inputs=(
-                NO_PERSON_INPUTS if planned is None else person_inputs(planned.planner, view)
+            person_inputs=asks,
+            handed_on=handed_on,
+            needed_steps=(
+                NOTHING_NEEDED if planned is None else needed_by_later_steps(planned.planner, view)
             ),
         )
 
@@ -92,6 +109,17 @@ class LoadedThread:
     def steps(self) -> tuple[FoldedStep, ...]:
         """The Workflow's steps with their folded progress (W-22)."""
         return folded_steps(self.view, self.outline, self.person_inputs)
+
+    def decision(self, *, serves_participants: bool) -> Decision:
+        """What the runner does next on this path, by its plan (`runner.decide`)."""
+        return decide(
+            self.view,
+            self.outline,
+            self.person_inputs,
+            serves_participants=serves_participants,
+            needed_steps=self.needed_steps,
+            handed_on=self.handed_on,
+        )
 
     @property
     def status(self) -> FoldedStatus:

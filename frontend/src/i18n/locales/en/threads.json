@@ -68,6 +68,7 @@
     "failedAgent": "This attempt failed; its problem is in the log above. A call that may have reached the provider is never repeated on its own, so check the log before you try again.",
     "filled": "Filled automatically ({{count}})",
     "goTo": "To the current step",
+    "handedOn": "Its input was handed on unreviewed, so it starts only when you run it.",
     "inputs": {
       "changed": "Changed for this run",
       "choose": "Choose…",
@@ -146,6 +147,7 @@
     "withWorkflow": "with process schema “{{workflow}}”.",
     "workflow": {
       "completed": "Process schema completed.",
+      "deferred": "Step {{step}} deferred: its result is reviewed later.",
       "left": "Left the process schema; the conversation goes on freely.",
       "resumed": "Back on the process schema.",
       "runToStopped": "Stopped the run to a step.",
@@ -533,6 +535,7 @@
     "sources": {
       "carried_output": "Carried over from an earlier process schema",
       "context": "From this Run",
+      "handed_on": "Handed on unreviewed from “{{step}}”",
       "missing": "Enter a value",
       "missingFromThread": "Not set for this Run",
       "projectRole": "The project's {{role}}",
@@ -775,6 +778,7 @@
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },
   "stepStates": {
+    "deferred": "Deferred",
     "done": "Done",
     "failed": "Failed",
     "input": "Input",

@@ -1,14 +1,16 @@
 """Johannes's two step axes in the process ontology (30 Oct 11:35; WD-1+3): whether a
 placement needs a person (`dmwp:needsPersonInput`) and whether an LLM carries out part of a
-step version (`dmwp:involvesLlm`). Module B's step plans and declarations decide both
-(`declarations/input_sources.py`, `step_declarations.uses_llm`); these statements only
-write them, with the content version, since both need pins resolved. Pure.
+step version (`dmwp:involvesLlm`); and whether a run may skip a placement, as no later step
+requires what it delivers (`dmwp:skippable`; Johannes, 13 Nov 20:12; built provisionally,
+awaiting acceptance). Module B's step plans and declarations decide them
+(`declarations/input_sources.py`, `step_needs.py`, `step_declarations.uses_llm`); these
+statements only write them, with the content version, since they need pins resolved. Pure.
 
-Both are written true and false: in an open world a missing statement says nothing. A step
+All are written true and false: in an open world a missing statement says nothing. A step
 version whose tool doesn't resolve has no `involvesLlm`, a Workflow whose pins don't resolve
-no `needsPersonInput`. A placement inside a sub-workflow has none in the outer Workflow
-either: its coverage there depends on the outer defaults, and the graph has no node for it
-in that context; its own sub-workflow version states it as placed there.
+no `needsPersonInput` or `skippable`. A placement inside a sub-workflow has neither in the
+outer Workflow: its coverage there depends on the outer defaults, and the graph has no node
+for it in that context; its own sub-workflow version states them as placed there.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from dmw.content.process.declarations.fitting import workflow_defaults_by_destin
 from dmw.content.process.declarations.input_sources import NOTHING_RAN, step_plans
 from dmw.content.process.declarations.step_axes import uses_llm
 from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.declarations.step_needs import needed_steps
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.graph.declaration_triples import boolean_literal, resolved_tool
 from dmw.content.process.graph.vocabulary import DMWP
@@ -32,6 +35,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.declarations.input_sources import StepPlan, WiringFacts
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.graph.declaration_triples import BuiltinTools, Statement
     from dmw.content.process.steps import StepDefinition
@@ -74,8 +78,8 @@ def _placements(
     tool_of: Callable[[StepDefinition], ToolInterface | None],
     types: TypeModel,
 ) -> Iterator[Statement]:
-    """Whether each step the Workflow places itself needs a person, by its plan before
-    anything ran."""
+    """Whether each step the Workflow places itself needs a person, and whether a run may
+    skip it, by its plan before anything ran."""
     try:
         flat = flatten_workflow(reference, contents.get, maximum_depth=len(contents))
     except DmwError as error:
@@ -87,12 +91,15 @@ def _placements(
         for step in flat.steps
     }
     defaults = workflow_defaults_by_destination(flat, contents.get)
-    plans = step_plans(flat, declarations, defaults, NOTHING_RAN, types=types)
+
+    def planned(facts: WiringFacts) -> tuple[StepPlan, ...]:
+        return step_plans(flat, declarations, defaults, facts, types=types)
+
+    plans = planned(NOTHING_RAN)
+    needed = needed_steps(flat, planned, NOTHING_RAN)
     for step, plan in zip(flat.steps, plans, strict=True):
         placed_by, key = flat.placement(step)
         if placed_by == reference:
-            yield (
-                workflow_step_of(subject, key),
-                DMWP.term("needsPersonInput"),
-                boolean_literal(plan.needs_person),
-            )
+            placed = workflow_step_of(subject, key)
+            yield placed, DMWP.term("needsPersonInput"), boolean_literal(plan.needs_person)
+            yield placed, DMWP.term("skippable"), boolean_literal(not needed.get(step.key))

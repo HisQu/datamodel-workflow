@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from dmw.content.public.process import NOTHING_NEEDED
 from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal, RefusalConcern, RemedyGroup
 from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.threads.domain.action_rules import ActionRefusal
@@ -20,9 +21,11 @@ from dmw.threads.domain.viewer_actions import (
     thread_viewer,
 )
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
+from dmw.threads.protocol.turns import TurnOutcome
 from tests.threads.log_builder import HOST, OTHER, OUTLINE, LogBuilder
 
 if TYPE_CHECKING:
+    from dmw.content.public.process import NeededSteps
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.path_types import WorkflowOutline
 
@@ -49,6 +52,7 @@ def _viewer(
         OUTLINE,
         permissions=ViewerPermissions(may_comment=may_comment, may_propose=True, may_remove=False),
         serves_participants=serves_participants,
+        needed_steps=NOTHING_NEEDED,
     )
     return {
         action.action: action.refusal for action in viewer.actions if action.action in _RUN_LEVEL
@@ -56,11 +60,19 @@ def _viewer(
 
 
 def _steps(
-    log: LogBuilder, actor: UserId, outline: WorkflowOutline = OUTLINE
+    log: LogBuilder,
+    actor: UserId,
+    outline: WorkflowOutline = OUTLINE,
+    needed: NeededSteps = NOTHING_NEEDED,
 ) -> dict[tuple[ViewerActionName, str | None], ActionRefusal | PermissionRefusal | None]:
     view = fold_path(log.entries, outline, first_own_number=1)
     viewer = thread_viewer(
-        view, str(actor), outline, permissions=_WRITES, serves_participants=False
+        view,
+        str(actor),
+        outline,
+        permissions=_WRITES,
+        serves_participants=False,
+        needed_steps=needed,
     )
     return {(action.action, action.target): action.refusal for action in viewer.actions}
 
@@ -94,7 +106,12 @@ def test_a_missing_permission_carries_what_module_a_says_would_open_it() -> None
         may_comment=False, may_propose=True, may_remove=False, comment_remedy=remedy
     )
     viewer = thread_viewer(
-        view, str(OTHER), OUTLINE, permissions=permissions, serves_participants=False
+        view,
+        str(OTHER),
+        OUTLINE,
+        permissions=permissions,
+        serves_participants=False,
+        needed_steps=NOTHING_NEEDED,
     )
     actions = {action.action: action for action in viewer.actions}
 
@@ -186,6 +203,39 @@ def test_only_the_host_skips_and_runs_to_and_never_to_a_step_that_ran() -> None:
     assert host[ViewerActionName.SKIP_STEP, "annotate"] is ActionRefusal.STEP_NOT_SKIPPABLE
 
 
+def test_a_step_a_later_step_needs_is_not_offered_for_skipping() -> None:
+    """Johannes, 13 Nov 20:12: "How can we guarantee inputs that previous steps deliver
+    otherwise". Skip is offered only where nothing later requires the step's output; the
+    refusal is about the Run, so the screen leaves Skip out (ADR-0047, D1)."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"))
+    needed = {"review": frozenset({"propose.feedback"})}
+
+    assert _steps(log, HOST, needed=needed)[ViewerActionName.SKIP_STEP, "review"] is (
+        ActionRefusal.STEP_OUTPUT_NEEDED
+    )
+    assert ActionRefusal.STEP_OUTPUT_NEEDED.concern is RefusalConcern.STATE
+    log.human_step("review")
+    assert _steps(log, HOST, needed=needed)[ViewerActionName.SKIP_STEP, "review"] is (
+        ActionRefusal.STEP_OUTPUT_NEEDED
+    )
+
+
+def test_a_needed_step_that_failed_is_offered_for_skipping_until_its_result_can_be_given() -> None:
+    """The orchestrator, 19 Nov 15:49: until "Give its result yourself" (D2) exists, Skip stays
+    the way past a failed step, needed or not; the later step then asks a person for its
+    input."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"), outcome=TurnOutcome.FAILED)
+    needed = {"annotate": frozenset({"propose.annotations"})}
+
+    assert _steps(log, HOST, needed=needed)[ViewerActionName.SKIP_STEP, "annotate"] is None
+
+
 def test_a_refusal_says_whether_it_is_about_the_person_or_the_run() -> None:
     """Refused for who someone is, an action stays in view with its reason; refused by where the
     Run is (closed, busy, past the step), it isn't offered."""
@@ -193,7 +243,12 @@ def test_a_refusal_says_whether_it_is_about_the_person_or_the_run() -> None:
     log.attached()
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
     participant = thread_viewer(
-        view, str(OTHER), OUTLINE, permissions=_WRITES, serves_participants=False
+        view,
+        str(OTHER),
+        OUTLINE,
+        permissions=_WRITES,
+        serves_participants=False,
+        needed_steps=NOTHING_NEEDED,
     )
     skip = next(a for a in participant.actions if a.action is ViewerActionName.SKIP_STEP)
     assert (skip.refusal, skip.concern) == (ActionRefusal.NOT_HOST, RefusalConcern.VIEWER)
@@ -201,7 +256,12 @@ def test_a_refusal_says_whether_it_is_about_the_person_or_the_run() -> None:
     log.closed()
     closed = fold_path(log.entries, OUTLINE, first_own_number=1)
     hosting = thread_viewer(
-        closed, str(HOST), OUTLINE, permissions=_WRITES, serves_participants=False
+        closed,
+        str(HOST),
+        OUTLINE,
+        permissions=_WRITES,
+        serves_participants=False,
+        needed_steps=NOTHING_NEEDED,
     )
     concerns = {a.concern for a in hosting.actions if a.refusal is ActionRefusal.CLOSED}
     assert concerns == {RefusalConcern.STATE}
@@ -220,7 +280,12 @@ def test_fork_and_save_as_workflow_need_propose_change_in_the_runs_own_project()
     for may_propose, refusal in ((True, None), (False, PermissionRefusal.MISSING_PERMISSION)):
         permissions = ViewerPermissions(may_comment=True, may_propose=may_propose, may_remove=False)
         viewer = thread_viewer(
-            view, str(OTHER), OUTLINE, permissions=permissions, serves_participants=False
+            view,
+            str(OTHER),
+            OUTLINE,
+            permissions=permissions,
+            serves_participants=False,
+            needed_steps=NOTHING_NEEDED,
         )
         decided = {a.action: a.refusal for a in viewer.actions}
         assert decided[ViewerActionName.FORK] is refusal
@@ -252,7 +317,12 @@ def _hosting(
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
     permissions = ViewerPermissions(may_comment=True, may_propose=may_propose, may_remove=False)
     viewer = thread_viewer(
-        view, str(actor), OUTLINE, permissions=permissions, serves_participants=False
+        view,
+        str(actor),
+        OUTLINE,
+        permissions=permissions,
+        serves_participants=False,
+        needed_steps=NOTHING_NEEDED,
     )
     return {a.action: a.refusal for a in viewer.actions if a.action in _HOSTING}
 

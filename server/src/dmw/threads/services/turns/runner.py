@@ -37,7 +37,6 @@ from dmw.threads.domain.runner import (
     RequestAgentTurn,
     RequestHumanStep,
     RequestToolTurn,
-    decide,
 )
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayload
@@ -196,9 +195,7 @@ class Runner:
                 return False
             loaded = await self.refresh(thread_id)
             serves = await self.route_sharing.serves_participants(loaded.view)
-            decision = decide(
-                loaded.view, loaded.outline, loaded.person_inputs, serves_participants=serves
-            )
+            decision = loaded.decision(serves_participants=serves)
             match decision:
                 case NoDecision():
                     return False

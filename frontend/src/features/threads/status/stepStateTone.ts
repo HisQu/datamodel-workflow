@@ -15,6 +15,7 @@ export const STEP_STATE_TONE: Readonly<Record<StepDisplayState, ChipTone>> = {
   done: "success",
   failed: "danger",
   skipped: "warning",
+  deferred: "neutral",
 };
 
 /**
@@ -34,4 +35,5 @@ export const STEP_STATE_CHIP: Readonly<Record<StepDisplayState, string>> = {
   done: chipToneClass(STEP_STATE_TONE.done),
   failed: chipToneClass(STEP_STATE_TONE.failed),
   skipped: chipToneClass(STEP_STATE_TONE.skipped),
+  deferred: chipToneClass(STEP_STATE_TONE.deferred),
 };

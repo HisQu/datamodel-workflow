@@ -13,7 +13,15 @@ from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from dmw.content.public.process import BaseType, GivenType, WiringFacts, as_destinations
+from dmw.content.public.process import (
+    BaseType,
+    GivenType,
+    NeededSteps,
+    ValueSource,
+    WiringFacts,
+    as_destinations,
+    needed_steps,
+)
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.projected_values import projected_value
@@ -71,6 +79,7 @@ def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
         ),
         available=available_types(view.bindings),
         values=view.start_values,
+        handed_on=view.handed_on,
         outputs=MappingProxyType(
             {
                 wire: projected_value(wire[1], output).model_dump(mode="json")
@@ -91,22 +100,52 @@ def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
 
 
 def person_inputs(planner: WorkflowPlanner, view: PathView) -> PersonInputs:
-    """Each step's required inputs a person still gives first, as module B plans them with
-    what has run (F33, point 8): neither the start's values, the values a run to a step sent,
-    an output on the path, the fork point's included, nor one a switch carried in fills
-    them."""
-    run = view.run_values
-    facts = wiring_facts(view)
-    if run is not None:
-        facts = with_run_values(facts, run.step_key, run.values)
-    return MappingProxyType(
+    """Each step's required inputs a person still gives first (`planned_waits`)."""
+    return planned_waits(planner, view)[0]
+
+
+def planned_waits(planner: WorkflowPlanner, view: PathView) -> tuple[PersonInputs, frozenset[str]]:
+    """What the steps wait for, as module B plans them with what has run, planned once.
+    First, each step's required inputs a person still gives first (F33, point 8): neither
+    the start's values, the values a run to a step sent, an output on the path, the fork
+    point's included, nor one a switch carried in fills them. Then the agent and tool steps
+    a required input of which only a passed-over review's hand-on fills: they do not start
+    by themselves, but wait to be run as an `on_request` step does, so no work starts on a
+    value nobody reviewed (#100 cut 1b, the orchestrator's decision of 19 Nov 18:23; built
+    provisionally, awaiting acceptance)."""
+    plans = planner.plans(_planned_facts(view))
+    asks = MappingProxyType(
         {
             plan.key: frozenset(
                 planned.declaration.name for planned in plan.inputs if planned.asks_person
             )
-            for plan in planner.plans(facts)
+            for plan in plans
         }
     )
+    handed_on = frozenset(
+        plan.key
+        for plan in plans
+        if plan.step_kind != "human"
+        and any(
+            planned.source is ValueSource.HANDED_ON and planned.declaration.required
+            for planned in plan.inputs
+        )
+    )
+    return asks, handed_on
+
+
+def needed_by_later_steps(planner: WorkflowPlanner, view: PathView) -> NeededSteps:
+    """The later inputs only each step's output fills, as module B plans them with what has
+    run (`needed_steps`): what a person may not skip (ADR-0047, D1;
+    built provisionally, awaiting acceptance)."""
+    return needed_steps(planner.flat, planner.plans, _planned_facts(view))
+
+
+def _planned_facts(view: PathView) -> WiringFacts:
+    """What has run, with the values a run to a step sent."""
+    run = view.run_values
+    facts = wiring_facts(view)
+    return facts if run is None else with_run_values(facts, run.step_key, run.values)
 
 
 def with_run_values(
