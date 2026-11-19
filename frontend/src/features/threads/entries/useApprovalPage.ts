@@ -3,6 +3,7 @@ import { listConnectors, type ListedConnector } from "../../../api/connectorsApi
 import type { AgentsAtOnce } from "../../../api/connectorStatus";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { testedVersionOffered } from "../../connectors";
 import { useRefreshWhile } from "../../connectors/setup/useConnectorSetup";
 import { isAnotherPc, readThisPcMark, type ThisPcMark } from "../../connectors/thisPc/thisPc";
 
@@ -21,6 +22,8 @@ export interface ApprovalTarget {
   readonly agentsAtOnce: AgentsAtOnce | null;
   /** Each agent there by what it calls itself, where it said, for a problem that names it (CW-1). */
   readonly agentTitles: Readonly<Record<string, string>>;
+  /** Each agent there that its owner can switch to the tested program now, by that version (ADR-0046 D-5). */
+  readonly testedVersions: Readonly<Record<string, string>>;
 }
 
 /**
@@ -37,6 +40,10 @@ export function approvalTargetOf(ownConnectors: readonly ListedConnector[], conn
     elsewhere: isAnotherPc(ownConnectors, mark, connector.connectorId),
     agentsAtOnce: connector.status.agentsAtOnce,
     agentTitles: Object.fromEntries(connector.status.agents.flatMap((agent) => (agent.title === null ? [] : [[agent.agentId, agent.title]]))),
+    testedVersions: Object.fromEntries(connector.status.agents.flatMap((agent) => {
+      const version = testedVersionOffered(agent.program);
+      return version === null ? [] : [[agent.agentId, version]];
+    })),
   };
 }
 

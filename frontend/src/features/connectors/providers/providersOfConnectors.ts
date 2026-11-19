@@ -20,7 +20,7 @@ export interface ProviderOnPc {
   readonly problem: string | null;
   /** The PC is online and runs its own page, where an agent is signed in or set up. */
   readonly hasPage: boolean;
-  /** The agent's program there and the tested one (ADR-0046 D-5); `null` for an API route, an agent without a known program, or an older connector. */
+  /** The agent's program there and the tested one (ADR-0046 D-5); `null` for an API route, an agent without a known program, an older connector, or while the PC is offline. */
   readonly program: ReportedProgram | null;
 }
 
@@ -69,7 +69,8 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
     state: status.online || state === "not_installed" ? state : "offline",
     problem,
     hasPage: hasPage && status.online,
-    program,
+    // Only what the PC reports while connected: an offline PC can't be switched, and its last report may be stale.
+    program: status.online ? program : null,
   });
   const pageOnPc = status.approvalPageUrl !== null;
   return [
@@ -108,7 +109,7 @@ export function providerCardsOf(connectors: readonly ListedConnector[]): Provide
       models: Math.max(...sightings.map((sighting) => sighting.models)),
       pcs,
       repairOn: pcs.filter((onPc) => onPc.state !== "ready" && onPc.state !== "offline"),
-      testedOn: pcs.filter((onPc) => onPc.state !== "offline" && testedVersionOffered(onPc.program) !== null),
+      testedOn: pcs.filter((onPc) => testedVersionOffered(onPc.program) !== null),
     };
   });
   return cards.sort((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1));

@@ -167,7 +167,12 @@ export class ConfigurationWriter {
 
   private write(text: string): void {
     parseConfiguration(text, this.configurationFile);
-    writeTextFileAtomically(this.configurationFile, text);
+    try {
+      writeTextFileAtomically(this.configurationFile, text);
+    } catch (error) {
+      // A file the PC does not let DMW replace (locked, read-only) is refused like one DMW cannot change safely; it stays as it was.
+      throw new ConfigurationError(this.configurationFile, [`it could not be written (${(error as NodeJS.ErrnoException).code ?? "unknown error"})`]);
+    }
   }
 }
 

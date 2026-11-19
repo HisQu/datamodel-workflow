@@ -247,10 +247,13 @@ export class HubClient {
       case "workspace.source_moved":
       case "page.open":
       case "agent_sign_in.start":
-      case "agent_program.use_tested":
       case "tool_approval.answer":
       case "update.install":
         if (this.state === "greeting" || this.state === "ready") this.requireDelegate().handle(message);
+        return;
+      case "agent_program.use_tested":
+        // Only where the server agreed to it (ADR-0046 D-5): a server that did not list it switches nothing.
+        if ((this.state === "greeting" || this.state === "ready") && this.agrees(agentProgramsFeature)) this.requireDelegate().handle(message);
         return;
     }
   }
