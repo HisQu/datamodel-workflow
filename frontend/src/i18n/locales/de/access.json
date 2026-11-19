@@ -1,7 +1,7 @@
 {
   "add": "Hinzufügen",
   "addPeople": "Personen hinzufügen",
-  "addPeopleNoGroup": "Hier gibt es keine Gruppe, die Sie vergeben dürfen; Sie können niemanden hinzufügen.",
+  "addPeopleNoGroup": "Hier gibt es keine Gruppe, die Sie vergeben dürfen.",
   "addTo": "Zu „{{group}}“ hinzufügen",
   "allowedBy": {
     "administrators": "Administration",
@@ -41,6 +41,7 @@
   "delete": "Löschen",
   "deleteExplained": "Ihre Mitglieder verlieren, was sie hier gibt.",
   "deleteInstallationExplained": "Ihre Mitglieder verlieren, was sie gibt, und jedes Projekt, das sie aufnimmt, verliert sie.",
+  "deleteNewMemberGroup": "Neue Mitglieder kommen in diese Gruppe. Nach dem Löschen kommen sie in die Gruppe {{readers}}.",
   "deleteTitle": "„{{group}}“ löschen?",
   "done": {
     "changed": "„{{group}}“ gespeichert.",
@@ -58,6 +59,9 @@
   "findPerson": "Person suchen",
   "fromInstallation": "Von der Installation",
   "giveOnlyOwn": "Sie können nur Berechtigungen vergeben, die Sie selbst haben; Kuratieren dürfen alle, die die Gruppe verwalten.",
+  "giversNone": "Die Administration kann Personen hinzufügen.",
+  "givers_one": "{{names}} kann Personen hinzufügen.",
+  "givers_other": "{{names}} können Personen hinzufügen.",
   "group": "Gruppe",
   "groupGone": "Diese Gruppe gibt es nicht mehr.",
   "groupMenu": "Mehr zu „{{group}}“",

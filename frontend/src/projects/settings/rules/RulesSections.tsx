@@ -40,7 +40,7 @@ export default function RulesSections({ projectId, settings, changing, onChanged
           {(rules, onChange) => <ProjectRulesFields rules={rules} pinningChoices={pinningChoices} onChange={onChange} />}
         </ReasonedChangeForm>
         <p className="text-sm"><Link className="app-link" to={appPaths.projectSettingsAccess(projectId)}>{t("projects.settings.rules.newMembersOnAccess")}</Link></p>
-        <RuleHistory lastChanges={settings.lastChanges} />
+        <RuleHistory projectId={projectId} lastChanges={settings.lastChanges} />
       </Section>
     </div>
   );

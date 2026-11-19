@@ -64,9 +64,25 @@ export interface SettingsChange {
   readonly reason: string;
 }
 
+/** What a rules record changed (ST-1), for History and Rules › Rule history alike. */
+export interface RuleChangeValues {
+  /** The rules in force before it; `null` for the project's first record, or from an older server. */
+  readonly before: ProjectRules | null;
+  /** The rules it set, the whole set; `null` from an older server. */
+  readonly after: ProjectRules | null;
+  /** The project's groups the rules before and after name, by their names at the record's time,
+   * where its history kept one. */
+  readonly groupNamesThen: ReadonlyMap<string, string>;
+}
+
+export type ProjectRuleChange = SettingsChange & RuleChangeValues & {
+  /** The change is the removal of the group the rule names: since then new members join Readers. */
+  readonly groupRemoved: boolean;
+};
+
 export interface ProjectSettings {
   readonly rules: ProjectRules;
-  readonly lastChanges: Readonly<Partial<Record<ProjectRuleName, SettingsChange>>>;
+  readonly lastChanges: Readonly<Partial<Record<ProjectRuleName, ProjectRuleChange>>>;
   readonly installation: InstallationSettings;
   /** Every kind a curator assignment can name, as the server's modules register them. */
   readonly curatableItemKinds: readonly string[];
@@ -109,7 +125,7 @@ function decodeProjectSettings(body: unknown): ProjectSettings {
   return {
     rules: decodeRules(readObject(settings["rules"], "project rules")),
     lastChanges: Object.fromEntries(
-      Object.entries(changes).map(([name, change]) => [readOneOf({ name }, "name", PROJECT_RULE_NAMES), decodeChange(readObject(change, "rule change"))]),
+      Object.entries(changes).map(([name, change]) => [readOneOf({ name }, "name", PROJECT_RULE_NAMES), decodeRuleChange(readObject(change, "rule change"))]),
     ),
     installation: decodeInstallation(readObject(settings["installation"], "installation settings")),
     curatableItemKinds: readArray(settings["curatable_item_kinds"], "curatable item kinds", (kind) => readString({ kind }, "kind")),
@@ -125,6 +141,24 @@ function decodeRecords(body: unknown): readonly InstallationSettingsRecord[] {
       changed: readArray(record["changed"], "changed settings", (name) => readOneOf({ name }, "name", INSTALLATION_SETTING_NAMES)),
     };
   });
+}
+
+function decodeRuleChange(change: JsonObject): ProjectRuleChange {
+  return { ...decodeChange(change), ...decodeRuleChangeValues(change), groupRemoved: change["group_removed"] === true };
+}
+
+/** A rules record's values, as History's events and the rules' last changes carry them. */
+export function decodeRuleChangeValues(record: JsonObject): RuleChangeValues {
+  const rules = (value: unknown, label: string) => value === null || value === undefined ? null : decodeRules(readObject(value, label));
+  const groups = record["rule_groups"];
+  return {
+    before: rules(record["rules_before"], "rules before"),
+    after: rules(record["rules_after"], "rules after"),
+    groupNamesThen: new Map(groups === null || groups === undefined ? [] : readArray(groups, "rule groups", (group) => {
+      const named = readObject(group, "rule group");
+      return [readString(named, "group_id"), readString(named, "name")] as const;
+    })),
+  };
 }
 
 function decodeChange(change: JsonObject): SettingsChange {

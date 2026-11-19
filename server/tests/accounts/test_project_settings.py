@@ -369,7 +369,8 @@ async def test_new_members_join_readers_until_the_project_chooses_one_of_its_gro
             )
         assert foreign.value.code is ErrorCode.INVALID_VALUE
 
-        # A chosen group deleted since reads as the Readers; the other rules still change.
+        # A chosen group deleted since reads as the Readers (Sol, 18 Nov: the rules in force
+        # said the deleted group); sent back unchanged, it does not block the other rules.
         seminar = await accounts.groups.create(
             admin,
             GroupName("Fictional seminar"),
@@ -388,7 +389,7 @@ async def test_new_members_join_readers_until_the_project_chooses_one_of_its_gro
             replace(chose.settings, personal_skills_in_shared_threads=skills),
             reason="Skills.",
         )
-        assert kept.settings.new_member_group == seminar.id
+        assert kept.settings.new_member_group is None
 
         # The rules a new project starts with name no group: it has none yet.
         [first_start] = await accounts.installation_settings.history(admin, limit=10)

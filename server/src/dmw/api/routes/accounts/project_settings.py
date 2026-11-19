@@ -5,6 +5,7 @@ the installation sets defaults and limits, and each project chooses within them.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Annotated, Final, Self
 
@@ -24,6 +25,7 @@ from dmw.accounts import (
     ProjectRuleName,
     ProjectRules,
     ProjectSettings,
+    RuleChange,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.access.bodies import PersonBody, display_names, person_body
@@ -190,10 +192,51 @@ class InstallationSettingsValuesBody(RequestBody):
         )
 
 
+class HistoryGroupBody(ResponseBody):
+    group_id: str
+    name: str
+
+
+def rule_groups_body(names: Mapping[GroupId, str]) -> list[HistoryGroupBody]:
+    return [
+        HistoryGroupBody(group_id=str(group_id), name=name)
+        for group_id, name in sorted(names.items(), key=lambda item: str(item[0]))
+    ]
+
+
 class RuleChangeBody(ResponseBody):
     actor: PersonBody | None = Field(description="None for a record DMW made at start-up.")
     at: datetime
     reason: str = Field(description="Empty for the project's first record, from the defaults.")
+    rules_before: ProjectRulesBody | None = Field(
+        default=None, description="The rules before this change; None for the project's first."
+    )
+    rules_after: ProjectRulesBody | None = Field(
+        default=None, description="The rules this change set, the whole set."
+    )
+    rule_groups: list[HistoryGroupBody] = Field(
+        default_factory=list,
+        description="The project's groups the rules before and after name, by their names then.",
+    )
+    group_removed: bool = Field(
+        default=False,
+        description="The change is the removal of the group the rule names, by `actor` at `at`: "
+        "since then new members join Readers. Its `reason` is empty.",
+    )
+
+    @classmethod
+    def of(cls, change: RuleChange, names: dict[UserId, str]) -> Self:
+        return cls(
+            actor=_person_or_none(change.actor, names),
+            at=change.at,
+            reason=change.reason,
+            rules_before=None
+            if change.values.before is None
+            else ProjectRulesBody.of(change.values.before),
+            rules_after=ProjectRulesBody.of(change.values.after),
+            rule_groups=rule_groups_body(change.values.group_names),
+            group_removed=change.group_removed,
+        )
 
 
 class ProjectSettingsBody(ResponseBody):
@@ -293,10 +336,7 @@ async def _project_settings_body(
     return ProjectSettingsBody(
         rules=ProjectRulesBody.of(rules.settings),
         last_changes={
-            name: RuleChangeBody(
-                actor=_person_or_none(change.actor, names), at=change.at, reason=change.reason
-            )
-            for name, change in rules.last_changes.items()
+            name: RuleChangeBody.of(change, names) for name, change in rules.last_changes.items()
         },
         installation=InstallationSettingsValuesBody.of(rules.installation),
         curatable_item_kinds=[kind.name for kind in rules.curatable_item_kinds],

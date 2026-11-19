@@ -1,7 +1,7 @@
 {
   "add": "Add",
   "addPeople": "Add people",
-  "addPeopleNoGroup": "There is no group here you may give, so you can't add people.",
+  "addPeopleNoGroup": "There is no group here you may give.",
   "addTo": "Add to {{group}}",
   "allowedBy": {
     "administrators": "an administrator",
@@ -41,6 +41,7 @@
   "delete": "Delete",
   "deleteExplained": "Its members lose what it gives here.",
   "deleteInstallationExplained": "Its members lose what it gives, and every project that includes it loses it.",
+  "deleteNewMemberGroup": "New members join this group. After the deletion they join the group {{readers}}.",
   "deleteTitle": "Delete {{group}}?",
   "done": {
     "changed": "Saved {{group}}.",
@@ -58,6 +59,9 @@
   "findPerson": "Find a person",
   "fromInstallation": "From the installation",
   "giveOnlyOwn": "You can give only permissions you have yourself; curating, anyone who manages the group.",
+  "giversNone": "An administrator can add people.",
+  "givers_one": "{{names}} can add people.",
+  "givers_other": "{{names}} can add people.",
   "group": "Group",
   "groupGone": "This group no longer exists.",
   "groupMenu": "More for {{group}}",

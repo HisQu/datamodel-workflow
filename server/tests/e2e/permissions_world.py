@@ -39,6 +39,14 @@ powerful group the door keeper may give. `seminar-lead` is in Letters of Sonstwo
 seminar lead may put people into, and one an invitation may not carry from them, so on
 `other-project-settings` Add people starts at "No group chosen" with Transcribers to choose
 (the server then refuses the addition, which gives Propose).
+
+Walk 6's faults (18 Nov): `seminar-lead` may give no group of Letters of Sonstwo, so there Add
+people and New join link show as unavailable, naming who may add people (Ada, the installation's
+administrator). The Fictional diary's new members join its Transcribers, chosen with a reason:
+`admin` deletes it on `diary-settings`, whose confirmation says new members join Readers then;
+`diary-history` then says at the group's removal that they join Readers from then on, and the
+rule's next change, made on `diary-settings`, reads from Readers there and on `diary-rules`;
+`project-rules` shows `rule-keeper` the register's change "Readers → Reviewers".
 """
 
 from __future__ import annotations
@@ -156,15 +164,21 @@ def _groups(api: StackApi, admin: str, register: str) -> dict[str, str]:
     return {**starter, "historians": historians, "assistants": assistants, "reviewers": reviewers}
 
 
-def _new_member_group(api: StackApi, admin: str, register: str, group: str) -> None:
-    """The register's new members join `group`, chosen with a reason (accounts.md ST-1)."""
+def _new_member_group(
+    api: StackApi,
+    admin: str,
+    register: str,
+    group: str,
+    reason: str = "Newcomers review first and move on once they know the register.",
+) -> None:
+    """The register's new members join `group`, chosen with `reason` (accounts.md ST-1)."""
     settings_path = f"/projects/{register}/settings"
     rules = at(api.call("GET", settings_path, token=admin), "rules")
     assert isinstance(rules, dict)
     assert rules["new_member_group"] is None, rules
     choice = {
         "rules": {**rules, "new_member_group": group},
-        "reason": "Newcomers review first and move on once they know the register.",
+        "reason": reason,
     }
     api.call("PUT", settings_path, choice, token=admin)
 
@@ -233,6 +247,23 @@ def _nothing_to_preset(api: StackApi, admin: str, project: str) -> str:
     return leads
 
 
+def _deletable_new_member_group(api: StackApi, admin: str) -> str:
+    """The Fictional diary, whose new members join its Transcribers (View, Propose), chosen with
+    a reason, for the walk to delete. The diary's ID."""
+    diary = text_of(
+        at(
+            api.call("POST", "/projects", {"name": "Fictional diary"}, status=201, token=admin),
+            "id",
+        )
+    )
+    transcribers = _project_group(api, admin, diary, "Transcribers", "view", "propose")
+    # Its own reason, not the register's (walk 7 of 18 Nov).
+    _new_member_group(
+        api, admin, diary, transcribers, "Fictional: the diary's newcomers transcribe first."
+    )
+    return diary
+
+
 def _join_links(
     api: StackApi, lead: str, admin: str, project: str, group: str, *, contributors: str
 ) -> dict[str, str]:
@@ -292,6 +323,7 @@ def stage(api: StackApi, setup_token: str) -> tuple[dict[str, dict[str, str]], d
     keepers = _project_group(api, admin, register, "Rule keepers", "view", "change_rules")
     chronicle, chronicle_groups = _ungivable_preset(api, admin)
     seminar_leads = _nothing_to_preset(api, admin, text_of(at(other, "id")))
+    diary = _deletable_new_member_group(api, admin)
 
     # People invited into no project, then put into groups through the group routes.
     users: dict[str, str] = {}
@@ -396,6 +428,9 @@ def stage(api: StackApi, setup_token: str) -> tuple[dict[str, dict[str, str]], d
         "access-panel": f"{access}?person={users[BY_GROUP[0]]}",
         "project-rules": f"/projects/{register}/settings/rules",
         "project-history": f"/projects/{register}/settings/history",
+        "diary-settings": f"/projects/{diary}/settings/access",
+        "diary-history": f"/projects/{diary}/settings/history",
+        "diary-rules": f"/projects/{diary}/settings/rules",
         "runs": "/threads",
         "invitation": f"/invitation#token={preview}",
         **{

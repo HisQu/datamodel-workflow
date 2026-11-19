@@ -295,6 +295,10 @@ class AccessControl:
             for action, resource in questions
         )
 
+    async def project_givers(self, project_id: ProjectId, *, viewer: UserId) -> list[str]:
+        """Who besides `viewer` may add a newcomer to one of the project's groups, by name."""
+        return await self._remedies.givers(await self.project_facts(project_id), viewer=viewer)
+
     async def project_facts(self, project_id: ProjectId) -> ProjectFacts:
         """The project's state and whether it is DMW's own, as `assess` takes them."""
         project = await self._projects.find_by_id(project_id)

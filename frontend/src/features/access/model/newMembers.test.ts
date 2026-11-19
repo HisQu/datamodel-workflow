@@ -22,10 +22,11 @@ const GROUPS = [ADMINISTRATORS, CURATORS, CONTRIBUTORS, SEMINAR, READERS];
 // project … join links being reader by default makese sense b4 any adjustments, but you create
 // them from within a group most of the times"; F133: "a default group for new users".
 describe("the group new members join", () => {
-  it("is the project's Readers until the project chooses another, and again once the chosen group is gone", () => {
+  // A chosen group removed since comes from the server as none (Sol, 18 Nov): the server's one
+  // policy decides that, not this screen.
+  it("is the project's Readers until the project chooses another", () => {
     expect(newMemberGroupId(GROUPS, null)).toBe("readers");
     expect(newMemberGroupId(GROUPS, "seminar")).toBe("seminar");
-    expect(newMemberGroupId(GROUPS, "fictional-removed-group")).toBe("readers");
   });
 });
 

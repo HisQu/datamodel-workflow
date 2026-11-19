@@ -733,7 +733,12 @@ set. "Default group when adding people" replaces `new_member_role`: the project'
 09:07: "I think those should be comfigurable by the project, i mean join links being reader by
 default makese sense b4 any adjustments, but you create them from within a group most of the
 times". Until the project chooses a group, and again once its chosen group is deleted, new
-members join its Readers; one rule presets both Add people and a new join link. Both start
+members join its Readers. The stored rule may keep naming the deleted group, and the deletion
+writes nothing more: one policy reads it as Readers, for the rules in force once the group's
+row is gone, the one truth that it exists, and for the History from its recorded removal on,
+which is final there. The History says so at the removal and reads the rule's next change from
+Readers (the orchestrator and Sol, 18 and 19 Nov).
+One rule presets both Add people and a new join link. Both start
 only at a group the maker may give a newcomer, as the server lists for an invitation (GS-7,
 GS-4), else at the least powerful such group. The rule shows on the Access page to whoever sees
 it, editable by whoever may change the project's rules, people managers or not; to the others
