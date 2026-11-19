@@ -146,7 +146,7 @@ def _running(pid: int) -> bool:
     """Whether `pid` still runs: neither gone nor a zombie waiting for its reaper."""
     try:
         state = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").rsplit(")", 1)[1].split()[0]
-    except (FileNotFoundError, IndexError):
+    except (FileNotFoundError, ProcessLookupError, IndexError):  # gone, also mid-read
         return False
     return state != "Z"
 
