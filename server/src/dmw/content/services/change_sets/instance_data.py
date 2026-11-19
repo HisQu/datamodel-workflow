@@ -97,7 +97,8 @@ class CheckedInstanceData:
     """Each once, the first `_MAXIMUM_PROBLEMS` of them."""
     report: CheckReport | None
     problem_count: int | None = None
-    """How many distinct problems the checks listed; `None`: as many as `problems` holds."""
+    """Every problem found: the gate's violations as the engine counts them, each occurrence
+    listed or not, and every other problem once; `None`: as many as `problems` holds."""
 
     @property
     def problems_found(self) -> int:
