@@ -89,6 +89,33 @@ def test_a_tree_another_guard_refuses_never_searches_the_other_worktrees(
     assert searched == []
 
 
+# Spec: the orchestrator's brief (19 Nov 2026): the search for links reads each folder of the other
+# worktrees once and asks nothing more per entry than its listing gave. With one lstat per entry,
+# one search over 325 worktrees took 592 s on this PC, and a retire runs it twice.
+def test_the_search_for_links_asks_nothing_per_entry_beyond_the_listing(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = made(worktrees, shared)
+    borrower = made(worktrees, shared, "borrower")
+    for number in range(20):
+        (borrower / f"entry-{number}.txt").write_text("fictional\n", encoding="utf-8")
+    asked: list[Path] = []
+    for name in ("lstat", "stat"):
+        real = getattr(Path, name)
+
+        def counted(
+            path: Path, *arguments: object, _real: object = real, **options: object
+        ) -> object:
+            asked.append(path)
+            return _real(path, *arguments, **options)  # type: ignore[operator]
+
+        monkeypatch.setattr(Path, name, counted)
+    guards = worktrees_guards()
+
+    assert guards.links_into(guards.worktrees(shared), tree) == []
+    assert [path.name for path in asked if path.name.startswith("entry-")] == []
+
+
 def worktrees_guards() -> ModuleType:
     """scripts/worktree_guards.py, which retire's guards live in."""
     return importlib.import_module("worktree_guards")
