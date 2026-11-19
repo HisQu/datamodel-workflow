@@ -174,8 +174,9 @@
       "counts": "Added {{added}}, changed {{modified}}, removed {{removed}}, unchanged {{unchanged}}.",
       "documentsVersion": "The corpus is now at version {{version}}.",
       "firstFetch": {
-        "failed": "The first fetch failed; the connection is saved. Check the address and the branch. A private repository can't be fetched yet: DMW reads only what anyone can read without signing in.",
+        "failed": "The first fetch failed; the connection is saved. “Update now” under Source connections tries again.",
         "fetched": "The first fetch arrived.",
+        "pending": "The server hasn’t answered yet. Fetching a large repository can take several minutes; this page keeps watching.",
         "unchanged": "The first fetch found no commits on this branch yet."
       },
       "open": "Open the documents",
@@ -190,7 +191,9 @@
     },
     "run": {
       "failed": "The import Run could not start; Source connections say why.",
+      "fetching": "Waiting for the repository to arrive…",
       "open": "Open the Run",
+      "overdue": "Nothing has arrived within {{minutes}} minutes. Source connections show it once it does.",
       "started": "The import runs as a Run of the import process schema.",
       "starting": "Starting the import Run…",
       "unknown": "The import's Run appears under Source connections."

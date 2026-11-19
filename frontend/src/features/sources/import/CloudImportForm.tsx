@@ -16,7 +16,7 @@ import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
 import { importConnection, repositoryBlocker, useRepositoryStep } from "./privateRepository";
 import { RepositoryStepNotice, RepositoryStepResolve } from "./PrivateRepositoryStep";
-import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
+import SourceImportSummary, { type FirstFetch, type SourceImportOutcome } from "./SourceImportSummary";
 import { useCorpusTarget, useImportWorkflow, workflowBlocker, type ImportFormProps } from "./importSetup";
 
 const POLICIES: readonly UpdatePolicy[] = ["automatic", "on_demand"];
@@ -58,15 +58,17 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
         const opened = await openTargetCorpus(target);
         corpus.imported(opened.corpusId, "fromInput");
         const source = await importFromCloud(projectId, { remote: remote.trim(), corpusId: opened.corpusId, policy, branch: branch.trim(), intervalSeconds: INTERVALS[fetchInterval], workflow, externalConnectionId: importConnection(checked) });
-        let firstFetch: "fetched" | "unchanged" | "failed";
+        let firstFetch: FirstFetch;
         try {
           // Module B's update request fetches the repository and asks for the import of its head, under either policy:
           // connecting and running the import asks for this first commit.
           await requestSourceUpdate(source);
-          firstFetch = "fetched";
+          firstFetch = { kind: "fetched" };
         } catch (caught) {
-          // Its only refusal for a connection just made: the branch has no commit yet.
-          firstFetch = isProblemWithCode(toUiError(caught), "invalid_value") ? "unchanged" : "failed";
+          const error = toUiError(caught);
+          // No answer is not a failure: a proxy stops waiting before a large repository is fetched, the server goes on.
+          // `invalid_value` is the only refusal for a connection just made: the branch has no commit yet.
+          firstFetch = error.kind === "serverUnreachable" ? { kind: "pending" } : isProblemWithCode(error, "invalid_value") ? { kind: "unchanged" } : { kind: "failed", error };
         }
         setOutcome({ kind: "cloud", corpusName: opened.name, source, firstFetch });
         setRemote("");

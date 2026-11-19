@@ -174,8 +174,9 @@
       "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
       "documentsVersion": "Das Korpus ist jetzt bei Version {{version}}.",
       "firstFetch": {
-        "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. Prüfen Sie Adresse und Branch. Ein privates Repository lässt sich noch nicht abrufen: DMW liest nur, was jeder ohne Anmeldung lesen kann.",
+        "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. „Jetzt aktualisieren“ unter Quellverbindungen versucht es erneut.",
         "fetched": "Der erste Abruf ist da.",
+        "pending": "Der Server hat noch nicht geantwortet. Ein großes Repository abzurufen kann einige Minuten dauern; diese Seite wartet weiter.",
         "unchanged": "Der erste Abruf fand auf diesem Branch noch keine Commits."
       },
       "open": "Dokumente öffnen",
@@ -190,7 +191,9 @@
     },
     "run": {
       "failed": "Der Import-Durchlauf konnte nicht starten; die Quellverbindungen sagen, warum.",
+      "fetching": "Das Repository ist noch nicht da …",
       "open": "Durchlauf öffnen",
+      "overdue": "Nach {{minutes}} Minuten ist noch nichts angekommen. Die Quellverbindungen zeigen es, sobald es da ist.",
       "started": "Der Import läuft als Durchlauf des Import-Prozessschemas.",
       "starting": "Der Import-Durchlauf startet …",
       "unknown": "Der Durchlauf des Imports erscheint unter Quellverbindungen."
