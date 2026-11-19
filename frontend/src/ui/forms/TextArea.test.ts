@@ -13,13 +13,26 @@ import TextArea from "./TextArea";
 let container: HTMLDivElement;
 let root: Root;
 let textHeight = 0;
+/** The field's width: 0 while it is hidden, as in a closed disclosure. */
+let width = 300;
+/** What the browser tells a field's ResizeObserver: here, when the test changes a width. */
+let resized: (() => void)[] = [];
 
 beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  // happy-dom lays nothing out: the text's height is what the test says it is.
-  vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(() => textHeight);
+  // happy-dom lays nothing out: the text's height and the field's width are what the test says,
+  // and a hidden field, laid out nowhere, has neither.
+  width = 300;
+  resized = [];
+  vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(() => (width === 0 ? 0 : textHeight));
+  vi.spyOn(HTMLTextAreaElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { resized.push(callback); }
+    observe(): void { /* the test calls back */ }
+    disconnect(): void { /* nothing held */ }
+  });
 });
 afterEach(() => {
   act(() => { root.unmount(); });
@@ -27,6 +40,13 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+/** The field's width becomes `next`, with the text wrapped to `height` in it, and the browser says so. */
+function resize(next: number, height: number): void {
+  width = next;
+  textHeight = height;
+  act(() => { for (const callback of resized) callback(); });
+}
 
 function show(value: string, ref?: React.Ref<HTMLTextAreaElement>): HTMLTextAreaElement {
   act(() => {
@@ -44,6 +64,23 @@ describe("a text area that fits its text", () => {
     show("Ein Satz.");
     textHeight = 120;
     const area = show("Ein Satz. Ein zweiter, längerer Satz. Und ein dritter, der die Zeile füllt.");
+    expect(area.style.height).toBe("120px");
+  });
+
+  it("fits its text once it shows, where it was hidden when it mounted (a closed disclosure)", () => {
+    vi.stubGlobal("CSS", { supports: () => false });
+    width = 0;
+    textHeight = 90;
+    const area = show("Die Änderung der Version: drei Klassen neu, eine Eigenschaft umbenannt und zwei Beispiele angepasst.");
+    resize(300, 90);
+    expect(area.style.height).toBe("90px");
+  });
+
+  it("grows again where its pane gets narrower and its text wraps onto more lines", () => {
+    vi.stubGlobal("CSS", { supports: () => false });
+    textHeight = 60;
+    const area = show("Ein Satz, der in einem breiten Feld auf zwei Zeilen passt, im schmalen aber auf vier.");
+    resize(150, 120);
     expect(area.style.height).toBe("120px");
   });
 

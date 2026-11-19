@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, type ChangeEvent, type ComponentPropsWithRef, type KeyboardEvent, type Ref } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type ChangeEvent, type ComponentPropsWithRef, type KeyboardEvent, type Ref } from "react";
 import { classNames } from "../styles/classNames";
 
 type TextAreaProps = ComponentPropsWithRef<"textarea"> & {
@@ -17,8 +17,9 @@ type TextAreaProps = ComponentPropsWithRef<"textarea"> & {
  * Every text area (IM-RULES, "A field fits what is typed into it", 19 Nov): it opens at its
  * `rows` and grows with its text, so a person reads back all they wrote, up to `maxRows` or most
  * of the window, then scrolls (`.app-textarea`). A browser with CSS `field-sizing` sizes it
- * itself; in one without (Firefox, Safari before 26.2) it is set to its text's height as the
- * text changes.
+ * itself; in one without (Firefox, Safari before 26.2) it is set to its text's height when the
+ * text changes and when its width does: a pane made narrower, or a field shown that was hidden
+ * (a closed disclosure) when it mounted.
  */
 export default function TextArea({ rows, maxRows, singleLine = false, className, style, ref, onChange, onKeyDown, ...props }: TextAreaProps) {
   const area = useRef<HTMLTextAreaElement | null>(null);
@@ -27,12 +28,21 @@ export default function TextArea({ rows, maxRows, singleLine = false, className,
     handOver(ref, node);
   }, [ref]);
   useLayoutEffect(() => {
+    fitToText(area.current);
+  }, [props.value]);
+  useEffect(() => {
     const node = area.current;
     if (node === null || sizesItself()) return;
-    node.style.height = "auto";
-    // The text's height and the borders: the box is sized with its border.
-    node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
-  }, [props.value]);
+    let width = node.clientWidth;
+    // Its own height changes come back here too; only a new width rewraps the text.
+    const observer = new ResizeObserver(() => {
+      if (node.clientWidth === width) return;
+      width = node.clientWidth;
+      fitToText(node);
+    });
+    observer.observe(node);
+    return () => { observer.disconnect(); };
+  }, []);
   const sizes = { "--app-textarea-rows": rows, ...(maxRows === undefined ? {} : { "--app-textarea-max-rows": maxRows }) };
   return (
     <textarea
@@ -72,6 +82,14 @@ function pressDefaultButton(event: KeyboardEvent<HTMLTextAreaElement>): void {
   if (form === null) return;
   const button = form.querySelector<HTMLButtonElement | HTMLInputElement>('button:not([type]), button[type="submit"], input[type="submit"]');
   if (button !== null && !button.disabled) form.requestSubmit(button);
+}
+
+/** Where the browser can't size it: its text's height and its borders, the box being sized with its border. */
+function fitToText(node: HTMLTextAreaElement | null): void {
+  // A hidden field has no width to wrap in; it is measured once it shows.
+  if (node === null || sizesItself() || node.clientWidth === 0) return;
+  node.style.height = "auto";
+  node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
 }
 
 function sizesItself(): boolean {
