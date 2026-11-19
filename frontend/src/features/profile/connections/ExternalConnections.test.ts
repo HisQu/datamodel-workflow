@@ -2,7 +2,9 @@
 // Spec: F119 (Johannes, 29 Oct: "Verbindungen" "seems kinda useless", condensed and last),
 // IM-ACCOUNT, P-B and P-C: one line per service with its status and its action; a service the
 // server hasn't set up says why and offers no action; what a connection is lives in help, and
-// what an action does shows on hover or focus.
+// what an action does shows on hover or focus. Johannes, 19 Nov, on a link to install DMW's App
+// beside "Disconnect": "this is not clear to the user!": the line holds only the connection's
+// state and its action.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -22,6 +24,10 @@ vi.mock("../../../api/externalConnectionsApi", () => ({
   listExternalConnections: api.list,
   disconnect: api.disconnect,
 }));
+const viewer = vi.hoisted(() => ({ accountRole: "member" }));
+vi.mock("../../../session/sessionContext", () => ({
+  useSession: () => ({ session: { status: "signedIn", session: { account: { accountRole: viewer.accountRole } } } }),
+}));
 vi.mock("../preferences/userPreferences", () => ({
   useUserPreferences: () => ({ preferences: { openHelpInNewTab: false } }),
 }));
@@ -38,6 +44,7 @@ const settle = () => act(async () => { await new Promise((resolve) => setTimeout
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
+  viewer.accountRole = "member";
   api.disconnect.mockClear();
   api.list.mockClear();
   api.statuses.splice(0, api.statuses.length,
@@ -45,13 +52,16 @@ beforeEach(async () => {
     provider("Gitea", {}),
     provider("GitLab", { connection: connection("c-active", "active"), installationUrl: "https://example.org/install" }),
     provider("Forgejo", { connection: connection("c-broken", "needs_reconnect") }));
+  await render();
+});
+const render = async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   const router = createMemoryRouter([{ path: "*", element: createElement(ExternalConnections) }], { initialEntries: ["/profile"] });
   await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
   await settle();
-});
+};
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   container.remove();
@@ -73,6 +83,8 @@ describe("the Account page's connections (F119)", () => {
     expect(labels("Gitea")).toEqual([i18n.t("profile.connections.connect", { provider: "Gitea" })]);
     expect(row("GitLab")?.textContent).toContain("example-historian");
     expect(labels("GitLab")).toEqual([i18n.t("profile.connections.disconnect")]);
+    // Which repositories DMW's App may read is chosen on the provider, at import: no link here.
+    expect(row("GitLab")?.querySelectorAll("a")).toHaveLength(0);
     // A connection the provider stopped accepting can be renewed, or removed for good.
     expect(row("Forgejo")?.textContent).toContain(i18n.t("profile.connections.needsReconnect", { provider: "Forgejo" }));
     expect(labels("Forgejo")).toEqual([
@@ -86,12 +98,20 @@ describe("the Account page's connections (F119)", () => {
     expect(labels("GitHub")).toEqual([]);
   });
 
+  it("tells an administrator where the server sets the service up, instead of asking themselves", async () => {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    container.remove();
+    viewer.accountRole = "administrator";
+    await render();
+    expect(row("GitHub")?.textContent).toContain(i18n.t("profile.connections.offAdministrator.not_configured"));
+    expect(row("GitHub")?.textContent).not.toContain(i18n.t("profile.connections.off.not_configured"));
+  });
+
   it("leaves what a connection is to help, and shows what an action does on focus", async () => {
     const help = [...container.querySelectorAll("a")].find((link) => link.textContent === i18n.t("help.articles.githubConnection.question"));
     expect(help?.getAttribute("href")).toBe(appPaths.help("github", null));
     const disconnectHint = i18n.t("profile.connections.disconnectHint");
     expect(visibleText()).not.toContain(disconnectHint);
-    expect(visibleText()).not.toContain(i18n.t("profile.connections.installHint"));
 
     const disconnectButton = buttons("GitLab")[0];
     expect(document.getElementById(disconnectButton?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(disconnectHint);
