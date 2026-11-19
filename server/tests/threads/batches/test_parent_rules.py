@@ -126,7 +126,7 @@ def test_a_whole_vita_unit_leaves_its_review_to_the_vita_review(
 @pytest.mark.parametrize("handling", list(HumanStepHandling))
 def test_a_step_that_accepts_knowledge_data_is_never_deferred(handling: HumanStepHandling) -> None:
     """Review at the end defers a result's review to where the result is accepted, so the
-    acceptance step itself waits for its curators (ADR-0046, D3; the
+    acceptance step itself waits for its curators (ADR-0047, D3; the
     bulk-acceptance gap of 15 Nov: a deferred acceptance step kept its claim on the result,
     and the result could never be decided)."""
     assert not defers_waiting_step(
@@ -143,7 +143,7 @@ def test_a_step_that_accepts_knowledge_data_is_never_deferred(handling: HumanSte
 def test_a_step_a_later_step_requires_is_never_deferred(handling: HumanStepHandling) -> None:
     """Review at the end never leaves a later step without a required input (Johannes,
     13 Nov 20:12: "How can we guarantee inputs that previous steps deliver otherwise"; the
-    ADR-0046, D1): such a step waits to be answered or run, as a person may
+    ADR-0047, D1): such a step waits to be answered or run, as a person may
     not skip it either."""
     assert not defers_waiting_step(
         handling,

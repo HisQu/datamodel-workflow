@@ -432,7 +432,7 @@ def test_a_due_step_needs_input_until_a_person_gives_it() -> None:
 
 
 def test_a_review_the_acceptance_of_its_result_takes_up_reads_deferred_not_skipped() -> None:
-    """ADR-0046, D3 (built provisionally, awaiting acceptance): a review passed over, by a
+    """ADR-0047, D3 (built provisionally, awaiting acceptance): a review passed over, by a
     batch's "review at the end" or a person, is taken up where its result is accepted, so it
     reads deferred. A review whose result no later step accepts (none follows, or the one
     that follows accepts another step's result, reading this one only as context) still

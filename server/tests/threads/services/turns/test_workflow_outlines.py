@@ -1,6 +1,6 @@
 """A Workflow's outline marks the human steps that ask for a file in the host's workspace,
 so the web app can offer a permission profile that opens it to tools (Q-81), and those that
-accept knowledge data, which a batch never defers (ADR-0046, D3)."""
+accept knowledge data, which a batch never defers (ADR-0047, D3)."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def test_a_human_step_accepting_knowledge_data_is_marked() -> None:
 
 
 def test_an_acceptance_step_names_the_output_it_decides_not_its_other_inputs() -> None:
-    """ADR-0046 D3, Sol r2 S1: the output an acceptance step decides is the one its
+    """ADR-0047 D3, Sol r2 S1: the output an acceptance step decides is the one its
     response names (`decided_result`), whatever else it reads; a review of that output is
     taken up there."""
     accept = _outline_step(

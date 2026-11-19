@@ -50,7 +50,7 @@ class ActionRefusal(DecisionRefusal):
     """The step is done, skipped already, or running: only a waiting person step is skipped
     while in progress."""
     STEP_OUTPUT_NEEDED = "step_output_needed"
-    """A later step requires what this step delivers: run it (ADR-0046,
+    """A later step requires what this step delivers: run it (ADR-0047,
     D1, built provisionally, awaiting acceptance)."""
     STEP_ALREADY_RAN = "step_already_ran"
     """The Workflow runs only to a step that has not run yet."""

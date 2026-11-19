@@ -193,7 +193,7 @@ def test_a_run_skips_a_step_on_request_that_nothing_on_the_way_reads_and_goes_on
 
 def test_a_run_runs_a_step_on_request_a_later_step_requires_and_never_skips_it() -> None:
     """Johannes, 13 Nov 20:12: a skip must not leave a later step without its input. A run
-    to a step before that later step runs the step it requires (ADR-0046,
+    to a step before that later step runs the step it requires (ADR-0047,
     D1), and says so in what it skips."""
     outline = _agents(
         ("first", AUTO, None),

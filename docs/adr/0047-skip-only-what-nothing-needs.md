@@ -1,4 +1,4 @@
-# ADR-0046: A step can be skipped only when no later step needs what it delivers
+# ADR-0047: A step can be skipped only when no later step needs what it delivers
 
 - Status: taken by the orchestrator on Johannes's delegation of 19 Nov 15:27; he may reverse
 - Date: 2026-11-15 (draft), 2026-11-19 (taken)

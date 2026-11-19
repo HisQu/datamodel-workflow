@@ -253,7 +253,7 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
   `workflow_action` refuses it (`step_output_needed`) and the Run view does not offer Skip;
   the person runs it, or leaves the path another way. A run to a step runs such a step on
   the way instead of skipping it. A step that failed is the exception until "Give its result
-  yourself" ([ADR-0046](../adr/0046-skip-only-what-nothing-needs.md) D2) is built: Skip is
+  yourself" ([ADR-0047](../adr/0047-skip-only-what-nothing-needs.md) D2) is built: Skip is
   then the only way past a step that cannot succeed, and the later step asks a person for
   what it lacks (the orchestrator, 19 Nov). A batch's review at the end is a deferral, not a
   skip ([As built: skipping a waiting human step](#as-built-skipping-a-waiting-human-step-2026-10-20)).
