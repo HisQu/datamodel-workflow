@@ -331,7 +331,7 @@ describe("Cloud", () => {
     expect(document.body.textContent).toContain("The first fetch failed");
     expect(document.body.querySelector("[role=alert]")?.textContent).toContain("The connection of this source no longer grants access.");
     expect(document.body.textContent).not.toContain("Your permissions do not allow this");
-    expect(document.body.textContent).not.toContain("private repository");
+    expect(document.body.textContent).not.toContain("can't be fetched yet");
   });
 });
 
