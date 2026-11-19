@@ -937,6 +937,7 @@
   "connectors.download.otherSystems": "d15b6c8c93c4f69b",
   "connectors.download.windowsNote": "0bea30cac0a88bbd",
   "connectors.list.connectAnother": "7e95b2e0d1ef94bd",
+  "connectors.list.copyDiagnostics": "46fa69e51b74768a",
   "connectors.list.details": "45989de49fb7f66d",
   "connectors.list.enterCode": "954e327b6dc29207",
   "connectors.list.getConnector": "91546902adbcf4a3",

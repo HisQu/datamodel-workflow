@@ -38,6 +38,7 @@
   },
   "list": {
     "connectAnother": "Connect another PC",
+    "copyDiagnostics": "Copy diagnostics",
     "details": "Details",
     "enterCode": "Enter a code",
     "getConnector": "Get DMW Connector",

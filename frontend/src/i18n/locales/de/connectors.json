@@ -38,6 +38,7 @@
   },
   "list": {
     "connectAnother": "Weiteren PC verbinden",
+    "copyDiagnostics": "Diagnose kopieren",
     "details": "Details",
     "enterCode": "Code eingeben",
     "getConnector": "DMW Connector herunterladen",
