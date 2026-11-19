@@ -138,6 +138,7 @@ class ThreadCaller:
                 host_lacking=host_lacking,
             ),
             serves_participants=overview.serves_participants,
+            needed_steps=overview.loaded.needed_steps,
         )
 
     async def refused(

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.public.process import (
     AgentStepDefinition,
     BuiltinToolRef,
+    DecideResultsResponse,
     HumanStepDefinition,
     ReviewOutputResponse,
     ToolStepDefinition,
@@ -169,6 +170,14 @@ def _outline_step(
             step.input_bindings.get(definition.response.input)
             if isinstance(definition, HumanStepDefinition)
             and isinstance(definition.response, ReviewOutputResponse)
+            else None
+        ),
+        decides_results=isinstance(definition, HumanStepDefinition)
+        and isinstance(definition.response, DecideResultsResponse),
+        decides=(
+            step.input_bindings.get(definition.response.input)
+            if isinstance(definition, HumanStepDefinition)
+            and isinstance(definition.response, DecideResultsResponse)
             else None
         ),
         placement=(

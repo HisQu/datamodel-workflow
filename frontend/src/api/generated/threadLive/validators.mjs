@@ -21558,7 +21558,7 @@ validate21.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": f
 var schema193 = { "additionalProperties": false, "description": "What a Thread's overview and its live state both say of it now. The newer of the two\nby `projection.revision` is current, so nothing is read again for an entry.", "properties": { "attached_connector": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Attached Connector" }, "bindings": { "$ref": "#/$defs/ThreadBindings" }, "connector_online": { "title": "Connector Online", "type": "boolean" }, "departures": { "description": "Each switch away from a Workflow, in order (F126).", "items": { "$ref": "#/$defs/Departure" }, "title": "Departures", "type": "array" }, "detail": { "$ref": "#/$defs/ThreadDetail" }, "host": { "title": "Host", "type": "string" }, "kept_input_changes": { "description": "Steps kept at the fork that read an item with a newer version now, until they run\nagain: a quiet note on the kept result.", "items": { "$ref": "#/$defs/KeptInputChange" }, "title": "Kept Input Changes", "type": "array" }, "latest_outcome": { "anyOf": [{ "$ref": "#/$defs/OutcomeNoticePayload" }, { "type": "null" }], "default": null, "description": "What became of the latest change set the Thread proposed or reviews (ADR-0026-D4)." }, "needs": { "$ref": "#/$defs/RunNeeds", "description": "Whether the Run needs a DMW Connector and an LLM, by the process schema it follows\n(`run_needs_of`): the Run view shows where it runs, its LLM and the message field for an\nagent only where it does." }, "projection": { "$ref": "#/$defs/ThreadProjection" }, "route_unavailable_because": { "anyOf": [{ "$ref": "#/$defs/RouteUnavailability" }, { "type": "null" }], "description": "Why the attached connector can't run the Thread's replies now, by its latest report,\nas preparation and dispatch decide it (CP-11, Q-93); `None` when it can, or when no\nconnector is attached or no route is chosen." }, "serves_participants": { "description": "The attached connector also runs other participants' turns (a server host,\nADR-0023); a PC's runs only its host's (R2).", "title": "Serves Participants", "type": "boolean" }, "settings": { "$ref": "#/$defs/ThreadSettings" }, "state": { "$ref": "#/$defs/ThreadState" }, "title": { "title": "Title", "type": "string" }, "waiting_for_sender": { "description": "Messages, by entry number, that wait until their sender holds the Thread (T-6, R2).", "items": { "type": "integer" }, "title": "Waiting For Sender", "type": "array" } }, "required": ["state", "host", "attached_connector", "connector_online", "route_unavailable_because", "title", "settings", "bindings", "serves_participants", "needs", "projection", "detail"], "title": "ThreadFacts", "type": "object" };
 var schema241 = { "description": "Why a connector can't run a route now (CP-11): the one answer route options, dispatch,\nthe connector listing, setup, the provider cards and a Thread's facts give.", "enum": ["not_installed", "not_logged_in", "failed", "no_key", "blocked", "model_unavailable"], "title": "RouteUnavailability", "type": "string" };
 var schema242 = { "enum": ["saved", "live", "closed"], "title": "ThreadState", "type": "string" };
-var schema198 = { "description": "What one Workflow step shows: its progress (T-7), split where a person sees a\ndifference that progress alone does not name.", "enum": ["upcoming", "ready", "needs_input", "input", "approval", "offline", "slot", "queued", "running", "done", "failed", "skipped"], "title": "StepDisplayState", "type": "string" };
+var schema198 = { "description": "What one Workflow step shows: its progress (T-7), split where a person sees a\ndifference that progress alone does not name.", "enum": ["upcoming", "ready", "needs_input", "input", "approval", "offline", "slot", "queued", "running", "done", "failed", "skipped", "deferred"], "title": "StepDisplayState", "type": "string" };
 function validate146(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -21592,7 +21592,7 @@ function validate146(data, { instancePath = "", parentData, parentDataProperty, 
               validate146.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
-            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped")) {
+            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped" || data0 === "deferred")) {
               validate146.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/enum", keyword: "enum", params: { allowedValues: schema198.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
@@ -21682,7 +21682,7 @@ function validate148(data, { instancePath = "", parentData, parentDataProperty, 
               validate148.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
-            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped")) {
+            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped" || data0 === "deferred")) {
               validate148.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/enum", keyword: "enum", params: { allowedValues: schema198.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
@@ -21763,7 +21763,7 @@ function validate150(data, { instancePath = "", parentData, parentDataProperty, 
               validate150.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
-            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped")) {
+            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped" || data0 === "deferred")) {
               validate150.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/enum", keyword: "enum", params: { allowedValues: schema198.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
@@ -22223,7 +22223,7 @@ function validate156(data, { instancePath = "", parentData, parentDataProperty, 
               }
               errors++;
             }
-            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped")) {
+            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped" || data0 === "deferred")) {
               const err1 = { instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/enum", keyword: "enum", params: { allowedValues: schema198.enum }, message: "must be equal to one of the allowed values" };
               if (vErrors === null) {
                 vErrors = [err1];
@@ -22611,7 +22611,7 @@ function validate152(data, { instancePath = "", parentData, parentDataProperty, 
                 validate152.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
-              if (!(data1 === "upcoming" || data1 === "ready" || data1 === "needs_input" || data1 === "input" || data1 === "approval" || data1 === "offline" || data1 === "slot" || data1 === "queued" || data1 === "running" || data1 === "done" || data1 === "failed" || data1 === "skipped")) {
+              if (!(data1 === "upcoming" || data1 === "ready" || data1 === "needs_input" || data1 === "input" || data1 === "approval" || data1 === "offline" || data1 === "slot" || data1 === "queued" || data1 === "running" || data1 === "done" || data1 === "failed" || data1 === "skipped" || data1 === "deferred")) {
                 validate152.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/enum", keyword: "enum", params: { allowedValues: schema198.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
@@ -23018,7 +23018,7 @@ function validate163(data, { instancePath = "", parentData, parentDataProperty, 
               validate163.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
-            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped")) {
+            if (!(data0 === "upcoming" || data0 === "ready" || data0 === "needs_input" || data0 === "input" || data0 === "approval" || data0 === "offline" || data0 === "slot" || data0 === "queued" || data0 === "running" || data0 === "done" || data0 === "failed" || data0 === "skipped" || data0 === "deferred")) {
               validate163.errors = [{ instancePath: instancePath + "/display_state", schemaPath: "#/$defs/StepDisplayState/enum", keyword: "enum", params: { allowedValues: schema198.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
@@ -26590,7 +26590,7 @@ validate144.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": 
 var schema245 = { "enum": ["post_message", "request_reply", "cancel_turn", "answer_request", "run_step", "skip_step", "run_to", "stop_run_to", "reopen", "offer_hosting", "request_hosting", "attach", "move_hosting", "accept_hosting", "approve_hosting", "rename", "change_settings", "leave_workflow", "resume_workflow", "switch_workflow", "run_on_many", "fork", "fork_at_latest", "save_as_workflow", "remove"], "title": "ViewerActionName", "type": "string" };
 var schema246 = { "description": "What a refusal is about, so the web knows whether to offer the action at all.", "enum": ["viewer", "prerequisite", "state"], "title": "RefusalConcern", "type": "string" };
 var schema247 = { "description": "Whose need a lacking permission is, so a screen says why it is asked for.", "enum": ["action", "process_schema"], "title": "PermissionSource", "type": "string" };
-var schema248 = { "description": "Why an action is not open to a person now; the web says it, and where it can be done.", "enum": ["closed", "saved_not_host", "host_lacks_permission", "not_host", "not_own_route", "turn_open", "request_waiting", "already_host", "no_active_workflow", "step_not_skippable", "step_already_ran"], "title": "ActionRefusal", "type": "string" };
+var schema248 = { "description": "Why an action is not open to a person now; the web says it, and where it can be done.", "enum": ["closed", "saved_not_host", "host_lacks_permission", "not_host", "not_own_route", "turn_open", "request_waiting", "already_host", "no_active_workflow", "step_not_skippable", "step_output_needed", "step_already_ran"], "title": "ActionRefusal", "type": "string" };
 var schema249 = { "description": "Module A's refusal, served by every module that asks A (decided by A's access owner,\n1 Nov): the person lacks a permission the action needs, which A's `remedy` names. Here\nuntil A serves its own decisions (SOT-02 slice 3).", "enum": ["missing_permission"], "title": "PermissionRefusal", "type": "string" };
 function validate186(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -27018,7 +27018,7 @@ function validate185(data, { instancePath = "", parentData, parentDataProperty, 
                       }
                       errors++;
                     }
-                    if (!(data4 === "closed" || data4 === "saved_not_host" || data4 === "host_lacks_permission" || data4 === "not_host" || data4 === "not_own_route" || data4 === "turn_open" || data4 === "request_waiting" || data4 === "already_host" || data4 === "no_active_workflow" || data4 === "step_not_skippable" || data4 === "step_already_ran")) {
+                    if (!(data4 === "closed" || data4 === "saved_not_host" || data4 === "host_lacks_permission" || data4 === "not_host" || data4 === "not_own_route" || data4 === "turn_open" || data4 === "request_waiting" || data4 === "already_host" || data4 === "no_active_workflow" || data4 === "step_not_skippable" || data4 === "step_output_needed" || data4 === "step_already_ran")) {
                       const err9 = { instancePath: instancePath + "/refusal", schemaPath: "#/$defs/ActionRefusal/enum", keyword: "enum", params: { allowedValues: schema248.enum }, message: "must be equal to one of the allowed values" };
                       if (vErrors === null) {
                         vErrors = [err9];

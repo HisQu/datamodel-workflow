@@ -5717,7 +5717,7 @@ export interface components {
          * @description Why an action is not open to a person now; the web says it, and where it can be done.
          * @enum {string}
          */
-        ActionRefusal: "closed" | "saved_not_host" | "host_lacks_permission" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_already_ran";
+        ActionRefusal: "closed" | "saved_not_host" | "host_lacks_permission" | "not_host" | "not_own_route" | "turn_open" | "request_waiting" | "already_host" | "no_active_workflow" | "step_not_skippable" | "step_output_needed" | "step_already_ran";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -17897,7 +17897,7 @@ export interface components {
          *     difference that progress alone does not name.
          * @enum {string}
          */
-        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped";
+        StepDisplayState: "upcoming" | "ready" | "needs_input" | "input" | "approval" | "offline" | "slot" | "queued" | "running" | "done" | "failed" | "skipped" | "deferred";
         /** @enum {string} */
         StepKind: "agent" | "human" | "tool" | "talk";
         /** StepKindAxesBody */

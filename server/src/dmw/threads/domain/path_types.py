@@ -58,6 +58,12 @@ class OutlineStep:
     reviews: tuple[str, str] | None = None
     """A `review_output` human step: the (earlier step key, output part) its reviewed input
     is bound to (W-11)."""
+    decides_results: bool = False
+    """A `decide_results` human step: curators accept the knowledge data here, and a
+    deferred review of its result is taken up here (ADR-0046, D3)."""
+    decides: tuple[str, str] | None = None
+    """A `decide_results` human step: the (earlier step key, output part) the input it decides
+    is bound to; `None` when that input is no output of this Run (a run's value)."""
     placement: StepPlacement | None = None
     """Where the step is placed: the Workflow version that places it itself and its key
     there (`FlatWorkflow.placement`)."""
@@ -109,6 +115,29 @@ class WorkflowOutline:
     def reviewer_of(self, key: str, part: str) -> OutlineStep | None:
         """The first `review_output` step that reviews this step's output part."""
         return next((step for step in self.steps if step.reviews == (key, part)), None)
+
+    def reviews_of(self, key: str) -> tuple[OutlineStep, ...]:
+        """Every `review_output` step over this step's outputs, and every review of those
+        reviews, a branching chain included (D22 (3)), in order. A review binds an earlier
+        step only, so one pass in order finds them all."""
+        reviewed = {key}
+        found: list[OutlineStep] = []
+        for step in self.steps:
+            if step.reviews is not None and step.reviews[0] in reviewed:
+                found.append(step)
+                reviewed.add(step.key)
+        return tuple(found)
+
+    def takes_up_review(self, key: str) -> bool:
+        """Whether a later step takes this review up when it is passed over: a step that
+        accepts the output this review's chain reviews (`decides`), as acceptance takes up
+        that chain itself (`require_reviewed`, by `reviews_of`). Such a review is deferred,
+        not skipped (ADR-0046, D3)."""
+        return any(
+            later.decides is not None
+            and key in {review.key for review in self.reviews_of(later.decides[0])}
+            for later in self.steps_after(key)
+        )
 
     def last_reviewer_of(self, key: str, part: str) -> OutlineStep | None:
         """The last review of a chain over this step's output part: each later review

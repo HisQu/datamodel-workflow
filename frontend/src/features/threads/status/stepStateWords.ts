@@ -8,7 +8,7 @@ import type { StepDisplayState } from "../../../api/threads/liveMessages";
  * reads Input, as one whose person step waits does; a turn waiting for a free slot reads
  * Waiting, as the Run's own status does.
  */
-export const STEP_STATE_WORDS = ["upcoming", "ready", "input", "waitingForApproval", "offline", "waiting", "queued", "running", "done", "skipped", "failed"] as const;
+export const STEP_STATE_WORDS = ["upcoming", "ready", "input", "waitingForApproval", "offline", "waiting", "queued", "running", "done", "skipped", "deferred", "failed"] as const;
 export type StepStateWord = (typeof STEP_STATE_WORDS)[number];
 
 const DISPLAY_WORD: Readonly<Record<StepDisplayState, StepStateWord>> = {
@@ -24,6 +24,7 @@ const DISPLAY_WORD: Readonly<Record<StepDisplayState, StepStateWord>> = {
   done: "done",
   failed: "failed",
   skipped: "skipped",
+  deferred: "deferred",
 };
 
 /** A step's state in a Run, as module C shows it, in words: on the graph, its outline and the Run view's steps. */

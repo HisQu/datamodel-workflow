@@ -62,10 +62,7 @@ from dmw.content.process.declarations.input_sources import (
     at_step,
 )
 from dmw.content.process.declarations.input_types import held_item_kinds
-from dmw.content.process.declarations.item_references import (
-    listed_references,
-    picked_reference,
-)
+from dmw.content.process.declarations.item_references import listed_references, picked_reference
 from dmw.content.process.declarations.model import (
     DESTINATION_SEPARATOR,
     InputDeclaration,
@@ -82,6 +79,7 @@ from dmw.content.process.declarations.step_declarations import (
     proposed_item_kinds,
     step_declarations,
 )
+from dmw.content.process.declarations.step_needs import NOTHING_NEEDED, NeededSteps, needed_steps
 from dmw.content.process.declarations.step_values import StepValues, step_values
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.definition_files import ProcessContent
@@ -273,6 +271,7 @@ __all__ = [
     "KEY_SEPARATOR",
     "KIND_AXES",
     "MAXIMUM_LIBRARIES",
+    "NOTHING_NEEDED",
     "OUTPUT_DESTINATIONS",
     "PROCESS_VOCABULARY_VERSION",
     "PROPOSED_CHANGE_SET_PART",
@@ -363,6 +362,7 @@ __all__ = [
     "ModelLocation",
     "ModelUse",
     "ModuleKind",
+    "NeededSteps",
     "NumberParameter",
     "OntologyCore",
     "OntologyTermFilter",
@@ -474,6 +474,7 @@ __all__ = [
     "held_item_kinds",
     "input_target",
     "listed_references",
+    "needed_steps",
     "offered_each",
     "packaged_term_words",
     "parameter_value_problem",

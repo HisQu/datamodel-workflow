@@ -775,6 +775,7 @@
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },
   "stepStates": {
+    "deferred": "Deferred",
     "done": "Done",
     "failed": "Failed",
     "input": "Input",

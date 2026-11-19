@@ -93,7 +93,7 @@ class ThreadOverview:
     def run_skips(self) -> Mapping[str, tuple[str, ...]]:
         """For each step of its Workflow, the steps on request a run to it skips (PC-4)."""
         outline = self.loaded.outline
-        return {} if outline is None else run_skips(outline)
+        return {} if outline is None else run_skips(outline, self.loaded.needed_steps)
 
 
 @dataclass(frozen=True, slots=True)

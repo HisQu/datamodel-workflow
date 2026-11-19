@@ -38,5 +38,6 @@
   "step_already_ran": "Der Durchlauf läuft nur bis zu einem Schritt, der noch nicht gelaufen ist.",
   "step_not_answerable": "Sein Durchlauf wartet nicht mehr auf diese Antwort.",
   "step_not_skippable": "Dieser Schritt kann gerade nicht übersprungen werden.",
+  "step_output_needed": "Ein späterer Schritt braucht das Ergebnis dieses Schritts.",
   "turn_open": "Warten Sie, bis der Agent fertig ist."
 }

@@ -244,6 +244,26 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
 - Participants can always leave the path (FR-WF-4): run an `on_request` step, rerun a
   step, run any step version ad hoc with explicit input entries, skip a step, leave or
   resume the Workflow, or attach a Workflow to a free Thread. Each is an entry.
+- **Skip only what nothing later needs** (Johannes, 13 Nov 20:12: "this is probably best
+  designed only with optional steps / How can we guarantee inputs that previous steps
+  deliver otherwise"; the draft record "A step can be skipped only when no later step needs
+  what it delivers", built provisionally, awaiting acceptance). Module B's plan says which
+  later inputs only a step's output fills (`step_needs.needed_steps`): required inputs that
+  no run value, output at hand or default covers. A step that feeds one is not skipped:
+  `workflow_action` refuses it (`step_output_needed`) and the Run view does not offer Skip;
+  the person runs it, or leaves the path another way. A run to a step runs such a step on
+  the way instead of skipping it. A step that failed is the exception until "Give its result
+  yourself" ([ADR-0046](../adr/0046-skip-only-what-nothing-needs.md) D2) is built: Skip is
+  then the only way past a step that cannot succeed, and the later step asks a person for
+  what it lacks (the orchestrator, 19 Nov). A batch's review at the end is a deferral, not a
+  skip ([As built: skipping a waiting human step](#as-built-skipping-a-waiting-human-step-2026-10-20)).
+  A review passed over that a later step accepting knowledge data takes up shows as
+  `deferred`, not `skipped` (`WorkflowOutline.takes_up_review`, by the output the acceptance
+  step decides, `OutlineStep.decides`); the log still records a
+  `skipped` event, so nothing stored changes.
+  Runs that skipped such a step before keep their history: the skip reads as recorded, and
+  the later step still asks a person for what it lacks. The process graph states the same
+  fact per placement (`dmwp:skippable`).
 - Workflow progress uses the kernel `StateMachine` per step key (below). A log whose
   entries do not fit it is a defect (`thread_log_invalid`), never ignored.
 - A later `graph` structure gets its own decision function, chosen by structure kind.
@@ -930,7 +950,10 @@ and the header show the document title and segment path at the pinned version.
 Step progress allows `in_progress → skipped` for a human step that waits for an answer:
 the skip withdraws its request, and a later answer to it is refused. A step with an open
 turn is still not skipped (`thread_busy`). Batch runs use it for "review at the end"
-([workflows.md, As built: batch runs](workflows.md#as-built-batch-runs-fr-wf-5-aud-59-2026-10-20)).
+([workflows.md, As built: batch runs](workflows.md#as-built-batch-runs-fr-wf-5-aud-59-2026-10-20)),
+since 15 Nov as a deferral through their own command (`Hosting.defer_step`), by the
+same rules, what later steps require included, and never of an acceptance step; the
+deferred review is taken up where the result is accepted.
 
 Security follow-up L-4 (2026-10-20): the browser live socket authenticates the session
 and checks `READ_PROJECT` again for every active Thread and project subscription on a

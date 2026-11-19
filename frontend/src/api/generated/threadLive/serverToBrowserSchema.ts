@@ -52,6 +52,7 @@ export const serverToBrowserSchema: object = {
         "already_host",
         "no_active_workflow",
         "step_not_skippable",
+        "step_output_needed",
         "step_already_ran"
       ],
       "title": "ActionRefusal",
@@ -2316,7 +2317,8 @@ export const serverToBrowserSchema: object = {
         "running",
         "done",
         "failed",
-        "skipped"
+        "skipped",
+        "deferred"
       ],
       "title": "StepDisplayState",
       "type": "string"
