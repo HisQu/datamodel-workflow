@@ -14,7 +14,7 @@ from typing import Final
 from fastapi import APIRouter, Request, Response
 
 from dmw.accounts import Action
-from dmw.api.pictures import KEPT_FOR_GOOD, PICTURE_RESPONSE
+from dmw.api.pictures import PICTURE_RESPONSE
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.dependencies import (
@@ -202,12 +202,13 @@ async def read_issue_image(issue_id: str, image_id: str, caller: Caller) -> Resp
     issue = await discussions.issue(IssueId.parse(issue_id))
     await caller.require(Action.READ_PROJECT, issue.project_id)
     image, content = await discussions.image(issue.issue_id, DiscussionImageId.parse(image_id))
-    # Shown in place, named by DMW's own ID; its address names exactly this content.
+    # Shown in place, named by DMW's own ID. Asked again on every use: who may read the
+    # project, and whether the picture is still there, can change.
     disposition = f'inline; filename="{image.image_id}.{image.media_type.extension}"'
     return Response(
         content=content,
         media_type=image.media_type.value,
-        headers={"Cache-Control": KEPT_FOR_GOOD, "Content-Disposition": disposition},
+        headers={"Cache-Control": "private, no-cache", "Content-Disposition": disposition},
     )
 
 

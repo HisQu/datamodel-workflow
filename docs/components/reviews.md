@@ -657,7 +657,8 @@ reverse; the transport is option B of the same day.
   `write-route` rule names this file as the owner of its writes (the orchestrator, 19 Nov,
   provisional). `GET /api/issues/{issue_id}/images/{image_id}` (`discussions.py`) serves a
   picture to whoever may read the issue's project, with its own media type, `inline` under its
-  ID, `nosniff` and the API's content policy. Every issue body lists its pictures as `images`,
+  ID, `nosniff`, the API's content policy and `private, no-cache`, so a copy is never used
+  without asking again whether the reader still may. Every issue body lists its pictures as `images`,
   oldest first, without their bytes.
 - **The report itself** is sent first and is complete without its pictures: a picture that
   fails is named in the form and offered again.

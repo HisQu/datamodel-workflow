@@ -90,6 +90,8 @@ def test_the_reporter_adds_a_picture_and_who_reads_the_project_sees_it(
     assert shown.headers["content-type"] == "image/png"
     assert shown.headers["x-content-type-options"] == "nosniff"
     assert shown.headers["content-disposition"] == f'inline; filename="{image_id}.png"'
+    # Who may read the project can change, so no copy is used without asking again.
+    assert shown.headers["cache-control"] == "private, no-cache"
     # The reporter may not open the DMW project, so not its pictures either.
     _assert_problem(
         installation.client.get(address, headers=installation.member),
