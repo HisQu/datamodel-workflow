@@ -469,6 +469,401 @@
       "check": "request-lifecycle",
       "file": "serverStatus/NewerBuildNotice.tsx",
       "reason": "The visible tab checks for a newer served app build every five minutes and on focus, alongside the app-build event listener. NewerBuildNotice and serverStatus/appBuild own that update-notice policy; reusable request/poll lifecycle belongs in shared/loading/ under CP-07."
+    },
+    {
+      "check": "card",
+      "file": "features/access/people/PersonPanel.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/access/requests/RequestsToDecide.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/auth/AuthCardPage.tsx",
+      "reason": "A whole page drawn as one card: no shared part owns a page frame yet (the page-width check names a PageFrame that does not exist)."
+    },
+    {
+      "check": "card",
+      "file": "features/auth/LandingPage.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/auth/LoginForm.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/batches/BatchPage.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/batches/BatchVitaPage.tsx",
+      "reason": "A notice drawn as a card: StatusMessage (src/ui/feedback/) owns notices."
+    },
+    {
+      "check": "card",
+      "file": "features/connectors/management/ConnectorsPage.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/connectors/pairing/ConnectorPairingPage.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/connectors/providers/ProviderCards.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/connectors/setup/ConnectorSetupPage.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/connectors/setup/SetupStepList.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/discussion/DiscussionPanel.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/importProposals/CorpusImpactReview.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/importProposals/ImpactReportView.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/importProposals/ImportProposalList.tsx",
+      "reason": "A link or row drawn as a card: no shared part owns a linked card row yet."
+    },
+    {
+      "check": "card",
+      "file": "features/importProposals/ImportProposalPage.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/issueReports/IssueReportPage.tsx",
+      "reason": "A whole page drawn as one card: no shared part owns a page frame yet (the page-width check names a PageFrame that does not exist)."
+    },
+    {
+      "check": "card",
+      "file": "features/items/ItemPage.tsx",
+      "reason": "A fold drawn as a card: ExpandableSection replaces it once it can serve this use (see the fold check); rendered Markdown framed as a card: Section around MarkdownRenderer replaces it; a titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/items/artifact/ArtifactDetails.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/items/artifact/ArtifactVersions.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/knowledgeData/abox/ABoxView.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/knowledgeData/releases/ReleasePage.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/knowledgeData/results/AcceptResultStep.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/knowledgeData/results/AcceptVitaStep.tsx",
+      "reason": "A notice drawn as a card: StatusMessage (src/ui/feedback/) owns notices; a titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/knowledgeData/results/ResultView.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/memories/MemoryRow.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/memories/ThreadMemories.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots; a fold drawn as a card: ExpandableSection replaces it once it can serve this use (see the fold check)."
+    },
+    {
+      "check": "card",
+      "file": "features/ontology/checks/VersionChecksPanel.tsx",
+      "reason": "A side panel's surface: no shared part owns a panel frame yet."
+    },
+    {
+      "check": "card",
+      "file": "features/processAuthoring/capabilities/CapabilityOverridesForm.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/processAuthoring/draft/AddToChangeSet.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/processAuthoring/draft/DefinitionPanel.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/processAuthoring/labelLists/LabelFields.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/profile/ProfilePage.tsx",
+      "reason": "A whole page drawn as one card: no shared part owns a page frame yet (the page-width check names a PageFrame that does not exist)."
+    },
+    {
+      "check": "card",
+      "file": "features/profile/connections/ConnectionCallbackPage.tsx",
+      "reason": "A whole page drawn as one card: no shared part owns a page frame yet (the page-width check names a PageFrame that does not exist)."
+    },
+    {
+      "check": "card",
+      "file": "features/profile/preferences/PreferencesPage.tsx",
+      "reason": "A whole page drawn as one card: no shared part owns a page frame yet (the page-width check names a PageFrame that does not exist)."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/alignment/TermAlignmentsPanel.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/bulk/BulkDecisions.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/candidates/CandidateBlock.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/candidates/ResolvedCandidate.tsx",
+      "reason": "A fold drawn as a card: ExpandableSection replaces it once it can serve this use (see the fold check)."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/conflicts/ConflictsPanel.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/context/ReviewRequests.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards); an untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/focus/FocusPane.tsx",
+      "reason": "An action bar drawn as a card: ActionBar (src/ui/layout/) owns a bar of actions."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/focus/TurtleEditor.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/labels/LabelListUnit.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/page/ChecksPanel.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/page/DecisionBar.tsx",
+      "reason": "An action bar drawn as a card: ActionBar (src/ui/layout/) owns a bar of actions."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/page/DecisionHistory.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/page/ReviewWorkspace.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots; a side panel's surface: no shared part owns a panel frame yet."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/page/ReviewedChangeSet.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/page/TermDiscussionsPanel.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/reviews/questions/QuestionFold.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/search/corpus/CorpusSearch.tsx",
+      "reason": "A link or row drawn as a card: no shared part owns a linked card row yet."
+    },
+    {
+      "check": "card",
+      "file": "features/serverKeys/ServerKeysPage.tsx",
+      "reason": "A whole page drawn as one card: no shared part owns a page frame yet (the page-width check names a PageFrame that does not exist)."
+    },
+    {
+      "check": "card",
+      "file": "features/sources/connections/SourceConnections.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/sources/document/SegmentFocus.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/entries/EntryFrame.tsx",
+      "reason": "The Run log's entry frame itself, the one owner of that job in features/threads/entries/: a shared part that draws a card outside ui/; it keeps this entry until the frame moves under ui/ or Section can draw it."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/entries/EntryLog.tsx",
+      "reason": "A Run log entry's frame: EntryFrame (features/threads/entries/) owns it, and this copies its look."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/entries/ToolStepBlockView.tsx",
+      "reason": "A Run log entry's frame: EntryFrame (features/threads/entries/) owns it, and this copies its look."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/hosting/HostOfferInbox.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/list/WaitingItemRow.tsx",
+      "reason": "A link or row drawn as a card: no shared part owns a linked card row yet."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/llmChoice/RunsWithRow.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/page/steps/WorkflowSteps.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/page/switch/WorkflowAttach.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/prepare/run/DocumentSetField.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/threads/stepPlans/PlannedInputsList.tsx",
+      "reason": "One card per row of a list: no shared part owns a row card (ListCard holds rows, not row cards)."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/context/ContextGraphView.tsx",
+      "reason": "The Workflow graph's frame or one of its cards, sized by the graph's geometry: not a content card, so no shared card part fits."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/context/ContextPanel.tsx",
+      "reason": "A side panel's surface: no shared part owns a panel frame yet."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/edit/EditGraph.tsx",
+      "reason": "The Workflow graph's frame or one of its cards, sized by the graph's geometry: not a content card, so no shared card part fits."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/edit/ExportsPanel.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/edit/NodeInspector.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/edit/StepPicker.tsx",
+      "reason": "A side panel's surface: no shared part owns a panel frame yet."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/edit/WorkflowEditor.tsx",
+      "reason": "An action bar drawn as a card: ActionBar (src/ui/layout/) owns a bar of actions; a notice drawn as a card: StatusMessage (src/ui/feedback/) owns notices; a titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/graph/ProcessCard.tsx",
+      "reason": "The Workflow graph's frame or one of its cards, sized by the graph's geometry: not a content card, so no shared card part fits."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/inputCards/InputCard.tsx",
+      "reason": "The shared part for one declared input (InputCard, used by the step editor and the Run's planned inputs), drawn as a row card: no shared row-card part exists under ui/ yet."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/library/WorkflowLibrary.tsx",
+      "reason": "A link or row drawn as a card: no shared part owns a linked card row yet."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/library/WorkflowsIndexPage.tsx",
+      "reason": "A titled part: Section (src/ui/forms/) replaces it; its padding or heading size may differ from Section's (p-4, a small heading), so it moves in its own package with screenshots."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/outline/WorkflowOutline.tsx",
+      "reason": "An untitled card around content: Section without a title or ListCard replaces it once one of them takes untitled content."
+    },
+    {
+      "check": "card",
+      "file": "features/workflows/view/ProcessView.tsx",
+      "reason": "The Workflow graph's frame or one of its cards, sized by the graph's geometry: not a content card, so no shared card part fits."
     }
   ],
   "checks": [
@@ -643,6 +1038,15 @@
         "FunctionDeclaration[id.name=/Page$/] > BlockStatement > ReturnStatement > JSXElement > JSXOpeningElement > JSXAttribute[name.name='className'][value.value=/max-w-/]"
       ],
       "use": "PageFrame in src/ui/layout/ (CP-09); this narrow guard covers named Page function declarations with literal root className only"
+    },
+    {
+      "id": "card",
+      "owners": ["ui/"],
+      "selectors": [
+        "Literal[value=/(^| )app-card( |$)/]",
+        "TemplateElement[value.raw=/(^| )app-card( |$)/]"
+      ],
+      "use": "Section (src/ui/forms/) for a titled part, ListCard (src/ui/layout/) for a card of rows, or ExpandableSection (src/ui/layout/) for a part that folds; the UI standard in docs/ui-primitives.md says how to choose"
     }
   ],
   "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",

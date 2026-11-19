@@ -2,12 +2,12 @@ import { Linter } from "eslint";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 import { expect, it } from "vitest";
-import { readSharedComponents, sharedComponentsRule } from "../../../scripts/eslint-shared-components.mjs";
+import { readSharedComponents, sharedComponentsRule } from "./eslint-shared-components.mjs";
 
-const PACKAGE = fileURLToPath(new URL("../../../", import.meta.url));
+const PACKAGE = fileURLToPath(new URL("../", import.meta.url));
 
-/** The lines the `button-look` check reports in `code`, written in a feature's file. */
-function flaggedLines(code: string): number[] {
+/** The lines the check `check` reports in `code`, written in a feature's file. */
+function flaggedLines(check, code) {
   const linter = new Linter({ cwd: PACKAGE });
   const messages = linter.verify(
     code,
@@ -21,7 +21,7 @@ function flaggedLines(code: string): number[] {
     ],
     `${PACKAGE}src/features/example/Example.tsx`,
   );
-  return messages.filter((message) => message.message.includes("`button-look`")).map((message) => message.line);
+  return messages.filter((message) => message.message.includes(`\`${check}\``)).map((message) => message.line);
 }
 
 // Spec: F48 with Sol (27 Oct): button looks come from AppButton and ButtonLink; the check flags raw button classes where they make a class, not code that reads or names them.
@@ -34,5 +34,21 @@ it("flags raw button classes only where they make a class", () => {
     `export const isButton = (node: HTMLElement) => node.classList.contains("app-button");`,
     `export const EXPLANATION = "Raw app-button classes go through AppButton.";`,
   ].join("\n");
-  expect(flaggedLines(code)).toEqual([1, 2, 3]);
+  expect(flaggedLines("button-look", code)).toEqual([1, 2, 3]);
+});
+
+// Spec: Johannes, 19 Nov 15:28 ("STOP reinventing new components, use the existing ones"): a card
+// outside ui/ is drawn by Section, ListCard or ExpandableSection. Lines 1 to 3 are the tool page's
+// hand-built card of 19 Nov (wt/tool-page 177602f4d, ToolDeclaration.tsx:63).
+it("flags a hand-built card, not a card's variant or a selector that finds cards", () => {
+  const code = [
+    "export const Part = ({ title }: { title: string }) => (",
+    `  <section className="app-card space-y-2 p-3"><h3 className="app-title text-base font-semibold">{title}</h3></section>`,
+    ");",
+    "export const Row = (active: boolean) => <li className={`group app-card p-2 ${active ? 'x' : ''}`} />;",
+    `const ROW_CLASS = "app-card block w-full";`,
+    `export const Muted = () => <p className="app-card-muted p-3">m</p>;`,
+    `export const cards = () => document.querySelectorAll(".app-card");`,
+  ].join("\n");
+  expect(flaggedLines("card", code)).toEqual([2, 4, 5]);
 });
