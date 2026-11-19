@@ -1310,7 +1310,9 @@ lanes and are listed under "Left".
 connection says: this corpus follows this branch of this hosted source with this converter,
 `automatic` (default) or `on_demand`. State is `dmw-connections.json` beside the source
 repository (departure from the plan: not a project artifact `dmw-source-connection/1`), with
-the event cursor.
+the event cursor. It, `dmw-host.json` and `dmw-workspace.json` are written by one writer
+(`git_host/sidecars.py`): a temporary file beside it, renamed over it, so a reader sees the
+old file or the new one and a crash leaves no half-written file.
 
 - `process_events` reads the source's `ref_updated` events once and keeps one **update
   request** per connection and new commit (key: the commit), so repeated events and restarts
