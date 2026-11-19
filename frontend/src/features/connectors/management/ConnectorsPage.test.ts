@@ -88,3 +88,57 @@ it.each([
     await act(async () => { root.unmount(); await settle(); });
   }
 });
+
+// Spec: the orchestrator, 19 Nov 19:57: the page also asks again for a bounded while after it opens,
+// as long as one of the person's PCs is offline or has not reported, so a PC that connects and
+// reports then shows its agents with no reload, even where another PC reported long ago.
+function codexOn(pc: ListedConnector): ListedConnector {
+  const codex: ReportedAgent = { ...claude("ready"), agentId: "codex", title: "Codex" };
+  return { ...pc, connectorId: "fictional-ada-pc", name: "ada-pc", status: { ...pc.status, agents: [codex] } };
+}
+
+async function rendered(): Promise<{ readonly text: () => string; readonly unmount: () => Promise<void> }> {
+  const i18n = createInstance();
+  await i18n.init({ lng: "en", resources: { en: { translation: ENGLISH } }, interpolation: { escapeValue: false } });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorsPage))));
+    await settle();
+  });
+  return { text: () => container.textContent, unmount: () => act(async () => { root.unmount(); await settle(); }) };
+}
+
+it("shows a PC's agents once it reports after the page opened, with no reload, while another PC reported long ago", async () => {
+  vi.useFakeTimers();
+  const laptop = pcWith(claude("ready"));
+  const ada = codexOn(laptop);
+  const unreported = { ...ada, status: { ...ada.status, reportReceivedAt: null, agents: [] } };
+  api.listConnectors.mockResolvedValueOnce([laptop, unreported]).mockResolvedValue([laptop, ada]);
+  const page = await rendered();
+  try {
+    expect(page.text()).not.toContain("Codex");
+    await act(async () => { vi.advanceTimersByTime(3_500); await settle(); });
+    expect(page.text()).toContain("Codex");
+  } finally {
+    await page.unmount();
+  }
+});
+
+it("stops asking once the bound has passed, though a PC is still offline", async () => {
+  vi.useFakeTimers();
+  const laptop = pcWith(claude("ready"));
+  const offline = { ...codexOn(laptop), status: { ...laptop.status, online: false } };
+  api.listConnectors.mockResolvedValue([laptop, offline]);
+  const page = await rendered();
+  try {
+    await act(async () => { vi.advanceTimersByTime(121_000); await settle(); });
+    const asked = api.listConnectors.mock.calls.length;
+    expect(asked).toBeGreaterThan(1);
+    await act(async () => { vi.advanceTimersByTime(30_000); await settle(); });
+    expect(api.listConnectors.mock.calls.length).toBe(asked);
+  } finally {
+    await page.unmount();
+  }
+});

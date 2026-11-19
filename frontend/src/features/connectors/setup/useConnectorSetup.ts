@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { readConnectorSetupGuide, type ConnectorSetupGuide } from "../../../api/connectorSetupApi";
 import { listConnectors, readConnectorServerAddress, type ListedConnector } from "../../../api/connectorsApi";
 import { useSession } from "../../../session/sessionContext";
@@ -8,6 +8,12 @@ import { setupProgressOf, type SetupProgress } from "./setupProgress";
 /** Every 3 seconds while the guide waits for the PC (pairing, first report), 15 otherwise (OB-2). */
 export const WAITING_POLL_MILLISECONDS = 3_000;
 const IDLE_POLL_MILLISECONDS = 15_000;
+/**
+ * How long the Connectors page keeps asking, from its opening, while one of the person's PCs is
+ * offline or has not reported yet (the orchestrator, 19 Nov): a connector's first report takes
+ * up to about ten seconds after it connects, and a PC started by hand takes a minute or so.
+ */
+export const SETTLING_POLL_BOUND_MILLISECONDS = 120_000;
 
 export interface ConnectorSetupView {
   readonly guide: ConnectorSetupGuide;
@@ -58,6 +64,16 @@ export function useRefreshWhile(active: boolean, milliseconds: number, refresh: 
       window.clearInterval(timer);
     };
   }, [active, milliseconds, refresh]);
+}
+
+/** `true` from the first render until `milliseconds` have passed, then `false` for good. */
+export function useWithin(milliseconds: number): boolean {
+  const [within, setWithin] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { setWithin(false); }, milliseconds);
+    return () => { window.clearTimeout(timer); };
+  }, [milliseconds]);
+  return within;
 }
 
 /**
