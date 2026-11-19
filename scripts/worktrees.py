@@ -10,8 +10,8 @@ reflog keeps on purpose, such as a red check, passes as a `[[proofs]]` table in 
 with its full `commit` and a `reason`. `purge` removes what was retired before the retention,
 after the same guards again, so what they
 can't see stays recoverable until then. `tidy` retires one package merged and past its owner
-file's date and purges one that is due (`on_the_way`); the orchestrator's checkup runs it, so no
-builder has to, and `new` runs none, so it returns once its tree is made. A mark beside each
+file's date and purges one that is due (`on_the_way`): a daily scheduled run calls `just wt tidy`;
+anyone may also call it. `new` runs none, so it returns once its tree is made. A mark beside each
 retired tree names its stage and date; a retire or purge that stops part way leaves its stage for
 the same command to finish under the same guards, a purge also for the next `tidy`. What moves or
 deletes runs one at a time (`acting`), so a purge that stopped is never one still running; `new`
@@ -386,9 +386,9 @@ def retire_expired(repository: Path, deadline: float = math.inf) -> None:
 
 
 def on_the_way(repository: Path) -> None:
-    """What `just wt tidy` does, which the orchestrator's checkup runs (the orchestrator, 19 Nov):
-    retire one expired, merged package and purge one that is due, each beginning tries for at most
-    ON_THE_WAY_SECONDS."""
+    """What `just wt tidy` does (a daily scheduled run calls it; anyone may also call it; the
+    orchestrator, 19 Nov): retire one expired, merged package and purge one that is due, each
+    beginning tries for at most ON_THE_WAY_SECONDS."""
     try:
         retire_expired(repository, time.monotonic() + ON_THE_WAY_SECONDS)
         deadline = time.monotonic() + ON_THE_WAY_SECONDS

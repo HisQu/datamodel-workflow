@@ -82,10 +82,10 @@ def test_retire_moves_a_merged_tree_aside_and_purge_removes_it_after_the_retenti
     assert "refs/heads/wt/other" in registered
 
 
-# Spec: Johannes (30 Oct, "it should still do its job without someone actually needing to do
-# that manual step!") and the orchestrator's decision of 19 Nov: `just wt tidy`, which the
-# orchestrator's checkup runs, purges one due package each time, naming only what it did; `new`
-# and `retire --yes` purge nothing; a purge that can't run doesn't fail the command.
+# Spec: Johannes (30 Oct): "Ok but it should still do its job without someone actually needing
+# to do that manual step!" The orchestrator's decision of 19 Nov: a daily scheduled run calls
+# `just wt tidy`; anyone may also call it. Each `tidy` purges one due package, naming only what it
+# did; `new` and `retire --yes` purge nothing; a purge that can't run doesn't fail the command.
 def test_each_tidy_purges_one_due_package_and_new_and_retire_none(
     worktrees: ModuleType,
     shared: Path,
