@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, type ChangeEvent, type ComponentPropsWithRef, type CSSProperties, type KeyboardEvent, type Ref } from "react";
+import { useCallback, useLayoutEffect, useRef, type ChangeEvent, type ComponentPropsWithRef, type KeyboardEvent, type Ref } from "react";
 import { classNames } from "../styles/classNames";
 
 type TextAreaProps = ComponentPropsWithRef<"textarea"> & {
@@ -41,7 +41,7 @@ export default function TextArea({ rows, maxRows, singleLine = false, className,
       rows={rows}
       aria-multiline={singleLine ? false : undefined}
       className={classNames("app-textarea", className)}
-      style={{ ...style, ...sizes } as CSSProperties}
+      style={{ ...style, ...sizes }}
       onChange={(event) => {
         if (singleLine) joinLines(event);
         onChange?.(event);
@@ -69,8 +69,9 @@ function pressDefaultButton(event: KeyboardEvent<HTMLTextAreaElement>): void {
   if (event.key !== "Enter" || event.defaultPrevented || event.nativeEvent.isComposing) return;
   event.preventDefault();
   const form = event.currentTarget.form;
-  const button = form?.querySelector<HTMLButtonElement | HTMLInputElement>('button:not([type]), button[type="submit"], input[type="submit"]');
-  if (form !== null && form !== undefined && button !== null && button !== undefined && !button.disabled) form.requestSubmit(button);
+  if (form === null) return;
+  const button = form.querySelector<HTMLButtonElement | HTMLInputElement>('button:not([type]), button[type="submit"], input[type="submit"]');
+  if (button !== null && !button.disabled) form.requestSubmit(button);
 }
 
 function sizesItself(): boolean {

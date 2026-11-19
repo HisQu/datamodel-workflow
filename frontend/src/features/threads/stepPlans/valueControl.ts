@@ -1,6 +1,6 @@
 import type { TypeLineage } from "../../../api/content/typeLineage";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { editViewsOf } from "../../workflows/presentation/resolvePresentation";
+import { editViewsOf } from "../../workflows";
 
 /**
  * The control one typed step value is given in, from its types' views (ADR-0032 D8): yes or no,

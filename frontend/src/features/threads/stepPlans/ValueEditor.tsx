@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { TypeLineage } from "../../../api/content/typeLineage";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { typesHint } from "../../workflows/inputCards/typeWords";
+import { typesHint } from "../../workflows";
 import TextArea from "../../../ui/forms/TextArea";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { valueControlOf } from "./valueControl";
