@@ -101,7 +101,9 @@ async def _stop_once_started(starting: asyncio.Future[asyncio.subprocess.Process
 
 async def _stop(process: asyncio.subprocess.Process) -> None:
     """Kill `git` with what it started and wait for its end, through another cancellation
-    too: what the caller does next (deleting a quarantine) never meets a `git` still alive."""
+    too: what the caller does next (deleting a quarantine) never meets a `git` still alive.
+    Its standard error is read to its end, which the kill brings: a full pipe whose reading
+    is paused would otherwise hold the wait open after `git` has ended."""
     kill_with_children(process)
     with contextlib.suppress(Exception):
-        await finish_despite_cancellation(process.wait())
+        await finish_despite_cancellation(process.communicate())
