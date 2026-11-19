@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { listCorpora } from "../../api/content/corporaApi";
+import { getImportProposal } from "../../api/content/importProposalsApi";
 import { getReview } from "../../api/content/reviewsApi";
 import { findLatestDocumentVersion, readSourceDocument } from "../../api/content/sourcesApi";
 import { getDataset } from "../../api/knowledgeData/knowledgeDataApi";
@@ -28,7 +29,7 @@ export default function ProjectlessPlacePage() {
   const { t } = useTranslation();
   const workspace = useWorkspace();
   // Finding the project runs once per address and list of projects, not per render.
-  const openIn = useEffectEvent((projectId: string, place: string) => { workspace.open(placeAddress(projectId, place), { replace: true }); });
+  const openIn = useEffectEvent((projectId: string, place: string) => { workspace.open(placeAddress(projectId, place), { placement: "active", replace: true }); });
   const location = useLocation();
   const { projects, mayChoose, reloadProjects } = useProjects();
   const [found, setFound] = useState<Extract<PlaceProject, { kind: "choose" }> | null>(null);
@@ -61,7 +62,7 @@ export default function ProjectlessPlacePage() {
       <ul className="space-y-1">
         {found.choices.map((projectId) => (
           <li key={projectId}>
-            <AppButton variant="secondary" size="sm" onClick={() => { workspace.open(placeAddress(projectId, place), { replace: true }); }}>
+            <AppButton variant="secondary" size="sm" onClick={() => { workspace.open(placeAddress(projectId, place), { placement: "active", replace: true }); }}>
               {names.get(projectId) ?? projectId}
             </AppButton>
           </li>
@@ -83,6 +84,8 @@ async function projectsOfThing(thing: ThingNamed | null, openable: readonly stri
         return [(await readBatch(thing.batchId, signal)).projectId];
       case "review":
         return [(await getReview(thing.changeSetId, signal)).changeSet.projectId];
+      case "importProposal":
+        return [(await getImportProposal(thing.changeSetId, signal)).changeSet.projectId];
       case "release":
         return [(await getDataset(thing.datasetId, signal)).projectId];
       case "document": {

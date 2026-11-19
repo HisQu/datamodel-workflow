@@ -33,7 +33,7 @@ async function show(ownProject: string | null) {
 // pages. A Run opened under another project's address moves to its own, in place of that address.
 it("moves a Run opened under another project's address to its own project's address", async () => {
   await show("project-b");
-  expect(opened).toEqual([["/p/project-b/threads/run-1?step=review#4", { replace: true }]]);
+  expect(opened).toEqual([["/p/project-b/threads/run-1?step=review#4", { placement: "active", replace: true }]]);
 });
 
 it("stays where it is in its own project, and while its project is unknown", async () => {

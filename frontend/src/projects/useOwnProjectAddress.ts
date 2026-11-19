@@ -17,7 +17,7 @@ export function useOwnProjectAddress(ownProjectId: string | null): void {
   const place = createPath(location);
   useEffect(() => {
     if (ownProjectId !== null && selectedProjectId !== null && ownProjectId !== selectedProjectId) {
-      open(placeAddress(ownProjectId, place), { replace: true });
+      open(placeAddress(ownProjectId, place), { placement: "active", replace: true });
     }
   }, [ownProjectId, selectedProjectId, open, place]);
 }

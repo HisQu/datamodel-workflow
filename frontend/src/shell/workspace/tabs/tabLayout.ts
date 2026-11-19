@@ -1,5 +1,5 @@
 import { Actions, DockLocation, Model, TabNode, TabSetNode, type Action, type IJsonModel, type IJsonTabNode } from "flexlayout-react";
-import { addressFrom, isAppPath, pathnameOf } from "../workspaceAddress";
+import { isAppPath, pathnameOf } from "../workspaceAddress";
 import type { AppPath, TabId } from "../workspaceTypes";
 
 /**
@@ -246,18 +246,16 @@ export function oneGroupShown(model: Model, narrow: boolean): Action | null {
 }
 
 /**
- * Tabs saved before the project was part of every address (Q-37) showed the project then
- * chosen, `lastProject`: each opens in it again, once, and the layout is saved in the new form
- * at its next change. Without one, a tab keeps its address and its page finds the project.
- * Returns the old route of each tab moved, with its new one.
+ * Tabs saved before the project was part of every address (Q-37) open where `place` puts them,
+ * once (`placeSavedRoute`); the layout is saved in the new form at its next change. Returns the
+ * old route of each tab moved, with its new one.
  */
-export function placeSavedTabs(model: Model, lastProject: string | null): ReadonlyMap<AppPath, AppPath> {
+export function placeSavedTabs(model: Model, place: (route: AppPath) => AppPath): ReadonlyMap<AppPath, AppPath> {
   const placed = new Map<AppPath, AppPath>();
-  if (lastProject === null) return placed;
   for (const tab of tabsOf(model)) {
     const route = tabPlace(tab)?.route;
     if (route === undefined) continue;
-    const address = addressFrom(lastProject, route);
+    const address = place(route);
     if (address === route) continue;
     placed.set(route, address);
     model.doAction(movedTo(tab, address));

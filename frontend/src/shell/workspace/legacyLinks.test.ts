@@ -68,6 +68,11 @@ describe("addresses from before the project was part of every address (Q-37)", (
     expect(projectForPlace(["project-b"], "project-a", OPENABLE)).toEqual({ kind: "open", projectId: "project-b" });
   });
 
+  it("opens a change set under review and an import proposal in the change set's own project", () => {
+    expect(thingNamedBy("/reviews/change-1")).toEqual({ kind: "review", changeSetId: "change-1" });
+    expect(thingNamedBy("/import-proposals/change-2")).toEqual({ kind: "importProposal", changeSetId: "change-2" });
+  });
+
   it("opens a document in the project whose corpus holds it, at its version or its latest", () => {
     expect(thingNamedBy(currentPlaceOf(at("/sources/doc-1@v2")))).toEqual({ kind: "document", documentId: "doc-1", version: "v2" });
     expect(thingNamedBy("/documents/doc-1")).toEqual({ kind: "document", documentId: "doc-1", version: null });

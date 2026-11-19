@@ -49,7 +49,7 @@ function TabRouter({ controller, tabId, project, tabRoutes }: TabHostProps & { r
   const [router] = useState(() =>
     createMemoryRouter(
       [{ element: <TabPage controller={controller} tabId={tabId} />, children: [...(project === null ? tabRoutes.outside : tabRoutes.inProject)] }],
-      { initialEntries: [controller.routeOfTab(tabId)], ...(project === null ? {} : { basename: projectBase(project) }) },
+      { initialEntries: [controller.startOfTab(tabId)], ...(project === null ? {} : { basename: projectBase(project) }) },
     ),
   );
   useEffect(() => controller.mountTab(tabId, router), [controller, tabId, router]);
@@ -91,6 +91,6 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
 /** Lends the tab's draft guard to the owner, which asks it before the tab closes. */
 function TabGuard({ controller, tabId }: { controller: WorkspaceController; tabId: TabId }) {
   const { requestClose } = useContext(DraftGuardContext);
-  useEffect(() => controller.guardTab(tabId, requestClose), [controller, tabId, requestClose]);
+  useEffect(() => controller.guardTab(tabId, (close, kept) => { requestClose(close, undefined, kept); }), [controller, tabId, requestClose]);
   return null;
 }

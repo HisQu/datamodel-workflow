@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { readProject } from "../api/projectsApi";
+import { UiErrorException } from "../errors/uiError";
 import { ProjectListContext, useProjects, type ProjectListValue } from "./projectContext";
 import ProjectScopeProvider from "./ProjectScopeProvider";
 
@@ -33,7 +34,7 @@ async function render(...projects: (string | null)[]) {
   const root = createRoot(host);
   await act(async () => {
     root.render(createElement(ProjectListContext.Provider, { value: LIST },
-      ...projects.map((projectId, index) => createElement(ProjectScopeProvider, { key: index, projectId, outOfReach: createElement("p", null, "out of reach") }, createElement(Page)))));
+      ...projects.map((projectId, index) => createElement(ProjectScopeProvider, { key: index, projectId, outOfReach: createElement("p", null, "out of reach"), children: createElement(Page) }))));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -54,5 +55,14 @@ it("gives two tabs in two projects each their own project", async () => {
 it("says so in place of the page for a project the person can't open, and is in none outside every project", async () => {
   const shown = await render("project-gone", null);
   expect(shown.texts).toEqual(["out of reach", "none:…"]);
+  shown.unmount();
+});
+
+// Spec: the same answer: access that ended after the list was read says so too, by the server's refusal of the project.
+it("says so in place of the page when the server refuses a project the list still shows", async () => {
+  const refusal = { type: "urn:dmw:error:permission_denied", title: "", status: 403, detail: "", instance: "", code: "permission_denied", requestId: "", details: { reason: "project_access_ended" } };
+  vi.mocked(readProject).mockRejectedValueOnce(new UiErrorException({ kind: "problem", problem: refusal }));
+  const shown = await render("project-b");
+  expect(shown.texts).toEqual(["out of reach"]);
   shown.unmount();
 });

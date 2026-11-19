@@ -1,6 +1,6 @@
 import { createPath, type Location } from "react-router";
 import { readThread } from "../../api/threads/threadsApi";
-import { subjectRoute, translateLegacyLink } from "./legacyLinks";
+import { placeSavedRoute, subjectRoute, translateLegacyLink } from "./legacyLinks";
 import { readRecentlyClosed, type ClosedTab } from "./recentlyClosed";
 import { addTabToActiveGroup, freshLayout, placeSavedTabs, restoredLayout, selectTab, tabShowing, type TabLayoutModel } from "./tabs/tabLayout";
 import { canonicalAddress } from "./workspaceAddress";
@@ -18,8 +18,9 @@ export interface WorkspaceStart {
 
 /**
  * The layout the person saved (`saved`), with the window's address opened as a tab in it, or
- * a fresh one on that address. A tab already on it is focused. Tabs saved before Q-37 open in
- * `lastProject`, the project they showed (`placeSavedTabs`).
+ * a fresh one on that address. A tab already on it is focused. Tabs and recently closed tabs
+ * saved before Q-37 open in `lastProject`, the project they showed, or find their thing's own
+ * (`placeSavedRoute`).
  */
 export function startWorkspace(location: Location, saved: string | null, lastProject: string | null): WorkspaceStart {
   const { pathname, search, hash } = location;
@@ -31,7 +32,8 @@ export function startWorkspace(location: Location, saved: string | null, lastPro
 
   const restored = restoredLayout(saved);
   if (restored === null) return { model: freshLayout(start), recentlyClosed: [], pendingSide };
-  const placed = placeSavedTabs(restored, lastProject);
+  const place = (route: AppPath) => placeSavedRoute(lastProject, route);
+  const placed = placeSavedTabs(restored, place);
   const open = tabShowing(restored, placed.get(start) ?? start);
   if (open !== null) {
     restored.doAction(selectTab(open.getId()));
@@ -39,7 +41,8 @@ export function startWorkspace(location: Location, saved: string | null, lastPro
     const added = addTabToActiveGroup(restored, start);
     if (added !== null) restored.doAction(added.action);
   }
-  return { model: restored, recentlyClosed: readRecentlyClosed(saved), pendingSide };
+  const recentlyClosed = readRecentlyClosed(saved).map((closed) => ({ ...closed, route: place(closed.route) }));
+  return { model: restored, recentlyClosed, pendingSide };
 }
 
 /** Opens an old link's second page beside, through `openBeside`; the old `?beside=source` names a Run's subject, which only the server knows. */

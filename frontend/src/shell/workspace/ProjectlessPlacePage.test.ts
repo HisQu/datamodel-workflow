@@ -46,7 +46,7 @@ it.each([
 ])("opens %s", async (_kind, path, lastProject, expected) => {
   localStorage.setItem("dmw.selectedProject", lastProject);
   const page = await show(path);
-  expect(opened).toEqual([[expected, { replace: true }]]);
+  expect(opened).toEqual([[expected, { placement: "active", replace: true }]]);
   page.unmount();
 });
 
@@ -57,6 +57,6 @@ it("lets the person choose between two projects when nothing says which, and ope
   const choices = [...page.host.querySelectorAll("button")];
   expect(choices.map((button) => button.textContent)).toEqual(["Fictional letters", "Fictional registers"]);
   act(() => { choices[1]?.click(); });
-  expect(opened).toEqual([["/p/project-b/workflows", { replace: true }]]);
+  expect(opened).toEqual([["/p/project-b/workflows", { placement: "active", replace: true }]]);
   page.unmount();
 });

@@ -26,7 +26,7 @@ function start(path: string, lastProject: string | null = null) {
       const mounted = routers.get(id);
       if (mounted?.project === project) continue;
       mounted?.unmount();
-      const tabRouter = createMemoryRouter(PAGE_ROUTES, { initialEntries: [route], ...(project === null ? {} : { basename: `/p/${project}` }) });
+      const tabRouter = createMemoryRouter(PAGE_ROUTES, { initialEntries: [controller.startOfTab(id)], ...(project === null ? {} : { basename: `/p/${project}` }) });
       routers.set(id, { router: tabRouter, project, unmount: controller.mountTab(id, tabRouter) });
     }
   };
@@ -35,6 +35,7 @@ function start(path: string, lastProject: string | null = null) {
     controller,
     detach,
     mountAll,
+    windowRouter: router,
     address: () => createPath(router.state.location),
     active: () => controller.getSnapshot().activeTab,
     tabRouter: (id: string) => routers.get(id)?.router ?? createMemoryRouter(PAGE_ROUTES),
@@ -78,8 +79,9 @@ describe("tabs in projects (Q-37)", () => {
     await settle();
     before.detach();
 
+    // A Run knows its own project: its tab keeps the address, for its page to open it there.
     const restored = start("/documents", "project-a");
-    expect(restored.controller.getSnapshot().openRoutes).toEqual(["/p/project-a/documents", "/p/project-a/threads/run-1#4", "/profile"]);
+    expect(restored.controller.getSnapshot().openRoutes).toEqual(["/p/project-a/documents", "/threads/run-1#4", "/profile"]);
     restored.detach();
 
     // Without a project last worked in, every tab stays, on its address, for its page to find the project.
@@ -109,18 +111,38 @@ describe("tabs in projects (Q-37)", () => {
     expect([controller.getSnapshot().activeProject, address()]).toEqual(["project-b", "/p/project-b/threads"]);
   });
 
-  it("leaves the project for a page outside every project, and takes a full address of the tab's project as its place", async () => {
-    const { controller, active, tabRouter, mountAll, address } = start("/p/project-a/documents");
+  // Spec: F90 (window history follows the active tab) and the draft guard's promise that a kept draft stays: a Back
+  // into another project that the tab's guard refuses leaves the window where the tab is.
+  it("steps the window back where the tab is when its draft guard keeps the page against a Back into another project", async () => {
+    const { controller, active, mountAll, address, windowRouter } = start("/p/project-a/documents");
     const tab = active();
-    // As a `Link` in the project's router does: the basename comes first.
+    controller.moveActiveToProject("project-b");
+    mountAll();
+    await settle();
+    controller.guardTab(tab, (_close, kept) => { kept?.(); });
+
+    await windowRouter.navigate(-1);
+    await settle();
+    await settle();
+    expect([address(), controller.getSnapshot().tabProjects[tab]]).toEqual(["/p/project-b/documents", "project-b"]);
+  });
+
+  it("leaves the project for a page outside every project, and takes a full address of the tab's project as its place", async () => {
+    const { controller, active, tabRouter, mountAll, address, windowRouter } = start("/p/project-a/documents");
+    const tab = active();
+    // As a `Link` in the project's router does: the basename comes first. The page it came from stays a step back.
     await tabRouter(tab).navigate("/p/project-a/threads/run-1");
     await settle();
     expect(address()).toBe("/p/project-a/threads/run-1");
+    await windowRouter.navigate(-1);
+    await settle();
+    expect(address()).toBe("/p/project-a/documents");
 
-    await tabRouter(tab).navigate("/profile");
+    // What the link carries comes along into the page outside every project.
+    await tabRouter(tab).navigate("/profile", { state: { connectorGuide: "start" } });
     await settle();
     mountAll();
     await settle();
-    expect([address(), controller.getSnapshot().tabProjects[tab]]).toEqual(["/profile", null]);
+    expect([address(), controller.getSnapshot().tabProjects[tab], tabRouter(tab).state.location.state]).toEqual(["/profile", null, { connectorGuide: "start" }]);
   });
 });
