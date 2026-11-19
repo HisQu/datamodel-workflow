@@ -30,12 +30,13 @@ from dmw.content.process.definition_context import (
 from dmw.content.process.definition_values import FloatingItemSelector, PinnedItemSelector
 from dmw.content.process.selectors import FewShotExamplesSelector, RankedExamples, SelectorKind
 from dmw.content.process.step_inputs import InputSource, SelectorSource
+from dmw.content.process.tool_parameters import parameter_value_problem
 from dmw.content.process.tool_steps import (
     PROPOSED_CHANGE_SET_PART,
     BuiltinToolRef,
     CorpusProposalTarget,
 )
-from dmw.content.process.tools import ToolContent, parameter_value_problem
+from dmw.content.process.tools import ToolContent
 from dmw.content.process.value_kinds import OUTPUT_DESTINATIONS, OutputDestination, ValueKind
 from dmw.content.project.item_kinds import ProjectItemKind
 

@@ -28,14 +28,14 @@ from dmw.content.process.declarations.model import (
 from dmw.content.process.graph.declaration_triples import XSD_DOUBLE
 from dmw.content.process.graph.item_terms import START_MODES, STEP_ROLES
 from dmw.content.process.graph.vocabulary import DMWP
-from dmw.content.process.tools import (
+from dmw.content.process.tool_parameters import (
     BooleanParameter,
     EnumParameter,
     IntegerParameter,
-    ModelUse,
     NumberParameter,
     StringParameter,
 )
+from dmw.content.process.tools import ModelUse
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import (
@@ -53,7 +53,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.process.tools import ToolParameter
+    from dmw.content.process.tool_parameters import ToolParameter
     from dmw.content.process.workflows import StepStart, WorkflowRole
     from dmw.kernel.rdf import Quad, Term
 
@@ -288,11 +288,14 @@ class DeclarationReader:
     def _contract(self, contract: Iri) -> ToolParameter:
         datatype = self._iri(contract, SH["datatype"])
         default = self._json(contract)
-        description = self._optional_text(contract, SCHEMA["description"])
+        texts = {
+            "label": self._optional_text(contract, SCHEMA["name"]),
+            "description": self._optional_text(contract, SCHEMA["description"]),
+        }
         if self._has(contract, SH["in"]):
             values = tuple(_text(member) for member in self._list(self._iri(contract, SH["in"])))
             return EnumParameter.model_validate(
-                {"type": "enum", "values": values, "default": default, "description": description}
+                {"type": "enum", "values": values, "default": default, **texts}
             )
         if datatype == XSD["string"]:
             pattern = self._optional_text(contract, SCHEMA["valuePattern"])
@@ -301,18 +304,16 @@ class DeclarationReader:
                     "type": "string",
                     "pattern": pattern,
                     "default": default,
-                    "description": description,
+                    **texts,
                 }
             )
         if datatype == XSD["boolean"]:
-            return BooleanParameter.model_validate(
-                {"type": "boolean", "default": default, "description": description}
-            )
+            return BooleanParameter.model_validate({"type": "boolean", "default": default, **texts})
         bounds = {
             "minimum": self._optional_number(contract, SCHEMA["minValue"]),
             "maximum": self._optional_number(contract, SCHEMA["maxValue"]),
             "default": default,
-            "description": description,
+            **texts,
         }
         if datatype == XSD_INTEGER:
             return IntegerParameter.model_validate({"type": "integer", **bounds})

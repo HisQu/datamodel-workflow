@@ -38,14 +38,9 @@ from dmw.content.process.graph.process_graph import (
 )
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.steps import StepContent
+from dmw.content.process.tool_parameters import EnumParameter, NumberParameter
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
-from dmw.content.process.tools import (
-    EnumParameter,
-    NumberParameter,
-    ToolContent,
-    ToolInterface,
-    parse_tool,
-)
+from dmw.content.process.tools import ToolContent, ToolInterface, parse_tool
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError

@@ -87,7 +87,8 @@ if TYPE_CHECKING:
     from dmw.content.process.requirements import CapabilityRequirement
     from dmw.content.process.step_inputs import InputSlot, PlaceholderSource
     from dmw.content.process.steps import StepDefinition
-    from dmw.content.process.tools import ToolInterface, ToolParameter
+    from dmw.content.process.tool_parameters import ToolParameter
+    from dmw.content.process.tools import ToolInterface
     from dmw.content.project.item_kinds import ProjectItemKind
 
 ThreadBinding = Literal["subject", "corpus", "source_version"]

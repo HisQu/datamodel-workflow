@@ -21,7 +21,6 @@ from dmw.content.public.process import (
     SkillContent,
     StepContent,
     ToolContent,
-    ToolPart,
     ValueKind,
     WorkflowContent,
     translated,
@@ -180,16 +179,18 @@ class ToolTextsBody(_Body):
     def of(cls, tool: ToolContent, language: str | None) -> Self:
         texts = tool.part_texts(language)
 
-        def shown(part: ToolPart) -> dict[str, ToolPartTextBody]:
+        def shown(
+            parts: Mapping[str, tuple[str | None, str | None]],
+        ) -> dict[str, ToolPartTextBody]:
             return {
                 name: ToolPartTextBody(label=label, description=description)
-                for name, (label, description) in texts[part].items()
+                for name, (label, description) in parts.items()
             }
 
         return cls(
-            inputs=shown(ToolPart.INPUT),
-            settings=shown(ToolPart.SETTING),
-            outputs=shown(ToolPart.OUTPUT),
+            inputs=shown(texts.inputs),
+            settings=shown(texts.settings),
+            outputs=shown(texts.outputs),
         )
 
 

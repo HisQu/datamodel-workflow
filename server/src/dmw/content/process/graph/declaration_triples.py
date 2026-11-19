@@ -47,14 +47,14 @@ from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.requirements import AtLeastRequirement
 from dmw.content.process.steps import StepContent
-from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
-from dmw.content.process.tools import (
+from dmw.content.process.tool_parameters import (
     EnumParameter,
     IntegerParameter,
     NumberParameter,
     StringParameter,
-    ToolContent,
 )
+from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
+from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
@@ -82,7 +82,8 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader
     from dmw.content.process.steps import StepDefinition
-    from dmw.content.process.tools import ToolInterface, ToolParameter
+    from dmw.content.process.tool_parameters import ToolParameter
+    from dmw.content.process.tools import ToolInterface
     from dmw.kernel.instance_iris import InstanceIris
     from dmw.kernel.refs import VersionRef
 
@@ -174,9 +175,11 @@ def tool_statements(
 
 
 def contract_statements(contract: Iri, parameter: ToolParameter) -> Iterator[Statement]:
-    """A tool parameter's contract (P-2): its type, bounds, pattern or choices, default and
-    description."""
+    """A tool parameter's contract (P-2): its type, bounds, pattern or choices, default,
+    label and description."""
     yield contract, RDF_TYPE, SCHEMA["PropertyValueSpecification"]
+    if parameter.label is not None:
+        yield contract, SCHEMA["name"], Literal(parameter.label)
     yield contract, SH["datatype"], Iri(parameter_base(parameter.type).value)
     match parameter:
         case IntegerParameter() | NumberParameter():
