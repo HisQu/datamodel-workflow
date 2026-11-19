@@ -4,17 +4,18 @@ import { Layout, showPopupMenu, TabNode, type IIcons, type NodeMouseEvent } from
 import "flexlayout-react/style/light.css";
 import { useCallback, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import type { RouteObject } from "react-router";
 import type { WorkspaceController } from "../workspaceController";
+import type { TabRoutes } from "../workspaceTypes";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import IconButton from "../../../ui/buttons/IconButton";
 import AnchoredTooltip from "../../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
-import { pathnameOf } from "../workspaceAddress";
+import { placePathnameOf } from "../workspaceAddress";
 import { tabPlace } from "./tabLayout";
 import { layoutString, PAGE_LABELS } from "./tabLabels";
 import TabHost from "./TabHost";
+import { useProjectList } from "../../../projects/projectContext";
 
 const ICONS: IIcons = {
   close: <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />,
@@ -23,7 +24,7 @@ const ICONS: IIcons = {
 
 interface TabLayoutViewProps {
   readonly controller: WorkspaceController;
-  readonly tabRoutes: readonly RouteObject[];
+  readonly tabRoutes: TabRoutes;
 }
 
 /**
@@ -33,12 +34,14 @@ interface TabLayoutViewProps {
  */
 export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewProps) {
   const { t } = useTranslation();
-  const { recentlyClosed } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const { recentlyClosed, tabProjects } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const { projects } = useProjectList();
+  const projectName = (projectId: string | null) => (projectId === null || projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId)?.name ?? null);
   const tooltip = useAnchoredTooltip<string>();
   const factory = useCallback(
     (node: TabNode) => {
       const place = tabPlace(node);
-      return place === null ? null : <TabHost controller={controller} tabId={node.getId()} route={place.route} tabRoutes={tabRoutes} />;
+      return place === null ? null : <TabHost controller={controller} tabId={node.getId()} tabRoutes={tabRoutes} />;
     },
     [controller, tabRoutes],
   );
@@ -93,12 +96,20 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       i18nTranslator={translate}
       icons={ICONS}
       onRenderTab={(node, values) => {
-        const path = pathnameOf(tabPlace(node)?.route ?? "");
+        const path = placePathnameOf(tabPlace(node)?.route ?? "");
         const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
           ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
         const title = layoutString(node.getName(), t);
+        // Two projects in two tabs (Q-37): the hover names each tab's project; the title names what it shows.
+        const project = tabProjects[node.getId()] ?? null;
+        const inProject = projectName(project);
+        const hover = inProject === null ? title : `${title} · ${t("shell.tabs.inProject", { project: inProject })}`;
         values.leading = <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />;
-        values.content = <span {...tooltip.hoverProps(title)}>{title}</span>;
+        values.content = (
+          <span className="flex min-w-0 items-center gap-1.5" {...tooltip.hoverProps(hover)}>
+            <span className="truncate">{title}</span>
+          </span>
+        );
       }}
       onRenderTabSet={(group, values) => {
         const from = group.getSelectedNode();
@@ -127,7 +138,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
                     { key: "closed", label: t("shell.tabs.recentlyClosed"), disabled: true },
                   ]),
                   ...recentlyClosed.map((closed, index) => {
-                    const path = pathnameOf(closed.route);
+                    const path = placePathnameOf(closed.route);
                     const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
                       ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
                     return {

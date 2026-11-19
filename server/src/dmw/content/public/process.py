@@ -69,7 +69,7 @@ from dmw.content.process.declarations.model import (
     OutputDeclaration,
     WorkflowInputDeclaration,
 )
-from dmw.content.process.declarations.step_axes import KIND_AXES, KindAxes, StepKind
+from dmw.content.process.declarations.step_axes import KIND_AXES, StepKind
 from dmw.content.process.declarations.step_declarations import (
     ROUTE_TYPE,
     InputTarget,
@@ -80,8 +80,8 @@ from dmw.content.process.declarations.step_declarations import (
     step_declarations,
 )
 from dmw.content.process.declarations.step_needs import NOTHING_NEEDED, NeededSteps, needed_steps
-from dmw.content.process.declarations.step_values import StepValues, step_values
-from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.step_values import step_values
+from dmw.content.process.declarations.value_sources import ValueSource, handed_on
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_rules import DefinitionProblem
 from dmw.content.process.definition_values import (
@@ -192,6 +192,14 @@ from dmw.content.process.talk_steps import (
     TalkStepDefinition,
 )
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
+from dmw.content.process.tool_parameters import (
+    EnumParameter,
+    IntegerParameter,
+    NumberParameter,
+    StringParameter,
+    ToolParameter,
+    parameter_value_problem,
+)
 from dmw.content.process.tool_steps import (
     PROPOSED_CHANGE_SET_PART,
     BuiltinToolRef,
@@ -204,19 +212,13 @@ from dmw.content.process.tool_steps import (
     parse_tool_reference,
 )
 from dmw.content.process.tools import (
-    EnumParameter,
-    IntegerParameter,
     ModelLocation,
     ModelUse,
-    NumberParameter,
-    StringParameter,
     ToolContent,
     ToolInput,
     ToolInterface,
     ToolModel,
-    ToolParameter,
     ToolRuntime,
-    parameter_value_problem,
 )
 from dmw.content.process.translations import (
     Translation,
@@ -353,7 +355,6 @@ __all__ = [
     "ItemValue",
     "ItemValueSelector",
     "KeepMemoryResponse",
-    "KindAxes",
     "Label",
     "LabelListContent",
     "LabelListSelector",
@@ -424,7 +425,6 @@ __all__ = [
     "StepPlan",
     "StepStart",
     "StepUse",
-    "StepValues",
     "StringParameter",
     "SubWorkflowUse",
     "SubjectRendering",
@@ -471,6 +471,7 @@ __all__ = [
     "core_types",
     "dmw_vocabulary_summaries",
     "given_value_problems",
+    "handed_on",
     "held_item_kinds",
     "input_target",
     "listed_references",

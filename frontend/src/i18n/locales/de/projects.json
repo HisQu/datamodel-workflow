@@ -47,7 +47,32 @@
     "switch": "Wechseln zu"
   },
   "needed": {"action": "Zu den Projekten", "title": "Wählen Sie zuerst ein Projekt"},
+  "outOfReach": {
+    "action": "Alle Projekte",
+    "text": "Vielleicht wurde es gelöscht, oder Ihr Zugang ist beendet. Bitten Sie eine Person, die das Projekt verwaltet, Sie wieder aufzunehmen.",
+    "title": "Dieses Projekt können Sie nicht öffnen"
+  },
   "picker": {"choose": "Projekt wählen…", "label": "Projekt"},
+  "placeChooser": {
+    "none": "Diese Adresse nennt kein Projekt, und es gibt kein Projekt, in dem Sie sie öffnen können.",
+    "text": "Diese Adresse nennt kein Projekt. Wählen Sie das Projekt, in dem sie öffnen soll.",
+    "title": "In welchem Projekt soll das öffnen?"
+  },
+  "placeGate": {
+    "things": {
+      "batch": "diese Stapelverarbeitung",
+      "dataModelVersion": "diese Inhaltsversion",
+      "document": "dieses Dokument",
+      "importProposal": "diesen Importvorschlag",
+      "item": "dieses Element",
+      "place": "diese Adresse",
+      "preparation": "diese Vorbereitung",
+      "release": "diese Datenveröffentlichung",
+      "review": "dieses Review",
+      "run": "diesen Durchlauf"
+    },
+    "title": "DMW konnte {{thing}} nicht öffnen"
+  },
   "settings": {
     "danger": {
       "confirm": "Projekt löschen",

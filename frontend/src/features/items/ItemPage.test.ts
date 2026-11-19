@@ -48,6 +48,12 @@ vi.mock("../../api/content/itemsApi", () => ({
     definition,
     markdown: null,
     environment: { requires_python: "==3.13.*", dependencies: ["dmw-fictional-converter==1.0.0"], exclude_newer: "2026-10-01T00:00:00Z" },
+    // The parts' texts as the server gives them in the page's language; the output has none.
+    toolTexts: {
+      inputs: { source: { label: "Register file", description: "The register file." } },
+      settings: { keep_layout: { label: null, description: "Keep the register's line breaks." } },
+      outputs: { corpus: { label: null, description: null } },
+    },
   }),
   readItemFile: () => Promise.resolve(storedFile),
 }));
@@ -91,7 +97,23 @@ describe("a tool's page", () => {
     expect(views.map((view) => [view.dataset["language"], view.textContent])).toEqual([["python", code]]);
     expect(container.textContent).not.toContain('"code":');
     expect(container.textContent).toContain(i18n.t("authoring.toolPage.takes"));
-    expect(container.textContent).toContain("dmw-fictional-converter");
+  });
+
+  it("keeps the packages behind a closed fold that counts them (IM-RULES P-C)", async () => {
+    await openToolPage();
+    const fold = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("authoring.toolPage.packages", { count: 1 }));
+    const section = fold?.closest("section");
+    expect(section?.textContent).not.toContain("dmw-fictional-converter");
+    await act(async () => { fold?.click(); await Promise.resolve(); });
+    expect(section?.textContent).toContain("dmw-fictional-converter");
+  });
+
+  it("names each part by its label where it has one and explains it", async () => {
+    await openToolPage();
+    const titles = [...container.querySelectorAll("li .font-medium")].map((title) => title.textContent);
+    expect(titles).toEqual(["Register file", "keep_layout", "corpus"]);
+    expect(container.textContent).toContain("The register file.");
+    expect(container.textContent).toContain("Keep the register's line breaks.");
   });
 
   it("says a yes-or-no setting's default in the page's language", async () => {
@@ -101,12 +123,16 @@ describe("a tool's page", () => {
     expect(container.textContent).not.toContain("false");
   });
 
-  it("keeps the tool's reference inside the stored-file fold (P-F)", async () => {
+  it("keeps the stored file and the tool's reference inside a closed fold (P-F)", async () => {
     await openToolPage();
     const id = reference.split("@")[0] ?? reference;
     // What a person reads or hovers: text and tooltips; a link's address is not shown.
-    const outside = [...container.querySelectorAll("*")].filter((element) => element.closest("details") === null);
-    const shows = outside.flatMap((element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? "").concat(element.getAttribute("title") ?? ""));
-    expect(shows.filter((text) => text.includes(id))).toEqual([]);
+    const shows = () => [...container.querySelectorAll("*")].flatMap((element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? "").concat(element.getAttribute("title") ?? ""));
+    expect(shows().filter((text) => text.includes(id))).toEqual([]);
+    const fold = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("authoring.toolPage.storedFile"));
+    const section = fold?.closest("section");
+    await act(async () => { fold?.click(); await Promise.resolve(); });
+    await vi.waitFor(() => { expect(section?.textContent).toContain('# name = "convert_fictional_register"'); });
+    expect(section?.querySelector(`[aria-label="${i18n.t("common.copyReference.label")}"]`)).not.toBeNull();
   });
 });

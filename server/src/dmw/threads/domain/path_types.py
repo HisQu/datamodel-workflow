@@ -8,10 +8,11 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal
 
-from dmw.content.public.process import DESTINATION_SEPARATOR, OutputPartName
+from dmw.content.public.process import DESTINATION_SEPARATOR, OutputPartName, handed_on
+from dmw.threads.domain.lifecycles import StepProgressState
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
     from datetime import datetime
 
     from pydantic import JsonValue
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
-    from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
+    from dmw.threads.domain.lifecycles import ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StepPlacement, StructuredOutput
     from dmw.threads.domain.workflow_event_entries import RunValues
@@ -127,6 +128,16 @@ class WorkflowOutline:
                 found.append(step)
                 reviewed.add(step.key)
         return tuple(found)
+
+    def handed_on(
+        self, progress: Mapping[str, StepProgress], outputs: Collection[tuple[str, str]]
+    ) -> Mapping[tuple[str, str], tuple[str, str]]:
+        """What each review passed over hands on, by module B's rule (`handed_on`)."""
+        return handed_on(
+            {step.key: step.reviews for step in self.steps if step.reviews is not None},
+            {key for key, found in progress.items() if found.state is StepProgressState.SKIPPED},
+            outputs,
+        )
 
     def takes_up_review(self, key: str) -> bool:
         """Whether a later step takes this review up when it is passed over: a step that
@@ -324,6 +335,10 @@ class PathView:
     up to it start by themselves, also those that start on request."""
     run_values: RunValues | None = None
     """The values sent with that run for its current step, until that step is requested."""
+    handed_on: Mapping[tuple[str, str], tuple[str, str]] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+    """Each passed-over review's result → the part it hands on (`WorkflowOutline.handed_on`)."""
     sent_back_comments: Mapping[str, UncoveredMessage] = field(
         default_factory=lambda: MappingProxyType({})
     )

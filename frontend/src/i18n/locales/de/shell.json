@@ -18,6 +18,7 @@
     "count_one": "{{count}} Tab",
     "count_other": "{{count}} Tabs",
     "failed": "Diese Seite ließ sich nicht anzeigen.",
+    "inProject": "In {{project}}",
     "more": "Weitere Tabs",
     "moveBeside": "Zur Seite verschieben",
     "moveGroup": "Diese Gruppe verschieben",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { parsePath, useLocation, useNavigate, useParams } from "react-router";
 import { findLatestDocumentVersion } from "../../../api/content/sourcesApi";
 import { appPaths, segmentPathOfFragment } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -38,14 +38,16 @@ export default function SourceDocumentPage() {
 function LatestDocumentVersion({ documentId, segmentPath }: { documentId: string; segmentPath: string | null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // The view state the address holds (a pane beside, a display mode) stays when the version is pinned.
+  const { search } = useLocation();
   const load = useCallback((signal: AbortSignal) => findLatestDocumentVersion(documentId, signal), [documentId]);
   const { state: latest, reload } = useLoad(load);
 
   useEffect(() => {
     if (latest.status === "loaded") {
-      void navigate(appPaths.sourceDocument(latest.value, segmentPath), { replace: true });
+      void navigate({ ...parsePath(appPaths.sourceDocument(latest.value, segmentPath)), search }, { replace: true });
     }
-  }, [latest, navigate, segmentPath]);
+  }, [latest, navigate, segmentPath, search]);
 
   if (latest.status === "failed") {
     return <ErrorNotice error={latest.error} onRetry={reload} className="p-4" />;

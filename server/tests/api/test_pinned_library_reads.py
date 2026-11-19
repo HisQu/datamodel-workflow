@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api import application
+from dmw.kernel.ids import ItemId
 from tests.api.project_groups import curate_kind, curates
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -101,6 +102,8 @@ def _read_through_the_pin(client: TestClient) -> None:
     [reference] = [at(item, "new") for item in each(view, "items") if at(item, "kind") == "prompt"]
     item_path = f"/api/content/items/{reference}"
     _assert_problem(client.get(item_path, headers=reader), 403, "permission_denied")
+    # Before the pin no project shows the item to the reader: its projects are refused as it is.
+    assert _same_answer(client, reader, str(reference)) == 403
 
     library = client.get(f"/api/projects/{library_id}/content", headers=administrator).json()
     pin = _bindings("project", {library_id: library["latest_version"]})
@@ -125,3 +128,48 @@ def _read_through_the_pin(client: TestClient) -> None:
     draft_path = f"/api/content/items/{unpublished}"
     _assert_problem(client.get(draft_path, headers=reader), 403, "permission_denied")
     _assert_problem(client.get(f"{draft_path}/file", headers=reader), 403, "permission_denied")
+    _answers_where_the_item_shows(
+        client,
+        reader,
+        administrator,
+        pinned=str(reference),
+        unpublished=str(unpublished),
+        project_id=project_id,
+    )
+
+
+def _same_answer(client: TestClient, headers: dict[str, str], reference: str) -> int:
+    """The projects of an item version answer a refusal or a miss exactly as the item's own
+    read does: the same status and problem, apart from the address asked and its request ID."""
+    read = client.get(f"/api/content/items/{reference}", headers=headers)
+    listed = client.get(f"/api/content/items/{reference}/projects", headers=headers)
+    assert listed.status_code == read.status_code, listed.text
+    asked = {"instance", "request_id"}
+    read_problem: dict[str, JsonValue] = read.json()
+    listed_problem: dict[str, JsonValue] = listed.json()
+    assert {key: value for key, value in listed_problem.items() if key not in asked} == {
+        key: value for key, value in read_problem.items() if key not in asked
+    }
+    return read.status_code
+
+
+def _answers_where_the_item_shows(
+    client: TestClient,
+    reader: dict[str, str],
+    administrator: dict[str, str],
+    *,
+    pinned: str,
+    unpublished: str,
+    project_id: str,
+) -> None:
+    """Spec: Q-37 cut 2: a page of an item opens in a project that shows it to the caller. The
+    reader can't read the library, which owns the item, so only the project pinning it shows it."""
+    listed = client.get(f"/api/content/items/{pinned}/projects", headers=reader)
+    assert listed.status_code == 200, listed.text
+    assert listed.json() == {"project_ids": [project_id]}
+    # The library's draft: refused, as its read is.
+    assert _same_answer(client, reader, unpublished) == 403
+    # An item no project holds, and a version its item never had: not found, as their reads are.
+    item_id = pinned.split("@", 1)[0]
+    assert _same_answer(client, reader, f"{ItemId.generate()}@{'1' * 40}") == 404
+    assert _same_answer(client, administrator, f"{item_id}@{'2' * 40}") == 404

@@ -129,11 +129,12 @@ def read_output(context: InputContext, slot: str) -> PartOutput | None:
 def wired_or_carried(
     view: PathView, step: OutlineStep | None, slot: str
 ) -> tuple[PartOutput, str] | None:
-    """The latest output of the part a step's slot is wired to, else the output a switch
-    carried into it (F126), each with its part."""
+    """The latest output of the part a step's slot is wired to, or that a review passed over
+    hands on (`PathView.handed_on`), else the output a switch carried into it (F126)."""
     if step is None:
         return None
     binding = step.input_bindings.get(slot)
+    binding = None if binding is None else view.handed_on.get(binding, binding)
     wired = view.outputs.get(binding) if binding is not None else None
     if binding is not None and wired is not None:
         return wired, binding[1]

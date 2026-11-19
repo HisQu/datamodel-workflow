@@ -12,7 +12,7 @@ from dmw.content.process.datatypes.base_types import REPRESENTATIONS, BaseType, 
 from dmw.content.process.datatypes.type_model import item_class
 from dmw.content.process.graph.item_terms import version_classes
 from dmw.content.process.steps import StepContent
-from dmw.content.process.tools import (
+from dmw.content.process.tool_parameters import (
     BooleanParameter,
     IntegerParameter,
     NumberParameter,

@@ -28,7 +28,7 @@
   "parameters": {"inline": false},
   "propose": null,
   "requirements": [],
-  "tool": "01a15806-d722-75c5-a78e-28c1322e487b@b29718f23365b21cd56e3c7d4a0354e077e2d7d3",
+  "tool": "01a15806-d722-75c5-a78e-28c1322e487b@8bc6564ba39280c1eb567b8f6224b1d0b73259e6",
   "translations": {
     "de": {
       "description": "Schreibt in jedem Kopf und Untereintrag der Korpusversion, der noch keine Vektoren hat, die Abkürzungen mit der einen Abkürzungstabelle des Projekts aus.",

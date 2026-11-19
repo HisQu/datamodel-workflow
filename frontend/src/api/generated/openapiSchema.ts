@@ -2266,6 +2266,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/items/{reference}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The projects in which the caller may see an exact item version
+         * @description Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears. Refused and not found exactly as the item itself is.
+         */
+        get: operations["item_projects_api_content_items__reference__projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/process-terms": {
         parameters: {
             query?: never;
@@ -6317,7 +6337,7 @@ export interface components {
             takes_value: boolean;
             /** @description The value from its source; `null` from the context, a wire, or missing. */
             value: components["schemas"]["JsonValue"];
-            /** @description `wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
+            /** @description `wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
             value_source: components["schemas"]["ValueSource"];
             /** @description The earlier step and part it is wired to; `null` if it is not. */
             wired_from: components["schemas"]["WireBody"] | null;
@@ -6694,6 +6714,7 @@ export interface components {
             default?: boolean | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -9677,6 +9698,7 @@ export interface components {
             default?: string | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -11587,6 +11609,7 @@ export interface components {
             default?: number | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /** Maximum */
             maximum?: number | null;
             /** Minimum */
@@ -11953,6 +11976,14 @@ export interface components {
             workflow: string | null;
         };
         ItemName: string;
+        /** ItemProjectsBody */
+        ItemProjectsBody: {
+            /**
+             * Project Ids
+             * @description The projects the caller may read that show the item version, its own first.
+             */
+            project_ids: string[];
+        };
         /** ItemReadBody */
         ItemReadBody: {
             kind: components["schemas"]["ItemReadKind"];
@@ -12069,6 +12100,8 @@ export interface components {
             rdf: components["schemas"]["RdfItemBody"] | null;
             /** Reference */
             reference: string;
+            /** @description Tools only: the texts of what it takes and gives. */
+            tool_texts?: components["schemas"]["ToolTextsBody"] | null;
         };
         /** ItemVersionOriginBody */
         ItemVersionOriginBody: {
@@ -13248,6 +13281,7 @@ export interface components {
             default?: number | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /** Maximum */
             maximum?: number | null;
             /** Minimum */
@@ -14102,7 +14136,7 @@ export interface components {
             takes_value: boolean;
             /** @description The value from its source; `null` from the context, a wire, or missing. */
             value: components["schemas"]["JsonValue"];
-            /** @description `wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
+            /** @description `wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
             value_source: components["schemas"]["ValueSource"];
             /** @description The earlier step and part it is wired to; `null` if it is not. */
             wired_from: components["schemas"]["WireBody"] | null;
@@ -18253,6 +18287,7 @@ export interface components {
             default?: string | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /** Pattern */
             pattern?: string | null;
             /**
@@ -19521,7 +19556,7 @@ export interface components {
             runtime: components["schemas"]["ToolRuntime"];
             /** Translations */
             translations?: {
-                [key: string]: components["schemas"]["Translation"];
+                [key: string]: components["schemas"]["ToolTranslation"];
             } | null;
         };
         /**
@@ -19549,6 +19584,7 @@ export interface components {
             accepts: components["schemas"]["ValueKind"][];
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /** Required */
             required: boolean;
         };
@@ -19690,8 +19726,19 @@ export interface components {
             /** Description */
             description?: string | null;
             kind: components["schemas"]["ValueKind"];
+            label?: components["schemas"]["ItemName"] | null;
         };
         ToolParameter: components["schemas"]["BooleanParameter"] | components["schemas"]["IntegerParameter"] | components["schemas"]["NumberParameter"] | components["schemas"]["StringParameter"] | components["schemas"]["EnumParameter"];
+        /** ToolPartTextBody */
+        ToolPartTextBody: {
+            /** Description */
+            description: string | null;
+            /**
+             * Label
+             * @description Null where the tool gives none: show its name.
+             */
+            label: string | null;
+        };
         /** ToolPermissions */
         ToolPermissions: {
             /** Dmw */
@@ -19867,6 +19914,70 @@ export interface components {
             output_megabytes: number | null;
             /** Timeout Seconds */
             timeout_seconds: number | null;
+        };
+        /**
+         * ToolTextsBody
+         * @description What a person reads about a tool's inputs, settings and outputs, by name, in their
+         *     language where the tool has one (`translated_part`).
+         */
+        ToolTextsBody: {
+            /** Inputs */
+            inputs: {
+                [key: string]: components["schemas"]["ToolPartTextBody"];
+            };
+            /** Outputs */
+            outputs: {
+                [key: string]: components["schemas"]["ToolPartTextBody"];
+            };
+            /** Settings */
+            settings: {
+                [key: string]: components["schemas"]["ToolPartTextBody"];
+            };
+        };
+        /**
+         * ToolTranslation
+         * @description A tool's texts in one more language: a step's (it inherits `input_labels`), and the
+         *     descriptions of its inputs and the labels and descriptions of its settings and outputs,
+         *     by name, so a person reads what the tool takes and gives in their language.
+         */
+        ToolTranslation: {
+            /** Abstract Steps */
+            abstract_steps?: {
+                [key: string]: components["schemas"]["AbstractStepText"];
+            } | null;
+            /** Choice Labels */
+            choice_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
+            /** Description */
+            description: string;
+            /** Input Descriptions */
+            input_descriptions?: {
+                [key: string]: string;
+            } | null;
+            /** Input Labels */
+            input_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
+            /** Instructions */
+            instructions?: string | null;
+            name: components["schemas"]["ItemName"];
+            /** Output Descriptions */
+            output_descriptions?: {
+                [key: string]: string;
+            } | null;
+            /** Output Labels */
+            output_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
+            /** Setting Descriptions */
+            setting_descriptions?: {
+                [key: string]: string;
+            } | null;
+            /** Setting Labels */
+            setting_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
         };
         /**
          * ToolTurnFinishedPayload
@@ -20661,7 +20772,7 @@ export interface components {
          * ValueSource
          * @enum {string}
          */
-        ValueSource: "run_value" | "wired_output" | "carried_output" | "context" | "workflow_default" | "step_default" | "project_item" | "wired_pending" | "missing";
+        ValueSource: "run_value" | "wired_output" | "carried_output" | "context" | "workflow_default" | "step_default" | "project_item" | "handed_on" | "wired_pending" | "missing";
         VariableName: string;
         /**
          * VersionBump
@@ -32107,6 +32218,87 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    item_projects_api_content_items__reference__projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemProjectsBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

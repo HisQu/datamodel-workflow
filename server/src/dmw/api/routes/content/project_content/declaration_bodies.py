@@ -129,8 +129,10 @@ class WireBody(Body):
 
 class PlannedInputBody(DeclaredInputBody):
     value_source: ValueSource = Field(
-        description="`wired_output`: the wired step's output fills it; `wired_pending`: the "
-        "wired step fills it when it runs; a default when it ran and gave nothing."
+        description="`wired_output`: the wired step's output fills it; `handed_on`: the wired "
+        "review was passed over and hands on, unreviewed, the output it reviewed; "
+        "`wired_pending`: the wired step fills it when it runs; a default when it ran and gave "
+        "nothing."
     )
     value: JsonValue = Field(
         description="The value from its source; `null` from the context, a wire, or missing."

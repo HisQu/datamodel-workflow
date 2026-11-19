@@ -5,27 +5,25 @@ steps with them before a start, a Thread plans its steps with what has run, and 
 resolves its values by them (`step_values.py`). Pure.
 
 - **Sources**, the most specific first: this run's value; the output of the earlier step
-  the input is wired to (`wired_output`); an output an earlier Workflow of the Thread made,
-  carried in when the Thread switched to this one (`carried_output`, F126); for a binding
-  input, the context; while the wired step has not run, that step (`wired_pending`: "Filled
-  by <step> when it runs"); the Workflow's default; the step's default. A wired input whose
-  step ran and gave nothing takes the default, as an unwired one does.
+  the input is wired to (`wired_output`), or the part a passed-over review hands on
+  (`handed_on`, ADR-0047 D3); an output an earlier Workflow of the Thread made, carried in
+  when the Thread switched to this one (`carried_output`, F126); for a binding input, the
+  context; while the wired step has not run, that step (`wired_pending`); the Workflow's
+  default; the step's default. A wired step that ran and gave nothing leaves the default.
 - **Carried** (F126). A switch offers the outputs made so far to the first step's slots
   nothing else fills: no run value, no wire to the Workflow's own steps, no default. Each
   takes the newest output it takes whichever type it turns out to be (`fitting.takes`); the
   person may choose another. A later step's input is asked when it is due (W-7 B).
-- **Waiting.** A step waits for the steps that will fill its pending inputs. It is ready
-  when it waits for none and nothing is missing or invalid.
-- **Asked here** (proxied). The required inputs that nothing fills of each step a step waits
-  for, and of the steps those wait for, recursively, are asked at the step that waits. The
-  person fills them once there; each value goes to the step that takes it, by destination
-  (`<flat step key>.<input>`). A step is visited once, so a cycle ends.
+- **Waiting** for the steps that fill its pending inputs; ready with none, nothing missing.
+- **Asked here** (proxied). The required inputs nothing fills of each step a step waits
+  for, and of the steps those wait for, recursively, are asked once at the step that waits;
+  each value goes to the step that takes it, by destination (`<flat step key>.<input>`). A
+  step is visited once, so a cycle ends.
 - **A person** gives a required input a run's value fills when no source does, and picks
   the entry an input reads when nothing at hand fills it. A placement needs a person when
-  one of its inputs asks one before anything ran, or when a person answers it; otherwise
-  its inputs are covered by wires, defaults and the Thread's data (Johannes, 30 Oct 11:35;
-  "Yes", 14:20). A Thread plans with what has run (`WorkflowPlanner`), and its runner
-  waits for what a person still gives.
+  one of its inputs asks one before anything ran, or when a person answers it (Johannes,
+  30 Oct 11:35; "Yes", 14:20). A Thread plans with what has run (`WorkflowPlanner`), and
+  its runner waits for what a person still gives.
 """
 
 from __future__ import annotations
@@ -85,7 +83,9 @@ type Wire = tuple[str, str]
 """(flat key of the earlier step, its output part)."""
 
 _NO_VALUES: Final[Mapping[str, JsonValue]] = MappingProxyType({})
-_AT_HAND: Final = frozenset({ValueSource.RUN_VALUE, ValueSource.WIRED_OUTPUT})
+_AT_HAND: Final = frozenset(
+    {ValueSource.RUN_VALUE, ValueSource.WIRED_OUTPUT, ValueSource.HANDED_ON}
+)
 """The sources a slot takes before an output carried in by a switch (F126)."""
 
 
@@ -109,6 +109,8 @@ class WiringFacts:
     carried: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
     """The inputs an output of an earlier Workflow of the Thread fills, by destination, each
     with what it gave as far as the caller shows it (F126)."""
+    handed_on: Mapping[Wire, Wire] = field(default_factory=lambda: MappingProxyType({}))
+    """Each passed-over review's result → the part it hands on (`step_needs.handed_on`)."""
     bound_roles: frozenset[str] | None = None
     """The roles the project's bindings assign at the content version (PG-5); `None` while not
     read, which counts a role as assigned."""
@@ -391,6 +393,8 @@ def _source(  # noqa: PLR0913 - one input and everything that may fill it
         return ValueSource.RUN_VALUE, values[declaration.name]
     if wire is not None and wire in facts.produced:
         return ValueSource.WIRED_OUTPUT, facts.outputs.get(wire)
+    if wire is not None and (wire := facts.handed_on.get(wire, wire)) in facts.produced:
+        return ValueSource.HANDED_ON, facts.outputs.get(wire)
     if target is InputTarget.BINDING:
         found = filled(facts.available, declaration, types)
         return (ValueSource.CONTEXT if found else ValueSource.MISSING), None

@@ -1,4 +1,4 @@
-import type { Path } from "react-router";
+import type { Path, RouteObject } from "react-router";
 import type { ClosedTab } from "./recentlyClosed";
 
 /**
@@ -10,8 +10,9 @@ import type { ClosedTab } from "./recentlyClosed";
 
 /**
  * A path of this app, built by `appPaths`: it carries exact versions, segment references
- * and entry anchors (`/documents/<id>@<version>#<segment>`, `/threads/<id>#12`). Paths
- * outside the app (`//host`, a scheme) are refused.
+ * and entry anchors (`/documents/<id>@<version>#<segment>`, `/threads/<id>#12`). A place a
+ * page builds opens in its tab's project; `placeAddress` names another project's (Q-37).
+ * Paths outside the app (`//host`, a scheme) are refused.
  */
 export type AppPath = string;
 
@@ -30,6 +31,16 @@ export interface WorkspaceSnapshot {
   readonly tabNames: readonly string[];
   readonly closedSidebars: readonly TabId[];
   readonly recentlyClosed: readonly ClosedTab[];
+  /** The project each tab is in, as its address names it (Q-37); `null` outside every project. */
+  readonly tabProjects: Readonly<Record<TabId, string | null>>;
+  /** The active tab's project: the one the project menu names. */
+  readonly activeProject: string | null;
+}
+
+/** The pages a work tab routes (Q-37): those in a project, under its `/p/<project>` basename, and those outside every project. */
+export interface TabRoutes {
+  readonly inProject: readonly RouteObject[];
+  readonly outside: readonly RouteObject[];
 }
 
 /**
@@ -55,6 +66,8 @@ export interface Workspace {
   readonly isActive: boolean;
   /** Opens `route`; `placement` defaults to `active`. Leaving an unsaved draft asks through its tab's draft guard. */
   readonly open: (route: AppPath, options?: OpenOptions) => void;
+  /** The full address `route` opens from the calling tab: a place is in the tab's project (Q-37). For a link's `href` and an address to copy. */
+  readonly addressOf: (route: AppPath) => AppPath;
   /** Closes the calling tab, after its draft guard; the last tab gives way to the Threads inbox. */
   readonly close: () => void;
   /** Names the calling tab after its page; `null` goes back to the section's name. Pages use `useTabTitle`. */

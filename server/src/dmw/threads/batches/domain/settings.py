@@ -39,6 +39,7 @@ def defers_waiting_step(  # noqa: PLR0913 - the setting, the unit, and the step'
     reviews_a_result: bool,
     decides_results: bool,
     needed_later: bool,
+    handed_on: bool = False,
 ) -> bool:
     """Whether a batch item's waiting step is deferred ("review at the end"; the draft record
     "A step can be skipped only when no later step needs what it delivers", D3, built
@@ -48,12 +49,14 @@ def defers_waiting_step(  # noqa: PLR0913 - the setting, the unit, and the step'
     deferred review is taken up, so it waits for its curators, and the item with it.
     `needed_later`: a later step requires what the step delivers (D1). It is never deferred
     either, as a person may not skip it: it waits to be answered or run.
+    `handed_on`: an agent or tool step that only a passed-over review's hand-on fills. It
+    waits to be run by a person (#100 cut 1b) and is never deferred either.
     `vita_review_follows`: a Workflow step runs the batch and reviews each assembled vita
     after it (E4). Then a unit that holds only whole vitae defers its own review of its
     result (`reviews_a_result`, with the talk the review offers), so one vita takes one
     decision. A producer started on request, or any other input a person gives, still
     waits; so do the reviews of a split vita's parts."""
-    if decides_results or needed_later:
+    if decides_results or needed_later or handed_on:
         return False
     if handling is HumanStepHandling.SKIP:
         return True

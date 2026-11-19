@@ -3,9 +3,32 @@
   "segments": [
     {
       "actions": [
-        {"dump": true, "full": true, "goto": "@needed", "shot": "needed-en", "wait": 3000},
-        {"dump": true, "full": true, "goto": "@failed", "shot": "failed-en", "wait": 3000},
-        {"dump": true, "full": true, "goto": "@deferred", "shot": "deferred-en", "wait": 3000},
+        {"goto": "@needed", "wait": 3000},
+        {
+          "click": "Change step",
+          "dump": true,
+          "exact": true,
+          "role": "button",
+          "shot": "needed-en",
+          "wait": 800
+        },
+        {"goto": "@failed", "wait": 3000},
+        {
+          "click": "Change step",
+          "dump": true,
+          "exact": true,
+          "role": "button",
+          "shot": "failed-en",
+          "wait": 800
+        },
+        {"goto": "@deferred", "wait": 3000},
+        {
+          "click": "/steps? before/",
+          "dump": true,
+          "full": true,
+          "shot": "deferred-en",
+          "wait": 800
+        },
         {"dump": true, "full": true, "goto": "@batch", "shot": "batch-en", "wait": 3000}
       ],
       "as": "administrator",
@@ -13,9 +36,24 @@
     },
     {
       "actions": [
-        {"full": true, "goto": "@needed", "shot": "needed-de", "wait": 3000},
-        {"full": true, "goto": "@failed", "shot": "failed-de", "wait": 3000},
-        {"full": true, "goto": "@deferred", "shot": "deferred-de", "wait": 3000},
+        {"goto": "@needed", "wait": 3000},
+        {
+          "click": "Schritt ändern",
+          "exact": true,
+          "role": "button",
+          "shot": "needed-de",
+          "wait": 800
+        },
+        {"goto": "@failed", "wait": 3000},
+        {
+          "click": "Schritt ändern",
+          "exact": true,
+          "role": "button",
+          "shot": "failed-de",
+          "wait": 800
+        },
+        {"goto": "@deferred", "wait": 3000},
+        {"click": "/Schritte? davor/", "full": true, "shot": "deferred-de", "wait": 800},
         {"full": true, "goto": "@batch", "shot": "batch-de", "wait": 3000}
       ],
       "as": "administrator",

@@ -1609,7 +1609,7 @@
           },
           "value_source": {
             "$ref": "#/components/schemas/ValueSource",
-            "description": "`wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
+            "description": "`wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
           },
           "wired_from": {
             "anyOf": [
@@ -2336,6 +2336,12 @@
               {"type": "null"}
             ],
             "title": "Description"
+          },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
           },
           "type": {"const": "boolean", "title": "Type", "type": "string"}
         },
@@ -7020,6 +7026,12 @@
             ],
             "title": "Description"
           },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          },
           "type": {"const": "enum", "title": "Type", "type": "string"},
           "values": {
             "items": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
@@ -10110,6 +10122,12 @@
             ],
             "title": "Description"
           },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          },
           "maximum": {
             "anyOf": [
               {"type": "integer"},
@@ -10732,6 +10750,20 @@
         "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]{0,198}[^\\s\\x00-\\x1f\\x7f])?$",
         "type": "string"
       },
+      "ItemProjectsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "project_ids": {
+            "description": "The projects the caller may read that show the item version, its own first.",
+            "items": {"type": "string"},
+            "title": "Project Ids",
+            "type": "array"
+          }
+        },
+        "required": ["project_ids"],
+        "title": "ItemProjectsBody",
+        "type": "object"
+      },
       "ItemReadBody": {
         "additionalProperties": false,
         "properties": {
@@ -10916,7 +10948,14 @@
             ],
             "description": "Set for ontology modules and shapes."
           },
-          "reference": {"title": "Reference", "type": "string"}
+          "reference": {"title": "Reference", "type": "string"},
+          "tool_texts": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolTextsBody"},
+              {"type": "null"}
+            ],
+            "description": "Tools only: the texts of what it takes and gives."
+          }
         },
         "required": ["reference", "kind", "name", "rdf", "competency_question", "definition"],
         "title": "ItemVersionBody",
@@ -12694,6 +12733,12 @@
             ],
             "title": "Description"
           },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          },
           "maximum": {
             "anyOf": [
               {"type": "integer"},
@@ -14080,7 +14125,7 @@
           },
           "value_source": {
             "$ref": "#/components/schemas/ValueSource",
-            "description": "`wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
+            "description": "`wired_output`: the wired step's output fills it; `handed_on`: the wired review was passed over and hands on, unreviewed, the output it reviewed; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
           },
           "wired_from": {
             "anyOf": [
@@ -20693,6 +20738,12 @@
             ],
             "title": "Description"
           },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          },
           "pattern": {
             "anyOf": [
               {"maxLength": 500, "minLength": 1, "type": "string"},
@@ -22809,7 +22860,7 @@
               {
                 "maxProperties": 20,
                 "patternProperties": {
-                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/Translation"}
+                  "^[a-z]{2,3}(?:-[A-Z]{2})?$": {"$ref": "#/components/schemas/ToolTranslation"}
                 },
                 "type": "object"
               },
@@ -22867,6 +22918,12 @@
               {"type": "null"}
             ],
             "title": "Description"
+          },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
           },
           "required": {"title": "Required", "type": "boolean"}
         },
@@ -23082,7 +23139,13 @@
             ],
             "title": "Description"
           },
-          "kind": {"$ref": "#/components/schemas/ValueKind"}
+          "kind": {"$ref": "#/components/schemas/ValueKind"},
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemName"},
+              {"type": "null"}
+            ]
+          }
         },
         "required": ["kind"],
         "title": "ToolOutput",
@@ -23106,6 +23169,29 @@
           {"$ref": "#/components/schemas/StringParameter"},
           {"$ref": "#/components/schemas/EnumParameter"}
         ]
+      },
+      "ToolPartTextBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Description"
+          },
+          "label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Null where the tool gives none: show its name.",
+            "title": "Label"
+          }
+        },
+        "required": ["label", "description"],
+        "title": "ToolPartTextBody",
+        "type": "object"
       },
       "ToolPermissions": {
         "additionalProperties": false,
@@ -23477,6 +23563,144 @@
         },
         "required": ["timeout_seconds", "memory_megabytes", "output_megabytes"],
         "title": "ToolStepLimits",
+        "type": "object"
+      },
+      "ToolTextsBody": {
+        "additionalProperties": false,
+        "description": "What a person reads about a tool's inputs, settings and outputs, by name, in their\nlanguage where the tool has one (`translated_part`).",
+        "properties": {
+          "inputs": {
+            "additionalProperties": {"$ref": "#/components/schemas/ToolPartTextBody"},
+            "title": "Inputs",
+            "type": "object"
+          },
+          "outputs": {
+            "additionalProperties": {"$ref": "#/components/schemas/ToolPartTextBody"},
+            "title": "Outputs",
+            "type": "object"
+          },
+          "settings": {
+            "additionalProperties": {"$ref": "#/components/schemas/ToolPartTextBody"},
+            "title": "Settings",
+            "type": "object"
+          }
+        },
+        "required": ["inputs", "settings", "outputs"],
+        "title": "ToolTextsBody",
+        "type": "object"
+      },
+      "ToolTranslation": {
+        "additionalProperties": false,
+        "description": "A tool's texts in one more language: a step's (it inherits `input_labels`), and the\ndescriptions of its inputs and the labels and descriptions of its settings and outputs,\nby name, so a person reads what the tool takes and gives in their language.",
+        "properties": {
+          "abstract_steps": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/AbstractStepText"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Abstract Steps"
+          },
+          "choice_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Choice Labels"
+          },
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "input_descriptions": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Descriptions"
+          },
+          "input_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Labels"
+          },
+          "instructions": {
+            "anyOf": [
+              {"maxLength": 20000, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Instructions"
+          },
+          "name": {"$ref": "#/components/schemas/ItemName"},
+          "output_descriptions": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Output Descriptions"
+          },
+          "output_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Output Labels"
+          },
+          "setting_descriptions": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 20000, "type": "string"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Setting Descriptions"
+          },
+          "setting_labels": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/ItemName"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Setting Labels"
+          }
+        },
+        "required": ["name", "description"],
+        "title": "ToolTranslation",
         "type": "object"
       },
       "ToolTurnFinishedPayload": {
@@ -24981,6 +25205,7 @@
           "workflow_default",
           "step_default",
           "project_item",
+          "handed_on",
           "wired_pending",
           "missing"
         ],
@@ -36875,6 +37100,85 @@
           }
         },
         "summary": "The exact stored file of an item version, byte for byte",
+        "tags": ["project content"]
+      }
+    },
+    "/api/content/items/{reference}/projects": {
+      "get": {
+        "description": "Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears. Refused and not found exactly as the item itself is.",
+        "operationId": "item_projects_api_content_items__reference__projects_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {"title": "Reference", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ItemProjectsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The projects in which the caller may see an exact item version",
         "tags": ["project content"]
       }
     },

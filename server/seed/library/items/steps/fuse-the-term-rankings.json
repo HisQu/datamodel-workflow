@@ -22,7 +22,7 @@
   "parameters": {"depth": 20, "k": 60, "maximum_results": 20},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6fca061c6c@aa46fd1c41d12fa388bc07ef07c2538b355f65a0",
+  "tool": "01a159ea-48b7-716d-9e8f-6f6fca061c6c@8531245dc49bd7782b9460464ff470176be7d2a3",
   "translations": {
     "de": {
       "description": "Vereint Vektor- und lexikalische Begriffsranglisten für die Prüfung auf Dubletten.",

@@ -1,9 +1,9 @@
 import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { createProject } from "../../api/projectsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { appPaths } from "../../shared/routing/appPaths";
+import { HOME_PATH, placeAddress } from "../../shared/routing/appPaths";
+import { useWorkspace } from "../../shell/workspace";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import Field from "../../ui/forms/Field";
@@ -12,13 +12,13 @@ import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import { useProjects } from "../projectContext";
 
 /**
- * "New project…" (web-app.md WA-5): a name, then the new project is the chosen one and its
- * Documents open, the first thing a project needs. Proposal: F1 leaves the next step open.
+ * "New project…" (web-app.md WA-5): a name, then the new project's Documents open in the
+ * tab worked in, the first thing a project needs. Proposal: F1 leaves the next step open.
  */
 export default function NewProjectDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { selectProject, reloadProjects } = useProjects();
+  const workspace = useWorkspace();
+  const { reloadProjects } = useProjects();
   const [name, setName] = useState("");
   const { state, submit } = useSubmission();
   const pending = state.status === "submitting";
@@ -29,9 +29,8 @@ export default function NewProjectDialog({ onClose }: { onClose: () => void }) {
     submit(async () => {
       const project = await createProject(name.trim());
       reloadProjects();
-      selectProject(project.projectId);
       onClose();
-      void navigate(appPaths.sources());
+      workspace.open(placeAddress(project.projectId, HOME_PATH));
     });
   };
 

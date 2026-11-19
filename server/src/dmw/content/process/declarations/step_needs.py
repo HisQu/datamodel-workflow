@@ -9,6 +9,9 @@ gave so far, nothing fills it: no run's value, no output at hand, no output carr
 default. An input a default covers, or an optional one, needs nothing; nor does one whose
 wire has its output already. A wire names an earlier step only, so whatever needs a step
 comes after it.
+
+A review passed over hands on what it reviewed (`value_sources.handed_on`, ADR-0047 D3):
+an input that reads its result needs the step it reviewed, not the review.
 """
 
 from __future__ import annotations
@@ -18,7 +21,11 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
-from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.value_sources import (
+    ValueSource,
+    handed_on,
+    reviewed_wires,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -39,8 +46,14 @@ def needed_steps(
     facts: WiringFacts,
 ) -> NeededSteps:
     """`plans`: the Workflow's step plans with given facts (`WorkflowPlanner.plans`), planned
-    once here as if every step had settled with what it gave so far."""
-    settled = replace(facts, settled=facts.settled | {step.key for step in flat.steps})
+    once here as if every step had settled with what it gave so far, each review passed
+    over."""
+    reviewed = reviewed_wires(flat)
+    settled = replace(
+        facts,
+        settled=facts.settled | {step.key for step in flat.steps},
+        handed_on=handed_on(reviewed, reviewed.keys(), facts.produced),
+    )
     needed: dict[str, set[str]] = {}
     for plan in plans(settled):
         for planned in plan.inputs:
@@ -49,5 +62,5 @@ def needed_steps(
                 continue
             if planned.declaration.required:
                 destination = f"{plan.key}{DESTINATION_SEPARATOR}{planned.declaration.name}"
-                needed.setdefault(wire[0], set()).add(destination)
+                needed.setdefault(settled.handed_on.get(wire, wire)[0], set()).add(destination)
     return MappingProxyType({key: frozenset(inputs) for key, inputs in needed.items()})

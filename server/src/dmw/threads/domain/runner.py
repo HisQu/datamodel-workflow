@@ -24,6 +24,9 @@ rebuilt (F105).
 While the Run stops before agent steps (O4, built provisionally), an `automatic` agent step
 waits like one on request, until a person runs it or a run to a step reaches it.
 
+An agent or tool step whose required input only a passed-over review hands on waits like
+one on request, so no work starts on a value nobody reviewed (#100 cut 1b, ADR-0047 D3).
+
 A tool step (processes.md P-1) is a turn too: an `automatic` one is requested like an agent
 step, with no messages handed over. A built-in tool runs on the server and needs no
 connector; an item tool runs on the host's connector and waits for it.
@@ -123,26 +126,33 @@ def reply_candidate(last_message: int) -> str:
     return f"reply:{last_message}"
 
 
-def decide(
+def decide(  # noqa: PLR0913 - the path, then its plan's facts by name
     view: PathView,
     outline: WorkflowOutline | None,
     person_inputs: PersonInputs,
     *,
     serves_participants: bool,
     needed_steps: NeededSteps = NOTHING_NEEDED,
+    handed_on: frozenset[str] = frozenset(),
 ) -> Decision:
     """`person_inputs`: what a person still gives each step first, by module B's plan with
     what has run; `serves_participants`: the attached connector also runs other
     participants' turns (a server host, ADR-0023); a PC's connector runs only its host's;
     `needed_steps`: the later inputs only each step's output fills, by the same plan, which a
     run to a step runs on the way (the runner passes the path's; a decision without it, in a
-    test, plans no such need)."""
+    test, plans no such need); `handed_on`: the agent and tool steps only a passed-over
+    review's hand-on fills, which wait to be run (`wiring_facts.planned_waits`)."""
     if view.state is ThreadState.CLOSED or view.open_turn is not None:
         return NOTHING
     if outline is not None and view.workflow_active and view.workflow == str(outline.workflow):
         host_messages = own_messages(view.uncovered_messages, view.host)
         workflow_decision = _workflow_decision(
-            view, outline, person_inputs, host_messages, needed_steps
+            view,
+            outline,
+            person_inputs,
+            host_messages,
+            needed_steps=needed_steps,
+            handed_on=handed_on,
         )
         if workflow_decision is not None:
             return workflow_decision
@@ -215,12 +225,14 @@ def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:
     )
 
 
-def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
+def _workflow_decision(  # noqa: PLR0911, PLR0913 - each rule ends the decision; the plan by name
     view: PathView,
     outline: WorkflowOutline,
     person_inputs: PersonInputs,
     host_messages: tuple[UncoveredMessage, ...],
+    *,
     needed_steps: NeededSteps,
+    handed_on: frozenset[str],
 ) -> Decision | None:
     states = [view.step_progress[step.key].state for step in outline.steps]
     if not view.workflow_completed and all(
@@ -229,8 +241,9 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
         return COMPLETE_WORKFLOW
     for step in outline.steps:
         progress = view.step_progress[step.key]
+        # A fresh retry starts by itself, so not on a value only a hand-on gives (Sol, cut 1b).
         retry = progress.state is StepProgressState.FAILED and progress.retry_fresh
-        if retry and view.attached_connector is not None:
+        if retry and view.attached_connector is not None and step.key not in handed_on:
             candidate = f"{step_candidate(step.key)}:fresh"
             if candidate not in view.blocked_candidates:
                 return RequestAgentTurn(
@@ -252,7 +265,7 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             return RecordWorkflowEvent(WorkflowEventKind.SKIPPED, step.key)
         if not (progress.automatic_eligible or run_to) or candidate in view.blocked_candidates:
             return None
-        if person_inputs.get(step.key):
+        if person_inputs.get(step.key) or (step.key in handed_on and not run_to):
             return None
         if step.kind == "human":
             waiting = view.open_human_step is not None

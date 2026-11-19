@@ -8,7 +8,9 @@ Stages, through every real module and a fake connector, with no LLM:
   Skip is not offered;
 - "failed": the same, its agent turn failed: Skip is still offered (until D2 is built);
 - "deferred": the child Run of a batch that leaves its reviews for the end: its review is passed
-  over and the acceptance step after it takes it up, so it reads deferred;
+  over and hands on the marks it reviewed (cut 1b), so the acceptance step after it, which
+  reads the review's result as the library's Workflows do, has its input and takes the review
+  up: it reads deferred;
 - "batch": that batch.
 The stage's administrator, Ada Fictional, hosts every Run. Fictional people and texts only.
 """

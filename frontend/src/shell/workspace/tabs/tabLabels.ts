@@ -2,7 +2,7 @@ import { I18nLabelDefaults } from "flexlayout-react";
 import type { TFunction } from "i18next";
 import { ArchiveBoxIcon, ArrowDownTrayIcon, Cog6ToothIcon, ExclamationTriangleIcon, FolderIcon, LinkIcon, PlusIcon, Squares2X2Icon, UserCircleIcon, WrenchScrewdriverIcon, ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
-import { isAppPath, pathnameOf } from "../workspaceAddress";
+import { isAppPath, placePathnameOf } from "../workspaceAddress";
 
 /** The library's own words DMW shows, by its key; the rest are never shown (no pop-out, rename, maximize, pinning, tab groups or the library's own menu). */
 const LIBRARY_LABELS: Readonly<Record<string, string>> = {
@@ -33,7 +33,7 @@ export const PAGE_LABELS: Readonly<Record<string, { readonly labelKey: string; r
 
 /** A route's name until its page names itself: its section, or the kind of page. */
 function routeLabel(route: string, t: TFunction): string {
-  const pathname = pathnameOf(route);
+  const pathname = placePathnameOf(route);
   const section = APP_SECTIONS.find(({ id }) => id === sectionOfPath(pathname));
   if (section !== undefined) return t(section.labelKey);
   return t(PAGE_LABELS[pathname.split("/")[1] ?? ""]?.labelKey ?? "app.title");
