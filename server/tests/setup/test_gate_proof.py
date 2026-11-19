@@ -281,9 +281,10 @@ def test_a_proof_is_red_only_when_each_named_test_fails_on_its_own(
     assert why in outcome.why
 
 
-# Spec: the orchestrator, 19 Nov 2026: a file named whole is judged whole; when tests in it passed on the
-# base (17 Nov: one older test passed and five new ones' red read as "failed"), the verdict names
-# them and asks for the new tests by `::` name. A test named by `::` gets no such advice.
+# Spec: the orchestrator, 19 Nov 2026: a file named whole is judged whole; when tests in it
+# passed on the base (17 Nov: one older test passed and five new ones' red read as "failed"), the
+# verdict names them and asks for the new tests by `::` name. A test named by `::` gets no such
+# advice.
 def test_a_whole_file_that_passed_on_the_base_names_those_tests_and_asks_for_the_new(
     reports: Path,
 ) -> None:
