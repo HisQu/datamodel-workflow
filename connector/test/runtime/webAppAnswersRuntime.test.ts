@@ -156,6 +156,8 @@ describe("a waiting tool version answered in the web app, through the running co
     }));
     const pageStops = vi.spyOn(ApprovalPageServer.prototype, "stop");
     const { hub, stopped, sink } = await runningConnector();
+    // A failure before the release below must not leave the runtime waiting on it in the teardown.
+    stops.unshift(() => { failLate(); return Promise.resolve(); });
     let ended = false;
     void stopped.then(() => { ended = true; });
     const writtenAfterEnd: string[] = [];

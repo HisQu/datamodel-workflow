@@ -389,7 +389,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     await downloads.stop();
     await approvalPage?.stop();
     // After what it waits on stopped (GTA, downloads): none of it writes once the connector has ended.
-    await Promise.allSettled(background);
+    while (background.size > 0) await Promise.allSettled(background);
     lock.release();
   }
 }
