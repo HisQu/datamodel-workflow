@@ -1,0 +1,84 @@
+{
+  "seed": "staged:tests.e2e.bulk_decision_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@batch-en", "shot": "waiting-en", "wait": 3000},
+        {"click": "/^Check \\d+ results$/", "role": "button", "wait": 2000},
+        {
+          "click": "/^Accept \\d+ together/",
+          "dump": true,
+          "role": "button",
+          "shot": "checklist-en",
+          "wait": 800
+        },
+        {"click": true, "nth": 0, "selector": "form input[type=checkbox]", "wait": 200},
+        {
+          "click": true,
+          "nth": 1,
+          "selector": "form input[type=checkbox]",
+          "shot": "alone-en",
+          "wait": 500
+        },
+        {"click": true, "nth": 0, "selector": "form input[type=checkbox]", "wait": 200},
+        {"click": true, "nth": 1, "selector": "form input[type=checkbox]", "wait": 200},
+        {"drop": "/acceptances", "first": "@alone-en", "method": "POST"},
+        {
+          "click": "/^Accept \\d+ results$/",
+          "dump": true,
+          "role": "button",
+          "shot": "lost-en",
+          "wait": 2500
+        },
+        {
+          "click": "Try again",
+          "dump": true,
+          "full": true,
+          "role": "button",
+          "shot": "outcome-en",
+          "wait": 3000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@batch-de", "shot": "waiting-de", "wait": 3000},
+        {"click": "/^\\d+ Ergebnisse prüfen$/", "role": "button", "wait": 2000},
+        {
+          "click": "/^\\d+ gemeinsam annehmen/",
+          "role": "button",
+          "shot": "checklist-de",
+          "wait": 800
+        },
+        {"click": true, "nth": 0, "selector": "form input[type=checkbox]", "wait": 200},
+        {
+          "click": true,
+          "nth": 1,
+          "selector": "form input[type=checkbox]",
+          "shot": "alone-de",
+          "wait": 500
+        },
+        {"click": true, "nth": 0, "selector": "form input[type=checkbox]", "wait": 200},
+        {"click": true, "nth": 1, "selector": "form input[type=checkbox]", "wait": 200},
+        {"drop": "/acceptances", "first": "@alone-de", "method": "POST"},
+        {
+          "click": "/^\\d+ Ergebnisse annehmen$/",
+          "role": "button",
+          "shot": "lost-de",
+          "wait": 2500
+        },
+        {
+          "click": "Erneut versuchen",
+          "full": true,
+          "role": "button",
+          "shot": "outcome-de",
+          "wait": 3000
+        }
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}

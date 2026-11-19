@@ -76,10 +76,10 @@ reason = "real: the staging world polls the Thread projection over TestClient un
 [[entries]]
 language = "python"
 path = "server/tests/e2e/skip_states_world.py"
-symbol = "_waiting_child"
+symbol = "items_until"
 kind = "time.sleep"
 count = 1
-reason = "real: the staging world polls its batch child's step progress over TestClient until the batch's background round has passed the review over; the test client exposes no notification; 0.5 s steps under SETTLE_SECONDS (#100, ADR-0047's walk)."
+reason = "real: the staging worlds poll a batch's items over TestClient until its background round has moved them (a child's review passed over, every Run waiting at its acceptance); the test client exposes no notification; 0.5 s steps under SETTLE_SECONDS (#100, ADR-0047's walk)."
 
 [[entries]]
 language = "python"

@@ -39,6 +39,8 @@ from tests.threads.batch_support import REVIEW_OUTPUT_STEP
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
@@ -204,21 +206,33 @@ def _deferred(
     return batch_id, child
 
 
-def _waiting_child(world: ApiWorld, batch_id: str) -> str:
-    """The batch's child, once its review is passed over."""
+def items_until[T](
+    world: ApiWorld, batch_id: str, found: Callable[[list[JsonValue]], T | None], what: str
+) -> T:
+    """What `found` reads in the batch's items, once it reads something: the staging client
+    exposes no notification of a batch's background round."""
     deadline = time.monotonic() + SETTLE_SECONDS
-    progress: dict[str, object] = {}
+    items: list[JsonValue] = []
     while time.monotonic() < deadline:
         items = world.client.get(f"/api/batches/{batch_id}/items", headers=world.headers).json()
-        child = items[0]["thread_id"] if items else None
-        if child is not None:
-            overview = _ok(world.client.get(f"/api/threads/{child}", headers=world.headers))
-            progress = step_progress(overview)
-            if progress.get("review") == "skipped":
-                return str(child)
+        if (value := found(items)) is not None:
+            return value
         time.sleep(0.5)
-    message_text = f"The batch did not pass its child's review over in time: {progress}"
+    message_text = f"{what} did not happen in time: {items}"
     raise AssertionError(message_text)
+
+
+def _waiting_child(world: ApiWorld, batch_id: str) -> str:
+    """The batch's child, once its review is passed over."""
+
+    def passed_over(items: list[JsonValue]) -> str | None:
+        child = at(items[0], "thread_id") if items else None
+        if child is None:
+            return None
+        overview = _ok(world.client.get(f"/api/threads/{child}", headers=world.headers))
+        return str(child) if step_progress(overview).get("review") == "skipped" else None
+
+    return items_until(world, batch_id, passed_over, "The batch's passing its child's review over")
 
 
 def _stage(client: TestClient) -> Seed:
