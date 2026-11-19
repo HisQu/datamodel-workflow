@@ -72,7 +72,9 @@ def detached(argv: list[str], cwd: Path) -> int:
         ).pid
 
     if sys.platform == "win32":
-        own = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+        # A console without a window, which git and Lords inherit: with DETACHED_PROCESS they
+        # would each open a console window of their own on the desktop.
+        own = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
         try:
             return started(own | subprocess.CREATE_BREAKAWAY_FROM_JOB)
         except PermissionError:  # a job that allows no breakaway
