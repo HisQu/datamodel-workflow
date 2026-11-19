@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { readChangeSetHead } from "../../../api/content/changeSetsApi";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { readEntries, readThread } from "../../../api/threads/threadsApi";
-import { formatSliceAddress, parseSliceAddress, readSliceLens, sliceOfEntries } from "./sliceLens";
+import { formatSliceAddress, parseSliceAddress } from "../../../shared/routing/sliceAddress";
+import { readSliceLens, sliceOfEntries } from "./sliceLens";
 
 vi.mock("../../../api/threads/threadsApi", () => ({ ENTRIES_PAGE_LIMIT: 2, readEntries: vi.fn(), readThread: vi.fn() }));
 vi.mock("../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.fn() }));

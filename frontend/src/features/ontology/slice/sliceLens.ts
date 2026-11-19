@@ -3,19 +3,7 @@ import { readChangeSetHead } from "../../../api/content/changeSetsApi";
 import { ENTRIES_PAGE_LIMIT, readEntries, readThread } from "../../../api/threads/threadsApi";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
-
-/**
- * The ontology slice a Thread's step selected, as a lens on the Data model (F95): the
- * address names the step's output entry (`?slice=<thread id>.<entry number>`), whose
- * `term_cards` value lists the slice's terms by IRI. A link stays short however large the
- * slice, and says where the slice came from.
- */
-export const ONTOLOGY_SLICE_PARAMETER = "slice";
-
-export interface SliceAddress {
-  readonly threadId: string;
-  readonly entry: number;
-}
+import { formatSliceAddress, ONTOLOGY_SLICE_PARAMETER, type SliceAddress } from "../../../shared/routing/sliceAddress";
 
 export interface SliceLens extends SliceAddress {
   readonly title: string;
@@ -27,20 +15,9 @@ export interface SliceLens extends SliceAddress {
   readonly proposed: { readonly changeSetId: string; readonly head: string } | null;
 }
 
-export function formatSliceAddress(address: SliceAddress): string {
-  return `${address.threadId}.${String(address.entry)}`;
-}
-
 /** The Data model at `commit`, showing only the slice the address names. */
 export function slicePath(commit: string, address: SliceAddress): string {
   return `${appPaths.ontology({ version: commit })}?${new URLSearchParams({ [ONTOLOGY_SLICE_PARAMETER]: formatSliceAddress(address) }).toString()}`;
-}
-
-export function parseSliceAddress(text: string | null): SliceAddress | null {
-  if (text === null) return null;
-  const separator = text.lastIndexOf(".");
-  const entry = Number(text.slice(separator + 1));
-  return separator <= 0 || !Number.isInteger(entry) || entry < 1 ? null : { threadId: text.slice(0, separator), entry };
 }
 
 /** The IRIs of a `term_cards` value; empty for any other. */
