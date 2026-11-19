@@ -5,7 +5,9 @@ finished there. What it retires and purges, and the guards: test_worktrees_reten
 from __future__ import annotations
 
 import datetime
+import importlib
 import os
+import threading
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -13,6 +15,7 @@ import pytest
 
 from tests.setup.worktree_support import (
     EXPIRES,
+    FakeLords,
     commit,
     expire,
     git,
@@ -22,6 +25,7 @@ from tests.setup.worktree_support import (
 )
 
 if TYPE_CHECKING:
+    import subprocess
     from collections.abc import Callable
     from pathlib import Path
     from types import ModuleType
@@ -199,3 +203,53 @@ def test_a_resumed_retire_guards_the_moved_tree_before_it_moves_anything_beside(
         worktrees.retire(shared, "pkg", act=True)
 
     assert (tree.parent / "pkg.owner.toml").is_file()
+
+
+# Spec: the orchestrator's contract (19 Nov 2026): `wt new` gives its caller the tree whatever
+# housekeeping is due, and a second `wt new` at the same time is never behind, or refused because
+# of, another request's housekeeping; that housekeeping skips while another holds its lock. On
+# 19 Nov one retire on a `wt new`'s way took 14 min and each `wt new` behind it waited.
+def test_a_new_returns_while_another_requests_housekeeping_still_runs(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    monkeypatch.setattr(worktrees, "LOCK_WAIT_SECONDS", 10)
+    # As in its own process: the housekeeping a step starts runs `tidy` (here in a thread).
+    monkeypatch.setattr(worktrees, "start_housekeeping", lambda _r: worktrees.main(["tidy"]))
+    made(worktrees, shared, "old")
+    expire(shared, "old")
+    in_a_retire, released = threading.Event(), threading.Event()
+
+    def lords_slow_on_old(
+        command: list[str], **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        if command[command.index("--place") + 1].endswith("old"):
+            in_a_retire.set()
+            released.wait(60)
+        return FakeLords()(command, **options)
+
+    monkeypatch.setattr(importlib.import_module("worktree_lords"), "capture", lords_slow_on_old)
+    codes: dict[str, int] = {}
+
+    def step(package: str) -> threading.Thread:
+        thread = threading.Thread(
+            target=lambda: codes.update({package: worktrees.main(["new", package, *NEW])})
+        )
+        thread.start()
+        return thread
+
+    first = step("a")
+    assert in_a_retire.wait(30)
+    try:
+        for thread in [step("c"), step("d")]:
+            thread.join(30)
+        assert (codes.get("c"), codes.get("d")) == (0, 0)
+        assert (shared.parent / ".local" / "wt" / "c" / "notes.txt").is_file()
+        assert (shared.parent / ".local" / "wt" / "d" / "notes.txt").is_file()
+        # c's and d's steps ran their housekeeping too, and returned: it skipped, not waited.
+        assert first.is_alive()  # the housekeeping of a's step still runs
+    finally:
+        released.set()
+        first.join(60)

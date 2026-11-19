@@ -17,6 +17,9 @@ from typing import Final
 
 from worktree_guards import is_link
 
+# Retired worktrees wait here, beside .local/wt, until a purge after the retention removes them.
+RETIRED_FOLDER: Final = "wt-retired"
+
 
 class Stage(StrEnum):
     """A retired package's state, in its mark with the date it began."""
