@@ -369,11 +369,13 @@ def group_display_state(inner: Sequence[StepDisplayState]) -> StepDisplayState:
     """A sub-workflow's steps taken together (P-14), in the Workflow's order: the group shows
     what its first step not yet settled shows, so a closed group says whether it runs,
     waits or failed, and one that stopped part way reads upcoming, never running (X08);
-    `ProjectedGroup.settled_steps` says how far it got. Once all settled it is done, or
-    skipped when every step was. `inner` is never empty."""
+    `ProjectedGroup.settled_steps` says how far it got. Once all settled it is done, or,
+    when every step was passed over, deferred if each was deferred and skipped otherwise.
+    `inner` is never empty."""
     first = next((state for state in inner if state not in SETTLED_SHOWN), None)
     if first is not None:
         return first
-    if all(state is StepDisplayState.SKIPPED for state in inner):
-        return StepDisplayState.SKIPPED
-    return StepDisplayState.DONE
+    if StepDisplayState.DONE in inner:
+        return StepDisplayState.DONE
+    deferred = all(state is StepDisplayState.DEFERRED for state in inner)
+    return StepDisplayState.DEFERRED if deferred else StepDisplayState.SKIPPED

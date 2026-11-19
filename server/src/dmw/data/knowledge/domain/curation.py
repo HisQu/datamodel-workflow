@@ -16,10 +16,10 @@ from pydantic import Field, StringConstraints, model_validator
 
 from dmw.data.knowledge.domain.facts import ExtractionFacts
 from dmw.data.knowledge.domain.values import (
-    BulkKey,
     CurationDecisionIdText,
     Digest,
     KnowledgeModel,
+    ShortText,
 )
 from dmw.kernel.reference_texts import ResultKeyText, ThreadIdText, UserIdText
 from dmw.kernel.state_machine import StateMachine, Transition
@@ -64,8 +64,9 @@ class BulkMark(KnowledgeModel):
     provisionally, awaiting acceptance. Read since the skip record's first cut, before any
     server writes it, so a rollback to that cut still reads it."""
 
-    bulk_id: BulkKey
-    """The key of the one request that gave the decision; a retry sends it again."""
+    bulk_id: ShortText
+    """The key of the one request that gave the decision, as its client sent it; a retry
+    sends it again. Its format is the request's, checked where the request arrives."""
     size: Annotated[int, Field(ge=2)]
     """How many results the decision was given to."""
 

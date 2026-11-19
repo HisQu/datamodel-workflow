@@ -24,6 +24,7 @@ from dmw.threads.domain.thread_status import (
     display_status,
     folded_status,
     folded_steps,
+    group_display_state,
     step_display_state,
     turn_display_state,
     turn_wait_kinds,
@@ -430,25 +431,45 @@ def test_a_due_step_needs_input_until_a_person_gives_it() -> None:
     )
 
 
-def test_a_review_a_later_acceptance_takes_up_reads_deferred_not_skipped() -> None:
-    """ADR-0046, D3 (built provisionally, awaiting acceptance): a review passed
-    over, by a batch's "review at the end" or a person, is taken up where the result is
-    accepted, so it reads deferred; a review with no such step after it, and any other
-    skipped step, still reads skipped. The stored `skipped` event is the same for both."""
+def test_a_review_the_acceptance_of_its_result_takes_up_reads_deferred_not_skipped() -> None:
+    """ADR-0046, D3 (built provisionally, awaiting acceptance): a review passed over, by a
+    batch's "review at the end" or a person, is taken up where its result is accepted, so it
+    reads deferred. A review whose result no later step accepts (none follows, or the one
+    that follows accepts another step's result) still reads skipped, as any other skipped
+    step does. The stored `skipped` event is the same for both. Sol r1 S1."""
     review = replace(OUTLINE.steps[1], reviews=("annotate", "result"))
-    accept = replace(OUTLINE.steps[2], key="accept", kind="human", decides_results=True)
-    accepting = replace(OUTLINE, steps=(OUTLINE.steps[0], review, accept))
-    reviewing_only = replace(OUTLINE, steps=(OUTLINE.steps[0], review))
+    other = replace(OUTLINE.steps[0], key="other")
+
+    def accepting(bound: str) -> WorkflowOutline:
+        accept = replace(
+            OUTLINE.steps[2],
+            key="accept",
+            kind="human",
+            decides_results=True,
+            input_bindings={"result": (bound, "result")},
+        )
+        return replace(OUTLINE, steps=(OUTLINE.steps[0], review, other, accept))
+
     log = LogBuilder().started(workflow=True)
     turn = TurnId.generate()
     log.finished(turn, log.requested(turn, step_key="annotate"))
     log.skipped("review")
 
-    folded, steps = _status(log, accepting)
-    assert step_display_state(steps["review"], folded, open_turn_state=None, waits=()) is (
-        StepDisplayState.DEFERRED
-    )
-    folded, steps = _status(log, reviewing_only)
-    assert step_display_state(steps["review"], folded, open_turn_state=None, waits=()) is (
-        StepDisplayState.SKIPPED
-    )
+    for outline, shown in (
+        (accepting("annotate"), StepDisplayState.DEFERRED),
+        (accepting("other"), StepDisplayState.SKIPPED),
+        (replace(OUTLINE, steps=(OUTLINE.steps[0], review)), StepDisplayState.SKIPPED),
+    ):
+        folded, steps = _status(log, outline)
+        assert step_display_state(steps["review"], folded, open_turn_state=None, waits=()) is (
+            shown
+        )
+
+
+def test_a_group_passed_over_whole_reads_as_passed_over_never_done() -> None:
+    """Sol r1 S3: a sub-workflow whose steps were all passed over says so; only a deferred
+    review in it doesn't make it done."""
+    deferred, skipped = StepDisplayState.DEFERRED, StepDisplayState.SKIPPED
+    assert group_display_state([deferred]) is deferred
+    assert group_display_state([skipped, deferred]) is skipped
+    assert group_display_state([StepDisplayState.DONE, deferred]) is StepDisplayState.DONE
