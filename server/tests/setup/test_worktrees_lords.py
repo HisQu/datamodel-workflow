@@ -146,7 +146,7 @@ def earlier_one_in_retired(tree: Path) -> None:
 
 
 # Spec: the orchestrator's choice B (2 Nov 2026): a refused retire changes nothing, above all the
-# one `wt new` runs on its way through another agent's merged, expired tree (retire_expired):
+# one `wt tidy` runs through another agent's merged, expired tree (retire_expired):
 # whether a guard keeps the tree or its things can't move where they go, Lords is asked only its
 # dry run, and its copies stay.
 @pytest.mark.parametrize("obstacle", [draft_in_the_tree, earlier_one_in_retired])

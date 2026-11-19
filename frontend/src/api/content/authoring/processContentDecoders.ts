@@ -3,6 +3,7 @@ import {
   JsonContractError,
   readArray,
   readBoolean,
+  readInteger,
   readObject,
   readOneOf,
   readString,
@@ -18,7 +19,7 @@ export { decodeToolParameter } from "./toolParameterDecoders";
 
 /**
  * The process items the authoring forms start from (processes.md P-1): a step, a
- * Workflow, an artifact or a prompt whole; a tool's declared interface without its code;
+ * Workflow, an artifact or a prompt whole; a tool's interface, limits and code;
  * a skill or a label list whole.
  */
 
@@ -40,6 +41,16 @@ export interface ToolInterface {
   readonly outputs: Readonly<Record<string, { readonly kind: ValueKind; readonly description: string | null }>>;
 }
 
+export type ToolRuntime = ApiSchema<"ToolRuntime">;
+const TOOL_RUNTIMES = enumMembers<ToolRuntime>({ node: true, python: true });
+
+/** A tool as its page reads it (P-2): its interface, what bounds a run, and the code after its header. */
+export interface ToolScript extends ToolInterface {
+  readonly runtime: ToolRuntime;
+  readonly limits: ApiSchema<"ToolLimits">;
+  readonly code: string;
+}
+
 export type LabelListContent = ApiSchema<"LabelListContent">;
 
 export type ProcessItemContent =
@@ -47,7 +58,7 @@ export type ProcessItemContent =
   | { readonly kind: "workflow"; readonly definition: WorkflowContent }
   | { readonly kind: "artifact"; readonly definition: ArtifactContent }
   | { readonly kind: "prompt"; readonly definition: PromptContent }
-  | { readonly kind: "tool"; readonly definition: ToolInterface }
+  | { readonly kind: "tool"; readonly definition: ToolScript }
   | { readonly kind: "skill"; readonly definition: SkillContent }
   | { readonly kind: "label_list"; readonly definition: LabelListContent }
   | { readonly kind: "capability_overrides"; readonly definition: CapabilityOverridesContent };
@@ -72,7 +83,7 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
     case "prompt":
       return { kind, definition: { kind, name: readString(content, "name"), text: readString(content, "text"), ...keptMembers(content, { ...PROCESS_MEMBERS, description: (description) => readString({ description }, "description") }) } };
     case "tool":
-      return { kind, definition: decodeToolInterface(content) };
+      return { kind, definition: decodeToolScript(content) };
     case "skill":
       return { kind, definition: decodeSkillContent(content) };
     case "capability_overrides":
@@ -275,6 +286,20 @@ function decodeToolInterface(content: JsonObject): ToolInterface {
       const output = readObject(value, "tool output");
       return { kind: readOneOf(output, "kind", VALUE_KINDS), description: optionalText(output["description"]) };
     }),
+  };
+}
+
+function decodeToolScript(content: JsonObject): ToolScript {
+  const limits = readObject(content["limits"], "tool limits");
+  return {
+    ...decodeToolInterface(content),
+    runtime: readOneOf(content, "runtime", TOOL_RUNTIMES),
+    limits: {
+      timeout_seconds: readInteger(limits, "timeout_seconds"),
+      memory_megabytes: readInteger(limits, "memory_megabytes"),
+      output_megabytes: readInteger(limits, "output_megabytes"),
+    },
+    code: readString(content, "code"),
   };
 }
 

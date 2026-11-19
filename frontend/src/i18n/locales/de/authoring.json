@@ -515,6 +515,35 @@
     },
     "withAgent": "Stattdessen mit dem Agenten schreiben"
   },
+  "toolPage": {
+    "atLeast": "mindestens {{minimum}}",
+    "atMost": "höchstens {{maximum}}",
+    "between": "{{minimum}} bis {{maximum}}",
+    "codeOf": "Code von {{tool}}",
+    "download": "{{file}} herunterladen",
+    "gives": "Was es liefert",
+    "limits": "Grenzen",
+    "loading": "Das Werkzeug wird gelesen…",
+    "memoryLimit": "Braucht höchstens {{size}} Arbeitsspeicher",
+    "outputLimit": "Schreibt höchstens {{size}}",
+    "packages": "Pakete, die es nutzt",
+    "packagesAsOf": "Paketversionen, wie sie bis {{date}} veröffentlicht waren",
+    "python": "Python {{version}}",
+    "settingDefault": "vorgegeben {{value}}",
+    "settingNo": "nein",
+    "settingPattern": "passend zu {{pattern}}",
+    "settingTypes": {
+      "boolean": "ja oder nein",
+      "enum": "eins von {{choices}}",
+      "integer": "eine ganze Zahl",
+      "number": "eine Zahl",
+      "string": "Text"
+    },
+    "settingYes": "ja",
+    "storedFile": "Gespeicherte Datei",
+    "takes": "Was es braucht",
+    "timeLimit": "Läuft höchstens {{duration}}"
+  },
   "unsaved": {
     "body": "Speichern Sie Ihre Änderungen als Entwurf in einem Änderungssatz, verwerfen Sie sie oder bearbeiten Sie sie weiter.",
     "drop": "Verwerfen",

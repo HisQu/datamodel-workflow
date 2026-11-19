@@ -1,6 +1,7 @@
-"""`just wt`'s housekeeping on a step's way (scripts/worktrees.py `on_the_way`): each part begins
-tries only within its budget, a stopped purge comes first, and a stopped retire is named, never
-finished there. What it retires and purges, and the guards: test_worktrees_retention.py."""
+"""`just wt tidy`, the housekeeping (scripts/worktrees.py `on_the_way`): each part begins tries
+only within its budget, a stopped purge comes first, and a stopped retire is named, never finished
+there; `wt new` runs none. What it retires and purges, and the guards:
+test_worktrees_retention.py."""
 
 from __future__ import annotations
 
@@ -67,7 +68,7 @@ def test_a_spent_budget_begins_nothing_more_and_says_what_waits(
     # purge's is set at 100 and checked before c-gone (200).
     clock(worktrees, monkeypatch, [0, 0, 100, 100, 200])
 
-    assert worktrees.main(["new", "d", *NEW]) == 0
+    assert worktrees.main(["tidy"]) == 0
 
     out = capsys.readouterr().out
     assert "a-noted: expired and merged, kept" in out
@@ -92,7 +93,7 @@ def test_a_step_names_a_stopped_retire_and_leaves_its_tree(
     retired.mkdir()
     worktrees.write_mark(retired / "pkg.retired", worktrees.Stage.RETIRING, worktrees.today())
 
-    assert worktrees.main(["new", "c", *NEW]) == 0
+    assert worktrees.main(["tidy"]) == 0
 
     assert (tree / "notes.txt").is_file()
     assert (tree.parent / "pkg.owner.toml").is_file()
@@ -113,7 +114,7 @@ def test_a_steps_purge_finishes_a_stopped_purge_first(
     due = worktrees.today() - datetime.timedelta(days=worktrees.RETENTION_DAYS)
     worktrees.write_mark(retired / "a-due.retired", worktrees.Stage.RETIRED, due)
 
-    assert worktrees.main(["new", "c", *NEW]) == 0
+    assert worktrees.main(["tidy"]) == 0
 
     assert not os.path.lexists(retired / "pkg.retired")
     assert (retired / "a-due").is_dir()
@@ -142,7 +143,7 @@ def test_a_package_renewed_after_the_scan_is_not_touched_on_the_way(
 
     monkeypatch.setattr(worktrees, renewed_in, renewing)
 
-    assert worktrees.main(["new", "c", *NEW]) == 0
+    assert worktrees.main(["tidy"]) == 0
 
     assert (tree / "notes.txt").is_file()
     assert not (shared.parent / ".local" / "wt-retired" / "pkg.retired").exists()
@@ -167,7 +168,7 @@ def test_an_expired_package_whose_retire_stopped_is_only_named_on_the_way(
     retired.mkdir()
     worktrees.write_mark(retired / "pkg.retired", worktrees.Stage.RETIRING, worktrees.today())
 
-    assert worktrees.main(["new", "c", *NEW]) == 0
+    assert worktrees.main(["tidy"]) == 0
 
     assert (tree / "notes.txt").is_file()
     assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("retiring ")
@@ -205,19 +206,17 @@ def test_a_resumed_retire_guards_the_moved_tree_before_it_moves_anything_beside(
     assert (tree.parent / "pkg.owner.toml").is_file()
 
 
-# Spec: the orchestrator's contract (19 Nov 2026): `wt new` gives its caller the tree whatever
-# housekeeping is due, and a second `wt new` at the same time is never behind, or refused because
-# of, another request's housekeeping; that housekeeping skips while another holds its lock. On
-# 19 Nov one retire on a `wt new`'s way took 14 min and each `wt new` behind it waited.
-def test_a_new_returns_while_another_requests_housekeeping_still_runs(
+# Spec: the orchestrator's contract and decision (19 Nov 2026): `wt new` gives its caller the tree
+# whatever housekeeping runs, and runs none itself; two at the same time both get their trees while
+# a `tidy` holds the lock. On 19 Nov one retire on a `wt new`'s way took 14 min and each `wt new`
+# behind it waited.
+def test_a_new_makes_its_tree_while_a_tidy_holds_the_lock(
     worktrees: ModuleType,
     shared: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(worktrees, "REPOSITORY", shared)
     monkeypatch.setattr(worktrees, "LOCK_WAIT_SECONDS", 10)
-    # As in its own process: the housekeeping a step starts runs `tidy` (here in a thread).
-    monkeypatch.setattr(worktrees, "start_housekeeping", lambda _r: worktrees.main(["tidy"]))
     made(worktrees, shared, "old")
     expire(shared, "old")
     in_a_retire, released = threading.Event(), threading.Event()
@@ -233,23 +232,22 @@ def test_a_new_returns_while_another_requests_housekeeping_still_runs(
     monkeypatch.setattr(importlib.import_module("worktree_lords"), "capture", lords_slow_on_old)
     codes: dict[str, int] = {}
 
-    def step(package: str) -> threading.Thread:
+    def step(package: str, *command: str) -> threading.Thread:
         thread = threading.Thread(
-            target=lambda: codes.update({package: worktrees.main(["new", package, *NEW])})
+            target=lambda: codes.update({package: worktrees.main(list(command))})
         )
         thread.start()
         return thread
 
-    first = step("a")
+    first = step("tidy", "tidy")
     assert in_a_retire.wait(30)
     try:
-        for thread in [step("c"), step("d")]:
+        for thread in [step("c", "new", "c", *NEW), step("d", "new", "d", *NEW)]:
             thread.join(30)
         assert (codes.get("c"), codes.get("d")) == (0, 0)
         assert (shared.parent / ".local" / "wt" / "c" / "notes.txt").is_file()
         assert (shared.parent / ".local" / "wt" / "d" / "notes.txt").is_file()
-        # c's and d's steps ran their housekeeping too, and returned: it skipped, not waited.
-        assert first.is_alive()  # the housekeeping of a's step still runs
+        assert first.is_alive()  # the `tidy` still runs
     finally:
         released.set()
         first.join(60)
