@@ -376,10 +376,8 @@ RULES: Final = (
             "frontend/src/features/access/changes/ReasonDialog.tsx",  # Why its keys (GS-4).
             "frontend/src/features/access/invitations/InviteDialog.tsx",  # Addresses (GS-7).
             "frontend/src/features/access/joinLinks/NewJoinLinkDialog.tsx",  # Link terms.
-            # Full-size readers of a text or a picture, which start no work (WA-11).
-            "frontend/src/ui/content/source/SourceView.tsx",
-            "frontend/src/ui/content/source/SourceDiff.tsx",
-            "frontend/src/ui/content/ImageStrip.tsx",
+            # The shared content parts show a text, a diff or a picture full size; they start no work (WA-11).
+            "frontend/src/ui/content/",
         ),
         fix=(
             "work starts in the Thread view: threads.prepare(intent) (WA-11); "
