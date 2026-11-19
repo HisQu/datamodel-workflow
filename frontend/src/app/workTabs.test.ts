@@ -40,9 +40,9 @@ vi.mock("../api/content/corporaApi", async (original) => ({
   readCorpusProject: vi.fn(() => Promise.resolve("project-a")),
   listCorpora: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{ corpusId: "corpus-a", name: "Fictional corpus", latestVersion: { collectionId: "corpus-a", commit: "c1" }, segmentation: {}, segmentTypes: [], writesShortKeys: false }] : [])),
 }));
-// Project A holds data model version `c0ffee`; project B doesn't. Every item can be read.
+// Project A holds data model version `c0ffee`; project B doesn't. An item is project A's; a `shared` one B pins too.
 vi.mock("../api/content/workflowsApi", async (original) => ({ ...(await original<object>()), listContentVersions: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{}] : [])) }));
-vi.mock("../api/content/itemsApi", async (original) => ({ ...(await original<object>()), getItemVersion: vi.fn(() => Promise.resolve({})) }));
+vi.mock("../api/content/itemsApi", async (original) => ({ ...(await original<object>()), readItemProjects: vi.fn((reference: string) => Promise.resolve(reference.startsWith("shared") ? ["project-a", "project-b"] : ["project-a"])) }));
 vi.mock("../session/sessionContext", () => ({ useSession: () => ({ session: {} }) }));
 vi.mock("../session/sessionMachine", async (original) => {
   const { ALLOWED } = await import("../api/access/decisionFixtures");
@@ -151,6 +151,13 @@ describe("a work tab shows its pages in its own project (Q-37)", () => {
     expect([vi.mocked(findDocumentCorpus).mock.calls.length, vi.mocked(readCorpusProject).mock.calls.length]).toEqual([1, 1]);
   });
 
+  // Spec: the fix check of 19 Nov, P1: an item opens in a project that shows it, so its actions and comments are that project's.
+  it("moves an item to a project that shows it, and keeps it in this project where this project pins it", async () => {
+    const { routes } = await open(["/p/project-b/items/step@v2", "/p/project-b/items/shared@v2"]);
+    expect(routes()).toEqual(["/p/project-a/items/step@v2", "/p/project-b/items/shared@v2"]);
+    expect(shown).not.toContain("project-b:/items/step@v2");
+  });
+
   it("says what could not be opened, and offers a retry for a failure, but never shows the page", async () => {
     vi.mocked(readThread).mockRejectedValueOnce(new UiErrorException(problem("resource_not_found", 404)));
     await open(["/p/project-b/threads/run-gone"]);
@@ -200,6 +207,9 @@ describe("an address from before Q-37", () => {
     ["/data-model/c0ffee/terms/term", "/p/project-a/data-model/c0ffee/terms/term"],
     ["/documents", "/p/project-b/documents"],
     ["/profile/memories", "/p/project-b/profile/memories"],
+    ["/items/step@v2", "/p/project-a/items/step@v2"],
+    ["/workflows/flow@v3", "/p/project-a/workflows/flow@v3"],
+    ["/items/shared@v2", "/p/project-b/items/shared@v2"],
   ];
 
   it.each(cases)("opens %s in its own project, a section in the project last worked in", async (old, expected) => {
@@ -208,11 +218,10 @@ describe("an address from before Q-37", () => {
     expect(routes()).toEqual([expected]);
   });
 
-  // An item names no project of its own (a library's item belongs to every project that pins it).
-  it.each(["/items/step@v2", "/workflows/flow@v3"])("lets the person choose the project for %s, an item, never the one last worked in", async (old) => {
-    rememberLastProject("project-b");
-    const { routes } = await open([old]);
-    expect(routes()).toEqual([old]);
+  // An item two projects show, and no project last worked in: never a guess between them.
+  it("lets the person choose between the projects that show an item", async () => {
+    const { routes } = await open(["/items/shared@v2"]);
+    expect(routes()).toEqual(["/items/shared@v2"]);
     expect(container().textContent).toContain(i18n.t("projects.placeChooser.title"));
   });
 
