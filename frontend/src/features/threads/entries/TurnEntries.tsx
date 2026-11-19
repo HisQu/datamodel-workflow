@@ -227,14 +227,14 @@ function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; ent
         </p>
       );
     }
-    // Else a later step's output of it draws it: this one is a line that links there, saying whether it was revised since
-    // (Johannes, 19 Nov 09:44: "there is still redundant stuff in the run threads views").
-    if (newest !== null && entry !== undefined && newest.entry > entry) {
+    // Else a later step's output of it draws it in its entry: this one is a line that links there, saying whether it was
+    // revised since (Johannes, 19 Nov 09:44: "there is still redundant stuff in the run threads views"). Where the current
+    // step reads that output instead, not every step draws it there, so this one stays drawn as before.
+    if (newest !== null && entry !== undefined && newest.entry > entry && !outputsInStep.has(newest.entry)) {
       return (
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
           <span>{t("threads.output.changeSetProposed")}</span>
-          {outputsInStep.has(newest.entry) ? <CurrentStepLink purpose="look" />
-            : <EntryLink entry={newest.entry}>{t(newest.head === output.head ? "threads.output.shownIn" : "threads.output.revisedIn", { entry: newest.entry })}</EntryLink>}
+          <EntryLink entry={newest.entry}>{t(newest.head === output.head ? "threads.output.shownIn" : "threads.output.revisedIn", { entry: newest.entry })}</EntryLink>
         </p>
       );
     }

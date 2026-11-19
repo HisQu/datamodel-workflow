@@ -14,6 +14,7 @@ import type { HumanStepRequestedPayload, StepDisplayState, ThreadEntry } from ".
 import i18n from "../../../i18n";
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { appPaths } from "../../../shared/routing/appPaths";
+import WaitingStepView from "../page/currentStep/WaitingStepView";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { changeSetOutputs, changeSetReviews } from "./changeSetReviews";
 import { entry, toolFinished, toolRequested } from "./logFixtures";
@@ -23,6 +24,8 @@ import ToolStepBlockView from "./ToolStepBlockView";
 
 vi.mock("../../../api/content/reviewsApi", () => ({ getReview: vi.fn() }));
 vi.mock("./useApprovalPage", () => ({ useApprovalTarget: () => ({ connectorId: null, pc: null, pageServed: false, elsewhere: false }) }));
+// An edit step's view draws its item's editor and none of the step's other inputs (EditStepView, ADR-0031 D2).
+vi.mock("../page/currentStep/EditStepView", () => ({ default: () => "the item's editor" }));
 
 const RUN = "fictional-run";
 const DESCRIBED = "Drafted questions on the fictional register.";
@@ -63,14 +66,22 @@ afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
 });
 
-/** The Run page's log, its context as `ThreadView` builds it from the entries held. */
-async function page(entries: readonly ThreadEntry[]): Promise<void> {
+/**
+ * The Run page's log, its context as `ThreadView` builds it from the entries held; the request `inStep` waits in the
+ * current step, which reads its inputs' entries (`outputsInStep`).
+ */
+async function page(entries: readonly ThreadEntry[], inStep: number | null = null): Promise<void> {
   const reviews = changeSetReviews(entries);
   const view = logView(entries);
+  const waiting = entries.find((candidate) => candidate.number === inStep);
+  const request = waiting?.payload.kind === "human_step_requested" ? waiting.payload : null;
+  const outputsInStep = new Set(request === null ? [] : request.inputs.flatMap((input) => input.from_entry ?? []));
+  const viewer = { actions: [{ action: "answer_request", target: String(inStep), refusal: null }, { action: "request_reply", target: null, refusal: null }] };
+  const projection = { open_human_step: inStep === null ? null : { request_entry: inStep, step_key: "edit", response_kind: "propose_change", audience: "host" } };
   const context = {
-    threadId: RUN, overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: { open_human_step: null }, host: "host", waitingForSender: [] },
+    threadId: RUN, overview: { projectId: "fictional-project", viewer, projection, host: "host", waitingForSender: [] },
     nameOf: () => "Hanna", currentUserId: "viewer", viewerIsHost: true, highlightedEntry: null, onForkAt: null, forks: null,
-    openHumanStepEntry: null, requestInStep: null, supersededRequests: new Set<number>(), outputsInStep: new Set<number>(),
+    openHumanStepEntry: inStep, requestInStep: inStep, supersededRequests: new Set<number>(), outputsInStep,
     openRuns: new Map<string, StepDisplayState>(), turnProgress: new Map(), currentStep: { current: null },
     stepName: (stepKey: string | null) => stepKey ?? "",
     changeSetReviewAt: (changeSetId: string) => reviews.get(changeSetId) ?? null,
@@ -81,8 +92,9 @@ async function page(entries: readonly ThreadEntry[]): Promise<void> {
     if (block.kind !== "entry") return null;
     return createElement(ThreadEntryView, { key: block.entry.number, entry: block.entry, turnStep: null, reviewed: view.reviewed.get(block.entry.number) });
   });
+  const step = waiting === undefined || request === null ? null : createElement("section", { "data-current-step": "" }, createElement(WaitingStepView, { entry: waiting, payload: request }));
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement("ol", null, log)))));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement("ol", null, log), step))));
     await Promise.resolve();
   });
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
@@ -133,4 +145,23 @@ it("leaves every output of a change set a line to a later review that reads it, 
   for (const maker of [inEntry(24), inBlock(31)]) {
     expect(linkIn(maker, i18n.t("threads.output.reviewedIn", { entry: 50 }))?.getAttribute("href")).toBe(appPaths.thread(RUN, 50));
   }
+});
+
+// The fix check on bc14b1d76, P2: #24 and #31 made the same change set; a waiting edit step reads #31 as one of its inputs,
+// so #31 is a line to the current step, whose view draws only the item's editor. A line from #24 to the current step left
+// the change set drawn nowhere; #24 draws it, as before.
+it("keeps an earlier output drawn where the current step reads the newest one, which not every step draws", async () => {
+  const edit = entry(40, {
+    kind: "human_step_requested", step: "edit@1", step_key: "edit", instructions: "Edit the item.",
+    inputs: [
+      { slot: "item", label: "Item", from_entry: null, part: null, text: "fictional-item@1", value: null },
+      { slot: "draft", label: "Draft", from_entry: 31, part: null, text: "", value: changeSet("head-2") },
+    ],
+    response: { kind: "propose_change", input: "item" },
+  } as unknown as HumanStepRequestedPayload);
+  await page([made(24, "draft", "head-2"), made(31, "polish", "head-2"), edit], 40);
+
+  expect(container.querySelector("[data-current-step]")?.textContent).toContain("the item's editor");
+  expect(inEntry(24)?.textContent).toContain(DESCRIBED);
+  expect(count(DESCRIBED)).toBe(1);
 });
