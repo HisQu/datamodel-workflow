@@ -216,7 +216,7 @@ class DataModelReadinessService:
         """Whether `document` is in a corpus of the project `version` belongs to. A reader of
         the project may read its corpora, never another project's (S2): so a document of
         another project and one that does not exist read alike, with the same record
-        reads: neither another project's collection nor where its document lives is read."""
+        reads: neither another project's collection nor where its document lives is returned."""
         records = self._context.records
         await records.ensure_ready()
         own = await records.collections.find(version.collection_id)
