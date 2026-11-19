@@ -5,45 +5,43 @@ pieces, so nothing a Run holds is out of its reach."""
 
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
+from itertools import islice
 from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Self, override
 
 from pydantic import Field, model_validator
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tools.thread_entry_values import (
+    MAXIMUM_ESCAPED_CHARACTER,
+    SUMMARY_CHARACTERS,
+    TEXT_VALUE,
+    VALUE_PIECE_CHARACTERS,
+    answer_length,
+    entry_values,
+    fitting_count,
+    fitting_text,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import ThreadEntryRef
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from pydantic import JsonValue
 
     from dmw.api.mcp.tool_framework import ToolContext
     from dmw.threads import ThreadEntry
 
 MAXIMUM_NEIGHBOURS = 20
-SUMMARY_CHARACTERS: Final = 2000
-"""A card's room: an overview of the entry, never all of a long value."""
-TEXT_VALUE_CHARACTERS: Final = 800
-"""A text input value's room in a card: a short research intent as typed fits whole."""
-STRUCTURED_VALUE_CHARACTERS: Final = 120
-"""Any other value's room: about its first reference (an item version takes 77)."""
-VALUE_PIECE_CHARACTERS: Final = 20_000
-"""At most this much of one value per read, about 5,000 tokens: a small share of an agent
-step's context (the library's agent steps ask for 64,000 tokens and more), so reading a long
-value piece by piece never crowds out the rest. The endpoint's cap on one answer
-(`maximum_tool_result_characters`) bounds a piece too."""
-TEXT_VALUE: Final = "@text"
-"""An entry's own text among its values; an input value's name never starts with `@`."""
-OUTPUT_VALUE: Final = "@output"
-"""The structured output an entry holds: a step's output or a person's result."""
-CHOICE_VALUE: Final = "@choice"
-"""The choice a person's answer made."""
-MAXIMUM_ESCAPED_CHARACTER: Final = 6
-"""The most one character takes in an answer: a control character as `\\u001f`."""
+MINIMUM_CARD_TEXT: Final = 120
+"""The least room a card's text gets, however small its share: about one short value."""
+REFUSAL_NAMES_CHARACTERS: Final = 300
+"""The room a refusal gives the names of the values an entry has; the problem it sends takes
+about 400 more, so it fits the smallest answer cap (1,000), and `more_values` counts the rest,
+which the entry's card names."""
 
 
 class SearchThreadsInput(McpToolSchema):
@@ -173,9 +171,13 @@ class ValuePiece(McpToolSchema):
 
 class ReadEntriesOutput(McpToolSchema):
     entries: list[EntryCard]
-    """The entry and its neighbours; empty when a `value` is read."""
+    """The entry and its neighbours that fit the answer, in order; empty when a `value` is
+    read."""
     piece: ValuePiece | None
     """The piece of the `value` asked for; `None` for cards."""
+    note: str | None = None
+    """How many entries were left out to fit the answer and how to read them; `None` when
+    none were."""
 
 
 class ReadThreadEntries(TypedTool[ReadEntriesInput]):
@@ -246,38 +248,61 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
                 "This Thread has no entry with this number.",
                 details={"resource_kind": "entry"},
             )
-        empty = len(compact_json_text(ReadEntriesOutput(entries=[], piece=None).model_dump()))
-        share = (context.settings.maximum_tool_result_characters - empty - len(entries) + 1) // len(
-            entries
+        cards, note = _cards_within(
+            reference, entries, context.settings.maximum_tool_result_characters
         )
-        cards = [
-            entry_card(
-                ThreadEntryRef(thread_id=reference.thread_id, entry_number=entry.number),
-                entry,
-                share=share,
-            )
-            for entry in entries
-        ]
         return ToolResult(
-            output=ReadEntriesOutput(entries=cards, piece=None),
+            output=ReadEntriesOutput(entries=cards, piece=None, note=note),
             recorded_arguments=recorded,
             result_summary={"entries": len(cards)},
             references_read=tuple(card.entry for card in cards),
         )
 
 
-@dataclass(frozen=True, slots=True)
-class _Value:
-    whole: str
-    room: int
-    """Its room in a card."""
+def _answer_size(model: McpToolSchema) -> int:
+    """How many characters `model` takes in an answer."""
+    return len(compact_json_text(model.model_dump(mode="json")))
+
+
+def _cards_within(
+    reference: ThreadEntryRef, entries: Sequence[ThreadEntry], maximum_characters: int
+) -> tuple[list[EntryCard], str | None]:
+    """The entries' cards that fit an answer of `maximum_characters`, each within an equal
+    share: the asked entry, then those after it, then those before it, shown in path order;
+    and a fixed-size note counting the entries left out, if any were."""
+    asked = next(
+        index for index, each in enumerate(entries) if each.number == reference.entry_number
+    )
+    order = [*range(asked, len(entries)), *reversed(range(asked))]
+    budget = maximum_characters - _answer_size(ReadEntriesOutput(entries=[], piece=None))
+    reserve = answer_length(_left_out_line(99, 99)) + 2 - len("null")
+    share = (budget - reserve - len(entries) + 1) // len(entries)
+    cards = [
+        entry_card(
+            ThreadEntryRef(thread_id=reference.thread_id, entry_number=each.number),
+            each,
+            share=share,
+        )
+        for each in entries
+    ]
+    kept = fitting_count([_answer_size(cards[index]) + 1 for index in order], budget + 1, reserve)
+    shown = [cards[index] for index in sorted(order[:kept])]
+    return shown, None if kept == len(cards) else _left_out_line(len(cards) - kept, len(cards))
+
+
+def _left_out_line(left_out: int, asked: int) -> str:
+    return (
+        f"{left_out} of {asked} entries were left out to fit the answer; read them a few at a "
+        "time, with smaller `before` and `after`."
+    )
 
 
 def entry_card(reference: ThreadEntryRef, entry: ThreadEntry, *, share: int) -> EntryCard:
-    """The entry as a short card that takes at most `share` characters of the answer: each
-    value by name, its text last with the room the others leave, each cut to its room, the
-    text to `SUMMARY_CHARACTERS` and to two thirds of what the fields and the count line leave;
-    `shortened` names the values it cuts while they fit, and a last line counts the rest."""
+    """The entry as a short card that takes at most `share` characters of the answer, or its
+    smallest form if that is larger: each value by name, its text last with the room the
+    others leave, each cut to its room, the text to `SUMMARY_CHARACTERS` and to two thirds of
+    what the fields and the count line leave; `shortened` names the values it cuts while they
+    fit, and a last line counts the rest."""
     card = EntryCard(
         entry=str(reference),
         kind=entry.kind.value,
@@ -286,19 +311,14 @@ def entry_card(reference: ThreadEntryRef, entry: ThreadEntry, *, share: int) -> 
         text=f"({entry.kind.value})",
         shortened=[],
     )
-    fields = len(compact_json_text(card.model_dump(mode="json")))
+    fields = _answer_size(card)
+    share = max(share, fields + MORE_LINE_CHARACTERS + 2 + MINIMUM_CARD_TEXT)
     lines, shortened = _card_lines(
-        entry, min(SUMMARY_CHARACTERS, max(share - fields - MORE_LINE_CHARACTERS - 2, 0) * 2 // 3)
+        entry, min(SUMMARY_CHARACTERS, (share - fields - MORE_LINE_CHARACTERS - 2) * 2 // 3)
     )
-    used = fields + _answer_length("\n".join(lines))
-    named: list[ShortenedValue] = []
-    for each in shortened:
-        cost = len(compact_json_text(each.model_dump(mode="json"))) + (1 if named else 0)
-        rest = len(shortened) - len(named) - 1
-        if used + cost + (MORE_LINE_CHARACTERS + 2 if rest else 0) > share:
-            break
-        named.append(each)
-        used += cost
+    used = fields + answer_length("\n".join(lines))
+    costs = [_answer_size(each) + 1 for each in shortened]
+    named = shortened[: fitting_count(costs, share - used + 1, MORE_LINE_CHARACTERS + 2)]
     if len(named) < len(shortened):
         lines.append(_more_line(len(shortened) - len(named)))
     return card.model_copy(update={"text": "\n".join(lines) or card.text, "shortened": named})
@@ -319,17 +339,17 @@ def _card_lines(entry: ThreadEntry, room: int) -> tuple[list[str], list[Shortene
     """The card's text lines within `room`, and every value it cuts."""
     lines: list[str] = []
     shortened: list[ShortenedValue] = []
-    values = _values(entry)
+    values = entry_values(entry)
     for name, value in sorted(values.items(), key=lambda named: named[0] == TEXT_VALUE):
         label = "" if name == TEXT_VALUE else f"{name}: "
-        shown_room = min(value.room, room - _answer_length(label) - 2)
-        whole = _answer_length(value.whole) <= shown_room
+        shown_room = min(value.room, room - answer_length(label) - 2)
+        whole = answer_length(value.whole) <= shown_room
         if not whole:
             shortened.append(ShortenedValue(value=name, total_characters=len(value.whole)))
         if whole or shown_room >= MAXIMUM_ESCAPED_CHARACTER + 1:
-            shown = value.whole if whole else _fitting(value.whole, 0, shown_room - 1) + "…"
+            shown = value.whole if whole else fitting_text(value.whole, 0, shown_room - 1) + "…"
             lines.append(label + shown)
-            room -= _answer_length(lines[-1]) + 2
+            room -= answer_length(lines[-1]) + 2
     return lines, shortened
 
 
@@ -350,13 +370,20 @@ def value_piece(
             "This Thread has no entry with this number.",
             details={"resource_kind": "entry"},
         )
-    values = _values(entry)
+    values = entry_values(entry)
     if value not in values:
-        names: list[JsonValue] = [*values]
+        costs = [answer_length(name) + 3 for name in values]
+        names: list[JsonValue] = [
+            *islice(values, fitting_count(costs, REFUSAL_NAMES_CHARACTERS, 0))
+        ]
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
             "This entry has no value with this name.",
-            details={"resource_kind": "value", "values": names},
+            details={
+                "resource_kind": "value",
+                "values": names,
+                "more_values": len(values) - len(names),
+            },
         )
     whole = values[value].whole
     if offset > len(whole):
@@ -384,35 +411,9 @@ def value_piece(
             "The answer has no room for a piece of this value.",
             details={"setting": "threads.mcp_endpoint.maximum_tool_result_characters"},
         )
-    text = _fitting(whole, offset, room)
+    text = fitting_text(whole, offset, room)
     end = offset + len(text)
     return piece.model_copy(update={"text": text, "next_offset": end if end < len(whole) else None})
-
-
-def _fitting(whole: str, offset: int, room: int) -> str:
-    """The longest part of `whole` from `offset` whose JSON form takes at most `room`
-    characters: a quote, a backslash or a line break takes two, a control character six."""
-    candidate = whole[offset : offset + max(room, 0)]
-    if _answer_length(candidate) <= room:
-        return candidate
-    used = 0
-    for end, character in enumerate(candidate):
-        used += _answer_length(character)
-        if used > room:
-            return candidate[:end]
-    return candidate
-
-
-_ESCAPED_IN_TWO: Final = '"\\\b\f\n\r\t'
-_ESCAPED_IN_SIX: Final = re.compile("[\x00-\x07\x0b\x0e-\x1f]")
-
-
-def _answer_length(text: str) -> int:
-    """How many characters `text` takes inside a JSON string of an answer, as
-    `compact_json_text` writes it: two for a quote, a backslash or a named control
-    character, six for any other control character."""
-    twice = sum(text.count(character) for character in _ESCAPED_IN_TWO)
-    return len(text) + twice + 5 * len(_ESCAPED_IN_SIX.findall(text))
 
 
 def _author_label(entry: ThreadEntry) -> str:
@@ -420,42 +421,3 @@ def _author_label(entry: ThreadEntry) -> str:
     if author.kind == "user":
         return f"user {author.user_id}"
     return author.kind
-
-
-def _values(entry: ThreadEntry) -> dict[str, _Value]:
-    """The entry's values an agent may read whole, by name: `@text`, the first of its text,
-    instructions, comment and last agent message; `@output`, the structured output it holds,
-    as compact JSON; `@choice`, a person's choice; and each of its input values by name (a
-    start's or a run's typed values, the frozen inputs a person step shows by slot), a text as
-    typed and anything else as compact JSON."""
-    payload = entry.payload.model_dump(mode="json")
-    values: dict[str, _Value] = {}
-    messages = payload.get("agent_messages")
-    texts = [payload.get(field) for field in ("text", "instructions", "comment")]
-    if isinstance(messages, list) and messages:
-        texts.append(messages[-1])
-    text = next((each for each in texts if isinstance(each, str) and each), None)
-    if text is not None:
-        values[TEXT_VALUE] = _Value(text, SUMMARY_CHARACTERS)
-    choice = payload.get("choice")
-    if isinstance(choice, str):
-        values[CHOICE_VALUE] = _Value(choice, STRUCTURED_VALUE_CHARACTERS)
-    output = payload.get("output") or payload.get("result")
-    if isinstance(output, dict):
-        values[OUTPUT_VALUE] = _Value(compact_json_text(output), STRUCTURED_VALUE_CHARACTERS)
-    given = payload.get("input_values")
-    inputs: dict[str, JsonValue] = dict(given) if isinstance(given, dict) else {}
-    typed = payload.get("run_values")
-    if isinstance(typed, dict) and isinstance(typed.get("values"), dict):
-        inputs |= {f"{typed['step_key']}.{name}": each for name, each in typed["values"].items()}
-    shown = payload.get("inputs")
-    for each in shown if isinstance(shown, list) else []:
-        if isinstance(each, dict) and isinstance(each.get("slot"), str):
-            inputs[each["slot"]] = each["value"] if each.get("value") is not None else each["text"]
-    for name, value in inputs.items():
-        values[name] = (
-            _Value(value, TEXT_VALUE_CHARACTERS)
-            if isinstance(value, str)
-            else _Value(compact_json_text(value), STRUCTURED_VALUE_CHARACTERS)
-        )
-    return values

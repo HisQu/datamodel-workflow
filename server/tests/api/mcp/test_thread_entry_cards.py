@@ -6,6 +6,7 @@ way to read the rest. Fictional data only."""
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
 from unittest.mock import AsyncMock
@@ -13,6 +14,7 @@ from unittest.mock import AsyncMock
 import pytest
 from pydantic import ValidationError
 
+from dmw.api.mcp.endpoint import _tool_error
 from dmw.api.mcp.tools.threads import (
     EntryCard,
     ReadEntriesInput,
@@ -231,6 +233,41 @@ async def test_a_card_with_more_cut_values_than_fit_names_some_and_counts_the_re
     assert more > 0
     assert card.text.splitlines()[-1].startswith(f"{more} more cut values are not named here")
     assert [shortened.value for shortened in alone.shortened] == names
+
+
+async def test_an_unknown_value_is_refused_within_the_smallest_cap() -> None:
+    """Asking for a value an entry of forty long-named values lacks: the refusal the endpoint
+    sends fits the smallest cap, names the values that fit and counts the rest."""
+    names = [
+        f"a_fictional_step_key_of_the_register_work.input_number_{index:02d}" for index in range(40)
+    ]
+    context = _context(_started(dict.fromkeys(names, "x")), answer_characters=1000)
+
+    with pytest.raises(DmwError) as refused:
+        await _answer(context, {"entry": "#1", "value": "intent.notes"})
+    sent = json.loads(bytes(_tool_error(1, refused.value).body))["result"]["content"][0]["text"]
+
+    assert len(sent) <= 1000
+    named = refused.value.details["values"]
+    assert isinstance(named, list)
+    assert named == names[: len(named)]
+    assert refused.value.details["more_values"] == len(names) - len(named)
+
+
+async def test_a_long_path_at_the_smallest_cap_keeps_whole_cards_and_counts_the_rest() -> None:
+    """Twenty-one entries read at once at the smallest cap: the answer fits, holds whole cards
+    in order from the asked entry, and says how many entries it left out."""
+    log = LogBuilder().started(workflow=True)
+    for number in range(20):
+        log.message(f"Fictional message {number} about the register. " * 3)
+
+    answer = await _answer(
+        _context(log.entries, answer_characters=1000), {"entry": "#1", "after": 20}
+    )
+
+    shown = [int(card.entry.rsplit("#", 1)[1]) for card in answer.entries]
+    assert shown == list(range(1, len(shown) + 1))
+    assert answer.model_dump().get("note", "").startswith(f"{21 - len(shown)} of 21 entries")
 
 
 async def test_a_step_output_is_read_whole_as_output() -> None:
