@@ -625,6 +625,12 @@
       "use": "useLoad (src/shared/loading/) or useSubmission (src/shared/state/) for requests; clipboard feedback, deferred Escape handling, workspace persistence debounce, page-transition scheduling and the undo notice's dismissal belong to their named owners; other live or polling timers need a site-specific baseline reason"
     },
     {
+      "id": "text-area",
+      "selectors": ["JSXOpeningElement[name.name='textarea']"],
+      "owners": ["ui/forms/TextArea.tsx"],
+      "use": "TextArea (src/ui/forms/TextArea.tsx), which opens at its rows and grows with its text (IM-RULES, a field fits what is typed into it)"
+    },
+    {
       "id": "listbox",
       "owners": ["ui/forms/"],
       "selectors": ["JSXAttribute[name.name='role'][value.value=/^(listbox|option)$/]"],

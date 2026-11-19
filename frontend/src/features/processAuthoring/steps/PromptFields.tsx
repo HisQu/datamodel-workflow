@@ -14,6 +14,7 @@ import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
 import { promptDraftOf, type PromptDraft } from "./promptDraft";
+import TextArea from "../../../ui/forms/TextArea";
 
 interface PromptFieldsProps {
   title: string;
@@ -115,7 +116,7 @@ export default function PromptFields({ title, hint, path, draft, optional, defau
           </Field>
           <Field label={t("authoring.step.agent.promptText")}>
             {(control) => (
-              <textarea
+              <TextArea
                 {...control}
                 className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
                 rows={10}

@@ -17,6 +17,7 @@ import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import TextArea from "../../../ui/forms/TextArea";
 
 const STATE_TONE: Readonly<Record<ReviewRequest["state"], ChipTone>> = {
   open: "info",
@@ -275,7 +276,7 @@ function AskForm({
       )}
       <Field label={t("reviews.collaboration.requests.note")}>
         {(control) => (
-          <textarea
+          <TextArea
             {...control}
             className={FORM_COMPACT_CONTROL_CLASS}
             rows={3}

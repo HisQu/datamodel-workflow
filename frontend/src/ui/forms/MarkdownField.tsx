@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import MarkdownRenderer from "../content/MarkdownRenderer";
 import Tabs from "../navigation/Tabs";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../styles/formStyles";
+import TextArea from "./TextArea";
 
 type MarkdownView = "write" | "preview";
 
@@ -37,7 +38,7 @@ export default function MarkdownField({ label, labelHidden = false, lang, placeh
           )}
         </div>
       ) : (
-        <textarea aria-label={label} lang={lang} placeholder={placeholder} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`} rows={rows} value={value} onChange={(event) => { onChange(event.target.value); }} />
+        <TextArea aria-label={label} lang={lang} placeholder={placeholder} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`} rows={rows} value={value} onChange={(event) => { onChange(event.target.value); }} />
       )}
     </Tabs>
   );

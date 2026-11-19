@@ -310,6 +310,13 @@ Status: decided by Johannes on 26 Oct (F10's split)
   read-only until "Edit…", then the fields, a required reason, Save or Cancel. The project's
   rules and the installation's defaults for new projects share one set of fields
   (`ProjectRulesFields`).
+- Every text area is `ui/forms/TextArea` (IM-RULES, "A field fits what is typed into it",
+  19 Nov): it opens at its rows and grows with its text up to most of the window, then
+  scrolls. CSS `field-sizing` sizes it where the browser has it; elsewhere (Firefox, Safari
+  before 26.2) TextArea sets its height as the text changes, but not when only the width
+  changes. A step input of `xsd:string` is one, two lines high; numbers and one-line values
+  stay input fields. The `text-area` check in `shared-components.json` keeps raw text areas
+  out.
 
 ## WA-9 · One Importieren button on Dokumente (F4)
 

@@ -16,6 +16,7 @@ import { unnamedItemVersions } from "../checks/checkFindings";
 import { ItemNameContext } from "../../items/itemNameContext";
 import { ACTION_LABEL_KEYS, changedItemName } from "./decisionLabels";
 import OptionLabel from "../../../ui/forms/OptionLabel";
+import TextArea from "../../../ui/forms/TextArea";
 
 /**
  * The comment for one decision, and for a merge with open findings the acknowledgement and
@@ -85,7 +86,7 @@ export default function DecisionForm({
   };
 
   const comment = (
-    <textarea
+    <TextArea
       className={FORM_COMPACT_CONTROL_CLASS}
       rows={2}
       autoFocus={!needsNote}

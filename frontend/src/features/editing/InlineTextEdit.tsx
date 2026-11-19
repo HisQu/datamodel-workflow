@@ -6,6 +6,7 @@ import IconButton from "../../ui/buttons/IconButton";
 import { changeToneClass, type ChangeKind } from "../../ui/styles/changeStyles";
 import { classNames } from "../../ui/styles/classNames";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
+import TextArea from "../../ui/forms/TextArea";
 
 interface InlineTextEditProps {
   /** The text as saved; empty for something new. */
@@ -121,7 +122,7 @@ function InlineTextField({ initial, value, problem, onClose, onCancel, onChange,
   return (
     <div className="w-full space-y-1">
       <div className="flex flex-wrap items-start gap-2">
-        {multiline ? <textarea {...field} rows={3} /> : <input {...field} />}
+        {multiline ? <TextArea {...field} rows={3} /> : <input {...field} />}
         {editorAside}
         <AppButton variant="primary" size="xs" onClick={onClose}>
           {t("editing.keep")}

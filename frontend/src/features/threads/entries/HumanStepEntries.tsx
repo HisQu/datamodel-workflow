@@ -34,6 +34,7 @@ import TalkWithAgent from "../talk/TalkWithAgent";
 import { requestTranslation, responseDefinition, reviewedInputOf, reviewPartOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import EntryLink from "./EntryLink";
 import { ProposedInstanceData } from "./InstanceDataOutput";
+import TextArea from "../../../ui/forms/TextArea";
 
 /**
  * Human steps (workflows.md W-11): the frozen instructions and inputs in the log, and, while
@@ -284,7 +285,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         ) : null}
         <Field label={commentRequired ? t("threads.humanStep.commentRequired") : t("threads.humanStep.comment")}>
           {(control) => (
-            <textarea {...control} className={FORM_CONTROL_CLASS} rows={3} value={comment} onChange={(event) => { setComment(event.target.value); }} />
+            <TextArea {...control} className={FORM_CONTROL_CLASS} rows={3} value={comment} onChange={(event) => { setComment(event.target.value); }} />
           )}
         </Field>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

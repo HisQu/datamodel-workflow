@@ -20,6 +20,7 @@ import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../
 import { scopeOf, type DocumentChoice, type ScopeForm } from "./scopeForm";
 import FieldGroup from "../../ui/forms/FieldGroup";
 import Field from "../../ui/forms/Field";
+import TextArea from "../../ui/forms/TextArea";
 
 /** What a batch takes from the Thread it was vetted in (UC-8): the same Workflow version,
  * model version, corpus version, route and profile, on the same connector. */
@@ -141,7 +142,7 @@ export default function StartBatchDialog({ source, onClose }: { source: BatchSou
             <option value="metadata">{t("batches.start.metadata")}</option>
           </select>
           {documentKind === "documents" ? (
-            <textarea className={FORM_CONTROL_CLASS} rows={3} value={keysText} placeholder={t("batches.start.keysPlaceholder")} onChange={(event) => { changed(() => { setKeysText(event.target.value); }); }} />
+            <TextArea className={FORM_CONTROL_CLASS} rows={3} value={keysText} placeholder={t("batches.start.keysPlaceholder")} onChange={(event) => { changed(() => { setKeysText(event.target.value); }); }} />
           ) : null}
           {documentKind === "metadata" ? (
             <div className="flex gap-2">

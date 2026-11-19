@@ -14,6 +14,7 @@ import { useToolInterface } from "../../processAuthoring/steps/useToolInterface"
 import { useThreadContext } from "../page/threadPageContext";
 import type { PickedTool } from "./mentions";
 import { toolInputValues } from "./toolRunValues";
+import TextArea from "../../../ui/forms/TextArea";
 
 interface ToolRunFormProps {
   tool: PickedTool;
@@ -76,7 +77,7 @@ function DeclaredRun({ tool, declared, canRun, onRequested }: ToolRunFormProps &
           errors={values.kind === "invalid" && values.input === name ? <span className="app-error-text text-xs">{t("threads.composer.toolRun.notJson")}</span> : undefined}
         >
           {(control) => (
-            <textarea
+            <TextArea
               {...control}
               rows={2}
               className={`${FORM_CONTROL_CLASS} font-mono text-xs`}

@@ -6,6 +6,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import TextArea from "../../../ui/forms/TextArea";
 
 interface ReasonDialogProps {
   title: string;
@@ -43,7 +44,7 @@ export default function ReasonDialog({ title, onConfirm, onClose }: ReasonDialog
       <div className="space-y-3 text-sm">
         <Field label={t("common.settings.reason")}>
           {(control) => (
-            <textarea {...control} className={FORM_CONTROL_CLASS} rows={2} value={reason} required disabled={pending}
+            <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={reason} required disabled={pending}
               onChange={(event) => { setReason(event.target.value); }} />
           )}
         </Field>

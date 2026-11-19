@@ -13,6 +13,7 @@ import { itemSelectorOf, selectedItemId } from "./selectorChoices";
 import { CONTROL_ROW_CLASS, WIDE_CONTROL_ROW_CLASS } from "../shared/authoringStyles";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import Field from "../../../ui/forms/Field";
+import TextArea from "../../../ui/forms/TextArea";
 
 const RENDERINGS: readonly ApiSchema<"SubjectRendering">[] = ["plain", "numbered_segments"];
 const EXAMPLE_INCLUSIONS: readonly ApiSchema<"ExampleInclusion">[] = ["none", "matching_subject", "all"];
@@ -68,7 +69,7 @@ function SourceVersionFields({ selector, onChange }: { selector: ApiSchema<"Sour
       errors={invalid ? <p className="app-error-text text-xs" role="alert">{t("authoring.selector.sourceVersionPathsInvalid")}</p> : undefined}
     >
         {(control) => (
-          <textarea
+          <TextArea
             {...control}
             className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
             rows={4}
@@ -175,7 +176,7 @@ function RawSelector({ selector, onChange, label }: { selector: Selector; onChan
   const [invalid, setInvalid] = useState(false);
   return (
     <div className="space-y-1">
-      <textarea
+      <TextArea
         id={id}
         className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
         rows={5}

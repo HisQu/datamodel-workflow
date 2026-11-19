@@ -7,6 +7,7 @@ import AppButton from "../buttons/AppButton";
 import BlockedState from "../feedback/BlockedState";
 import { FORM_CONTROL_CLASS } from "../styles/formStyles";
 import Field from "./Field";
+import TextArea from "./TextArea";
 
 interface ReasonedChangeFormProps<T> {
   value: T;
@@ -62,7 +63,7 @@ export default function ReasonedChangeForm<T>({ value, requires, children, onSav
       {children(draft, setDraft)}
       <Field label={t("common.settings.reason")} hint={t("common.settings.reasonHint")}>
         {(control) => (
-          <textarea {...control} className={FORM_CONTROL_CLASS} rows={2} value={reason} required
+          <TextArea {...control} className={FORM_CONTROL_CLASS} rows={2} value={reason} required
             onChange={(event) => { setReason(event.target.value); }} />
         )}
       </Field>
