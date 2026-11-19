@@ -7,13 +7,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
     from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
     from dmw.accounts.domain.permission_history import AccountStateChange, PermissionEvent
     from dmw.accounts.domain.project_settings import ProjectSettings
-    from dmw.accounts.domain.rule_history import RecordedGroup
     from dmw.kernel.ids import ProjectId
 
 
@@ -49,13 +49,21 @@ class PermissionEventRecords(Protocol):
         it. None before the project's first. Reads that one record."""
         ...
 
-    async def group_at(
+    async def group_name_at(
         self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
-    ) -> RecordedGroup | None:
+    ) -> str | None:
         """The last name the project's events recorded for the group, up to and including
-        `through`, and whether that event was its removal; an event that recorded none (a join
-        link revoked once its group was gone) leaves it. None where no event of the project
-        named it. Reads one event through an index, however many the group has."""
+        `through`; an event that recorded none (a join link revoked once its group was gone)
+        leaves it. None where no event of the project named it. Reads one event through an
+        index, however many the group has."""
+        ...
+
+    async def removals(
+        self, project_id: ProjectId | None, group_ids: Collection[GroupId]
+    ) -> dict[GroupId, PermissionEventId]:
+        """Each of `group_ids` the scope's events record as removed, with its removal event. A
+        removal is final: whatever is recorded for the group after it, the group is gone from
+        then on (Sol, 18 Nov). Reads the scope's removals through an index, never its history."""
         ...
 
     async def settings_in_force(

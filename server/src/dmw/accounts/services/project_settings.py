@@ -19,7 +19,7 @@ from dmw.accounts.domain.project_settings import (
     ProjectSettingsChange,
     executable_items_need_second_reviewer,
 )
-from dmw.accounts.domain.rule_history import rules_before_each
+from dmw.accounts.domain.rule_history import named_groups, rules_before_each
 from dmw.accounts.domain.values import checked_reason, invalid_value
 from dmw.accounts.services.permission_history import rule_record_change
 from dmw.accounts.services.shared_lookups import existing_project
@@ -121,9 +121,11 @@ class ProjectSettingsService:
         await existing_project(self._storage.projects, project_id)
         reason = checked_reason(reason)
         current = await self.in_force(project_id)
-        settings = settings.with_retired_from(current)
-        # Checked only when chosen: a chosen group deleted since reads as the Readers, and must
-        # not block a change of the other rules, which sends it back unchanged.
+        # Checked only when newly chosen: a group removed since, sent back unchanged, reads as
+        # Readers, as the rule in force does, and does not block a change of the other rules.
+        settings = await self._rules_in_force.acting(
+            project_id, settings.with_retired_from(current)
+        )
         chosen = settings.new_member_group
         if chosen is not None and chosen != current.new_member_group:
             await self._require_own_group(project_id, chosen)
@@ -233,7 +235,7 @@ class ProjectSettingsService:
         records = await self._storage.permission_events.settings_records(project_id)
         installation = await self._installed.current()
         return ProjectRules(
-            settings=self._rules_in_force.from_records(project_id, records, installation),
+            settings=await self._rules_in_force.from_records(project_id, records, installation),
             last_changes=await self._last_changes(project_id, records),
             installation=installation,
             curatable_item_kinds=self._curatable_kinds,
@@ -249,15 +251,22 @@ class ProjectSettingsService:
             for name in () if record.settings is None else record.settings.changed:
                 last[name] = record
         befores = rules_before_each(records, None)
+        named: set[GroupId] = set()
+        for record in last.values():
+            for rules in (befores[record.id], record.settings and record.settings.settings):
+                named |= named_groups(rules) if rules else frozenset()
+        events = self._storage.permission_events
+        removals = await events.removals(project_id, named)
         values: dict[PermissionEventId, RuleRecordChange] = {}
         for record in last.values():
             if record.id not in values and record.settings is not None:
                 values[record.id] = await rule_record_change(
-                    self._storage.permission_events,
+                    events,
                     project_id,
                     record.id,
                     before=befores[record.id],
                     after=record.settings.settings,
+                    removals=removals,
                 )
         return {
             name: RuleChange(

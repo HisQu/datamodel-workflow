@@ -3,30 +3,21 @@ Nov: the history named a changed rule but not its value). Each record holds the 
 rules afterwards, so the rules before it are the record before it; the groups those rules name
 read by the last name the project's events recorded for them by then. Nothing new is stored.
 
-A rule may keep naming a group removed since; it acts as the stated rule says (GS-7a): a
-new-member group that no longer exists means Readers. The history derives that from the
-group's own removal record, never from a second write (the orchestrator, 18 Nov)."""
+A rule may keep naming a group removed since; it acts as `new_members_join` says, as of each
+record: the history derives it from the group's own removal record, never from a second write
+(the orchestrator, 18 Nov)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
 
     from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
     from dmw.accounts.domain.permission_history import PermissionEvent
     from dmw.accounts.domain.project_settings import ProjectSettings
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class RecordedGroup:
-    """What a project's events recorded of a group by some record: its last name, and whether
-    that last record was its removal (nothing names a removed group after it)."""
-
-    name: str
-    removed: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -54,14 +45,6 @@ class PageRuleFacts:
 def named_groups(settings: ProjectSettings) -> frozenset[GroupId]:
     """The groups a project's rules name: today only the group new members join."""
     return frozenset(() if settings.new_member_group is None else (settings.new_member_group,))
-
-
-def acting(settings: ProjectSettings, removed: Collection[GroupId]) -> ProjectSettings:
-    """The rules as they act once `removed` are gone: a new-member group that no longer exists
-    means Readers."""
-    if settings.new_member_group in removed:
-        return replace(settings, new_member_group=None)
-    return settings
 
 
 def rules_before_each(

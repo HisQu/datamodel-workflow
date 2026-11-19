@@ -369,7 +369,8 @@ async def test_new_members_join_readers_until_the_project_chooses_one_of_its_gro
             )
         assert foreign.value.code is ErrorCode.INVALID_VALUE
 
-        # A chosen group deleted since reads as the Readers; the other rules still change.
+        # A chosen group deleted since reads as the Readers (Sol, 18 Nov: the rules in force
+        # said the deleted group); sent back unchanged, it does not block the other rules.
         seminar = await accounts.groups.create(
             admin,
             GroupName("Fictional seminar"),
@@ -388,7 +389,7 @@ async def test_new_members_join_readers_until_the_project_chooses_one_of_its_gro
             replace(chose.settings, personal_skills_in_shared_threads=skills),
             reason="Skills.",
         )
-        assert kept.settings.new_member_group == seminar.id
+        assert kept.settings.new_member_group is None
 
         # The rules a new project starts with name no group: it has none yet.
         [first_start] = await accounts.installation_settings.history(admin, limit=10)
@@ -398,86 +399,3 @@ async def test_new_members_join_readers_until_the_project_chooses_one_of_its_gro
                 admin, replace(first_start.settings, new_projects=new_projects), reason="No."
             )
         assert installation.value.code is ErrorCode.INVALID_VALUE
-
-
-@pytest.mark.mongo_integration
-@pytest.mark.asyncio
-async def test_each_rules_last_change_names_its_value_before_and_after(
-    tmp_path: Path, clock: ControlledClock
-) -> None:
-    """The orchestrator, 18 Nov (walk 5, fault 8): the Rules tab's rule history said who
-    changed a rule last but not what. Each rule's last change carries the rules before and
-    after it, and the names its groups had then; the project's first record has none before."""
-    async with signup_accounts(tmp_path, clock) as accounts:
-        administrator = await set_up_administrator(accounts)
-        admin = principal_of(administrator)
-        project = await create_project(accounts, administrator, "Fictional Charters")
-        current = (await accounts.project_settings.rules(admin, project.id)).settings
-        contributors = await project_group(
-            accounts, administrator, project.id, SystemGroup.CONTRIBUTORS
-        )
-        changed = await accounts.project_settings.change(
-            admin, project.id, replace(current, new_member_group=contributors), reason="A seminar."
-        )
-
-        group = changed.last_changes[ProjectRuleName.NEW_MEMBER_GROUP]
-        assert (group.values.before, group.values.after) == (current, changed.settings)
-        assert group.values.group_names == {contributors: "Contributors"}
-        first = changed.last_changes[ProjectRuleName.PUBLISH_TO_RESEARCHSPACE]
-        assert (first.values.before, first.values.after, first.reason) == (None, current, "")
-
-
-@pytest.mark.mongo_integration
-@pytest.mark.asyncio
-async def test_the_history_derives_readers_once_the_group_new_members_join_is_removed(
-    tmp_path: Path, clock: ControlledClock
-) -> None:
-    """Walk 6 of 17 Nov: deleting the group new members join was silent. The orchestrator, 18
-    Nov: the deletion stays one write and the rule may keep naming the group, as a new-member
-    group that no longer exists means Readers; the history derives it from the group's removal.
-    That removal says new members join Readers from then on, and the next change starts from
-    Readers, in History and in the rule's last change; another group's removal says nothing of
-    it. The deletion writes what it wrote before 18 Nov, so a project whose group went before
-    the deploy holds the same records and reads the same, with no data step."""
-    async with signup_accounts(tmp_path, clock) as accounts:
-        administrator = await set_up_administrator(accounts)
-        admin = principal_of(administrator)
-        project = await create_project(accounts, administrator, "Fictional Diary")
-        rules = accounts.project_settings
-        current = (await rules.rules(admin, project.id)).settings
-        made = [
-            await accounts.groups.create(
-                admin,
-                GroupName(name),
-                project_id=project.id,
-                parent_id=None,
-                grants=grants_of(Permission.VIEW),
-            )
-            for name in ("Transcribers", "Proofreaders")
-        ]
-        transcribers, proofreaders = (group.id for group in made)
-        await rules.change(
-            admin, project.id, replace(current, new_member_group=transcribers), reason="Seminar."
-        )
-        await accounts.groups.delete(admin, transcribers)
-        await accounts.groups.delete(admin, proofreaders)
-        assert (await rules.rules(admin, project.id)).settings.new_member_group == transcribers
-        contributors = await project_group(
-            accounts, administrator, project.id, SystemGroup.CONTRIBUTORS
-        )
-        later = await rules.change(
-            admin, project.id, replace(current, new_member_group=contributors), reason="Term."
-        )
-
-        last = later.last_changes[ProjectRuleName.NEW_MEMBER_GROUP].values
-        assert last.before is not None
-        assert last.before.new_member_group is None
-        assert last.after.new_member_group == contributors
-        events = await accounts.permission_history.history(admin, project.id, limit=50)
-        facts = await accounts.permission_history.rule_facts(admin, project.id, events)
-        removed = [event for event in events if event.id in facts.new_member_group_removals]
-        assert [event.group_change.group_id for event in removed if event.group_change] == [
-            transcribers
-        ]
-        [term] = [event for event in events if event.settings and event.settings.reason == "Term."]
-        assert facts.changes[term.id] == last

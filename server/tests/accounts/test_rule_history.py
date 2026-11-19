@@ -14,12 +14,13 @@ import pytest
 from dmw.accounts import GroupId, PermissionChange, PermissionEvent, PermissionEventId
 from dmw.accounts.domain.permission_history import GroupChangeRecord
 from dmw.accounts.domain.project_settings import ProjectSettings, ProjectSettingsChange
-from dmw.accounts.domain.rule_history import RecordedGroup, rules_before_each
+from dmw.accounts.domain.rule_history import rules_before_each
 from dmw.accounts.services.permission_history import page_rule_facts
 from dmw.kernel.ids import ProjectId
 from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from pathlib import Path
 
 START = datetime(2026, 11, 17, 9, 0, tzinfo=UTC)
@@ -79,8 +80,9 @@ class _History:
     """The reads of the history, answering as the store would, and what was asked."""
 
     previous: PermissionEvent | None
-    groups: dict[tuple[GroupId, PermissionEventId], RecordedGroup]
-    asked: list[tuple[str, ProjectId, object]] = field(default_factory=list)
+    names: dict[tuple[GroupId, PermissionEventId], str]
+    removed: dict[GroupId, PermissionEventId] = field(default_factory=dict)
+    asked: list[tuple[str, ProjectId | None, object]] = field(default_factory=list)
 
     async def settings_record_before(
         self, project_id: ProjectId, before: PermissionEventId
@@ -88,11 +90,17 @@ class _History:
         self.asked.append(("before", project_id, before))
         return self.previous
 
-    async def group_at(
+    async def group_name_at(
         self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
-    ) -> RecordedGroup | None:
+    ) -> str | None:
         self.asked.append(("name", project_id, (group_id, through)))
-        return self.groups.get((group_id, through))
+        return self.names.get((group_id, through))
+
+    async def removals(
+        self, project_id: ProjectId | None, group_ids: Collection[GroupId]
+    ) -> dict[GroupId, PermissionEventId]:
+        self.asked.append(("removals", project_id, frozenset(group_ids)))
+        return {group: event for group, event in self.removed.items() if group in group_ids}
 
 
 @pytest.mark.asyncio
@@ -100,9 +108,10 @@ async def test_a_page_reads_one_record_before_it_and_each_records_groups_by_thei
     tmp_path: Path,
 ) -> None:
     """Sol's rounds of 17 Nov, P2: a bounded history request read the whole history, then every
-    earlier event of the named groups. A page asks for the rules record before its first, and
-    for each rules record the name of each group its rules before and after name, as of that
-    record; a group no event named stays unnamed. A page without a rules record asks nothing."""
+    earlier event of the named groups. A page asks for the rules record before its first and,
+    once, for the removals of the groups its rules name; for each rules record, the name of each
+    group its rules before and after name, as of that record; a group no event named stays
+    unnamed. A page without a rules record asks nothing."""
     defaults = _defaults(tmp_path)
     seminar, elsewhere = GroupId.generate(), GroupId.generate()
     previous, made = _rules(defaults, 0), _event(1)
@@ -110,17 +119,20 @@ async def test_a_page_reads_one_record_before_it_and_each_records_groups_by_thei
     chose_elsewhere = _rules(replace(defaults, new_member_group=elsewhere), 3)
     history = _History(
         previous=previous,
-        groups={
-            (seminar, chose_seminar.id): RecordedGroup(name="Seminar", removed=False),
-            (seminar, chose_elsewhere.id): RecordedGroup(name="Seminar 2026", removed=False),
+        names={
+            (seminar, chose_seminar.id): "Seminar",
+            (seminar, chose_elsewhere.id): "Seminar 2026",
         },
     )
 
     facts = await page_rule_facts(history, PROJECT, [made, chose_seminar, chose_elsewhere])
     changes = facts.changes
 
-    assert history.asked[0] == ("before", PROJECT, made.id)
-    assert sorted(history.asked[1:], key=str) == sorted(
+    assert history.asked[:2] == [
+        ("before", PROJECT, made.id),
+        ("removals", PROJECT, frozenset({seminar, elsewhere})),
+    ]
+    assert sorted(history.asked[2:], key=str) == sorted(
         [
             ("name", PROJECT, (seminar, chose_seminar.id)),
             ("name", PROJECT, (seminar, chose_elsewhere.id)),
@@ -132,7 +144,7 @@ async def test_a_page_reads_one_record_before_it_and_each_records_groups_by_thei
     assert changes[chose_seminar.id].group_names == {seminar: "Seminar"}
     assert changes[chose_elsewhere.id].group_names == {seminar: "Seminar 2026"}
 
-    quiet = _History(previous=None, groups={})
+    quiet = _History(previous=None, names={})
     nothing = await page_rule_facts(quiet, PROJECT, [made, _event(4)])
     assert (nothing.changes, nothing.new_member_group_removals) == ({}, frozenset())
     assert quiet.asked == []
@@ -152,12 +164,12 @@ async def test_a_removed_new_member_group_reads_as_readers_from_its_removal_on(
     chose_seminar = _rules(replace(defaults, new_member_group=seminar), 1)
     removed_other, removed_seminar = _removal(other, 2), _removal(seminar, 3)
     chose_elsewhere = _rules(replace(defaults, new_member_group=elsewhere), 4)
+    # A rename recorded after the removal is the group's newest name by the next record; it
+    # does not bring the group back (Sol, 18 Nov).
     history = _History(
         previous=chose_seminar,
-        groups={
-            (seminar, chose_elsewhere.id): RecordedGroup(name="Seminar", removed=True),
-            (elsewhere, chose_elsewhere.id): RecordedGroup(name="Elsewhere", removed=False),
-        },
+        names={(seminar, chose_elsewhere.id): "Seminar renamed late"},
+        removed={seminar: removed_seminar.id},
     )
 
     page = [removed_other, removed_seminar, chose_elsewhere]

@@ -34,7 +34,6 @@ from dmw.accounts.domain.project_settings import (
     ProjectSettingsChange,
 )
 from dmw.accounts.domain.projects import CurationScope, ProjectRole
-from dmw.accounts.domain.rule_history import RecordedGroup
 from dmw.accounts.domain.users import AccountState
 from dmw.accounts.domain.values import ItemKindName
 from dmw.accounts.persistence.settings_documents import (
@@ -50,6 +49,8 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 PERMISSION_EVENTS_COLLECTION_NAME: Final = "accounts_permission_events"
@@ -63,7 +64,8 @@ PERMISSION_EVENT_INDEXES: Final = (
         keys=(("project_id", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)),
     ),
     # A project's events of one kind in recorded order: its last rules record before another
-    # reads one key (`settings_record_before`), however many other events lie between.
+    # reads one key (`settings_record_before`), however many other events lie between; its
+    # groups' removals read only its removals (`removals`).
     IndexDefinition(
         name="project_change_order",
         keys=(
@@ -73,7 +75,7 @@ PERMISSION_EVENT_INDEXES: Final = (
         ),
     ),
     # The events that recorded a group's name, by group in recorded order: a group's last name by
-    # a record reads one key (`group_at`), however many events the group has. Events that
+    # a record reads one key (`group_name_at`), however many events the group has. Events that
     # recorded no name are not in it, so they never stand between.
     IndexDefinition(
         name="project_group_named_order",
@@ -119,12 +121,18 @@ class _PermissionEventDocument(StoredDocument):
     join_link_id: uuid.UUID | None = None
 
 
+class _RemovalDocument(StoredDocument):
+    """A group's removal event: its ID and the group's alone."""
+
+    id: uuid.UUID = Field(alias="_id")
+    group_id: uuid.UUID
+
+
 class _GroupNameDocument(StoredDocument):
-    """A group event's recorded name and kind alone (and its ID, which every read returns)."""
+    """A group event's recorded name alone (and its ID, which every read returns)."""
 
     id: uuid.UUID = Field(alias="_id")
     group_name: str
-    change: PermissionChange
 
 
 def _group_records(
@@ -346,9 +354,9 @@ class PermissionEventRepository:
         )
         return _event_from(documents[0]) if documents else None
 
-    async def group_at(
+    async def group_name_at(
         self, project_id: ProjectId, group_id: GroupId, *, through: PermissionEventId
-    ) -> RecordedGroup | None:
+    ) -> str | None:
         documents = await self._collection.find_many(
             {
                 "project_id": project_id.value,
@@ -358,14 +366,30 @@ class PermissionEventRepository:
             },
             sort=(("_id", SortDirection.DESCENDING),),
             limit=1,
-            fields=("group_name", "change"),
+            fields=("group_name",),
         )
-        if not documents:
-            return None
-        named = _GroupNameDocument.from_document(documents[0])
-        return RecordedGroup(
-            name=named.group_name, removed=named.change is PermissionChange.GROUP_REMOVED
+        return _GroupNameDocument.from_document(documents[0]).group_name if documents else None
+
+    async def removals(
+        self, project_id: ProjectId | None, group_ids: Collection[GroupId]
+    ) -> dict[GroupId, PermissionEventId]:
+        if not group_ids:
+            return {}
+        documents = await self._collection.find_many(
+            {
+                "project_id": None if project_id is None else project_id.value,
+                "change": PermissionChange.GROUP_REMOVED.value,
+                "group_id": {"$in": [group_id.value for group_id in group_ids]},
+            },
+            sort=(("_id", SortDirection.ASCENDING),),
+            limit=None,
+            fields=("group_id",),
         )
+        removals: dict[GroupId, PermissionEventId] = {}
+        for document in documents:
+            removal = _RemovalDocument.from_document(document)
+            removals.setdefault(GroupId(removal.group_id), PermissionEventId(removal.id))
+        return removals
 
     async def settings_in_force(
         self, project_id: ProjectId, at: datetime

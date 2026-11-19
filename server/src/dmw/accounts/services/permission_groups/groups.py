@@ -189,7 +189,8 @@ class PermissionGroupService:
 
     async def delete(self, principal: Principal, group_id: GroupId) -> None:
         """Remove a group, its members, its set and every project's inclusion of it. DMW's own
-        groups stay, and so does a group with groups inside it."""
+        groups stay, and so does a group with groups inside it. From its recorded removal on,
+        the group is gone for every reader (`removals`), its rows deleted after it."""
         state = await self._reader.whole()
         group = existing_group(state, group_id)
         await self._guard.require_scope(principal, group.project_id)
@@ -204,17 +205,21 @@ class PermissionGroupService:
                 rule="has_inner_groups",
                 message="Move or remove the groups inside this group first.",
             )
+        # The removal is recorded first, so the history never names a group gone unrecorded;
+        # a deletion stopped after it is retried by removing what is left, recorded once.
+        events = self._storage.permission_events
+        if group_id not in await events.removals(group.project_id, {group_id}):
+            await self._history.group_recorded(
+                group.project_id,
+                PermissionChange.GROUP_REMOVED,
+                group_record(group),
+                actor=principal.user_id,
+            )
         await self._storage.group_inclusions.delete_all_of(group_id)
         await self._storage.group_members.delete_all_in(group_id)
         await self._storage.group_permissions.delete(group_id)
         await self._storage.groups.delete(group_id)
         await self._guard.access_changed(state, group_id, actor=principal.user_id)
-        await self._history.group_recorded(
-            group.project_id,
-            PermissionChange.GROUP_REMOVED,
-            group_record(group),
-            actor=principal.user_id,
-        )
 
     async def set_grants(
         self, principal: Principal, group_id: GroupId, grants: GrantSet, *, reason: str | None
