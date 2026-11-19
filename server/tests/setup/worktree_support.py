@@ -75,6 +75,12 @@ def made(worktrees: ModuleType, shared: Path, package: str = "pkg") -> Path:
     return shared.parent / ".local" / "wt" / package
 
 
+def expire(shared: Path, package: str) -> None:
+    """The package's owner file with a date that has passed."""
+    owner_file = shared.parent / ".local" / "wt" / f"{package}.owner.toml"
+    owner_file.write_text('owner = "a fictional builder"\nexpires = "2026-10-01"\n', "utf-8")
+
+
 def commit(tree: Path, name: str, text: str) -> None:
     (tree / name).write_text(text, encoding="utf-8")
     git(tree, "add", name)

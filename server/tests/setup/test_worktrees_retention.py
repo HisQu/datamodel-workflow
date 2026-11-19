@@ -13,7 +13,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import EXPIRES, commit, git, link, made, stopped_retire
+from tests.setup.worktree_support import (
+    EXPIRES,
+    commit,
+    expire,
+    git,
+    link,
+    made,
+    stopped_retire,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -115,11 +123,6 @@ def test_new_and_retire_purge_one_due_package_on_their_way(
     assert worktrees.main(["new", "e", *new_d[2:]]) == 0
     assert (retired.parent / "wt" / "e").is_dir()
     assert "Kept on the way: links a delete could follow" in capsys.readouterr().err
-
-
-def expire(shared: Path, package: str) -> None:
-    owner_file = shared.parent / ".local" / "wt" / f"{package}.owner.toml"
-    owner_file.write_text('owner = "a fictional builder"\nexpires = "2026-10-01"\n', "utf-8")
 
 
 # Spec: the orchestrator (30 Oct, PI-11): every `new` and `retire --yes` also retires one package

@@ -88,6 +88,7 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--proof",
         nargs="+",
+        action="extend",  # repeated, every value counts: a second one dropped the first (17 Nov)
         metavar="PATH",
         help="a red proof: these test files of HEAD (from the repository root: "
         f"{proof.TEST_FILES}; `::test` allowed) on the unchanged code (--at, default origin/v2), "

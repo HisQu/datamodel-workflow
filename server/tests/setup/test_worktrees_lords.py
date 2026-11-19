@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import FakeLords, git, made
+from tests.setup.worktree_support import EXPIRES, FakeLords, expire, git, made
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -185,4 +185,61 @@ def test_what_comes_in_while_lords_takes_its_copies_back_keeps_the_tree(
         worktrees.retire(shared, "pkg", act=True)
 
     assert (tree / "draft.txt").is_file()
+    assert not (shared.parent / ".local" / "wt-retired" / "pkg").exists()
+
+
+def renew(tree: Path) -> None:
+    renewal = f'owner = "a fictional builder"\nexpires = "{EXPIRES}"\n'
+    (tree.parent / f"{tree.name}.owner.toml").write_text(renewal, encoding="utf-8")
+
+
+# Spec: Sol's last fix check (P2, 19 Nov 2026), Johannes's decision: an automatic retire reads the
+# owner file again right before Lords applies anything, so a package renewed while its guards ran
+# keeps Lords' copies; Lords is asked only its dry run.
+def test_a_package_renewed_during_the_guards_keeps_lords_copies(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = made(worktrees, shared)
+    expire(shared, "pkg")
+    lords_copy(tree, shared, ".lords")
+    lords = FakeLords(planned=((".lords", "remove"),))
+    monkeypatch.setattr(LORDS, "capture", lords)
+    real = worktrees.retirement
+
+    def renewed_meanwhile(*arguments: object, **options: object) -> object:
+        renew(tree)
+        return real(*arguments, **options)
+
+    monkeypatch.setattr(worktrees, "retirement", renewed_meanwhile)
+
+    with pytest.raises(worktrees.Refused, match="no longer expired"):
+        worktrees.retire(shared, "pkg", act=True, automatic=True)
+
+    assert (tree / ".lords" / "role-coder.md").is_file()
+    assert lords.calls == [["uninstall", "--repo", "v2", "--place", tree, "--json"]]
+
+
+# Spec: the same decision: a refusal once Lords took its copies back, a renewal among them, says
+# how to put them back, as every other refusal after Lords acted does.
+def test_a_package_renewed_while_lords_takes_back_names_how_to_restore_its_copies(
+    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree = made(worktrees, shared)
+    expire(shared, "pkg")
+    lords_copy(tree, shared, ".lords")
+    lords = FakeLords(planned=((".lords", "remove"),))
+
+    def renewed_while_applying(
+        command: list[str], **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        if "--apply" in command:
+            renew(tree)
+        return lords(command, **options)
+
+    monkeypatch.setattr(LORDS, "capture", renewed_while_applying)
+
+    with pytest.raises(worktrees.Refused, match=r"no longer expired(.|\n)*lords sync --repo v2"):
+        worktrees.retire(shared, "pkg", act=True, automatic=True)
+
+    assert (tree / "notes.txt").is_file()
     assert not (shared.parent / ".local" / "wt-retired" / "pkg").exists()

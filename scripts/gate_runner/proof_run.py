@@ -19,7 +19,7 @@ import mongo_search
 
 from .common import OUTCOME_REPORT, TEST_TIMEOUT_SECONDS, GateError, default_workers, run, tool
 from .containers import Exchange, test_against_databases
-from .plan import LANES
+from .plan import LANES, needs_web_packages
 from .snapshot import install_node_packages, remove_tree
 
 if TYPE_CHECKING:
@@ -75,9 +75,11 @@ def body(checkout: Path, phases: PhaseLog, *, unit: GateUnit, gate_run: GateRun)
     """Run the unit's named tests, print each item's verdict, and fail unless all are red."""
     items = unit.tests
     packages = [package for package in NODE_PACKAGES if any_in(items, package)]
-    if packages:
+    # A named server test that reads TypeScript needs the web app's packages too (plan.py).
+    web = ["frontend"] if needs_web_packages(unit) and "frontend" not in packages else []
+    if packages or web:
         with phases.phase("node-packages") as phase:
-            install_node_packages(checkout, phase, packages=packages)
+            install_node_packages(checkout, phase, packages=[*packages, *web])
     # vitest takes every CPU unless told the job's share, as the static lane tells it.
     environment = {**os.environ, "CHECK_WORKERS": str(unit.workers or default_workers())}
     for package in packages:
@@ -251,7 +253,10 @@ def judge(item: str, cases: list[Case]) -> ItemOutcome:
         ("skipped", "skipped"),
     ):
         if hit := [case for case in cases if case.outcome == outcome]:
-            return ItemOutcome(item, red=False, why=f"{word}: {listed(hit)}")
+            # 17 Nov: a file named whole ran a test already on the base; the new ones were red.
+            hint = "; if those were on the base already, name the new tests with `::`"
+            hint = hint if outcome == "passed" and "::" not in item else ""
+            return ItemOutcome(item, red=False, why=f"{word}: {listed(hit)}{hint}")
     return ItemOutcome(item, red=True, why=f"{len(cases)} failed: {listed(cases)}")
 
 
