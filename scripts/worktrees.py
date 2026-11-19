@@ -184,7 +184,7 @@ def guarded(
 
 def refuse_unless_due(root: Path, package: str, *, stopped: bool = False) -> None:
     """Refuse an automatic retire of a package whose retire stopped part way, since its owner may
-    have worked on since (Johannes, 19 Nov), or one whose owner file's date no longer passed."""
+    have worked on since (orchestrator, 19 Nov), or one whose owner file's date no longer passed."""
     if stopped:
         message = f"its retire stopped part way; `just wt retire {package}` shows what is left"
         raise Refused(message)
@@ -212,7 +212,7 @@ def retire(repository: Path, package: str, *, act: bool, automatic: bool = False
     if automatic:
         refuse_unless_due(root, package, stopped=stage is not None)
     # An explicit retire, or its resume, is a person's decision for this package: its owner file's
-    # date isn't asked; the guards protect what could be lost (Johannes, 19 Nov).
+    # date isn't asked; the guards protect what could be lost (orchestrator, 19 Nov).
     tree, destination = root / package, retired / package
     if stage is None or os.path.lexists(tree):
         tree, beside, size = guarded(repository, root, package, act=act, automatic=automatic)
