@@ -378,16 +378,6 @@
         "reason": "vi.mock(\"../profile/preferences/userPreferences\") mocks useUserPreferences; export useUserPreferences from features/profile/index.ts and mock that public entry."
       },
       {
-        "file": "features/items/ItemPage.tsx",
-        "imports": "features/discussion",
-        "reason": "import DiscussionPanel from \"../discussion/DiscussionPanel\"; export these bindings from features/discussion/index.ts."
-      },
-      {
-        "file": "features/items/ItemPage.tsx",
-        "imports": "features/workflows",
-        "reason": "import { itemKindText } from \"../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
-      },
-      {
         "file": "features/items/ProcessItemActions.tsx",
         "imports": "features/threads",
         "reason": "import { editIntent, useThreadPreparation } from \"../threads/prepare\"; export these bindings from features/threads/index.ts."
