@@ -28,6 +28,14 @@ interface FakeAgentRecord {
   sentIdleModel?: string;
 }
 
+const registries = new Set<AcpSessionRegistry>();
+
+/** Ends every session the tests' routes still hold, also after a test ran past its time: no adapter outlives its test. */
+export async function closeAcpRoutes(): Promise<void> {
+  await Promise.all([...registries].map((registry) => registry.closeAll()));
+  registries.clear();
+}
+
 /** A logger that keeps each line's event and fields, for what the connector's log says. */
 function recordingLogger(): Logger & { readonly lines: { event: string; fields: LogFields }[] } {
   const lines: { event: string; fields: LogFields }[] = [];
@@ -55,6 +63,7 @@ fetch = "deny"
   const lostSessions: string[] = [];
   // One turn at a time: no session gives way here.
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`), configuration.limits, () => false);
+  registries.add(registry);
   const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[]; sessionDefaultModels: (string | null)[] } = {
     statuses: [],
     versions: [],

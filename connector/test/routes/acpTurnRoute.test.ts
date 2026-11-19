@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { LogFields } from "../../src/logging/logger.js";
 import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
 import { eventually, isProcessAlive, required } from "../support/fixtures.js";
-import { setUp } from "./acpRouteHarness.js";
+import { closeAcpRoutes, setUp } from "./acpRouteHarness.js";
+
+afterEach(closeAcpRoutes);
 
 describe("the ACP route against a scripted fake agent", () => {
   it("runs a turn: no client file system or terminal, DMW's MCP over HTTP, mapped updates and usage", async () => {
@@ -313,12 +315,16 @@ describe("the ACP route against a scripted fake agent", () => {
   });
 
   // Spec: CN-5 step 4, CN-12 and IM-RULES P-B: selecting the LLM is bounded like opening the session, and names its stage.
+  // A continued session is the server's too: it is ended and the server is told it was lost.
   it("ends a turn whose agent never answers the LLM's selection at the limit, names the stage, and stops the adapter's tree", async () => {
-    const test = setUp("set_config_hangs", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } }, "", "agent_session_open_timeout_seconds = 1");
+    const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de7" };
+    const test = setUp("set_config_hangs", { agent_session: session }, "", "agent_session_open_timeout_seconds = 1");
     await test.run();
-    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_failed", details: { stage: "session_config", reason: "timed_out" } } });
-    expect(test.result.build().problem?.detail).toContain("did not answer in time while it set the session's LLM and mode");
+    const continued = await test.runNext({ agent_session: { mode: "continue", key: session.key }, route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } });
+    expect(continued.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_failed", details: { stage: "session_config", reason: "timed_out" } } });
+    expect(continued.build().problem?.detail).toContain("did not answer in time while it set the session's LLM and mode");
     await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
+    expect(test.lostSessions).toEqual([`${session.key}:agent_exited`]);
   });
 
   // Spec: CN-11: the person's Stop reaches a turn whose agent has not answered the LLM's selection; nothing reached a provider.
