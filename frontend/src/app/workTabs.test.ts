@@ -20,6 +20,8 @@ import type { TabRoutes } from "../shell/workspace/workspaceTypes";
 import TabHost from "../shell/workspace/tabs/TabHost";
 import type SidebarComponent from "../shell/Sidebar";
 import { PROJECT_LOOKUP_DEADLINE_MS } from "../shell/workspace/thingProjects";
+import { READ_THROUGH, SourceDocumentContext } from "../features/sources";
+import { ThreadLiveClient, ThreadLiveContext } from "../features/threads";
 
 const PROJECTS = ["project-a", "project-b"].map((projectId) => ({ projectId, name: `Fictional ${projectId}`, installationOwned: false, basis: null }));
 const problem = (code: string, status: number): UiError => ({ kind: "problem", problem: { type: `urn:dmw:error:${code}`, title: "", status, detail: "", instance: "", code, requestId: "", details: {} } });
@@ -62,6 +64,7 @@ const STORAGE_KEY = "dmw.workspace.tabs.fictional-account";
 /** Each page shown: the project its scope is in, and its place. */
 const shown: string[] = [];
 let windowProjects: ProjectListValue | null = null;
+let liveClient: ThreadLiveClient | null = null;
 
 function Page() {
   const { selectedProjectId } = useProjects();
@@ -82,7 +85,9 @@ function WindowNames() {
 function Tabs({ controller, routes }: { controller: WorkspaceController; routes: TabRoutes }) {
   const ids = useSyncExternalStore(controller.subscribe, () => controller.listTabs().map(({ id }) => id).join(" "));
   const tabs = ids.split(" ").map((tabId) => createElement(TabHost, { key: tabId, controller, tabId, tabRoutes: routes }));
-  return createElement(ProjectProvider, { workedIn: null, children: [createElement(WindowNames, { key: "names" }), ...tabs] });
+  const window = createElement(ProjectProvider, { workedIn: null, children: [createElement(WindowNames, { key: "names" }), ...tabs] });
+  // The real pages and sidebar also read through the window's live socket and its documents, as in the app (`AppShell`).
+  return liveClient === null ? window : createElement(ThreadLiveContext.Provider, { value: liveClient }, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, window));
 }
 
 let root: Root | null = null;
@@ -113,6 +118,8 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => { root?.unmount(); await Promise.resolve(); });
   sidebar.real = false;
+  liveClient?.dispose();
+  liveClient = null;
   vi.useRealTimers();
   root = null;
   detach();
@@ -204,13 +211,25 @@ describe("a work tab shows its pages in its own project (Q-37)", () => {
  */
 function recordReads(): () => string[] {
   const requests: string[] = [];
+  // The window's live socket, which never opens here: what a page or sidebar follows over it counts as a read.
+  const socket = { readyState: 0, send: () => undefined, close: () => undefined, addEventListener: () => undefined, removeEventListener: () => undefined };
+  const client = new ThreadLiveClient({
+    socketUrl: "ws://dmw.test/live",
+    readEntries: (threadId) => { requests.push(`live entries ${threadId}`); return Promise.reject(new UiErrorException({ kind: "serverUnreachable" })); },
+    onSessionEnded: () => undefined,
+    createSocket: () => socket as unknown as WebSocket,
+  });
+  const followed = vi.spyOn(client, "watch");
+  const listed = vi.spyOn(client, "watchProject");
+  liveClient = client;
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input), "http://dmw.test");
     requests.push(`${init?.method ?? "GET"} ${url.pathname}`);
     return Promise.reject(new TypeError("offline"));
   });
   const named = { readThread, findDocumentCorpus, readCorpusProject, readSourceDocument, findLatestDocumentVersion, listCorpora };
-  return () => [...Object.entries(named).flatMap(([name, read]) => vi.mocked(read).mock.calls.map((call) => `${name} ${JSON.stringify(call[0])}`)), ...requests].sort();
+  const live = () => [...followed.mock.calls.map(([threadId]) => `live Run ${threadId}`), ...listed.mock.calls.map(([projectId]) => `live Runs of ${projectId}`)];
+  return () => [...Object.entries(named).flatMap(([name, read]) => vi.mocked(read).mock.calls.map((call) => `${name} ${JSON.stringify(call[0])}`)), ...live(), ...requests].sort();
 }
 
 // Spec: the fix check of 19 Nov (P2): the sidebar stood outside the gate and read a document of another project
@@ -252,8 +271,10 @@ it("gives up on a lookup that never answers after its deadline, with a retry, an
     signal?.addEventListener("abort", () => { reject(new DOMException("The read was stopped.", "AbortError")); });
   }));
   const opening = open(["/p/project-b/threads/run-a"]);
-  await act(async () => { await vi.advanceTimersByTimeAsync(PROJECT_LOOKUP_DEADLINE_MS); });
+  await vi.advanceTimersByTimeAsync(PROJECT_LOOKUP_DEADLINE_MS);
   const { routes } = await opening;
+  vi.useRealTimers();
+  await settle();
   expect(routes()).toEqual(["/p/project-b/threads/run-a"]);
   expect(shown).toEqual([]);
   expect([...container().querySelectorAll("button")].some((button) => button.textContent === i18n.t("errors.retry"))).toBe(true);
