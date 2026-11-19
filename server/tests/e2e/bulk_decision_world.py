@@ -65,13 +65,13 @@ def _imported(world: ApiWorld) -> tuple[str, dict[str, str]]:
     """The corpus with every entry added: its version, and each entry's reference by key."""
     bindings = at(facts_of(world.thread_body), "bindings")
     corpus_version = str(at(bindings, "corpus_version"))
-    corpus_id, _, _ = corpus_version.partition("@")
+    corpus_id, _, head = corpus_version.partition("@")
     imported = _ok(
         world.client.post(
             f"/api/corpora/{corpus_id}/imports",
             json={
                 "mode": "upsert",
-                "expected_version": corpus_version,
+                "expected_version": head,
                 "segmentation": None,
                 "documents": [
                     {"key": key, "text": text, "metadata": {}}
