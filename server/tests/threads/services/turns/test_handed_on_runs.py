@@ -30,7 +30,8 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
-PLACE = "Sonstwo"
+PLACE = "Nirgendwo"
+"""A place the fictional entry's head names, so the agent's mark anchors."""
 
 
 async def _annotate_review_refine(world: World) -> tuple[VersionRef, CollectionVersionRef]:
