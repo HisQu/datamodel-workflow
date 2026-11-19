@@ -26,6 +26,7 @@ import type { ToolRunResult } from "../tools/toolRunTypes.js";
 import { httpOutputUploader } from "./toolOutputUpload.js";
 import { httpFileSetReader } from "./fileSetRead.js";
 import { ProgressBatcher } from "./progressBatcher.js";
+import { resentResultOf } from "./resentResults.js";
 import { admitToolTurn } from "./toolTurnAdmission.js";
 import { interruptedToolTurnResult, runIdentity, toolTurnFinished } from "./toolTurnResult.js";
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
@@ -150,10 +151,12 @@ export class TurnRunner {
     this.dependencies.outbound.send(buildConnectorMessage("agent_session.closed", { session_key: sessionKey, reason }));
   }
 
-  /** Every journaled, unacknowledged result again (on reconnect, and periodically). */
+  /** Every journaled, unacknowledged result again (on reconnect, and periodically); an earlier run's only in DMW's checked words. */
   resendPendingResults(): void {
-    for (const result of this.dependencies.journal.pendingResults()) {
-      this.dependencies.outbound.send(buildConnectorMessage("turn.finished", result));
+    const { journal } = this.dependencies;
+    for (const result of journal.pendingResults()) {
+      const resent = journal.isEarlierRunResult(result.turn_id) ? resentResultOf(result) : result;
+      this.dependencies.outbound.send(buildConnectorMessage("turn.finished", resent));
     }
   }
 

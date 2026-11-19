@@ -5,7 +5,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import ProviderCards from "../providers/ProviderCards";
 import ConnectSteps from "../setup/ConnectSteps";
-import { GUIDE_STARTS_AT_PAIRING, WAITING_POLL_MILLISECONDS, useRefreshWhile } from "../setup/useConnectorSetup";
+import { GUIDE_STARTS_AT_PAIRING, SETTLING_POLL_BOUND_MILLISECONDS, WAITING_POLL_MILLISECONDS, useRefreshWhile, useWithin } from "../setup/useConnectorSetup";
 import { pcConnectorsOf, reportedPcsOf } from "../setup/setupProgress";
 import { useSession } from "../../../session/sessionContext";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -33,8 +33,13 @@ export default function ConnectorsPage() {
   const following = useFollowing(refresh);
   // The first PC pairs from the connector app, with no page coming back here (F122); it is
   // asked again until a PC has reported its agents, as the setup waits for it. So it is while a
-  // sign-in or a PC's page opened from here is open there (F161).
-  useRefreshWhile((state.status === "loaded" && reportedPcsOf(state.value).length === 0) || following.value.following, WAITING_POLL_MILLISECONDS, following.tick);
+  // sign-in or a PC's page opened from here is open there (F161). For a bounded while after the
+  // page opens, so it is while any PC is offline or has not reported: one that connects and
+  // reports then shows its agents with no reload (the orchestrator, 19 Nov).
+  const settling = useWithin(SETTLING_POLL_BOUND_MILLISECONDS);
+  const loaded = state.status === "loaded" ? pcConnectorsOf(state.value) : null;
+  const waiting = loaded !== null && (reportedPcsOf(loaded).length === 0 || (settling && loaded.some((pc) => !pc.status.online || pc.status.reportReceivedAt === null)));
+  useRefreshWhile(waiting || following.value.following, WAITING_POLL_MILLISECONDS, following.tick);
 
   return (
     <div className="w-full max-w-3xl space-y-6">

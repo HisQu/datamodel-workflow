@@ -57,7 +57,7 @@ write_result({"imports": True, "documents": result["index"]["document_count"]})
       requestText: JSON.stringify({ format: "dmw-tool-request/2", tool: { name: "numeric_probe", ref: "numeric_probe" }, parameters: modelCache === undefined ? {} : { model_cache: modelCache }, inputs: {}, model: null }),
       model: null, workspaceFiles: {}, workspaceRoot: null,
       maximumWorkspaceFileBytes: 1024, workspace: modelCache === undefined ? null : { path: modelCache, access: "read" }, uploads: {},
-      limits: { timeoutMilliseconds: modelCache === undefined ? 30_000 : 120_000, memoryMegabytes: 8192, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 4096 },
+      limits: { timeoutMilliseconds: modelCache === undefined ? 30_000 : 120_000, memoryMegabytes: 8192, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 4096, threads: 2 },
     }, new AbortController().signal);
     expect(result.outcome).toEqual({ kind: "completed", outputs: modelCache === undefined ? { imports: true } : { imports: true, documents: 2 } });
   }, 900_000);

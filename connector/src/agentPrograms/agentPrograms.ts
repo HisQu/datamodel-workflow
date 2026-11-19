@@ -90,7 +90,7 @@ export function downloadsByItself(agent: Pick<AgentConfiguration, "program">, ch
 
 /** The bundled program as the page and the setup offer it: its version, whether it is here, and whether this connector downloads it. */
 export function bundledOfferOf(pinned: BundledProgram, dataDirectory: string): BundledOffer {
-  return { version: pinned.version, present: bundledProgramPath(pinned) !== null, downloadable: isInside(pinned.folder, managedProgramsFolder(dataDirectory)) };
+  return { version: pinned.releaseVersion, present: bundledProgramPath(pinned) !== null, downloadable: isInside(pinned.folder, managedProgramsFolder(dataDirectory)) };
 }
 
 /** The bundled program for the agent, or `null` when its choice is `own` or this system has none. */

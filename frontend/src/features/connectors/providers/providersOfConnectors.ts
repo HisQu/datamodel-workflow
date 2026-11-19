@@ -1,5 +1,6 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
-import type { RouteUnavailability } from "../../../api/connectorStatus";
+import type { ReportedProgram, RouteUnavailability } from "../../../api/connectorStatus";
+import { testedVersionOffered } from "../management/catalogueNote";
 import { pcConnectorsOf } from "../setup/setupProgress";
 
 /**
@@ -19,6 +20,8 @@ export interface ProviderOnPc {
   readonly problem: string | null;
   /** The PC is online and runs its own page, where an agent is signed in or set up. */
   readonly hasPage: boolean;
+  /** The agent's program there and the tested one (ADR-0046 D-5); `null` for an API route, an agent without a known program, an older connector, or while the PC is offline. */
+  readonly program: ReportedProgram | null;
 }
 
 export interface ProviderCard {
@@ -43,6 +46,8 @@ export interface ProviderCard {
    * belongs to each of those PCs; the card names them.
    */
   readonly repairOn: readonly ProviderOnPc[];
+  /** The online PCs where its owner can switch the agent to the tested program (ADR-0046 D-5, #203). */
+  readonly testedOn: readonly ProviderOnPc[];
 }
 
 /** An agent's card, from the server's answer (CP-11). */
@@ -58,18 +63,20 @@ interface Sighting {
 
 function sightingsOf(connector: ListedConnector): Sighting[] {
   const { status } = connector;
-  const onPc = (state: ProviderState, problem: string | null, hasPage: boolean): ProviderOnPc => ({
+  const onPc = (state: ProviderState, problem: string | null, hasPage: boolean, program: ReportedProgram | null = null): ProviderOnPc => ({
     connectorId: connector.connectorId,
     pcLabel: connector.name,
     state: status.online || state === "not_installed" ? state : "offline",
     problem,
     hasPage: hasPage && status.online,
+    // Only what the PC reports while connected: an offline PC can't be switched, and its last report may be stale.
+    program: status.online ? program : null,
   });
   const pageOnPc = status.approvalPageUrl !== null;
   return [
     ...status.agents.map((agent) => ({
       card: { key: `agent:${agent.agentId}`, kind: "agent" as const, routeId: agent.agentId, name: agent.title ?? agent.agentId, provider: null },
-      pc: onPc(agentState(agent.unavailableBecause), agent.unavailableBecause === null ? null : agent.problem, pageOnPc),
+      pc: onPc(agentState(agent.unavailableBecause), agent.unavailableBecause === null ? null : agent.problem, pageOnPc, agent.program),
       models: agent.models.length,
     })),
     ...status.apiRoutes.map((route) => {
@@ -102,6 +109,7 @@ export function providerCardsOf(connectors: readonly ListedConnector[]): Provide
       models: Math.max(...sightings.map((sighting) => sighting.models)),
       pcs,
       repairOn: pcs.filter((onPc) => onPc.state !== "ready" && onPc.state !== "offline"),
+      testedOn: pcs.filter((onPc) => testedVersionOffered(onPc.program) !== null),
     };
   });
   return cards.sort((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1));

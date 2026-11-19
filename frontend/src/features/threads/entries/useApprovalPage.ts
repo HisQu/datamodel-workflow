@@ -3,6 +3,7 @@ import { listConnectors, type ListedConnector } from "../../../api/connectorsApi
 import type { AgentsAtOnce } from "../../../api/connectorStatus";
 import { useSession } from "../../../session/sessionContext";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { testedVersionOffered, useFollowing, type FollowPc } from "../../connectors";
 import { useRefreshWhile } from "../../connectors/setup/useConnectorSetup";
 import { isAnotherPc, readThisPcMark, type ThisPcMark } from "../../connectors/thisPc/thisPc";
 
@@ -21,6 +22,8 @@ export interface ApprovalTarget {
   readonly agentsAtOnce: AgentsAtOnce | null;
   /** Each agent there by what it calls itself, where it said, for a problem that names it (CW-1). */
   readonly agentTitles: Readonly<Record<string, string>>;
+  /** Each agent there that its owner can switch to the tested program now, by that version (ADR-0046 D-5). */
+  readonly testedVersions: ReadonlyMap<string, string>;
 }
 
 /**
@@ -37,6 +40,10 @@ export function approvalTargetOf(ownConnectors: readonly ListedConnector[], conn
     elsewhere: isAnotherPc(ownConnectors, mark, connector.connectorId),
     agentsAtOnce: connector.status.agentsAtOnce,
     agentTitles: Object.fromEntries(connector.status.agents.flatMap((agent) => (agent.title === null ? [] : [[agent.agentId, agent.title]]))),
+    testedVersions: new Map(connector.status.agents.flatMap((agent) => {
+      const version = testedVersionOffered(agent.program);
+      return version === null ? [] : [[agent.agentId, version] as const];
+    })),
   };
 }
 
@@ -48,6 +55,20 @@ const WHILE_WAITING_MILLISECONDS = 5_000;
  * read again every few seconds while `refreshWhile`, as a turn waits on that PC.
  */
 export function useApprovalTarget(connectorId: string | null, refreshWhile = false): ApprovalTarget | null {
+  const { target, refresh } = useLoadedTarget(connectorId);
+  useRefreshWhile(refreshWhile && connectorId !== null, WHILE_WAITING_MILLISECONDS, refresh);
+  return target;
+}
+
+/** The approval target, followed for a while after the person asked its PC for something (F161), as the Connectors page follows its PCs. */
+export function useFollowedApprovalTarget(connectorId: string): { readonly target: ApprovalTarget | null; readonly follow: FollowPc } {
+  const { target, refresh } = useLoadedTarget(connectorId);
+  const { value, tick } = useFollowing(refresh);
+  useRefreshWhile(value.following, WHILE_WAITING_MILLISECONDS, tick);
+  return { target, follow: value };
+}
+
+function useLoadedTarget(connectorId: string | null): { readonly target: ApprovalTarget | null; readonly refresh: () => void } {
   const { session } = useSession();
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
   const load = useCallback(
@@ -55,6 +76,5 @@ export function useApprovalTarget(connectorId: string | null, refreshWhile = fal
     [connectorId],
   );
   const { state, refresh } = useLoad(load);
-  useRefreshWhile(refreshWhile && connectorId !== null, WHILE_WAITING_MILLISECONDS, refresh);
-  return state.status === "loaded" ? approvalTargetOf(state.value, connectorId, userId === null ? null : readThisPcMark(userId)) : null;
+  return { target: state.status === "loaded" ? approvalTargetOf(state.value, connectorId, userId === null ? null : readThisPcMark(userId)) : null, refresh };
 }

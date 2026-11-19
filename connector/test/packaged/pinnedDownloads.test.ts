@@ -28,7 +28,7 @@ function bundledAt(dataDirectory: string, bytes: Buffer, integrity = `sha512-${c
   const program = agentProgramOf({ adapter: claudeAdapter });
   if (program === null) throw new Error("no program");
   const folder = path.join(dataDirectory, "agent-programs", "fictional-1.0.0", "package");
-  return { program, packageName: "fictional", version: "1.0.0", tarballUrl: "https://registry.example/fictional.tgz", integrity, folder };
+  return { program, packageName: "fictional", version: "1.0.0", releaseVersion: "1.0.0", tarballUrl: "https://registry.example/fictional.tgz", integrity, folder };
 }
 
 function serving(bytes: Buffer): typeof fetch {

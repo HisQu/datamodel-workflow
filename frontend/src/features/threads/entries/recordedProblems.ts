@@ -28,3 +28,13 @@ export function recordedProblemError(problem: RecordedProblem): UiError {
     },
   };
 }
+
+/**
+ * The agent whose session failed while the person's own install ran; `null` otherwise, and for
+ * connectors that predate naming the agent in the failure. Whether and which tested version to
+ * offer is the PC's now, not the failure's.
+ */
+export function testedProgramAgent(problem: Pick<RecordedProblem, "details">): string | null {
+  const { agent_id: agentId, program_choice: choice } = problem.details;
+  return typeof agentId === "string" && choice === "own" ? agentId : null;
+}

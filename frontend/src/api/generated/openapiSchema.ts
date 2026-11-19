@@ -1526,6 +1526,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/{connector_id}/agents/{agent_id}/tested-program": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector that an agent run its release's tested program
+         * @description The connector switches the agent to the program its own release pins, as its page does, and fetches it if it isn't on the PC (ADR-0046 D-5). The request names only the agent; the person's own install is never changed.
+         */
+        post: operations["use_connector_tested_program_api_connectors__connector_id__agents__agent_id__tested_program_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connectors/{connector_id}/capabilities/refresh": {
         parameters: {
             query?: never;
@@ -5902,6 +5922,40 @@ export interface components {
          */
         AgentProfileKind: "dedicated" | "user";
         /**
+         * AgentProgramChoice
+         * @description What came of an `agent_program.use_tested`, as the connector reports it.
+         * @enum {string}
+         */
+        AgentProgramChoice: "switched" | "downloading" | "not_available";
+        /**
+         * AgentProgramReport
+         * @description Which program an agent runs, and the one the connector's release pins and was tested
+         *     with (ADR-0046 D-5, S-10). Versions are release versions only; never a path.
+         */
+        AgentProgramReport: {
+            /**
+             * Choice
+             * @description `bundled`: the tested program the release pins; `own`: the person's own install.
+             * @enum {string}
+             */
+            choice: "bundled" | "own";
+            /**
+             * Tested Present
+             * @description Whether the tested program is on that PC.
+             */
+            tested_present: boolean;
+            /**
+             * Tested Version
+             * @description The tested program's version; `null` where DMW bundles none for that system.
+             */
+            tested_version: string | null;
+            /**
+             * Version
+             * @description The version that runs; `null` when it printed none the connector could read.
+             */
+            version: string | null;
+        };
+        /**
          * AgentRan
          * @description What actually ran.
          */
@@ -5951,6 +6005,11 @@ export interface components {
             omitted_facts: number;
             problem: components["schemas"]["Problem"] | null;
             profile_kind: components["schemas"]["AgentProfileKind"];
+            /**
+             * @description The agent's program; `null` for an agent without a known program, or from connectors
+             *     that predate it.
+             */
+            program?: components["schemas"]["AgentProgramReport"] | null;
             prompt_capabilities: components["schemas"]["PromptCapabilities"] | null;
             /**
              * Reasoning Efforts
@@ -8232,6 +8291,17 @@ export interface components {
              * @description Each reported agent's and API-key route's availability, the one answer setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route has a refused key or no credit left (Q-93): a turn skips it.
              */
             route_availability: components["schemas"]["RouteAvailabilityBody"][];
+        };
+        /**
+         * ConnectorTestedProgramBody
+         * @description What came of asking a connector that an agent run the tested program (ADR-0046 D-5).
+         */
+        ConnectorTestedProgramBody: {
+            /**
+             * Outcome
+             * @description The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked, so its update is the way.
+             */
+            outcome: components["schemas"]["AgentProgramChoice"] | components["schemas"]["PcRequestUnanswered"];
         };
         /**
          * ConnectorUpdateBody
@@ -27952,6 +28022,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorAgentSignInBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: not an agent ID. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    use_connector_tested_program_api_connectors__connector_id__agents__agent_id__tested_program_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+                /** @description The agent, as the connector names it. */
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorTestedProgramBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

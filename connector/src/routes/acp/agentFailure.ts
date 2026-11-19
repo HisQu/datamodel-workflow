@@ -1,4 +1,3 @@
-import { safeOneLine } from "../../logging/redaction.js";
 import { AgentAnswerTimeoutError, AgentProgramNotStartedError } from "./acpAgentConnection.js";
 import { isAuthenticationRequired } from "./acpSessionOpener.js";
 
@@ -14,6 +13,8 @@ export interface AgentFailure {
   readonly details: AgentFailureDetails;
   /** The agent's JSON-RPC error code, for the log (CN-13 allows error codes). */
   readonly agentErrorCode: number | null;
+  /** The agent's own words, for the PC's log only, whose redaction holds keys and tokens; never sent (D-4). */
+  readonly agentMessage: string | null;
 }
 
 const reasonDetails: Readonly<Record<AgentFailureReason, string>> = {
@@ -37,15 +38,12 @@ const reasonPatterns: readonly (readonly [AgentFailureReason, RegExp])[] = [
   ["network", /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|network|stream disconnected|connection (error|refused|reset)/i],
 ];
 
-/** The most of an agent's words a failure quotes. */
-const maximumReportedLength = 200;
-
 /**
  * Names the reason a prompt failed, from the agent's JSON-RPC error and whether its process
  * still runs. An error without a JSON-RPC code is the connection closing: the adapter
- * exited, often before Node reports it. The agent's own message goes into `details` as
- * one safe line (`safeOneLine`), so an unknown failure still says what the agent reported;
- * it never carries a key, a token or a local path.
+ * exited, often before Node reports it. The Run is told DMW's sentence for the reason and
+ * checked fields only, never the agent's words (D-4 of the connector-setup draft, agreed
+ * 15 Nov): those go to the PC's log as `agentMessage`.
  */
 export function describeAgentFailure(error: unknown, adapterExited: boolean): AgentFailure {
   const { code, message } = errorParts(error);
@@ -56,16 +54,14 @@ export function describeAgentFailure(error: unknown, adapterExited: boolean): Ag
       : error instanceof AgentAnswerTimeoutError
         ? "timed_out"
         : (reasonPatterns.find(([, pattern]) => pattern.test(message))?.[0] ?? (adapterExited || code === null ? "exited" : "error"));
-  // Without a code the words are the connection's own ("ACP connection closed"), not the agent's.
-  const reported = code === null ? "" : safeOneLine(message, maximumReportedLength);
   const details: AgentFailureDetails = {
     reason,
     ...(code === null ? {} : { agent_error_code: code }),
-    ...(reported === "" ? {} : { agent_message: reported }),
     ...(error instanceof AgentProgramNotStartedError && error.systemError !== null ? { system_error: error.systemError } : {}),
   };
-  const detail = reported === "" ? reasonDetails[reason] : `${reasonDetails[reason]} The agent said: "${reported}"`;
-  return { reason, detail, details, agentErrorCode: code };
+  // Without a code the words are the connection's own ("ACP connection closed"), not the agent's.
+  const agentMessage = code === null || message === "" ? null : message;
+  return { reason, detail: reasonDetails[reason], details, agentErrorCode: code, agentMessage };
 }
 
 /**
@@ -77,6 +73,8 @@ export type SessionOpenStage = "program_start" | "initialize" | "session_new";
 
 /** The agent program that ran and the one DMW was tested with, as the connector found them (agentPrograms/). */
 export interface ProgramThatRan {
+  /** The agent's ID on this PC, so the app can offer the tested program beside the failure (ADR-0046 D-5). */
+  readonly agentId: string;
   readonly name: string;
   readonly choice: "bundled" | "own";
   readonly version: string | null;
@@ -86,22 +84,22 @@ export interface ProgramThatRan {
 
 /**
  * Why a turn's session did not open, for the turn and the log: the stage, the reason the
- * agent's words name, its JSON-RPC code and its message, cleaned as a prompt's failure is
+ * agent's words name and its JSON-RPC code, in DMW's words as a prompt's failure is
  * (`describeAgentFailure`), and what the person can do: on the PC's page, use the tested
  * program, where their own install ran.
  */
 export function describeSessionOpenFailure(stage: SessionOpenStage, error: unknown, program: ProgramThatRan | null): AgentFailure & { readonly stage: SessionOpenStage } {
-  const { reason, details, agentErrorCode } = describeAgentFailure(error, stage !== "session_new");
-  const reported = typeof details["agent_message"] === "string" ? ` The agent said: "${details["agent_message"]}"` : "";
+  const { reason, details, agentErrorCode, agentMessage } = describeAgentFailure(error, stage !== "session_new");
   const systemError = details["system_error"];
   const cause = typeof systemError === "string" ? ` (${systemError})` : agentErrorCode === null ? "" : ` (ACP error ${String(agentErrorCode)})`;
-  const programDetails: AgentFailureDetails = program === null ? {} : { program_choice: program.choice, program_version: program.version, tested_version: program.testedVersion };
+  const programDetails: AgentFailureDetails = program === null ? {} : { agent_id: program.agentId, program_choice: program.choice, program_version: program.version, tested_version: program.testedVersion };
   return {
     stage,
     reason,
-    detail: `${stageSentence(stage, reason)}${cause}.${reported} ${remedyFor(program)}`,
+    detail: `${stageSentence(stage, reason)}${cause}. ${remedyFor(program)}`,
     details: { stage, ...details, ...programDetails },
     agentErrorCode,
+    agentMessage,
   };
 }
 

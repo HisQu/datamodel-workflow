@@ -62,4 +62,13 @@ describe("uploading a tool's output file (security review L-6)", () => {
     }
     expect(test.uploaded).toEqual([]);
   });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): the Run gets DMW's sentence, the PC's log the exception's own text.
+  it("tells the Run DMW's sentence when the upload throws, and keeps the exception's text for the log", async () => {
+    const test = setUp();
+    fs.writeFileSync(path.join(test.folder.outputDirectory, "documents.jsonl"), "{}\n", "utf8");
+    const throwing: ToolOutputUploader = () => Promise.reject(new Error("EACCES: permission denied, open 'C:\\Users\\Faye Vale\\out\\documents.jsonl'"));
+    const result = await uploadOutputFiles(test.folder, naming("documents.jsonl"), plan, throwing, new AbortController().signal);
+    expect(result).toEqual({ kind: "failed", output: "corpus", detail: "The upload failed; the connector's log says why.", cause: expect.stringContaining("Faye Vale") as string });
+  });
 });

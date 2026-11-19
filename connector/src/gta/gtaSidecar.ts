@@ -6,6 +6,7 @@ import { childEnvironment } from "../childProcess/environment.js";
 import { killProcessTree, spawnProcessTree, waitForExit, type PipedChildProcess } from "../childProcess/processTree.js";
 import { backoffDelayMilliseconds } from "../timing/backoff.js";
 import { withTimeout } from "../timing/timeouts.js";
+import { ToolSetupFailure } from "../tools/python/pythonEnvironments.js";
 import { StateMachine } from "../stateMachine/stateMachine.js";
 import {
   gtaContractVersion,
@@ -53,6 +54,13 @@ export interface GtaIdentity {
 
 /** GTA cannot be used now: it failed to install or start, or the connector is stopping. */
 export class GtaUnavailableError extends Error {}
+
+/** A start failure's own text for the PC's log: uv's words behind a setup failure, the system's behind a spawn error. */
+function ownTextOf(error: unknown): string {
+  if (error instanceof ToolSetupFailure) return `${error.message} uv: ${error.uvMessage}`;
+  if (error instanceof Error) return error.cause instanceof Error ? `${error.message} ${error.cause.message}` : error.message;
+  return String(error);
+}
 
 /** A cancelled completion is never retried, even if GTA did not acknowledge it. */
 export class GtaCancelledError extends Error {}
@@ -258,7 +266,7 @@ export class GtaSidecar {
       const started = child;
       const connection = new JsonRpcConnection(started.stdin, started.stdout, logger);
       started.stderr.resume();
-      started.once("error", (error) => { connection.close(new GtaUnavailableError(`GTA could not be started: ${error.message}`)); });
+      started.once("error", (error: NodeJS.ErrnoException) => { connection.close(new GtaUnavailableError(`GTA could not be started${error.code === undefined ? "" : ` (${error.code})`}.`, { cause: error })); });
       const keyGeneration = this.keyGeneration;
       const routes = await this.dependencies.routes();
       const initialized = (await withTimeout(
@@ -296,10 +304,12 @@ export class GtaSidecar {
       return running;
     } catch (error) {
       if (child !== null) await killProcessTree(child);
-      const message = `GTA could not be started: ${(error as Error).message}`;
+      // A Run and the PC's page are told DMW's words; another program's text (uv's, the system's) stays in the log.
+      const dmwWords = error instanceof GtaUnavailableError || error instanceof ToolSetupFailure;
+      const message = dmwWords ? `GTA could not be started: ${error.message}` : "GTA could not be started on this PC; the connector's log says why.";
       this.failure = { message, retryAt: Date.now() + this.nextBackoffMilliseconds() };
       if (!this.shutdown.signal.aborted) this.transition("failed");
-      logger.log("warn", "gta_start_failed", { failed_starts: this.failedStarts });
+      logger.log("warn", "gta_start_failed", { failed_starts: this.failedStarts, detail: ownTextOf(error) });
       throw new GtaUnavailableError(message);
     }
   }

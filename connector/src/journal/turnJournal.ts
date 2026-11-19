@@ -38,6 +38,12 @@ const millisecondsPerDay = 86_400_000;
  */
 export class TurnJournal {
   private records = new Map<string, JournalTurnRecord>();
+  /**
+   * Turns not yet delivered when this connector started: an earlier run, perhaps an older
+   * version, journaled their result, or what an interrupted result is built from on recovery.
+   * Known only in memory; the stored shape is unchanged.
+   */
+  private readonly earlierRunResults = new Set<string>();
 
   private constructor(
     private readonly filePath: string,
@@ -47,8 +53,17 @@ export class TurnJournal {
   static open(filePath: string, now: () => Date = () => new Date()): TurnJournal {
     const journal = new TurnJournal(filePath, now);
     const document = readJsonFile(filePath) as JournalDocument | undefined;
-    for (const stored of document?.turns ?? []) journal.records.set(stored.turn_id, readJournalRecord(stored));
+    for (const stored of document?.turns ?? []) {
+      const record = readJournalRecord(stored);
+      journal.records.set(record.turn_id, record);
+      if (record.state !== "delivered") journal.earlierRunResults.add(record.turn_id);
+    }
     return journal;
+  }
+
+  /** Whether the turn's pending result rests on what was journaled before this connector started. */
+  isEarlierRunResult(turnId: string): boolean {
+    return this.earlierRunResults.has(turnId);
   }
 
   find(turnId: string): JournalTurnRecord | undefined {

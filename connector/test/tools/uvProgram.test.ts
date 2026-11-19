@@ -9,7 +9,7 @@ import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { gtaInstaller } from "../../src/gta/gtaInstallation.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { PinnedDownloads } from "../../src/packaged/pinnedDownloads.js";
-import { pinnedUvOf, UvProgram } from "../../src/tools/python/uvProgram.js";
+import { pinnedUvOf, UvProgram, uvVersionNotRecognised, uvVersionOf } from "../../src/tools/python/uvProgram.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
 const tar = process.platform === "win32" ? path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "tar.exe") : "tar";
@@ -83,7 +83,11 @@ describe("uv on demand (plan CI-4.6)", () => {
     const bytes = fictionalRelease();
     const pinned = pinnedUvOf(dataDirectory, versionsPinning(bytes, "0".repeat(64)));
     const uv = new UvProgram(pinned, new PinnedDownloads({ logger: silentLogger, fetch: serving(bytes), tar }));
-    await expect(uv.ensure(new AbortController().signal)).rejects.toThrow(/does not match its pinned digest/);
+    // The Run gets DMW's sentence; the cause stays on the PC, in the log and on the page (D-4).
+    await expect(uv.ensure(new AbortController().signal)).rejects.toMatchObject({
+      message: "uv 0.0.1 could not be downloaded to this PC; the connector's log says why.",
+      uvMessage: expect.stringMatching(/does not match its pinned digest/) as unknown,
+    });
     expect(uv.readiness()).toMatchObject({ kind: "failed", problem: expect.stringMatching(/does not match its pinned digest/) as unknown });
     expect(fs.existsSync(pinned?.folder ?? "")).toBe(false);
   });
@@ -109,5 +113,17 @@ describe("uv on demand (plan CI-4.6)", () => {
     expect(uv.readiness()).toEqual({ kind: "unavailable" });
     expect(uv.download()).toBe(false);
     await expect(uv.ensure(new AbortController().signal)).rejects.toThrow(/pins no uv for this system/);
+  });
+
+  // Spec: D-4 of the connector-setup draft (15 Nov 09:41): a run report names uv's version as a checked token,
+  // never the program's own text. A result journaled by a connector that ran the PC's own uv (up to 0.1.11)
+  // is resent with this token (`resentResults`).
+  it.each([
+    ["uv 0.9.17 (b0b2e1a 2025-12-01)", "uv 0.9.17"],
+    ["uv 0.10.0-rc.1", "uv 0.10.0-rc.1"],
+    ["uv Bearer abc0123456789", uvVersionNotRecognised],
+    ["warning: C:\\Users\\Fictional\\uv.toml is invalid\nuv 0.9.17", uvVersionNotRecognised],
+  ])("reads the run report's uv version %j as %j", (banner, version) => {
+    expect(uvVersionOf(banner)).toBe(version);
   });
 });

@@ -15,7 +15,9 @@ function packagedIn(dataDirectory: string): (program: AgentProgram) => BundledPr
   return (program) => ({
     program,
     packageName: `fictional-${program.command}`,
-    version: "1.0.0",
+    // As Codex's platform packages name theirs: the offer says the program's own version.
+    version: "1.0.0-linux-x64",
+    releaseVersion: "1.0.0",
     tarballUrl: `https://registry.example/${program.command}.tgz`,
     integrity: "sha512-x",
     folder: path.join(dataDirectory, "agent-programs", `fictional-${program.command}-1.0.0`, "package"),

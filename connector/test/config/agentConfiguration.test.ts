@@ -114,11 +114,11 @@ describe("the one writer of connector.toml (F49, F57)", () => {
   it("turns a built-in agent off and on again, in its own table, keeping Windows line ends", () => {
     const file = fileWith(`[agents.codex]\r\nprofile = "user" # mine\r\n\r\n[limits]\r\nagents_at_once = 1\r\n`);
     const writer = new ConfigurationWriter(file);
-    expect(writer.setAgentEnabled("codex", false)).toBe("changed");
-    expect(writer.setAgentEnabled("claude-code", false)).toBe("changed");
+    expect(writer.setAgentEnabled("codex", false).change).toBe("changed");
+    expect(writer.setAgentEnabled("claude-code", false).change).toBe("changed");
     expect(Object.keys(loadConfiguration(file).agents)).toEqual(["opencode"]);
-    expect(writer.setAgentEnabled("codex", true)).toBe("changed");
-    expect(writer.setAgentEnabled("codex", true)).toBe("unchanged");
+    expect(writer.setAgentEnabled("codex", true).change).toBe("changed");
+    expect(writer.setAgentEnabled("codex", true).change).toBe("unchanged");
     const text = fs.readFileSync(file, "utf8");
     expect(text).not.toMatch(/[^\r]\n/);
     expect(text).toContain('profile = "user" # mine');
@@ -129,14 +129,14 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     const file = fileWith(`[agents.codex]\nprofile = "user"\n`);
     const writer = new ConfigurationWriter(file);
     expect(loadConfiguration(file).agents["codex"]?.program).toBeUndefined();
-    expect(writer.setAgentProgram("codex", "bundled")).toBe("changed");
-    expect(writer.setAgentProgram("codex", "bundled")).toBe("unchanged");
+    expect(writer.setAgentProgram("codex", "bundled").change).toBe("changed");
+    expect(writer.setAgentProgram("codex", "bundled").change).toBe("unchanged");
     expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
-    expect(writer.setAgentProgram("codex", "own")).toBe("changed");
-    expect(writer.setAgentProgram("claude-code", "own")).toBe("changed");
+    expect(writer.setAgentProgram("codex", "own").change).toBe("changed");
+    expect(writer.setAgentProgram("claude-code", "own").change).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]).toMatchObject({ program: "own", profile: "user" });
     expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
-    expect(writer.setAgentProgram("codex", "bundled")).toBe("changed");
+    expect(writer.setAgentProgram("codex", "bundled").change).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
   });
 
@@ -144,19 +144,19 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     const file = fileWith(`# my notes\n[agents.claude-code]\nprofile = "dedicated" # mine\nprogram = "bundled"\n`);
     const writer = new ConfigurationWriter(file);
     const chosen = "C:\\Users\\Fictional\\Tools\\claude.exe";
-    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("changed");
-    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("unchanged");
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen).change).toBe("changed");
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen).change).toBe("unchanged");
     expect(loadConfiguration(file).agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: chosen } });
-    expect(writer.setAgentProgramPath("codex", "CODEX_PATH", "/opt/fictional/codex")).toBe("changed");
+    expect(writer.setAgentProgramPath("codex", "CODEX_PATH", "/opt/fictional/codex").change).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]).toMatchObject({ program: "own", env: { CODEX_PATH: "/opt/fictional/codex" } });
     // The agent it had no table for gets its own, so it can still be turned off and on there.
-    expect(writer.setAgentEnabled("codex", false)).toBe("changed");
+    expect(writer.setAgentEnabled("codex", false).change).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]).toBeUndefined();
-    expect(writer.setAgentEnabled("codex", true)).toBe("changed");
+    expect(writer.setAgentEnabled("codex", true).change).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]?.env).toEqual({ CODEX_PATH: "/opt/fictional/codex" });
     // Forgetting it removes only the path: their own install is still the choice.
-    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("changed");
-    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("unchanged");
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", null).change).toBe("changed");
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", null).change).toBe("unchanged");
     expect(loadConfiguration(file).agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"]).toBeUndefined();
     expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
     const text = fs.readFileSync(file, "utf8");
@@ -174,14 +174,14 @@ describe("the one writer of connector.toml (F49, F57)", () => {
 
   it("chooses an agent's permission mode, which wins over one an older file names as its restrictive mode (TA-3)", () => {
     const file = fileWith(`[agents.codex]\nrestrictive_mode = "read-only"\n`);
-    expect(new ConfigurationWriter(file).setAgentPermissionMode("codex", "agent-full-access")).toBe("changed");
+    expect(new ConfigurationWriter(file).setAgentPermissionMode("codex", "agent-full-access").change).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]?.permission_mode).toBe("agent-full-access");
   });
 
   it("refuses an unknown agent and never edits a file that does not load", () => {
     const writer = new ConfigurationWriter(fileWith(`[agents.mine]\nadapter = "${claudeAdapter}"\nprofile = "user"\n`));
     expect(() => writer.setAgentEnabled("nobody", false)).toThrow(ConfigurationError);
-    expect(writer.setAgentEnabled("mine", false)).toBe("changed");
+    expect(writer.setAgentEnabled("mine", false).change).toBe("changed");
 
     // A line that only looks like the setting, inside a multi-line string: refused, not half done.
     const tricky = fileWith(`[agents.codex]\nlogin_hint = """\nenabled = true\n"""\nenabled = true\n`);

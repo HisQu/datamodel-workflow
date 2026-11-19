@@ -46,7 +46,7 @@ function specification(behaviour: string, changes: Partial<ToolRunSpecification>
     workspaceFiles: {},
     workspaceRoot: null,
     maximumWorkspaceFileBytes: 1024 * 1024,
-    limits: { timeoutMilliseconds: 30_000, memoryMegabytes: 256, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024 },
+    limits: { timeoutMilliseconds: 30_000, memoryMegabytes: 256, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024, threads: 3 },
     workspace: null,
     uploads: {},
     ...changes,
@@ -119,8 +119,11 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
       const names = Object.entries(environment).filter(([, value]) => value !== "").map(([name]) => name.toUpperCase());
       expect(names).not.toContain("DMW_TEST_FICTIONAL_API_KEY");
       expect(names).toContain(runFolderVariable);
-      const allowed = new Set([runFolderVariable, "DMW_MEMORY_LIMIT_MEGABYTES", "DMW_READ_PATHS", "DMW_WRITE_PATHS", "SYSTEMROOT", "TMP", "TEMP", "TMPDIR", "LC_CTYPE"]);
+      // Spec: #207's last box (slice 9, built provisionally): the numeric libraries start as many threads as the step has cores.
+      const threadVariables = ["OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS", "RAYON_NUM_THREADS"];
+      const allowed = new Set([runFolderVariable, "DMW_MEMORY_LIMIT_MEGABYTES", "DMW_READ_PATHS", "DMW_WRITE_PATHS", "SYSTEMROOT", "TMP", "TEMP", "TMPDIR", "LC_CTYPE", ...threadVariables]);
       expect(names.filter((name) => !allowed.has(name))).toEqual([]);
+      for (const variable of threadVariables) expect(environment[variable]).toBe("3");
     } finally {
       Reflect.deleteProperty(process.env, "DMW_TEST_FICTIONAL_API_KEY");
     }
@@ -164,12 +167,12 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
 
   // Windows refuses the allocation itself (the job object); elsewhere a parent outside the tool's interpreter watches it.
   it.skipIf(process.platform === "win32")("stops a tool past its memory limit while a native call holds its interpreter (#208)", async () => {
-    const limits = { timeoutMilliseconds: 20_000, memoryMegabytes: 256, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024 };
+    const limits = { timeoutMilliseconds: 20_000, memoryMegabytes: 256, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024, threads: 1 };
     expect((await run(specification("hold_memory_in_native_code", { limits }))).outcome).toMatchObject({ kind: "failed", reason: "memory_exhausted" });
   }, 60_000);
 
   it("caps the tool's memory and kills a tool past its time", async () => {
-    const limits = { timeoutMilliseconds: 30_000, memoryMegabytes: 128, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024 };
+    const limits = { timeoutMilliseconds: 30_000, memoryMegabytes: 128, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 64 * 1024, threads: 1 };
     expect((await run(specification("exhaust_memory", { limits }))).outcome).toMatchObject({ kind: "failed", reason: "memory_exhausted" });
     const started = Date.now();
     expect((await run(specification("sleep", { limits: { ...limits, timeoutMilliseconds: 1500 } }))).outcome).toEqual({ kind: "timed_out" });

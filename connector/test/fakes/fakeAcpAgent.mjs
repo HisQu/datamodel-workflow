@@ -178,7 +178,10 @@ agent({ name: "fake-acp-agent" })
     if (authStatus !== null) setTimeout(() => { void context.client.notify("_auth/status_update", { authStatus }); }, 100);
     return {
       protocolVersion: PROTOCOL_VERSION,
-      agentInfo: { name: "fake-agent", title: "Fake agent", version: "0.0.1" },
+      // `unchecked_identity`: an agent that reports free text, with a fictional token and path, as its name and version.
+      agentInfo: scenario === "unchecked_identity"
+        ? { name: "Bearer dmwm_fictionaltoken0123456789", title: "Fake agent", version: "see /home/fictional/agent.log" }
+        : { name: "fake-agent", title: "Fake agent", version: "0.0.1" },
       agentCapabilities: {
         promptCapabilities: { image: false, audio: false, embeddedContext: true },
         mcpCapabilities: { http: scenario !== "stdio_mcp", sse: false },
@@ -205,6 +208,8 @@ agent({ name: "fake-acp-agent" })
     // An agent that names no model: the turn runs on its default model, ID unknown.
     if (scenario === "permission_modes") return { sessionId, configOptions: [modelOption, modeOption] };
     if (scenario === "reasoning_efforts") return { sessionId, configOptions: [modelOption, effortOption] };
+    // `unchecked_identity`: the current model is free text, not a model ID.
+    if (scenario === "unchecked_identity") return { sessionId, configOptions: [{ ...modelOption, currentValue: "Bearer dmwm_fictionaltoken0123456789" }] };
     return { sessionId, configOptions: scenario === "no_model_option" ? [] : [modelOption] };
   })
   .onRequest(methods.agent.session.resume, (context) => reopen("resumeSession", context))

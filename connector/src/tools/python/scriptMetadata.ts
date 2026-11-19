@@ -16,21 +16,24 @@ export interface PythonScriptMetadata {
 
 export type ScriptMetadataReading =
   | { readonly kind: "valid"; readonly metadata: PythonScriptMetadata }
-  | { readonly kind: "invalid"; readonly problem: string };
+  /** `problem` is DMW's sentence, which the Run may show; `cause`, a parser's own words, is for the PC's log only. */
+  | { readonly kind: "invalid"; readonly problem: string; readonly cause?: string };
 
 const blockStart = "# /// script";
 const blockEnd = "# ///";
 const pinnedRequirement = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?(?:\[[A-Za-z0-9._,-]+\])?==[A-Za-z0-9.+!_-]+$/;
+/** A requirement's package name where a version operator, a marker or its end follows it: a checked field the Run may name. */
+const leadingPackageName = /^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)(?=$|[<>=!~;[])/;
 
 export function readScriptMetadata(toolSource: string): ScriptMetadataReading {
-  const invalid = (problem: string): ScriptMetadataReading => ({ kind: "invalid", problem });
+  const invalid = (problem: string, cause?: string): ScriptMetadataReading => (cause === undefined ? { kind: "invalid", problem } : { kind: "invalid", problem, cause });
   const block = scriptBlock(toolSource);
   if (block === null) return invalid("The tool has no '# /// script' block.");
   let metadata: Record<string, unknown>;
   try {
     metadata = parseToml(block);
   } catch (error) {
-    return invalid(`The script block is not TOML: ${(error as Error).message}`);
+    return invalid("The script block is not TOML.", (error as Error).message);
   }
   const requiresPython = metadata["requires-python"];
   if (typeof requiresPython !== "string" || requiresPython.trim() === "") return invalid("The script block names no requires-python.");
@@ -40,7 +43,11 @@ export function readScriptMetadata(toolSource: string): ScriptMetadataReading {
   }
   const compact = dependencies.map((dependency) => dependency.replaceAll(" ", ""));
   const unpinned = compact.find((dependency) => !pinnedRequirement.test(dependency));
-  if (unpinned !== undefined) return invalid(`Dependency '${unpinned}' is not pinned as 'name==version'.`);
+  if (unpinned !== undefined) {
+    // The Run names the package only, never the rest of the entry (a URL may hold a password); the log keeps it.
+    const name = leadingPackageName.exec(unpinned)?.[1];
+    return invalid(name === undefined ? "A dependency is not pinned as 'name==version'." : `Dependency '${name}' is not pinned as 'name==version'.`, `The entry is '${unpinned}'.`);
+  }
   const excludeNewer = excludeNewerOf(metadata);
   if (excludeNewer === null) return invalid("The script block's [tool.uv] table names no exclude-newer time.");
   return { kind: "valid", metadata: { requiresPython: requiresPython.trim(), dependencies: compact, excludeNewer } };

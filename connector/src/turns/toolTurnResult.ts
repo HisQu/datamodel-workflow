@@ -128,7 +128,9 @@ function completedEnding(turn: ToolRunStart, outputs: Readonly<Record<string, Js
       problem: createProblem("tool_failed", "The tool's outputs are not exactly its declared outputs.", startMessageId, {
         reason: "outputs_not_declared",
         declared: declaredNames,
-        returned: returnedNames,
+        // Names the tool chose are its own words: only the declared ones it left out, and how many others it wrote.
+        missing: declaredNames.filter((name) => !returnedNames.includes(name)),
+        undeclared_count: returnedNames.filter((name) => !declaredNames.includes(name)).length,
       }),
     };
   }

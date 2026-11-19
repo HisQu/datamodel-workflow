@@ -117,7 +117,7 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
       {payload.agent_messages.map((text, index) => (
         <RunMarkdown key={`${entry.number.toString()}-${String(index)}`} content={text} className="app-markdown text-sm" />
       ))}
-      {payload.problem === null ? null : <RecordedProblemNotice problem={payload.problem} />}
+      {payload.problem === null ? null : <RecordedProblemNotice problem={payload.problem} connectorId={payload.connector_id} />}
       {payload.redacted_patterns.length === 0 ? null : (
         <p className="app-status-text-warning text-xs">{t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}</p>
       )}

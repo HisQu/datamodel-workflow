@@ -9,6 +9,7 @@ import {
   toolRunsInTurnFeature,
   workspacesFeature,
   pagesFeature,
+  agentProgramsFeature,
   agentSignInFeature,
   toolApprovalsFeature,
   agentSessionEvictionFeature,
@@ -190,7 +191,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
+            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, agentProgramsFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;
@@ -249,6 +250,10 @@ export class HubClient {
       case "tool_approval.answer":
       case "update.install":
         if (this.state === "greeting" || this.state === "ready") this.requireDelegate().handle(message);
+        return;
+      case "agent_program.use_tested":
+        // Only where the server agreed to it (ADR-0046 D-5): a server that did not list it switches nothing.
+        if ((this.state === "greeting" || this.state === "ready") && this.agrees(agentProgramsFeature)) this.requireDelegate().handle(message);
         return;
     }
   }

@@ -1,3 +1,5 @@
+import { FileSetStagingRefused } from "./fileSetReader.js";
+
 /**
  * The paths of one file set, checked before anything is written (design attacks A-3, A-20):
  * each is plain segments joined by `/` that stays inside its input folder on this PC's file
@@ -23,14 +25,14 @@ export class FileSetPaths {
    * many folders it adds, for the staging budget.
    */
   add(path: string): number {
-    if (!plainFileSetPath(path, this.windows)) throw new Error("A file set path is not a plain relative path.");
+    if (!plainFileSetPath(path, this.windows)) throw new FileSetStagingRefused("A file set path is not a plain relative path.");
     const key = this.windows ? path.toLowerCase() : path;
-    if (this.files.has(key) || this.folders.has(key)) throw new Error("A file set names one place twice.");
+    if (this.files.has(key) || this.folders.has(key)) throw new FileSetStagingRefused("A file set names one place twice.");
     const segments = key.split("/");
     let added = 0;
     for (let end = 1; end < segments.length; end += 1) {
       const folder = segments.slice(0, end).join("/");
-      if (this.files.has(folder)) throw new Error("A file set names a file where another needs a folder.");
+      if (this.files.has(folder)) throw new FileSetStagingRefused("A file set names a file where another needs a folder.");
       if (!this.folders.has(folder)) {
         this.folders.add(folder);
         added += 1;

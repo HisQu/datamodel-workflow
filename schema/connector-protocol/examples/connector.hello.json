@@ -21,6 +21,12 @@
           "omitted_facts": 0,
           "problem": null,
           "profile_kind": "dedicated",
+          "program": {
+            "choice": "bundled",
+            "tested_present": true,
+            "tested_version": "2.1.3",
+            "version": "2.1.3"
+          },
           "prompt_capabilities": {"audio": false, "embedded_context": true, "image": true},
           "reasoning_efforts": [
             {"display_name": "High", "effort_id": "high"},
@@ -42,6 +48,12 @@
           "omitted_facts": 0,
           "problem": null,
           "profile_kind": "dedicated",
+          "program": {
+            "choice": "own",
+            "tested_present": false,
+            "tested_version": "0.160.1",
+            "version": "0.167.2"
+          },
           "prompt_capabilities": {"audio": false, "embedded_context": false, "image": true},
           "reasoning_efforts": [],
           "runtime": "acp",

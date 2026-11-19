@@ -68,6 +68,18 @@ export interface ReportedAgent {
   readonly problem: string | null;
   /** Its optional facts left out at the report's shared limit: a diagnostic, never a block. */
   readonly omittedFacts: number;
+  /** Which program runs, and the one the connector's release was tested with (ADR-0046 D-5); `null` without a known program or from older connectors. */
+  readonly program: ReportedProgram | null;
+}
+
+/** An agent's program as its PC reports it: release versions only, never a path. */
+export interface ReportedProgram {
+  /** `bundled`: the tested program the connector's release pins; `own`: the person's own install. */
+  readonly choice: "bundled" | "own";
+  readonly version: string | null;
+  /** `null` where DMW bundles none for that system. */
+  readonly testedVersion: string | null;
+  readonly testedPresent: boolean;
 }
 
 export interface ReportedCatalogue {
@@ -226,6 +238,18 @@ function decodeAgent(agent: JsonObject, availability: ReadonlyMap<string, RouteU
     catalogue: decodeCatalogue(agent["model_catalogue"]),
     problem: agent["problem"] === undefined || agent["problem"] === null ? null : readString(readObject(agent["problem"], "problem"), "detail"),
     omittedFacts: omittedFactsOf(agent),
+    program: decodeProgram(agent["program"]),
+  };
+}
+
+function decodeProgram(program: unknown): ReportedProgram | null {
+  if (program === undefined || program === null) return null;
+  const read = readObject(program, "agent program");
+  return {
+    choice: readOneOf(read, "choice", ["bundled", "own"] as const),
+    version: readNullableString(read, "version"),
+    testedVersion: readNullableString(read, "tested_version"),
+    testedPresent: readBoolean(read, "tested_present"),
   };
 }
 
