@@ -11,8 +11,9 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
-from dmw.accounts.domain.avatars import AvatarMediaType, AvatarPicture
+from dmw.accounts.domain.avatars import AvatarPicture
 from dmw.kernel.ids import UserId
+from dmw.kernel.images import PictureMediaType
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
@@ -26,7 +27,7 @@ AVATAR_INDEXES: Final[tuple[IndexDefinition, ...]] = ()
 
 class _AvatarDocument(StoredDocument):
     user_id: uuid.UUID = Field(alias="_id")
-    media_type: AvatarMediaType
+    media_type: PictureMediaType
     content: bytes
     version: str
     updated_at: datetime

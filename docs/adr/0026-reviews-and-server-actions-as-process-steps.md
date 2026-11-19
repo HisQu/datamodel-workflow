@@ -263,6 +263,9 @@ startup. A built-in turn now has a real claim:
   change sets or knowledge-data records. Today's baselines are the table in §1 and the two
   handlers `ContentAnnotationProposals` and `KnowledgeHandoff`.
 
+**As built: problem reports (19 Nov).** Problem reports (`api/routes/content/reviews/problem_reports.py`) write outside any Run: any signed-in person, on the installation's DMW project, with no subject step, so D6 does not reach them.
+The one-owner write-route rule names that file as the owner of its writes; each write there refuses an issue that is not a problem report (orchestrator, 19 Nov, provisional).
+
 ### ADR-0026-D7 · Ownership and authority (unchanged)
 
 Module C owns process progress, frozen input and the Thread log. Module A owns

@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.content.discussions.model import (
+    MAXIMUM_IMAGES_PER_ISSUE,
     Comment,
     CommentId,
     Discussion,
@@ -21,6 +22,8 @@ from dmw.content.discussions.model import (
     IssueId,
     IssueState,
     SubjectKind,
+    discussion_image,
+    too_many_images,
 )
 from dmw.content.domain.project_items import ListedTripleDiff
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -30,6 +33,7 @@ from dmw.kernel.refs import CollectionVersionRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.discussions.model import DiscussionImage, DiscussionImageId
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ProjectId, UserId
@@ -134,6 +138,49 @@ class DiscussionService:
                 details={"resource_kind": "issue", "issue_id": str(issue_id)},
             )
         return issue
+
+    async def add_image(
+        self, issue_id: IssueId, content: bytes, *, actor: UserId
+    ) -> DiscussionImage:
+        """Add a picture to an issue (F13), as `discussion_image` allows, up to
+        `MAXIMUM_IMAGES_PER_ISSUE`: a picture past the limit, even one sent at the same time
+        as another, is taken back and refused."""
+        image = discussion_image(
+            await self.issue(issue_id), content, uploaded_by=actor, at=self._context.now()
+        )
+        images = self._context.records.discussion_images
+        await images.insert(image, content)
+        if await images.count_for(issue_id) > MAXIMUM_IMAGES_PER_ISSUE:
+            await images.delete(image.image_id)
+            raise too_many_images()
+        return image
+
+    async def images_of(
+        self, issue_ids: Sequence[IssueId]
+    ) -> dict[IssueId, tuple[DiscussionImage, ...]]:
+        """The pictures on each of these issues, oldest first, without their bytes."""
+        await self._context.records.ensure_ready()
+        found: dict[IssueId, tuple[DiscussionImage, ...]] = {}
+        for image in await self._context.records.discussion_images.list_for(issue_ids):
+            found[image.issue_id] = (*found.get(image.issue_id, ()), image)
+        return found
+
+    async def image(
+        self, issue_id: IssueId, image_id: DiscussionImageId
+    ) -> tuple[DiscussionImage, bytes]:
+        """A picture on the issue, with its bytes; not found if it is on no such issue."""
+        await self._context.records.ensure_ready()
+        found = await self._context.records.discussion_images.find(image_id)
+        if found is None or found[0].issue_id != issue_id:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The issue has no picture with this ID.",
+                details={"resource_kind": "image", "image_id": str(image_id)},
+            )
+        return found
+
+    async def remove_image(self, image: DiscussionImage) -> None:
+        await self._context.records.discussion_images.delete(image.image_id)
 
     async def change_issue(
         self,

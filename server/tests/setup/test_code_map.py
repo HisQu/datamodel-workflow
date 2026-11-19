@@ -63,6 +63,17 @@ LAYERS: Final = {
     "layers": [["app"], ["ui"]],
     "baseline": [],
 }
+CATALOGUE: Final = (
+    "# UI\n\nThe standard.\n\n<!-- catalogue:begin -->\n<!-- catalogue:end -->\n\nTheme.\n"
+)
+SHARED_COMPONENTS: Final = {
+    "sourceRoot": "src",
+    "checks": [{"id": "card", "owners": ["ui/"], "selectors": ["X"], "use": "Section or ListCard"}],
+    "baseline": [],
+}
+SECTION: Final = (
+    "/** One titled part of a form, as a card. More. */\nexport default function Section() {}\n"
+)
 
 
 @pytest.fixture(scope="module")
@@ -99,6 +110,19 @@ def repository(tmp_path: Path) -> Path:
     _write(tmp_path, "server/src/dmw/content/corpus/segmenter.py", "")
     _write(tmp_path, "frontend/src/app/README.md", "# app/\n\nThe composition root.\n")
     _write(tmp_path, "frontend/src/ui/README.md", "# ui/\n\nReusable components.\n")
+    _write(tmp_path, "frontend/docs/ui-primitives.md", CATALOGUE)
+    _write(tmp_path, "frontend/shared-components.json", compact_json_text(SHARED_COMPONENTS))
+    _write(tmp_path, "frontend/src/ui/forms/Section.tsx", SECTION)
+    _write(
+        tmp_path,
+        "frontend/src/ui/layout/Fold.tsx",
+        "function ABFold() {}\nexport default memo(ABFold);\n",
+    )
+    _write(
+        tmp_path,
+        "frontend/src/app/ToolPage.tsx",
+        'import Section from "../ui/forms/Section";\nimport ABFold from "../ui/layout/Fold";\n',
+    )
     return tmp_path
 
 
@@ -129,6 +153,26 @@ def test_the_check_fails_on_a_stale_map(
     )
     assert code_map.main(["--root", str(repository), "--check"]) == 1
     assert "docs/code-map.md is stale" in capsys.readouterr().err
+
+
+def test_the_ui_catalogue_lists_each_part_with_its_doc_job_and_users_and_goes_stale(
+    code_map: ModuleType, repository: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Spec: the brief of 19 Nov (ui-parts-guards): every ui/ part with its first doc line, its
+    # job and how many places use it, between the markers; the check fails when it is stale.
+    assert code_map.main(["--root", str(repository)]) == 0
+    text = (repository / "frontend" / "docs" / "ui-primitives.md").read_text(encoding="utf-8")
+    assert text.startswith("# UI\n\nThe standard.\n\n<!-- catalogue:begin -->\n")
+    assert text.endswith("<!-- catalogue:end -->\n\nTheme.\n")
+    assert (
+        "| `Section` | `forms/Section.tsx` | One titled part of a form, as a card. | `card` | 1 |"
+        in text
+    )
+    # A memo-wrapped default export with a name that starts in capitals is a part too (Sol S1).
+    assert "| `ABFold` | `layout/Fold.tsx` | **No doc comment.** | — | 1 |" in text
+    _write(repository, "frontend/src/ui/forms/Section.tsx", SECTION.replace("form", "page"))
+    assert code_map.main(["--root", str(repository), "--check"]) == 1
+    assert "frontend/docs/ui-primitives.md is stale" in capsys.readouterr().err
 
 
 def test_a_package_without_its_statement_fails(

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.accounts import AVATAR_MAXIMUM_BYTES
+from dmw.kernel.images import PICTURE_MAXIMUM_BYTES
 from tests.accounts.support import PASSWORD
 from tests.api.routes.accounts.test_accounts_routes import (
     ADMINISTRATOR_EMAIL,
@@ -76,7 +76,7 @@ def test_the_rule_refuses_other_types_and_large_pictures(tmp_path: Path) -> None
             OWN, headers=_bearer(token) | {"Content-Type": "image/png"}, content=svg
         )
         _assert_problem(refused, status=422, code="invalid_value")
-        too_large = PNG + b"\x00" * (AVATAR_MAXIMUM_BYTES - len(PNG) + 1)
+        too_large = PNG + b"\x00" * (PICTURE_MAXIMUM_BYTES - len(PNG) + 1)
         _assert_problem(
             client.put(OWN, headers=_bearer(token), content=too_large),
             status=413,

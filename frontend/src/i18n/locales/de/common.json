@@ -9,6 +9,7 @@
     "label": "Referenz kopieren"
   },
   "loading": "Wird geladen …",
+  "pictures": {"name": "Bild {{number}}", "remove": "{{name}} entfernen"},
   "settings": {
     "reason": "Begründung",
     "reasonHint": "Warum sich das ändert. Alle, die den Verlauf lesen, sehen sie.",
