@@ -1,72 +1,115 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
 import { useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { setStoredString, useStoredString } from "../../../shared/storage/storedString";
+import { readStoredString, writeStoredString } from "../../../shared/storage/storedString";
+import { readStoredStringSet, writeStoredStringSet } from "../../../shared/storage/storedStringSet";
 import { CorpusSelectionContext, type CorpusSelectionValue } from "./corpusSelectionContext";
 
 const storageKeyOf = (projectId: string) => `dmw.selectedCorpus.${projectId}`;
 const hiddenStorageKeyOf = (projectId: string) => `dmw.hiddenCorpora.${projectId}`;
-/** Changes when a tab reads the corpora again after a change, so the other tabs and windows read them too. */
+/** Changes when a pane reads the corpora again after a change, so the other panes read them too. */
 const changedStorageKeyOf = (projectId: string) => `dmw.corporaChanged.${projectId}`;
+const storedHidden = (projectId: string) => readStoredStringSet(hiddenStorageKeyOf(projectId)) ?? new Set<string>();
 
 const NO_CORPORA = (): Promise<readonly CorpusSummary[]> => Promise.resolve([]);
 
-/** The hidden corpora as stored: a JSON list of IDs; anything else hides none. */
-function hiddenOf(stored: string | null): ReadonlySet<string> {
-  try {
-    const parsed: unknown = stored === null ? null : JSON.parse(stored);
-    return new Set(Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : []);
-  } catch {
-    return new Set();
-  }
-}
-
 /**
- * Loads the page's project's corpora; remembers the chosen and the hidden corpora per project in
- * the browser. Each work tab has its own (Q-37); tabs and windows in one project share the
- * choices through the stored values, which every view reading them follows.
+ * This window's other work tabs, each with its own selection (Q-37), are told of a stored change
+ * as other windows are by the browser's `storage` event. `from` is the writing tab's, which holds
+ * its change already.
  */
+const thisWindow = new EventTarget();
+interface StoredChange { readonly key: string; readonly from: object }
+const tellThisWindow = (key: string, from: object) => { thisWindow.dispatchEvent(new CustomEvent<StoredChange>("stored", { detail: { key, from } })); };
+
+/** Loads the page's project's corpora; remembers the chosen and the hidden corpora per project in the browser. */
 export default function CorpusSelectionProvider({ children }: { children: ReactNode }) {
   const { selectedProjectId } = useProjects();
-  const projectKey = selectedProjectId ?? "";
-  const storedChoice = useStoredString(storageKeyOf(projectKey));
-  const storedHidden = useStoredString(hiddenStorageKeyOf(projectKey));
-  const changed = useStoredString(changedStorageKeyOf(projectKey));
+  const [self] = useState(() => ({}));
+  const [choice, setChoice] = useState<{ readonly projectId: string; readonly corpusId: string } | null>(null);
 
   const load = useCallback(
     (signal: AbortSignal) => (selectedProjectId === null ? NO_CORPORA() : listCorpora(selectedProjectId, signal)),
     [selectedProjectId],
   );
   const { state: corpora, reload } = useLoad(load);
-  // Another tab or window changed the corpora (an import): read them again.
-  const seenChange = useRef({ projectKey, changed });
-  useEffect(() => {
-    const seen = seenChange.current;
-    seenChange.current = { projectKey, changed };
-    if (seen.projectKey === projectKey && seen.changed !== changed) reload();
-  }, [projectKey, changed, reload]);
   const reloadCorpora = useCallback(() => {
-    if (selectedProjectId === null) reload();
-    else setStoredString(changedStorageKeyOf(selectedProjectId), new Date().toISOString());
-  }, [reload, selectedProjectId]);
+    reload();
+    if (selectedProjectId === null) return;
+    writeStoredString(changedStorageKeyOf(selectedProjectId), new Date().toISOString());
+    tellThisWindow(changedStorageKeyOf(selectedProjectId), self);
+  }, [reload, selectedProjectId, self]);
 
-  const chosenCorpusId = selectedProjectId === null ? null : storedChoice;
+  const chosenCorpusId =
+    selectedProjectId === null
+      ? null
+      : choice?.projectId === selectedProjectId
+        ? choice.corpusId
+        : readStoredString(storageKeyOf(selectedProjectId));
+
   const selectCorpus = useCallback(
-    (corpusId: string) => { if (selectedProjectId !== null) setStoredString(storageKeyOf(selectedProjectId), corpusId); },
-    [selectedProjectId],
+    (corpusId: string) => {
+      if (selectedProjectId === null) {
+        return;
+      }
+      writeStoredString(storageKeyOf(selectedProjectId), corpusId);
+      setChoice({ projectId: selectedProjectId, corpusId });
+      tellThisWindow(storageKeyOf(selectedProjectId), self);
+    },
+    [selectedProjectId, self],
   );
 
-  const hiddenCorpusIds = useMemo<ReadonlySet<string>>(() => (selectedProjectId === null ? new Set() : hiddenOf(storedHidden)), [selectedProjectId, storedHidden]);
+  const [hidden, setHidden] = useState<{ readonly projectId: string; readonly corpusIds: ReadonlySet<string> } | null>(null);
+  const hiddenCorpusIds = useMemo<ReadonlySet<string>>(
+    () => (selectedProjectId === null ? new Set() : hidden?.projectId === selectedProjectId ? hidden.corpusIds : storedHidden(selectedProjectId)),
+    [hidden, selectedProjectId],
+  );
+  // The split view's panes are separate windows, and each work tab has its own selection: each
+  // follows the others' stored choices, and reads the corpora again when another changed them, as
+  // an import there does.
+  useEffect(() => {
+    if (selectedProjectId === null) {
+      return undefined;
+    }
+    const follow = (key: string | null, newValue: string | null) => {
+      if (key === null || key === hiddenStorageKeyOf(selectedProjectId)) {
+        setHidden({ projectId: selectedProjectId, corpusIds: storedHidden(selectedProjectId) });
+      }
+      if (key === storageKeyOf(selectedProjectId) && newValue !== null) {
+        setChoice({ projectId: selectedProjectId, corpusId: newValue });
+      }
+      if (key === null || key === changedStorageKeyOf(selectedProjectId)) {
+        reload();
+      }
+    };
+    const onStorage = (event: StorageEvent) => { follow(event.key, event.newValue); };
+    const onStored = (event: Event) => {
+      const { key, from } = (event as CustomEvent<StoredChange>).detail;
+      if (from !== self) follow(key, readStoredString(key));
+    };
+    window.addEventListener("storage", onStorage);
+    thisWindow.addEventListener("stored", onStored);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      thisWindow.removeEventListener("stored", onStored);
+    };
+  }, [selectedProjectId, reload, self]);
+
   const showCorpus = useCallback(
     (corpusId: string, shown: boolean) => {
-      if (selectedProjectId === null) return;
-      const next = new Set(hiddenCorpusIds);
+      if (selectedProjectId === null) {
+        return;
+      }
+      // From storage, not this window's copy, so another pane's choice is kept.
+      const next = storedHidden(selectedProjectId);
       if (shown) next.delete(corpusId);
       else next.add(corpusId);
-      setStoredString(hiddenStorageKeyOf(selectedProjectId), JSON.stringify([...next]));
+      writeStoredStringSet(hiddenStorageKeyOf(selectedProjectId), next);
+      setHidden({ projectId: selectedProjectId, corpusIds: next });
+      tellThisWindow(hiddenStorageKeyOf(selectedProjectId), self);
     },
-    [selectedProjectId, hiddenCorpusIds],
+    [selectedProjectId, self],
   );
 
   const value = useMemo<CorpusSelectionValue>(() => {

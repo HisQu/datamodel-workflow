@@ -127,7 +127,8 @@ it("leads a project's refusal to that project's Access page, and an installation
 it("offers no way to the project's Access page on that page itself", async () => {
   const access = "/p/fictional-project/settings/access";
   await act(async () => {
-    root.render(createElement(MemoryRouter, { initialEntries: [access] },
+    // As the project's tab routes it: its router's basename holds the project (Q-37).
+    root.render(createElement(MemoryRouter, { basename: "/p/fictional-project", initialEntries: [access] },
       createElement(BlockedState, { decision: refused({ needs: "change_rules", holders: [], deciders: [], canRequest: false }, "fictional-project") })));
     await Promise.resolve();
   });
