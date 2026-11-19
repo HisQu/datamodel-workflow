@@ -23,6 +23,9 @@
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
 //   {"fill": "value", "label" | "selector", "nth"?}
 //   {"select": "an option's text", "label" | "selector", "nth"?}: picks it in a <select>
+//   {"attach": "file" or ["file", ...], "label" | "selector", "nth"?, "optional"?: false}: sets
+//    a file input's files (a hidden one too), named beside the walk file; `just sandbox walk`
+//    reads them from the walk's folder and carries them in "files" (scripts/sandbox_runner/walks.py)
 //   {"until": "text or /regex/i", "role"?, "exact"?, "nth"?, "within": ms, "gone"?: false,
 //    "clicking"?: "button text"}: waits until it shows ("gone": until it no longer shows), for a
 //    real agent's turn; meanwhile clicks each "clicking" button that shows (a tool's approval,
@@ -78,6 +81,11 @@ function steady(page: Page): void {
 type Field =
   | { readonly by: "label"; readonly label: string; readonly nth: number }
   | { readonly by: "selector"; readonly selector: string; readonly nth: number };
+/** A file an attach sets: its name and content, as the walk carries it. */
+interface Attached {
+  readonly name: string;
+  readonly content: Buffer;
+}
 /** What a click or hover is aimed at: a text (or /regex/) with an optional role, or a CSS selector. */
 type Aim =
   | { readonly by: "text"; readonly text: string; readonly role: AriaRole | undefined; readonly exact: boolean; readonly nth: number }
@@ -90,6 +98,7 @@ type Step =
   | { readonly kind: "hover"; readonly aim: Aim }
   | { readonly kind: "fill"; readonly value: string; readonly field: Field }
   | { readonly kind: "select"; readonly option: string; readonly field: Field }
+  | { readonly kind: "attach"; readonly files: readonly Attached[]; readonly field: Field; readonly optional: boolean }
   | { readonly kind: "until"; readonly aim: Aim; readonly within: number; readonly gone: boolean; readonly clicking: string | undefined };
 interface Action {
   readonly step: Step;
@@ -177,8 +186,22 @@ function aim(fields: Fields, key: string): Aim {
   return { by: "text", text: text(fields, key), role: ariaRole(fields), exact: flag(fields, "exact"), nth };
 }
 
+/** The files an attach names, by the contents its "files" carry for each name. */
+function attached(fields: Fields): Attached[] {
+  const given = fields["attach"];
+  const names: unknown[] = Array.isArray(given) ? given : [given];
+  const carried = fieldsOf(fields["files"] ?? {}, `"files"`);
+  if (names.length === 0) throw new Error(`"attach" names at least one file`);
+  return names.map((name) => {
+    if (typeof name !== "string" || name === "") throw new Error(`"attach" names a file, or a list of files`);
+    const content = carried[name];
+    if (typeof content !== "string") throw new Error(`"files" carries no ${name}: \`just sandbox walk\` reads it from the walk's folder`);
+    return { name: path.basename(name), content: Buffer.from(content, "base64") };
+  });
+}
+
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "until"] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "attach", "until"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
@@ -190,6 +213,7 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "hover": return { kind, aim: aim(fields, kind) };
     case "fill": return { kind, value: text(fields, kind), field: field(fields) };
     case "select": return { kind, option: text(fields, kind), field: field(fields) };
+    case "attach": return { kind, files: attached(fields), field: field(fields), optional: flag(fields, "optional") };
     case "until": {
       const within = count(fields, "within", 0);
       if (within === 0) throw new Error(`"within" is the most milliseconds it waits`);
@@ -390,6 +414,15 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
     case "hover": await aimed(page, todo.aim).hover(); return;
     case "fill": await located(page, todo.field).fill(todo.value); return;
     case "select": await located(page, todo.field).selectOption({ label: todo.option }); return;
+    case "attach":
+      try {
+        const files = todo.files.map((file) => ({ name: file.name, mimeType: "application/octet-stream", buffer: file.content }));
+        await located(page, todo.field).setInputFiles(files, { timeout: CLICK_TIMEOUT });
+      } catch (error) {
+        if (!todo.optional) throw error;
+        say(`optional attach went on: ${firstLine(error)}`);
+      }
+      return;
     case "until": await until(page, todo); return;
   }
 }

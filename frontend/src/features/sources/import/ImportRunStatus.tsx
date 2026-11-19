@@ -13,11 +13,11 @@ const POLL_MILLISECONDS = 3000;
 /**
  * The import as a Workflow run (F16): waits for the Thread the source's connection starts
  * for the new commit, and hands it to `onStarted` as soon as it exists, so the preparation
- * turns into that Thread instead of making a second one (WA-12). `commit` `null` follows the
- * connection's newest request, as after a Cloud repository's first fetch or an upload of
- * files the source held already.
+ * turns into that Thread instead of making a second one (WA-12). Without `onStarted` it only
+ * shows the Run and links to it. `commit` `null` follows the connection's newest request, as
+ * after a Cloud repository's first fetch or an upload of files the source held already.
  */
-export default function ImportRunStatus({ projectId, sourceId, commit, onStarted }: { projectId: string; sourceId: string; commit: string | null; onStarted: (threadId: string) => void }) {
+export default function ImportRunStatus({ projectId, sourceId, commit, onStarted }: { projectId: string; sourceId: string; commit: string | null; onStarted?: (threadId: string) => void }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listSourceConnections(projectId, signal), [projectId]);
   const { state, refresh } = useLoad(load);
@@ -30,7 +30,7 @@ export default function ImportRunStatus({ projectId, sourceId, commit, onStarted
   // Once per Thread: the caller may pass a new handler with each render.
   const handedOver = useRef<string | null>(null);
   useEffect(() => {
-    if (thread !== null && handedOver.current !== thread) {
+    if (onStarted !== undefined && thread !== null && handedOver.current !== thread) {
       handedOver.current = thread;
       onStarted(thread);
     }

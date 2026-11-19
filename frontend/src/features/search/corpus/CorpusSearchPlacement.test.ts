@@ -25,6 +25,7 @@ afterEach(() => { localStorage.clear(); vi.useRealTimers(); });
 
 // Spec: Johannes, 5 Nov 17:51: search click and Enter open the whole document according to
 // Content opens, through the real workspace owner; explicit Open beside is still available.
+// The hit opened again focuses the tab it is open in, adding none (#224 walk, 19 Nov).
 it.each([false, true])("opens a search hit by click and Enter with the account choice (new tab: %s)", async (inNewTab) => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -56,7 +57,7 @@ it.each([false, true])("opens a search hit by click and Enter with the account c
         await Promise.resolve();
       });
       expect(createPath(router.state.location)).toBe(route);
-      expect(controller.getSnapshot().openRoutes).toHaveLength(inNewTab ? (action === "click" ? 2 : 3) : 1);
+      expect(controller.getSnapshot().openRoutes).toHaveLength(inNewTab ? 2 : 1);
       expect(createPath(pageRouter.state.location)).toBe(inNewTab ? "/documents" : route);
     }
     expect(host.querySelector('li button[aria-label="Open beside"]')).not.toBeNull();

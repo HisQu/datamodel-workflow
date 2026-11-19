@@ -14,10 +14,14 @@ person the seed didn't make before its browser starts.
 A walk with a real agent adds, beside `seed` and `segments`:
 - `connectors`: the people whose PC runs DMW's connector, paired on the job's host with the
   host's own Codex sign-in (job_body.py), such as `["administrator"]`;
-- `minutes`: how long the walk may take, when its agent's turns need more than WALK_MIN."""
+- `minutes`: how long the walk may take, when its agent's turns need more than WALK_MIN.
+
+An `attach` action names files beside the walk file; they are read here, from the walk's own
+folder, and travel in its text (`with_attached_files`), since only the text reaches the host."""
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -34,6 +38,9 @@ WALK_NAME: Final = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 # How long a walk may take on its own; `minutes` gives a walk with an agent's turns more.
 WALK_MIN: Final = 10
 MOST_WALK_MINUTES: Final = 110
+# A walk travels as one argument of its job's step (job.spec), and Linux takes at most 128 KiB in
+# one: the files a walk attaches, in base64 in its text, stay well below that.
+MOST_ATTACHED_BYTES: Final = 64 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,7 +71,49 @@ def read_walk(path: Path) -> Walk:
     except (OSError, json.JSONDecodeError) as error:
         message = f"{path}: {error}"
         raise SandboxError(message) from error
-    return checked(name, walk, path.name)
+    return checked(name, with_attached_files(walk, path.parent), path.name)
+
+
+def with_attached_files(walk: object, folder: Path) -> object:
+    """The walk with each `attach` action carrying its files (`files`: base64 by the names it
+    gives), read from `folder`, the walk's own. A name outside it or not a file there, a `files`
+    the walk sets itself, or more than MOST_ATTACHED_BYTES in all is refused (SandboxError)."""
+    segments = walk.get("segments") if isinstance(walk, dict) else None
+    actions = [
+        action
+        for segment in (segments if isinstance(segments, list) else [])
+        if isinstance(segment, dict) and isinstance(segment.get("actions"), list)
+        for action in segment["actions"]
+        if isinstance(action, dict) and "attach" in action
+    ]
+    root = folder.resolve()
+    total = 0
+    for action in actions:
+        if "files" in action:
+            message = "`attach` names the files; their `files` are read from the walk's folder"
+            raise SandboxError(message)
+        given = action["attach"]
+        names = given if isinstance(given, list) else [given]
+        files = {name: _attached(root, name) for name in names}
+        total += sum(len(content) for content in files.values())
+        action["files"] = {
+            name: base64.b64encode(content).decode("ascii") for name, content in files.items()
+        }
+    if total > MOST_ATTACHED_BYTES:
+        message = f"a walk attaches at most {MOST_ATTACHED_BYTES} bytes in all, not {total}"
+        raise SandboxError(message)
+    return walk
+
+
+def _attached(root: Path, name: object) -> bytes:
+    if not isinstance(name, str) or not name:
+        message = "`attach` names a file, or a list of files, beside the walk file"
+        raise SandboxError(message)
+    file = (root / name).resolve()
+    if not file.is_relative_to(root) or not file.is_file():
+        message = f"`attach`: {name} is not a file in the walk's folder {root}"
+        raise SandboxError(message)
+    return file.read_bytes()
 
 
 def walk_of(name: str, text: str) -> Walk:
