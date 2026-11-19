@@ -58,11 +58,13 @@ def owned(fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
 def worktrees(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     """scripts/worktrees.py, `just wt`'s module, with a fake Lords that holds no record of a
     fictional tree (test_worktrees_lords.py gives it others). What a step tries on its way it
-    tries in random order; here in the order of their names, so a test names which comes first."""
+    tries in random order; here in the order of their names, so a test names which comes first.
+    The housekeeping a step starts in a process of its own runs here, in the test's."""
     monkeypatch.setattr(importlib.import_module("worktree_lords"), "capture", FakeLords())
     module = importlib.import_module("worktrees")
     for owner in (module, importlib.import_module("worktree_marks")):
         monkeypatch.setattr(owner, "shuffle", lambda _items: None, raising=False)
+    monkeypatch.setattr(module, "start_housekeeping", module.on_the_way, raising=False)
     return module
 
 

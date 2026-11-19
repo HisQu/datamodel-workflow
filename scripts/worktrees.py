@@ -9,17 +9,20 @@ worktree leads into it (worktree_guards.py; a link inside a nested install,
 reflog keeps on purpose, such as a red check, passes as a `[[proofs]]` table in the owner file,
 with its full `commit` and a `reason`. `purge` removes what was retired before the retention,
 after the same guards again, so what they
-can't see stays recoverable until then. Every `new` and `retire --yes` also retires one package
-merged and past its owner file's date, and purges one that is due, so nobody has to run either
-(`on_the_way`), trying only within a short budget. A mark beside each retired tree names its stage
-and date; a retire or purge that stops part way leaves its stage for the same command to finish
-under the same guards, a purge also for the next step on the way. One command runs at a time
-(`acting`), so a purge that stopped is never one still running. Both are dry runs unless --yes.
+can't see stays recoverable until then. Every `new` and `retire --yes` also starts `tidy` in a
+process of its own, which retires one package merged and past its owner file's date and purges one
+that is due, so nobody has to run either and nobody waits on them (`on_the_way`). A mark beside
+each retired tree names its stage and date; a retire or purge that stops part way leaves its stage
+for the same command to finish under the same guards, a purge also for the next `tidy`. What moves
+or deletes runs one at a time (`acting`), so a purge that stopped is never one still running;
+`tidy` runs only when no other holds that lock, and `new` holds a lock of its own only while it
+makes its tree. Retire and purge are dry runs unless --yes.
 
   worktrees.py new <package> --owner TEXT --expires YYYY-MM-DD
   worktrees.py retire <package> [--yes]
   worktrees.py purge [--days N] [--finish PACKAGE] [--yes]
   worktrees.py list [--stale]
+  worktrees.py tidy
 """
 
 from __future__ import annotations
@@ -34,15 +37,14 @@ import stat
 import subprocess
 import sys
 import time
+from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 from random import shuffle
 from typing import TYPE_CHECKING, Final
 
 import worktree_lords
-from gate_runner.levels import INTEGRATION_REF
 from worktree_guards import (
-    BESIDE,
     Refused,
     git,
     ignored,
@@ -55,70 +57,34 @@ from worktree_guards import (
 )
 from worktree_leftovers import left_behind
 from worktree_listing import expiry, listing, packages, today
-from worktree_lock import acting
-from worktree_marks import RETIRED_MARK, Stage, marked, read_mark, write_mark
+from worktree_lock import acting, detached
+from worktree_marks import RETIRED_FOLDER, RETIRED_MARK, Stage, marked, read_mark, write_mark
+from worktree_new import new
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-__all__ = ["RETENTION_DAYS", "Refused", "listing", "new", "purge", "retire"]
+__all__ = ["RETENTION_DAYS", "RETIRED_FOLDER", "Refused", "listing", "new", "purge", "retire"]
 
 REPOSITORY: Final = Path(__file__).resolve().parents[1]
 # No dots: a package can't be named like another's `.logs` or `.scratch` beside it.
 PACKAGE_NAME: Final = re.compile(r"[a-z0-9][a-z0-9-]*")
 CONTROL: Final = re.compile(r"[\x00-\x1f\x7f]")
-# Retired worktrees wait here, beside .local/wt, until a purge after the retention removes them.
 # RETENTION_DAYS is the orchestrator's choice (30 Oct) and its one owner: `--days` defaults to it.
-RETIRED_FOLDER: Final = "wt-retired"
 RETENTION_DAYS: Final = 7
 # Git's rules for a tree, removed after its other files, so what they ignore never looks new.
 GIT_RULES: Final = (".gitignore", ".gitattributes")
-# Beside .local/wt: held by one `just wt` command at a time (worktree_lock.py).
+# Beside .local/wt (worktree_lock.py): held by what moves or deletes, one at a time; `new` holds
+# its own only while it makes a tree; `tidy` writes what it did to the log.
 LOCK_FILE: Final = "wt.lock"
+NEW_LOCK_FILE: Final = "wt-new.lock"
+HOUSEKEEPING_LOG: Final = "wt-tidy.log"
 # How long a command waits for another's to end before it refuses.
 LOCK_WAIT_SECONDS: Final = 600
-# How long each part of a step's housekeeping (`on_the_way`), its retire and its purge, begins new
-# tries; one begun runs to its end. On 17 Nov a `wt new` was usable after 45 s and spent 17 to 30
-# min more on it.
+# How long each part of `tidy` (`on_the_way`), its retire and its purge, begins new tries; one begun
+# runs to its end. It keeps the lock free soon for an explicit retire or purge: on 17 Nov one
+# housekeeping tried all 147 expired packages, 11 s apiece.
 ON_THE_WAY_SECONDS: Final = 30
-
-
-def toml_string(value: str) -> str:
-    """A TOML basic string; `main` refuses control characters in what goes into one."""
-    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def new(repository: Path, package: str, owner: str, expires: datetime.date) -> None:
-    root = worktree_root(repository)
-    tree, branch = root / package, f"wt/{package}"
-    if any(os.path.lexists(root / f"{package}{suffix}") for suffix in ("", *BESIDE)):
-        message = f"{tree}, or a file or folder beside it, exists already"
-        raise Refused(message)
-    later = "choose another name, or wait for its purge (`just wt purge` says when)"
-    if succeeds(repository, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
-        message = f"{branch} exists already: {package} may be retired; {later}"
-        raise Refused(message)
-    if os.path.lexists(root.parent / RETIRED_FOLDER / f"{package}{RETIRED_MARK}"):
-        message = f"an earlier {package} is still retired: {later}"
-        raise Refused(message)
-    base = git(repository, "rev-parse", "--short", INTEGRATION_REF).strip()
-    git(repository, "worktree", "add", "--quiet", "-b", branch, str(tree), INTEGRATION_REF)
-    fields = {
-        "owner": owner,
-        "branch": branch,
-        "base": f"{INTEGRATION_REF} at {base}",
-        "created": today().isoformat(),
-        "expires": expires.isoformat(),
-    }
-    owner_file = "".join(f"{key} = {toml_string(value)}\n" for key, value in fields.items())
-    (root / f"{package}.owner.toml").write_text(owner_file, encoding="utf-8")
-    print(f"Made {tree} on {branch} from {INTEGRATION_REF} at {base}; nothing installed.")  # noqa: T201
-    # Owner notes and logs written into a tree stopped every retire of batch 3 (30 Oct).
-    print(  # noqa: T201
-        f"Its owner file is {package}.owner.toml beside it. Notes, scratch and logs go in"
-        f" {package}.scratch or {package}.logs beside it, which retire moves along; a file of"
-        " yours left inside the tree, ignored or not, stops its retire."
-    )
 
 
 def remove(path: Path) -> None:
@@ -422,15 +388,39 @@ def retire_expired(repository: Path, deadline: float = math.inf) -> None:
 
 
 def on_the_way(repository: Path) -> None:
-    """What every `new` and `retire --yes` also does, so nobody has to (Johannes, 30 Oct): retire
-    one expired, merged package and purge one that is due, each beginning tries for at most
-    ON_THE_WAY_SECONDS, so the step ends soon after its own work. Neither undoes the step."""
+    """What every `new` and `retire --yes` also starts (`tidy`), so nobody has to (Johannes, 30
+    Oct): retire one expired, merged package and purge one that is due, each beginning tries for at
+    most ON_THE_WAY_SECONDS. Neither undoes the step."""
     try:
         retire_expired(repository, time.monotonic() + ON_THE_WAY_SECONDS)
         deadline = time.monotonic() + ON_THE_WAY_SECONDS
         purge(repository, RETENTION_DAYS, act=True, on_the_way=True, deadline=deadline)
     except (Refused, OSError, subprocess.CalledProcessError) as error:
         print(f"Kept on the way: {error}", file=sys.stderr)  # noqa: T201
+
+
+def tidy(repository: Path) -> None:
+    """`on_the_way`, written to the log beside the lock, unless another command holds the lock:
+    then that one is at work, and the next `tidy` comes soon enough."""
+    lock = worktree_root(repository).parent / LOCK_FILE
+    try:
+        with (
+            acting(lock, wait_seconds=0),
+            lock.with_name(HOUSEKEEPING_LOG).open("w", encoding="utf-8") as log,
+            redirect_stdout(log),
+            redirect_stderr(log),
+        ):
+            on_the_way(repository)
+    except Refused:
+        print("Another `just wt` command is at work; tidying waits for the next step.")  # noqa: T201
+
+
+def start_housekeeping(repository: Path) -> None:
+    """`tidy` in a process of its own, so the step returns now: on 19 Nov one retire on a `wt new`'s
+    way took 14 min, and every `wt new` behind its lock waited."""
+    process = detached([sys.executable, str(Path(__file__).resolve()), "tidy"], repository)
+    log = worktree_root(repository).parent / HOUSEKEEPING_LOG
+    print(f"Housekeeping goes on in process {process}; it writes {log}.")  # noqa: T201
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -466,6 +456,7 @@ def main(arguments: list[str] | None = None) -> int:
     listed.add_argument(
         "--stale", action="store_true", help="only merged, expired or ownerless ones"
     )
+    commands.add_parser("tidy", help="what `new` and `retire --yes` start: one retire, one purge")
     options = parser.parse_args(arguments)
     if CONTROL.search(getattr(options, "owner", "")):
         parser.error("--owner is one line of text")
@@ -475,9 +466,12 @@ def main(arguments: list[str] | None = None) -> int:
     if options.command == "list":
         listing(REPOSITORY, stale_only=options.stale)
         return 0
+    if options.command == "tidy":
+        tidy(REPOSITORY)
+        return 0
     try:
-        lock = worktree_root(REPOSITORY).parent / LOCK_FILE
-        with acting(lock, wait_seconds=LOCK_WAIT_SECONDS):
+        held = NEW_LOCK_FILE if options.command == "new" else LOCK_FILE
+        with acting(worktree_root(REPOSITORY).parent / held, wait_seconds=LOCK_WAIT_SECONDS):
             if options.command == "new":
                 new(REPOSITORY, options.package, options.owner, options.expires)
             elif options.command == "retire":
@@ -486,8 +480,9 @@ def main(arguments: list[str] | None = None) -> int:
                 finish(REPOSITORY, options.finish, act=options.yes)
             else:
                 purge(REPOSITORY, options.days, act=options.yes)
-            if options.command == "new" or (options.command == "retire" and options.yes):
-                on_the_way(REPOSITORY)
+        # Once its lock is dropped, or `tidy` would find it held.
+        if options.command == "new" or (options.command == "retire" and options.yes):
+            start_housekeeping(REPOSITORY)
     except Refused as refusal:
         print(f"Refused: {refusal}", file=sys.stderr)  # noqa: T201
         return 1
