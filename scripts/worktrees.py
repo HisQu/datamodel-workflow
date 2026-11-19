@@ -66,7 +66,8 @@ if TYPE_CHECKING:
 
 __all__ = ["RETENTION_DAYS", "RETIRED_FOLDER", "Refused", "listing", "new", "purge", "retire"]
 
-REPOSITORY: Final = Path(__file__).resolve().parents[1]
+# The checkout `just wt` ran in, when worktree_launch.py runs this from origin/v2's copy.
+REPOSITORY: Final = Path(os.environ.get("DMW_WT_REPOSITORY") or Path(__file__).resolve().parents[1])
 # No dots: a package can't be named like another's `.logs` or `.scratch` beside it.
 PACKAGE_NAME: Final = re.compile(r"[a-z0-9][a-z0-9-]*")
 CONTROL: Final = re.compile(r"[\x00-\x1f\x7f]")
