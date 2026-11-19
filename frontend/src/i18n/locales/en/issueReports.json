@@ -7,10 +7,12 @@
   "menuItem": "Report a problem…",
   "pictureFailed": "{{name}} wasn't added to your report.",
   "pictureRefused": {
-    "tooMany": "{{name}} wasn't added: a report has at most {{count}} pictures.",
+    "tooMany_one": "{{name}} wasn't added: a report has at most {{count}} picture.",
+    "tooMany_other": "{{name}} wasn't added: a report has at most {{count}} pictures.",
     "unreadable": "{{name}} wasn't added: it can't be read as a picture."
   },
-  "picturesHint": "Up to {{count}} pictures, such as screenshots. You can also paste them.",
+  "picturesHint_one": "Up to {{count}} picture, such as a screenshot. You can also paste it.",
+  "picturesHint_other": "Up to {{count}} pictures, such as screenshots. You can also paste them.",
   "picturesLabel": "Pictures",
   "sending": "Sending…",
   "sent": "Thank you. Your report was sent.",

@@ -7,10 +7,12 @@
   "menuItem": "Problem melden …",
   "pictureFailed": "{{name}} wurde nicht zu Ihrer Meldung hinzugefügt.",
   "pictureRefused": {
-    "tooMany": "{{name}} wurde nicht hinzugefügt: Eine Meldung hat höchstens {{count}} Bilder.",
+    "tooMany_one": "{{name}} wurde nicht hinzugefügt: Eine Meldung hat höchstens {{count}} Bild.",
+    "tooMany_other": "{{name}} wurde nicht hinzugefügt: Eine Meldung hat höchstens {{count}} Bilder.",
     "unreadable": "{{name}} wurde nicht hinzugefügt: Die Datei lässt sich nicht als Bild lesen."
   },
-  "picturesHint": "Bis zu {{count}} Bilder, etwa Bildschirmfotos. Sie können sie auch einfügen.",
+  "picturesHint_one": "Bis zu {{count}} Bild, etwa ein Bildschirmfoto. Sie können es auch einfügen.",
+  "picturesHint_other": "Bis zu {{count}} Bilder, etwa Bildschirmfotos. Sie können sie auch einfügen.",
   "picturesLabel": "Bilder",
   "sending": "Wird gesendet …",
   "sent": "Danke. Ihre Meldung wurde gesendet.",
