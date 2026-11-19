@@ -215,6 +215,24 @@ async def test_a_card_at_the_smallest_cap_still_names_what_it_shortened() -> Non
     assert await _read_as_told(context, "#2", "@text") == text
 
 
+async def test_a_card_with_more_cut_values_than_fit_names_some_and_counts_the_rest() -> None:
+    """Forty long-named start values, each cut, at the smallest cap: the card stays within the
+    answer, names what fits and says in its last line how many more it cut and how to name
+    them all; read alone at the usual cap, the entry names every one."""
+    names = [
+        f"a_fictional_step_key_of_the_register_work.input_number_{index:02d}" for index in range(40)
+    ]
+    entries = _started(dict.fromkeys(names, "x" * 900))
+
+    card = await _card(_context(entries, answer_characters=1000), "#1")
+    alone = await _card(_context(entries), "#1")
+
+    more = len(names) - len(card.shortened)
+    assert more > 0
+    assert card.text.splitlines()[-1].startswith(f"{more} more cut values are not named here")
+    assert [shortened.value for shortened in alone.shortened] == names
+
+
 async def test_a_step_output_is_read_whole_as_output() -> None:
     """A structured output a step submitted is a value of its entry, named `@output`."""
     log = LogBuilder().started(workflow=True)

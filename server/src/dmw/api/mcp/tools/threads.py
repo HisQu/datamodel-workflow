@@ -42,10 +42,6 @@ OUTPUT_VALUE: Final = "@output"
 """The structured output an entry holds: a step's output or a person's result."""
 CHOICE_VALUE: Final = "@choice"
 """The choice a person's answer made."""
-CARD_FIELDS: Final = 400
-"""A card's room for its fields besides `text`: entry, kind, author, time and `shortened`.
-Cards share the answer cap, so a card's text gets the cap's share less this, at most
-`SUMMARY_CHARACTERS`."""
 MAXIMUM_ESCAPED_CHARACTER: Final = 6
 """The most one character takes in an answer: a control character as `\\u001f`."""
 
@@ -250,12 +246,15 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
                 "This Thread has no entry with this number.",
                 details={"resource_kind": "entry"},
             )
-        room = context.settings.maximum_tool_result_characters // len(entries) - CARD_FIELDS
+        empty = len(compact_json_text(ReadEntriesOutput(entries=[], piece=None).model_dump()))
+        share = (context.settings.maximum_tool_result_characters - empty - len(entries) + 1) // len(
+            entries
+        )
         cards = [
             entry_card(
                 ThreadEntryRef(thread_id=reference.thread_id, entry_number=entry.number),
                 entry,
-                room=min(SUMMARY_CHARACTERS, max(room, 0)),
+                share=share,
             )
             for entry in entries
         ]
@@ -274,13 +273,50 @@ class _Value:
     """Its room in a card."""
 
 
-def entry_card(
-    reference: ThreadEntryRef, entry: ThreadEntry, *, room: int = SUMMARY_CHARACTERS
-) -> EntryCard:
-    """The entry as a short card: each value by name, its text last with the room the others
-    leave, each cut to its room and all to `room`, counted as an answer writes them; a value
-    with no room left is only named in `shortened`, which lists every value the card cuts with
-    its length."""
+def entry_card(reference: ThreadEntryRef, entry: ThreadEntry, *, share: int) -> EntryCard:
+    """The entry as a short card that takes at most `share` characters of the answer: each
+    value by name, its text last with the room the others leave, each cut to its room, the
+    text to `SUMMARY_CHARACTERS` and to two thirds of what the fields and the count line leave;
+    `shortened` names the values it cuts while they fit, and a last line counts the rest."""
+    card = EntryCard(
+        entry=str(reference),
+        kind=entry.kind.value,
+        author_label=_author_label(entry),
+        at=entry.at.isoformat(),
+        text=f"({entry.kind.value})",
+        shortened=[],
+    )
+    fields = len(compact_json_text(card.model_dump(mode="json")))
+    lines, shortened = _card_lines(
+        entry, min(SUMMARY_CHARACTERS, max(share - fields - MORE_LINE_CHARACTERS - 2, 0) * 2 // 3)
+    )
+    used = fields + _answer_length("\n".join(lines))
+    named: list[ShortenedValue] = []
+    for each in shortened:
+        cost = len(compact_json_text(each.model_dump(mode="json"))) + (1 if named else 0)
+        rest = len(shortened) - len(named) - 1
+        if used + cost + (MORE_LINE_CHARACTERS + 2 if rest else 0) > share:
+            break
+        named.append(each)
+        used += cost
+    if len(named) < len(shortened):
+        lines.append(_more_line(len(shortened) - len(named)))
+    return card.model_copy(update={"text": "\n".join(lines) or card.text, "shortened": named})
+
+
+def _more_line(count: int) -> str:
+    return (
+        f"{count} more cut values are not named here; read this entry alone, or with a larger "
+        "answer limit, to name them all."
+    )
+
+
+MORE_LINE_CHARACTERS: Final = len(_more_line(999))
+"""The count line's room: fixed, for up to 999 values."""
+
+
+def _card_lines(entry: ThreadEntry, room: int) -> tuple[list[str], list[ShortenedValue]]:
+    """The card's text lines within `room`, and every value it cuts."""
     lines: list[str] = []
     shortened: list[ShortenedValue] = []
     values = _values(entry)
@@ -294,14 +330,7 @@ def entry_card(
             shown = value.whole if whole else _fitting(value.whole, 0, shown_room - 1) + "…"
             lines.append(label + shown)
             room -= _answer_length(lines[-1]) + 2
-    return EntryCard(
-        entry=str(reference),
-        kind=entry.kind.value,
-        author_label=_author_label(entry),
-        at=entry.at.isoformat(),
-        text="\n".join(lines) or f"({entry.kind.value})",
-        shortened=shortened,
-    )
+    return lines, shortened
 
 
 def value_piece(
