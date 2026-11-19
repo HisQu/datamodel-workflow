@@ -434,11 +434,11 @@ check-ci:
 check-graph-ports workflow project="" $DMW_CHECK_ORIGIN=origin:
     node frontend/scripts/check-graph-ports.mjs {{quote(workflow)}} {{project}}
 
-# Write docs/code-map.md: what lives where, what may depend on what, and who owns it (scripts/code_map.py).
+# Write docs/code-map.md: what lives where, what may depend on what, and who owns it (scripts/code_map.py); and the catalogue of shared UI parts in frontend/docs/ui-primitives.md (scripts/ui_catalogue.py).
 code-map:
     python scripts/code_map.py
 
-# Fail if a package lacks its purpose statement or docs/code-map.md is stale (run `just code-map`).
+# Fail if a package lacks its purpose statement or docs/code-map.md or the UI parts catalogue is stale (run `just code-map`).
 [group('quick')]
 check-code-map:
     python scripts/code_map.py --check
