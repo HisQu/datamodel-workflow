@@ -50,7 +50,9 @@ export default function FileDropzone({ control, picked, onPick, hint, accept, fo
   const drop = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setDragging(false);
-    void pickedFromDrop(event.dataTransfer).then(onPick);
+    // Loose files are handed over at once; only a folder needs reading first.
+    if (folders) void pickedFromDrop(event.dataTransfer).then(onPick);
+    else onPick(pickedFromInput(event.dataTransfer.files));
   };
   return (
     <div className="space-y-2">

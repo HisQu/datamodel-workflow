@@ -8,6 +8,7 @@ import { useUnsavedDraft } from "../processAuthoring/draft/useUnsavedDraft";
 import { usePaneQuery } from "../../shell/workspace";
 import AppButton from "../../ui/buttons/AppButton";
 import ImageStrip from "../../ui/content/ImageStrip";
+import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import Field from "../../ui/forms/Field";
 import FileDropzone from "../../ui/forms/FileDropzone";
@@ -122,7 +123,7 @@ function IssueReportForm({ reference }: { reference: string | null }) {
                 />
               )}
             </Field>
-            {pictures.preparing ? <p className="app-text-muted text-sm" role="status">{t("common.loading")}</p> : null}
+            {pictures.preparing ? <div role="status"><LoadingIndicator label={t("common.loading")} /></div> : null}
             {pictures.refused.length === 0 ? null : (
               <StatusMessage tone="warning">
                 {pictures.refused.map(({ name, reason }, index) => <p key={index} className="break-all">{t(`issueReports.pictureRefused.${reason}`, { name, count: MAXIMUM_REPORT_PICTURES })}</p>)}

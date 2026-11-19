@@ -26,7 +26,7 @@ export interface RefusedPicture {
  * The pictures of one problem report (F13): each is shrunk in the browser as it is added, and
  * sent after the report, one request each, so the report is whole whatever happens to them.
  * A picture that failed stays listed with why, to be sent again. A picture holds its place
- * from the moment it is accepted, so the limit holds while pictures are still being prepared.
+ * while it is prepared, so the limit holds for pictures added at the same time.
  */
 export function useReportPictures() {
   const [pictures, setPictures] = useState<readonly ReportPicture[]>([]);
@@ -46,29 +46,28 @@ export function useReportPictures() {
   }, []);
 
   const add = async (files: readonly File[]) => {
-    const accepted = files.slice(0, Math.max(0, MAXIMUM_REPORT_PICTURES - taken.current));
-    taken.current += accepted.length;
     // Each choice of pictures replaces what was said about the last.
-    setRefused(files.slice(accepted.length).map((file) => ({ name: file.name, reason: "tooMany" as const })));
-    setPreparing((count) => count + accepted.length);
-    const unreadable: RefusedPicture[] = [];
-    const added: ReportPicture[] = [];
-    for (const file of accepted) {
-      try {
-        const picture = await fittedPicture(file, LONGEST_SIDE);
-        if (closed.current) return;
-        const src = URL.createObjectURL(picture);
-        addresses.current.add(src);
-        added.push({ key: crypto.randomUUID(), picture, src, sent: false, failure: null });
-      } catch {
-        taken.current -= 1;
-        unreadable.push({ name: file.name, reason: "unreadable" });
+    setRefused([]);
+    setPreparing((count) => count + files.length);
+    const refuse = (file: File, reason: RefusedPicture["reason"]) => { setRefused((current) => [...current, { name: file.name, reason }]); };
+    for (const file of files) {
+      if (taken.current >= MAXIMUM_REPORT_PICTURES) {
+        refuse(file, "tooMany");
+      } else {
+        taken.current += 1;
+        try {
+          const picture = await fittedPicture(file, LONGEST_SIDE);
+          if (closed.current) return;
+          const src = URL.createObjectURL(picture);
+          addresses.current.add(src);
+          setPictures((current) => [...current, { key: crypto.randomUUID(), picture, src, sent: false, failure: null }]);
+        } catch {
+          taken.current -= 1;
+          refuse(file, "unreadable");
+        }
       }
+      setPreparing((count) => count - 1);
     }
-    if (closed.current) return;
-    setPreparing((count) => count - accepted.length);
-    setRefused((current) => [...current, ...unreadable]);
-    setPictures((current) => [...current, ...added]);
   };
 
   const remove = (key: string) => {

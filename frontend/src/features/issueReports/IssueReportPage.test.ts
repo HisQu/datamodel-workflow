@@ -38,7 +38,7 @@ afterEach(async () => {
 });
 
 const picture = (name: string, type = "image/png") => new File(["fictional bytes"], name, { type });
-const settle = () => act(async () => { for (let turn = 0; turn < 5; turn += 1) await Promise.resolve(); });
+const settle = () => act(async () => { for (let turn = 0; turn < 40; turn += 1) await Promise.resolve(); });
 
 async function write(title: string, body: string) {
   await act(async () => { root.render(createElement(IssueReportPage)); await Promise.resolve(); });
@@ -90,17 +90,19 @@ it("sends the report first, then each picture; a picture that failed is named an
 
 it("refuses in place what can't be read and what is past the limit", async () => {
   await write("Saving froze", "It froze.");
-  await paste([picture("notes.txt", "text/plain")]);
-  expect(button("Picture 1")).toBeUndefined();
-  expect(container.textContent).toContain("notes.txt wasn't added: it can't be read as a picture.");
-  // Two pastes at once count against one limit.
-  await paste(["1", "2", "3"].map((name) => picture(`${name}.png`)), ["4", "5", "6"].map((name) => picture(`${name}.png`)));
+  // A file that can't be read leaves its place to the next one.
+  await paste([picture("notes.txt", "text/plain"), ...["1", "2", "3", "4", "5"].map((name) => picture(`${name}.png`))]);
   expect(button("Picture 5")).toBeDefined();
-  expect(button("Picture 6")).toBeUndefined();
-  expect(container.textContent).toContain("6.png wasn't added: a report has at most 5 pictures.");
+  expect(container.textContent).toContain("notes.txt wasn't added: it can't be read as a picture.");
 
   await click("Remove Picture 1");
   expect(button("Picture 5")).toBeUndefined();
+  // Two pastes at once count against one limit.
+  await paste([picture("a.png"), picture("b.png")], [picture("c.png")]);
+  expect(button("Picture 5")).toBeDefined();
+  expect(button("Picture 6")).toBeUndefined();
+  expect(container.textContent).toMatch(/[bc]\.png wasn't added: a report has at most 5 pictures\./);
+
   await click("Send report");
-  expect(addReportImage).toHaveBeenCalledTimes(4);
+  expect(addReportImage).toHaveBeenCalledTimes(5);
 });
