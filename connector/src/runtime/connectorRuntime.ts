@@ -10,6 +10,7 @@ import type { HubConnectionState, HubStopReason } from "../hubClient/connectionS
 import { HubClient } from "../hubClient/hubClient.js";
 import { openWebSocket } from "../hubClient/hubSocket.js";
 import { createConnectorGta } from "../gta/connectorGta.js";
+import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { DeviceIdentity } from "../identity/deviceIdentity.js";
 import { recordPairingEnd, type PairingRecord } from "../identity/pairingRecord.js";
 import { TurnJournal } from "../journal/turnJournal.js";
@@ -111,8 +112,17 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
   const lock = ProcessLock.acquire(input.serverDirectory);
   let approvalPage: RunningApprovalPage | null = null;
   let agentControl: RuntimeAgentControl | null = null;
+  let gtaToStop: GtaSidecar | null = null;
   // One installation per destination, for the agents' bundled programs and uv alike (BA10-04).
   const downloads = new PinnedDownloads({ logger: logger.child({ component: "downloads" }) });
+  // Work started in the background, each with its failure logged; the connector ends only after it.
+  const background = new Set<Promise<void>>();
+  const inBackground = (task: Promise<void>, event: string): void => {
+    const handled: Promise<void> = task.catch(() => { logger.log("error", event); }).finally(() => { background.delete(handled); });
+    background.add(handled);
+  };
+  // The one exception: an agent probe has no stop yet and may wait 30 s a step, past the tray's 10 s, so the end does not wait for it; it goes once probes take the runtime's stop.
+  const agentProbeInBackground = (task: Promise<void>, event: string): void => { task.catch(() => { logger.log("error", event); }); };
   try {
     const journal = TurnJournal.open(path.join(input.serverDirectory, "journal.json"));
     const recovered = journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
@@ -129,6 +139,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // One installer for every GTA of this connector, the key checks' included (W-06).
     const gtaInstall = gtaInstaller(configuration, input.dataDirectory, logger.child({ component: "gta" }), uv);
     const gta = createConnectorGta(configuration, input.dataDirectory, apiKeys, logger, uv, gtaInstall);
+    gtaToStop = gta;
     gta.onStateChange((state) => { logger.log("info", "gta_state", { state }); });
     const factStore = new FactStore(input.dataDirectory);
     const unsupportedFacts = factStore.unsupportedFormat();
@@ -168,9 +179,6 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // API routes are checked in the background: the first start installs GTA (ADR-0020).
     await reporter.discoverAgents();
     agentControl.downloadChosenPrograms();
-    const inBackground = (task: Promise<void>, event: string): void => {
-      task.catch(() => { logger.log("error", event); });
-    };
     inBackground(reporter.refreshApiRoutes(), "api_route_discovery_failed");
     reportKeys = () => {
       // GTA reads the new key now, not at its next periodic check, and lists past its cache.
@@ -178,7 +186,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       inBackground(reporter.refreshApiRoutes(true), "api_route_discovery_failed");
     };
     // A probe must never end the connector (F-1).
-    inBackground(reporter.observeUnknownModels(), "model_observation_failed");
+    agentProbeInBackground(reporter.observeUnknownModels(), "model_observation_failed");
 
     const hub = new HubClient({
       origin: input.origin,
@@ -240,7 +248,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
           apiKeys,
           gta,
           connectTools: connectDmwTools,
-          routeStatusMayHaveChanged: (routeId) => { void reporter.refreshApiRoute(routeId); },
+          routeStatusMayHaveChanged: (routeId) => { inBackground(reporter.refreshApiRoute(routeId), "api_route_discovery_failed"); },
         }),
       },
     });
@@ -299,13 +307,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             workspaces.handleSourceMoved(message.payload);
             return;
           case "capabilities.refresh":
-            inBackground(reporter.refreshModels(message.payload.agent_id), "model_refresh_failed");
+            agentProbeInBackground(reporter.refreshModels(message.payload.agent_id), "model_refresh_failed");
             return;
           case "page.open":
-            void page.openSignedIn(message.payload.section).then((outcome) => {
+            inBackground(page.openSignedIn(message.payload.section).then((outcome) => {
               logger.log("info", "page_open_requested", { section: message.payload.section, outcome });
               hub.send(buildConnectorMessage("page.opened", { outcome }, message.message_id));
-            });
+            }), "page_open_failed");
             return;
           case "update.install":
             // The owner's Update (F159): the tray asks the channel, verifies and installs.
@@ -379,12 +387,15 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     logger.log("info", "connector_stopping", { reason, connector_id: input.pairing.connector_id });
     await turnRunner.stopAll();
     await sessions.closeAll();
-    await gta.stop();
     return reason;
   } finally {
+    // On every path: the API routes' work below waits on GTA and ends with it.
+    await gtaToStop?.stop();
     await agentControl?.stop();
     await downloads.stop();
     await approvalPage?.stop();
+    // After what it waits on stopped (GTA, downloads): none of it writes once the connector has ended.
+    while (background.size > 0) await Promise.allSettled(background);
     lock.release();
   }
 }
