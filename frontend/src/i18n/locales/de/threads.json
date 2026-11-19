@@ -112,7 +112,7 @@
     "forkedBy": "Geforkt durch {{user}} aus",
     "free": "Ohne Prozessschema.",
     "fromOffer": "wie in Eintrag {{entry}} angeboten",
-    "hostChanged": "Läuft jetzt auf dem PC von {{to}}, vorher auf dem PC von {{from}}.",
+    "hostChanged": "Jetzt von {{to}} ausgeführt, vorher von {{from}}.",
     "hosting": {
       "closed": "Geschlossen",
       "reopened": "Wieder geöffnet",
@@ -128,7 +128,7 @@
       "connector_revoked": "der DMW Connector wurde widerrufen",
       "detached": "der DMW Connector wurde getrennt",
       "hand_off": "Übergabe",
-      "reopened_by_host": "von der Person wieder geöffnet, auf deren PC er läuft"
+      "reopened_by_host": "von der Person wieder geöffnet, die ihn ausführt"
     },
     "noRoute": "keinen Agenten",
     "outcome": {
@@ -163,7 +163,7 @@
     "corpusVersion": "Korpusversion",
     "corpusVersionDetail": "Mit einer anderen Version arbeitet der Fork mit dem Dokument, wie es dort ist, und seine Schritte beginnen wieder beim ersten. Der Verlauf bis hier bleibt.",
     "defaultTitle": "{{title}} (Fork bei Eintrag {{entry}})",
-    "explanation": "Arbeiten Sie ab hier in einer Kopie des bisherigen Verlaufs weiter, die auf Ihrem PC läuft.",
+    "explanation": "Arbeiten Sie ab hier in einer Kopie des bisherigen Verlaufs weiter, als Ihr eigener Durchlauf.",
     "loadingPoint": "Die Versionen bei diesem Eintrag werden gelesen …",
     "needsWhy": "Der Fork setzt das Prozessschema fort, dem dieser Durchlauf an diesem Eintrag folgt, und einer seiner Schritte braucht eine Berechtigung, die Sie nicht haben.",
     "onNewest": "Den Fork mit der neuesten Inhaltsversion und der neuesten Version dieses Prozessschemas ausführen",
@@ -192,7 +192,7 @@
     "forkOfferedTitle": "Fork angeboten",
     "kinds": {
       "fork": {
-        "description": "Die Person bekommt ab hier eine eigene Kopie, die auf ihrem PC läuft. Dieser Durchlauf bleibt Ihrer.",
+        "description": "Die Person bekommt ab hier eine eigene Kopie. Dieser Durchlauf bleibt Ihrer.",
         "title": "Fork bei Eintrag {{entry}} anbieten"
       },
       "hostRole": {
@@ -256,6 +256,9 @@
     "accept": "Übernehmen",
     "askExplanation": "{{host}} bestätigt mit einem Klick. Dann führen Sie seine Schritte aus, für alle in diesem Durchlauf. Für die Übernahme ist ein DMW Connector nötig, der online ist.",
     "askTitle": "Diesen Durchlauf von {{host}} übernehmen?",
+    "handOffDescription": "Nimmt die Person an, führt sie seine Schritte aus, für alle in diesem Durchlauf. Für die Übernahme ist ein DMW Connector nötig, der online ist.",
+    "handOffTitle": "Diesen Durchlauf übergeben",
+    "nonePaired": "Für die Übernahme dieses Durchlaufs ist ein DMW Connector nötig, der online ist. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
     "offerExplanation": "Dann führen Sie seine Schritte aus, für alle in diesem Durchlauf. Für die Übernahme ist ein DMW Connector nötig, der online ist.",
     "offerTitle": "{{host}} bietet an, Ihnen diesen Durchlauf zu übergeben",
     "requestFrom": "{{name}} möchte diesen Durchlauf übernehmen.",
@@ -378,11 +381,11 @@
     "workspaceFileHint": "Relativ zu dem Arbeitsordner, den Ihr DMW Connector für Werkzeuge öffnet. Die Datei bleibt auf Ihrem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
   },
   "inbox": {
-    "badge_one": "{{count}} Durchlauf für Ihren PC angeboten",
-    "badge_other": "{{count}} Durchläufe für Ihren PC angeboten",
+    "badge_one": "{{count}} Durchlauf wird Ihnen angeboten",
+    "badge_other": "{{count}} Durchläufe werden Ihnen angeboten",
     "expires": "Läuft ab {{expires}}",
-    "hostOffer": "{{from}} bietet an, „{{title}}“ auf Ihrem PC auszuführen",
-    "hostRequest": "{{from}} möchte „{{title}}“ auf dem eigenen PC ausführen",
+    "hostOffer": "{{from}} bietet an, Ihnen „{{title}}“ zu übergeben",
+    "hostRequest": "{{from}} möchte „{{title}}“ übernehmen",
     "title": "Angebote für Sie",
     "toolEffect": "Werkzeugfreigabe · {{tool}} auf {{pc}} ausführen"
   },
@@ -478,6 +481,12 @@
     "title": "Ergebnis des Schritts"
   },
   "page": {"loading": "Durchlauf wird geladen …"},
+  "pcTools": {
+    "askExplanation": "{{host}} bestätigt mit einem Klick. Dann laufen seine Werkzeuge, die einen PC brauchen, auf Ihrem PC, für alle in diesem Durchlauf.",
+    "handOffDescription": "Nach der Annahme laufen seine Werkzeuge, die einen PC brauchen, auf dem PC der Person.",
+    "nonePaired": "Die Werkzeuge dieses Durchlaufs, die einen PC brauchen, laufen über den DMW Connector auf Ihrem PC. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
+    "offerExplanation": "Dann laufen seine Werkzeuge, die einen PC brauchen, auf Ihrem PC, für alle in diesem Durchlauf."
+  },
   "people": {"unknown": "Unbekannte Person", "you": "Sie"},
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
@@ -1092,14 +1101,16 @@
     "blocked": "Blockiert",
     "changeSetCurators": "Wartet auf die Kuration der Änderung.",
     "completedInFork": "Ein Fork dieses Durchlaufs hat sein Prozessschema abgeschlossen:",
+    "completedInForkBadge": "In einem Fork abgeschlossen",
     "forkYourself": "Forken Sie ihn, um selbst weiterzumachen.",
     "host": "Wartet auf die Antwort von {{name}}.",
-    "hostLacks": "Dieser Durchlauf läuft auf dem PC von {{name}}, aber {{name}} fehlt „{{permission}}“, was sein Prozessschema braucht; dort kann also niemand diesen Schritt beantworten.",
+    "hostLacks": "{{name}} führt diesen Durchlauf aus, hat aber nicht „{{permission}}“, was sein Prozessschema braucht; so kann niemand diesen Schritt beantworten.",
     "hostTurn": "Wartet auf {{name}}",
     "memoryOwner": "Wartet auf die Person, der die Erinnerung gehört.",
     "othersFork": "Wer „{{permission}}“ hat, kann ihn forken und weitermachen.",
     "othersForkUnnamed": "Wer darf, was sein Prozessschema braucht, kann ihn forken und weitermachen.",
     "participants": "Wartet auf eine Antwort von jemandem, der in diesem Durchlauf schreiben darf.",
+    "remedyHere": "Was Ihnen erlauben würde, ihn hier zu beantworten",
     "resultCurators": "Wartet auf die Kuration des Ergebnisses.",
     "workflowLeft": "Wartet, bis {{name}} das Prozessschema fortsetzt.",
     "workflowLeftHost": "Prozessschema verlassen; dieser Schritt wartet weiter. Setzen Sie das Prozessschema fort, um ihn zu beantworten.",
