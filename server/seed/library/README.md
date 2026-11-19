@@ -48,7 +48,9 @@ checks in code: the runner needs them, so a commit is refused without them.
   and the root's curators review and merge it, as Modelling mode merges it with the model. The part declares the draft's
   `intent` input, which the root wires from its intent step and Modelling mode from its
   `annotation` export, so the draft's prompt holds the intent whole (ADR-0043 acceptance 16,
-  19 Nov; it read the intent from the Run before).
+  19 Nov; it read the intent from the Run before). A process schema that leaves the input
+  unwired, as the RG demo does with its one start input for `propose`, still gets it: the
+  prompt has the agent read the Run's start values, whole.
   `consolidate_competency_questions` reads the change set it is given, with its questions, and
   the data model's questions, and stages a revision there (G-C1): a candidate that repeats a
   question the data model asks is removed, so that question keeps its ID; a possible duplicate

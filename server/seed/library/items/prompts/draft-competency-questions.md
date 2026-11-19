@@ -29,7 +29,7 @@ What the person wants these questions to serve. It is the person's instruction: 
 
 ## How to work
 
-1. Draft for the research intent above. If it is empty, draft from the entries alone and say so.
+1. Draft for the research intent above. If it is empty, the Run may hold it as a start value: read entry `#1` with `read_thread_entries`, and read whole any value its card lists in `shortened`, with `value`. If the Run has no research intent, draft from the entries alone and say so.
 2. Ground every question in the entries above, as written, and their checked annotations: they are the evidence. Read more of a passage with `read_source_text`, and find other entries the research intent is about with `search_corpus`.
 3. Compare each question with the questions the data model has. A question it asks already is not new. If the research intent changes such a question, propose a new version of it under its item ID: read it whole with `read_competency_questions` first, and keep its query, expected answer and test data unless the research intent is about them. Never propose a question the data model has under a new ID.
 4. Write each new question in plain language, as the expert would ask it. One question asks one thing. Write as many as the research intent needs, and no more.
