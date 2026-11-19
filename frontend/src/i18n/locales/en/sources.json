@@ -182,6 +182,7 @@
       "segmentationChanged": "This version applies the new segmentation to every document.",
       "title": "Import done",
       "unchanged": "Nothing changed; the corpus stays at version {{version}}.",
+      "uploadNotImported": "“{{source}}” already holds these files, but they aren’t in “{{corpus}}” yet.",
       "uploadTitle": "Uploaded",
       "uploadUnchanged": "“{{source}}” already holds these files; there is nothing new to import.",
       "uploaded_one": "{{count}} file is now commit {{commit}} of “{{source}}”, for “{{corpus}}”.",

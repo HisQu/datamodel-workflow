@@ -11,6 +11,7 @@ awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update T
 - `POST /corpora/{id}/source-imports`: Local. An uncompressed tar of the uploaded files
   becomes the next commit of the corpus's upload source; needs `propose_change`, and
   `manage_curators` for the first upload, which creates that source and its connection.
+  Files the source holds already ask for their import again, as "Update now" does.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -32,6 +33,7 @@ from dmw.api.routes.content.dependencies import (
 from dmw.api.routes.content.git_host.hosting_bodies import RepositoryBody
 from dmw.content.public.git_host import (
     CloudImport,
+    ConnectionState,
     ImportedSource,
     UpdatePolicy,
     read_upload_archive,
@@ -86,6 +88,11 @@ class UploadSourceBody(ImportedSourceBody):
 class SourceUploadBody(ImportedSourceBody):
     created_source: bool = Field(description="Whether this upload created the upload source.")
     commit: str | None = Field(description="The new commit; null if nothing changed.")
+    import_state: ConnectionState | None = Field(
+        description="With no new commit, how the import of these files stands: up_to_date "
+        "only once the corpus holds them; a failed or missing import is asked for again. Null "
+        "for a new commit."
+    )
     file_count: int
 
 
@@ -186,5 +193,6 @@ async def upload_documents(
         **ImportedSourceBody.of(upload.imported).model_dump(),
         created_source=upload.created_source,
         commit=None if upload.commit is None else str(upload.commit),
+        import_state=upload.import_state,
         file_count=len(files),
     )

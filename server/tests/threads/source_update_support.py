@@ -18,11 +18,12 @@ from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
 from dmw.threads.frozen_scopes.versions import FrozenSourceVersion
+from dmw.threads.run_removal.persistence.records import RunRecords
 from tests.source_control.live_git import commit_file, git, new_local_repository
 from tests.support import at
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_ingestion_turns import PYTHON_TOOL_FILE, python_runtime
-from tests.threads.tool_run_support import finish_run, input_value, request_of
+from tests.threads.tool_run_support import finish_run, input_value, request_of, run_finished
 from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
@@ -235,3 +236,41 @@ async def convert(
     results = await wait_until(proposed, f"source import proposal in Thread {thread_id}")
     await world.threads.source_updates.sweep()
     return await world.content.corpus_change_sets.view(ChangeSetId.parse(results[0].change_set_id))
+
+
+async def fail_conversion(world: World, socket: FakeConnectorSocket) -> ThreadId:
+    """The first update Run's converter fails on the host's PC with a tool problem, as a
+    connector whose setup went wrong reports it; the Run whose step failed."""
+    await world.threads.source_updates.sweep()
+    await socket.wait_for("turn.start")
+    start = at(socket.of_type("turn.start")[0], "payload")
+    problem: JsonValue = {
+        "type": "urn:dmw:error:tool_environment_failed",
+        "title": "Tool environment failed",
+        "status": 502,
+        "detail": "The fictional environment could not be prepared.",
+        "instance": f"urn:dmw:connector-message:{at(start, 'turn_id')}",
+        "code": "tool_environment_failed",
+        "request_id": str(at(start, "turn_id")),
+        "details": {},
+    }
+    finished = run_finished(start, {}, outcome="failed", problem=problem)
+    socket.push("turn.accepted", {"turn_id": finished["turn_id"], "attempt": 1})
+    socket.push("turn.finished", finished)
+    thread_id = ThreadId.parse(str(at(start, "thread_id")))
+
+    async def failed() -> ToolTurnFinishedPayload | None:
+        entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
+        return next(
+            (e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload)),
+            None,
+        )
+
+    assert (await wait_until(failed, "the failed tool turn")).outcome.value == "failed"
+    return thread_id
+
+
+async def remove_run(world: World, thread_id: ThreadId) -> None:
+    """What the one removal of Runs does: close the Run, then remove its records."""
+    await world.threads.hosting.close(thread_id, world.host, actor_administers_project=True)
+    await RunRecords(world.connection).remove(thread_id)

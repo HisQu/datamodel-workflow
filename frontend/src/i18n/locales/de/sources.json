@@ -182,6 +182,7 @@
       "segmentationChanged": "Diese Version wendet die neue Segmentierung auf jedes Dokument an.",
       "title": "Import abgeschlossen",
       "unchanged": "Nichts geändert; das Korpus bleibt bei Version {{version}}.",
+      "uploadNotImported": "„{{source}}“ enthält diese Dateien schon, aber sie sind noch nicht in „{{corpus}}“.",
       "uploadTitle": "Hochgeladen",
       "uploadUnchanged": "„{{source}}“ enthält diese Dateien schon; es gibt nichts Neues zu importieren.",
       "uploaded_one": "{{count}} Datei ist jetzt Commit {{commit}} von „{{source}}“, für „{{corpus}}“.",
