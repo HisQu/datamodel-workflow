@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final, override
 
 from dmw.content.public.process import CommentRule
-from dmw.data import bulk_refusal, checks_refusal
+from dmw.data import BulkDecisionRefusal, bulk_refusal, checks_refusal
 from dmw.kernel.action_decisions import DecisionRefusal, RefusalConcern
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -63,6 +63,10 @@ class BulkStepRefusal(DecisionRefusal):
                 return RefusalConcern.STATE
 
 
+type BulkRefusal = BulkDecisionRefusal | BulkStepRefusal
+"""Why a waiting result is left out of a bulk decision: module D's rule, or its step's."""
+
+
 @dataclass(frozen=True, slots=True)
 class WaitingAcceptance:
     """One result waiting at its acceptance step, and whether a bulk decision may decide it."""
@@ -74,7 +78,7 @@ class WaitingAcceptance:
     record: ExtractionRecord
     comment_required: bool
     """Its review asks for a comment with every decision (the common review part's rule)."""
-    refusal: DecisionRefusal | None
+    refusal: BulkRefusal | None
     """Why it stays open, to be decided on its own; `None`: it may be decided with others."""
 
 
@@ -156,7 +160,7 @@ class BulkAcceptances:
         actor: UserId,
         *,
         checked: bool,
-    ) -> DecisionRefusal | None:
+    ) -> BulkRefusal | None:
         """Module D's rule first, then the step's, as its answer would refuse, then the
         checks if asked."""
         lineage = await self._knowledge.lineage(record.facts.key)
@@ -175,7 +179,7 @@ class BulkAcceptances:
             return BulkStepRefusal.NOT_ITS_CURATOR
         return await self._checks_refusal(record) if checked else None
 
-    async def _checks_refusal(self, record: ExtractionRecord) -> DecisionRefusal | None:
+    async def _checks_refusal(self, record: ExtractionRecord) -> BulkDecisionRefusal | None:
         """What the result's acceptance checks say, as accepting it alone would run them."""
         try:
             await self._knowledge.require_checks_pass([record.facts.key])

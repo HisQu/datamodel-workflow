@@ -14,15 +14,20 @@
     "withdraw": "Withdraw"
   },
   "change_set_state": "This change set isn't in review now.",
+  "checks_cannot_run": "Its checks could not run: try again, or decide it on its own.",
   "closed": "This Run is closed. Fork it to go on.",
+  "closes_other_proposals": "Accepting it would close other proposals of its lineage: decide it on its own.",
   "curates_none": "You don't curate what this changes.",
+  "decided_in_another_step": "Another Run decides it; here it is read-only.",
   "dmw_core": "DMW's own project is read-only.",
+  "fails_its_checks": "It fails its checks.",
   "host_lacks_permission": "The person running this Run may not do what its process schema needs, so nobody can answer this step as it is.",
   "merge_blocked": "Something blocks merging it.",
   "missing_permission": "You don't have the permission this needs.",
   "no_active_workflow": "This Run follows no process schema now.",
   "not_deletable": "This project can't be deleted.",
   "not_host": "Only the person running this Run can do this.",
+  "not_its_curator": "You don't curate it.",
   "not_own_route": "This runs on your own agent: run the Run on your PC to run it.",
   "nothing_to_review": "There's nothing to review here.",
   "person": {
@@ -34,10 +39,14 @@
   },
   "project_not_active": "This project isn't active.",
   "request_waiting": "A person step is waiting for its answer. Answer it first.",
+  "result_decided": "It is decided already.",
   "saved_not_host": "This Run is not connected: until it is, only the person on whose PC it runs can do this.",
   "step_already_ran": "The Run continues only to a step that hasn't run yet.",
   "step_not_answerable": "Its Run no longer waits for this answer.",
   "step_not_skippable": "This step can't be skipped now.",
   "step_output_needed": "A later step needs this step's result.",
-  "turn_open": "Wait until the agent has finished."
+  "step_refused": "Its step did not take the answer: decide it on its own.",
+  "turn_open": "Wait until the agent has finished.",
+  "uncertain_statement": "It holds an uncertain statement: decide it on its own.",
+  "waits_for_its_review": "It waits for its review in its Run."
 }

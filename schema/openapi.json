@@ -2421,6 +2421,18 @@
         "title": "BuiltinToolRoute",
         "type": "object"
       },
+      "BulkDecisionRefusal": {
+        "description": "Why a result is left out of a bulk decision and stays open, to be decided on its own.",
+        "enum": [
+          "result_decided",
+          "uncertain_statement",
+          "closes_other_proposals",
+          "fails_its_checks",
+          "checks_cannot_run"
+        ],
+        "title": "BulkDecisionRefusal",
+        "type": "string"
+      },
       "BulkKeepBody": {
         "additionalProperties": false,
         "properties": {
@@ -2494,6 +2506,12 @@
         "description": "Why a unit is not marked in bulk.",
         "enum": ["not_a_change", "finding", "open_candidate", "failing_check"],
         "title": "BulkRefusal",
+        "type": "string"
+      },
+      "BulkStepRefusal": {
+        "description": "Why a waiting acceptance step's result is left out of a bulk decision by its step.",
+        "enum": ["not_its_curator", "waits_for_its_review", "decided_in_another_step"],
+        "title": "BulkStepRefusal",
         "type": "string"
       },
       "BundledArtifact": {
@@ -11432,11 +11450,10 @@
           "detail": {"title": "Detail", "type": "string"},
           "refusal": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/BulkDecisionRefusal"},
               {"type": "null"}
             ],
-            "description": "The bulk refusal, where the result changed.",
-            "title": "Refusal"
+            "description": "Module D's bulk refusal, where the result changed since it was checked."
           },
           "request_entry": {"title": "Request Entry", "type": "integer"},
           "thread_id": {"title": "Thread Id", "type": "string"}
@@ -25277,7 +25294,8 @@
         "properties": {
           "bulk_refusal": {
             "anyOf": [
-              {"type": "string"},
+              {"$ref": "#/components/schemas/BulkDecisionRefusal"},
+              {"$ref": "#/components/schemas/BulkStepRefusal"},
               {"type": "null"}
             ],
             "description": "Why it stays open, to be decided on its own (a refusal code); `null`: it may be decided together with others.",

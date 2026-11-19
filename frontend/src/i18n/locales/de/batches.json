@@ -118,5 +118,29 @@
   "unplannable": "Nicht planbar",
   "vitaAssemblies": "Zusammengeführte Vitae",
   "vitaNotFound": "Diese Vita-Zusammenstellung ist nicht verfügbar.",
-  "workflow": "Prozessschema"
+  "workflow": "Prozessschema",
+  "acceptances": {
+    "accepted_one": "{{count}} Ergebnis angenommen",
+    "accepted_other": "{{count}} Ergebnisse angenommen",
+    "check_one": "{{count}} Ergebnis prüfen",
+    "check_other": "{{count}} Ergebnisse prüfen",
+    "confirmAccept_one": "{{count}} Ergebnis annehmen",
+    "confirmAccept_other": "{{count}} Ergebnisse annehmen",
+    "confirmReject_one": "{{count}} Ergebnis ablehnen",
+    "confirmReject_other": "{{count}} Ergebnisse ablehnen",
+    "leftOut_one": "{{count}} bleibt offen: {{reason}}",
+    "leftOut_other": "{{count}} bleiben offen: {{reason}}",
+    "offerAccept_one": "{{count}} gemeinsam annehmen …",
+    "offerAccept_other": "{{count}} gemeinsam annehmen …",
+    "offerReject_one": "{{count}} gemeinsam ablehnen …",
+    "offerReject_other": "{{count}} gemeinsam ablehnen …",
+    "rejected_one": "{{count}} Ergebnis abgelehnt",
+    "rejected_other": "{{count}} Ergebnisse abgelehnt",
+    "row_one": "{{unit}} · {{count}} Aussage",
+    "row_other": "{{unit}} · {{count}} Aussagen",
+    "title_one": "{{count}} Ergebnis wartet auf Annahme",
+    "title_other": "{{count}} Ergebnisse warten auf Annahme",
+    "waitingElsewhere_one": "{{count}} Durchlauf wartet an einem anderen Schritt.",
+    "waitingElsewhere_other": "{{count}} Durchläufe warten an einem anderen Schritt."
+  }
 }

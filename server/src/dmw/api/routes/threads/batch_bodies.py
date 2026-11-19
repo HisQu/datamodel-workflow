@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, model
 from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
 from dmw.content.public.corpus import ResolvedScope, SourceScope
 from dmw.content.public.process import AboxBatchContent, BatchUnit
+from dmw.data import BulkDecisionRefusal
 from dmw.threads import (
     BatchItemRecord,
     BatchItemState,
@@ -23,6 +24,7 @@ from dmw.threads import (
     BatchState,
     BatchView,
     BulkOutcome,
+    BulkStepRefusal,
     ChunkState,
     HumanStepHandling,
     ItemProblem,
@@ -376,7 +378,7 @@ class WaitingAcceptanceBody(_Body):
     segment_path: str | None
     statements: int | None = Field(description="Its statements; `None` for annotations.")
     comment_required: bool = Field(description="Its review asks for a comment.")
-    bulk_refusal: str | None = Field(
+    bulk_refusal: BulkDecisionRefusal | BulkStepRefusal | None = Field(
         description="Why it stays open, to be decided on its own (a refusal code); `null`: it "
         "may be decided together with others."
     )
@@ -403,7 +405,7 @@ class BatchAcceptancesBody(_Body):
                     segment_path=item.segment_path,
                     statements=len(data.statements) if data is not None else None,
                     comment_required=result.comment_required,
-                    bulk_refusal=None if result.refusal is None else result.refusal.value,
+                    bulk_refusal=result.refusal,
                 )
             )
         return cls(results=results, waiting_elsewhere=waiting.waiting_elsewhere)
@@ -428,7 +430,9 @@ class LeftOpenBody(_Body):
     thread_id: str
     request_entry: int
     code: str = Field(description="The refusal's error code.")
-    refusal: str | None = Field(description="The bulk refusal, where the result changed.")
+    refusal: BulkDecisionRefusal | None = Field(
+        description="Module D's bulk refusal, where the result changed since it was checked."
+    )
     detail: str
 
 
@@ -445,11 +449,18 @@ class BulkOutcomeBody(_Body):
                     thread_id=str(left.chosen.thread_id),
                     request_entry=left.chosen.request_entry,
                     code=left.refusal.code.identifier,
-                    refusal=str(refusal)
-                    if (refusal := left.refusal.details.get("refusal"))
-                    else None,
+                    refusal=_bulk_refusal(left.refusal.details.get("refusal")),
                     detail=left.refusal.message,
                 )
                 for left in outcome.left_open
             ],
         )
+
+
+def _bulk_refusal(value: JsonValue) -> BulkDecisionRefusal | None:
+    """Module D's bulk refusal a left-open answer names, if it names one."""
+    return (
+        BulkDecisionRefusal(value)
+        if isinstance(value, str) and value in BulkDecisionRefusal
+        else None
+    )

@@ -1023,6 +1023,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/batches/{batch_id}/acceptances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A batch's results waiting at their acceptance steps, and which may be decided together
+         * @description Each is decided in its own acceptance step; one decision for several of them is a
+         *     bulk decision (#100, #180). An uncertain result, one waiting for its review, one that
+         *     would close other proposals or one the caller doesn't curate stays open, with why.
+         *     `checked`: run each remaining result's acceptance checks; one that fails them, or that
+         *     they cannot check, stays open too.
+         */
+        get: operations["read_batch_acceptances_api_batches__batch_id__acceptances_get"];
+        put?: never;
+        /**
+         * Accept or reject chosen waiting results of a batch with one decision
+         * @description Each chosen result's own acceptance step gets the answer, marked as one decision
+         *     (#100). A result its step refuses stays open and is listed with why.
+         */
+        post: operations["decide_batch_acceptances_api_batches__batch_id__acceptances_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/batches/{batch_id}/cancel": {
         parameters: {
             query?: never;
@@ -6434,6 +6463,19 @@ export interface components {
             /** Version */
             version: string | null;
         };
+        /**
+         * BatchAcceptancesBody
+         * @description A batch's results waiting at their acceptance steps, as the caller may decide them.
+         */
+        BatchAcceptancesBody: {
+            /** Results */
+            results: components["schemas"]["WaitingAcceptanceBody"][];
+            /**
+             * Waiting Elsewhere
+             * @description Items whose Runs wait for a person elsewhere.
+             */
+            waiting_elsewhere: number;
+        };
         /** BatchBody */
         BatchBody: {
             /** Assemblies */
@@ -6721,6 +6763,12 @@ export interface components {
              */
             kind: "built_in";
         };
+        /**
+         * BulkDecisionRefusal
+         * @description Why a result is left out of a bulk decision and stays open, to be decided on its own.
+         * @enum {string}
+         */
+        BulkDecisionRefusal: "result_decided" | "uncertain_statement" | "closes_other_proposals" | "fails_its_checks" | "checks_cannot_run";
         /** BulkKeepBody */
         BulkKeepBody: {
             /** Candidate Ids */
@@ -6729,6 +6777,27 @@ export interface components {
             expected_head: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * BulkMark
+         * @description One decision a curator gave several results together (#100): each result's own
+         *     decision carries it, so the group is told apart from single decisions, also after a
+         *     retry. Decided by the orchestrator on Johannes's delegation of 19 Nov; built
+         *     provisionally, awaiting acceptance. Read since the skip record's first cut, before any
+         *     server writes it, so a rollback to that cut still reads it.
+         */
+        BulkMark: {
+            /**
+             * Bulk Id
+             * @description The key of the one request that gave the decision, as its client sent it; a retry
+             *     sends it again. Its format is the request's, checked where the request arrives.
+             */
+            bulk_id: string;
+            /**
+             * Size
+             * @description How many results the decision was given to.
+             */
+            size: number;
         };
         /** BulkMarkBody */
         BulkMarkBody: {
@@ -6740,12 +6809,25 @@ export interface components {
             /** Unit Keys */
             unit_keys: string[];
         };
+        /** BulkOutcomeBody */
+        BulkOutcomeBody: {
+            /** Decided */
+            decided: number;
+            /** Left Open */
+            left_open: components["schemas"]["LeftOpenBody"][];
+        };
         /**
          * BulkRefusal
          * @description Why a unit is not marked in bulk.
          * @enum {string}
          */
         BulkRefusal: "not_a_change" | "finding" | "open_candidate" | "failing_check";
+        /**
+         * BulkStepRefusal
+         * @description Why a waiting acceptance step's result is left out of a bulk decision by its step.
+         * @enum {string}
+         */
+        BulkStepRefusal: "not_its_curator" | "waits_for_its_review" | "decided_in_another_step";
         /** BundledArtifact */
         BundledArtifact: {
             artifact: components["schemas"]["ItemSelector"];
@@ -7538,6 +7620,13 @@ export interface components {
             kind: "choice";
             /** Options */
             options: components["schemas"]["ChoiceOption"][];
+        };
+        /** ChosenAcceptanceBody */
+        ChosenAcceptanceBody: {
+            /** Request Entry */
+            request_entry: number;
+            /** Thread Id */
+            thread_id: string;
         };
         /** ChunkBody */
         ChunkBody: {
@@ -8570,6 +8659,8 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** @description Given to several results together (#100); absent on a single decision. */
+            bulk?: components["schemas"]["BulkMark"] | null;
             /**
              * Comment
              * @description Markdown; required to reject or withdraw, so the decision always says why.
@@ -8817,6 +8908,24 @@ export interface components {
             kind: "decide_results";
             /** Talk */
             talk?: string | null;
+        };
+        /**
+         * DecideTogetherBody
+         * @description One decision given to the chosen waiting results together (#100): each result's own
+         *     acceptance step gets it. A retry sends the same `client_request_id`.
+         */
+        DecideTogetherBody: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "accept" | "reject";
+            /** Client Request Id */
+            client_request_id: string;
+            /** Comment */
+            comment?: string | null;
+            /** Results */
+            results: components["schemas"]["ChosenAcceptanceBody"][];
         };
         /** DecisionBody */
         DecisionBody: {
@@ -12319,6 +12428,22 @@ export interface components {
              * @description Document version reference: <item id>@<blob id>.
              */
             reference: string;
+        };
+        /** LeftOpenBody */
+        LeftOpenBody: {
+            /**
+             * Code
+             * @description The refusal's error code.
+             */
+            code: string;
+            /** Detail */
+            detail: string;
+            /** @description Module D's bulk refusal, where the result changed since it was checked. */
+            refusal: components["schemas"]["BulkDecisionRefusal"] | null;
+            /** Request Entry */
+            request_entry: number;
+            /** Thread Id */
+            thread_id: string;
         };
         /** LibrarySearchBody */
         LibrarySearchBody: {
@@ -20697,6 +20822,38 @@ export interface components {
          * @enum {string}
          */
         WaitKind: "approval" | "slot";
+        /**
+         * WaitingAcceptanceBody
+         * @description One result waiting at its acceptance step in an item's Run (#100, #180).
+         */
+        WaitingAcceptanceBody: {
+            /**
+             * Bulk Refusal
+             * @description Why it stays open, to be decided on its own (a refusal code); `null`: it may be decided together with others.
+             */
+            bulk_refusal: components["schemas"]["BulkDecisionRefusal"] | components["schemas"]["BulkStepRefusal"] | null;
+            /**
+             * Comment Required
+             * @description Its review asks for a comment.
+             */
+            comment_required: boolean;
+            /** Document Key */
+            document_key: string;
+            /**
+             * Request Entry
+             * @description The step's request, which its answer names.
+             */
+            request_entry: number;
+            /** Segment Path */
+            segment_path: string | null;
+            /**
+             * Statements
+             * @description Its statements; `None` for annotations.
+             */
+            statements: number | null;
+            /** Thread Id */
+            thread_id: string;
+        };
         /** WaitingTool */
         WaitingTool: {
             /** Name */
@@ -25712,6 +25869,175 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_batch_acceptances_api_batches__batch_id__acceptances_get: {
+        parameters: {
+            query?: {
+                checked?: boolean;
+            };
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchAcceptancesBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    decide_batch_acceptances_api_batches__batch_id__acceptances_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideTogetherBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOutcomeBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
