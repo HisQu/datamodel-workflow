@@ -73,6 +73,7 @@
       "history": "Rule history",
       "installationMergesSystemChangesHint": "When a DMW release moves projects to a new process ontology, DMW merges that change itself. Off: the change waits for this project's curators, and no Run starts here until they merge it.",
       "lastChange": "{{change}} · changed by {{name}}, {{at}}: “{{reason}}”",
+      "lastRemoval": "{{change}} · the group {{group}} was removed by {{name}}, {{at}}",
       "names": {
         "installation_merges_system_changes": "DMW merges its own system changes",
         "merge_rules": "Tools and skills with code need a second curator",

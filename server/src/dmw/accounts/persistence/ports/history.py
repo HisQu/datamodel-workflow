@@ -60,7 +60,7 @@ class PermissionEventRecords(Protocol):
 
     async def removals(
         self, project_id: ProjectId | None, group_ids: Collection[GroupId]
-    ) -> dict[GroupId, PermissionEventId]:
+    ) -> dict[GroupId, PermissionEvent]:
         """Each of `group_ids` the scope's events record as removed, with its removal event, for
         the history: there a removal is final, whatever is recorded for the group after it (Sol,
         18 Nov). Whether a group exists now is its row. Scans the scope's removal events through

@@ -30,19 +30,21 @@ export default function RuleHistory({ projectId, lastChanges }: { projectId: str
   });
   const fromDefaults = new Map<string, ShownRule[]>();
   for (const { name, change } of changes) {
-    if (change.reason === "") fromDefaults.set(change.at, [...(fromDefaults.get(change.at) ?? []), name]);
+    if (change.reason === "" && !change.groupRemoved) fromDefaults.set(change.at, [...(fromDefaults.get(change.at) ?? []), name]);
   }
   if (changes.length === 0) return null;
   return (
     <details className="app-text-muted text-xs">
       <summary className="cursor-pointer">{t("projects.settings.rules.history")}</summary>
       <ul className="mt-1 space-y-0.5">
-        {changes.filter(({ change }) => change.reason !== "").map(({ name, change }) => (
-          <li key={name}>{t("projects.settings.rules.lastChange", {
-            change: (words === null ? null : ruleChangeText(name, change, words)) ?? ruleName(t, name),
-            name: personName(t, change.actor), at: at(change.at), reason: change.reason,
-          })}</li>
-        ))}
+        {changes.filter(({ change }) => change.reason !== "" || change.groupRemoved).map(({ name, change }) => {
+          const text = (words === null ? null : ruleChangeText(name, change, words)) ?? ruleName(t, name);
+          const who = { change: text, name: personName(t, change.actor), at: at(change.at) };
+          // Walk 8 of 19 Nov: once the group the rule names is deleted, its removal is the change.
+          return <li key={name}>{change.groupRemoved
+            ? t("projects.settings.rules.lastRemoval", { ...who, group: change.groupNamesThen.get(change.before?.newMemberGroup ?? "") ?? "" })
+            : t("projects.settings.rules.lastChange", { ...who, reason: change.reason })}</li>;
+        })}
         {[...fromDefaults].map(([when, names]) => (
           <li key={when}>{t("projects.settings.rules.fromDefaults", { rules: names.map((name) => ruleName(t, name)).join(", "), at: at(when) })}</li>
         ))}

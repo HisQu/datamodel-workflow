@@ -29,7 +29,7 @@ const RULES: ProjectRules = {
 const created = "2026-10-31T09:52:00Z";
 const ADA = { userId: "fictional-ada", displayName: "Ada Fiktiva" };
 const change = (values: Partial<ProjectRuleChange>): ProjectRuleChange => ({
-  actor: null, at: created, reason: "", before: null, after: RULES, groupNamesThen: new Map(), ...values,
+  actor: null, at: created, reason: "", before: null, after: RULES, groupNamesThen: new Map(), groupRemoved: false, ...values,
 });
 let container: HTMLDivElement;
 let root: Root;
@@ -71,7 +71,7 @@ it("lists a reasoned change on its own and the rules still at the installation's
 
 // Spec: the orchestrator, 18 Nov (walk 5, fault 8): History needs Manage people, so whoever may
 // change the rules saw who changed one but not what. Rule history says each change "from → to"
-// as History does, a group by its name then, and DMW's own reason in the reader's language.
+// as History does, a group by its name then.
 it("says each last change from its value before to its value after, as History does", async () => {
   await i18n.changeLanguage("de");
   const reviewers = { ...RULES, newMemberGroup: REVIEWERS.groupId };
@@ -79,5 +79,21 @@ it("says each last change from its value before to its value after, as History d
   const chosen = await lines({ new_member_group: change({ actor: ADA, reason: "Newcomers review first.", before: RULES, after: reviewers, groupNamesThen: named }) });
   const rule = i18n.t("projects.settings.rules.names.new_member_group");
   expect(chosen[0]).toContain(i18n.t("permissionHistory.ruleChanged", { rule, from: i18n.t("access.systemGroups.readers"), to: "Reviewers" }));
+  await i18n.changeLanguage("en");
+});
+
+// Spec: walk 8 of 19 Nov: once the group the rule names was deleted, its last change still read
+// "Readers → Transcribers" beside a setting that said Readers. The server gives the group's removal
+// as the rule's last change; the line says it, from the group to Readers, in the reader's language.
+it("says the removal of the group new members joined as the rule's last change", async () => {
+  await i18n.changeLanguage("de");
+  const named = { ...RULES, newMemberGroup: "fictional-transcribers" };
+  const shown = await lines({
+    new_member_group: change({ actor: ADA, at: "2026-11-19T09:00:00Z", before: named, after: RULES, groupNamesThen: new Map([["fictional-transcribers", "Transcribers"]]), groupRemoved: true }),
+  });
+  const rule = i18n.t("projects.settings.rules.names.new_member_group");
+  expect(shown).toHaveLength(1);
+  expect(shown[0]).toContain(i18n.t("permissionHistory.ruleChanged", { rule, from: "Transcribers", to: i18n.t("access.systemGroups.readers") }));
+  expect(shown[0]).toContain("die Gruppe Transcribers wurde von Ada Fiktiva entfernt");
   await i18n.changeLanguage("en");
 });

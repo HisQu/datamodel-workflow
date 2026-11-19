@@ -81,7 +81,7 @@ class _History:
 
     previous: PermissionEvent | None
     names: dict[tuple[GroupId, PermissionEventId], str]
-    removed: dict[GroupId, PermissionEventId] = field(default_factory=dict)
+    removed: dict[GroupId, PermissionEvent] = field(default_factory=dict)
     asked: list[tuple[str, ProjectId | None, object]] = field(default_factory=list)
 
     async def settings_record_before(
@@ -98,7 +98,7 @@ class _History:
 
     async def removals(
         self, project_id: ProjectId | None, group_ids: Collection[GroupId]
-    ) -> dict[GroupId, PermissionEventId]:
+    ) -> dict[GroupId, PermissionEvent]:
         self.asked.append(("removals", project_id, frozenset(group_ids)))
         return {group: event for group, event in self.removed.items() if group in group_ids}
 
@@ -169,7 +169,7 @@ async def test_a_removed_new_member_group_reads_as_readers_from_its_removal_on(
     history = _History(
         previous=chose_seminar,
         names={(seminar, chose_elsewhere.id): "Seminar renamed late"},
-        removed={seminar: removed_seminar.id},
+        removed={seminar: removed_seminar},
     )
 
     page = [removed_other, removed_seminar, chose_elsewhere]

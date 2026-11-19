@@ -333,7 +333,7 @@ class RuleHistoryReads(Protocol):
 
     async def removals(
         self, project_id: ProjectId | None, group_ids: Collection[GroupId]
-    ) -> dict[GroupId, PermissionEventId]: ...
+    ) -> dict[GroupId, PermissionEvent]: ...
 
 
 async def page_rule_facts(
@@ -381,12 +381,12 @@ async def rule_record_change(  # noqa: PLR0913 - one record, by keyword
     *,
     before: ProjectSettings | None,
     after: ProjectSettings,
-    removals: Mapping[GroupId, PermissionEventId],
+    removals: Mapping[GroupId, PermissionEvent],
 ) -> RuleRecordChange:
     """One rules record's change, the rules before and after it as they acted then
     (`new_members_join`, with the groups `removals` removed before it): one indexed read per
     group they name, for its last name by `record`; a group no event named is left out."""
-    gone = {group_id for group_id, removal in removals.items() if removal.value < record.value}
+    gone = {group for group, removal in removals.items() if removal.id.value < record.value}
     named = named_groups(after) | (frozenset() if before is None else named_groups(before))
     names: dict[GroupId, str] = {}
     for group_id in sorted(named, key=str):

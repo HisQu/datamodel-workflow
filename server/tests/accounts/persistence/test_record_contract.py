@@ -183,7 +183,7 @@ async def test_a_rule_history_page_reads_one_event_per_question_however_long_the
     assert before_last.id == first.id
     # Sol, 18 Nov: a group's removal stays, whatever is recorded for it later; another project's
     # removal of a group is not this project's.
-    assert gone == {seminar: removed.id}
+    assert {group: event.id for group, event in gone.items()} == {seminar: removed.id}
     # A read examines its one event, and at most one more where the planner tries a second index;
     # without the indexes these reads examine the 200-odd events between.
     examined = [(read["docsExamined"], read["keysExamined"]) for read in reads]

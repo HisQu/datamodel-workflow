@@ -20,7 +20,7 @@ from dmw.accounts.domain.project_settings import (
     executable_items_need_second_reviewer,
     new_members_join,
 )
-from dmw.accounts.domain.rule_history import named_groups, rules_before_each
+from dmw.accounts.domain.rule_history import RuleRecordChange, named_groups, rules_before_each
 from dmw.accounts.domain.values import checked_reason, invalid_value
 from dmw.accounts.services.permission_history import rule_record_change
 from dmw.accounts.services.shared_lookups import existing_project
@@ -35,7 +35,6 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.installation_settings import InstallationSettings
     from dmw.accounts.domain.permission_history import PermissionEvent
     from dmw.accounts.domain.permissions import Principal
-    from dmw.accounts.domain.rule_history import RuleRecordChange
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.services.access_control import AccessControl
@@ -57,6 +56,9 @@ class RuleChange:
     reason: str
     """Empty for the project's first record, which copies the installation's defaults."""
     values: RuleRecordChange
+    group_removed: bool = False
+    """The change is the removal of the group the rule names, from its removal event: since
+    then new members join Readers (walk 8 of 19 Nov). No reason: a removal records none."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -240,18 +242,20 @@ class ProjectSettingsService:
     async def _rules(self, project_id: ProjectId) -> ProjectRules:
         records = await self._storage.permission_events.settings_records(project_id)
         installation = await self._installed.current()
+        settings = await self._rules_in_force.from_records(project_id, records, installation)
         return ProjectRules(
-            settings=await self._rules_in_force.from_records(project_id, records, installation),
-            last_changes=await self._last_changes(project_id, records),
+            settings=settings,
+            last_changes=await self._last_changes(project_id, records, settings),
             installation=installation,
             curatable_item_kinds=self._curatable_kinds,
         )
 
     async def _last_changes(
-        self, project_id: ProjectId, records: list[PermissionEvent]
+        self, project_id: ProjectId, records: list[PermissionEvent], acting: ProjectSettings
     ) -> dict[ProjectRuleName, RuleChange]:
         """Each rule's newest record, with the rules before and after it as they acted then
-        (`rule_record_change`), read once per record."""
+        (`rule_record_change`), read once per record. Where the rules now (`acting`) say Readers
+        for a stored group without a row, the group's removal is the rule's last change."""
         last: dict[ProjectRuleName, PermissionEvent] = {}
         for record in records:
             for name in () if record.settings is None else record.settings.changed:
@@ -261,6 +265,9 @@ class ProjectSettingsService:
         for record in last.values():
             for rules in (befores[record.id], record.settings and record.settings.settings):
                 named |= named_groups(rules) if rules else frozenset()
+        stored = records[-1].settings.settings if records and records[-1].settings else None
+        gone = None if stored is None or acting.new_member_group else stored.new_member_group
+        named |= {gone} if gone else set()
         events = self._storage.permission_events
         removals = await events.removals(project_id, named)
         values: dict[PermissionEventId, RuleRecordChange] = {}
@@ -274,7 +281,7 @@ class ProjectSettingsService:
                     after=record.settings.settings,
                     removals=removals,
                 )
-        return {
+        changes = {
             name: RuleChange(
                 actor=record.actor,
                 at=record.at,
@@ -283,3 +290,17 @@ class ProjectSettingsService:
             )
             for name, record in last.items()
         }
+        removal = None if gone is None else removals.get(gone)
+        if stored is not None and gone is not None and removal and removal.group_change:
+            changes[ProjectRuleName.NEW_MEMBER_GROUP] = RuleChange(
+                actor=removal.actor,
+                at=removal.at,
+                reason="",
+                values=RuleRecordChange(
+                    before=stored,
+                    after=new_members_join(stored, {gone}),
+                    group_names={gone: removal.group_change.group_name},
+                ),
+                group_removed=True,
+            )
+        return changes

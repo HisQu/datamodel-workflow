@@ -121,13 +121,6 @@ class _PermissionEventDocument(StoredDocument):
     join_link_id: uuid.UUID | None = None
 
 
-class _RemovalDocument(StoredDocument):
-    """A group's removal event: its ID and the group's alone."""
-
-    id: uuid.UUID = Field(alias="_id")
-    group_id: uuid.UUID
-
-
 class _GroupNameDocument(StoredDocument):
     """A group event's recorded name alone (and its ID, which every read returns)."""
 
@@ -372,7 +365,7 @@ class PermissionEventRepository:
 
     async def removals(
         self, project_id: ProjectId | None, group_ids: Collection[GroupId]
-    ) -> dict[GroupId, PermissionEventId]:
+    ) -> dict[GroupId, PermissionEvent]:
         if not group_ids:
             return {}
         documents = await self._collection.find_many(
@@ -383,12 +376,12 @@ class PermissionEventRepository:
             },
             sort=(("_id", SortDirection.ASCENDING),),
             limit=None,
-            fields=("group_id",),
         )
-        removals: dict[GroupId, PermissionEventId] = {}
+        removals: dict[GroupId, PermissionEvent] = {}
         for document in documents:
-            removal = _RemovalDocument.from_document(document)
-            removals.setdefault(GroupId(removal.group_id), PermissionEventId(removal.id))
+            removal = _event_from(document)
+            if removal.group_change is not None:
+                removals.setdefault(removal.group_change.group_id, removal)
         return removals
 
     async def settings_in_force(

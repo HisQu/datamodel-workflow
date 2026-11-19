@@ -16655,6 +16655,12 @@ export interface components {
              */
             at: string;
             /**
+             * Group Removed
+             * @description The change is the removal of the group the rule names, by `actor` at `at`: since then new members join Readers. Its `reason` is empty.
+             * @default false
+             */
+            group_removed: boolean;
+            /**
              * Reason
              * @description Empty for the project's first record, from the defaults.
              */

@@ -75,7 +75,10 @@ export interface RuleChangeValues {
   readonly groupNamesThen: ReadonlyMap<string, string>;
 }
 
-export type ProjectRuleChange = SettingsChange & RuleChangeValues;
+export type ProjectRuleChange = SettingsChange & RuleChangeValues & {
+  /** The change is the removal of the group the rule names: since then new members join Readers. */
+  readonly groupRemoved: boolean;
+};
 
 export interface ProjectSettings {
   readonly rules: ProjectRules;
@@ -141,7 +144,7 @@ function decodeRecords(body: unknown): readonly InstallationSettingsRecord[] {
 }
 
 function decodeRuleChange(change: JsonObject): ProjectRuleChange {
-  return { ...decodeChange(change), ...decodeRuleChangeValues(change) };
+  return { ...decodeChange(change), ...decodeRuleChangeValues(change), groupRemoved: change["group_removed"] === true };
 }
 
 /** A rules record's values, as History's events and the rules' last changes carry them. */

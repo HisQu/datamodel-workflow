@@ -218,6 +218,11 @@ class RuleChangeBody(ResponseBody):
         default_factory=list,
         description="The project's groups the rules before and after name, by their names then.",
     )
+    group_removed: bool = Field(
+        default=False,
+        description="The change is the removal of the group the rule names, by `actor` at `at`: "
+        "since then new members join Readers. Its `reason` is empty.",
+    )
 
     @classmethod
     def of(cls, change: RuleChange, names: dict[UserId, str]) -> Self:
@@ -230,6 +235,7 @@ class RuleChangeBody(ResponseBody):
             else ProjectRulesBody.of(change.values.before),
             rules_after=ProjectRulesBody.of(change.values.after),
             rule_groups=rule_groups_body(change.values.group_names),
+            group_removed=change.group_removed,
         )
 
 

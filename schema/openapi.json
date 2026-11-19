@@ -18192,6 +18192,12 @@
             "description": "None for a record DMW made at start-up."
           },
           "at": {"format": "date-time", "title": "At", "type": "string"},
+          "group_removed": {
+            "default": false,
+            "description": "The change is the removal of the group the rule names, by `actor` at `at`: since then new members join Readers. Its `reason` is empty.",
+            "title": "Group Removed",
+            "type": "boolean"
+          },
           "reason": {
             "description": "Empty for the project's first record, from the defaults.",
             "title": "Reason",

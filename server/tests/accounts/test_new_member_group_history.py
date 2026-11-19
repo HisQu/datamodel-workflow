@@ -128,6 +128,40 @@ async def test_the_history_derives_readers_once_the_group_new_members_join_is_re
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
+async def test_the_rules_last_change_is_the_removal_of_the_group_new_members_joined(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    """Walk 8 of 19 Nov: once the group was deleted, the rule's last change still read "Readers →
+    Transcribers" beside a setting that said Readers. The last change of how the rule acts is
+    then the group's removal, by whoever removed it and when: from the group to Readers."""
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        project = await create_project(accounts, administrator, "Fictional Diary")
+        rules = accounts.project_settings
+        current = (await rules.rules(admin, project.id)).settings
+        group = await accounts.groups.create(
+            admin,
+            GroupName("Transcribers"),
+            project_id=project.id,
+            parent_id=None,
+            grants=grants_of(Permission.VIEW),
+        )
+        await rules.change(
+            admin, project.id, replace(current, new_member_group=group.id), reason="Seminar."
+        )
+        await accounts.groups.delete(admin, group.id)
+
+        last = (await rules.rules(admin, project.id)).last_changes[ProjectRuleName.NEW_MEMBER_GROUP]
+        assert last.values.after.new_member_group is None
+        assert last.values.before is not None
+        assert last.values.before.new_member_group == group.id
+        assert last.values.group_names == {group.id: "Transcribers"}
+        assert (last.group_removed, last.actor, last.reason) == (True, administrator.id, "")
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
 async def test_a_group_named_after_its_removal_stays_removed_in_the_rule_history(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
