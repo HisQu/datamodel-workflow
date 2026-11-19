@@ -6,6 +6,7 @@ person's language asks for. Pure."""
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import Field, StringConstraints
@@ -52,6 +53,64 @@ Translations = Annotated[
 ]
 """The `translations` field, by language; `None` is left out of the file, so files written
 before it keep their bytes."""
+
+
+class ToolPart(StrEnum):
+    """What a tool declares by name, each with an optional label and description."""
+
+    INPUT = "input"
+    SETTING = "setting"
+    OUTPUT = "output"
+
+
+class ToolTranslation(Translation):
+    """A tool's texts in one more language: a step's (it inherits `input_labels`), and the
+    descriptions of its inputs and the labels and descriptions of its settings and outputs,
+    by name, so a person reads what the tool takes and gives in their language."""
+
+    input_descriptions: dict[KeyName, DefinitionText] | None = Field(
+        default=None, exclude_if=is_unset
+    )
+    setting_labels: dict[KeyName, ItemName] | None = Field(default=None, exclude_if=is_unset)
+    setting_descriptions: dict[KeyName, DefinitionText] | None = Field(
+        default=None, exclude_if=is_unset
+    )
+    output_labels: dict[KeyName, ItemName] | None = Field(default=None, exclude_if=is_unset)
+    output_descriptions: dict[KeyName, DefinitionText] | None = Field(
+        default=None, exclude_if=is_unset
+    )
+
+    def texts(self, part: ToolPart) -> tuple[Mapping[str, str], Mapping[str, str]]:
+        """The labels and descriptions this translation gives one kind of part, by name."""
+        labels, descriptions = {
+            ToolPart.INPUT: (self.input_labels, self.input_descriptions),
+            ToolPart.SETTING: (self.setting_labels, self.setting_descriptions),
+            ToolPart.OUTPUT: (self.output_labels, self.output_descriptions),
+        }[part]
+        return labels or {}, descriptions or {}
+
+
+ToolTranslations = Annotated[
+    dict[LanguageTag, ToolTranslation] | None,
+    Field(max_length=MAXIMUM_TRANSLATIONS, exclude_if=is_unset),
+]
+"""A tool's `translations` field; the same rules as `Translations`."""
+
+
+def translated_part(
+    part: ToolPart,
+    name: str,
+    source: tuple[str | None, str | None],
+    translations: Mapping[str, ToolTranslation] | None,
+    language: str | None,
+) -> tuple[str | None, str | None]:
+    """A tool part's label and description in `language`, as `translated` picks the
+    language: each the translation's where it has one, else the source text."""
+    found = _translation(translations, language)
+    if found is None:
+        return source
+    labels, descriptions = found.texts(part)
+    return labels.get(name, source[0]), descriptions.get(name, source[1])
 
 
 def translated(
@@ -125,9 +184,9 @@ def every_text(
     )
 
 
-def _translation(
-    translations: Mapping[str, Translation] | None, language: str | None
-) -> Translation | None:
+def _translation[Found: Translation](
+    translations: Mapping[str, Found] | None, language: str | None
+) -> Found | None:
     """Language tags compare without regard to case (BCP 47): `de-at` finds `de-AT`."""
     if not translations or language is None:
         return None

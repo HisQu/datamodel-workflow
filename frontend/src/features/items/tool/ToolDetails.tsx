@@ -26,7 +26,7 @@ export default function ToolDetails({ item }: { item: ItemVersion }) {
   return (
     <div className="space-y-4">
       <p className="text-sm">{item.description ?? tool.description}</p>
-      <ToolDeclaration tool={tool} environment={item.environment ?? null} />
+      <ToolDeclaration tool={tool} texts={item.toolTexts ?? null} environment={item.environment ?? null} />
       <SourceView label={t("authoring.toolPage.codeOf", { tool: tool.name })} language={toolLanguage(tool.runtime)} value={tool.code} presentation="full" />
       <StoredFile reference={item.reference} fileName={toolFileName(tool.name, tool.runtime)} language={toolLanguage(tool.runtime)} />
     </div>

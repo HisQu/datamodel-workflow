@@ -48,6 +48,12 @@ vi.mock("../../api/content/itemsApi", () => ({
     definition,
     markdown: null,
     environment: { requires_python: "==3.13.*", dependencies: ["dmw-fictional-converter==1.0.0"], exclude_newer: "2026-10-01T00:00:00Z" },
+    // The parts' texts as the server gives them in the page's language; the output has none.
+    toolTexts: {
+      inputs: { source: { label: "Register file", description: "The register file." } },
+      settings: { keep_layout: { label: null, description: "Keep the register's line breaks." } },
+      outputs: { corpus: { label: null, description: null } },
+    },
   }),
   readItemFile: () => Promise.resolve(storedFile),
 }));
@@ -92,6 +98,14 @@ describe("a tool's page", () => {
     expect(container.textContent).not.toContain('"code":');
     expect(container.textContent).toContain(i18n.t("authoring.toolPage.takes"));
     expect(container.textContent).toContain("dmw-fictional-converter");
+  });
+
+  it("names each part by its label where it has one and explains it", async () => {
+    await openToolPage();
+    const titles = [...container.querySelectorAll("li .font-medium")].map((title) => title.textContent);
+    expect(titles).toEqual(["Register file", "keep_layout", "corpus"]);
+    expect(container.textContent).toContain("The register file.");
+    expect(container.textContent).toContain("Keep the register's line breaks.");
   });
 
   it("says a yes-or-no setting's default in the page's language", async () => {

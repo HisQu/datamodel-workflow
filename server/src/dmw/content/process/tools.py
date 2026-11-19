@@ -38,10 +38,10 @@ from pydantic import (
     model_validator,
 )
 
-from dmw.content.process.definition_values import DefinitionModel, KeyName
+from dmw.content.process.definition_values import DefinitionModel, ItemName, KeyName, is_unset
 from dmw.content.process.lifecycle import LIFECYCLE_FIELD, OptionalLifecycle
 from dmw.content.process.tool_environments import PythonEnvironment, python_environment_problems
-from dmw.content.process.translations import Translations
+from dmw.content.process.translations import ToolPart, ToolTranslations, translated_part
 from dmw.content.process.value_kinds import ValueKind, tool_output_kinds
 from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -121,19 +121,27 @@ class ToolModel(DefinitionModel):
     dimension: Annotated[int, Field(ge=1, le=65_536)]
 
 
-class ToolInput(DefinitionModel):
+class _Labelled(DefinitionModel):
+    """The base of a tool's input, setting and output: `label` comes first and is left out
+    when unset, so files written before it keep their bytes."""
+
+    label: ItemName | None = Field(default=None, exclude_if=is_unset)
+    """What a person reads in its name's place; its name where it has none."""
+
+
+class ToolInput(_Labelled):
     accepts: tuple[ValueKind, ...] = Field(min_length=1)
     required: bool
     description: ToolDescription | None = None
 
 
-class BooleanParameter(DefinitionModel):
+class BooleanParameter(_Labelled):
     type: Literal["boolean"]
     default: StrictBool | None = None
     description: ToolDescription | None = None
 
 
-class IntegerParameter(DefinitionModel):
+class IntegerParameter(_Labelled):
     type: Literal["integer"]
     minimum: StrictInt | None = None
     maximum: StrictInt | None = None
@@ -141,7 +149,7 @@ class IntegerParameter(DefinitionModel):
     description: ToolDescription | None = None
 
 
-class NumberParameter(DefinitionModel):
+class NumberParameter(_Labelled):
     type: Literal["number"]
     minimum: StrictInt | StrictFloat | None = None
     maximum: StrictInt | StrictFloat | None = None
@@ -149,14 +157,14 @@ class NumberParameter(DefinitionModel):
     description: ToolDescription | None = None
 
 
-class StringParameter(DefinitionModel):
+class StringParameter(_Labelled):
     type: Literal["string"]
     pattern: Annotated[str, StringConstraints(min_length=1, max_length=500)] | None = None
     default: StrictStr | None = None
     description: ToolDescription | None = None
 
 
-class EnumParameter(DefinitionModel):
+class EnumParameter(_Labelled):
     type: Literal["enum"]
     values: tuple[KeyName, ...] = Field(min_length=1, max_length=100)
     default: KeyName | None = None
@@ -169,7 +177,7 @@ type ToolParameter = Annotated[
 ]
 
 
-class ToolOutput(DefinitionModel):
+class ToolOutput(_Labelled):
     kind: ValueKind
     description: ToolDescription | None = None
 
@@ -187,7 +195,7 @@ class ToolContent(DefinitionModel):
     name: KeyName
     """Unique among the project's tools at a version."""
     description: ToolDescription
-    translations: Translations = None
+    translations: ToolTranslations = None
     runtime: ToolRuntime
     model_use: ModelUse
     model: ToolModel | None = None
@@ -220,6 +228,12 @@ class ToolContent(DefinitionModel):
             if output.kind not in producible:
                 message = f"output '{name}': a tool cannot produce a '{output.kind}' value"
                 raise ValueError(message)
+        for language, translation in (self.translations or {}).items():
+            for part, names in self._declared().items():
+                unknown = sorted(set().union(*translation.texts(part)) - set(names))
+                if unknown:
+                    message = f"translations.{language}: no {part} named {', '.join(unknown)}"
+                    raise ValueError(message)
         for name, parameter in self.parameters.items():
             problem = _parameter_problem(parameter)
             if problem is not None:
@@ -230,6 +244,28 @@ class ToolContent(DefinitionModel):
             if problems:
                 raise ValueError("; ".join(problems))
         return self
+
+    def part_texts(
+        self, language: str | None
+    ) -> dict[ToolPart, dict[str, tuple[str | None, str | None]]]:
+        """Each input's, setting's and output's label and description in `language`
+        (`translated_part`), by name."""
+        return {
+            part: {
+                name: translated_part(
+                    part, name, (declared.label, declared.description), self.translations, language
+                )
+                for name, declared in parts.items()
+            }
+            for part, parts in self._declared().items()
+        }
+
+    def _declared(self) -> dict[ToolPart, Mapping[str, ToolInput | ToolParameter | ToolOutput]]:
+        return {
+            ToolPart.INPUT: self.inputs,
+            ToolPart.SETTING: self.parameters,
+            ToolPart.OUTPUT: self.outputs,
+        }
 
     @property
     def item_kind(self) -> ProjectItemKind:

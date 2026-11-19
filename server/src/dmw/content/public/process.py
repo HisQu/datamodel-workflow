@@ -221,6 +221,7 @@ from dmw.content.process.tools import (
     parameter_value_problem,
 )
 from dmw.content.process.translations import (
+    ToolPart,
     Translation,
     translated,
     translated_label,
@@ -441,6 +442,7 @@ __all__ = [
     "ToolInterface",
     "ToolModel",
     "ToolParameter",
+    "ToolPart",
     "ToolPermissions",
     "ToolReference",
     "ToolResource",
