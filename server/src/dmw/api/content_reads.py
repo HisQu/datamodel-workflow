@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import aclosing
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -9,6 +10,8 @@ from dmw.accounts import AccountsModule, Action, Principal, ProjectResource
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
+
     from dmw.content import ContentModule
     from dmw.content.public.versioning import CollectionRecord
     from dmw.kernel.ids import ProjectId
@@ -33,23 +36,40 @@ class ContentReads:
         return corpus
 
     async def require_readable_item(self, reference: VersionRef) -> None:
-        """Return if the caller may read this item version: they read its project, or a
-        project they may read that may name it, through a library version its `main` pins
-        (JD-2: what is pinned into a project is visible to its members). A project listed
-        but not readable, such as the DMW core for a member who is no administrator (F62),
-        names nothing for them. Otherwise `PERMISSION_DENIED`, as for its project."""
+        """Return if the caller may read this item version: some project shows it to them
+        (`_projects_showing`), and the first one found is enough. Otherwise
+        `PERMISSION_DENIED`, as for its project."""
         record = await self.content.project_content.collection_of_item(reference.item_id)
-        resource = ProjectResource(record.project_id)
-        access = self.accounts.access
-        if await access.can(self.principal, Action.READ_PROJECT, resource):
-            return
+        async with aclosing(self._projects_showing(reference, record)) as showing:
+            async for _project in showing:
+                return
+        await self.require(Action.READ_PROJECT, record.project_id)
+
+    async def projects_showing_item(self, reference: VersionRef) -> list[ProjectId]:
+        """Every project that shows this item version to the caller, its own first (Q-37: a
+        page of the item opens in one of them); none for an item they may not read."""
+        record = await self.content.project_content.collection_of_item(reference.item_id)
+        async with aclosing(self._projects_showing(reference, record)) as showing:
+            return [project async for project in showing]
+
+    async def _projects_showing(
+        self, reference: VersionRef, record: CollectionRecord
+    ) -> AsyncGenerator[ProjectId]:
+        """The projects the caller may read that show this item version: its own project,
+        and each other one that may name it through a library version its `main` pins (JD-2:
+        what is pinned into a project is visible to its members). A project listed but not
+        readable, such as the DMW core for a member who is no administrator (F62), shows
+        nothing to them, whatever it pins."""
+        if await self.accounts.access.can(
+            self.principal, Action.READ_PROJECT, ProjectResource(record.project_id)
+        ):
+            yield record.project_id
         libraries = self.content.project_libraries
         for project in await self.accounts.projects.list_readable(self.principal):
             if project.id != record.project_id and await libraries.may_reference(
                 project.id, reference
             ):
-                return
-        await self.accounts.access.require(self.principal, Action.READ_PROJECT, resource)
+                yield project.id
 
     async def model_version(
         self, project_id: ProjectId, commit: str | None

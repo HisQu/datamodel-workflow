@@ -76,6 +76,12 @@ class ProjectContentBody(_Body):
         )
 
 
+class ItemProjectsBody(_Body):
+    project_ids: list[str] = Field(
+        description="The projects the caller may read that show the item version, its own first."
+    )
+
+
 class ProjectItemEntryBody(_Body):
     kind: ProjectItemKind
     item_id: str

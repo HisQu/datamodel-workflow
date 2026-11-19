@@ -13,7 +13,9 @@ project's things under the second project's address. Fictional people and texts 
 
 from __future__ import annotations
 
+import statistics
 import sys
+import time
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
@@ -26,6 +28,7 @@ from tests.api.routes.data.test_instance_data_routes import MODEL
 from tests.api.threads_setup import ENTRY, SEGMENTATION, _ok, build_api_world, publish_workflow
 from tests.e2e.sandbox_seed import (
     KONRAD,
+    Account,
     Membership,
     Seed,
     administrator,
@@ -87,6 +90,20 @@ def _second_project(world: ApiWorld) -> tuple[str, str]:
     return project_id, document
 
 
+def _timed_item_projects(client: TestClient, reader: Account, item: str) -> str:
+    """The projects that show `item` to the walk's account, and how long their read takes on
+    this stack (Q-37 cut 2: one pin check per other project the account may read)."""
+    api = signed_in(DmwApiClient(TestClientTransport(client)), reader)
+    timings: list[float] = []
+    projects: object = None
+    for _ in range(5):
+        started = time.perf_counter()
+        projects = api.json("GET", f"/content/items/{_segment(item)}/projects")
+        timings.append(time.perf_counter() - started)
+    client.cookies.clear()
+    return f"{projects} in {statistics.median(timings) * 1000:.0f} ms, the median of 5 reads"
+
+
 def _stage(client: TestClient) -> Seed:
     world = build_api_world(client, model=MODEL)
     ada = administrator(world)
@@ -136,6 +153,7 @@ def _stage(client: TestClient) -> Seed:
         "closed": f"/p/{_segment(str(closed['id']))}/documents",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the places
+    print(f"Item projects for the walk's account: {_timed_item_projects(client, konrad, item)}")  # noqa: T201
     return Seed({"administrator": ada, "contributor": konrad}, pages)
 
 
