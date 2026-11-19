@@ -87,7 +87,7 @@ async function namedProject(thing: ThingNamed, signal: AbortSignal): Promise<str
 }
 
 async function projectsHolding(thing: ThingNamed, preferred: string | null, readable: readonly string[], signal: AbortSignal): Promise<ThingProjects> {
-  let own: unknown = false;
+  let own: boolean | UiErrorException = false;
   if (preferred !== null && readable.includes(preferred)) {
     own = await holdingIn(thing, preferred, signal);
     if (own === true) return { kind: "held", projects: [preferred] };
@@ -97,18 +97,18 @@ async function projectsHolding(thing: ThingNamed, preferred: string | null, read
   const projects = others.filter((_, index) => answers[index] === true);
   if (projects.length > 0) return { kind: "held", projects };
   // Held by none: a project's own answer says why.
-  throw [own, ...answers].find((answer) => typeof answer !== "boolean") ?? new UiErrorException({ kind: "invalidAddress", address: thing.id });
+  throw [own, ...answers].find((answer) => answer instanceof UiErrorException) ?? new UiErrorException({ kind: "invalidAddress", address: thing.id });
 }
 
 /** `true` when project `projectId`'s content holds data model version (commit) `thing.id`; `false` without content; else its read's refusal. */
-async function holdingIn(thing: ThingNamed, projectId: string, signal: AbortSignal): Promise<unknown> {
+async function holdingIn(thing: ThingNamed, projectId: string, signal: AbortSignal): Promise<boolean | UiErrorException> {
   try {
     return (await listContentVersions(projectId, signal, thing.id)).length > 0;
   } catch (caught) {
     const error = toUiError(caught);
     // No answer, or a server error: the check failed, and is tried again.
     if (error.kind !== "problem" || error.problem.status >= 500) throw caught;
-    return caught;
+    return new UiErrorException(error);
   }
 }
 

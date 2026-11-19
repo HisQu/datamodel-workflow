@@ -1,55 +1,55 @@
 // @vitest-environment happy-dom
-import { act, createElement, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { act, createElement, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, createPath, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listCorpora, readCorpusProject } from "../../../api/content/corporaApi";
-import { findDocumentCorpus } from "../../../api/content/sourcesApi";
-import { listProjects, readProject } from "../../../api/projectsApi";
-import { readThread } from "../../../api/threads/threadsApi";
-import { TAB_ROUTES } from "../../../app/appRoutes";
-import { UiErrorException, type UiError } from "../../../errors/uiError";
-import { DraftGuardContext } from "../../../features/processAuthoring/draft/draftGuardContext";
-import i18n from "../../../i18n";
-import { rememberLastProject } from "../../../projects/lastProject";
-import { useProjectList, useProjects, type ProjectListValue } from "../../../projects/projectContext";
-import ProjectProvider from "../../../projects/ProjectProvider";
-import { useTabTitle } from "../useWorkspace";
-import { WorkspaceController } from "../workspaceController";
-import type { TabRoutes } from "../workspaceTypes";
-import TabHost from "./TabHost";
+import { listCorpora, readCorpusProject } from "../api/content/corporaApi";
+import { findDocumentCorpus } from "../api/content/sourcesApi";
+import { listProjects, readProject } from "../api/projectsApi";
+import { readThread } from "../api/threads/threadsApi";
+import { TAB_ROUTES } from "./appRoutes";
+import { UiErrorException, type UiError } from "../errors/uiError";
+import { useUnsavedDraft } from "../features/processAuthoring";
+import i18n from "../i18n";
+import { rememberLastProject } from "../projects/lastProject";
+import { useProjectList, useProjects, type ProjectListValue } from "../projects/projectContext";
+import ProjectProvider from "../projects/ProjectProvider";
+import { useTabTitle } from "../shell/workspace/useWorkspace";
+import { WorkspaceController } from "../shell/workspace/workspaceController";
+import type { TabRoutes } from "../shell/workspace/workspaceTypes";
+import TabHost from "../shell/workspace/tabs/TabHost";
 
 const PROJECTS = ["project-a", "project-b"].map((projectId) => ({ projectId, name: `Fictional ${projectId}`, installationOwned: false, basis: null }));
 const problem = (code: string, status: number): UiError => ({ kind: "problem", problem: { type: `urn:dmw:error:${code}`, title: "", status, detail: "", instance: "", code, requestId: "", details: {} } });
 
-vi.mock("../../../api/projectsApi", async (original) => ({ ...(await original<object>()), listProjects: vi.fn(), readProject: vi.fn() }));
-vi.mock("../../../api/threads/threadsApi", async (original) => ({ ...(await original<object>()), readThread: vi.fn() }));
-vi.mock("../../../api/threads/batchesApi", async (original) => ({ ...(await original<object>()), readBatch: vi.fn(() => Promise.resolve({ projectId: "project-a" })) }));
-vi.mock("../../../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), getReview: vi.fn(() => Promise.resolve({ changeSet: { projectId: "project-a" } })) }));
-vi.mock("../../../api/content/importProposalsApi", async (original) => ({ ...(await original<object>()), getImportProposal: vi.fn(() => Promise.resolve({ changeSet: { projectId: "project-a" } })) }));
-vi.mock("../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...(await original<object>()), getDataset: vi.fn(() => Promise.resolve({ projectId: "project-a" })) }));
+vi.mock("../api/projectsApi", async (original) => ({ ...(await original<object>()), listProjects: vi.fn(), readProject: vi.fn() }));
+vi.mock("../api/threads/threadsApi", async (original) => ({ ...(await original<object>()), readThread: vi.fn() }));
+vi.mock("../api/threads/batchesApi", async (original) => ({ ...(await original<object>()), readBatch: vi.fn(() => Promise.resolve({ projectId: "project-a" })) }));
+vi.mock("../api/content/reviewsApi", async (original) => ({ ...(await original<object>()), getReview: vi.fn(() => Promise.resolve({ changeSet: { projectId: "project-a" } })) }));
+vi.mock("../api/content/importProposalsApi", async (original) => ({ ...(await original<object>()), getImportProposal: vi.fn(() => Promise.resolve({ changeSet: { projectId: "project-a" } })) }));
+vi.mock("../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...(await original<object>()), getDataset: vi.fn(() => Promise.resolve({ projectId: "project-a" })) }));
 // A document of project A's corpus, read either way: by its corpus's own read, or among a project's corpora.
-vi.mock("../../../api/content/sourcesApi", async (original) => ({
+vi.mock("../api/content/sourcesApi", async (original) => ({
   ...(await original<object>()),
   findDocumentCorpus: vi.fn(() => Promise.resolve("corpus-a")),
   readSourceDocument: vi.fn(() => Promise.resolve({ corpusId: "corpus-a" })),
   findLatestDocumentVersion: vi.fn((documentId: string) => Promise.resolve({ documentId, version: "v1" })),
 }));
-vi.mock("../../../api/content/corporaApi", async (original) => ({
+vi.mock("../api/content/corporaApi", async (original) => ({
   ...(await original<object>()),
   readCorpusProject: vi.fn(() => Promise.resolve("project-a")),
   listCorpora: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{ corpusId: "corpus-a", name: "Fictional corpus", latestVersion: { collectionId: "corpus-a", commit: "c1" }, segmentation: {}, segmentTypes: [], writesShortKeys: false }] : [])),
 }));
 // Project A holds data model version `c0ffee`; project B doesn't. Every item can be read.
-vi.mock("../../../api/content/workflowsApi", async (original) => ({ ...(await original<object>()), listContentVersions: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{}] : [])) }));
-vi.mock("../../../api/content/itemsApi", async (original) => ({ ...(await original<object>()), getItemVersion: vi.fn(() => Promise.resolve({})) }));
-vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: {} }) }));
-vi.mock("../../../session/sessionMachine", async (original) => {
-  const { ALLOWED } = await import("../../../api/access/decisionFixtures");
+vi.mock("../api/content/workflowsApi", async (original) => ({ ...(await original<object>()), listContentVersions: vi.fn((projectId: string) => Promise.resolve(projectId === "project-a" ? [{}] : [])) }));
+vi.mock("../api/content/itemsApi", async (original) => ({ ...(await original<object>()), getItemVersion: vi.fn(() => Promise.resolve({})) }));
+vi.mock("../session/sessionContext", () => ({ useSession: () => ({ session: {} }) }));
+vi.mock("../session/sessionMachine", async (original) => {
+  const { ALLOWED } = await import("../api/access/decisionFixtures");
   return { ...(await original<object>()), sessionDecision: () => ALLOWED };
 });
-vi.mock("../../../features/items", async (original) => ({ ...(await original<object>()), ItemNameProvider: ({ children }: { children: ReactNode }) => children }));
-vi.mock("../../Sidebar", () => ({ default: () => null }));
+vi.mock("../features/items", async (original) => ({ ...(await original<object>()), ItemNameProvider: ({ children }: { children: ReactNode }) => children }));
+vi.mock("../shell/Sidebar", () => ({ default: () => null }));
 
 const STORAGE_KEY = "dmw.workspace.tabs.fictional-account";
 /** Each page shown: the project its scope is in, and its place. */
@@ -267,12 +267,14 @@ it("names a project the server refused nowhere: not in the window's list, and no
 it("keeps a draft and its page when the person keeps it, instead of moving the tab to another project", async () => {
   let mounts = 0;
   function Draft() {
-    const { register } = useContext(DraftGuardContext);
+    // An edit the person made and has not saved.
+    const [text, setText] = useState("");
+    useUnsavedDraft(text);
     const counted = useRef(false);
     useEffect(() => {
       if (!counted.current) { counted.current = true; mounts += 1; }
-      return register("fictional-draft", { dirty: true, priority: 0, saveable: false, save: () => Promise.resolve(false) });
-    }, [register]);
+      setText("A fictional unsaved edit");
+    }, []);
     return createElement(Page);
   }
   const { controller, address } = await open(["/p/project-a/documents"], { inProject: [{ path: "*", element: createElement(Draft) }], outside: [] });
