@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from dmw.accounts import AvatarMediaType
 from dmw.accounts.domain.avatars import avatar_picture
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
+from dmw.kernel.images import PictureMediaType
 
 AT = datetime(2026, 10, 27, tzinfo=UTC)
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
@@ -20,9 +20,9 @@ TWO_MEGABYTES = 2_097_152  # F14's "at most 2 MB", in binary megabytes
 
 @pytest.mark.parametrize(
     ("content", "media_type"),
-    [(PNG, AvatarMediaType.PNG), (JPEG, AvatarMediaType.JPEG), (WEBP, AvatarMediaType.WEBP)],
+    [(PNG, PictureMediaType.PNG), (JPEG, PictureMediaType.JPEG), (WEBP, PictureMediaType.WEBP)],
 )
-def test_the_type_comes_from_the_first_bytes(content: bytes, media_type: AvatarMediaType) -> None:
+def test_the_type_comes_from_the_first_bytes(content: bytes, media_type: PictureMediaType) -> None:
     assert avatar_picture(UserId.generate(), content, at=AT).media_type is media_type
 
 

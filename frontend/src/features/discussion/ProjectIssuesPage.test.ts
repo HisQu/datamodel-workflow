@@ -19,7 +19,7 @@ vi.mock("./DiscussionPanel", () => ({
 }));
 
 const issue = (issueId: string, version: string) => ({
-  issueId, subject: { kind: "collection_version", value: version }, title: issueId, state: "open", revision: 1, openedBy: "u", openedAt: "2026-10-29T01:00:00Z",
+  issueId, subject: { kind: "collection_version", value: version }, title: issueId, state: "open", revision: 1, openedBy: "u", openedAt: "2026-10-29T01:00:00Z", images: [],
 });
 
 let host: HTMLDivElement;

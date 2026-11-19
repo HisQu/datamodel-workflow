@@ -8,7 +8,9 @@ and the connector; owners and the list of areas come from `scripts/code_map.toml
 
 `python scripts/code_map.py` writes the map; `--check` (part of `just check`) fails when a package
 lacks its statement, an owner is not a building block of docs/architecture.md, or the map is
-stale. `--root` reads another folder, which the check's own test uses. Standard library only.
+stale. It also writes the catalogue of shared UI parts in frontend/docs/ui-primitives.md
+(scripts/ui_catalogue.py), which the check holds current the same way. `--root` reads another
+folder, which the check's own test uses. Standard library only.
 
 The map is built from a neutral model (areas with path, purpose and owner; rule sets), so a shared
 architecture manifest can later feed it instead of the files above.
@@ -25,6 +27,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Literal, NotRequired, TypedDict, cast
+
+import ui_catalogue
 
 INPUT_FILE: Final = Path("scripts/code_map.toml")
 MAP_FILE: Final = Path("docs/code-map.md")
@@ -307,7 +311,9 @@ def render(code_map: CodeMap) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate or check docs/code-map.md.")
+    parser = argparse.ArgumentParser(
+        description="Generate or check docs/code-map.md and the UI parts catalogue."
+    )
     parser.add_argument(
         "--check", action="store_true", help="fail on a missing statement or a stale map"
     )
@@ -320,24 +326,33 @@ def main(argv: list[str] | None = None) -> int:
         for problem in code_map.problems:
             print(f"  {problem}", file=sys.stderr)
         return 1
-    text = render(code_map)
-    target = repository / MAP_FILE
+    catalogue, missing_markers = ui_catalogue.render(repository)
+    if catalogue is None:
+        print(f"Code map: {missing_markers}", file=sys.stderr)
+        return 1
+    outputs = ((MAP_FILE, render(code_map)), (ui_catalogue.CATALOGUE_FILE, catalogue))
     if arguments.check:
-        current = target.read_text(encoding="utf-8") if target.is_file() else ""
-        if current != text:
+        stale = [
+            path.as_posix()
+            for path, text in outputs
+            if not (repository / path).is_file()
+            or (repository / path).read_text(encoding="utf-8") != text
+        ]
+        if stale:
             print(
-                f"Code map: {MAP_FILE.as_posix()} is stale; run `just code-map` and commit it.",
+                f"Code map: {', '.join(stale)} is stale; run `just code-map` and commit it.",
                 file=sys.stderr,
             )
             return 1
         areas = sum(len(group.areas) for group in code_map.groups)
         print(
             f"Code map: {areas} packages and folders state their purpose;"
-            f" {MAP_FILE.as_posix()} is current."
+            f" {' and '.join(path.as_posix() for path, _ in outputs)} are current."
         )
         return 0
-    target.write_bytes(text.encode("utf-8"))
-    print(f"Wrote {MAP_FILE.as_posix()}.")
+    for path, text in outputs:
+        (repository / path).write_bytes(text.encode("utf-8"))
+        print(f"Wrote {path.as_posix()}.")
     return 0
 
 

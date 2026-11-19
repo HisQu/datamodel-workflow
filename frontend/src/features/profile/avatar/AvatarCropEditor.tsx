@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { replaceOwnAvatar } from "../../../api/avatarsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -6,6 +6,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import { drawnPicture, useDecodedPicture, type PictureSize } from "../../../shared/images/pictures";
 import {
   displayScale,
   initialFrame,
@@ -15,7 +16,6 @@ import {
   sourceSquare,
   zoomedFrame,
   type CropFrame,
-  type PictureSize,
 } from "./squareCrop";
 
 /** The editor's square, in CSS pixels. */
@@ -23,8 +23,6 @@ const VIEWPORT = 224;
 /** The uploaded square: sharp at every avatar size, far below the server's limit. */
 const OUTPUT_SIZE = 512;
 const KEY_STEP = 8;
-
-type Loaded = { readonly status: "loading" } | { readonly status: "failed" } | { readonly status: "ready"; readonly image: HTMLImageElement; readonly size: PictureSize };
 
 /**
  * Choose the part of a picture to keep (F14), inline on the Profile page: the picture covers
@@ -125,39 +123,8 @@ const ARROW_STEPS: Readonly<Partial<Record<string, readonly [number, number]>>> 
   ArrowDown: [0, 1],
 };
 
-/** The chosen file, decoded by the browser; any format it can show will do. The editor is mounted per file. */
-function useDecodedPicture(file: File): Loaded {
-  const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
-  useEffect(() => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    let current = true;
-    image.src = url;
-    image.decode().then(
-      () => { if (current) setLoaded({ status: "ready", image, size: { width: image.naturalWidth, height: image.naturalHeight } }); },
-      () => { if (current) setLoaded({ status: "failed" }); },
-    );
-    return () => {
-      current = false;
-      URL.revokeObjectURL(url);
-    };
-  }, [file]);
-  return loaded;
-}
-
 /** The kept square, scaled to `OUTPUT_SIZE`, as WebP where the browser writes it and PNG otherwise. */
 function croppedSquare(image: HTMLImageElement, frame: CropFrame, size: PictureSize): Promise<Blob> {
   const square = sourceSquare(frame, size, VIEWPORT);
-  const canvas = document.createElement("canvas");
-  canvas.width = OUTPUT_SIZE;
-  canvas.height = OUTPUT_SIZE;
-  const context = canvas.getContext("2d");
-  if (context === null) {
-    return Promise.reject(new Error("This browser cannot draw the picture."));
-  }
-  context.imageSmoothingQuality = "high";
-  context.drawImage(image, square.left, square.top, square.size, square.size, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => { if (blob === null) reject(new Error("This browser cannot encode the picture.")); else resolve(blob); }, "image/webp", 0.9);
-  });
+  return drawnPicture(image, { left: square.left, top: square.top, width: square.size, height: square.size }, { width: OUTPUT_SIZE, height: OUTPUT_SIZE });
 }

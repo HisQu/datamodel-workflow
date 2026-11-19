@@ -30,9 +30,12 @@ from dmw.content.conflicts.model import (
     TermChangeKind,
 )
 from dmw.content.discussions.model import (
+    MAXIMUM_IMAGES_PER_ISSUE,
     Comment,
     CommentId,
     Discussion,
+    DiscussionImage,
+    DiscussionImageId,
     DiscussionSubject,
     Issue,
     IssueEvent,
@@ -93,6 +96,7 @@ from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, Refere
 from dmw.content.versions.semantic_versions import VersionBump
 
 __all__ = [
+    "MAXIMUM_IMAGES_PER_ISSUE",
     "PRESENCE_LIFETIME",
     "REVIEW_OUTCOMES",
     "AcknowledgementRequest",
@@ -110,6 +114,8 @@ __all__ = [
     "ConflictFinding",
     "ConflictLevel",
     "Discussion",
+    "DiscussionImage",
+    "DiscussionImageId",
     "DiscussionSubject",
     "Evidence",
     "EvidenceKind",

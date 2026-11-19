@@ -19,6 +19,8 @@ if TYPE_CHECKING:
     from dmw.content.derived_records.model import DerivedRecord, RecordIdentity, RecordSet
     from dmw.content.discussions.model import (
         Comment,
+        DiscussionImage,
+        DiscussionImageId,
         DiscussionSubject,
         Issue,
         IssueId,
@@ -290,6 +292,20 @@ class IssueRecords(Protocol):
         ...
 
 
+class DiscussionImageRecords(Protocol):
+    async def insert(self, image: DiscussionImage, content: bytes) -> None: ...
+
+    async def count_for(self, issue_id: IssueId) -> int: ...
+
+    async def list_for(self, issue_ids: Sequence[IssueId]) -> list[DiscussionImage]:
+        """The pictures on these issues, oldest first, without their bytes."""
+        ...
+
+    async def find(self, image_id: DiscussionImageId) -> tuple[DiscussionImage, bytes] | None: ...
+
+    async def delete(self, image_id: DiscussionImageId) -> bool: ...
+
+
 class DerivedRecordRecords(Protocol):
     """Derived records and their complete sets (`content/derived_records`)."""
 
@@ -370,6 +386,9 @@ class ContentRecords(Protocol):
 
     @property
     def issues(self) -> IssueRecords: ...
+
+    @property
+    def discussion_images(self) -> DiscussionImageRecords: ...
 
     @property
     def derived_records(self) -> DerivedRecordRecords: ...

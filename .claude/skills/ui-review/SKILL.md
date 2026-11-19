@@ -12,5 +12,6 @@ Judge what a historian or data modeller sees on screen, not the code.
 3. **Focus.** What the current decision needs is in view; the rest folds away without being lost. Less is more.
 4. **Established practice.** Nielsen's heuristics, WCAG 2.2 AA, Gestalt grouping and visual hierarchy, progressive disclosure and cognitive load, and how leading tools solve the same problem.
 5. **The app's intent decides.** Check the screen against its section of `v2/docs/intent-map.md`. A general standard never overrides his recorded intent.
+6. **Parts.** Each piece is drawn by the shared part for its job; a new part names the search that cleared it. Tick the DMW UI standard at the top of `v2/frontend/docs/ui-primitives.md`, whose catalogue lists the parts and the checks that send copies to them.
 
 **How:** look at the main views in both themes (retro and light), before and after each change. For each finding, name the exact element, the principle it breaks, and a neutral remark. Rate out of 10. Only a clear improvement counts.

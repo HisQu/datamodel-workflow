@@ -6544,6 +6544,18 @@
         "title": "DiscussionBody",
         "type": "object"
       },
+      "DiscussionImageBody": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "image_id": {"title": "Image Id", "type": "string"},
+          "media_type": {"$ref": "#/components/schemas/PictureMediaType"},
+          "uploaded_by": {"title": "Uploaded By", "type": "string"}
+        },
+        "required": ["image_id", "media_type", "uploaded_by", "at"],
+        "title": "DiscussionImageBody",
+        "type": "object"
+      },
       "DismissCandidateBody": {
         "additionalProperties": false,
         "properties": {
@@ -10453,6 +10465,12 @@
             "title": "History",
             "type": "array"
           },
+          "images": {
+            "description": "Pictures added to it (F13), oldest first; each is read by its own address.",
+            "items": {"$ref": "#/components/schemas/DiscussionImageBody"},
+            "title": "Images",
+            "type": "array"
+          },
           "issue_id": {"title": "Issue Id", "type": "string"},
           "opened_at": {"format": "date-time", "title": "Opened At", "type": "string"},
           "opened_by": {"title": "Opened By", "type": "string"},
@@ -10472,7 +10490,8 @@
           "opened_by",
           "opened_at",
           "change_set_id",
-          "history"
+          "history",
+          "images"
         ],
         "title": "IssueBody",
         "type": "object"
@@ -13861,6 +13880,11 @@
         "required": ["name", "sha256"],
         "title": "PersonalSkill",
         "type": "object"
+      },
+      "PictureMediaType": {
+        "enum": ["image/png", "image/jpeg", "image/webp"],
+        "title": "PictureMediaType",
+        "type": "string"
       },
       "PinOrderBody": {
         "additionalProperties": false,
@@ -39695,6 +39719,90 @@
         "tags": ["threads"]
       }
     },
+    "/api/issues/{issue_id}/images/{image_id}": {
+      "get": {
+        "operationId": "read_issue_image_api_issues__issue_id__images__image_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_id",
+            "required": true,
+            "schema": {"title": "Issue Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {"title": "Image Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {}
+            },
+            "description": "The picture."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A picture on an issue, for whoever may read the issue's project",
+        "tags": ["discussions"]
+      }
+    },
     "/api/issues/{issue_id}/reopen": {
       "post": {
         "operationId": "reopen_issue_api_issues__issue_id__reopen_post",
@@ -40244,6 +40352,203 @@
           }
         },
         "summary": "Report a problem with DMW: an issue on the installation's DMW project",
+        "tags": ["discussions"]
+      }
+    },
+    "/api/problem-reports/{issue_id}/images": {
+      "post": {
+        "operationId": "add_image_api_problem_reports__issue_id__images_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_id",
+            "required": true,
+            "schema": {"title": "Issue Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {"format": "binary", "type": "string"}
+            },
+            "image/png": {
+              "schema": {"format": "binary", "type": "string"}
+            },
+            "image/webp": {
+              "schema": {"format": "binary", "type": "string"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DiscussionImageBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`: only the one who reported the problem adds pictures."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`: above 2 MB."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: not a PNG, JPEG or WebP image, or the report has 5 pictures already."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`dependency_unavailable`: the server has not installed its DMW project yet."
+          }
+        },
+        "summary": "Add a picture to a problem you reported: PNG, JPEG or WebP, at most 2 MB, 5 per report",
+        "tags": ["discussions"]
+      }
+    },
+    "/api/problem-reports/{issue_id}/images/{image_id}": {
+      "delete": {
+        "operationId": "remove_image_api_problem_reports__issue_id__images__image_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issue_id",
+            "required": true,
+            "schema": {"title": "Issue Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {"title": "Image Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`dependency_unavailable`: the server has not installed its DMW project yet."
+          }
+        },
+        "summary": "Remove a picture: the one who added it, or whoever manages the installation",
         "tags": ["discussions"]
       }
     },
