@@ -1,6 +1,6 @@
 import { requestBlob, requestJson, withQuery } from "../http/httpClient";
 import type { ApiSchema } from "../apiSchema";
-import { isJsonObject, readArray, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { isJsonObject, readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readableJsonText } from "../../shared/formatting/readableJson";
 
@@ -23,9 +23,13 @@ export interface ItemVersion {
   readonly markdown: string | null;
   /** A Python tool's environment, as the server reads it from the code's script block; absent or `null` for any other item. */
   readonly environment?: ToolEnvironment | null;
+  /** A tool's inputs, settings and outputs, each with its label and description in the person's language; absent or `null` for any other item. */
+  readonly toolTexts?: ToolTexts | null;
 }
 
 export type ToolEnvironment = ApiSchema<"ToolEnvironmentBody">;
+export type ToolPartText = ApiSchema<"ToolPartTextBody">;
+export type ToolTexts = ApiSchema<"ToolTextsBody">;
 
 /** Where a definition keeps its Markdown body: a prompt's `text`, a skill's `body` (prompts.py, skills.py). */
 const MARKDOWN_BODIES: Partial<Record<ItemKind, string>> = { prompt: "text", skill: "body" };
@@ -92,6 +96,7 @@ function readItemVersion(body: unknown): ItemVersion {
     definition,
     markdown: typeof markdown === "string" ? markdown : null,
     environment: decodeToolEnvironment(item["environment"]),
+    toolTexts: decodeToolTexts(item["tool_texts"]),
   };
 }
 
@@ -105,6 +110,17 @@ function decodeToolEnvironment(value: unknown): ToolEnvironment | null {
     dependencies: readArray(environment["dependencies"], "dependencies", (dependency) => readString({ dependency }, "dependency")),
     exclude_newer: readString(environment, "exclude_newer"),
   };
+}
+
+function decodeToolTexts(value: unknown): ToolTexts | null {
+  if (value === null || value === undefined) return null;
+  const texts = readObject(value, "tool texts");
+  const parts = (member: string): Record<string, ToolPartText> =>
+    Object.fromEntries(Object.entries(readObject(texts[member], member)).map(([name, part]) => {
+      const text = readObject(part, name);
+      return [name, { label: readNullableString(text, "label"), description: readNullableString(text, "description") }];
+    }));
+  return { inputs: parts("inputs"), settings: parts("settings"), outputs: parts("outputs") };
 }
 
 /** The two sides of a changed item. An added item has no `before`, a removed one no `after`. */

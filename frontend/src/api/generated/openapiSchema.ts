@@ -6655,6 +6655,7 @@ export interface components {
             default?: boolean | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -9575,6 +9576,7 @@ export interface components {
             default?: string | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -11507,6 +11509,7 @@ export interface components {
             default?: number | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /** Maximum */
             maximum?: number | null;
             /** Minimum */
@@ -11989,6 +11992,8 @@ export interface components {
             rdf: components["schemas"]["RdfItemBody"] | null;
             /** Reference */
             reference: string;
+            /** @description Tools only: the texts of what it takes and gives. */
+            tool_texts?: components["schemas"]["ToolTextsBody"] | null;
         };
         /** ItemVersionOriginBody */
         ItemVersionOriginBody: {
@@ -13132,6 +13137,7 @@ export interface components {
             default?: number | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /** Maximum */
             maximum?: number | null;
             /** Minimum */
@@ -18137,6 +18143,7 @@ export interface components {
             default?: string | null;
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /** Pattern */
             pattern?: string | null;
             /**
@@ -19405,7 +19412,7 @@ export interface components {
             runtime: components["schemas"]["ToolRuntime"];
             /** Translations */
             translations?: {
-                [key: string]: components["schemas"]["Translation"];
+                [key: string]: components["schemas"]["ToolTranslation"];
             } | null;
         };
         /**
@@ -19433,6 +19440,7 @@ export interface components {
             accepts: components["schemas"]["ValueKind"][];
             /** Description */
             description?: string | null;
+            label?: components["schemas"]["ItemName"] | null;
             /** Required */
             required: boolean;
         };
@@ -19574,8 +19582,19 @@ export interface components {
             /** Description */
             description?: string | null;
             kind: components["schemas"]["ValueKind"];
+            label?: components["schemas"]["ItemName"] | null;
         };
         ToolParameter: components["schemas"]["BooleanParameter"] | components["schemas"]["IntegerParameter"] | components["schemas"]["NumberParameter"] | components["schemas"]["StringParameter"] | components["schemas"]["EnumParameter"];
+        /** ToolPartTextBody */
+        ToolPartTextBody: {
+            /** Description */
+            description: string | null;
+            /**
+             * Label
+             * @description Null where the tool gives none: show its name.
+             */
+            label: string | null;
+        };
         /** ToolPermissions */
         ToolPermissions: {
             /** Dmw */
@@ -19751,6 +19770,70 @@ export interface components {
             output_megabytes: number | null;
             /** Timeout Seconds */
             timeout_seconds: number | null;
+        };
+        /**
+         * ToolTextsBody
+         * @description What a person reads about a tool's inputs, settings and outputs, by name, in their
+         *     language where the tool has one (`translated_part`).
+         */
+        ToolTextsBody: {
+            /** Inputs */
+            inputs: {
+                [key: string]: components["schemas"]["ToolPartTextBody"];
+            };
+            /** Outputs */
+            outputs: {
+                [key: string]: components["schemas"]["ToolPartTextBody"];
+            };
+            /** Settings */
+            settings: {
+                [key: string]: components["schemas"]["ToolPartTextBody"];
+            };
+        };
+        /**
+         * ToolTranslation
+         * @description A tool's texts in one more language: a step's (it inherits `input_labels`), and the
+         *     descriptions of its inputs and the labels and descriptions of its settings and outputs,
+         *     by name, so a person reads what the tool takes and gives in their language.
+         */
+        ToolTranslation: {
+            /** Abstract Steps */
+            abstract_steps?: {
+                [key: string]: components["schemas"]["AbstractStepText"];
+            } | null;
+            /** Choice Labels */
+            choice_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
+            /** Description */
+            description: string;
+            /** Input Descriptions */
+            input_descriptions?: {
+                [key: string]: string;
+            } | null;
+            /** Input Labels */
+            input_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
+            /** Instructions */
+            instructions?: string | null;
+            name: components["schemas"]["ItemName"];
+            /** Output Descriptions */
+            output_descriptions?: {
+                [key: string]: string;
+            } | null;
+            /** Output Labels */
+            output_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
+            /** Setting Descriptions */
+            setting_descriptions?: {
+                [key: string]: string;
+            } | null;
+            /** Setting Labels */
+            setting_labels?: {
+                [key: string]: components["schemas"]["ItemName"];
+            } | null;
         };
         /**
          * ToolTurnFinishedPayload

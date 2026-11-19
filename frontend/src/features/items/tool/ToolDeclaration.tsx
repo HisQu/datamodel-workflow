@@ -1,36 +1,46 @@
 import type { TFunction } from "i18next";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ToolEnvironment } from "../../../api/content/itemsApi";
+import type { ToolEnvironment, ToolTexts } from "../../../api/content/itemsApi";
 import type { ToolParameter, ToolScript } from "../../../api/content/authoring/processContentDecoders";
 import { formatDate } from "../../../shared/formatting/dateTimes";
 import { formatDuration } from "../../../shared/formatting/durations";
 import Section from "../../../ui/forms/Section";
+import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
+import ExpandableSection from "../../../ui/layout/ExpandableSection";
 import { CardMetaLine, InputCard, kindsText } from "../../workflows";
 
 /**
  * What a tool declares, in words a historian reads (P-F): what it takes and gives, the
  * settings a step may give it, the limits of a run and, for Python, the packages its code
- * pins. Inputs, settings and outputs are the input cards a step's inputs use; here their
- * descriptions stay visible, since explaining the tool is the page's job.
+ * pins, behind a closed fold, since few need them (IM-RULES P-C). Inputs, settings and outputs are the input cards a step's inputs use, each under its
+ * label and with its description in the person's language where the tool gives them (the
+ * item body's `toolTexts`); here the descriptions stay visible, since explaining the tool is
+ * the page's job.
  */
-export default function ToolDeclaration({ tool, environment }: { tool: ToolScript; environment: ToolEnvironment | null }) {
+export default function ToolDeclaration({ tool, texts, environment }: { tool: ToolScript; texts: ToolTexts | null; environment: ToolEnvironment | null }) {
   const { t, i18n } = useTranslation();
+  const [packagesShown, setPackagesShown] = useState(false);
   const megabytes = (value: number) => new Intl.NumberFormat(i18n.language, { style: "unit", unit: "megabyte", unitDisplay: "short" }).format(value);
-  const card = (name: string, type: string, need: string | null, description: string | null | undefined) => (
-    <InputCard key={name} title={name} facts={{ type, version: null, origin: null, edit: null }} need={need} onEdit={null}>
-      {description === null || description === undefined ? null : <CardMetaLine text={description} />}
-    </InputCard>
-  );
+  const card = (part: keyof ToolTexts, name: string, type: string, need: string | null) => {
+    const text = texts?.[part][name];
+    const description = text?.description ?? null;
+    return (
+      <InputCard key={name} title={text?.label ?? name} facts={{ type, version: null, origin: null, edit: null }} need={need} onEdit={null}>
+        {description === null ? null : <CardMetaLine text={description} />}
+      </InputCard>
+    );
+  };
   return (
     <>
       <Section title={t("authoring.toolPage.takes")}>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {Object.entries(tool.inputs).map(([name, input]) => card(name, kindsText(input.accepts, t), t(input.required ? "threads.current.inputs.required" : "threads.current.inputs.optional"), input.description))}
-          {Object.entries(tool.parameters).map(([name, parameter]) => card(name, parameterText(parameter, t), null, parameter.description))}
+          {Object.entries(tool.inputs).map(([name, input]) => card("inputs", name, kindsText(input.accepts, t), t(input.required ? "threads.current.inputs.required" : "threads.current.inputs.optional")))}
+          {Object.entries(tool.parameters).map(([name, parameter]) => card("settings", name, parameterText(parameter, t), null))}
         </ul>
       </Section>
       <Section title={t("authoring.toolPage.gives")}>
-        <ul className="grid gap-2 sm:grid-cols-2">{Object.entries(tool.outputs).map(([name, output]) => card(name, kindsText([output.kind], t), null, output.description))}</ul>
+        <ul className="grid gap-2 sm:grid-cols-2">{Object.entries(tool.outputs).map(([name, output]) => card("outputs", name, kindsText([output.kind], t), null))}</ul>
       </Section>
       <Section title={t("authoring.toolPage.limits")}>
         <ul className="space-y-1.5 text-sm">
@@ -40,21 +50,21 @@ export default function ToolDeclaration({ tool, environment }: { tool: ToolScrip
         </ul>
       </Section>
       {environment === null ? null : (
-        <Section title={t("authoring.toolPage.packages")}>
-          <ul className="space-y-1.5 text-sm">
-            <li>{t("authoring.toolPage.python", { version: environment.requires_python.replace(/^==/, "") })}</li>
+        <ExpandableSection
+          title={t("authoring.toolPage.packages", { count: environment.dependencies.length })}
+          expanded={packagesShown}
+          onToggle={() => { setPackagesShown((shown) => !shown); }}
+          bodyClassName="space-y-3"
+        >
+          <p className="text-sm">{t("authoring.toolPage.python", { version: environment.requires_python.replace(/^==/, "") })}</p>
+          <dl className="space-y-1 text-sm">
             {environment.dependencies.map((dependency) => {
               const [name = dependency, version = ""] = dependency.split("==");
-              return (
-                <li key={dependency} className="flex flex-wrap items-baseline gap-2">
-                  <span className="font-mono">{name}</span>
-                  <span className="app-text-muted text-xs">{version}</span>
-                </li>
-              );
+              return <DefinitionListItem key={dependency} term={name}>{version}</DefinitionListItem>;
             })}
-            <li className="app-text-muted text-xs">{t("authoring.toolPage.packagesAsOf", { date: formatDate(environment.exclude_newer, i18n.language) })}</li>
-          </ul>
-        </Section>
+          </dl>
+          <p className="app-text-muted text-xs">{t("authoring.toolPage.packagesAsOf", { date: formatDate(environment.exclude_newer, i18n.language) })}</p>
+        </ExpandableSection>
       )}
     </>
   );
