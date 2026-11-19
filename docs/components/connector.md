@@ -484,6 +484,12 @@ flowchart TB
   action on the PC's page. A Run is told DMW's words only, never the agent's: its message
   (`agent_message`) goes to the PC's log alone, as for a failed prompt (`acp_prompt_failed`),
   whose redaction holds keys, tokens and a URL's credentials (agreed 15 Nov).
+  Each request that opens it is bounded: `initialize` by `agent_initialize_timeout_seconds`,
+  `session/new`, `session/resume` and `session/load` by `agent_session_open_timeout_seconds`
+  (default 60). At the limit the adapter's process tree is stopped and the reason is
+  `timed_out`; a reopening that runs out is `agent_session_unavailable` and says so. A Stop
+  or the turn's own time limit while it opens ends the wait at once and stops the tree, as
+  CN-11 says, with `provider_contact: none`.
 
 ### CN-13 · What is logged where
 

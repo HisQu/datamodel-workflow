@@ -45,6 +45,26 @@ const clientInformation = { name: "dmw-connector", title: "DMW connector" } as c
 /** The agent did not answer a request within its time limit. */
 export class AgentAnswerTimeoutError extends Error {}
 
+/** How long the agent may take to answer a request that opens its session, and the turn's Stop, which ends the wait at once. */
+export interface AnswerLimit {
+  readonly milliseconds: number;
+  readonly stopSignal?: AbortSignal | undefined;
+}
+
+/**
+ * `answer`, or `AgentAnswerTimeoutError` once the limit has passed. A Stop closes the
+ * connection, which ends the wait with the connection's error at once (ACP's own request
+ * cancellation waits for the agent, which may never answer). The caller ends the adapter.
+ */
+function answerWithin<T>(connection: ClientConnection, answer: Promise<T>, method: string, limit: AnswerLimit): Promise<T> {
+  const { stopSignal } = limit;
+  const stop = (): void => { connection.close(); };
+  if (stopSignal?.aborted === true) stop();
+  else stopSignal?.addEventListener("abort", stop, { once: true });
+  return withTimeout(answer, limit.milliseconds, () => new AgentAnswerTimeoutError(`The agent did not answer ${method} in time.`))
+    .finally(() => { stopSignal?.removeEventListener("abort", stop); });
+}
+
 /** The system would not start the agent's program; `systemError` is its reason (such as `EACCES`), never a path. */
 export class AgentProgramNotStartedError extends Error {
   constructor(readonly systemError: string | null) {
@@ -120,12 +140,13 @@ export class AcpAgentConnection {
   /**
    * `signIn`: the connector can start the agent's own login program, so the agent may
    * announce `terminal` login methods (ACP `auth.terminal`); only signing in asks for that.
+   * `stopSignal`: the turn's Stop, which ends the wait for `initialize`.
    */
   static async start(
     launch: ProcessLaunch,
     initializeTimeoutMilliseconds: number,
     connectorVersion: string,
-    options: { readonly signIn?: boolean } = {},
+    options: { readonly signIn?: boolean; readonly stopSignal?: AbortSignal | undefined } = {},
   ): Promise<AcpAgentConnection> {
     const child = spawnProcessTree(launch);
     // Adapter diagnostics may echo prompts; they are drained, never logged.
@@ -155,7 +176,8 @@ export class AcpAgentConnection {
       .onNotification(AUTH_STATUS_UPDATE, authStatusKindOf, (context) => { authStatus.receive(context.params); })
       .connect(stream);
     try {
-      const initializeResponse = await withTimeout(
+      const initializeResponse = await answerWithin(
+        connection,
         Promise.race([
           connection.agent.request(methods.agent.initialize, {
             protocolVersion: PROTOCOL_VERSION,
@@ -168,8 +190,8 @@ export class AcpAgentConnection {
           }),
           spawnFailure,
         ]),
-        initializeTimeoutMilliseconds,
-        () => new AgentAnswerTimeoutError("The agent did not answer initialize in time."),
+        "initialize",
+        { milliseconds: initializeTimeoutMilliseconds, stopSignal: options.stopSignal },
       );
       return new AcpAgentConnection(child, connection, initializeResponse, handlersBySession, configBySession, authStatus);
     } catch (error) {
@@ -210,18 +232,19 @@ export class AcpAgentConnection {
     return capabilities?.loadSession === true ? "load" : null;
   }
 
-  /** Reopens a session of the agent's own by its ID (`sessionReopening` must not be `null`). */
-  async reopenSession(request: LoadSessionRequest, reopening: "resume" | "load"): Promise<ReopenedSession> {
-    const response =
+  /** Reopens a session of the agent's own by its ID (`sessionReopening` must not be `null`), within `limit`. */
+  async reopenSession(request: LoadSessionRequest, reopening: "resume" | "load", limit: AnswerLimit): Promise<ReopenedSession> {
+    const answer =
       reopening === "resume"
-        ? await this.connection.agent.request(methods.agent.session.resume, request)
-        : await this.connection.agent.request(methods.agent.session.load, request);
+        ? this.connection.agent.request(methods.agent.session.resume, request)
+        : this.connection.agent.request(methods.agent.session.load, request);
+    const response = await answerWithin(this.connection, answer, `session/${reopening}`, limit);
     this.configBySession.set(request.sessionId, response.configOptions ?? []);
     return { configOptions: response.configOptions ?? [], modes: response.modes ?? null };
   }
 
-  async newSession(request: NewSessionRequest): Promise<NewSessionResponse> {
-    const response = await this.connection.agent.request(methods.agent.session.new, request);
+  async newSession(request: NewSessionRequest, limit: AnswerLimit): Promise<NewSessionResponse> {
+    const response = await answerWithin(this.connection, this.connection.agent.request(methods.agent.session.new, request), "session/new", limit);
     this.configBySession.set(response.sessionId, response.configOptions ?? []);
     return response;
   }

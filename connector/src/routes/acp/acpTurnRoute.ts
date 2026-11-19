@@ -79,11 +79,14 @@ export class AcpTurnRoute implements TurnRoute {
       return { kind: "concluded" };
     }
     try {
-      const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen);
+      const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen, execution.stopSignal);
       this.dependencies.registry.add(session);
       return { kind: "ready", session };
     } catch (error) {
-      if (isAuthenticationRequired(error)) {
+      // Stopped while the session opened: the opening's failure is the Stop's, and nothing reached a provider.
+      if (isAborted(execution.stopSignal)) {
+        this.concludeStopped(execution);
+      } else if (isAuthenticationRequired(error)) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_logged_in", "The agent asks for a login.");
         this.fail(execution, "agent_unavailable", "The agent is not logged in.");
       } else if (error instanceof AgentNotInstalledError) {

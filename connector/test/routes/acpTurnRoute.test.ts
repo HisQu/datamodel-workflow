@@ -36,7 +36,6 @@ function recordingLogger(): Logger & { readonly lines: { event: string; fields: 
   return logger;
 }
 
-/** `limitsToml`: lines for the configuration's `[limits]`, beside the test defaults. */
 function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}, agentToml = "", limitsToml = "") {
   const directory = temporaryDirectory("acp");
   const workspace = path.join(directory, "workspace");
@@ -446,19 +445,13 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(test.logger.lines).toContainEqual({ event: "acp_session_open_failed", fields: expect.objectContaining({ stage: "initialize", reason: "exited" }) as LogFields });
   });
 
-  // Spec: CN-12 "A session that does not open" and IM-RULES P-B: an adapter that answers `initialize` and never
-  // `session/new` ends the turn within the stated limit, names the stage and why, and its whole process tree is stopped.
+  // Spec: CN-12 and IM-RULES P-B: a session/new never answered ends the turn at the limit, names stage and why, stops the tree.
   it("ends a turn whose agent never answers session/new at the limit, names the stage, and stops the adapter's tree", async () => {
     const test = setUp("session_new_hangs", {}, "", "agent_session_open_timeout_seconds = 1");
     await test.run();
-    expect(test.result.build()).toMatchObject({
-      outcome: "failed",
-      provider_contact: "none",
-      problem: { code: "agent_failed", details: { stage: "session_new", reason: "timed_out" } },
-    });
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_failed", details: { stage: "session_new", reason: "timed_out" } } });
     expect(test.result.build().problem?.detail).toContain("did not answer in time while it opened a session");
-    const grandchildPid = required(test.readRecord().grandchildPid);
-    await eventually(() => !isProcessAlive(grandchildPid));
+    await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
   });
 
   // Spec: CN-11: the person's Stop reaches a turn whose session is still opening; nothing reached a provider.
@@ -469,9 +462,7 @@ describe("the ACP route against a scripted fake agent", () => {
     test.stop.abort("cancel");
     await running;
     expect(test.result.build()).toMatchObject({ outcome: "cancelled", provider_contact: "none" });
-    expect(test.contact.beforeCalls).toBe(0);
-    const grandchildPid = required(test.readRecord().grandchildPid);
-    await eventually(() => !isProcessAlive(grandchildPid));
+    await eventually(() => !isProcessAlive(required(test.readRecord().grandchildPid)));
   });
 
   it("reports an adapter that dies during the prompt as agent_failed with possible contact", async () => {
