@@ -113,6 +113,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
   let agentControl: RuntimeAgentControl | null = null;
   // One installation per destination, for the agents' bundled programs and uv alike (BA10-04).
   const downloads = new PinnedDownloads({ logger: logger.child({ component: "downloads" }) });
+  // Work started in the background, each with its failure logged; the connector ends only after it.
+  const background = new Set<Promise<void>>();
+  const inBackground = (task: Promise<void>, event: string): void => {
+    const handled: Promise<void> = task.catch(() => { logger.log("error", event); }).finally(() => { background.delete(handled); });
+    background.add(handled);
+  };
   try {
     const journal = TurnJournal.open(path.join(input.serverDirectory, "journal.json"));
     const recovered = journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
@@ -168,9 +174,6 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // API routes are checked in the background: the first start installs GTA (ADR-0020).
     await reporter.discoverAgents();
     agentControl.downloadChosenPrograms();
-    const inBackground = (task: Promise<void>, event: string): void => {
-      task.catch(() => { logger.log("error", event); });
-    };
     inBackground(reporter.refreshApiRoutes(), "api_route_discovery_failed");
     reportKeys = () => {
       // GTA reads the new key now, not at its next periodic check, and lists past its cache.
@@ -240,7 +243,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
           apiKeys,
           gta,
           connectTools: connectDmwTools,
-          routeStatusMayHaveChanged: (routeId) => { void reporter.refreshApiRoute(routeId); },
+          routeStatusMayHaveChanged: (routeId) => { inBackground(reporter.refreshApiRoute(routeId), "api_route_discovery_failed"); },
         }),
       },
     });
@@ -302,10 +305,10 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             inBackground(reporter.refreshModels(message.payload.agent_id), "model_refresh_failed");
             return;
           case "page.open":
-            void page.openSignedIn(message.payload.section).then((outcome) => {
+            inBackground(page.openSignedIn(message.payload.section).then((outcome) => {
               logger.log("info", "page_open_requested", { section: message.payload.section, outcome });
               hub.send(buildConnectorMessage("page.opened", { outcome }, message.message_id));
-            });
+            }), "page_open_failed");
             return;
           case "update.install":
             // The owner's Update (F159): the tray asks the channel, verifies and installs.
@@ -385,6 +388,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     await agentControl?.stop();
     await downloads.stop();
     await approvalPage?.stop();
+    // After what it waits on stopped (GTA, downloads): none of it writes once the connector has ended.
+    await Promise.allSettled(background);
     lock.release();
   }
 }
