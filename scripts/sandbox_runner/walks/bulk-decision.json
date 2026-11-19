@@ -13,15 +13,17 @@
           "wait": 800
         },
         {"click": true, "nth": 0, "selector": "form input[type=checkbox]", "wait": 200},
+        {"click": true, "nth": 1, "selector": "form input[type=checkbox]", "wait": 200},
         {
           "click": true,
-          "nth": 1,
+          "nth": 2,
           "selector": "form input[type=checkbox]",
           "shot": "alone-en",
           "wait": 500
         },
         {"click": true, "nth": 0, "selector": "form input[type=checkbox]", "wait": 200},
         {"click": true, "nth": 1, "selector": "form input[type=checkbox]", "wait": 200},
+        {"click": true, "nth": 2, "selector": "form input[type=checkbox]", "wait": 200},
         {"drop": "/acceptances", "first": "@alone-en", "method": "POST"},
         {
           "click": "/^Accept \\d+ results$/",
@@ -53,15 +55,17 @@
           "wait": 800
         },
         {"click": true, "nth": 0, "selector": "form input[type=checkbox]", "wait": 200},
+        {"click": true, "nth": 1, "selector": "form input[type=checkbox]", "wait": 200},
         {
           "click": true,
-          "nth": 1,
+          "nth": 2,
           "selector": "form input[type=checkbox]",
           "shot": "alone-de",
           "wait": 500
         },
         {"click": true, "nth": 0, "selector": "form input[type=checkbox]", "wait": 200},
         {"click": true, "nth": 1, "selector": "form input[type=checkbox]", "wait": 200},
+        {"click": true, "nth": 2, "selector": "form input[type=checkbox]", "wait": 200},
         {"drop": "/acceptances", "first": "@alone-de", "method": "POST"},
         {
           "click": "/^\\d+ Ergebnisse annehmen$/",

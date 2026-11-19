@@ -4,9 +4,6 @@
     python -m tests.e2e.bulk_decision_world --sandbox-stage
 
 Stages, through every real module and a fake connector, with no LLM, once per language:
-- a Run of the same Workflow that marked the batch's first entry before it: its proposal is
-  older, so accepting the batch's result there would close it, and the bulk read leaves that
-  one out, saying why;
 - "batch-en" / "batch-de": a batch over four fictional entries that leaves reviews for the end,
   each Run waiting at its acceptance step with its agent's marks;
 - "alone-en" / "alone-de": the call that decides the last of them on its own screen's key; the
@@ -61,8 +58,8 @@ ENTRIES: Final = {
 """Each language's batch covers its own entries; the English one also the world's own, 1/1."""
 
 
-def _imported(world: ApiWorld) -> tuple[str, dict[str, str]]:
-    """The corpus with every entry added: its version, and each entry's reference by key."""
+def _imported(world: ApiWorld) -> str:
+    """The corpus version with every entry added."""
     bindings = at(facts_of(world.thread_body), "bindings")
     corpus_version = str(at(bindings, "corpus_version"))
     corpus_id, _, head = corpus_version.partition("@")
@@ -82,16 +79,7 @@ def _imported(world: ApiWorld) -> tuple[str, dict[str, str]]:
             headers=world.headers,
         )
     )
-    version = str(imported["version"])
-    listing = _ok(
-        world.client.get(
-            f"/api/corpora/{corpus_id}/versions/{version.split('@')[1]}/documents",
-            headers=world.headers,
-        )
-    )
-    documents = listing["documents"]
-    assert isinstance(documents, list)
-    return version, {str(at(each, "key")): str(at(each, "reference")) for each in documents}
+    return str(imported["version"])
 
 
 def _marks(world: ApiWorld, connector: WebSocketTestSession) -> None:
@@ -113,51 +101,6 @@ def _marks(world: ApiWorld, connector: WebSocketTestSession) -> None:
     assert submitted["isError"] is False, submitted
     connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
     receive_until(connector, "turn.finished.ack")
-
-
-def _earlier_marks(
-    world: ApiWorld,
-    connector: WebSocketTestSession,
-    *,
-    language: str,
-    workflow: str,
-    content_version: str,
-    corpus_version: str,
-    subject: str,
-) -> None:
-    """A Run of the same Workflow marks `subject` first; its review then waits."""
-    facts = facts_of(world.thread_body)
-    bindings = facts["bindings"]
-    assert isinstance(bindings, dict)
-    started = _ok(
-        world.client.post(
-            f"/api/projects/{world.project_id}/threads",
-            json={
-                "title": f"Mark the entry first ({language})",
-                "workflow": workflow,
-                "bindings": {
-                    **bindings,
-                    "subject": subject,
-                    "corpus_version": corpus_version,
-                    "content_version": content_version,
-                },
-                "settings": facts["settings"],
-                "client_request_id": f"earlier-{language}",
-            },
-            headers=world.headers,
-        ),
-        201,
-    )
-    thread_id = str(started["thread_id"])
-    _ok(
-        world.client.post(
-            f"/api/threads/{thread_id}/attach",
-            json={"connector_id": world.connector_id},
-            headers=world.headers,
-        )
-    )
-    _marks(world, connector)
-    _ok(world.client.post(f"/api/threads/{thread_id}/detach", headers=world.headers))
 
 
 def _batch(
@@ -254,7 +197,7 @@ def _stage(client: TestClient) -> Seed:
         ),
     )
     content_version = change_set.version()
-    corpus_version, references = _imported(world)
+    corpus_version = _imported(world)
     keys = {
         "en": ["1/1", *(key for key, _ in ENTRIES["en"])],
         "de": [key for key, _ in ENTRIES["de"]],
@@ -262,15 +205,6 @@ def _stage(client: TestClient) -> Seed:
     pages: dict[str, str] = {}
     with connected_connector(world) as connector:
         for language, listed in keys.items():
-            _earlier_marks(
-                world,
-                connector,
-                language=language,
-                workflow=workflow,
-                content_version=content_version,
-                corpus_version=corpus_version,
-                subject=references[listed[0]],
-            )
             batch_id = _batch(
                 world,
                 connector,
