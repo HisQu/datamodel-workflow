@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import ValidationError
 
 from dmw.content.public.process import AboxBatchContent, ArtifactContent, ValueKind
-from dmw.data import AgentGeneration, CurationDecisionKind, ResultKey
+from dmw.data import AgentGeneration, BulkDecisionRefusal, CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import ThreadEntryRef
@@ -170,10 +170,12 @@ class ResultAcceptances:
                 details={"field": "choice"},
             )
         assembly = decided_assembly(request)
-        if assembly is not None and bulk is not None:
+        if bulk is not None and (
+            assembly is not None or request.response.get("kind") != DECIDE_RESULTS_RESPONSE
+        ):
             raise DmwError(
                 ErrorCode.OUTPUT_INVALID,
-                "An assembled vita is decided in its own Run, as one.",
+                "Only one result's acceptance step is decided together with others.",
                 details={"field": "bulk"},
             )
         if assembly is not None:
@@ -200,6 +202,8 @@ class ResultAcceptances:
                 details={"extraction": str(source)},
             )
         decision_key = f"{thread.thread_id}:{answer_key}"
+        if bulk is not None:
+            _require_given_by(record, decision_key, bulk)
         text = (comment or "").strip()
         if kind is CurationDecisionKind.ACCEPT or bulk is not None:
             await self._knowledge.require_checks_pass([source], answer_key=decision_key)
@@ -350,6 +354,21 @@ class ResultAcceptances:
             details={"extraction": str(record.facts.key), "thread_id": record.facts.thread_id},
         )
 
+    async def require_given_by(
+        self, thread_id: ThreadId, answers_entry: int, answer_key: str, bulk: BulkMark | None
+    ) -> None:
+        """Refuse an answer recorded already as one of `bulk`'s unless module D's decision
+        for it carries that mark: a result decided on its own, or by another decision
+        together, was not decided by this one (#100, Sol r1 S1). No `bulk`: nothing to ask."""
+        if bulk is None:
+            return
+        loaded = await self._context.runner.load(thread_id)
+        request = next((e for e in loaded.path if e.number == answers_entry), None)
+        if request is None or not isinstance(request.payload, HumanStepRequestedPayload):
+            raise DmwError(ErrorCode.OUTPUT_INVALID, "This entry is no acceptance step.")
+        _, record = await self.admitted(loaded, request.payload)
+        _require_given_by(record, f"{thread_id}:{answer_key}", bulk)
+
     async def curates(self, actor: UserId, record: ExtractionRecord) -> bool:
         """Whether `actor` may decide the result: the one rule the step's answer uses."""
         return self._curation is not None and await self._curation.curates(actor, record)
@@ -361,4 +380,15 @@ def _require_this_step(subject: AcceptanceSubject, thread_id: ThreadId, step_key
             ErrorCode.ILLEGAL_STATE_TRANSITION,
             "This result is decided in another Thread; here it is read-only.",
             details={"review_thread_id": subject.thread_id, "step_key": subject.step_key},
+        )
+
+
+def _require_given_by(record: ExtractionRecord, decision_key: str, bulk: BulkMark) -> None:
+    """Refuse `bulk` for a result that a decision of this answer decided without its mark."""
+    recorded = record.decision_of_answer(decision_key)
+    if recorded is not None and recorded.bulk != bulk:
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "This result was decided apart from this decision.",
+            details={"refusal": BulkDecisionRefusal.RESULT_DECIDED.value},
         )

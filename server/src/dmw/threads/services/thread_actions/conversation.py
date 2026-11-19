@@ -383,6 +383,7 @@ class Conversation:
         async with context.runner.locks.held(thread_id):
             existing = await context.storage.entries.find_by_key(thread_id, key)
             if existing is not None:
+                await self._acceptances.require_given_by(thread_id, answers_entry, key, bulk)
                 return existing.entry()
             loaded = await context.runner.load(thread_id)
             open_step = loaded.view.open_human_step
@@ -424,7 +425,7 @@ class Conversation:
             for text in (comment, choice):
                 if text is not None:
                     context.screening.reject_secrets(text, field="answer")
-            if response_kind == DECIDE_RESULTS_RESPONSE:
+            if response_kind == DECIDE_RESULTS_RESPONSE or bulk is not None:
                 await self._acceptances.decide(
                     loaded,
                     request.payload,

@@ -13,25 +13,30 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.process import StepContent
 from dmw.data import BulkDecisionRefusal, BulkMark, CurationDecisionKind, InstanceDataFacts
 from dmw.kernel.checks import ClaimKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VersionRef
 from dmw.threads import BatchItemState, ChosenAcceptance
+from dmw.threads.batches.services.acceptances import bulk_mark
 from dmw.threads.knowledge_recording.bulk_acceptances import BulkStepRefusal
 from tests.data.knowledge import fictional_facts as fictional
 from tests.threads.batch_support import planned_batch, with_entries
+from tests.threads.hub_support import connected
 from tests.threads.knowledge_recording.acceptance_support import (
     CURATOR,
     accept_workflow,
     recorded_result,
 )
+from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.data import DecidedExtraction, ExtractionRecord, ResultKey, ResultReference
     from dmw.kernel.checks import ReasoningProfile
-    from dmw.kernel.ids import BatchId, UserId
+    from dmw.kernel.ids import BatchId, ThreadId, UserId
     from dmw.threads import BulkOutcome
     from tests.threads.support import World
 
@@ -70,26 +75,31 @@ def _uncertain(world: World, source: ResultKey, *, output_entry: int) -> ResultK
 async def _waiting_in_a_batch(
     world: World, sources: Sequence[ResultKey]
 ) -> tuple[BatchId, list[ChosenAcceptance]]:
-    """Each result waiting at its acceptance step in the Run of one item of a batch. The
-    items are linked to the Runs as the batch's sync links its children, so the test needs
-    no connector."""
+    """Each result waiting at its acceptance step in the Run of one item of a batch."""
     steps = [
         await world.threads.knowledge.acceptance_threads.ensure(source, CURATOR)
         for source in sources
     ]
-    batch = await planned_batch(world, await with_entries(world, len(sources)))
+    return await _items_of_a_batch(world, [step.thread_id for step in steps])
+
+
+async def _items_of_a_batch(
+    world: World, runs: Sequence[ThreadId]
+) -> tuple[BatchId, list[ChosenAcceptance]]:
+    """A batch whose items are these Runs, each waiting for a person, and the steps they
+    wait at. The items are linked as the batch's sync links its children, so the test needs
+    no connector."""
+    async with connected(world):
+        batch = await planned_batch(world, await with_entries(world, len(runs)))
     items = world.threads.batches.storage.items
-    for item, step in zip(await items.all_of(batch.batch_id), steps, strict=True):
-        changes = {
-            "thread_id": step.thread_id.value,
-            "state": BatchItemState.WAITING_FOR_HUMAN.value,
-        }
+    for item, run in zip(await items.all_of(batch.batch_id), runs, strict=True):
+        changes = {"thread_id": run.value, "state": BatchItemState.WAITING_FOR_HUMAN.value}
         assert await items.update(item, changes, now=datetime.now(UTC)) is not None
     chosen = []
-    for step in steps:
-        waiting = (await world.threads.runner.load(step.thread_id)).view.open_human_step
-        assert waiting is not None, "the acceptance step waits for a curator"
-        chosen.append(ChosenAcceptance(step.thread_id, waiting.request_entry))
+    for run in runs:
+        waiting = (await world.threads.runner.load(run)).view.open_human_step
+        assert waiting is not None, "the step waits for a person"
+        chosen.append(ChosenAcceptance(run, waiting.request_entry))
     return batch.batch_id, chosen
 
 
@@ -161,7 +171,7 @@ async def test_one_decision_decides_what_may_go_together_and_leaves_the_rest_ope
     assert left.chosen == chosen[2]
     assert left.refusal.details["refusal"] == BulkDecisionRefusal.UNCERTAIN_STATEMENT.value
     marks = {world.knowledge.decided[str(source)].bulk for source in (plain, second)}
-    assert marks == {BulkMark(bulk_id="bulk-1", size=3)}, "one decision, told apart"
+    assert marks == {bulk_mark(batch_id, chosen, "bulk-1")}, "one decision, told apart"
     assert world.knowledge.decided[str(plain)].kind is CurationDecisionKind.ACCEPT
     assert str(uncertain) not in world.knowledge.decided, "the uncertain one stays open"
     again = await bulk.of_threads(runs, CURATOR, checked=False)
@@ -303,22 +313,84 @@ async def test_an_answer_stopped_between_its_two_writes_is_finished_by_its_retry
         assert (await _decide(world, batch_id, chosen, "accept")).decided == len(chosen)
 
     assert world.knowledge.decided[str(source)] == decided, "decided once"
-    assert decided.bulk == BulkMark(bulk_id="bulk-1", size=2)
+    assert decided.bulk == bulk_mark(batch_id, chosen, "bulk-1")
     loaded = await world.threads.runner.load(chosen[0].thread_id)
     assert loaded.view.open_human_step is None, "the Run recorded the answer"
 
 
-async def test_a_decision_given_again_settles_as_it_was_given(world: World) -> None:
-    """Spec: #100: a decision given together stays as it was given. Given again, by the
-    same request or another, it settles as it did, and its results stay marked with the
-    first decision only."""
-    (source, _), batch_id, chosen = await _two_checked(world)
-    await _decide(world, batch_id, chosen, "accept")
-    decided = world.knowledge.decided[str(source)]
+async def test_a_decision_counts_only_what_it_decided(world: World) -> None:
+    """Spec: #100 (Sol r1 S1): a decision together reports as its own only the results it
+    decided. The same request again settles as it did; another decision together, or one
+    naming a result its own screen decided first, leaves that result open as decided
+    already, and its decision keeps the mark it was written with, or none."""
+    (source, other), batch_id, chosen = await _two_checked(world)
+    await world.threads.conversation.record_human_input(
+        chosen[1].thread_id,
+        answers_entry=chosen[1].request_entry,
+        comment=None,
+        choice="accept",
+        result=None,
+        client_key=f"result-{chosen[1].request_entry}-accept",
+        actor=CURATOR,
+    )
 
+    first = await _decide(world, batch_id, chosen, "accept")
     again = await _decide(world, batch_id, chosen, "accept")
-    other = await _decide(world, batch_id, chosen, "accept", request_key="bulk-2")
+    later = await _decide(world, batch_id, chosen, "accept", request_key="bulk-2")
 
-    assert (again.decided, again.left_open) == (other.decided, other.left_open) == (2, ())
-    assert world.knowledge.decided[str(source)] == decided
-    assert decided.bulk == BulkMark(bulk_id="bulk-1", size=2)
+    assert first.decided == again.decided == 1
+    assert later.decided == 0
+    refusals = [left.refusal.details["refusal"] for left in later.left_open]
+    assert refusals == [BulkDecisionRefusal.RESULT_DECIDED.value] * 2
+    assert world.knowledge.decided[str(source)].bulk == bulk_mark(batch_id, chosen, "bulk-1")
+    assert world.knowledge.decided[str(other)].bulk is None, "decided on its own screen"
+
+
+_CHOICE_STEP: Final = StepContent.model_validate(
+    {
+        "kind": "step",
+        "definition": {
+            "kind": "human",
+            "name": "Choose a fictional way on",
+            "description": "A person chooses.",
+            "instructions": "Choose.",
+            "inputs": {},
+            "response": {
+                "kind": "choice",
+                "options": [
+                    {"key": "accept", "label": "Accept"},
+                    {"key": "reject", "label": "Reject"},
+                ],
+            },
+        },
+    }
+)
+
+
+async def test_only_result_acceptance_steps_take_a_decision_together(world: World) -> None:
+    """Spec: #100 (Sol r1 S3): a decision together decides results. Runs waiting at
+    another step that offers the same choices stay open, and nothing is answered."""
+    proposal = Proposal(world)
+    choose = await proposal.add(_CHOICE_STEP)
+    shipped = VersionRef.parse(await proposal.add(workflow([use("choose", choose)])))
+    await proposal.merge()
+    runs = []
+    for key in ("first", "second"):
+        started = await world.threads.starts.start(
+            project_id=world.project_id,
+            title="A fictional run",
+            workflow=shipped,
+            bindings=world.bindings,
+            settings=world.settings(),
+            actor=world.host,
+            client_key=f"choice-{key}",
+        )
+        runs.append(started.thread.thread_id)
+    batch_id, chosen = await _items_of_a_batch(world, runs)
+
+    outcome = await _decide(world, batch_id, chosen, "accept")
+
+    assert outcome.decided == 0
+    assert {left.refusal.code for left in outcome.left_open} == {ErrorCode.OUTPUT_INVALID}
+    for run in runs:
+        assert (await world.threads.runner.load(run)).view.open_human_step is not None

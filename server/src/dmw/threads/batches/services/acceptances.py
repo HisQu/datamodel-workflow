@@ -14,6 +14,7 @@ it (`Extractions.decide`).
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Final, final
@@ -32,6 +33,19 @@ if TYPE_CHECKING:
 
 BULK_MINIMUM: Final = 2
 """A decision together decides two results or more; one is decided on its own."""
+
+
+def bulk_mark(batch_id: BatchId, chosen: Sequence[ChosenAcceptance], request_key: str) -> BulkMark:
+    """The mark of one decision together: its request's key bound to the batch and the chosen
+    steps, so a retry of the request keeps it and another selection under the same key gets
+    its own (Sol r1 S4)."""
+    parts = [
+        request_key,
+        str(batch_id),
+        *sorted(f"{c.thread_id}:{c.request_entry}" for c in chosen),
+    ]
+    digest = hashlib.sha256("\n".join(parts).encode()).hexdigest()[:32]
+    return BulkMark(bulk_id=digest, size=len(chosen))
 
 
 def answer_key(request_entry: int, choice: str) -> str:
@@ -100,7 +114,7 @@ class BatchAcceptances:
                 "A chosen Run is no item of the batch.",
                 details={"resource_kind": "thread", "id": outside[0]},
             )
-        bulk = BulkMark(bulk_id=request_key, size=len(chosen))
+        bulk = bulk_mark(batch_id, chosen, request_key)
         decided = 0
         left_open: list[LeftOpen] = []
         for each in chosen:

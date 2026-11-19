@@ -1072,7 +1072,10 @@ a result through one rule (`principal_curates`), the same for the routes and the
   is decided, holds an `unresolved` statement or would close another proposal of its lineage;
   D asks it again at its lineage read before the write, so a decision together closes
   nothing. Its checks must pass, a rejection's too (`checks_refusal`). A result left out
-  stays open, with why. The browser holds the set until the first write.
+  stays open, with why; one its own screen or another decision decided first counts as
+  decided already, not as this decision's. The mark's `bulk_id` binds the request's key to
+  the batch and the chosen steps. Only a result's own acceptance step takes the answer.
+  The browser holds the set until the first write.
 - **Removed:** `POST /knowledge-data/extractions/{t}/{e}/decisions`, the free curation route
   (ADR-0026 Q8, Johannes: no deprecated route beside the steps).
 - A decided result with no subject (decided before this) stays history: nothing opens for it.

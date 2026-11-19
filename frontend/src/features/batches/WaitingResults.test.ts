@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { decideBatchAcceptances, readBatchAcceptances, type Batch, type BatchAcceptances, type WaitingAcceptance } from "../../api/threads/batchesApi";
+import type * as BatchesApi from "../../api/threads/batchesApi";
 import { UiErrorException } from "../../errors/uiError";
 import { WaitingResults } from "./WaitingResults";
 
@@ -17,7 +18,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string, options?: { reason?: string }) => (options?.reason === undefined ? key : `${key}:${options.reason}`), i18n: { resolvedLanguage: "en" } }),
 }));
 vi.mock("../../api/threads/batchesApi", async (original) => ({
-  ...(await original<typeof import("../../api/threads/batchesApi")>()),
+  ...(await original<typeof BatchesApi>()),
   readBatchAcceptances: vi.fn(),
   decideBatchAcceptances: vi.fn(),
 }));
@@ -63,7 +64,7 @@ async function click(label: string): Promise<void> {
 
 async function openAccept(): Promise<void> {
   vi.mocked(readBatchAcceptances).mockResolvedValue(READ);
-  await act(async () => { root.render(createElement(WaitingResults, { batch: BATCH, onChanged: () => undefined })); });
+  act(() => { root.render(createElement(WaitingResults, { batch: BATCH, onChanged: () => undefined })); });
   await settle();
   expect(container.textContent).not.toContain("batches.acceptances.offerAccept");
   await click("batches.acceptances.check");
