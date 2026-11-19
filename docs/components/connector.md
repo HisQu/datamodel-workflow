@@ -282,7 +282,7 @@ local tool calls (kind, status, title, workspace-relative paths; no content), us
 agent's name and version and the LLM actually selected, and whether the session was
 continued, fresh, isolated or resumed.
 
-What leaves the PC in three kinds ([ADR-0045](../adr/0045-connector-sets-up-the-pc.md) D-4; the
+What leaves the PC in three kinds ([ADR-0046](../adr/0046-connector-sets-up-the-pc.md) D-4; the
 identity fields' scope is the orchestrator's provisional decision of 15 Nov):
 - **Failure texts** are DMW's wording only; another program's text stays in the PC's log.
 - **Identity fields** (the agent's name and version, the LLM ID it confirms, uv's version) are
@@ -848,7 +848,7 @@ Node. A runtime now has a `prepare` step before the tool's time starts; Node's d
 | Child processes | refused by the permission model | refused by the audit hook; on Windows also by a job object (one process), on macOS by `RLIMIT_NPROC` 0 |
 | Network | not governed (review is the boundary) | sockets and DNS lookups refused by the audit hook |
 | Memory | `--max-old-space-size` | the memory it really holds, never its address space (#208): a Windows job object (committed memory); elsewhere the launcher, as its supervising parent, ends it once its resident memory passes the limit |
-| Threads | not set | the numeric libraries' thread pools (`OMP_NUM_THREADS`, MKL, OpenBLAS, Accelerate, numexpr, rayon) get the step's share of this PC's cores: the cores the system offers the connector, divided by `limits.maximum_concurrent_tool_runs`, at least one (#207; [ADR-0045](../adr/0045-connector-sets-up-the-pc.md) D-3) |
+| Threads | not set | the numeric libraries' thread pools (`OMP_NUM_THREADS`, MKL, OpenBLAS, Accelerate, numexpr, rayon) get the step's share of this PC's cores: the cores the system offers the connector, divided by `limits.maximum_concurrent_tool_runs`, at least one (#207; [ADR-0046](../adr/0046-connector-sets-up-the-pc.md) D-3) |
 | Time, output size, process-tree kill, stderr cap | the `ToolRunner`'s, the same for both | |
 
 **Honest limits.** Python has no permission model. The launcher's audit hook (PEP 578) is
@@ -884,7 +884,7 @@ writes `ready.json` last, so a half install is never used. uv gets the connector
 proxy variables only, never a key. `[tool_runtimes.python]`: `enabled`,
 `python_preference`, `find_links` (folders of first-party wheels such as the annual-report
 converter), `install_timeout_seconds`, `uv_cache_directory`, `torch_backend` (3 Nov, GPU-1;
-[ADR-0045](../adr/0045-connector-sets-up-the-pc.md) D-3): uv's `--torch-backend` for both steps, default `auto`, so a tool that
+[ADR-0046](../adr/0046-connector-sets-up-the-pc.md) D-3): uv's `--torch-backend` for both steps, default `auto`, so a tool that
 needs PyTorch gets the build for this PC's graphics card from PyTorch's own index, and `cpu`
 opts out; any other value is refused when the file is read. Only PyTorch's own packages come from that index; wheels only and every hash checked
 stay. The CUDA build is a far larger first download, which `install_timeout_seconds` has to

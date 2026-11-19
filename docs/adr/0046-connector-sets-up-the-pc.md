@@ -1,4 +1,4 @@
-# ADR-0045: The connector sets up the PC from what reviewed tools name by digest
+# ADR-0046: The connector sets up the PC from what reviewed tools name by digest
 
 - Status: accepted by the orchestrator on Johannes's delegation of 19 Nov 15:27; he may reverse
   ([his words](../sources/johannes-intent-2026-10-27-frontend.md), "Stop reinventing components; and
