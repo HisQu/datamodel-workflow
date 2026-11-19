@@ -149,7 +149,8 @@ def readiness_cases(
     check results by check ID; `rehearsals` each positive example's evidence rehearsal by its
     check ID, `not_checked` where none is given."""
     cases: list[ReadinessCase] = []
-    positive: set[str] = set()
+    admitted: set[str] = set()
+    """The positive examples that conform and are admitted: a question witnesses only over one."""
     for example in checks.test_data:
         result = results.get(example.check_id)
         if example.expected_violations:
@@ -159,10 +160,12 @@ def readiness_cases(
                 )
             )
             continue
-        positive.add(example.check_id)
-        cases.append(
-            _positive_example(example.check_id, example.title, result, admissions[example.check_id])
+        case = _positive_example(
+            example.check_id, example.title, result, admissions[example.check_id]
         )
+        if case.witness:
+            admitted.add(example.check_id)
+        cases.append(case)
         cases.append((rehearsals or {}).get(example.check_id) or _not_rehearsed(example))
     for question in checks.question_checks[CheckedGraph.MODEL]:
         if question.test_data is None:
@@ -175,7 +178,7 @@ def readiness_cases(
         )
         expected = question.expected
         recovers_rows = isinstance(expected, ExactSolutions) and bool(expected.rows)
-        if case.status is CheckStatus.PASSED and recovers_rows and question.test_data in positive:
+        if case.status is CheckStatus.PASSED and recovers_rows and question.test_data in admitted:
             case = ReadinessCase(
                 case.kind, case.check_id, case.title, case.status, case.summary, witness=True
             )

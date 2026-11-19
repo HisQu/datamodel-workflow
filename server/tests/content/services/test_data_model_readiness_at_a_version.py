@@ -22,6 +22,7 @@ from dmw.content.public.project import (
 from dmw.content.public.services import ReadinessCaseKind
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.instance_iris import LOCAL_ENTITY_NAMESPACE
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins
 
@@ -38,6 +39,11 @@ NAME_SHAPES: Final = (
     + "ex:MonkShape a sh:NodeShape ; sh:targetClass ex:Monk ;\n"
     + "    sh:property [ sh:path ex:name ; sh:minCount 1 ] .\n"
 )
+ULRICH: Final = (
+    f"@prefix entity: <{LOCAL_ENTITY_NAMESPACE}> .\n"
+    + 'entity:ulrich a ex:Monk ; ex:name "Ulrich" .\n'
+)
+"""An individual the agent names, as admission permits (`entity:`)."""
 NAME_QUERY: Final = (
     f"PREFIX ex: <{FICTIONAL_NAMESPACE}>\nSELECT ?name WHERE {{ ?monk a ex:Monk ; ex:name ?name }}"
 )
@@ -61,7 +67,7 @@ async def test_a_version_whose_example_uses_an_undeclared_property_is_not_ready_
                     name="A named monk",
                     input_text="Ulrich, a fictional monk.",
                     source=None,
-                    output_turtle=PREFIXES + 'ex:ulrich a ex:Monk ; ex:name "Ulrich" .',
+                    output_turtle=PREFIXES + ULRICH,
                     notes="",
                     tags=(),
                     expected_violations=(),
@@ -107,6 +113,8 @@ async def test_a_version_whose_example_uses_an_undeclared_property_is_not_ready_
     assert before.status is CheckStatus.FAILED
     failed = {case.kind for case in before.cases if case.status is CheckStatus.FAILED}
     assert failed == {ReadinessCaseKind.POSITIVE_EXAMPLE, ReadinessCaseKind.SHAPE_TERMS}
+    (refused,) = (c for c in before.cases if c.kind is ReadinessCaseKind.POSITIVE_EXAMPLE)
+    assert f"<{FICTIONAL_NAMESPACE}name> is no property of the bound data model" in refused.summary
 
     view = await content.project_change_sets.propose_change_set(
         project_id=project,

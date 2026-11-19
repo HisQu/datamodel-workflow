@@ -4,7 +4,8 @@ can never be met by admitted data, however green its own checks are.
 
 Classes (`sh:targetClass`, `sh:class`) must be classes of the model, and the properties of a
 path (`sh:path`, with sequence, alternative, inverse and repeated paths) and of
-`sh:targetSubjectsOf` and `sh:targetObjectsOf` must be properties of it, both read from the
+`sh:targetSubjectsOf`, `sh:targetObjectsOf` and the comparison constraints (`sh:equals`,
+`sh:disjoint`, `sh:lessThan`, `sh:lessThanOrEquals`) must be properties of it, both read from the
 same inventory the terms gate uses (`instance_data.py`). The terms of the W3C vocabularies
 are the languages' own and always resolve; individuals and values (`sh:targetNode`,
 `sh:hasValue`, `sh:in`) need no declaration. Nothing is fetched: what the model's closure
@@ -43,7 +44,14 @@ class UnresolvedShapeTerm:
 
 
 _CLASS_PREDICATES: Final = ("targetClass", "class")
-_PROPERTY_PREDICATES: Final = ("targetSubjectsOf", "targetObjectsOf")
+_PROPERTY_PREDICATES: Final = (
+    "targetSubjectsOf",
+    "targetObjectsOf",
+    "equals",
+    "disjoint",
+    "lessThan",
+    "lessThanOrEquals",
+)
 _NESTED_PATHS: Final = ("inversePath", "zeroOrMorePath", "oneOrMorePath", "zeroOrOnePath")
 
 

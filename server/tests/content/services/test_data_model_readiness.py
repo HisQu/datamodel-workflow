@@ -212,6 +212,24 @@ def test_an_example_refused_as_instance_data_fails_readiness() -> None:
     assert "is no property of the bound data model" in example.summary
 
 
+def test_a_question_over_a_refused_example_is_no_witness() -> None:
+    """Rows recovered from an example the admission refuses show nothing about admitted data."""
+    cases = readiness_cases(
+        _checks(AMOUNT),
+        {
+            POSITIVE.check_id: _result(POSITIVE.check_id, CheckStatus.PASSED, CheckKind.TEST_DATA),
+            AMOUNT.check_id: _result(
+                AMOUNT.check_id, CheckStatus.PASSED, CheckKind.COMPETENCY_QUESTION
+            ),
+        },
+        {POSITIVE.check_id: REFUSED},
+        {},
+    )
+
+    (question,) = (case for case in cases if case.kind is ReadinessCaseKind.QUESTION)
+    assert not question.witness
+
+
 def test_a_failing_question_fails_readiness_whatever_else_passes() -> None:
     status, summary = _verdict(statuses={NO_UNSOURCED.check_id: CheckStatus.FAILED})
 
@@ -258,6 +276,18 @@ def test_a_shape_naming_an_undeclared_property_fails_readiness() -> None:
                 (f"{EX}other", ShapeTermRole.PROPERTY, "sh:path"),
             },
             id="terms inside complex paths",
+        ),
+        pytest.param(
+            "ex:S sh:targetClass ex:Figure ; sh:property [ sh:path ex:amount ; "
+            "sh:equals ex:same ; sh:disjoint ex:apart ; sh:lessThan ex:more ; "
+            "sh:lessThanOrEquals ex:most ] .",
+            {
+                (f"{EX}same", ShapeTermRole.PROPERTY, "sh:equals"),
+                (f"{EX}apart", ShapeTermRole.PROPERTY, "sh:disjoint"),
+                (f"{EX}more", ShapeTermRole.PROPERTY, "sh:lessThan"),
+                (f"{EX}most", ShapeTermRole.PROPERTY, "sh:lessThanOrEquals"),
+            },
+            id="properties a comparison constraint names",
         ),
         pytest.param(
             "ex:S sh:targetClass owl:Class ; sh:property [ sh:path rdfs:label ; sh:datatype "
