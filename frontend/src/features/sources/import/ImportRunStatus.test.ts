@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { listSourceConnections, type ConnectionStatusView, type SourceConnection } from "../connections/sourceConnectionsApi";
 import ImportRunStatus from "./ImportRunStatus";
 
@@ -21,7 +23,7 @@ function setVisibility(visibility: DocumentVisibilityState) {
   Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
 }
 async function renderWatching(onStarted = vi.fn()) {
-  await act(async () => { root.render(createElement(ImportRunStatus, { projectId: "project", sourceId: "source", commit: null, onStarted, patienceMinutes: 15 })); await vi.advanceTimersByTimeAsync(0); });
+  await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ImportRunStatus, { projectId: "project", sourceId: "source", commit: null, onStarted, patienceMinutes: 15 })))); await vi.advanceTimersByTimeAsync(0); });
 }
 async function wait(milliseconds: number) {
   await act(async () => { await vi.advanceTimersByTimeAsync(milliseconds); });

@@ -21,8 +21,11 @@ const POLL_MILLISECONDS = 3000;
  */
 export default function ImportRunStatus({ projectId, sourceId, commit, onStarted, patienceMinutes = null }: { projectId: string; sourceId: string; commit: string | null; onStarted?: (threadId: string) => void; patienceMinutes?: number | null }) {
   const { t } = useTranslation();
-  // Each read keeps its time, so a value kept while the page was hidden never ends the wait.
-  const load = useCallback((signal: AbortSignal) => listSourceConnections(projectId, signal).then((views) => ({ views, readAt: Date.now() })), [projectId]);
+  // Each read keeps the time it started, so neither a value kept while the page was hidden nor a read begun before the deadline ends the wait.
+  const load = useCallback((signal: AbortSignal) => {
+    const readAt = Date.now();
+    return listSourceConnections(projectId, signal).then((views) => ({ views, readAt }));
+  }, [projectId]);
   const { state, refresh } = useLoad(load);
   const [watchedSince] = useState(() => Date.now());
   const read = state.status === "loaded" ? state.value : null;
