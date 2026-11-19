@@ -248,7 +248,7 @@ SERVER_RULES: Final = (
     (
         "sidecar-write",
         ("server/src/dmw/content/git_host",),
-        (),
+        ("server/src/dmw/content/git_host/sidecars.py",),
         "write a git host sidecar through one persistence helper (CP-17)",
         sidecar_write_sites,
     ),

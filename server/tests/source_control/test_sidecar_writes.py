@@ -70,7 +70,7 @@ def test_a_write_removes_what_a_dead_writer_of_that_file_left_and_nothing_else(
     being_written = tmp_path / "dmw-host.fedcba9876543210.tmp"
     others = [
         "dmw-host.tmp",
-        "dmw-host.0123456789ABCDEF.tmp",
+        "dmw-host.ABCDEF0123456789.tmp",
         "dmw-host.0123456789abcde.tmp",
         "dmw-connections.0123456789abcdef.tmp",
     ]
