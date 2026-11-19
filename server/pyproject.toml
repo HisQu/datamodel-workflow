@@ -306,7 +306,17 @@ name = "Threads (C): other code imports only the package itself, never its submo
 type = "protected"
 protected_modules = ["dmw.threads.**"]
 allowed_importers = ["dmw.threads"]
-broken_contract_guidance = "Export what you need from dmw.threads (its __init__) and import it from there."
+# The public areas: one module per area, each only re-exporting (Q-132, as content's).
+ignore_imports = ["dmw.** -> dmw.threads.public.*"]
+broken_contract_guidance = "Export what you need from dmw.threads (its __init__), or from its area module in dmw.threads.public (batches), and import it from there."
+
+[[tool.importlinter.contracts]]
+id = "threads-public-only-outside"
+name = "Threads (C) never imports its own public sub-modules, so they add no import cycles (Q-132)"
+type = "protected"
+protected_modules = ["dmw.threads.public.*"]
+allowed_importers = ["dmw.accounts", "dmw.content", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
+broken_contract_guidance = "Inside dmw.threads, import the defining submodule, never dmw.threads.public."
 
 [[tool.importlinter.contracts]]
 id = "data-internals-private"

@@ -123,6 +123,7 @@ Owner: DMW server.
     - **`preparation/`** Turn preparation: the catalogue, preamble and context an agent turn is built from.
       - **`step_catalogue/`** The step catalogue: what a step may name, with the built-in batch and memory clean-up tool interfaces (W-12, W-14, processes.md P-3).
     - **`protocol/`** The connector protocol `dmw-connector/1`: the Pydantic models every message is checked against, their JSON Schema export, and frame decoding (connector-protocol.md, ADR-0011).
+    - **`public/`** The public areas of Threads (module C), one module per area, as project content's (Q-132).
     - **`run_erasure/`** Erasing Runs with everything they produced, on a list a person confirmed (F158 part 3).
       - **`persistence/`** Stored records the erasure of Runs reads and removes, and its audit record.
     - **`run_removal/`** Removing a Run with the records that are only its own, unless something keeps it: the one removal of Runs in module C. Its callers decide which Runs, and what keeps one.
@@ -237,6 +238,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `content-internals-private` | protected | Project content (B): other code imports only the package and its public sub-modules in dmw.content.public (Q-132) |
 | `content-public-only-outside` | protected | Project content (B) never imports its own public sub-modules, so they add no import cycles (Q-132) |
 | `threads-internals-private` | protected | Threads (C): other code imports only the package itself, never its submodules |
+| `threads-public-only-outside` | protected | Threads (C) never imports its own public sub-modules, so they add no import cycles (Q-132) |
 | `data-internals-private` | protected | Knowledge data (D): other code imports only the package itself, never its submodules |
 | `transfer-adapters-skip-thread-storage` | forbidden | Threads' transfer adapters (source reads, tool uploads) take an admitted tool turn; they don't read Thread turns or entries from storage |
 | `threads-layers` | layers | Threads (C): sub-packages import only layers below them, down to the connector protocol |

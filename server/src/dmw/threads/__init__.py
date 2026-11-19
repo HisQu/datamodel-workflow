@@ -7,28 +7,11 @@ hands off and searches. Holds the connector hub (connector-protocol.md) and the 
 live hub (T-15).
 
 May import project content (B), knowledge data (D) and the kernel. Other modules and the
-API use only what this package exports; module A reaches it through the ports in
-`ports.py`, filled in by the composition root.
+API use only what this package exports, and the batch area's names from
+`dmw.threads.public.batches`, as content's public areas (Q-132); module A reaches it through
+the ports in `ports.py`, filled in by the composition root.
 """
 
-from dmw.threads.batches import (
-    BatchItemRecord,
-    BatchItemState,
-    BatchListing,
-    BatchRecord,
-    BatchRequest,
-    BatchSettings,
-    BatchSource,
-    BatchState,
-    BatchView,
-    ChunkState,
-    HumanStepHandling,
-    ItemProblem,
-    PauseReason,
-    RouteCondition,
-    UsageSum,
-)
-from dmw.threads.batches.services.acceptances import BulkOutcome, ChosenAcceptance
 from dmw.threads.capabilities.matching import RequirementEvaluation
 from dmw.threads.capabilities.resolution import (
     CapabilityClaim,
@@ -117,7 +100,6 @@ from dmw.threads.domain.viewer_actions import (
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.versions import FrozenSourceVersion
 from dmw.threads.import_retirements.service import RetirementReport
-from dmw.threads.knowledge_recording.bulk_acceptances import BulkStepRefusal, WaitingAcceptances
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
 from dmw.threads.live.messages import (
@@ -285,20 +267,9 @@ __all__ = [
     "AuthenticatedConnectorIdentity",
     "AutoSettlePolicy",
     "AutomaticHost",
-    "BatchItemRecord",
-    "BatchItemState",
-    "BatchListing",
-    "BatchRecord",
-    "BatchRequest",
-    "BatchSettings",
-    "BatchSource",
-    "BatchState",
-    "BatchView",
     "BinaryFrame",
     "BrowserSocket",
     "BrowserToServerMessage",
-    "BulkOutcome",
-    "BulkStepRefusal",
     "CallLine",
     "CapabilityClaim",
     "CapabilityReport",
@@ -306,8 +277,6 @@ __all__ = [
     "ChangeSetCuration",
     "ChangeSetResult",
     "ChangeSetReviewAnswer",
-    "ChosenAcceptance",
-    "ChunkState",
     "CleanupReport",
     "CloseCode",
     "ConnectorConnection",
@@ -332,13 +301,11 @@ __all__ = [
     "HostOfferState",
     "HtmlPageFilter",
     "HtmlPageListing",
-    "HumanStepHandling",
     "ImportedExample",
     "InstanceDataSet",
     "InstanceEvidence",
     "InstanceStatement",
     "IssuedSessionToken",
-    "ItemProblem",
     "KeepMemoryAnswer",
     "KeptInputChange",
     "KeyBudget",
@@ -372,7 +339,6 @@ __all__ = [
     "PageSection",
     "ParticipantDirectory",
     "PassageAnswer",
-    "PauseReason",
     "PcRequestUnanswered",
     "PendingToolApproval",
     "PermissionSource",
@@ -402,7 +368,6 @@ __all__ = [
     "RetirementReport",
     "ReviewAnswer",
     "RouteCapabilities",
-    "RouteCondition",
     "RouteOption",
     "RouteOptionListing",
     "RouteUnavailability",
@@ -473,9 +438,7 @@ __all__ = [
     "Unsubscribe",
     "UnsubscribeProject",
     "UpdateRequested",
-    "UsageSum",
     "ViewerPermissions",
-    "WaitingAcceptances",
     "WorkflowEventKind",
     "WorkflowPick",
     "WorkflowSaving",

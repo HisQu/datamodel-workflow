@@ -15,7 +15,8 @@ from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
 from dmw.content.public.corpus import ResolvedScope, SourceScope
 from dmw.content.public.process import AboxBatchContent, BatchUnit
 from dmw.data import BulkDecisionRefusal
-from dmw.threads import (
+from dmw.threads import ThreadSettings, TurnOutcome
+from dmw.threads.public.batches import (
     BatchItemRecord,
     BatchItemState,
     BatchListing,
@@ -30,8 +31,6 @@ from dmw.threads import (
     ItemProblem,
     PauseReason,
     RouteCondition,
-    ThreadSettings,
-    TurnOutcome,
     UsageSum,
     WaitingAcceptances,
 )

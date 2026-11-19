@@ -825,6 +825,8 @@ budget fill, connecting paths inside the slice, a whole-pool example profile, an
 Exported from `dmw.content` and its public sub-modules only (Q-132): the root builds the
 module, and `dmw.content.public.services`, `.process`, `.corpus`, `.project`, `.reviews`,
 `.versioning` and `.git_host` export the rest (contract `content-internals-private`).
+Threads' batch area follows the same pattern, as `dmw.threads.public.batches` (contract
+`threads-public-only-outside`).
 Build with
 `build_content_module(settings, connection, check_engine)`. Calls are async; Git work
 runs in a worker thread. "Not found" is always `resource_not_found` with
