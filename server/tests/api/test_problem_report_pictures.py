@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
+NO_SUCH_ISSUE = "01934f6e-0000-7000-8000-00000000c001"
 TWO_MEGABYTES = 2 * 1024 * 1024  # F13 and F14: "at most 2 MB", in binary megabytes
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x01" * 64
 SVG = b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"
@@ -176,9 +177,21 @@ def test_these_routes_write_to_problem_reports_only(installation: _Installation)
     )
     assert opened.status_code == 201, opened.text
     elsewhere = opened.json()["issue"]["issue_id"]
-    # Its opener may do anything in that project; it is still no problem report.
-    _assert_problem(
-        installation.add(elsewhere, PNG, by=administrator),
+    # Its opener may do anything in that project; it is still no problem report, and the answer
+    # says no more than it does for an issue that does not exist.
+    refused = _assert_problem(
+        installation.add(elsewhere, PNG, by=administrator), status=404, code="resource_not_found"
+    )
+    missing = _assert_problem(
+        installation.add(NO_SUCH_ISSUE, PNG, by=administrator),
         status=404,
         code="resource_not_found",
     )
+    assert refused["detail"] == missing["detail"]
+    assert _without_issue_id(refused) == _without_issue_id(missing)
+
+
+def _without_issue_id(problem: dict[str, object]) -> dict[str, object]:
+    details = problem["details"]
+    assert isinstance(details, dict)
+    return {key: value for key, value in details.items() if key != "issue_id"}

@@ -133,9 +133,16 @@ def _dmw_project(request: Request) -> ProjectId:
 
 async def _problem_report(issue_id: str, request: Request, caller: ContentCaller) -> Issue:
     """The issue, if it is a problem report: an issue on the installation's DMW project. Any
-    other issue is no problem report, whatever the caller may do elsewhere."""
-    issue = await caller.content.discussions.issue(IssueId.parse(issue_id))
-    if issue.project_id != _dmw_project(request):
+    other issue is no problem report, whatever the caller may do elsewhere, and is answered as
+    one that does not exist, word for word."""
+    project = _dmw_project(request)
+    try:
+        issue: Issue | None = await caller.content.discussions.issue(IssueId.parse(issue_id))
+    except DmwError as error:
+        if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+            raise
+        issue = None
+    if issue is None or issue.project_id != project:
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
             "No problem report has this ID.",
