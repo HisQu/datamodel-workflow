@@ -365,12 +365,10 @@ class LiveHub:
                     serves_participants=overview.serves_participants,
                     needed_steps=overview.loaded.needed_steps,
                 )
-                self._send(
-                    connection,
-                    ThreadStateMessage(
-                        type="thread_state", thread_id=str(thread_id), facts=facts, viewer=viewer
-                    ),
+                message = ThreadStateMessage(
+                    type="thread_state", thread_id=str(thread_id), facts=facts, viewer=viewer
                 )
+                self._send(connection, message)
 
     async def _permitted(
         self, overview: ThreadOverview, followers: Sequence[LiveConnection]

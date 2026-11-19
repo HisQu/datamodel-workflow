@@ -29,9 +29,7 @@ _SINGLE: dict[str, JsonValue] = {
 
 
 def test_a_stored_bulk_decision_reads_back_and_a_single_one_keeps_its_bytes() -> None:
-    together = stored_value(
-        CurationDecision, {**_SINGLE, "bulk": {"bulk_id": "bulk-1", "size": 3}}
-    )
+    together = stored_value(CurationDecision, {**_SINGLE, "bulk": {"bulk_id": "bulk-1", "size": 3}})
     assert together.bulk is not None
     assert (together.bulk.bulk_id, together.bulk.size) == ("bulk-1", 3)
 
