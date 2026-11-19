@@ -458,3 +458,23 @@ def test_a_question_the_admission_did_not_ask_cannot_run() -> None:
     rehearsal = rehearsal_case(QUOTE_FOUND, ADMITTED, MODEL_ALONE_MISSES, (AMOUNT,))
 
     assert rehearsal.status is CheckStatus.CANNOT_RUN
+
+
+@pytest.mark.parametrize(
+    "control",
+    [
+        pytest.param(_answers((AMOUNT, CheckStatus.CANNOT_RUN)), id="the control could not run"),
+        pytest.param(_answers(), id="the control gave no result"),
+    ],
+)
+def test_a_control_that_did_not_complete_proves_no_witness_and_is_read_again(
+    control: CheckReport,
+) -> None:
+    """Only a completed control that gives other rows shows the answer comes from what was
+    admitted; anything less cannot run, so the verdict is read again (S1, review round 2)."""
+    rehearsal = rehearsal_case(
+        QUOTE_FOUND, _admitted_with((AMOUNT, CheckStatus.PASSED)), control, (AMOUNT,)
+    )
+
+    assert rehearsal.status is CheckStatus.CANNOT_RUN
+    assert not rehearsal.witness

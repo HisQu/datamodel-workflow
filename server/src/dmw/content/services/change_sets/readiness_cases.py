@@ -211,8 +211,23 @@ def rehearsal_case(
         for question, result in answered
         if result is not None and result.status is CheckStatus.PASSED and _recovers_rows(question)
     ]
-    alone = [q for q in recovered if _passes(_result_of(control, q))]
-    witness = len(recovered) > len(alone)
+    controls = [(question, _result_of(control, question)) for question in recovered]
+    alone = [question for question, result in controls if _passes(result)]
+    witness = any(
+        result is not None and result.status is CheckStatus.FAILED for _, result in controls
+    )
+    unknown = [
+        question
+        for question, result in controls
+        if result is None or result.status not in {CheckStatus.PASSED, CheckStatus.FAILED}
+    ]
+    if not witness and unknown:
+        return replace(
+            evidence,
+            status=CheckStatus.CANNOT_RUN,
+            summary=f"Whether the data model alone answers {unknown[0].title} could not be "
+            "checked.",
+        )
     found = "Its quote is found in its passage and its output is admitted"
     if witness:
         summary = f"{found}; a question recovers its declared rows there."
