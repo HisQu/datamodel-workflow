@@ -13,6 +13,7 @@ import pytest
 
 from tests.setup.worktree_support import (
     EXPIRES,
+    commit,
     expire,
     git,
     made,
@@ -21,6 +22,7 @@ from tests.setup.worktree_support import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
     from types import ModuleType
 
@@ -113,16 +115,87 @@ def test_a_steps_purge_finishes_a_stopped_purge_first(
     assert (retired / "a-due").is_dir()
 
 
-# Spec: Sol's round on the brief (P1, inherited, 18 Nov 2026): the explicit resume of a stopped
-# retire checks that the moved tree is this package's worktree on its own branch before it moves
-# anything beside it.
-def test_a_resumed_retire_moves_nothing_beside_a_tree_on_another_branch(
-    worktrees: ModuleType, shared: Path, monkeypatch: pytest.MonkeyPatch
+# Spec: Sol's fix check (P1, 18 Nov 2026), Johannes's decision of 19 Nov: on the way, nothing
+# touches a package whose owner renewed it after the expiry scan: its owner file is read again
+# before its guards and right before the move.
+@pytest.mark.parametrize("renewed_in", ["merged", "guarded"], ids=["after the scan", "in guards"])
+def test_a_package_renewed_after_the_scan_is_not_touched_on_the_way(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    renewed_in: str,
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    tree = made(worktrees, shared)
+    expire(shared, "pkg")
+    real = getattr(worktrees, renewed_in)
+
+    def renewing(*arguments: object, **options: object) -> object:
+        renewal = f'owner = "a fictional builder"\nexpires = "{EXPIRES}"\n'
+        (tree.parent / "pkg.owner.toml").write_text(renewal, encoding="utf-8")
+        return real(*arguments, **options)
+
+    monkeypatch.setattr(worktrees, renewed_in, renewing)
+
+    assert worktrees.main(["new", "c", *NEW]) == 0
+
+    assert (tree / "notes.txt").is_file()
+    assert not (shared.parent / ".local" / "wt-retired" / "pkg.retired").exists()
+    assert f"pkg: expired and merged, kept: no longer expired: its owner file says {EXPIRES}" in (
+        capsys.readouterr().out
+    )
+
+
+# Spec: Sol's fix check (P1, 18 Nov 2026), Johannes's decision of 19 Nov: an expired package whose
+# retire stopped part way, its tree still in .local/wt, is only named on the way, with the command
+# that shows what is left; its tree stays and its mark stays `retiring`.
+def test_an_expired_package_whose_retire_stopped_is_only_named_on_the_way(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(worktrees, "REPOSITORY", shared)
+    tree = made(worktrees, shared)
+    expire(shared, "pkg")
+    retired = shared.parent / ".local" / "wt-retired"
+    retired.mkdir()
+    worktrees.write_mark(retired / "pkg.retired", worktrees.Stage.RETIRING, worktrees.today())
+
+    assert worktrees.main(["new", "c", *NEW]) == 0
+
+    assert (tree / "notes.txt").is_file()
+    assert (retired / "pkg.retired").read_text(encoding="utf-8").startswith("retiring ")
+    assert "pkg: expired and merged, kept: its retire stopped part way; `just wt retire pkg`" in (
+        capsys.readouterr().out
+    )
+
+
+# Spec: Sol's rounds (P1, inherited, 18 Nov 2026), Johannes's decision of 19 Nov: the explicit
+# resume of a stopped retire runs every guard a fresh retire runs, on the moved tree, before it
+# moves anything beside it: its branch, its unlanded commits, its uncommitted changes.
+@pytest.mark.parametrize(
+    ("change", "refusal"),
+    [
+        (lambda moved: git(moved, "checkout", "-q", "-b", "another"), "no registered worktree"),
+        (lambda moved: commit(moved, "work.txt", "fictional work\n"), "adds changes"),
+        (lambda moved: (moved / "notes.txt").write_text("in progress\n"), "changes or untracked"),
+    ],
+    ids=["another branch", "unlanded commit", "uncommitted change"],
+)
+def test_a_resumed_retire_guards_the_moved_tree_before_it_moves_anything_beside(
+    worktrees: ModuleType,
+    shared: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    change: Callable[[Path], object],
+    refusal: str,
 ) -> None:
     tree = stopped_retire(worktrees, shared, monkeypatch)
-    git(shared.parent / ".local" / "wt-retired" / "pkg", "checkout", "-q", "-b", "another")
+    change(shared.parent / ".local" / "wt-retired" / "pkg")
 
-    with pytest.raises(worktrees.Refused, match="in neither"):
+    with pytest.raises(worktrees.Refused, match=refusal):
         worktrees.retire(shared, "pkg", act=True)
 
     assert (tree.parent / "pkg.owner.toml").is_file()

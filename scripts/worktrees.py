@@ -12,9 +12,9 @@ after the same guards again, so what they
 can't see stays recoverable until then. Every `new` and `retire --yes` also retires one package
 merged and past its owner file's date, and purges one that is due, so nobody has to run either
 (`on_the_way`), trying only within a short budget. A mark beside each retired tree names its stage
-and date; a retire or purge that stops part way leaves its stage for the same command, or the next
-step on the way, to finish, a purge under the same guards. One command runs at a time (`acting`),
-so a purge that stopped is never one still running. Both are dry runs unless --yes.
+and date; a retire or purge that stops part way leaves its stage for the same command to finish
+under the same guards, a purge also for the next step on the way. One command runs at a time
+(`acting`), so a purge that stopped is never one still running. Both are dry runs unless --yes.
 
   worktrees.py new <package> --owner TEXT --expires YYYY-MM-DD
   worktrees.py retire <package> [--yes]
@@ -44,19 +44,17 @@ from gate_runner.levels import INTEGRATION_REF
 from worktree_guards import (
     BESIDE,
     Refused,
-    beside_of,
     git,
     ignored,
     merged,
     refuse_links,
     retirement,
-    scan,
     succeeds,
     worktree_root,
     worktrees,
 )
 from worktree_leftovers import left_behind
-from worktree_listing import listing, packages, today
+from worktree_listing import expiry, listing, packages, today
 from worktree_lock import acting
 from worktree_marks import RETIRED_MARK, Stage, marked, read_mark, write_mark
 
@@ -177,10 +175,29 @@ def guarded(
         raise Refused(message) from refusal
 
 
-def retire(repository: Path, package: str, *, act: bool) -> None:
+def refuse_renewed(root: Path, package: str) -> None:
+    """Refuse a package whose owner file no longer has a date that has passed."""
+    owner_file = root / f"{package}.owner.toml"
+    expires = expiry(owner_file) if owner_file.is_file() else "no owner file"
+    if not (isinstance(expires, datetime.date) and expires < today()):
+        message = f"no longer expired: its owner file says {expires}"
+        raise Refused(message)
+
+
+def refuse_unless_due(root: Path, package: str, *, stopped: bool) -> None:
+    """Refuse an automatic retire of a package whose retire stopped part way, since its owner may
+    have worked on since (Johannes, 19 Nov), or one no longer expired."""
+    if stopped:
+        message = f"its retire stopped part way; `just wt retire {package}` shows what is left"
+        raise Refused(message)
+    refuse_renewed(root, package)
+
+
+def retire(repository: Path, package: str, *, act: bool, automatic: bool = False) -> None:
     """Move a guarded worktree and what sits beside it to .local/wt-retired, keeping its branch:
     whatever the guards can't see (an object store another repository borrows, an NTFS stream)
-    can still be taken back until `purge` removes it. A retire that stopped is finished."""
+    can still be taken back until `purge` removes it. A retire that stopped is finished.
+    `automatic`, as on a step's way: only an expired package, never one whose retire stopped."""
     root = worktree_root(repository)
     retired = root.parent / RETIRED_FOLDER
     # Nothing is probed through a link, on a first retire and on one that finishes another.
@@ -190,22 +207,23 @@ def retire(repository: Path, package: str, *, act: bool) -> None:
     if os.path.lexists(mark) and (stage is None or stage[0] is not Stage.RETIRING):
         message = f"{package} is retired already: `just wt purge` removes it"
         raise Refused(message)
+    if automatic:
+        refuse_unless_due(root, package, stopped=stage is not None)
+    # An explicit retire, or its resume, is a person's decision for this package: its owner file's
+    # date isn't asked; the guards protect what could be lost (Johannes, 19 Nov).
     tree, destination = root / package, retired / package
     if stage is None or os.path.lexists(tree):
         tree, beside, size = guarded(repository, root, package, act=act)
         moving = [tree, *beside]
-    else:  # the tree moved before the retire stopped: what was beside it follows, guarded first
+    else:  # the tree moved before the retire stopped: every guard a retire runs, where it is now
         refuse_links([destination])
-        registration = worktrees(repository).get(destination)
-        if registration is None or registration.branch != f"refs/heads/wt/{package}":
-            message = f"{package}'s tree on wt/{package} is in neither {root} nor {retired}"
+        if worktrees(repository).get(destination) is None:
+            message = f"{package}'s tree is in neither {root} nor {retired}: `git worktree list`"
             raise Refused(message)
-        moving, size = beside_of(root, package), 0
-        refuse_links(moving)
-        if found := scan(repository, destination, moving).found:
-            message = "what a move must not take:\n  " + "\n  ".join(found[:10])
-            raise Refused(message)
+        _, moving, size = retirement(repository, root, package, at=retired)
     refuse_occupied(retired, moving)
+    if automatic:
+        refuse_renewed(root, package)  # right before the move: renewed while the guards ran
     names = ", ".join(map(str, moving))
     if not act:
         print(  # noqa: T201
@@ -391,12 +409,14 @@ def retire_expired(repository: Path, deadline: float = math.inf) -> None:
             continue
         if not merged(repository, registration.branch.removeprefix("refs/heads/")):
             continue
+        mark = retired / f"{tree.name}{RETIRED_MARK}"
+        stopped = os.path.lexists(mark)
         try:
-            retire(repository, tree.name, act=True)
+            retire(repository, tree.name, act=True, automatic=True)
         except (Refused, OSError, subprocess.CalledProcessError) as error:
             print(f"{tree.name}: expired and merged, kept: {error}")  # noqa: T201
             # A move that began wrote its mark: the step's one retire, however it ended (r1 S2).
-            if not os.path.lexists(retired / f"{tree.name}{RETIRED_MARK}"):
+            if stopped or not os.path.lexists(mark):
                 continue
         return
 
