@@ -5,7 +5,6 @@ import { createMemoryRouter, createPath, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listCorpora, readCorpusProject } from "../../../api/content/corporaApi";
 import { findDocumentCorpus } from "../../../api/content/sourcesApi";
-import { listContentVersions } from "../../../api/content/workflowsApi";
 import { listProjects, readProject } from "../../../api/projectsApi";
 import { readThread } from "../../../api/threads/threadsApi";
 import { TAB_ROUTES } from "../../../app/appRoutes";
@@ -53,28 +52,30 @@ vi.mock("../../../features/items", async (original) => ({ ...(await original<obj
 vi.mock("../../Sidebar", () => ({ default: () => null }));
 
 const STORAGE_KEY = "dmw.workspace.tabs.fictional-account";
-/** Each render of a page: the project its scope is in, and its place. */
+/** Each page shown: the project its scope is in, and its place. */
 const shown: string[] = [];
 let windowProjects: ProjectListValue | null = null;
 
 function Page() {
   const { selectedProjectId } = useProjects();
   const { pathname } = useLocation();
-  shown.push(`${selectedProjectId ?? "none"}:${pathname}`);
+  useEffect(() => { shown.push(`${selectedProjectId ?? "none"}:${pathname}`); }, [selectedProjectId, pathname]);
   return createElement("p", null, `page ${selectedProjectId ?? "none"}:${pathname}`);
 }
 const PAGES: TabRoutes = { inProject: [{ path: "*", element: createElement(Page) }], outside: TAB_ROUTES.outside };
 
 /** What the top bar and the tab strip name: the window's projects. */
 function WindowNames() {
-  windowProjects = useProjectList();
-  const { projects } = windowProjects;
+  const list = useProjectList();
+  useEffect(() => { windowProjects = list; }, [list]);
+  const { projects } = list;
   return createElement("ul", null, projects.status === "loaded" ? projects.value.map(({ projectId, name }) => createElement("li", { key: projectId }, name)) : null);
 }
 
 function Tabs({ controller, routes }: { controller: WorkspaceController; routes: TabRoutes }) {
   const ids = useSyncExternalStore(controller.subscribe, () => controller.listTabs().map(({ id }) => id).join(" "));
-  return createElement(ProjectProvider, { workedIn: null }, createElement(WindowNames), ...ids.split(" ").map((tabId) => createElement(TabHost, { key: tabId, controller, tabId, tabRoutes: routes })));
+  const tabs = ids.split(" ").map((tabId) => createElement(TabHost, { key: tabId, controller, tabId, tabRoutes: routes }));
+  return createElement(ProjectProvider, { workedIn: null, children: [createElement(WindowNames, { key: "names" }), ...tabs] });
 }
 
 let root: Root | null = null;
