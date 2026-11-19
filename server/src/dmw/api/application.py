@@ -80,6 +80,7 @@ from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import open_vault
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads import (
+    ThreadsQuoteAnchoring,
     ThreadsStepCatalogue,
     build_server_keys,
     build_threads_module,
@@ -230,6 +231,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 required_libraries=RequiredDmwLibrary(accounts),
                 # The search's attached-data filters count D's results (F88).
                 recorded_results=KnowledgeRecordedResults(data.knowledge),
+                # A data model's readiness anchors its examples' quotes as C does (ADR-0045).
+                quote_anchoring=ThreadsQuoteAnchoring(),
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))

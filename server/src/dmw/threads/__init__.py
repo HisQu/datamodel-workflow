@@ -232,6 +232,7 @@ from dmw.threads.services.output_checks.instance_data_submission import (
     EvidenceDraft,
     StatementDraft,
 )
+from dmw.threads.services.output_checks.span_anchoring import ThreadsQuoteAnchoring
 from dmw.threads.services.thread_actions.agent_talks import TalkRequest
 from dmw.threads.services.thread_actions.change_set_reviews import ReviewAnswer
 from dmw.threads.services.thread_actions.fork_planning import ForkPreview, ForkRequest
@@ -442,6 +443,7 @@ __all__ = [
     "ThreadStepPlan",
     "ThreadViewer",
     "ThreadsModule",
+    "ThreadsQuoteAnchoring",
     "ThreadsStepCatalogue",
     "ToolApprovalChoice",
     "ToolApprovalName",

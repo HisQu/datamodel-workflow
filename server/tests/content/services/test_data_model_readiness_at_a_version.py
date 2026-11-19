@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.project import (
     CompetencyQuestionContent,
     CreateItem,
@@ -23,6 +24,8 @@ from dmw.content.public.services import ReadinessCaseKind
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.instance_iris import LOCAL_ENTITY_NAMESPACE
+from dmw.kernel.refs import SegmentPath, SegmentRef
+from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins
 
@@ -150,3 +153,124 @@ async def test_a_version_whose_example_uses_an_undeclared_property_is_not_ready_
 async def _readiness(content: ContentModule, version: CollectionVersionRef) -> DataModelReadiness:
     checks = await content.project_change_sets.model_version_checks(version)
     return await content.data_model_readiness.readiness(version, checks.model)
+
+
+QUOTED: Final = "Ortwin Fabelmann, cleric of the invented diocese of Nirgendwo."
+"""The head of the invented register entry `REGISTER_RECORDS[0]`."""
+
+
+@pytest.mark.asyncio
+async def test_a_fact_quoted_from_its_passage_makes_a_version_ready_and_a_misquote_does_not(
+    content_module: ContentModule,
+) -> None:
+    """D2, D3: the example's input is found in the passage it names, its output is admitted,
+    and its question recovers the known name over what was admitted: ready. An example whose
+    input the passage does not hold fails, as a submission with that evidence would."""
+    content = content_module
+    project = ProjectId.generate()
+    corpus = await content.corpora.create_corpus(
+        project_id=project,
+        name="Fictional register",
+        segmentation=REGISTER_SEGMENTATION,
+        actor=AUTHOR,
+    )
+    imported = await content.corpora.import_documents(
+        corpus_id=corpus.record.collection_id,
+        request=CorpusImportRequest(
+            records=(REGISTER_RECORDS[0],), mode=ImportMode.UPSERT, segmentation=None
+        ),
+        expected_version=None,
+        actor=AUTHOR,
+    )
+    (document,) = imported.added_item_ids
+    passage = SegmentRef(
+        document=(await content.corpora.latest_document_version(document)).reference,
+        segment_path=SegmentPath.parse("head"),
+    )
+    ortwin = PREFIXES + (
+        f"@prefix entity: <{LOCAL_ENTITY_NAMESPACE}> .\n"
+        'entity:ortwin a ex:Monk ; ex:name "Ortwin Fabelmann" .\n'
+    )
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="A fictional model with a quoted example",
+        edits=[
+            CreateItem(
+                OntologyModuleContent(kind="ontology_module", name="Core", turtle=MONK + NAME)
+            ),
+            CreateItem(ShapesContent(kind="shapes", name="Monks have names", turtle=NAME_SHAPES)),
+            CreateItem(_example("A quoted monk", QUOTED, str(passage), ortwin)),
+        ],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Base."
+    )
+    example = next(item.item_id for item in view.diff.items if item.name == "A quoted monk")
+    await _merge(
+        content,
+        project,
+        CreateItem(
+            CompetencyQuestionContent(
+                kind="competency_question",
+                question="Which names does the quoted example give?",
+                sparql=NAME_QUERY,
+                example_answer=None,
+                expected_result=SolutionsExpectedResult(
+                    kind="solutions", variables=("name",), rows=(('"Ortwin Fabelmann"',),)
+                ),
+                test_data=str(example),
+                tags=(),
+            )
+        ),
+    )
+
+    version = await content.project_content.latest_version(project)
+    ready = await _readiness(content, version)
+
+    assert ready.status is CheckStatus.PASSED, ready.summary
+    (rehearsal,) = (c for c in ready.cases if c.kind is ReadinessCaseKind.EVIDENCE_REHEARSAL)
+    assert rehearsal.witness
+    # A version never changes: a second look reads the kept verdict, it does not run again.
+    assert await _readiness(content, version) is ready
+
+    misquoted = "Ortwin Fabelmann, abbot of the invented diocese of Nirgendwo."
+    await _merge(
+        content, project, CreateItem(_example("A misquoted monk", misquoted, str(passage), ortwin))
+    )
+
+    after = await _readiness(content, await content.project_content.latest_version(project))
+
+    assert after.status is CheckStatus.FAILED
+    failed = [c for c in after.cases if c.status is CheckStatus.FAILED]
+    assert [(c.kind, c.title) for c in failed] == [
+        (ReadinessCaseKind.EVIDENCE_REHEARSAL, "A misquoted monk")
+    ]
+    assert failed[0].summary.startswith("Evidence: ")
+
+
+def _example(name: str, quote: str, source: str, output: str) -> FewShotExampleContent:
+    return FewShotExampleContent(
+        kind="few_shot_example",
+        name=name,
+        input_text=quote,
+        source=source,
+        output_turtle=output,
+        notes="",
+        tags=(),
+        expected_violations=(),
+    )
+
+
+async def _merge(content: ContentModule, project: ProjectId, edit: CreateItem) -> None:
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="One more item",
+        edits=[edit],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    await content.change_sets.merge_change_set(
+        view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="More."
+    )

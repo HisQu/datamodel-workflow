@@ -6,6 +6,7 @@ readiness, as the terms gate would refuse data using it. Fictional terms only.""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Final
 
 import pytest
@@ -19,6 +20,7 @@ from dmw.content.services.change_sets.data_model_readiness import (
     ReadinessCaseKind,
     readiness_cases,
     readiness_verdict,
+    rehearsal_case,
 )
 from dmw.content.services.change_sets.instance_data import CheckedInstanceData, InstanceProblem
 from dmw.content.services.change_sets.shape_term_references import (
@@ -149,9 +151,9 @@ def _verdict(
     admission: CheckedInstanceData = ADMITTED,
     statuses: dict[str, CheckStatus] | None = None,
     unresolved: tuple[UnresolvedShapeTerm, ...] = (),
-    rehearsed: bool = True,
+    rehearsal: ReadinessCase | None = REHEARSED,
 ) -> tuple[CheckStatus, str]:
-    """`rehearsed`: the evidence rehearsal supplies a passing witness case."""
+    """`rehearsal`: the positive example's evidence rehearsal; `None`: none was given."""
     results = {
         POSITIVE.check_id: _result(POSITIVE.check_id, positive, CheckKind.TEST_DATA),
         NEGATIVE.check_id: _result(NEGATIVE.check_id, CheckStatus.PASSED, CheckKind.TEST_DATA),
@@ -169,7 +171,7 @@ def _verdict(
         results,
         {POSITIVE.check_id: admission},
         {SHAPES.check_id: unresolved},
-        {POSITIVE.check_id: REHEARSED} if rehearsed else None,
+        {POSITIVE.check_id: rehearsal} if rehearsal is not None else None,
     )
     return readiness_verdict(cases)
 
@@ -320,7 +322,7 @@ def test_shapes_name_only_terms_the_terms_gate_admits(
 def test_without_its_evidence_rehearsal_no_version_is_ready() -> None:
     """D2: until a known statement is rehearsed through evidence admission, the rehearsal
     case is not exercised, so readiness is never claimed early."""
-    status, summary = _verdict(rehearsed=False)
+    status, summary = _verdict(rehearsal=None)
 
     assert status is CheckStatus.NOT_CHECKED
     assert "no known statement is rehearsed" in summary
@@ -345,3 +347,72 @@ def test_a_question_naming_an_example_the_version_lacks_withholds_readiness() ->
 
     assert dangling.check_id in {case.check_id for case in cases}
     assert readiness_verdict(cases)[0] is CheckStatus.CANNOT_RUN
+
+
+QUOTE_FOUND: Final = ReadinessCase(
+    ReadinessCaseKind.EVIDENCE_REHEARSAL,
+    POSITIVE.check_id,
+    POSITIVE.title,
+    CheckStatus.PASSED,
+    "Its quote is found in its passage.",
+)
+
+
+def _admitted_with(*questions: tuple[CompetencyQuestionCheck, CheckStatus]) -> CheckedInstanceData:
+    """An admission whose report also holds the example's questions, asked over its output."""
+    assert ADMITTED.report is not None
+    results = tuple(
+        _result(question.check_id, status, CheckKind.COMPETENCY_QUESTION)
+        for question, status in questions
+    )
+    return CheckedInstanceData(
+        statements=(),
+        problems=(),
+        report=replace(ADMITTED.report, results=(*ADMITTED.report.results, *results)),
+    )
+
+
+def test_a_known_fact_recovered_over_the_admitted_output_is_the_rehearsal_witness() -> None:
+    """D2, D3: the quote is found and a question recovers its declared rows over what was
+    admitted, not over the supplied graph alone; with every other case passing, it is ready."""
+    rehearsal = rehearsal_case(QUOTE_FOUND, _admitted_with((AMOUNT, CheckStatus.PASSED)), (AMOUNT,))
+
+    assert rehearsal.status is CheckStatus.PASSED
+    assert rehearsal.witness
+    assert _verdict(rehearsal=rehearsal)[0] is CheckStatus.PASSED
+
+
+def test_wrong_evidence_fails_readiness() -> None:
+    refused = replace(
+        QUOTE_FOUND, status=CheckStatus.FAILED, summary="Evidence: the quote is not in the passage."
+    )
+
+    rehearsal = rehearsal_case(refused, _admitted_with((AMOUNT, CheckStatus.PASSED)), (AMOUNT,))
+
+    assert rehearsal.status is CheckStatus.FAILED
+    assert not rehearsal.witness
+    assert _verdict(rehearsal=rehearsal)[0] is CheckStatus.FAILED
+
+
+def test_a_question_failing_over_the_admitted_output_fails_the_rehearsal() -> None:
+    rehearsal = rehearsal_case(QUOTE_FOUND, _admitted_with((AMOUNT, CheckStatus.FAILED)), (AMOUNT,))
+
+    assert rehearsal.status is CheckStatus.FAILED
+    assert AMOUNT.title in rehearsal.summary
+
+
+def test_a_zero_answer_question_over_the_admitted_output_passes_but_witnesses_nothing() -> None:
+    """D6: a deliberate zero-answer question still passes; it shows no known fact."""
+    rehearsal = rehearsal_case(
+        QUOTE_FOUND, _admitted_with((NO_UNSOURCED, CheckStatus.PASSED)), (NO_UNSOURCED,)
+    )
+
+    assert rehearsal.status is CheckStatus.PASSED
+    assert not rehearsal.witness
+    assert _verdict(rehearsal=rehearsal)[0] is CheckStatus.NOT_CHECKED
+
+
+def test_a_question_the_admission_did_not_ask_cannot_run() -> None:
+    rehearsal = rehearsal_case(QUOTE_FOUND, ADMITTED, (AMOUNT,))
+
+    assert rehearsal.status is CheckStatus.CANNOT_RUN

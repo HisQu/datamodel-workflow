@@ -553,8 +553,13 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   questions asked over them:
   - a positive example (`expected_violations: []`) must pass its test data check and be
     admitted as instance data is (terms gate, reasoning, shapes on the closure);
-  - one known statement of it must be rehearsed through evidence admission; until a
-    rehearsal is given, that case is `not_checked`;
+  - its evidence is rehearsed: its input text, as the quote, must be found in the passage
+    its `source` names (a `SegmentRef`), by module C's anchoring, the one a submission's
+    evidence goes through (`span_anchoring.py`, injected as `QuoteAnchoring`); and each
+    question asked over the example is asked again over its admitted output, in the
+    admission's own run (`InstanceDataService.check`, `questions`). A misquote or a
+    question failing there fails; an example naming no passage, or a composition without
+    module C, leaves the case `not_checked`;
   - a negative example must report exactly its violations;
   - a question must give its expected answer; one naming an example the version lacks
     cannot run; a zero-answer question passes as a negative test;
@@ -564,7 +569,8 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   The verdict is `fail` if a case fails, else `cannot_run`, else `not_checked` (not
   exercised) while a case is not checked or there is no positive example, no question
   recovering its declared rows over one, or no rehearsal; else `pass`, ready for these cases
-  only. It blocks no merge.
+  only. It blocks no merge. A version's verdict is kept in memory once computed (it reads only
+  exact inputs); one with a case that could not run is computed again.
 
 ### D-14 · Process definitions (M3)
 

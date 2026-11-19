@@ -56,7 +56,7 @@ if TYPE_CHECKING:
 
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.ontology import OntologyService
-    from dmw.kernel.checks import CheckReport, ReasoningProfile
+    from dmw.kernel.checks import CheckReport, CompetencyQuestionCheck, ReasoningProfile
     from dmw.kernel.refs import CollectionVersionRef
 
 ENTITY_PREFIX_DECLARATION: Final = f"@prefix entity: <{LOCAL_ENTITY_NAMESPACE}> .\n"
@@ -111,7 +111,7 @@ class InstanceDataService:
         self._context = context
         self._ontology = ontology
 
-    async def check(
+    async def check(  # noqa: PLR0913 - the statements and what they are checked with
         self,
         content_version: CollectionVersionRef,
         *,
@@ -119,11 +119,14 @@ class InstanceDataService:
         statements: Sequence[str],
         claims: Sequence[ClaimKind] = (),
         reasoning_profile: ReasoningProfile | None = None,
+        questions: Sequence[CompetencyQuestionCheck] = (),
     ) -> CheckedInstanceData:
         """The terms gate, then the reasoning in `reasoning_profile` (the engine's own when
         `None`) and the version's shapes, in the engine's order, on the statements' triples
         together. With each statement's claim (R6), an interpretive one is a problem; a
-        submission records it as it is, and its acceptance passes them."""
+        submission records it as it is, and its acceptance passes them. `questions` are
+        asked over the admitted triples in the same run, their results in the report beside
+        the gate's, which never reads them: an example's own questions (ADR-0045 D3)."""
         if claims and len(claims) != len(statements):
             message = "claims, when given, name one kind per statement"
             raise ValueError(message)
@@ -131,7 +134,9 @@ class InstanceDataService:
         if checked.problems:
             return checked
         graph = "\n".join(line for statement in checked.statements for line in statement)
-        report = await self._run_checks(content_version, graph.encode(), reasoning_profile)
+        report = await self._run_checks(
+            content_version, graph.encode(), reasoning_profile, questions
+        )
         problems = (*_claim_problems(claims), *_gate_problems(report))
         return CheckedInstanceData(checked.statements, _distinct(problems), report)
 
@@ -187,6 +192,7 @@ class InstanceDataService:
         content_version: CollectionVersionRef,
         graph: bytes,
         reasoning_profile: ReasoningProfile | None,
+        questions: Sequence[CompetencyQuestionCheck],
     ) -> CheckReport:
         return await self._run(
             content_version,
@@ -194,9 +200,10 @@ class InstanceDataService:
             kind="instance-data",
             reasoning_profile=reasoning_profile,
             shapes_on_closure=True,
+            questions=questions,
         )
 
-    async def _run(
+    async def _run(  # noqa: PLR0913 - the graph and how the run checks it
         self,
         content_version: CollectionVersionRef,
         graph: bytes,
@@ -204,15 +211,17 @@ class InstanceDataService:
         kind: str,
         reasoning_profile: ReasoningProfile | None = None,
         shapes_on_closure: bool = False,
+        questions: Sequence[CompetencyQuestionCheck] = (),
     ) -> CheckReport:
         """The version's model with `graph` as its only data: the consistency checks, then
         its shapes (and its libraries'), in the engine's order. With `shapes_on_closure`,
         every shape validates the closure the reasoning built, whatever its item says, so
         data typed only by inference is checked too (WI-8.2, R8); the stored shapes stay as
-        they are. No competency question is declared over instance data yet: every question
-        is asked over its own test data or the model's examples, whose fixed answers no
-        extraction's data must give (proposal section 9), and test data is about the model
-        too."""
+        they are. No competency question of the version is asked over an extraction's data:
+        every question is asked over its own test data or the model's examples, whose fixed
+        answers no extraction's data must give (proposal section 9). Only `questions` are
+        asked here: a readiness check's example questions over that example's admitted
+        output."""
         context = self._context
 
         def build() -> tuple[CheckRequest, tuple[str, ...]]:
@@ -231,7 +240,7 @@ class InstanceDataService:
                     request,
                     data=(RdfGraphSource(name="instance data", turtle=graph),),
                     shapes_checks=shapes,
-                    competency_question_checks=(),
+                    competency_question_checks=tuple(questions),
                     test_data_checks=(),
                     run_consistency_checks=True,
                     reasoning_profile=reasoning_profile,
