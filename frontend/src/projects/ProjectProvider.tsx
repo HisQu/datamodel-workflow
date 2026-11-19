@@ -1,55 +1,56 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { listProjects, readProject, type ProjectOverview, type ProjectSummary } from "../api/projectsApi";
 import { useSession } from "../session/sessionContext";
 import { isAllowed } from "../api/access/decisions";
 import { sessionDecision } from "../session/sessionMachine";
-import { useLoad } from "../shared/loading/useLoad";
-import { readStoredString } from "../shared/storage/storedString";
-import { ProjectContext, rememberChosenProject, SELECTED_PROJECT_STORAGE_KEY, type ProjectContextValue } from "./projectContext";
+import { SharedReads } from "../shared/loading/sharedReads";
+import { useLoad, type LoadState } from "../shared/loading/useLoad";
+import { rememberLastProject } from "./lastProject";
+import { ProjectListContext, type ProjectListValue } from "./projectContext";
 
-const noProject = (): Promise<null> => Promise.resolve(null);
+/** Overviews kept for the window: the open tabs' projects and a few before. */
+const OVERVIEWS = 16;
 
-/** Loads the visible projects and the chosen one; remembers the choice in the browser. Only
- * administrators can choose the DMW core (F62): for anyone else it is never chosen, remembered
- * or opened from its settings' address. */
-export default function ProjectProvider({ children }: { children: ReactNode }) {
-  const { state: projects, reload: reloadProjects } = useLoad(listProjects);
-  const [storedProjectId, setStoredProjectId] = useState(() => readStoredString(SELECTED_PROJECT_STORAGE_KEY));
+/**
+ * Loads the projects the user can see, once for the window, and keeps the project last worked
+ * in: the active tab's, `workedIn` (Q-37). Only administrators can open the DMW core (F62):
+ * for anyone else it is never kept. Each page's own project comes from its tab
+ * (`ProjectScopeProvider`); every scope of one project shares its overview's read, and a
+ * project the server refused leaves the list for all of them.
+ */
+export default function ProjectProvider({ workedIn, children }: { workedIn: string | null; children: ReactNode }) {
+  const { state: listed, reload } = useLoad(listProjects);
   const administrator = isAllowed(sessionDecision(useSession().session, "manage_installation"));
   const mayChoose = useCallback((project: ProjectSummary) => !project.installationOwned || administrator, [administrator]);
+  const [revisions, setRevisions] = useState<ReadonlyMap<string, number>>(new Map());
+  const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
+  const [overviews] = useState(() => new SharedReads<ProjectOverview>(OVERVIEWS));
 
-  // A remembered project the user cannot see or choose any more counts as no choice.
-  const visibleProjects = projects.status === "loaded" ? projects.value.filter(mayChoose) : null;
-  const selectedProjectId =
-    visibleProjects === null
-      ? null
-      : (visibleProjects.find((project) => project.projectId === storedProjectId)?.projectId ??
-        (visibleProjects.length === 1 ? (visibleProjects[0]?.projectId ?? null) : null));
-
-  const loadSelectedProject = useCallback(
-    (signal: AbortSignal): Promise<ProjectOverview | null> =>
-      selectedProjectId === null ? noProject() : readProject(selectedProjectId, signal),
-    [selectedProjectId],
+  const projects = useMemo<LoadState<readonly ProjectSummary[]>>(
+    () => (listed.status !== "loaded" || refused.size === 0 ? listed : { status: "loaded", value: listed.value.filter(({ projectId }) => !refused.has(projectId)) }),
+    [listed, refused],
   );
-  const { state: selectedProjectState, refresh: refreshSelectedProject } = useLoad(loadSelectedProject);
+  const projectRefused = useCallback((projectId: string) => {
+    setRefused((current) => (current.has(projectId) ? current : new Set(current).add(projectId)));
+  }, []);
+  // The server's list is the verdict again once read again.
+  const reloadProjects = useCallback(() => { setRefused(new Set()); reload(); }, [reload]);
+  const readOverview = useCallback(
+    (projectId: string, revision: number, signal: AbortSignal) => overviews.read(`${projectId}#${String(revision)}`, (read) => readProject(projectId, read), signal),
+    [overviews],
+  );
 
-  const selectProject = useCallback((projectId: string) => {
-    rememberChosenProject(projectId);
-    setStoredProjectId(projectId);
+  const choosable = projects.status === "loaded" && workedIn !== null && projects.value.some((project) => project.projectId === workedIn && mayChoose(project));
+  useEffect(() => { if (choosable) rememberLastProject(workedIn); }, [choosable, workedIn]);
+
+  const decisionsRevision = useCallback((projectId: string) => revisions.get(projectId) ?? 0, [revisions]);
+  const decisionsChanged = useCallback((projectId: string) => {
+    setRevisions((current) => new Map(current).set(projectId, (current.get(projectId) ?? 0) + 1));
   }, []);
 
-  const value = useMemo<ProjectContextValue>(() => {
-    let selectedProject: ProjectContextValue["selectedProject"] = null;
-    if (selectedProjectId !== null) {
-      if (selectedProjectState.status === "loaded") {
-        selectedProject =
-          selectedProjectState.value === null ? null : { status: "loaded", value: selectedProjectState.value };
-      } else {
-        selectedProject = selectedProjectState;
-      }
-    }
-    return { projects, selectedProjectId, selectedProject, selectProject, mayChoose, reloadProjects, refreshSelectedProject };
-  }, [projects, selectedProjectId, selectedProjectState, selectProject, mayChoose, reloadProjects, refreshSelectedProject]);
-
-  return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
+  const value = useMemo<ProjectListValue>(
+    () => ({ projects, projectRefused, readOverview, mayChoose, reloadProjects, decisionsRevision, decisionsChanged }),
+    [projects, projectRefused, readOverview, mayChoose, reloadProjects, decisionsRevision, decisionsChanged],
+  );
+  return <ProjectListContext.Provider value={value}>{children}</ProjectListContext.Provider>;
 }

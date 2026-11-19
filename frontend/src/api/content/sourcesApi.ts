@@ -6,7 +6,7 @@ import {
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readInteger, readNullableString, readObject, readString, readStringRecord } from "../http/jsonDecoding";
-import { readDocumentVersionRef, readSegmentTree } from "./contentDecoders";
+import { readCollectionVersionRef, readDocumentVersionRef, readSegmentTree } from "./contentDecoders";
 import { listDisplaySegments, type DocumentSegment } from "./documentSegments";
 import { ANY_ATTACHED, attachedFilterQuery, readAttachedForms, type AttachedFilter, type AttachedForm } from "./searchApi";
 
@@ -154,6 +154,16 @@ export function findLatestDocumentVersion(documentId: string, signal?: AbortSign
     path: `/content/documents/${encodeURIComponent(documentId)}/latest`,
     signal,
     decodeResponse: (body) => readDocumentVersionRef(readObject(body, "latest document version"), "reference"),
+  });
+}
+
+/** The corpus that holds a document, from its latest version's answer; needs `read_project` in its project. */
+export function findDocumentCorpus(documentId: string, signal?: AbortSignal): Promise<string> {
+  return requestJson({
+    method: "GET",
+    path: `/content/documents/${encodeURIComponent(documentId)}/latest`,
+    signal,
+    decodeResponse: (body) => readCollectionVersionRef(readObject(body, "latest document version"), "corpus_version").collectionId,
   });
 }
 
