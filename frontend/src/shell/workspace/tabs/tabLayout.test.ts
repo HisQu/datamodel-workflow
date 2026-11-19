@@ -10,6 +10,8 @@ import TabLayoutView from "./TabLayoutView";
 import i18n from "../../../i18n";
 
 vi.mock("./TabHost", () => ({ default: () => null }));
+// The window's projects, still loading: tabs carry no project's name.
+vi.mock("../../../projects/projectContext", async (original) => ({ ...await original(), useProjectList: () => ({ projects: { status: "loading" } }) }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -54,7 +56,7 @@ describe("the tab layout (F90)", () => {
     const keptIds = other.getChildren().map((tab) => tab.getId());
     const keptSelection = other.getSelectedNode()?.getId();
     const closedRoutes = side === 0 ? ["/workflows", "/documents"] : ["/threads/running", "/items/example@v1"];
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
     // This toolbar position also invokes the superseded global implementation at the proof parent.
     const closePane = host.querySelectorAll<HTMLButtonElement>(".app-tab-chooser > button:last-child")[side];
     await act(async () => { closePane?.click(); await Promise.resolve(); });
@@ -83,7 +85,7 @@ describe("the tab layout (F90)", () => {
     let acceptFirst: (() => void) | undefined;
     controller.guardTab(first, (close) => { acceptFirst = close; });
     controller.guardTab(second, () => undefined);
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
     const closePane = () => host.querySelector<HTMLButtonElement>(".app-tab-chooser > button:last-child");
     act(() => { closePane()?.click(); });
     expect(controller.getSnapshot().openRoutes).toEqual(["/documents", "/workflows", "/items/example@v1", "/threads/running"]);
@@ -103,7 +105,7 @@ describe("the tab layout (F90)", () => {
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "pane-inbox");
     const detach = controller.attach();
     controller.open(controller.getSnapshot().activeTab, "/workflows", "newTab");
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
     await act(async () => { host.querySelector<HTMLButtonElement>(".app-tab-chooser > button:last-child")?.click(); await Promise.resolve(); });
     expect(controller.getSnapshot().openRoutes).toEqual(["/threads"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/workflows", "/documents"]);
@@ -115,7 +117,7 @@ describe("the tab layout (F90)", () => {
     await i18n.changeLanguage("de");
     const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "sh1-empty");
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
     await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="Tab auswählen"]')?.click(); await Promise.resolve(); });
     expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual([
       "Neuer Durchlauf", "Dokumente", "Prozessschemata", "Datenmodell",
@@ -135,7 +137,7 @@ describe("the tab layout (F90)", () => {
     const other = tabsOf(controller.model).find((tab) => tab.getId() !== first);
     if (other === undefined) throw new Error("missing second group");
     const target = other.getParent()?.getId();
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
     expect(host.querySelectorAll('[role="tab"] .flexlayout__tab_button_leading svg')).toHaveLength(2);
     const plus = host.querySelectorAll<HTMLButtonElement>('button[aria-label="New tab"]');
     expect(plus).toHaveLength(2);
@@ -164,7 +166,7 @@ describe("the tab layout (F90)", () => {
     await i18n.changeLanguage("en");
     const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "sh1-focus");
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
     await act(async () => { host.querySelector<HTMLElement>('[role="tab"]')?.focus(); await Promise.resolve(); });
     expect(document.querySelector(".app-anchored-tooltip")?.textContent).toBe("Documents");
     await act(async () => { host.querySelector<HTMLElement>('[role="tab"]')?.blur(); await Promise.resolve(); });
@@ -178,7 +180,7 @@ describe("the tab layout (F90)", () => {
     await i18n.changeLanguage("en");
     const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
     const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "f154-page-tab");
-    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } })); await Promise.resolve(); });
     const pane = host.querySelector('[role="tabpanel"]');
     if (pane === null) throw new Error("no pane shown");
     const pageTab = document.createElement("button");

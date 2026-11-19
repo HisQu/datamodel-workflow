@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from dmw.content.process.definition_files import ProcessContent
+    from dmw.content.process.tool_parameters import DeclaredPart
 
 
 def process_reasons(
@@ -232,16 +233,25 @@ def _tool_reasons(before: ToolContent, after: ToolContent, changed: set[str]) ->
     for field in ("inputs", "parameters", "outputs"):
         if field not in changed:
             continue
-        old: dict[str, object] = getattr(before, field)
-        new: dict[str, object] = getattr(after, field)
+        old: dict[str, DeclaredPart] = getattr(before, field)
+        new: dict[str, DeclaredPart] = getattr(after, field)
         kept = old.keys() & new.keys()
-        if old.keys() - new.keys() or any(old[name] != new[name] for name in kept):
+        if old.keys() - new.keys() or any(
+            _contract(old[name]) != _contract(new[name]) for name in kept
+        ):
             reasons.add(ChangeReason.TOOL_INTERFACE_CHANGED)
         elif new.keys() - old.keys():
             added = ChangeReason.OUTPUTS_ADDED if field == "outputs" else ChangeReason.INPUTS_ADDED
             reasons.add(added)
+        else:
+            reasons.add(ChangeReason.EDITORIAL)  # only a part's label or description
     if "code" in changed:
         reasons.add(ChangeReason.TOOL_CODE_CHANGED)
     if changed - {"inputs", "parameters", "outputs", "code"}:
         reasons.add(ChangeReason.CONTENT_CHANGED)
     return reasons
+
+
+def _contract(part: DeclaredPart) -> dict[str, object]:
+    """What a tool part means to a step: all of it but the words a person reads."""
+    return part.model_dump(exclude={"label", "description"})

@@ -47,7 +47,32 @@
     "switch": "Switch to"
   },
   "needed": {"action": "Go to projects", "title": "Choose a project first"},
+  "outOfReach": {
+    "action": "All projects",
+    "text": "It may have been deleted, or your access to it has ended. Ask a person who manages the project to add you again.",
+    "title": "You can't open this project"
+  },
   "picker": {"choose": "Choose a project…", "label": "Project"},
+  "placeChooser": {
+    "none": "This address names no project, and there is no project you can open it in.",
+    "text": "This address names no project. Choose the project to open it in.",
+    "title": "Which project should this open in?"
+  },
+  "placeGate": {
+    "things": {
+      "batch": "this batch",
+      "dataModelVersion": "this content version",
+      "document": "this document",
+      "importProposal": "this import proposal",
+      "item": "this item",
+      "place": "this address",
+      "preparation": "this work in preparation",
+      "release": "this data release",
+      "review": "this review",
+      "run": "this Run"
+    },
+    "title": "Could not open {{thing}}"
+  },
   "settings": {
     "danger": {
       "confirm": "Delete project",

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import type { Decision } from "../../api/access/decisions";
-import { appPaths } from "../../shared/routing/appPaths";
+import { appPaths, placeAddress } from "../../shared/routing/appPaths";
 import AskForAccess from "./AskForAccess";
 import { decisionReason, needText, remedyGroupName } from "./refusalWords";
 
@@ -51,6 +51,6 @@ export function RefusalWords({ need, who, children = null }: { need: string; who
 function AccessPageLink({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const path = appPaths.projectSettingsAccess(projectId);
-  return pathname === path ? null : <p><Link className="app-link" to={path}>{t("refusals.blocked.accessPage")}</Link></p>;
+  // The refusal's project's Access page, wherever the refusal shows (Q-37).
+  return pathname === appPaths.projectSettingsAccess() ? null : <p><Link className="app-link" to={placeAddress(projectId, appPaths.projectSettingsAccess())}>{t("refusals.blocked.accessPage")}</Link></p>;
 }

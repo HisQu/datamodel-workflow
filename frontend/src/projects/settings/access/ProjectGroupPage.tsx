@@ -31,7 +31,7 @@ export default function ProjectGroupPage() {
   const namer = groupNamer(t, list);
   const group = list.groups.find((listed) => listed.groupId === groupId);
   const included = group?.projectId === null;
-  const back = appPaths.projectSettingsAccess(projectId);
+  const back = appPaths.projectSettingsAccess();
   const removable = group !== undefined && group.manageable && group.system === null;
 
   return (

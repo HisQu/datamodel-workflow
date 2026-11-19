@@ -19,7 +19,6 @@ form, so equal content gives equal bytes; any valid TOML header is read.
 
 from __future__ import annotations
 
-import re
 import tomllib
 from dataclasses import dataclass
 from enum import StrEnum
@@ -29,10 +28,6 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 from pydantic import (
     Field,
     JsonValue,
-    StrictBool,
-    StrictFloat,
-    StrictInt,
-    StrictStr,
     StringConstraints,
     ValidationError,
     model_validator,
@@ -41,7 +36,13 @@ from pydantic import (
 from dmw.content.process.definition_values import DefinitionModel, KeyName
 from dmw.content.process.lifecycle import LIFECYCLE_FIELD, OptionalLifecycle
 from dmw.content.process.tool_environments import PythonEnvironment, python_environment_problems
-from dmw.content.process.translations import Translations
+from dmw.content.process.tool_parameters import (
+    DeclaredPart,
+    ToolDescription,
+    ToolParameter,
+    parameter_problem,
+)
+from dmw.content.process.translations import ToolPart, ToolTranslations, translated_part
 from dmw.content.process.value_kinds import ValueKind, tool_output_kinds
 from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -56,11 +57,6 @@ TOOL_FORMAT: Final = "dmw-tool/1"
 HEADER_START: Final = "/// dmw-tool"
 HEADER_END: Final = "///"
 MAXIMUM_TOOL_VALUES: Final = 20
-
-ToolDescription = Annotated[
-    str, StringConstraints(min_length=1, max_length=500, pattern=r"^[^\n]*$")
-]
-"""One sentence on one line."""
 
 
 class ToolRuntime(StrEnum):
@@ -121,55 +117,13 @@ class ToolModel(DefinitionModel):
     dimension: Annotated[int, Field(ge=1, le=65_536)]
 
 
-class ToolInput(DefinitionModel):
+class ToolInput(DeclaredPart):
     accepts: tuple[ValueKind, ...] = Field(min_length=1)
     required: bool
     description: ToolDescription | None = None
 
 
-class BooleanParameter(DefinitionModel):
-    type: Literal["boolean"]
-    default: StrictBool | None = None
-    description: ToolDescription | None = None
-
-
-class IntegerParameter(DefinitionModel):
-    type: Literal["integer"]
-    minimum: StrictInt | None = None
-    maximum: StrictInt | None = None
-    default: StrictInt | None = None
-    description: ToolDescription | None = None
-
-
-class NumberParameter(DefinitionModel):
-    type: Literal["number"]
-    minimum: StrictInt | StrictFloat | None = None
-    maximum: StrictInt | StrictFloat | None = None
-    default: StrictInt | StrictFloat | None = None
-    description: ToolDescription | None = None
-
-
-class StringParameter(DefinitionModel):
-    type: Literal["string"]
-    pattern: Annotated[str, StringConstraints(min_length=1, max_length=500)] | None = None
-    default: StrictStr | None = None
-    description: ToolDescription | None = None
-
-
-class EnumParameter(DefinitionModel):
-    type: Literal["enum"]
-    values: tuple[KeyName, ...] = Field(min_length=1, max_length=100)
-    default: KeyName | None = None
-    description: ToolDescription | None = None
-
-
-type ToolParameter = Annotated[
-    BooleanParameter | IntegerParameter | NumberParameter | StringParameter | EnumParameter,
-    Field(discriminator="type"),
-]
-
-
-class ToolOutput(DefinitionModel):
+class ToolOutput(DeclaredPart):
     kind: ValueKind
     description: ToolDescription | None = None
 
@@ -187,7 +141,7 @@ class ToolContent(DefinitionModel):
     name: KeyName
     """Unique among the project's tools at a version."""
     description: ToolDescription
-    translations: Translations = None
+    translations: ToolTranslations = None
     runtime: ToolRuntime
     model_use: ModelUse
     model: ToolModel | None = None
@@ -220,8 +174,14 @@ class ToolContent(DefinitionModel):
             if output.kind not in producible:
                 message = f"output '{name}': a tool cannot produce a '{output.kind}' value"
                 raise ValueError(message)
+        for language, translation in (self.translations or {}).items():
+            for part, names in self._declared().items():
+                unknown = sorted(set().union(*translation.texts(part)) - set(names))
+                if unknown:
+                    message = f"translations.{language}: no {part} named {', '.join(unknown)}"
+                    raise ValueError(message)
         for name, parameter in self.parameters.items():
-            problem = _parameter_problem(parameter)
+            problem = parameter_problem(parameter)
             if problem is not None:
                 message = f"parameter '{name}': {problem}"
                 raise ValueError(message)
@@ -230,6 +190,31 @@ class ToolContent(DefinitionModel):
             if problems:
                 raise ValueError("; ".join(problems))
         return self
+
+    def part_texts(self, language: str | None) -> ToolPartTexts:
+        """Each input's, setting's and output's label and description in `language`
+        (`translated_part`), by name."""
+        texts = {
+            part: {
+                name: translated_part(
+                    part, name, (declared.label, declared.description), self.translations, language
+                )
+                for name, declared in parts.items()
+            }
+            for part, parts in self._declared().items()
+        }
+        return ToolPartTexts(
+            inputs=texts[ToolPart.INPUT],
+            settings=texts[ToolPart.SETTING],
+            outputs=texts[ToolPart.OUTPUT],
+        )
+
+    def _declared(self) -> dict[ToolPart, Mapping[str, ToolInput | ToolParameter | ToolOutput]]:
+        return {
+            ToolPart.INPUT: self.inputs,
+            ToolPart.SETTING: self.parameters,
+            ToolPart.OUTPUT: self.outputs,
+        }
 
     @property
     def item_kind(self) -> ProjectItemKind:
@@ -257,53 +242,14 @@ class ToolContent(DefinitionModel):
         return environment
 
 
-def parameter_value_problem(parameter: ToolParameter, value: JsonValue) -> str | None:
-    """Why `value` does not fit the declared parameter; `None` if it fits."""
-    match parameter:
-        case BooleanParameter():
-            fits = isinstance(value, bool)
-        case IntegerParameter(minimum=minimum, maximum=maximum):
-            fits = isinstance(value, int) and not isinstance(value, bool)
-            fits = fits and _within(value, minimum, maximum)
-        case NumberParameter(minimum=minimum, maximum=maximum):
-            fits = isinstance(value, int | float) and not isinstance(value, bool)
-            fits = fits and _within(value, minimum, maximum)
-        case StringParameter(pattern=pattern):
-            fits = isinstance(value, str) and (pattern is None or _matches(pattern, value))
-        case EnumParameter(values=values):
-            fits = value in values
-    return None if fits else f"the value does not fit the declared {parameter.type} parameter"
+@dataclass(frozen=True, slots=True)
+class ToolPartTexts:
+    """A tool's inputs, settings and outputs as a person reads them: each one's label and
+    description, by name; a label or description the tool gives none of is `None`."""
 
-
-def _within(value: object, minimum: float | None, maximum: float | None) -> bool:
-    if not isinstance(value, int | float):
-        return False
-    return (minimum is None or value >= minimum) and (maximum is None or value <= maximum)
-
-
-def _matches(pattern: str, value: str) -> bool:
-    try:
-        return re.fullmatch(pattern, value) is not None
-    except re.error:
-        return False
-
-
-def _parameter_problem(parameter: ToolParameter) -> str | None:
-    if isinstance(parameter, StringParameter) and parameter.pattern is not None:
-        try:
-            re.compile(parameter.pattern)
-        except re.error:
-            return "the pattern is not a valid regular expression"
-    if (
-        isinstance(parameter, IntegerParameter | NumberParameter)
-        and parameter.minimum is not None
-        and parameter.maximum is not None
-        and parameter.minimum > parameter.maximum
-    ):
-        return "minimum is above maximum"
-    if parameter.default is not None:
-        return parameter_value_problem(parameter, parameter.default)
-    return None
+    inputs: Mapping[str, tuple[str | None, str | None]]
+    settings: Mapping[str, tuple[str | None, str | None]]
+    outputs: Mapping[str, tuple[str | None, str | None]]
 
 
 @dataclass(frozen=True, slots=True)

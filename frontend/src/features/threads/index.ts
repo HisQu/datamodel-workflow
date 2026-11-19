@@ -5,3 +5,4 @@
 export { default as ThreadsSidebar } from "./list/ThreadsSidebar";
 export { default as NewThreadButton } from "./list/NewThreadButton";
 export { RunMarginsContext, useRunMargins, type RunMargins } from "./page/runMargins";
+export { readPreparationAddress } from "./prepare/intentAddress";

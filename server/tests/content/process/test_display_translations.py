@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from dmw.api.routes.content.project_content.process_listing_bodies import (
     StepListingBody,
@@ -26,6 +27,7 @@ from dmw.content.services.process.process_listing import (
     WorkflowListingEntry,
 )
 from tests.content.process.graph.process_shape_cases import HEAD, graph_of, new_version
+from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.content.process.test_vocabulary_types import LIMITS
 
 ITEMS = Path(__file__).parents[3] / "seed/library/items"
@@ -78,6 +80,64 @@ def test_tool_headers_round_trip_the_maps_the_translation_schema_accepts(field: 
         }
     )
     assert parse_tool(serialise_tool(stored.item_id, content)).content == content
+
+
+def _fictional_tool(translation: dict[str, object]) -> ToolContent:
+    stored = parse_tool(TOOL_FILE.encode())
+    fields = stored.content.model_dump()
+    fields["inputs"]["units"] |= {"label": "Text units", "description": "The passages to expand."}
+    return ToolContent.model_validate(fields | {"translations": {"de": translation}})
+
+
+def test_a_tool_reads_its_inputs_settings_and_outputs_in_the_persons_language() -> None:
+    # Spec: package B (orchestrator, 19 Nov): a tool's parts carry optional labels and
+    # translations in a step's shape; a part without them shows its own words.
+    tool = _fictional_tool(
+        {
+            "name": "expand_abbreviations",
+            "description": "Schreibt Abkürzungen aus.",
+            "input_labels": {"units": "Texteinheiten"},
+            "input_descriptions": {"units": "Die Textstellen, die ausgeschrieben werden."},
+            "setting_labels": {"case_sensitive": "Groß- und Kleinschreibung beachten"},
+            "output_descriptions": {"expanded": "Die ausgeschriebenen Textstellen."},
+        }
+    )
+    item_id = parse_tool(TOOL_FILE.encode()).item_id
+    assert parse_tool(serialise_tool(item_id, tool)).content == tool, "the header keeps them"
+
+    def texts(language: str) -> dict[str, object]:
+        body = ItemVersionBody.of(new_version(tool), language).tool_texts
+        assert body is not None
+        return body.model_dump()
+
+    assert texts("de-AT") == {
+        "inputs": {
+            "units": {
+                "label": "Texteinheiten",
+                "description": "Die Textstellen, die ausgeschrieben werden.",
+            }
+        },
+        "settings": {
+            "case_sensitive": {"label": "Groß- und Kleinschreibung beachten", "description": None}
+        },
+        "outputs": {
+            "expanded": {"label": None, "description": "Die ausgeschriebenen Textstellen."}
+        },
+    }
+    assert texts("fr")["inputs"] == {
+        "units": {"label": "Text units", "description": "The passages to expand."}
+    }
+
+
+def test_a_tool_translation_names_only_parts_the_tool_declares() -> None:
+    with pytest.raises(ValidationError, match="no output named nowhere"):
+        _fictional_tool(
+            {
+                "name": "expand_abbreviations",
+                "description": "",
+                "output_labels": {"nowhere": "Nirgends"},
+            }
+        )
 
 
 @pytest.mark.parametrize("derived", [True, False])
