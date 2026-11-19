@@ -64,7 +64,7 @@ function IssueReportForm({ reference }: { reference: string | null }) {
     const files = [...event.clipboardData.files];
     if (files.length === 0) return;
     event.preventDefault();
-    void pictures.add(files);
+    pictures.add(files);
   };
 
   return (
@@ -115,7 +115,7 @@ function IssueReportForm({ reference }: { reference: string | null }) {
                 <FileDropzone
                   control={control}
                   picked={null}
-                  onPick={(picked) => { if (picked !== null) void pictures.add(picked.files.map(({ file }) => file)); }}
+                  onPick={(picked) => { if (picked !== null) pictures.add(picked.files.map(({ file }) => file)); }}
                   accept="image/*"
                   folders={false}
                   hint={t("issueReports.picturesHint", { count: MAXIMUM_REPORT_PICTURES })}

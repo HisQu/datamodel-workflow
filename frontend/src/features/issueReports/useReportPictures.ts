@@ -25,15 +25,16 @@ export interface RefusedPicture {
 /**
  * The pictures of one problem report (F13): each is shrunk in the browser as it is added, and
  * sent after the report, one request each, so the report is whole whatever happens to them.
- * A picture that failed stays listed with why, to be sent again. A picture holds its place
- * while it is prepared, so the limit holds for pictures added at the same time.
+ * A picture that failed stays listed with why, to be sent again. Choices made at the same
+ * time are prepared one after another, so each counts the places the last one left.
  */
 export function useReportPictures() {
   const [pictures, setPictures] = useState<readonly ReportPicture[]>([]);
   const [refused, setRefused] = useState<readonly RefusedPicture[]>([]);
   const [preparing, setPreparing] = useState(0);
-  /** Places held: listed pictures and those being prepared. */
+  /** Places held: listed pictures and the one being prepared. */
   const taken = useRef(0);
+  const queue = useRef(Promise.resolve());
   const addresses = useRef(new Set<string>());
   const closed = useRef(false);
   useEffect(() => {
@@ -45,10 +46,14 @@ export function useReportPictures() {
     };
   }, []);
 
-  const add = async (files: readonly File[]) => {
+  const add = (files: readonly File[]) => {
+    setPreparing((count) => count + files.length);
+    queue.current = queue.current.then(() => prepare(files));
+  };
+
+  const prepare = async (files: readonly File[]) => {
     // Each choice of pictures replaces what was said about the last.
     setRefused([]);
-    setPreparing((count) => count + files.length);
     const refuse = (file: File, reason: RefusedPicture["reason"]) => { setRefused((current) => [...current, { name: file.name, reason }]); };
     for (const file of files) {
       if (taken.current >= MAXIMUM_REPORT_PICTURES) {
