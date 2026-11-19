@@ -140,6 +140,28 @@ class StepPortsBody(_Body):
         )
 
 
+class ToolEnvironmentBody(_Body):
+    """What a Python tool runs on, as its PEP 723 script block declares it
+    (`tool_environments.py`): read from the stored code, never stored apart from it."""
+
+    requires_python: str
+    dependencies: list[str] = Field(description="Each `name==version`.")
+    exclude_newer: str = Field(
+        description="An RFC 3339 time: no package release uploaded later is considered."
+    )
+
+    @classmethod
+    def of(cls, tool: ToolContent) -> Self | None:
+        environment = tool.python_environment()
+        if environment is None:
+            return None
+        return cls(
+            requires_python=environment.requires_python,
+            dependencies=list(environment.dependencies),
+            exclude_newer=environment.exclude_newer,
+        )
+
+
 class ItemVersionBody(_Body):
     reference: str
     kind: ProjectItemKind
@@ -175,6 +197,11 @@ class ItemVersionBody(_Body):
         "version; null if it was not merged from a Thread.",
     )
     ports: StepPortsBody | None = Field(default=None, description="Steps only.")
+    environment: ToolEnvironmentBody | None = Field(
+        default=None,
+        description="Python tools only: the environment the code's script block pins, "
+        "computed from the code.",
+    )
 
     @classmethod
     def of(cls, item_version: ProjectItemVersion, language: str | None) -> Self:
@@ -223,6 +250,9 @@ class ItemVersionBody(_Body):
                 rdf=None,
                 competency_question=None,
                 definition=content,
+                environment=ToolEnvironmentBody.of(content)
+                if isinstance(content, ToolContent)
+                else None,
             )
         return cls(
             reference=str(item_version.reference),

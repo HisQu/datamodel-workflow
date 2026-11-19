@@ -23,7 +23,9 @@ import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations.js";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess.js";
 import "monaco-editor/features/codicon/register.js";
 import "monaco-editor/features/find/register.js";
+import "monaco-editor/languages/definitions/javascript/register.js";
 import "monaco-editor/languages/definitions/markdown/register.js";
+import "monaco-editor/languages/definitions/python/register.js";
 import type { SourceLanguage } from "../sourceLanguage";
 import { defineEditorThemes } from "./editorThemes";
 import { registerJson, registerTurtle } from "./languages";
@@ -39,6 +41,8 @@ export const EDITOR_LANGUAGES: Readonly<Record<SourceLanguage, string>> = {
   json: "dmw-json",
   turtle: "dmw-turtle",
   markdown: "markdown",
+  python: "python",
+  javascript: "javascript",
 };
 
 registerTurtle(monaco, EDITOR_LANGUAGES.turtle);
