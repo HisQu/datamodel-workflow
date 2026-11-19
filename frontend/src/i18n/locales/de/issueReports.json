@@ -5,12 +5,11 @@
   "bodyWithReference": "Referenz: {{reference}}\n\n",
   "hint": "Melden Sie dem DMW-Team einen Fehler oder etwas, das schwer zu bedienen ist.",
   "menuItem": "Problem melden …",
+  "pictureFailed": "{{name}} wurde nicht zu Ihrer Meldung hinzugefügt.",
   "pictureRefused": {
     "tooMany": "{{name}} wurde nicht hinzugefügt: Eine Meldung hat höchstens {{count}} Bilder.",
     "unreadable": "{{name}} wurde nicht hinzugefügt: Die Datei lässt sich nicht als Bild lesen."
   },
-  "picturesFailed_one": "{{names}} wurde nicht zu Ihrer Meldung hinzugefügt.",
-  "picturesFailed_other": "{{names}} wurden nicht zu Ihrer Meldung hinzugefügt.",
   "picturesHint": "Bis zu {{count}} Bilder, etwa Bildschirmfotos. Sie können sie auch einfügen.",
   "picturesLabel": "Bilder",
   "sending": "Wird gesendet …",

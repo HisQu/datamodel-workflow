@@ -33,7 +33,8 @@ export default function ImageStrip({ images, onRemove, disabled = false }: Image
           return (
             <li key={image.key} className="flex items-start gap-1">
               <button type="button" aria-label={name} aria-haspopup="dialog" className="app-card-muted overflow-hidden" onClick={() => { setOpen({ image, name }); }}>
-                <img src={image.src} alt="" className="block h-16 w-24 object-cover" />
+                {/* Its name shows in its place if it can't be loaded. */}
+                <img src={image.src} alt={name} className="block h-16 w-24 object-cover text-xs" />
               </button>
               {onRemove === undefined ? null : (
                 <IconButton label={t("common.pictures.remove", { name })} disabled={disabled} onClick={() => { onRemove(image.key); }} className="app-action-link-danger p-1">

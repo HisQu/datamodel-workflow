@@ -52,9 +52,12 @@ async function write(title: string, body: string) {
   });
 }
 
-async function paste(...files: File[]) {
+/** Each list is one paste; several are pasted before any is prepared. */
+async function paste(...pastes: File[][]) {
   await act(async () => {
-    container.querySelector("textarea")?.dispatchEvent(Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { files } }));
+    for (const files of pastes) {
+      container.querySelector("textarea")?.dispatchEvent(Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { files } }));
+    }
     await Promise.resolve();
   });
   await settle();
@@ -66,7 +69,7 @@ const click = async (name: string) => { await act(async () => { button(name)?.cl
 it("sends the report first, then each picture; a picture that failed is named and sent again alone", async () => {
   await write("Saving froze", "It froze.");
   const [first, second] = [picture("first.png"), picture("second.png")];
-  await paste(first, second);
+  await paste([first, second]);
   expect(button("Picture 1")).toBeDefined();
   expect(button("Picture 2")).toBeDefined();
   vi.mocked(addReportImage).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
@@ -77,19 +80,23 @@ it("sends the report first, then each picture; a picture that failed is named an
   expect(container.textContent).toContain("Thank you. Your report was sent.");
   expect(container.textContent).toContain("Picture 2 wasn't added to your report.");
 
+  vi.mocked(addReportImage).mockClear();
   await click("Try again");
   expect(reportIssue).toHaveBeenCalledOnce();
-  expect(vi.mocked(addReportImage).mock.calls.at(-1)).toEqual(["fictional-issue", second]);
+  expect(vi.mocked(addReportImage).mock.calls).toEqual([["fictional-issue", second]]);
   expect(container.textContent).toContain("Thank you. Your report was sent.");
   expect(container.querySelector('[role="alert"]')).toBeNull();
 });
 
 it("refuses in place what can't be read and what is past the limit", async () => {
   await write("Saving froze", "It froze.");
-  await paste(picture("notes.txt", "text/plain"), ...["1", "2", "3", "4", "5", "6"].map((name) => picture(`${name}.png`)));
+  await paste([picture("notes.txt", "text/plain")]);
+  expect(button("Picture 1")).toBeUndefined();
+  expect(container.textContent).toContain("notes.txt wasn't added: it can't be read as a picture.");
+  // Two pastes at once count against one limit.
+  await paste(["1", "2", "3"].map((name) => picture(`${name}.png`)), ["4", "5", "6"].map((name) => picture(`${name}.png`)));
   expect(button("Picture 5")).toBeDefined();
   expect(button("Picture 6")).toBeUndefined();
-  expect(container.textContent).toContain("notes.txt wasn't added: it can't be read as a picture.");
   expect(container.textContent).toContain("6.png wasn't added: a report has at most 5 pictures.");
 
   await click("Remove Picture 1");

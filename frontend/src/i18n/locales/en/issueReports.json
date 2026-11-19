@@ -5,12 +5,11 @@
   "bodyWithReference": "Reference: {{reference}}\n\n",
   "hint": "Tell the DMW team about an error or something that is hard to use.",
   "menuItem": "Report a problem…",
+  "pictureFailed": "{{name}} wasn't added to your report.",
   "pictureRefused": {
     "tooMany": "{{name}} wasn't added: a report has at most {{count}} pictures.",
     "unreadable": "{{name}} wasn't added: it can't be read as a picture."
   },
-  "picturesFailed_one": "{{names}} wasn't added to your report.",
-  "picturesFailed_other": "{{names}} weren't added to your report.",
   "picturesHint": "Up to {{count}} pictures, such as screenshots. You can also paste them.",
   "picturesLabel": "Pictures",
   "sending": "Sending…",

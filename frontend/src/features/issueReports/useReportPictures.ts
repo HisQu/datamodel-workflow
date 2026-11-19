@@ -25,35 +25,49 @@ export interface RefusedPicture {
 /**
  * The pictures of one problem report (F13): each is shrunk in the browser as it is added, and
  * sent after the report, one request each, so the report is whole whatever happens to them.
- * A picture that failed stays listed with why, to be sent again.
+ * A picture that failed stays listed with why, to be sent again. A picture holds its place
+ * from the moment it is accepted, so the limit holds while pictures are still being prepared.
  */
 export function useReportPictures() {
   const [pictures, setPictures] = useState<readonly ReportPicture[]>([]);
   const [refused, setRefused] = useState<readonly RefusedPicture[]>([]);
+  const [preparing, setPreparing] = useState(0);
+  /** Places held: listed pictures and those being prepared. */
+  const taken = useRef(0);
   const addresses = useRef(new Set<string>());
+  const closed = useRef(false);
   useEffect(() => {
     const open = addresses.current;
-    return () => { for (const src of open) URL.revokeObjectURL(src); };
+    closed.current = false;
+    return () => {
+      closed.current = true;
+      for (const src of open) URL.revokeObjectURL(src);
+    };
   }, []);
 
   const add = async (files: readonly File[]) => {
+    const accepted = files.slice(0, Math.max(0, MAXIMUM_REPORT_PICTURES - taken.current));
+    taken.current += accepted.length;
+    // Each choice of pictures replaces what was said about the last.
+    setRefused(files.slice(accepted.length).map((file) => ({ name: file.name, reason: "tooMany" as const })));
+    setPreparing((count) => count + accepted.length);
+    const unreadable: RefusedPicture[] = [];
     const added: ReportPicture[] = [];
-    const refusals: RefusedPicture[] = [];
-    for (const file of files) {
-      if (pictures.length + added.length >= MAXIMUM_REPORT_PICTURES) {
-        refusals.push({ name: file.name, reason: "tooMany" });
-        continue;
-      }
+    for (const file of accepted) {
       try {
         const picture = await fittedPicture(file, LONGEST_SIDE);
+        if (closed.current) return;
         const src = URL.createObjectURL(picture);
         addresses.current.add(src);
         added.push({ key: crypto.randomUUID(), picture, src, sent: false, failure: null });
       } catch {
-        refusals.push({ name: file.name, reason: "unreadable" });
+        taken.current -= 1;
+        unreadable.push({ name: file.name, reason: "unreadable" });
       }
     }
-    setRefused(refusals);
+    if (closed.current) return;
+    setPreparing((count) => count - accepted.length);
+    setRefused((current) => [...current, ...unreadable]);
     setPictures((current) => [...current, ...added]);
   };
 
@@ -62,6 +76,7 @@ export function useReportPictures() {
     if (removed === undefined) return;
     URL.revokeObjectURL(removed.src);
     addresses.current.delete(removed.src);
+    taken.current -= 1;
     setPictures((current) => current.filter((picture) => picture.key !== key));
   };
 
@@ -82,5 +97,5 @@ export function useReportPictures() {
     return allSent;
   };
 
-  return { pictures, refused, add, remove, send };
+  return { pictures, preparing: preparing > 0, refused, add, remove, send };
 }

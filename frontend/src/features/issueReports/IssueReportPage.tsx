@@ -56,7 +56,8 @@ function IssueReportForm({ reference }: { reference: string | null }) {
   };
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    send();
+    // A picture still being prepared would be left out.
+    if (!pictures.preparing) send();
   };
   const pastePictures = (event: ClipboardEvent<HTMLFormElement>) => {
     const files = [...event.clipboardData.files];
@@ -74,13 +75,9 @@ function IssueReportForm({ reference }: { reference: string | null }) {
       {sent ? (
         <>
           <StatusMessage tone="success">{t("issueReports.sent")}</StatusMessage>
-          {failed[0] === undefined ? null : (
-            <ErrorNotice
-              error={failed[0].failure}
-              title={t("issueReports.picturesFailed", { count: failed.length, names: failed.map(({ number }) => t("common.pictures.name", { number })).join(", ") })}
-              onRetry={send}
-            />
-          )}
+          {failed.map(({ number, failure }) => (
+            <ErrorNotice key={number} error={failure} title={t("issueReports.pictureFailed", { name: t("common.pictures.name", { number }) })} onRetry={send} />
+          ))}
         </>
       ) : (
         <form onSubmit={handleSubmit} onPaste={pastePictures}>
@@ -125,15 +122,16 @@ function IssueReportForm({ reference }: { reference: string | null }) {
                 />
               )}
             </Field>
+            {pictures.preparing ? <p className="app-text-muted text-sm" role="status">{t("common.loading")}</p> : null}
             {pictures.refused.length === 0 ? null : (
               <StatusMessage tone="warning">
-                {pictures.refused.map(({ name, reason }, index) => <p key={index}>{t(`issueReports.pictureRefused.${reason}`, { name, count: MAXIMUM_REPORT_PICTURES })}</p>)}
+                {pictures.refused.map(({ name, reason }, index) => <p key={index} className="break-all">{t(`issueReports.pictureRefused.${reason}`, { name, count: MAXIMUM_REPORT_PICTURES })}</p>)}
               </StatusMessage>
             )}
             <ImageStrip images={pictures.pictures} onRemove={pictures.remove} />
             {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
             <div className="flex justify-end">
-              <AppButton type="submit" variant="primary" size="sm" disabled={pending || title.trim() === "" || body.trim() === ""}>
+              <AppButton type="submit" variant="primary" size="sm" disabled={pending || pictures.preparing || title.trim() === "" || body.trim() === ""}>
                 {pending ? t("issueReports.sending") : t("issueReports.submit")}
               </AppButton>
             </div>
