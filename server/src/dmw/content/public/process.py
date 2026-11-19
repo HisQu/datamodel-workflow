@@ -197,6 +197,14 @@ from dmw.content.process.talk_steps import (
     TalkStepDefinition,
 )
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
+from dmw.content.process.tool_parameters import (
+    EnumParameter,
+    IntegerParameter,
+    NumberParameter,
+    StringParameter,
+    ToolParameter,
+    parameter_value_problem,
+)
 from dmw.content.process.tool_steps import (
     PROPOSED_CHANGE_SET_PART,
     BuiltinToolRef,
@@ -209,19 +217,13 @@ from dmw.content.process.tool_steps import (
     parse_tool_reference,
 )
 from dmw.content.process.tools import (
-    EnumParameter,
-    IntegerParameter,
     ModelLocation,
     ModelUse,
-    NumberParameter,
-    StringParameter,
     ToolContent,
     ToolInput,
     ToolInterface,
     ToolModel,
-    ToolParameter,
     ToolRuntime,
-    parameter_value_problem,
 )
 from dmw.content.process.translations import (
     Translation,

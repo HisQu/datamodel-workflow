@@ -9,19 +9,29 @@
 # [translations."de"]
 # name = "embed_units"
 # description = "Indexiert Texteinheiten für die Ähnlichkeitssuche mit dem gebundenen Embedding-Modell und schreibt auf Wunsch Abkürzungen aus."
+# input_labels = {"units" = "Texte"}
+# input_descriptions = {"units" = "Die zu indizierenden Texte, jeder mit eigener Referenz."}
+# setting_labels = {"expand_abbreviations" = "Abkürzungen ausschreiben"}
+# setting_descriptions = {"expand_abbreviations" = "Ob Abkürzungen vor dem Indizieren ausgeschrieben werden."}
+# output_labels = {"index" = "Suchindex"}
+# output_descriptions = {"index" = "Ein fester Index zum Finden ähnlicher Texte; er hält das Embedding-Modell, die Vorbereitung der Texte und die Abkürzungstabelle fest."}
 #
 # [inputs.units]
+# label = "Texts"
 # accepts = ["text_units"]
 # required = true
-# description = "Raw candidate texts with unique unit references and verified text_sha256."
+# description = "The texts to index, each with its own reference."
 #
 # [parameters.expand_abbreviations]
+# label = "Write out abbreviations"
 # type = "boolean"
 # default = true
+# description = "Whether abbreviations are written out before indexing."
 #
 # [outputs.index]
+# label = "Search index"
 # kind = "derived"
-# description = "Immutable embedding-index/1 snapshot with model, preprocessing, abbreviation table, aggregation, candidates and file checksums."
+# description = "A fixed index for finding similar texts; it records the embedding model, how the texts were prepared and the abbreviation table."
 #
 # [model]
 # location = "local"

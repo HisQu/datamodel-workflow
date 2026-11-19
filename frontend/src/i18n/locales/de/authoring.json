@@ -526,7 +526,7 @@
     "loading": "Das Werkzeug wird gelesen…",
     "memoryLimit": "Braucht höchstens {{size}} Arbeitsspeicher",
     "outputLimit": "Schreibt höchstens {{size}}",
-    "packages": "Pakete, die es nutzt",
+    "packages": "Pakete, die es nutzt ({{count}})",
     "packagesAsOf": "Paketversionen, wie sie bis {{date}} veröffentlicht waren",
     "python": "Python {{version}}",
     "settingDefault": "vorgegeben {{value}}",

@@ -9,40 +9,53 @@
 # [translations."de"]
 # name = "match_term_candidates"
 # description = "Schlägt Begriffe aus dem Datenmodell und geprüften Referenzontologien zum Abgleich vor, mit Definitionen, Auslöserphrasen und übergeordneten Begriffen."
+# input_labels = {"annotations" = "Annotationen", "properties" = "Annotationseigenschaften", "references" = "Referenzvokabulare", "terms" = "Begriffe", "vocabularies" = "Vokabulartexte"}
+# input_descriptions = {"annotations" = "Die geprüften Annotationen, jeweils mit Zitat, Label und Anmerkung.", "properties" = "Die Liste, die angibt, welche Eigenschaften eines Begriffs seine Auslöserphrasen, Beispiele und Anmerkungen enthalten.", "references" = "Die Liste der zu durchsuchenden Referenzvokabulare und welche ihrer Eigenschaften Auslöserphrasen enthalten.", "terms" = "Die Klassen und Eigenschaften des Datenmodells mit ihren Auslöserphrasen.", "vocabularies" = "Der Text jedes Referenzvokabulars, das das Projekt nutzt."}
+# setting_labels = {"shortlist" = "Kurzliste"}
+# setting_descriptions = {"shortlist" = "Ob nur Begriff, gefundene Wörter, Wert, Grund und Quelle aufgeführt werden; Definitionen und Oberbegriffe liest der Agent bei Bedarf."}
+# output_labels = {"candidates" = "Begriffsvorschläge"}
+# output_descriptions = {"candidates" = "Begriffe, deren Wörter zu den Annotationen passen, jeweils mit ihrer Herkunft; vollständig auch mit Auslöserphrasen, Definition und Oberbegriffen."}
 #
 # [inputs.annotations]
+# label = "Annotations"
 # accepts = ["annotations"]
 # required = true
-# description = "Reviewed annotations with quote, label and note."
+# description = "The reviewed annotations, each with its quote, label and note."
 #
 # [inputs.properties]
+# label = "Annotation properties"
 # accepts = ["item"]
 # required = true
-# description = "Term property roles: trigger, example and note."
+# description = "The list that says which properties of a term hold its trigger phrases, examples and notes."
 #
 # [inputs.references]
+# label = "Reference vocabularies"
 # accepts = ["item"]
 # required = true
-# description = "Reference vocabulary names, artifact IDs and trigger properties."
+# description = "The list of reference vocabularies to search, and which of their properties hold trigger phrases."
 #
 # [inputs.terms]
+# label = "Terms"
 # accepts = ["term_cards"]
 # required = true
-# description = "Core classes and properties with trigger-role annotations."
+# description = "The data model's classes and properties with their trigger phrases."
 #
 # [inputs.vocabularies]
+# label = "Vocabulary texts"
 # accepts = ["text_units"]
 # required = true
-# description = "Each bound reference vocabulary's Turtle, sent by reference as ordered parts of its artifact version."
+# description = "The text of each reference vocabulary the project uses."
 #
 # [parameters.shortlist]
+# label = "Short list"
 # type = "boolean"
 # default = false
-# description = "List each term, matched form, score, reason and source only; definitions, trigger forms and parents are read on demand."
+# description = "Whether to list only each term, the matched words, score, reason and source; the agent reads definitions and parent terms when it needs them."
 #
 # [outputs.candidates]
+# label = "Term suggestions"
 # kind = "text"
-# description = "Lexical candidates with verified reference provenance; in full, every trigger form, whole definition and named parent too."
+# description = "Terms whose words match the annotations, each with where it comes from; in full also its trigger phrases, definition and parent terms."
 #
 # [limits]
 # timeout_seconds = 120

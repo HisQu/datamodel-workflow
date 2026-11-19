@@ -9,39 +9,54 @@
 # [translations."de"]
 # name = "consolidate_competency_questions"
 # description = "Führt die Kompetenzfragen eines Änderungssatzes zusammen: eine Wiederholung einer Frage des Datenmodells entfällt, mögliche Dubletten werden markiert, die übrigen sind neu."
+# input_labels = {"candidates" = "Vorgeschlagene Änderung", "existing" = "Vorhandene Fragen"}
+# input_descriptions = {"candidates" = "Die Änderung, deren neue und geänderte Kompetenzfragen geprüft werden.", "existing" = "Die Kompetenzfragen, die das Datenmodell bereits stellt."}
+# setting_labels = {"coverage" = "Fragenliste", "similarity" = "Ähnlichkeitsschwelle"}
+# setting_descriptions = {"coverage" = "Ob die Liste des Agenten mit den Fragen, die die Änderung abdeckt, geprüft wird: bei required muss die Änderung die Liste enthalten, jede neue oder geänderte Frage, die sie nicht nennt, wird markiert, und eine dort vorgeschlagene Frage wird vorgeschlagen, sofern sie keine wiederholt; bei none wird die Liste nicht gelesen.", "similarity" = "Wie ähnlich sich zwei Fragen sein müssen, von 0 bis 1, um als mögliche Dubletten zu gelten."}
+# output_labels = {"consolidated" = "Vorgeschlagene Bearbeitungen", "matches" = "Ähnliche Fragen", "report" = "Bericht"}
+# output_descriptions = {"consolidated" = "Die für die Änderung vorgeschlagenen Bearbeitungen: eine Frage, die das Datenmodell schon stellt, wird entfernt, und die vom Agenten vorgeschlagenen Fragen werden ergänzt; nichts wird übernommen.", "matches" = "Die Fragen des Datenmodells und die anderen Fragen derselben Änderung, die eine neue wiederholt oder doppeln könnte, die ähnlichsten zuerst.", "report" = "Für jede neue oder geänderte Frage, wie sie sich zu den Fragen des Datenmodells und zu den anderen Fragen der Änderung verhält."}
 #
 # [inputs.candidates]
+# label = "Proposed change"
 # accepts = ["change_set"]
 # required = true
-# description = "The change set whose questions are consolidated, with its items at its head."
+# description = "The change whose new and changed competency questions are checked."
 #
 # [inputs.existing]
+# label = "Existing questions"
 # accepts = ["text_units"]
 # required = true
-# description = "The data model's competency questions, one unit per question version."
+# description = "The competency questions the data model already asks."
 #
 # [parameters.coverage]
+# label = "Question list"
 # type = "enum"
 # values = ["none", "required"]
 # default = "none"
+# description = "Whether the agent's list of the questions the change covers is checked: with required, the change must hold the list, every new or changed question it does not name is flagged, and a question the agent suggests there is proposed unless it repeats one; with none, the list is not read."
 #
 # [parameters.similarity]
+# label = "Similarity threshold"
 # type = "number"
 # minimum = 0.5
 # maximum = 1
 # default = 0.7
+# description = "How alike two questions must be, from 0 to 1, to count as possible duplicates."
 #
 # [outputs.consolidated]
+# label = "Proposed edits"
 # kind = "change_set"
-# description = "The change set's revision: a candidate that repeats a question the data model asks goes, and the agent's suggested questions are added."
+# description = "The edits proposed for the change: a question the data model already asks is removed, and the agent's suggested questions are added; nothing is merged."
 #
 # [outputs.matches]
+# label = "Similar questions"
 # kind = "item_refs"
-# description = "The questions a candidate repeats or may duplicate, most alike first."
+# description = "The questions of the data model, and the other questions in the same change, that a new one repeats or may duplicate, most alike first."
 #
 # [outputs.report]
+# label = "Report"
 # kind = "check_report"
-# description = "One result per changed or suggested question: how it relates to the questions the data model has."
+# description = "For each new or changed question, how it relates to the data model's questions and to the change's other questions."
 #
 # [limits]
 # timeout_seconds = 60
