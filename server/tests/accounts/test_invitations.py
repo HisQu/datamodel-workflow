@@ -321,6 +321,39 @@ async def test_the_invitation_form_offers_only_the_groups_the_inviter_may_manage
     assert without_project.value.code is ErrorCode.PERMISSION_DENIED
 
 
+async def test_someone_who_may_give_no_group_is_told_who_may_add_people(
+    accounts: AccountsModule,
+) -> None:
+    """Walk 6 of 17 Nov: Add people told Selma there was no group she may give and named nobody.
+    She manages people, but her group is last in the list, so she may give none; who may add
+    people is whoever else may put a newcomer into one of the project's groups, its own people
+    before the installation's administrators, as a refusal names who can add you."""
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    project = await create_project(accounts, administrator, "Fictional charters")
+    leads = await accounts.groups.create(
+        admin,
+        GroupName("Fictional seminar leads"),
+        project_id=project.id,
+        parent_id=None,
+        grants=grants_of(Permission.VIEW, Permission.MANAGE_PEOPLE),
+    )
+    selma = await invite_and_accept(accounts, administrator, "selma.seminar")
+    await accounts.group_members.add_member(admin, leads.id, selma.id)
+    bruno = await invite_and_accept(
+        accounts,
+        administrator,
+        "bruno.lead",
+        project=project,
+        role=ProjectRole.PROJECT_ADMINISTRATOR,
+    )
+    await invite_and_accept(accounts, administrator, "clara.reader", project=project)
+
+    assert await accounts.invitations.offerable_groups(principal_of(selma), project.id) == []
+    assert await accounts.invitations.givers(principal_of(selma), project.id) == ["Bruno Lead"]
+    assert await accounts.invitations.givers(principal_of(bruno), project.id) == ["Ada Admin"]
+
+
 async def test_a_stored_invitation_with_a_role_joins_that_roles_starter_group(
     accounts: AccountsModule, mongo_accounts_settings: DmwSettings, clock: ControlledClock
 ) -> None:

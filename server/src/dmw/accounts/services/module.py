@@ -182,7 +182,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     installed = InstalledSettings(
         storage.permission_events, clock, InstallationSettings.from_configuration(settings)
     )
-    rules = RulesInForce(storage.permission_events, clock, installed)
+    rules = RulesInForce(storage.permission_events, storage.groups, clock, installed)
     reader = PermissionReader(storage)
     access = AccessControl(
         reader,

@@ -28,11 +28,21 @@ export default function BlockedState({ decision, children = null }: { decision: 
       : t("refusals.blocked.canAdd", { count: remedy.deciders.length, names: list(remedy.deciders, "disjunction") }),
   ].filter((line) => line !== null);
   return (
-    <div className="space-y-2 text-sm">
-      <p className="font-semibold">{t("refusals.blocked.need", { permission: needText(t, remedy.needs) })}</p>
-      <p className="app-text-muted">{who.join(" ")}</p>
+    <RefusalWords need={t("refusals.blocked.need", { permission: needText(t, remedy.needs) })} who={who.join(" ")}>
       {decision.projectId === null ? null : <AccessPageLink projectId={decision.projectId} />}
       {remedy.canRequest ? <AskForAccess projectId={decision.projectId} needs={remedy.needs} /> : null}
+    </RefusalWords>
+  );
+}
+
+/** A refusal's words as every screen lays them out: what is missing, then who can open it, then
+ * the ways on (`children`). Also for a refusal no single permission opens (walk 7 of 18 Nov). */
+export function RefusalWords({ need, who, children = null }: { need: string; who: string; children?: ReactNode }) {
+  return (
+    <div className="space-y-2 text-sm">
+      <p className="font-semibold">{need}</p>
+      <p className="app-text-muted">{who}</p>
+      {children}
     </div>
   );
 }

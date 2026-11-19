@@ -23,6 +23,7 @@ function event(id: string, change: PermissionEvent["change"], at: string, overri
     group: null,
     curatedKinds: null,
     joinLinkId: null,
+    newMembersJoinReaders: false,
     ...overrides,
   };
 }

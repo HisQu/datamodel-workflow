@@ -26,6 +26,17 @@ export function listInvitationGroups(projectId: string | null, signal?: AbortSig
   });
 }
 
+/** Who else may add people to one of the project's groups, by name, for someone who may give none
+ * of them: its own people first, else the installation's administrators (walk 6 of 17 Nov). */
+export function listGivers(projectId: string, signal?: AbortSignal): Promise<readonly string[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery("/accounts/invitations/givers", { project_id: projectId }),
+    signal,
+    decodeResponse: (body) => readArray(body, "givers", (name) => readString({ name }, "name")),
+  });
+}
+
 function decodeGroup(group: JsonObject): Group {
   return {
     groupId: readString(group, "group_id"),

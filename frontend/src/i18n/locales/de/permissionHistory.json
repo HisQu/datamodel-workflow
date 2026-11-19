@@ -37,6 +37,7 @@
   "joinedThroughLink": "ist über einen Beitrittslink der Gruppe {{group}} beigetreten",
   "joinedThroughLinkOf": "ist der Gruppe {{group}} über einen Beitrittslink von {{maker}} beigetreten",
   "mergeRows": "{{administrators}}: {{administratorsValue}}; {{others}}: {{othersValue}}",
+  "newMembersJoinReaders": "Neue Mitglieder kamen in diese Gruppe; von da an kommen sie in die Gruppe {{readers}}.",
   "noProject": "kein Projekt",
   "oneItemOf": "eines einzelnen Elements der Art {{kind}}",
   "reason": "Begründung: {{reason}}",

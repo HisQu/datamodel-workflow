@@ -204,6 +204,9 @@ class PermissionGroupService:
                 rule="has_inner_groups",
                 message="Move or remove the groups inside this group first.",
             )
+        # As every mutation of the module: its rows, then its history. Without transactions, a
+        # stop between them leaves the group gone and its removal unrecorded (a later question:
+        # one unit of work for the module's mutations).
         await self._storage.group_inclusions.delete_all_of(group_id)
         await self._storage.group_members.delete_all_in(group_id)
         await self._storage.group_permissions.delete(group_id)

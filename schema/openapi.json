@@ -13406,6 +13406,12 @@
             "description": "The join link made, revoked or joined through (#192.2); None otherwise.",
             "title": "Join Link Id"
           },
+          "new_members_join_readers": {
+            "default": false,
+            "description": "For a group's removal: it was the group new members joined, so from then on they join Readers.",
+            "title": "New Members Join Readers",
+            "type": "boolean"
+          },
           "overrides": {
             "anyOf": [
               {
@@ -18186,10 +18192,36 @@
             "description": "None for a record DMW made at start-up."
           },
           "at": {"format": "date-time", "title": "At", "type": "string"},
+          "group_removed": {
+            "default": false,
+            "description": "The change is the removal of the group the rule names, by `actor` at `at`: since then new members join Readers. Its `reason` is empty.",
+            "title": "Group Removed",
+            "type": "boolean"
+          },
           "reason": {
             "description": "Empty for the project's first record, from the defaults.",
             "title": "Reason",
             "type": "string"
+          },
+          "rule_groups": {
+            "description": "The project's groups the rules before and after name, by their names then.",
+            "items": {"$ref": "#/components/schemas/HistoryGroupBody"},
+            "title": "Rule Groups",
+            "type": "array"
+          },
+          "rules_after": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "The rules this change set, the whole set."
+          },
+          "rules_before": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRulesBody"},
+              {"type": "null"}
+            ],
+            "description": "The rules before this change; None for the project's first."
           }
         },
         "required": ["actor", "at", "reason"],
@@ -27983,6 +28015,71 @@
           }
         },
         "summary": "Accept an invitation: create the account, and join its project",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/invitations/givers": {
+      "get": {
+        "description": "For someone who may give none of the project's groups (`/groups` is empty): the people Add people names instead, the project's own first, else the administrators.",
+        "operationId": "list_givers_api_accounts_invitations_givers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"type": "string"},
+                  "title": "Response List Givers Api Accounts Invitations Givers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Who else may add people to one of the project's groups, by name (walk 6)",
         "tags": ["accounts"]
       }
     },

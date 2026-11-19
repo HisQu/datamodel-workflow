@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
@@ -55,6 +56,15 @@ class PermissionEventRecords(Protocol):
         `through`; an event that recorded none (a join link revoked once its group was gone)
         leaves it. None where no event of the project named it. Reads one event through an
         index, however many the group has."""
+        ...
+
+    async def removals(
+        self, project_id: ProjectId | None, group_ids: Collection[GroupId]
+    ) -> dict[GroupId, PermissionEvent]:
+        """Each of `group_ids` the scope's events record as removed, with its removal event, for
+        the history: there a removal is final, whatever is recorded for the group after it (Sol,
+        18 Nov). Whether a group exists now is its row. Scans the scope's removal events through
+        an index, which are few, never its history."""
         ...
 
     async def settings_in_force(
