@@ -45,7 +45,7 @@ const clientInformation = { name: "dmw-connector", title: "DMW connector" } as c
 /** The agent did not answer a request within its time limit. */
 export class AgentAnswerTimeoutError extends Error {}
 
-/** How long the agent may take to answer a request that opens its session, and the turn's Stop, which ends the wait at once. */
+/** How long the agent may take to answer a request that opens its session, and its caller's Stop (a turn's), which ends the wait at once. */
 export interface AnswerLimit {
   readonly milliseconds: number;
   readonly stopSignal?: AbortSignal | undefined;
@@ -54,7 +54,8 @@ export interface AnswerLimit {
 /**
  * `answer`, or `AgentAnswerTimeoutError` once the limit has passed. A Stop closes the
  * connection, which ends the wait with the connection's error at once (ACP's own request
- * cancellation waits for the agent, which may never answer). The caller ends the adapter.
+ * cancellation waits for the agent, which may never answer); an answer that came as the Stop
+ * did is refused too, as its connection is closed. The caller ends the adapter.
  */
 function answerWithin<T>(connection: ClientConnection, answer: Promise<T>, method: string, limit: AnswerLimit): Promise<T> {
   const { stopSignal } = limit;
@@ -62,6 +63,10 @@ function answerWithin<T>(connection: ClientConnection, answer: Promise<T>, metho
   if (stopSignal?.aborted === true) stop();
   else stopSignal?.addEventListener("abort", stop, { once: true });
   return withTimeout(answer, limit.milliseconds, () => new AgentAnswerTimeoutError(`The agent did not answer ${method} in time.`))
+    .then((reply) => {
+      if (stopSignal?.aborted === true) throw new Error(`Stopped while the agent answered ${method}.`);
+      return reply;
+    })
     .finally(() => { stopSignal?.removeEventListener("abort", stop); });
 }
 
@@ -140,7 +145,7 @@ export class AcpAgentConnection {
   /**
    * `signIn`: the connector can start the agent's own login program, so the agent may
    * announce `terminal` login methods (ACP `auth.terminal`); only signing in asks for that.
-   * `stopSignal`: the turn's Stop, which ends the wait for `initialize`.
+   * `stopSignal`: the caller's Stop (a turn's), which ends the wait for `initialize` at once.
    */
   static async start(
     launch: ProcessLaunch,
