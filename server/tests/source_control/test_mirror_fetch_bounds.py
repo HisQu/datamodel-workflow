@@ -128,3 +128,8 @@ async def test_a_fetch_past_its_deadline_keeps_nothing(tmp_path: Path) -> None:
     assert await harness.host.branch_head(source, "main") is None
     directory = harness.host.root_directory / f"{source}.git"
     assert list(directory.glob("dmw-quarantine-*")) == []
+
+    # A source that no longer follows an upstream shows no fetch failure.
+    await harness.host.configure_mirror(source, None)
+    await harness.jobs.run_due()
+    assert harness.jobs.failure(source) is None

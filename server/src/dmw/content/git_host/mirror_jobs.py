@@ -92,8 +92,9 @@ class MirrorJobs:
                 )
                 continue
             if state.mirror_in is None:
-                self._queued.pop(source_id, None)
-            elif source_id in self._queued or self._interval_passed(state):
+                self._failed.pop(source_id, None)
+            # A queued job runs whatever this read said: its fetch reads the settings afresh.
+            if source_id in self._queued or self._interval_passed(state):
                 ran += 1
                 await self._run(source_id)
         return ran
@@ -114,12 +115,14 @@ class MirrorJobs:
             published, failure = await self._fetch(source_id)
             if failure is not None:
                 self._failed[source_id] = failure
-            elif not published:
-                self._queue(source_id, asked)
-            else:
+            elif published:
                 self._failed.pop(source_id, None)
                 if asked:
                     await self._answer(source_id, asked)
+            elif await self._host.mirror_of(source_id) is not None:
+                self._queue(source_id, asked)  # its settings changed: the next job answers
+            else:
+                self._failed.pop(source_id, None)  # it follows no upstream now: nothing to ask
         finally:
             self._running.discard(source_id)
 
@@ -127,6 +130,8 @@ class MirrorJobs:
         try:
             return await self._host.fetch_mirror(source_id) is not None, None
         except DmwError as error:
+            if error.details.get("rule") == "configured":
+                return False, None  # its upstream was cleared before the fetch began
             failure = failure_of(error)
             _logger.warning(
                 "Mirror fetch failed; trying again later",

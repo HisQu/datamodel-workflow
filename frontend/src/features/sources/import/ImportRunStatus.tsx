@@ -40,7 +40,7 @@ export default function ImportRunStatus({ projectId, sourceId, commit, onStarted
   const thread = request === null || request.state === "pending" ? null : request.thread;
   const overdue = awaiting && firstFetch === "unanswered" && ended === null && fetchState !== "fetching" && read.readAt >= watchedSince + patienceMinutes * 60_000;
   // While a fetch is watched, a failed read is tried again: the connection that lost the update's answer may be back.
-  const settled = (state.status === "failed" && patienceMinutes === null) || thread !== null || request?.state === "failed" || overdue || ended !== null;
+  const settled = (state.status === "failed" && firstFetch === null) || thread !== null || request?.state === "failed" || overdue || ended !== null;
   useRefreshWhileVisible(refresh, settled ? null : POLL_MILLISECONDS);
   // Once per Thread: the caller may pass a new handler with each render.
   const handedOver = useRef<string | null>(null);

@@ -5,14 +5,21 @@ as they are when it ends. All data is fictional; the upstreams are local reposit
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.git_host import upstream_fetch, upstream_git
+from dmw.content.git_host import mirror_jobs, upstream_fetch, upstream_git
 from dmw.content.git_host.mirror import read_host_state
-from dmw.content.public.git_host import ConnectionState, MirrorIn, UpdatePolicy
+from dmw.content.public.git_host import (
+    ConnectionState,
+    MirrorIn,
+    RequestProgress,
+    UpdatePolicy,
+    UpdateRequestState,
+)
 from dmw.kernel.ids import ProjectId, UserId
 from tests.source_control.git_harness import GitHostHarness, GitUpstream
 
@@ -181,3 +188,46 @@ async def test_a_remote_changed_during_a_fetch_gets_nothing_from_the_old_one(
     assert await setup.harness.jobs.run_due() == 1
     assert await setup.harness.host.branch_head(setup.source, "main") == new_head
     assert [r.new_commit for r in (await setup.view(connection)).connection.requests] == [new_head]
+
+
+async def test_a_queued_job_runs_though_the_scan_read_no_upstream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec: an accepted ask is never dropped: a scan that read the settings before the
+    # upstream was set still runs the job, whose fetch reads them afresh.
+    setup = _Setup(tmp_path)
+    await setup.prepare()
+    connection = await setup.connect()
+    real = read_host_state
+    monkeypatch.setattr(
+        mirror_jobs, "read_host_state", lambda directory: replace(real(directory), mirror_in=None)
+    )
+
+    await setup.connections.request_update(setup.source, connection)
+    assert await setup.harness.jobs.run_due() == 1
+
+    head = await setup.harness.host.branch_head(setup.source, "main")
+    assert head is not None
+    assert [r.new_commit for r in (await setup.view(connection)).connection.requests] == [head]
+
+
+async def test_update_now_after_a_failed_import_shows_the_fetch(tmp_path: Path) -> None:
+    # Spec: "Update now" on a failed import is answered with its fetch, which speaks for the
+    # connection until it ends; then the failed request is pending again.
+    setup = _Setup(tmp_path)
+    await setup.prepare()
+    connection = await setup.connect()
+    await setup.connections.request_update(setup.source, connection)
+    await setup.harness.jobs.run_due()
+    (request,) = (await setup.view(connection)).connection.requests
+    await setup.connections.mark(
+        setup.source, connection, RequestProgress(request.new_commit, UpdateRequestState.FAILED)
+    )
+    assert (await setup.view(connection)).state is ConnectionState.UPDATE_FAILED
+
+    asked = await setup.connections.request_update(setup.source, connection)
+    assert asked.state is ConnectionState.FETCHING
+    await setup.harness.jobs.run_due()
+
+    (again,) = (await setup.view(connection)).connection.requests
+    assert again.state is UpdateRequestState.PENDING

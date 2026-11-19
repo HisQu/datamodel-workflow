@@ -34,6 +34,7 @@ from dmw.content.git_host.connection_records import (
     asked_again,
     moves_forward,
     read_connections,
+    view_of,
     with_request,
     write_connections,
 )
@@ -196,9 +197,13 @@ class SourceConnectionService:
 
     async def views(self, source_id: CollectionId) -> list[ConnectionView]:
         await self._host.describe(source_id)
+        # A fetch that ends during these reads still shows: they may predate what it brought.
+        fetching = self._jobs.fetching(source_id)
         data = await self._load(source_id)
         return [
-            self._view(connection, await self._head(source_id, connection.branch))
+            self._view(
+                connection, await self._head(source_id, connection.branch), fetching=fetching
+            )
             for connection in data.connections
         ]
 
@@ -410,27 +415,12 @@ class SourceConnectionService:
             )
         return replace(connection, available=head)
 
-    def _view(self, connection: SourceConnection, head: GitObjectId | None) -> ConnectionView:
-        if head is None or head == connection.full_baseline:
-            state = ConnectionState.UP_TO_DATE
-        else:
-            matching = next((r for r in connection.requests if r.new_commit == head), None)
-            if matching is None:
-                state = ConnectionState.UPDATE_AVAILABLE
-            elif matching.state is UpdateRequestState.PENDING:
-                state = ConnectionState.UPDATE_PENDING
-            elif matching.state is UpdateRequestState.FAILED:
-                state = ConnectionState.UPDATE_FAILED
-            else:
-                state = ConnectionState.UPDATE_RUNNING
-        # The fetch speaks for the connection only while no update of it is pending or runs.
-        failure = None
-        if state in {ConnectionState.UP_TO_DATE, ConnectionState.UPDATE_AVAILABLE}:
-            if self._jobs.fetching(connection.source_id):
-                state = ConnectionState.FETCHING
-            elif (failure := self._jobs.failure(connection.source_id)) is not None:
-                state = ConnectionState.FETCH_FAILED
-        return ConnectionView(connection, head, state, failure)
+    def _view(
+        self, connection: SourceConnection, head: GitObjectId | None, *, fetching: bool = False
+    ) -> ConnectionView:
+        source = connection.source_id
+        fetching = fetching or self._jobs.fetching(source)
+        return view_of(connection, head, fetching=fetching, failure=self._jobs.failure(source))
 
     async def _head(self, source_id: CollectionId, branch: str) -> GitObjectId | None:
         return await self._host.branch_head(source_id, branch)

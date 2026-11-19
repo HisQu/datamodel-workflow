@@ -44,11 +44,13 @@ async def fetch_upstream(  # noqa: PLR0913 - the fetch's facts, by keyword
     credentials: UpstreamCredentials | None,
     limits: FetchLimits,
     write_lock: asyncio.Lock,
-    publish: Callable[[Path], MirrorFetchResult | None],
+    unchanged: Callable[[], bool],
+    publish: Callable[[Path], MirrorFetchResult],
 ) -> MirrorFetchResult | None:
     """Fetch `mirror` for the repository at `directory`, then, holding `write_lock`, run
-    `publish` with the quarantine (in a worker thread). One fetch of a source runs at a
-    time: its job (`mirror_jobs.py`) starts it."""
+    `publish` with the quarantine (in a worker thread) if the source still follows what was
+    fetched (`unchanged`); `None` if not. One fetch of a source runs at a time: its job
+    (`mirror_jobs.py`) starts it."""
     lease = None
     if mirror.credential_binding is not None:
         if credentials is None:
@@ -66,6 +68,10 @@ async def fetch_upstream(  # noqa: PLR0913 - the fetch's facts, by keyword
         await _to_the_end(prepare_quarantine, directory, quarantine)
         await fetch_into(quarantine, mirror.remote, mirror.branches, lease, limits)
         async with write_lock:
+            # The settings first: a remote no longer followed publishes nothing, whatever its
+            # grant says, and the asks wait for the next fetch.
+            if not await _to_the_end(unchanged):
+                return None
             if lease is None or credentials is None:
                 return await _to_the_end(publish, quarantine)
             async with credentials.publishing(lease) as granted:

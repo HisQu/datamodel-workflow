@@ -355,6 +355,7 @@ class GitRepositoryHost:
             credentials=self._upstream_credentials,
             limits=self._fetch_limits,
             write_lock=self.write_lock(repository_id),
+            unchanged=lambda: self._follows(repository_id, mirror),
             publish=lambda quarantine: self._publish_mirror(repository_id, mirror, quarantine),
         )
 
@@ -415,20 +416,23 @@ class GitRepositoryHost:
                 store.update_references(moves)
         return PushResult(tuple(outcomes))
 
+    def _follows(self, repository_id: CollectionId, fetched: MirrorIn) -> bool:
+        """Under the write lock: whether the source still follows the remote, branches and
+        binding that were fetched."""
+        current = read_host_state(self.directory_of(repository_id)).mirror_in
+        return current is not None and (
+            current.remote,
+            current.branches,
+            current.credential_binding,
+        ) == (fetched.remote, fetched.branches, fetched.credential_binding)
+
     def _publish_mirror(
         self, repository_id: CollectionId, fetched: MirrorIn, quarantine: Path
-    ) -> MirrorFetchResult | None:
-        """Under the write lock: against the settings and refs as they are now. A settings
-        change or a push made during the fetch stays."""
+    ) -> MirrorFetchResult:
+        """Under the write lock, after `_follows`: against the refs and settings as they are
+        now. A settings change or a push made during the fetch stays."""
         directory = self.directory_of(repository_id)
         state = read_host_state(directory)
-        current = state.mirror_in
-        if current is None or (current.remote, current.branches, current.credential_binding) != (
-            fetched.remote,
-            fetched.branches,
-            fetched.credential_binding,
-        ):
-            return None
         admit_quarantine(directory, quarantine, fetched.branches)
         result = publish_tracked_branches(
             self._provider.open(repository_id),
