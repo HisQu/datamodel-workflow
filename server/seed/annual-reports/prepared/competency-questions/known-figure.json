@@ -1,0 +1,22 @@
+{
+  "example_answer": "640 million euros of additions to capitalised development costs, fiscal year 2025.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "\"640\"^^<http://www.w3.org/2001/XMLSchema#decimal>",
+        "\"EUR\"",
+        "\"6\"^^<http://www.w3.org/2001/XMLSchema#integer>",
+        "\"2025\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+    ],
+    "variables": ["amount", "unit", "scale", "year"]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a1f4e2-8aec-74e9-b49b-2c60f08261d8",
+  "question": "Which additions to capitalised development costs does a report state, with their currency, scale and fiscal year?",
+  "sparql": "PREFIX ia: <http://example.invalid/intangibles#>\nSELECT ?amount ?unit ?scale ?year WHERE {\n  ?disclosure ia:measure ia:Additions ; ia:about ?resource ;\n              ia:amount ?amount ; ia:unit ?unit ; ia:scale ?scale ; ia:forFiscalYear ?year .\n  ?resource a ia:CapitalisedDevelopmentCosts .\n}\n",
+  "tags": ["figures", "known-figure"],
+  "test_data": "01a1f4e2-8aec-74e9-b49b-2c5d4c9d225d"
+}

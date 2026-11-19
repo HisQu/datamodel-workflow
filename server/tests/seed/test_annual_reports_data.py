@@ -149,13 +149,17 @@ def _graph(relative: str) -> RdfGraphSource:
 
 
 def _example_outputs() -> tuple[RdfGraphSource, ...]:
-    return tuple(
-        RdfGraphSource(
-            name=item.path.name,
-            turtle=json.loads(item.path.read_bytes())["output_turtle"].encode(),
-        )
+    """The examples the model's checks pool as data: those that are no test data of their
+    own (`expected_violations`), as the version's checks pool them (ADR-0045)."""
+    examples = (
+        json.loads(item.path.read_bytes())
         for item in layer_items(PREPARED_DIRECTORY)
         if item.kind is ProjectItemKind.FEW_SHOT_EXAMPLE
+    )
+    return tuple(
+        RdfGraphSource(name=str(example["name"]), turtle=example["output_turtle"].encode())
+        for example in examples
+        if example.get("expected_violations") is None
     )
 
 
@@ -191,7 +195,8 @@ def _question_checks() -> tuple[CompetencyQuestionCheck, ...]:
             inference=InferenceMode(str(question["inference"])),
         )
         for question in _questions()
-        if question["sparql"] is not None
+        # A question bound to its example runs over that example alone (its own test).
+        if question["sparql"] is not None and question.get("test_data") is None
     )
 
 

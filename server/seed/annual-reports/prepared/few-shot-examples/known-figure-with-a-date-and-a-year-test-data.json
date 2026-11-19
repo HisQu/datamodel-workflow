@@ -1,0 +1,13 @@
+{
+  "expected_violations": [
+    {"focus": "<urn:dmw:entity:development-additions-2025>", "rule": "sh:XoneConstraintComponent"}
+  ],
+  "format": "dmw-few-shot-example/1",
+  "input_text": "Die Zugänge zu den aktivierten Entwicklungskosten betrugen 640 Mio. € (Vorjahr: 590 Mio. €)",
+  "item_id": "01a1f4e2-8aec-74e9-b49b-2c5f6a857a8d",
+  "name": "The known figure with both a reporting date and a fiscal year (test data that must fail)",
+  "notes": "Invented. Additions are a flow, so they carry the fiscal year, never also a date: the shapes must refuse both.",
+  "output_turtle": "@prefix ia:     <http://example.invalid/intangibles#> .\n@prefix entity: <urn:dmw:entity:> .\n@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .\n\nentity:fabelwerk a ia:ReportingEntity .\nentity:report-2025 a ia:AnnualReport ; ia:reportingEntity entity:fabelwerk ; ia:fiscalYear 2025 .\nentity:development a ia:CapitalisedDevelopmentCosts ; ia:heldBy entity:fabelwerk .\n\nentity:development-additions-2025 a ia:QuantitativeDisclosure ;\n    ia:about entity:development ; ia:measure ia:Additions ;\n    ia:amount 640.0 ; ia:unit \"EUR\" ; ia:scale 6 ; ia:forFiscalYear 2025 ;\n    ia:asOf \"2025-12-31\"^^xsd:date ;\n    ia:inReport entity:report-2025 ; ia:inPart ia:ManagementReport .\n",
+  "source": null,
+  "tags": ["known-figure", "test-data"]
+}

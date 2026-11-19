@@ -1,0 +1,16 @@
+{
+  "expected_violations": [
+    {
+      "focus": "<urn:dmw:entity:development-additions-2025>",
+      "rule": "sh:MinCountConstraintComponent"
+    }
+  ],
+  "format": "dmw-few-shot-example/1",
+  "input_text": "Die Zugänge zu den aktivierten Entwicklungskosten betrugen 640 Mio. € (Vorjahr: 590 Mio. €)",
+  "item_id": "01a1f4e2-8aec-74e9-b49b-2c5ee9f8150e",
+  "name": "The known figure without its currency (test data that must fail)",
+  "notes": "Invented. A figure the report prints in euros, stated without its unit: the shapes must refuse it.",
+  "output_turtle": "@prefix ia:     <http://example.invalid/intangibles#> .\n@prefix entity: <urn:dmw:entity:> .\n@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .\n\nentity:fabelwerk a ia:ReportingEntity .\nentity:report-2025 a ia:AnnualReport ; ia:reportingEntity entity:fabelwerk ; ia:fiscalYear 2025 .\nentity:development a ia:CapitalisedDevelopmentCosts ; ia:heldBy entity:fabelwerk .\n\nentity:development-additions-2025 a ia:QuantitativeDisclosure ;\n    ia:about entity:development ; ia:measure ia:Additions ;\n    ia:amount 640.0 ; ia:scale 6 ; ia:forFiscalYear 2025 ;\n    ia:inReport entity:report-2025 ; ia:inPart ia:ManagementReport .\n",
+  "source": null,
+  "tags": ["known-figure", "test-data"]
+}
