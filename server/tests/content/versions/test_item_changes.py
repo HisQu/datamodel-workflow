@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import Label, StepContent, WorkflowContent
 from dmw.content.public.project import (
     CheckedGraph,
@@ -20,6 +21,7 @@ from dmw.content.versions.semantic_versions import VersionBump
 from dmw.kernel.config import ChangeKind
 from dmw.kernel.ids import ItemId
 from tests.content.fictional_definitions import ANNOTATION_PROMPT, LABELS, annotation_step, workflow
+from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.fictional_ontologies import PREFIXES
 from tests.seed.seed_files import item_file_codec
 
@@ -286,4 +288,25 @@ def test_what_shapes_check_is_never_editorial(headers: dict[str, str], added: st
 def test_an_added_or_removed_item_is_never_editorial() -> None:
     assert change_class(ProjectItemKind.PROMPT, None, _bytes(ANNOTATION_PROMPT), rdf=CODEC.rdf) is (
         ChangeKind.PROCESS
+    )
+
+
+def test_rewording_a_tool_part_counts_as_rewording_the_tool_not_as_a_new_interface() -> None:
+    # Spec: package B (orchestrator, 19 Nov): a tool part's label and description are the
+    # words a person reads, judged as the tool's own description is; the interface a step
+    # relies on is the rest of the part.
+    tool = parse_tool(TOOL_FILE.encode()).content
+    units = tool.inputs["units"]
+
+    def with_units(**changes: object) -> AnyItemContent:
+        return tool.model_copy(update={"inputs": {"units": units.model_copy(update=changes)}})
+
+    reworded = with_units(label="Text units", description="The passages to expand.")
+    described = tool.model_copy(update={"description": "Expand abbreviations in passages."})
+    assert _bump(ProjectItemKind.TOOL, tool, reworded) == _bump(
+        ProjectItemKind.TOOL, tool, described
+    )
+    assert (
+        ChangeReason.TOOL_INTERFACE_CHANGED
+        in _bump(ProjectItemKind.TOOL, tool, with_units(required=not units.required))[1]
     )

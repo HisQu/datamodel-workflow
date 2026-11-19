@@ -11,10 +11,10 @@
 # description = "Führt die Kompetenzfragen eines Änderungssatzes zusammen: eine Wiederholung einer Frage des Datenmodells entfällt, mögliche Dubletten werden markiert, die übrigen sind neu."
 # input_labels = {"candidates" = "Vorgeschlagene Änderung", "existing" = "Vorhandene Fragen"}
 # input_descriptions = {"candidates" = "Die Änderung, deren neue und geänderte Kompetenzfragen geprüft werden.", "existing" = "Die Kompetenzfragen, die das Datenmodell bereits stellt."}
-# setting_labels = {"coverage" = "Lückenliste", "similarity" = "Ähnlichkeitsschwelle"}
-# setting_descriptions = {"coverage" = "Bei required muss jede neue Frage eine Lücke beantworten, die die Änderung nennt, sonst wird sie markiert; bei none wird nichts verlangt.", "similarity" = "Wie ähnlich sich zwei Fragen sein müssen, von 0 bis 1, um als mögliche Dubletten zu gelten."}
-# output_labels = {"consolidated" = "Überarbeitete Änderung", "matches" = "Ähnliche Fragen", "report" = "Bericht"}
-# output_descriptions = {"consolidated" = "Die Änderung ohne Fragen, die das Datenmodell schon stellt, und mit den vom Agenten vorgeschlagenen Fragen.", "matches" = "Die vorhandenen Fragen, die eine neue wiederholt oder doppeln könnte, die ähnlichsten zuerst.", "report" = "Für jede neue oder geänderte Frage, wie sie sich zu den vorhandenen Fragen des Datenmodells verhält."}
+# setting_labels = {"coverage" = "Fragenliste", "similarity" = "Ähnlichkeitsschwelle"}
+# setting_descriptions = {"coverage" = "Ob die Änderung die Liste des Agenten mit den Fragen enthalten muss, die sie abdeckt (required), oder nicht (none); mit der Liste wird jede neue oder geänderte Frage markiert, die sie nicht nennt, und die darin vorgeschlagenen Fragen werden ergänzt.", "similarity" = "Wie ähnlich sich zwei Fragen sein müssen, von 0 bis 1, um als mögliche Dubletten zu gelten."}
+# output_labels = {"consolidated" = "Vorgeschlagene Bearbeitungen", "matches" = "Ähnliche Fragen", "report" = "Bericht"}
+# output_descriptions = {"consolidated" = "Die für die Änderung vorgeschlagenen Bearbeitungen: eine Frage, die das Datenmodell schon stellt, wird entfernt, und die vom Agenten vorgeschlagenen Fragen werden ergänzt; nichts wird übernommen.", "matches" = "Die Fragen des Datenmodells und die anderen Fragen derselben Änderung, die eine neue wiederholt oder doppeln könnte, die ähnlichsten zuerst.", "report" = "Für jede neue oder geänderte Frage, wie sie sich zu den Fragen des Datenmodells und zu den anderen Fragen der Änderung verhält."}
 #
 # [inputs.candidates]
 # label = "Proposed change"
@@ -29,11 +29,11 @@
 # description = "The competency questions the data model already asks."
 #
 # [parameters.coverage]
-# label = "Gap list"
+# label = "Question list"
 # type = "enum"
 # values = ["none", "required"]
 # default = "none"
-# description = "With required, every new question must answer a gap the change names, or it is flagged; with none, nothing is asked."
+# description = "Whether the change must hold the agent's list of the questions it covers (required) or not (none); with the list, every new or changed question it does not name is flagged, and the questions the agent suggests in it are added."
 #
 # [parameters.similarity]
 # label = "Similarity threshold"
@@ -44,19 +44,19 @@
 # description = "How alike two questions must be, from 0 to 1, to count as possible duplicates."
 #
 # [outputs.consolidated]
-# label = "Revised change"
+# label = "Proposed edits"
 # kind = "change_set"
-# description = "The change without questions the data model already asks, and with the agent's suggested questions."
+# description = "The edits proposed for the change: a question the data model already asks is removed, and the agent's suggested questions are added; nothing is merged."
 #
 # [outputs.matches]
 # label = "Similar questions"
 # kind = "item_refs"
-# description = "The existing questions a new one repeats or may duplicate, most alike first."
+# description = "The questions of the data model, and the other questions in the same change, that a new one repeats or may duplicate, most alike first."
 #
 # [outputs.report]
 # label = "Report"
 # kind = "check_report"
-# description = "For each new or changed question, how it relates to the questions the data model already has."
+# description = "For each new or changed question, how it relates to the data model's questions and to the change's other questions."
 #
 # [limits]
 # timeout_seconds = 60

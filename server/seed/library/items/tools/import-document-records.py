@@ -10,7 +10,7 @@
 # name = "import_document_records"
 # description = "Liest Dokumentdatensätze aus einer Datei im Arbeitsverzeichnis und übergibt sie DMW, das sie beim Vorschlag prüft."
 # input_labels = {"path" = "Datensatzdatei"}
-# input_descriptions = {"path" = "Die Datei im Arbeitsverzeichnis mit den Dokumentdatensätzen, ein Datensatz je Zeile, wie DMW sie exportiert."}
+# input_descriptions = {"path" = "Wo im Arbeitsverzeichnis die Datei mit den Dokumentdatensätzen liegt, die DMW exportiert hat."}
 # output_labels = {"corpus" = "Dokumente", "report" = "Bericht"}
 # output_descriptions = {"corpus" = "Die Dokumentdatensätze wie gelesen; DMW prüft sie beim Vorschlag des Imports gegen das Korpus.", "report" = "Wie viele Datensätze gelesen wurden; keine Dokumentinhalte."}
 #
@@ -18,7 +18,7 @@
 # label = "Records file"
 # accepts = ["text"]
 # required = true
-# description = "The file in the workspace that holds the document records, one record per line, as DMW exports them."
+# description = "Where in the workspace the document records file lies that DMW exported."
 #
 # [outputs.corpus]
 # label = "Documents"

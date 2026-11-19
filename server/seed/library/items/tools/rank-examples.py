@@ -12,7 +12,7 @@
 # input_labels = {"candidates" = "Beispielkandidaten", "records" = "Gespeicherte Vektoren"}
 # input_descriptions = {"candidates" = "Die Beispiele, die gewählt werden können.", "records" = "Die gespeicherten Textvektoren des Eintrags und der Dokumente der Kandidaten."}
 # setting_labels = {"count" = "Anzahl der Beispiele", "policy" = "Rangfolge"}
-# setting_descriptions = {"count" = "Wie viele Beispiele höchstens zurückkommen.", "policy" = "Wie Nähe gemessen wird: mean_pooling vergleicht ganze Dokumente, subentry_selection ihre nächsten Untereinträge."}
+# setting_descriptions = {"count" = "Wie viele Beispiele höchstens zurückkommen.", "policy" = "Wie Beispiele gewählt werden: durch Vergleich ganzer Dokumente (mean_pooling) oder indem für jede Textstelle des Eintrags das nächste Beispiel gesucht wird, die längste Textstelle zuerst (subentry_selection)."}
 # output_labels = {"examples" = "Beispiele", "note" = "Hinweis"}
 # output_descriptions = {"examples" = "Die nächsten Beispiele, die besten zuerst, nie eines aus dem Dokument des Eintrags.", "note" = "Warum weniger Beispiele als verlangt zurückkamen; sonst leer."}
 #
@@ -41,7 +41,7 @@
 # type = "enum"
 # values = ["mean_pooling", "subentry_selection"]
 # default = "mean_pooling"
-# description = "How closeness is measured: mean_pooling compares whole documents, subentry_selection their closest subentries."
+# description = "How examples are chosen: by comparing whole documents (mean_pooling), or by finding the closest example for each passage of the entry, longest passage first (subentry_selection)."
 #
 # [outputs.examples]
 # label = "Examples"

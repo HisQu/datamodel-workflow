@@ -83,7 +83,7 @@ if TYPE_CHECKING:
     from dmw.content.process.flattening import DefinitionReader
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tool_parameters import ToolParameter
-    from dmw.content.process.tools import ToolInterface
+    from dmw.content.process.tools import ToolInterface, ToolOutput
     from dmw.kernel.instance_iris import InstanceIris
     from dmw.kernel.refs import VersionRef
 
@@ -149,11 +149,12 @@ def llm_requirements_statements(
 
 
 def tool_statements(
-    subject: Iri, interface: ToolInterface, output_descriptions: Mapping[str, str | None]
+    subject: Iri, interface: ToolInterface, outputs: Mapping[str, ToolOutput]
 ) -> Iterator[Statement]:
     """A tool's interface, item or built-in: each input with the types of its stored short
-    names, whether it is required and its description; each parameter's contract; each
-    output with its type and description; and whether it calls an AI model itself."""
+    names, whether it is required, its label and description; each parameter's contract; each
+    output with its type and, from the item's `outputs`, its label and description; and
+    whether it calls an AI model itself."""
     yield subject, DMWP.term("modelUse"), Literal(interface.model_use.value)
     for name, tool_input in sorted(interface.inputs.items()):
         parameter = subject.child("inputs", name)
@@ -161,6 +162,7 @@ def tool_statements(
         accepts = tuple(TypeRef.of_stored(kind) for kind in tool_input.accepts)
         yield from _parameter(parameter, name, accepts)
         yield parameter, SCHEMA["valueRequired"], boolean_literal(tool_input.required)
+        yield from _label(parameter, tool_input.label)
         yield from _description(parameter, tool_input.description)
     for name, contract in sorted(interface.parameters.items()):
         node = subject.child("parameters", name)
@@ -171,15 +173,16 @@ def tool_statements(
         parameter = subject.child("outputs", name)
         yield subject, WFDESC["hasOutput"], parameter
         yield from _parameter(parameter, name, (TypeRef.of_stored(kind),))
-        yield from _description(parameter, output_descriptions.get(name))
+        declared = outputs.get(name)
+        if declared is not None:
+            yield from _label(parameter, declared.label)
+            yield from _description(parameter, declared.description)
 
 
 def contract_statements(contract: Iri, parameter: ToolParameter) -> Iterator[Statement]:
     """A tool parameter's contract (P-2): its type, bounds, pattern or choices, default,
     label and description."""
     yield contract, RDF_TYPE, SCHEMA["PropertyValueSpecification"]
-    if parameter.label is not None:
-        yield contract, SCHEMA["name"], Literal(parameter.label)
     yield contract, SH["datatype"], Iri(parameter_base(parameter.type).value)
     match parameter:
         case IntegerParameter() | NumberParameter():
@@ -194,6 +197,7 @@ def contract_statements(contract: Iri, parameter: ToolParameter) -> Iterator[Sta
         case _:
             pass
     yield from _default(contract, parameter.default)
+    yield from _label(contract, parameter.label)
     yield from _description(contract, parameter.description)
 
 
@@ -255,6 +259,12 @@ def _parameter(
             yield alternative, DMWP.term("holds"), Iri(held)
         if reference.segment_type is not None:
             yield alternative, DMWP.term("segmentType"), Literal(reference.segment_type)
+
+
+def _label(subject: Iri, label: str | None) -> Iterator[Statement]:
+    """A tool part's own label, where it gives one; a step input's is always stated."""
+    if label:
+        yield subject, SCHEMA["name"], Literal(label)
 
 
 def _description(subject: Iri, description: str | None) -> Iterator[Statement]:

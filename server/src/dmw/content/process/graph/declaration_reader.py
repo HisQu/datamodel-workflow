@@ -122,12 +122,14 @@ class GraphToolInput:
     accepts: tuple[TypeRef, ...]
     """The types of its stored short names."""
     required: bool
+    label: str | None
     description: str | None
 
 
 @dataclass(frozen=True, slots=True)
 class GraphToolOutput:
     produces: TypeRef
+    label: str | None
     description: str | None
 
 
@@ -238,6 +240,7 @@ class DeclarationReader:
                 self._text(node, _KEY): GraphToolInput(
                     accepts=self._types(node),
                     required=self._boolean(node, SCHEMA["valueRequired"]),
+                    label=self._optional_text(node, SCHEMA["name"]),
                     description=self._optional_text(node, SCHEMA["description"]),
                 )
                 for node in self._iris(tool, WFDESC["hasInput"])
@@ -249,6 +252,7 @@ class DeclarationReader:
             outputs={
                 self._text(node, _KEY): GraphToolOutput(
                     produces=self._types(node)[0],
+                    label=self._optional_text(node, SCHEMA["name"]),
                     description=self._optional_text(node, SCHEMA["description"]),
                 )
                 for node in self._iris(tool, WFDESC["hasOutput"])

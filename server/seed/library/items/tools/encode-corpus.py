@@ -14,7 +14,7 @@
 # setting_labels = {"batch_size" = "Stapelgröße", "header_type" = "Kopfteil", "part_type" = "Untereintragsteil"}
 # setting_descriptions = {"batch_size" = "Wie viele Texte gemeinsam kodiert werden; mehr ist schneller, braucht aber mehr Speicher.", "header_type" = "Welche Art von Textteil als Kopf eines Dokuments gilt.", "part_type" = "Welche Art von Textteil als Untereintrag gilt."}
 # output_labels = {"vectors" = "Gespeicherte Vektoren"}
-# output_descriptions = {"vectors" = "Ein gespeicherter Datensatz je Dokument: ein Vektor für jeden seiner Texte und die Länge jedes Textes, um später ähnliche Einträge zu finden."}
+# output_descriptions = {"vectors" = "Ein gespeicherter Datensatz je Dokument, um später ähnliche Einträge zu finden: ein Vektor für jeden Untereintrag, zusammen mit dem Kopf des Dokuments gelesen, oder für den Kopf allein, wo es keine gibt, und die Länge jedes Textes vor dem Ausschreiben der Abkürzungen."}
 #
 # [inputs.expanded]
 # label = "Expanded entries"
@@ -45,7 +45,7 @@
 # [outputs.vectors]
 # label = "Stored vectors"
 # kind = "derived_records"
-# description = "One stored record per document: a vector for each of its texts and each text's length, to find similar entries later."
+# description = "One stored record per document, to find similar entries later: a vector for each subentry read together with the document's header, or for the header alone where there are none, and each text's length before abbreviations were written out."
 #
 # [model]
 # location = "local"

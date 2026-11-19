@@ -10,7 +10,7 @@
 # name = "read_pinned_ontology_files"
 # description = "Liest Ontologiedateien aus einem lokalen Git-Klon, prüft ihren Commit und berechnet ihre Dateiprüfsummen für den Import."
 # input_labels = {"manifest" = "Modulliste"}
-# input_descriptions = {"manifest" = "Die Datei im Arbeitsverzeichnis, die das Repository, seinen Commit, die Lizenz und jedes zu importierende Ontologiemodul nennt."}
+# input_descriptions = {"manifest" = "Die Datei im Arbeitsverzeichnis, die das Repository, seine lokale Kopie auf diesem PC, die genaue zu lesende Version, jedes zu importierende Ontologiemodul und, falls vorhanden, die Lizenz nennt."}
 # output_labels = {"modules" = "Moduldateien", "pins" = "Festlegungen", "report" = "Bericht"}
 # output_descriptions = {"modules" = "Jede Moduldatei genau wie im Repository, damit der nächste Schritt sie unverändert vorschlägt.", "pins" = "Was das Projekt festhält, um jedes importierte Modul bei seiner geprüften Version zu halten.", "report" = "Für jede Datei: ihr Modul, ihre Größe, ihre Prüfsumme und die Ontologie, die sie angibt; keine weiteren Dateiinhalte."}
 #
@@ -18,7 +18,7 @@
 # label = "Module list"
 # accepts = ["text"]
 # required = true
-# description = "The file in the workspace that names the repository, its commit, the licence and each ontology module to import."
+# description = "The file in the workspace that names the repository, its local copy on this PC, the exact version to read, each ontology module to import and, if there is one, the licence."
 #
 # [outputs.modules]
 # label = "Module files"

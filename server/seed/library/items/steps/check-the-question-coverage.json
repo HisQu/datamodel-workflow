@@ -77,7 +77,7 @@
   "parameters": {"coverage": "required"},
   "propose": null,
   "requirements": [],
-  "tool": "01a19d9d-f145-73fd-a634-177d459e6a1c@9a98537dd57c9ac14745ccd44a09e23387fe85ff",
+  "tool": "01a19d9d-f145-73fd-a634-177d459e6a1c@86c7ad31603f99253b70a8d217beaf2027b94ec2",
   "translations": {
     "de": {
       "description": "Führt die Fragen der vorgeschlagenen Änderung zusammen und liest ihren Abdeckungsnachweis: jede geänderte Frage genannt, vorgeschlagene Fragen als neue Fragen ergänzt.",

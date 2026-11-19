@@ -9,8 +9,8 @@
 // [translations."de"]
 // name = "check_trigger_coverage"
 // description = "Findet Auslöserphrasen des Datenmodells, die im Korpus nicht vorkommen."
-// input_labels = {"corpus" = "Korpustextstellen", "expanded" = "Ausgeschriebene Textstellen", "properties" = "Annotationseigenschaften", "terms" = "Begriffe"}
-// input_descriptions = {"corpus" = "Die Textstellen des Korpus, in denen jede Auslöserphrase gesucht wird.", "expanded" = "Dieselben Textstellen mit ausgeschriebenen Abkürzungen, falls vorhanden; sie werden ebenfalls durchsucht.", "properties" = "Die Liste, die angibt, welche Eigenschaften eines Begriffs seine Auslöserphrasen, Beispiele und Anmerkungen enthalten.", "terms" = "Die Klassen und Eigenschaften des Datenmodells mit ihren Auslöserphrasen."}
+// input_labels = {"corpus" = "Korpustextstellen", "expanded" = "Ausgeschriebene Textstellen", "properties" = "Auslöser-Eigenschaften", "terms" = "Begriffe"}
+// input_descriptions = {"corpus" = "Die Textstellen des Korpus, in denen jede Auslöserphrase gesucht wird.", "expanded" = "Dieselben Textstellen mit ausgeschriebenen Abkürzungen, falls vorhanden; sie werden ebenfalls durchsucht.", "properties" = "Die Liste, die angibt, welche Eigenschaften eines Begriffs seine Auslöserphrasen enthalten.", "terms" = "Die Klassen und Eigenschaften des Datenmodells mit ihren Auslöserphrasen."}
 // setting_labels = {"maximum_examples" = "Textstellen je Phrase"}
 // setting_descriptions = {"maximum_examples" = "Wie viele Textstellen je Auslöserphrase als Beleg festgehalten werden."}
 // output_labels = {"misses" = "Fehlende Phrasen", "report" = "Bericht"}
@@ -29,10 +29,10 @@
 // description = "The same passages with abbreviations written out, if you have them; they are searched too."
 //
 // [inputs.properties]
-// label = "Annotation properties"
+// label = "Trigger properties"
 // accepts = ["item"]
 // required = true
-// description = "The list that says which properties of a term hold its trigger phrases, examples and notes."
+// description = "The list that says which properties of a term hold its trigger phrases."
 //
 // [inputs.terms]
 // label = "Terms"

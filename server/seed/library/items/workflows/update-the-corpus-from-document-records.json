@@ -23,7 +23,7 @@
       "key": "import_records",
       "role": "main",
       "start": "automatic",
-      "step": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0@b3785eef54cd3f40cd0d42c07baf0da5efafb49a"
+      "step": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0@da4164b96bdd84bc6d9c0488f48e6b72df1c8a5c"
     }
   ],
   "structure": {"kind": "sequence"},

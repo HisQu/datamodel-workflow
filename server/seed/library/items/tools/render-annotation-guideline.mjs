@@ -12,7 +12,7 @@
 // input_labels = {"label_list" = "Labelliste", "properties" = "Annotationseigenschaften", "terms" = "Begriffe"}
 // input_descriptions = {"label_list" = "Die Labels, die beim Annotieren verwendet werden.", "properties" = "Die Liste, die angibt, welche Eigenschaften eines Begriffs seine Auslöserphrasen, Beispiele und Anmerkungen enthalten.", "terms" = "Die Klassen und Eigenschaften des Datenmodells mit ihren Auslöserphrasen."}
 // setting_labels = {"include_term_iris" = "Begriffsadressen zeigen", "language" = "Sprache", "snippet_words" = "Wörter um Beispiele", "title" = "Titel"}
-// setting_descriptions = {"include_term_iris" = "Ob die Webadresse jedes Begriffs in der Richtlinie steht.", "language" = "Die Sprache der Richtlinie, etwa en oder de.", "snippet_words" = "Wie viele Wörter um eine Auslöserphrase jedes Beispiel zeigt.", "title" = "Der Titel der Richtlinie."}
+// setting_descriptions = {"include_term_iris" = "Ob die Webadresse jedes Begriffs in der Richtlinie steht.", "language" = "Die Sprache, deren Wortlaut von Labels, Definitionen und Anmerkungen die Richtlinie bevorzugt, etwa en für Englisch oder de für Deutsch; Überschriften und allgemeine Grundsätze bleiben englisch.", "snippet_words" = "Wie viele Wörter um eine Auslöserphrase jedes Beispiel zeigt.", "title" = "Der Titel der Richtlinie."}
 // output_labels = {"guideline" = "Richtlinie"}
 // output_descriptions = {"guideline" = "Die Annotationsrichtlinie, geschrieben aus den Labels und den Begriffen des Datenmodells."}
 //
@@ -45,7 +45,7 @@
 // type = "string"
 // pattern = "^[a-z]{2,3}$"
 // default = "en"
-// description = "The language the guideline is written in, such as en or de."
+// description = "The language whose wording of labels, definitions and notes the guideline prefers, such as en for English or de for German; its headings and general principles stay in English."
 //
 // [parameters.snippet_words]
 // label = "Words around examples"

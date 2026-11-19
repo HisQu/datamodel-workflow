@@ -10,9 +10,9 @@
 # name = "merge_rankings"
 # description = "Führt zwei Ranglisten mit gleicher Gewichtung zusammen."
 # input_labels = {"first" = "Erste Rangfolge", "second" = "Zweite Rangfolge"}
-# input_descriptions = {"first" = "Eine Rangfolge derselben Texte, die besten zuerst.", "second" = "Die andere Rangfolge, die besten zuerst."}
+# input_descriptions = {"first" = "Eine Rangfolge, die besten zuerst.", "second" = "Die andere Rangfolge, die besten zuerst; sie kann Texte enthalten, die die erste nicht hat."}
 # setting_labels = {"depth" = "Gelesene Plätze", "k" = "Glättung", "maximum_results" = "Treffer"}
-# setting_descriptions = {"depth" = "Wie viele der oberen Plätze jeder Rangfolge zusammengeführt werden.", "k" = "Wie stark untere Plätze noch zählen; ein größerer Wert gleicht die beiden Rangfolgen stärker an.", "maximum_results" = "Wie viele zusammengeführte Treffer höchstens behalten werden."}
+# setting_descriptions = {"depth" = "Wie viele der oberen Plätze jeder Rangfolge zusammengeführt werden.", "k" = "Wie viel weniger ein unterer Platz zählt als ein oberer; ein größerer Wert lässt die Plätze gleichmäßiger zählen.", "maximum_results" = "Wie viele zusammengeführte Treffer höchstens behalten werden."}
 # output_labels = {"ranking" = "Gemeinsame Rangfolge"}
 # output_descriptions = {"ranking" = "Beide Rangfolgen mit gleichem Gewicht zusammengeführt, die besten zuerst."}
 #
@@ -20,13 +20,13 @@
 # label = "First ranking"
 # accepts = ["item_refs"]
 # required = true
-# description = "One ranking of the same texts, best first."
+# description = "One ranking, best first."
 #
 # [inputs.second]
 # label = "Second ranking"
 # accepts = ["item_refs"]
 # required = true
-# description = "The other ranking, best first."
+# description = "The other ranking, best first; it may hold texts the first does not."
 #
 # [parameters.depth]
 # label = "Places read"
@@ -42,7 +42,7 @@
 # minimum = 1
 # maximum = 1000
 # default = 60
-# description = "How much lower places still count; a larger value evens out the two rankings more."
+# description = "How much less a lower place counts than a higher one; a larger value makes the places count more evenly."
 #
 # [parameters.maximum_results]
 # label = "Results"
