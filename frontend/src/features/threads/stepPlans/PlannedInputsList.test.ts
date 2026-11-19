@@ -258,7 +258,7 @@ it("gives a text with no value yet the full row, and keeps a short code's card c
   function Host() {
     const [values, setValues] = useState<GivenValues>({});
     // A start re-plans with what is typed: the plan gives the typed value back as the input's value.
-    const typed = values.pool;
+    const typed = values["pool"];
     const pool: PlannedInput = { ...missing("pool", [TEXT], false), required: false, source: "workflow_default", value: typeof typed === "string" ? typed : "abox", default: "abox" };
     return createElement(PlannedInputsList, { inputs: [research, pool], stepName: (key: string) => key, values, onChange: setValues });
   }
