@@ -315,11 +315,12 @@ class _Consolidated:
 def _draft_questions(
     demo: Demo, connector: WebSocketTestSession, thread: str, folder: Path
 ) -> _Drafted:
-    """Draft the questions, nested: the agent drafts one question from the intent; the shipped
-    consolidation tool consolidates it with the data model's; the checks run. No person reviews
-    it here: the final review does (D6 (b))."""
+    """Draft the questions, nested: the agent drafts one question from the intent its prompt
+    holds (ADR-0043 acceptance 16); the shipped consolidation tool consolidates it with the
+    data model's; the checks run. No person reviews it here: the final review does (D6 (b))."""
     draft = demo.next_start(connector)
     assert at(draft, "step_key") == "questions.draft"
+    assert INTENT in input_text(requested(demo, thread, "turn_requested", "questions.draft"))
     accept_turn(connector, draft)
     question: JsonValue = {
         "kind": "competency_question",
@@ -371,8 +372,7 @@ def _propose_into(
     demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue], drafted: _Drafted
 ) -> tuple[str, str]:
     """The modelling agent adds a new class, the entry's example and the coverage record to the
-    questions' change set (propose_change_set with its ID and head); the example's item ID and
-    new version."""
+    questions' change set (propose_change_set, its ID and head); the example's ID and version."""
     assert at(start, "step_key") == "propose"
     accept_turn(connector, start)
     head = str(demo.api.review(drafted.change_set).review.head)
