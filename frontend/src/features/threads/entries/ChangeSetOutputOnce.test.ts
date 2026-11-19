@@ -88,7 +88,7 @@ async function page(entries: readonly ThreadEntry[]): Promise<void> {
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 }
 
-const count = (part: string) => (container.textContent ?? "").split(part).length - 1;
+const count = (part: string) => container.textContent.split(part).length - 1;
 const inEntry = (number: number) => container.querySelector(`#entry-${String(number)}`);
 /** A tool step's block, by the entry that finished it; a link to one of its outputs opens its Details there. */
 const inBlock = (finished: number) => container.querySelector(`[data-entry="${String(finished)}"]`);
