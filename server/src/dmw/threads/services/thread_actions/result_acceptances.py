@@ -134,7 +134,7 @@ class ResultAcceptances:
             sources = (
                 assembly_parts(assembly)
                 if assembly is not None
-                else ((await self._admitted(loaded, payload))[0],)
+                else ((await self.admitted(loaded, payload))[0],)
             )
             for source in sources:
                 if assembly is not None:
@@ -187,13 +187,13 @@ class ResultAcceptances:
                 answer_key=answer_key,
             )
             return
-        source, record = await self._admitted(loaded, request)
+        source, record = await self.admitted(loaded, request)
         await self.require_reviewed(record)
         subject = await self._knowledge.claim_acceptance(
             source, thread_id=thread.thread_id, step_key=request.step_key
         )
         _require_this_step(subject, thread.thread_id, request.step_key)
-        if self._curation is None or not await self._curation.curates(actor, record):
+        if not await self.curates(actor, record):
             raise DmwError(
                 ErrorCode.PERMISSION_DENIED,
                 "Only a curator of the result's curation scope accepts or rejects it.",
@@ -237,7 +237,7 @@ class ResultAcceptances:
             )
             _require_this_step(subject, thread.thread_id, request.step_key)
         for source, record in zip(sources, records, strict=True):
-            if self._curation is None or not await self._curation.curates(actor, record):
+            if not await self.curates(actor, record):
                 raise DmwError(
                     ErrorCode.PERMISSION_DENIED,
                     "Only a curator of the result's curation scope accepts or rejects it.",
@@ -303,7 +303,7 @@ class ResultAcceptances:
             )
         return record
 
-    async def _admitted(
+    async def admitted(
         self, loaded: LoadedThread, request: HumanStepRequestedPayload
     ) -> tuple[ResultKey, ExtractionRecord]:
         """The result the step may claim and decide: one of its Thread's project. Knowing

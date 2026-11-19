@@ -18,17 +18,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final, override
 
-from dmw.content.public.process import CommentRule
 from dmw.data import BulkDecisionRefusal, bulk_refusal, checks_refusal
 from dmw.kernel.action_decisions import DecisionRefusal, RefusalConcern
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.answering import DECIDE_RESULTS_RESPONSE
 from dmw.threads.domain.entries import HumanStepRequestedPayload
-from dmw.threads.services.thread_actions.result_acceptances import (
-    decided_assembly,
-    decided_result,
-)
+from dmw.threads.services.thread_actions.human_responses import comment_rule_problem
+from dmw.threads.services.thread_actions.result_acceptances import decided_assembly
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -135,20 +132,17 @@ class BulkAcceptances:
         try:
             if decided_assembly(payload) is not None:
                 return None
-            source = decided_result(loaded, payload)
-            record = await self._knowledge.view(source)
+            source, record = await self._acceptances.admitted(loaded, payload)
         except DmwError as error:
             if error.code in {ErrorCode.OUTPUT_INVALID, ErrorCode.RESOURCE_NOT_FOUND}:
                 return None
             raise
-        if record.facts.project_id != str(loaded.thread.project_id):
-            return None
         return WaitingAcceptance(
             thread_id=loaded.thread.thread_id,
             request_entry=step.request_entry,
             result=source,
             record=record,
-            comment_required=payload.response.get("comment") == CommentRule.REQUIRED,
+            comment_required=comment_rule_problem(payload, None) is not None,
             refusal=await self._refusal(loaded, step.step_key, record, actor, checked=checked),
         )
 
