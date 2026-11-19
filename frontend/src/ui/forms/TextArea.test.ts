@@ -15,7 +15,7 @@ let root: Root;
 let textHeight = 0;
 /** The field's width: 0 while it is hidden, as in a closed disclosure. */
 let width = 300;
-/** What the browser tells a field's ResizeObserver: here, when the test changes a width. */
+/** What the browser tells the fields' ResizeObserver, with the fields it watches: here, when the test changes a width. */
 let resized: (() => void)[] = [];
 
 beforeEach(() => {
@@ -29,9 +29,11 @@ beforeEach(() => {
   vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(() => (width === 0 ? 0 : textHeight));
   vi.spyOn(HTMLTextAreaElement.prototype, "clientWidth", "get").mockImplementation(() => width);
   vi.stubGlobal("ResizeObserver", class {
-    constructor(callback: () => void) { resized.push(callback); }
-    observe(): void { /* the test calls back */ }
-    disconnect(): void { /* nothing held */ }
+    private readonly watched = new Set<Element>();
+    constructor(callback: (entries: { target: Element }[]) => void) { resized.push(() => { callback([...this.watched].map((target) => ({ target }))); }); }
+    observe(target: Element): void { this.watched.add(target); }
+    unobserve(target: Element): void { this.watched.delete(target); }
+    disconnect(): void { this.watched.clear(); }
   });
 });
 afterEach(() => {

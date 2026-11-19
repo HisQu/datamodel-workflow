@@ -28,20 +28,11 @@ export default function TextArea({ rows, maxRows, singleLine = false, className,
     handOver(ref, node);
   }, [ref]);
   useLayoutEffect(() => {
-    fitToText(area.current);
+    if (area.current !== null) fitToText([area.current]);
   }, [props.value]);
   useEffect(() => {
     const node = area.current;
-    if (node === null || sizesItself()) return;
-    let width = node.clientWidth;
-    // Its own height changes come back here too; only a new width rewraps the text.
-    const observer = new ResizeObserver(() => {
-      if (node.clientWidth === width) return;
-      width = node.clientWidth;
-      fitToText(node);
-    });
-    observer.observe(node);
-    return () => { observer.disconnect(); };
+    return node === null || sizesItself() ? undefined : watchWidth(node);
   }, []);
   const sizes = { "--app-textarea-rows": rows, ...(maxRows === undefined ? {} : { "--app-textarea-max-rows": maxRows }) };
   return (
@@ -84,12 +75,41 @@ function pressDefaultButton(event: KeyboardEvent<HTMLTextAreaElement>): void {
   if (button !== null && !button.disabled) form.requestSubmit(button);
 }
 
-/** Where the browser can't size it: its text's height and its borders, the box being sized with its border. */
-function fitToText(node: HTMLTextAreaElement | null): void {
+/** The fields the browser can't size, by the width each was fitted at; one observer for them all. */
+const fittedWidths = new Map<HTMLTextAreaElement, number>();
+let widthObserver: ResizeObserver | null = null;
+
+function watchWidth(node: HTMLTextAreaElement): () => void {
+  widthObserver ??= new ResizeObserver((entries) => {
+    // Their own height changes come back here too; only a new width rewraps a text.
+    fitToText(entries.flatMap(({ target }) => (target instanceof HTMLTextAreaElement && fittedWidths.get(target) !== target.clientWidth ? [target] : [])));
+  });
+  fittedWidths.set(node, node.clientWidth);
+  widthObserver.observe(node);
+  return () => {
+    fittedWidths.delete(node);
+    widthObserver?.unobserve(node);
+    if (fittedWidths.size === 0) {
+      widthObserver?.disconnect();
+      widthObserver = null;
+    }
+  };
+}
+
+/**
+ * Where the browser can't size them: each field's text height and borders, the box being sized with its border. All
+ * writes, then all reads, then all writes, so a resize of many fields lays the page out once, not once per field.
+ */
+function fitToText(nodes: readonly HTMLTextAreaElement[]): void {
+  if (sizesItself()) return;
   // A hidden field has no width to wrap in; it is measured once it shows.
-  if (node === null || sizesItself() || node.clientWidth === 0) return;
-  node.style.height = "auto";
-  node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
+  const shown = nodes.filter((node) => node.clientWidth > 0);
+  for (const node of shown) node.style.height = "auto";
+  const fitted = shown.map((node) => ({ node, width: node.clientWidth, height: node.scrollHeight + node.offsetHeight - node.clientHeight }));
+  for (const { node, width, height } of fitted) {
+    node.style.height = `${height}px`;
+    if (fittedWidths.has(node)) fittedWidths.set(node, width);
+  }
 }
 
 function sizesItself(): boolean {
