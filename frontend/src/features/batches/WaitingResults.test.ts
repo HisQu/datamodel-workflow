@@ -123,3 +123,48 @@ it("says why each result the decision did not reach stays open", async () => {
   expect(status).toContain("batches.acceptances.leftOut:refusals.fails_its_checks");
   expect(status).toContain("batches.acceptances.leftOut:refusals.closes_other_proposals");
 });
+
+it("keeps the lost decision to send again while a read of the batch fails meanwhile", async () => {
+  vi.mocked(decideBatchAcceptances)
+    .mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }))
+    .mockResolvedValueOnce({ decided: 2, leftOpen: [] });
+  await openAccept();
+  await click("batches.acceptances.confirmAccept");
+
+  vi.mocked(readBatchAcceptances).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+  show({ ...BATCH, counts: { ...BATCH.counts, waiting_for_human: 2, done: 1 } });
+  await settle();
+  const retries = [...container.querySelectorAll("button")].filter((button) => button.textContent === "errors.retry");
+  expect(retries).toHaveLength(2);
+  await act(async () => { retries[1]?.click(); await Promise.resolve(); });
+  await settle();
+
+  const [first, retry] = vi.mocked(decideBatchAcceptances).mock.calls;
+  expect(retry).toEqual(first);
+  expect(container.textContent).toContain("batches.acceptances.accepted");
+});
+
+it("offers both choices again once a new read replaced the checked one, with its count of Runs waiting elsewhere", async () => {
+  await openAccept();
+  expect(container.textContent).not.toContain("batches.acceptances.offerReject");
+
+  const grown: BatchAcceptances = { results: [...READ.results, waiting("run-4")], waitingElsewhere: 1 };
+  vi.mocked(readBatchAcceptances).mockResolvedValue(grown);
+  show({ ...BATCH, counts: { ...BATCH.counts, waiting_for_human: 5 } });
+  await settle();
+  await click("batches.acceptances.check");
+
+  expect(container.textContent).toContain("batches.acceptances.offerAccept");
+  expect(container.textContent).toContain("batches.acceptances.offerReject");
+  expect(container.textContent).toContain("batches.acceptances.waitingElsewhere");
+});
+
+it("gives the focus back to the offer when the curator cancels a decision whose answer was lost", async () => {
+  vi.mocked(decideBatchAcceptances).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+  await openAccept();
+  await click("batches.acceptances.confirmAccept");
+
+  await click("common.cancel");
+
+  expect(document.activeElement?.textContent).toBe("batches.acceptances.offerAccept");
+});

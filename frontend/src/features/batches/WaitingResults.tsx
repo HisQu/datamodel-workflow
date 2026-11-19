@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BATCH_ITEM_STATES,
@@ -30,6 +30,8 @@ interface Decision {
   readonly key: string;
 }
 
+const CHOICES: readonly Choice[] = ["accept", "reject"];
+const OFFER_WORDS = { accept: "batches.acceptances.offerAccept", reject: "batches.acceptances.offerReject" } as const;
 const CONFIRM_WORDS = { accept: "batches.acceptances.confirmAccept", reject: "batches.acceptances.confirmReject" } as const;
 
 /**
@@ -45,32 +47,49 @@ export function WaitingResults({ batch, onChanged }: { batch: Batch; onChanged: 
   useEffect(() => {
     refresh();
   }, [progressKey, refresh]);
-  if (state.status === "failed" || (state.status === "loading" && batch.counts.waiting_for_human > 0)) {
-    return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact={true} />;
-  }
-  if (state.status !== "loaded") return null;
+  // The last read stays shown when a later one fails, so a decision sent meanwhile can still be sent again (Sol S1).
+  const [lastRead, setLastRead] = useState<BatchAcceptances | null>(null);
+  if (state.status === "loaded" && state.value !== lastRead) setLastRead(state.value);
+  const status = state.status === "failed" || (state.status === "loading" && lastRead === null && batch.counts.waiting_for_human > 0)
+    ? <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact={true} />
+    : null;
+  if (lastRead === null) return status;
   return (
-    <DecideTogether
-      batchId={batch.batchId}
-      waiting={state.value}
-      onChanged={() => {
-        refresh();
-        onChanged();
-      }}
-    />
+    <>
+      {status}
+      <DecideTogether
+        batchId={batch.batchId}
+        waiting={lastRead}
+        onChanged={() => {
+          refresh();
+          onChanged();
+        }}
+      />
+    </>
   );
 }
 
 function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; waiting: BatchAcceptances; onChanged: () => void }) {
   const { t } = useTranslation();
   const [checked, setChecked] = useState<{ of: string; read: BatchAcceptances } | null>(null);
-  const [opened, setOpened] = useState<Choice | null>(null);
+  // Which checklist is open, for the checked read it lists: a read that replaces it closes both (Sol S8).
+  const [opened, setOpened] = useState<{ readonly choice: Choice; readonly read: BatchAcceptances } | null>(null);
+  // The offer each choice's checklist folds back to: a cancelled retry gives the focus back there (Sol S10).
+  const offers = useRef<Record<Choice, HTMLDivElement | null>>({ accept: null, reject: null });
+  const refocus = useRef<Choice | null>(null);
   const [pending, setPending] = useState<Decision | null>(null);
   const [outcome, setOutcome] = useState<{ choice: Choice; outcome: BulkOutcome } | null>(null);
   const checking = useSubmission();
   const deciding = useSubmission();
   // The checked read holds while the same results wait, also across a read that finds them again.
   const current = checked?.of === waitingKey(waiting) ? checked.read : null;
+  const openChoice = opened !== null && opened.read === current ? opened.choice : null;
+  useEffect(() => {
+    if (pending !== null || refocus.current === null) return;
+    const offer = offers.current[refocus.current]?.querySelector("button");
+    refocus.current = null;
+    offer?.focus();
+  }, [pending]);
   const shown = current ?? waiting;
   const decidable = shown.results.filter((result) => result.bulkRefusal === null);
   // A result the last decision left open is counted there, not again here.
@@ -138,6 +157,7 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
                 size="sm"
                 variant="ghost"
                 onClick={() => {
+                  refocus.current = pending.choice;
                   setPending(null);
                 }}
               >
@@ -150,38 +170,26 @@ function DecideTogether({ batchId, waiting, onChanged }: { batchId: string; wait
         </div>
       ) : current !== null && decidable.length > 1 ? (
         <div className="flex flex-wrap items-start gap-2">
-          {opened !== "reject" ? (
-            <ConfirmChecklist
-              key={`accept:${optionsKey}`}
-              options={options}
-              offer={(count) => t("batches.acceptances.offerAccept", { count })}
-              confirm={(count) => t(CONFIRM_WORDS.accept, { count })}
-              reasonLabel={acceptComment}
-              minimum={minimum}
-              onOpenChange={(open) => {
-                setOpened(open ? "accept" : null);
-              }}
-              run={decide("accept")}
-            />
-          ) : null}
-          {opened !== "accept" ? (
-            <ConfirmChecklist
-              key={`reject:${optionsKey}`}
-              options={options}
-              offer={(count) => t("batches.acceptances.offerReject", { count })}
-              confirm={(count) => t(CONFIRM_WORDS.reject, { count })}
-              reasonLabel={t("data.curation.comment")}
-              variant="danger"
-              minimum={minimum}
-              onOpenChange={(open) => {
-                setOpened(open ? "reject" : null);
-              }}
-              run={decide("reject")}
-            />
-          ) : null}
+          {CHOICES.filter((choice) => openChoice === null || openChoice === choice).map((choice) => (
+            <div key={choice} ref={(element) => { offers.current[choice] = element; }} className="contents">
+              <ConfirmChecklist
+                key={`${choice}:${optionsKey}`}
+                options={options}
+                offer={(count) => t(OFFER_WORDS[choice], { count })}
+                confirm={(count) => t(CONFIRM_WORDS[choice], { count })}
+                reasonLabel={choice === "accept" ? acceptComment : t("data.curation.comment")}
+                variant={choice === "reject" ? "danger" : "secondary"}
+                minimum={minimum}
+                onOpenChange={(open) => {
+                  setOpened(open ? { choice, read: current } : null);
+                }}
+                run={decide(choice)}
+              />
+            </div>
+          ))}
         </div>
       ) : null}
-      <LeftOpen counts={leftOut} waitingElsewhere={shown.waitingElsewhere} />
+      <LeftOpen counts={leftOut} waitingElsewhere={waiting.waitingElsewhere} />
       {outcome === null ? null : (
         <div role="status" className="space-y-1">
           <p>{t(outcome.choice === "accept" ? "batches.acceptances.accepted" : "batches.acceptances.rejected", { count: outcome.outcome.decided })}</p>
