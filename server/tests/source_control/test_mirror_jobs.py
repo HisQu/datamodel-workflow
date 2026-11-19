@@ -231,3 +231,32 @@ async def test_update_now_after_a_failed_import_shows_the_fetch(tmp_path: Path) 
 
     (again,) = (await setup.view(connection)).connection.requests
     assert again.state is UpdateRequestState.PENDING
+
+
+async def test_a_failed_fetch_of_a_remote_left_meanwhile_fails_for_nobody(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec: if the remote changed during the fetch, the asks wait for the next job, also
+    # when the fetch of the old remote failed: that is no failure of the source.
+    setup = _Setup(tmp_path)
+    await setup.prepare()
+    connection = await setup.connect()
+    empty = setup.harness.upstream()  # no branch "main": its fetch fails
+    await setup.harness.host.configure_mirror(setup.source, MirrorIn(empty.remote, ("main",), None))
+    fetches = _HeldFetches(monkeypatch)
+
+    await setup.connections.request_update(setup.source, connection)
+    running = asyncio.create_task(setup.harness.jobs.run_due())
+    await asyncio.wait_for(fetches.started.wait(), timeout=10)
+    await setup.harness.host.configure_mirror(
+        setup.source, MirrorIn(setup.upstream.remote, ("main",), None)
+    )
+    fetches.release.set()
+    await asyncio.wait_for(running, timeout=30)
+
+    assert setup.harness.jobs.failure(setup.source) is None
+    assert setup.harness.jobs.fetching(setup.source)
+    assert await setup.harness.jobs.run_due() == 1
+    head = await setup.harness.host.branch_head(setup.source, "main")
+    assert head is not None
+    assert [r.new_commit for r in (await setup.view(connection)).connection.requests] == [head]

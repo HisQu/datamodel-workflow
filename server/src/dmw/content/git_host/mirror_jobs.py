@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from enum import Enum, auto
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.git_host.mirror import read_host_state
@@ -31,6 +32,18 @@ if TYPE_CHECKING:
     AnswerUpdates = Callable[[CollectionId, frozenset[str]], Awaitable[None]]
 
 _logger: Final = logging.getLogger(__name__)
+
+
+class _Ended(Enum):
+    """How a job's fetch ended, but for a failure."""
+
+    PUBLISHED = auto()
+    SETTINGS_CHANGED = auto()
+    """Nothing published: the source follows another remote, branches or binding now."""
+    NO_UPSTREAM = auto()
+    """Nothing fetched: the source follows no upstream now."""
+
+
 _FAILURES_BY_CODE: Final = {
     ErrorCode.PERMISSION_DENIED: FetchFailure.ACCESS_WITHDRAWN,
     ErrorCode.CONTENT_VERSION_CONFLICT: FetchFailure.HISTORY_REWRITTEN,
@@ -112,26 +125,27 @@ class MirrorJobs:
         asked = self._queued.pop(source_id, frozenset())
         self._running.add(source_id)
         try:  # it shows as fetching until its asks are answered
-            published, failure = await self._fetch(source_id)
-            if failure is not None:
-                self._failed[source_id] = failure
-            elif published:
+            ended = await self._fetch(source_id)
+            if isinstance(ended, FetchFailure):
+                self._failed[source_id] = ended
+            elif ended is _Ended.PUBLISHED:
                 self._failed.pop(source_id, None)
                 if asked:
                     await self._answer(source_id, asked)
-            elif await self._host.mirror_of(source_id) is not None:
-                self._queue(source_id, asked)  # its settings changed: the next job answers
+            elif ended is _Ended.SETTINGS_CHANGED:
+                self._queue(source_id, asked)  # the next job fetches what it follows now
+                self._woken.set()
             else:
-                self._failed.pop(source_id, None)  # it follows no upstream now: nothing to ask
+                self._failed.pop(source_id, None)
         finally:
             self._running.discard(source_id)
 
-    async def _fetch(self, source_id: CollectionId) -> tuple[bool, FetchFailure | None]:
+    async def _fetch(self, source_id: CollectionId) -> _Ended | FetchFailure:
         try:
-            return await self._host.fetch_mirror(source_id) is not None, None
+            published = await self._host.fetch_mirror(source_id) is not None
         except DmwError as error:
             if error.details.get("rule") == "configured":
-                return False, None  # its upstream was cleared before the fetch began
+                return _Ended.NO_UPSTREAM
             failure = failure_of(error)
             _logger.warning(
                 "Mirror fetch failed; trying again later",
@@ -148,7 +162,9 @@ class MirrorJobs:
             _logger.exception(
                 "Mirror fetch failed unexpectedly", extra=log_fields(repository=str(source_id))
             )
-        return False, failure
+        else:
+            return _Ended.PUBLISHED if published else _Ended.SETTINGS_CHANGED
+        return failure
 
     def _queue(self, source_id: CollectionId, asked: frozenset[str] | set[str]) -> None:
         self._queued[source_id] = self._queued.get(source_id, frozenset()) | asked

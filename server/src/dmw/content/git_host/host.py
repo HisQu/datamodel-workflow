@@ -338,7 +338,8 @@ class GitRepositoryHost:
     async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult | None:
         """Fetch outside the write lock, then admit and publish under it (`upstream_fetch`;
         a private upstream through module A). `None`: the mirror's settings changed during
-        the fetch, so nothing was published. Its job (`mirror_jobs.py`) is the one caller."""
+        the fetch, so nothing was published; a failure of a remote no longer followed is
+        none of the source's. Its job (`mirror_jobs.py`) is the one caller."""
         record = await self.writable(repository_id)
         directory = self.directory_of(repository_id)
         mirror = (await asyncio.to_thread(read_host_state, directory)).mirror_in
@@ -348,16 +349,21 @@ class GitRepositoryHost:
                 "This repository follows no upstream.",
                 details={"field": "mirror_in", "rule": "configured"},
             )
-        return await fetch_upstream(
-            directory,
-            mirror,
-            project_id=record.project_id,
-            credentials=self._upstream_credentials,
-            limits=self._fetch_limits,
-            write_lock=self.write_lock(repository_id),
-            unchanged=lambda: self._follows(repository_id, mirror),
-            publish=lambda quarantine: self._publish_mirror(repository_id, mirror, quarantine),
-        )
+        try:
+            return await fetch_upstream(
+                directory,
+                mirror,
+                project_id=record.project_id,
+                credentials=self._upstream_credentials,
+                limits=self._fetch_limits,
+                write_lock=self.write_lock(repository_id),
+                unchanged=lambda: self._follows(repository_id, mirror),
+                publish=lambda quarantine: self._publish_mirror(repository_id, mirror, quarantine),
+            )
+        except DmwError:
+            if await asyncio.to_thread(self._follows, repository_id, mirror):
+                raise
+            return None
 
     async def events_after(
         self, repository_id: CollectionId, cursor: int, limit: int

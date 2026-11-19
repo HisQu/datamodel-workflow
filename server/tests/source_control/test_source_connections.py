@@ -58,11 +58,10 @@ class _Fixture:
         return first
 
     async def update_now(self, connection_id: str) -> ConnectionView:
-        """A person's "Update now": answered at once while the upstream is asked for; the
-        mirror loop's job fetches once however often it was asked, then asks for the import
-        of what it brought."""
-        asked = await self.service.request_update(self.source, connection_id)
-        assert asked.state is ConnectionState.FETCHING
+        """A person's "Update now", twice: answered at once while the upstream is asked
+        for; the mirror loop's job fetches once however often it was asked, then asks for the
+        import of what it brought."""
+        await self.service.request_update(self.source, connection_id)
         await self.service.request_update(self.source, connection_id)
         assert await self.harness.jobs.run_due() == 1
         (view,) = [

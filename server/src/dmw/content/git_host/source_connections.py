@@ -215,7 +215,8 @@ class SourceConnectionService:
         if await self._host.mirror_of(source_id) is not None:
             connection = _find(await self._load(source_id), connection_id)
             await self._jobs.ask(source_id, connection_id)
-            return self._view(connection, await self._head(source_id, connection.branch))
+            head = await self._head(source_id, connection.branch)
+            return self._view(connection, head, fetching=True)  # what was read may predate it
         async with self._host.write_lock(source_id):
             return await self._request_head(source_id, connection_id)
 
