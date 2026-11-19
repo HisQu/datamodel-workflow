@@ -10763,6 +10763,13 @@
             "description": "A Workflow's or step's description, in the person's language where it has one (P-21); null for other items.",
             "title": "Description"
           },
+          "environment": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolEnvironmentBody"},
+              {"type": "null"}
+            ],
+            "description": "Python tools only: the environment the code's script block pins, computed from the code."
+          },
           "few_shot_example": {
             "anyOf": [
               {"$ref": "#/components/schemas/FewShotExampleContent"},
@@ -22703,6 +22710,27 @@
           "code"
         ],
         "title": "ToolContent",
+        "type": "object"
+      },
+      "ToolEnvironmentBody": {
+        "additionalProperties": false,
+        "description": "What a Python tool runs on, as its PEP 723 script block declares it\n(`tool_environments.py`): read from the stored code, never stored apart from it.",
+        "properties": {
+          "dependencies": {
+            "description": "Each `name==version`.",
+            "items": {"type": "string"},
+            "title": "Dependencies",
+            "type": "array"
+          },
+          "exclude_newer": {
+            "description": "An RFC 3339 time: no package release uploaded later is considered.",
+            "title": "Exclude Newer",
+            "type": "string"
+          },
+          "requires_python": {"title": "Requires Python", "type": "string"}
+        },
+        "required": ["requires_python", "dependencies", "exclude_newer"],
+        "title": "ToolEnvironmentBody",
         "type": "object"
       },
       "ToolInput": {
