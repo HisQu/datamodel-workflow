@@ -245,22 +245,4 @@ export function oneGroupShown(model: Model, narrow: boolean): Action | null {
   return null;
 }
 
-/**
- * Tabs saved before the project was part of every address (Q-37) open where `place` puts them,
- * once (`placeSavedRoute`); the layout is saved in the new form at its next change. Returns the
- * old route of each tab moved, with its new one.
- */
-export function placeSavedTabs(model: Model, place: (route: AppPath) => AppPath): ReadonlyMap<AppPath, AppPath> {
-  const placed = new Map<AppPath, AppPath>();
-  for (const tab of tabsOf(model)) {
-    const route = tabPlace(tab)?.route;
-    if (route === undefined) continue;
-    const address = place(route);
-    if (address === route) continue;
-    placed.set(route, address);
-    model.doAction(movedTo(tab, address));
-  }
-  return placed;
-}
-
 export type { Action as LayoutAction, Model as TabLayoutModel, TabNode } from "flexlayout-react";

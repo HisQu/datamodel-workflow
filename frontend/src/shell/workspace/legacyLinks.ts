@@ -2,7 +2,7 @@ import { matchPath } from "react-router";
 import { ONTOLOGY_QUERY_KEYS, readOntologySelectionFromQuery, withOntologyView } from "../../features/ontology/ontologySelection";
 import { parseContentAddress, parseDocumentAddress } from "../../shared/references/contentReferences";
 import { appPaths, pathOfRenamedSection, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
-import { addressFrom, mainPathOf, pathnameOf, pathParts, sidePathOf, SPLIT_PARAMETER, type AddressParts } from "./workspaceAddress";
+import { mainPathOf, sidePathOf, SPLIT_PARAMETER, type AddressParts } from "./workspaceAddress";
 import type { AppPath } from "./workspaceTypes";
 
 /**
@@ -74,12 +74,13 @@ export function translateLegacyLink(address: AddressParts): LegacyLinkTranslatio
 
 /**
  * What an address from before Q-37 names that knows its own project: a Run (its entries, its
- * graph, a host offer, a result of it), a batch, a change set under review, an import
- * proposal, a release or a document. `null` for a place that names none (a section, a term, an item at a version):
- * that place opens in the project last worked in.
+ * graph, a host offer, a result of it), work in preparation, a batch, a change set under
+ * review, an import proposal, a release or a document. `null` for a place that names none (a
+ * section, a term, an item at a version): that place opens in the project last worked in.
  */
 export type ThingNamed =
   | { readonly kind: "run"; readonly threadId: string }
+  | { readonly kind: "preparation" }
   | { readonly kind: "batch"; readonly batchId: string }
   | { readonly kind: "review"; readonly changeSetId: string }
   | { readonly kind: "importProposal"; readonly changeSetId: string }
@@ -94,8 +95,8 @@ export function currentPlaceOf(address: AddressParts): AppPath {
 
 /** The thing `pathname` names that knows its project, or `null`. */
 export function thingNamedBy(pathname: string): ThingNamed | null {
-  // Work in preparation is no Run yet: its page finds its project in its intent.
-  if (pathname === ROUTE_PATTERNS.threadPreparation) return null;
+  // Work in preparation is no Run yet: its intent names its project.
+  if (matchPath(ROUTE_PATTERNS.threadPreparation, pathname) !== null) return { kind: "preparation" };
   for (const pattern of [ROUTE_PATTERNS.thread, ROUTE_PATTERNS.runGraph, ROUTE_PATTERNS.threadHostOffer, ROUTE_PATTERNS.extraction]) {
     const threadId = matchPath(pattern, pathname)?.params["threadId"];
     if (threadId !== undefined) return { kind: "run", threadId };
@@ -113,17 +114,6 @@ export function thingNamedBy(pathname: string): ThingNamed | null {
   const document = parseDocumentAddress(matchPath(ROUTE_PATTERNS.sourceDocument, pathname)?.params["documentAddress"]);
   if (document !== null && pathname !== ROUTE_PATTERNS.sourcesImport) return { kind: "document", documentId: document.documentId, version: document.version };
   return null;
-}
-
-/**
- * A route saved before Q-37 (a tab, a recently closed tab) showed the project then chosen,
- * `lastProject`, and opens in it again; one that names a thing knowing its own project stays
- * without one, for its page to find (`ProjectlessPlacePage`). Without a project last worked
- * in, every route stays as it is.
- */
-export function placeSavedRoute(lastProject: string | null, route: AppPath): AppPath {
-  const place = currentPlaceOf(pathParts(route));
-  return thingNamedBy(pathnameOf(place)) === null ? addressFrom(lastProject, place) : place;
 }
 
 /**

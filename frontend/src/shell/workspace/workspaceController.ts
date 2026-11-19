@@ -57,12 +57,12 @@ export class WorkspaceController {
   /** The project of the tab last worked in, in this window: where a section the top bar opens goes from a tab outside every project. */
   private lastActiveProject: string | null;
 
-  /** `lastProject` is the project last worked in, kept by the projects' owner: the project tabs saved before Q-37 showed. */
+  /** `lastProject` is the project last worked in, kept by the projects' owner: where the top bar opens a section from a tab outside every project. */
   constructor(private readonly browser: WorkspaceWindow, private readonly storageKey: string, openContentInNewTab = true, lastProject: string | null = null) {
     this.lastActiveProject = lastProject;
     this.contentOpening = new ContentOpeningPreference(openContentInNewTab, () => { this.refresh(); });
     this.lastEntry = entryStateOf(browser.router.state.location).dmwEntry ?? 0;
-    const start = startWorkspace(browser.router.state.location, readStoredString(this.storageKey), lastProject);
+    const start = startWorkspace(browser.router.state.location, readStoredString(this.storageKey));
     this.model = start.model;
     this.recentlyClosed = start.recentlyClosed;
     this.pendingSide = start.pendingSide;

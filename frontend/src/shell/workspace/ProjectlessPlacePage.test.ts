@@ -22,6 +22,8 @@ vi.mock("../../api/content/corporaApi", () => ({
   listCorpora: vi.fn((projectId: string) => Promise.resolve(projectId === "project-b" ? [{ corpusId: "corpus-of-b" }] : [{ corpusId: "corpus-of-a" }])),
 }));
 
+const PREPARATION = new URLSearchParams({ intent: JSON.stringify({ kind: "release", projectId: "project-b", returnTo: null }), request: "request-1" }).toString();
+
 afterEach(() => { opened.length = 0; localStorage.clear(); });
 
 async function show(path: string) {
@@ -43,6 +45,7 @@ it.each([
   ["a document, in the project whose corpus holds it", "/sources/doc-1@v2", "project-a", "/p/project-b/documents/doc-1@v2"],
   ["a term, in the project last worked in", "/data-model/v1/terms/t-1", "project-b", "/p/project-b/data-model/v1/terms/t-1"],
   ["a section, in the project last worked in", "/documents", "project-a", "/p/project-a/documents"],
+  ["work in preparation, in its intent's project", `/threads/new?${PREPARATION}`, "project-a", `/p/project-b/threads/new?${PREPARATION}`],
 ])("opens %s", async (_kind, path, lastProject, expected) => {
   localStorage.setItem("dmw.selectedProject", lastProject);
   const page = await show(path);

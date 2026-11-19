@@ -71,7 +71,8 @@ describe("tabs in projects (Q-37)", () => {
 
   // Spec: the owner's answer of 19 Nov: "never lose a person's open tabs: if a stored address cannot be resolved,
   // the tab stays with the 'choose the project' page, not dropped".
-  it("brings back every tab of a layout saved before Q-37, each in the project it showed", async () => {
+  // Each tab keeps its address; shown, its page finds the project as an old link's does (ProjectlessPlacePage).
+  it("brings back every tab of a layout saved before Q-37, on its address, and focuses the one the window opens on", async () => {
     const before = start("/documents");
     before.controller.open(before.active(), "/threads/run-1#4", "newTab");
     before.controller.open(before.active(), "/profile", "newTab");
@@ -79,19 +80,9 @@ describe("tabs in projects (Q-37)", () => {
     await settle();
     before.detach();
 
-    // A Run knows its own project: its tab keeps the address, for its page to open it there.
-    const restored = start("/documents", "project-a");
-    expect(restored.controller.getSnapshot().openRoutes).toEqual(["/p/project-a/documents", "/threads/run-1#4", "/profile"]);
-    restored.detach();
-
-    // Without a project last worked in, every tab stays, on its address, for its page to find the project.
-    localStorage.clear();
-    const unplaced = start("/documents");
-    unplaced.controller.open(unplaced.active(), "/threads/run-1", "newTab");
-    unplaced.mountAll();
-    await settle();
-    unplaced.detach();
-    expect(start("/documents").controller.getSnapshot().openRoutes).toEqual(["/documents", "/threads/run-1"]);
+    const restored = start("/threads/run-1#4", "project-a");
+    expect(restored.controller.getSnapshot().openRoutes).toEqual(["/documents", "/threads/run-1#4", "/profile"]);
+    expect(restored.address()).toBe("/threads/run-1#4");
   });
 
   // Spec: the orchestrator's answer of 19 Nov: the top bar's project menu names the active tab's project, and

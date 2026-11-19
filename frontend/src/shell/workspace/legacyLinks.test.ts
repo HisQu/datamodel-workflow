@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentPlaceOf, placeSavedRoute, projectForPlace, subjectRoute, thingNamedBy, translateLegacyLink } from "./legacyLinks";
+import { currentPlaceOf, projectForPlace, subjectRoute, thingNamedBy, translateLegacyLink } from "./legacyLinks";
 
 const at = (path: string) => {
   const url = new URL(path, "http://app.invalid");
@@ -68,11 +68,8 @@ describe("addresses from before the project was part of every address (Q-37)", (
     expect(projectForPlace(["project-b"], "project-a", OPENABLE)).toEqual({ kind: "open", projectId: "project-b" });
   });
 
-  it("brings a saved tab back in the project it showed, unless it names a thing that knows its own, under its current section", () => {
-    expect(placeSavedRoute("project-a", "/workflows")).toBe("/p/project-a/workflows");
-    expect(placeSavedRoute("project-a", "/threads/run-1#4")).toBe("/threads/run-1#4");
-    expect(placeSavedRoute("project-a", "/sources/doc-1@v2")).toBe("/documents/doc-1@v2");
-    expect(placeSavedRoute(null, "/workflows")).toBe("/workflows");
+  it("opens work in preparation in its intent's project, not as a Run", () => {
+    for (const path of ["/threads/new", "/threads/new/"]) expect(thingNamedBy(path)).toEqual({ kind: "preparation" });
   });
 
   it("opens a change set under review and an import proposal in the change set's own project", () => {
@@ -87,8 +84,7 @@ describe("addresses from before the project was part of every address (Q-37)", (
   });
 
   it("opens a term, an item and a section, which name no project, in the project last worked in", () => {
-    // Work in preparation (`/threads/new`) is no Run: its page opens it in its intent's project.
-    for (const path of ["/data-model/v1/terms/t", "/items/step@v2", "/documents", "/threads", "/threads/new"]) expect(thingNamedBy(path)).toBeNull();
+    for (const path of ["/data-model/v1/terms/t", "/items/step@v2", "/documents", "/threads"]) expect(thingNamedBy(path)).toBeNull();
     expect(projectForPlace(null, "project-b", OPENABLE)).toEqual({ kind: "open", projectId: "project-b" });
   });
 

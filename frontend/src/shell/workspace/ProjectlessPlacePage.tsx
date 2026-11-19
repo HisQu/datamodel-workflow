@@ -8,6 +8,7 @@ import { findLatestDocumentVersion, readSourceDocument } from "../../api/content
 import { getDataset } from "../../api/knowledgeData/knowledgeDataApi";
 import { readBatch } from "../../api/threads/batchesApi";
 import { readThread } from "../../api/threads/threadsApi";
+import { readPreparationAddress } from "../../features/threads";
 import { readLastProject } from "../../projects/lastProject";
 import { useProjects } from "../../projects/projectContext";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -34,14 +35,13 @@ export default function ProjectlessPlacePage() {
   const { projects, mayChoose, reloadProjects } = useProjects();
   const place = currentPlaceOf(location);
   const openable = projects.status === "loaded" ? projects.value.filter(mayChoose).map(({ projectId }) => projectId) : null;
-  const openableKey = openable?.join("
-") ?? null;
+  const openableKey = openable?.join("\n") ?? null;
   // Finding the project runs once per address and list of projects, not per render.
   const decide = useCallback(async (signal: AbortSignal): Promise<PlaceProject | null> => {
     if (openableKey === null) return null;
-    const choices = openableKey === "" ? [] : openableKey.split("
-");
-    const thingProjects = await projectsOfThing(thingNamedBy(pathParts(place).pathname), choices, signal);
+    const choices = openableKey === "" ? [] : openableKey.split("\n");
+    const { pathname, search } = pathParts(place);
+    const thingProjects = await projectsOfThing(thingNamedBy(pathname), search, choices, signal);
     return projectForPlace(thingProjects, readLastProject(), choices);
   }, [place, openableKey]);
   const { state: decision } = useLoad(decide);
@@ -71,14 +71,18 @@ export default function ProjectlessPlacePage() {
   );
 }
 
-/** The projects the thing an address names lives in; `null` when it names none or can't be read now. */
-async function projectsOfThing(thing: ThingNamed | null, openable: readonly string[], signal: AbortSignal): Promise<readonly string[] | null> {
+/** The projects the thing an address (`search`: its query) names lives in; `null` when it names none or can't be read now. */
+async function projectsOfThing(thing: ThingNamed | null, search: string, openable: readonly string[], signal: AbortSignal): Promise<readonly string[] | null> {
   try {
     switch (thing?.kind) {
       case undefined:
         return null;
       case "run":
         return [(await readThread(thing.threadId, signal)).projectId];
+      case "preparation": {
+        const intent = readPreparationAddress(new URLSearchParams(search))?.intent;
+        return intent === undefined ? null : [intent.projectId];
+      }
       case "batch":
         return [(await readBatch(thing.batchId, signal)).projectId];
       case "review":
