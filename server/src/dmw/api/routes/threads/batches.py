@@ -29,7 +29,7 @@ from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_R
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId, ConnectorId, ProjectId, ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads import BatchItemState, BatchRecord, BatchRequest, ChosenAcceptance
+from dmw.threads.public.batches import BatchItemState, BatchRecord, BatchRequest, ChosenAcceptance
 
 DEFAULT_PAGE: Final = 100
 batches_router = APIRouter(tags=["batches"])

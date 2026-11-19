@@ -18,9 +18,9 @@ from dmw.data import BulkDecisionRefusal, BulkMark, CurationDecisionKind, Instan
 from dmw.kernel.checks import ClaimKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
-from dmw.threads import BatchItemState, ChosenAcceptance
 from dmw.threads.batches.services.acceptances import bulk_mark
 from dmw.threads.knowledge_recording.bulk_acceptances import BulkStepRefusal
+from dmw.threads.public.batches import BatchItemState, ChosenAcceptance
 from tests.data.knowledge import fictional_facts as fictional
 from tests.threads.batch_support import planned_batch, with_entries
 from tests.threads.hub_support import connected
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from dmw.data import DecidedExtraction, ExtractionRecord, ResultKey, ResultReference
     from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import BatchId, ThreadId, UserId
-    from dmw.threads import BulkOutcome
+    from dmw.threads.public.batches import BulkOutcome
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]

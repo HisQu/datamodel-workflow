@@ -7,8 +7,8 @@ from __future__ import annotations
 from typing import Final
 
 from dmw.kernel.ids import BatchId, ThreadId
-from dmw.threads import ChosenAcceptance
 from dmw.threads.batches.services.acceptances import bulk_mark
+from dmw.threads.public.batches import ChosenAcceptance
 
 BATCH: Final = BatchId.generate()
 PAIR: Final = (ChosenAcceptance(ThreadId.generate(), 5), ChosenAcceptance(ThreadId.generate(), 5))
