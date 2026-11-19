@@ -6,6 +6,7 @@ command that removes them named. Every other guard: test_worktrees.py."""
 from __future__ import annotations
 
 import importlib
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -99,21 +100,23 @@ def test_the_search_for_links_asks_nothing_per_entry_beyond_the_listing(
     borrower = made(worktrees, shared, "borrower")
     for number in range(20):
         (borrower / f"entry-{number}.txt").write_text("fictional\n", encoding="utf-8")
-    asked: list[Path] = []
+    asked: list[str] = []
+    # Path.stat and Path.lstat end here, as would a per-entry os.lstat; what os.scandir read
+    # doesn't (on POSIX DirEntry.stat asks the system itself, which this can't see).
     for name in ("lstat", "stat"):
-        real = getattr(Path, name)
+        real = getattr(os, name)
 
         def counted(
-            path: Path, *arguments: object, _real: object = real, **options: object
+            path: object, *arguments: object, _real: object = real, **options: object
         ) -> object:
-            asked.append(path)
+            asked.append(Path(os.fspath(path)).name)  # type: ignore[call-overload]
             return _real(path, *arguments, **options)  # type: ignore[operator]
 
-        monkeypatch.setattr(Path, name, counted)
+        monkeypatch.setattr(os, name, counted)
     guards = worktrees_guards()
 
     assert guards.links_into(guards.worktrees(shared), tree) == []
-    assert [path.name for path in asked if path.name.startswith("entry-")] == []
+    assert [name for name in asked if name.startswith("entry-")] == []
 
 
 def worktrees_guards() -> ModuleType:

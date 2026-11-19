@@ -11,6 +11,7 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import time
 from typing import TYPE_CHECKING, Final
 
@@ -28,11 +29,20 @@ STAND_IN: Final = """def on_the_way(repository):  # the stand-in: housekeeping t
     import time as _time
     local = repository.parent / ".local"
     (local / "stand-in.pid").write_text(str(_os.getpid()), encoding="utf-8")
-    _time.sleep(60)
-    (local / "stand-in.finished").write_text("finished", encoding="utf-8")
+    for beat in range(600):  # a heartbeat, so a test sees it run, not only start
+        (local / "stand-in.beat").write_text(str(beat), encoding="utf-8")
+        _time.sleep(0.1)
 
 
 """
+
+
+def beat(local: Path) -> int:
+    """The stand-in's last heartbeat, or -1 before its first."""
+    try:
+        return int((local / "stand-in.beat").read_text(encoding="utf-8") or -1)
+    except (OSError, ValueError):
+        return -1
 
 
 def tool_in(checkout: Path) -> None:
@@ -62,18 +72,21 @@ def test_wt_new_returns_while_its_housekeeping_runs_on(shared: Path) -> None:
     caller = importlib.import_module("gate_runner.process_tree").ProcessTree(argv, shared, None)
     began = time.monotonic()
     try:
+        # On Windows the caller runs in a job of its own, which allows no breakaway.
+        assert sys.platform != "win32" or caller._job is not None  # noqa: SLF001
         output, _ = caller.process.communicate(timeout=30)
         returned = time.monotonic() - began
-        for _ in range(100):  # the stand-in names itself once its Python has started
-            if (local / "stand-in.pid").is_file():
+        for _ in range(100):  # the stand-in beats once its Python has started
+            if beat(local) >= 0:
                 break
             time.sleep(0.1)
+        first = beat(local)
+        time.sleep(1)
 
         assert caller.process.returncode == 0, output.decode(errors="replace")
         assert returned < 30
         assert (local / "wt" / "pkg" / "notes.txt").is_file()
-        assert (local / "stand-in.pid").is_file()
-        assert not (local / "stand-in.finished").exists()  # still running when the caller returned
+        assert beat(local) > first >= 0  # still running after the caller returned
     finally:
         caller.stop()
         if (local / "stand-in.pid").is_file():
