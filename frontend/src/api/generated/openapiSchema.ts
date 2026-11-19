@@ -8624,6 +8624,19 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        /**
+         * DataModelReadinessBody
+         * @description Whether the version is ready for the task its reviewed examples state (ADR-0045):
+         *     computed from its checks, never stored, and no merge rule.
+         */
+        DataModelReadinessBody: {
+            /** Cases */
+            cases: components["schemas"]["ReadinessCaseBody"][];
+            /** @description pass: ready for these cases; fail or cannot_run: a case failed or could not run; not_checked: not exercised (no positive example admitted, no question recovering its rows over one, no evidence rehearsal, or a case not checked). */
+            status: components["schemas"]["CheckStatus"];
+            /** Summary */
+            summary: string;
+        };
         /** DatasetBody */
         DatasetBody: {
             /**
@@ -15211,6 +15224,32 @@ export interface components {
             predicate: components["schemas"]["Iri"];
             subject: components["schemas"]["Subject"];
         };
+        /** ReadinessCaseBody */
+        ReadinessCaseBody: {
+            /**
+             * Check Id
+             * @description The example's, question's or shapes item's VersionRef.
+             */
+            check_id: string;
+            /** @description positive_example (must conform and be admitted as instance data), evidence_rehearsal (a known statement of it through evidence admission), negative_example (must report its expected violations), question (asked over an example), or shape_terms (a shapes item names only the data model's terms). */
+            kind: components["schemas"]["ReadinessCaseKind"];
+            /** @description not_checked: not exercised. */
+            status: components["schemas"]["CheckStatus"];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string | null;
+            /**
+             * Witness
+             * @description A positive example admitted, its rehearsal, or a question that recovered its declared rows over one; readiness needs one of each.
+             */
+            witness: boolean;
+        };
+        /**
+         * ReadinessCaseKind
+         * @enum {string}
+         */
+        ReadinessCaseKind: "positive_example" | "negative_example" | "evidence_rehearsal" | "question" | "shape_terms";
         /** ReadinessReport */
         ReadinessReport: {
             /**
@@ -20525,7 +20564,8 @@ export interface components {
         VersionBump: "patch" | "minor" | "major";
         /**
          * VersionChecksBody
-         * @description The checks of one merged version: the model's, then its process graph's.
+         * @description The checks of one merged version: the model's, then its process graph's, and its
+         *     readiness for its examples.
          */
         VersionChecksBody: {
             /** Asserted Triple Count */
@@ -20536,6 +20576,7 @@ export interface components {
             inferred_triple_count: number | null;
             /** @description The process graph's checks: consistency first, then the project's and its libraries' process shapes and questions. */
             process: components["schemas"]["ProcessCheckReportBody"];
+            readiness: components["schemas"]["DataModelReadinessBody"];
             /**
              * Results
              * @description The model's checks.

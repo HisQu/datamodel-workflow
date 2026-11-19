@@ -50,3 +50,4 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0042](0042-project-checkpoint-is-one-git-bundle.md) | A project checkpoint is its own Git as one repository, downloaded as a Git bundle | Proposed (built provisionally) | 2026-11-02 |
 | [0043](0043-abstract-steps-bound-by-the-nesting-workflow.md) | A Workflow may leave steps abstract; the Workflow that nests it binds them, and one typed fit rule checks the result | Proposed | 2026-11-02 |
 | [0044](0044-maintained-items.md) | A project may declare items a tool step keeps up to date; they record what built them | Accepted | 2026-11-03 |
+| [0045](0045-data-model-ready-by-example.md) | A data model earns readiness for a task through reviewed examples | Taken by the orchestrator on delegation | 2026-11-15 |

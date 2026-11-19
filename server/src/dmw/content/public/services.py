@@ -6,6 +6,11 @@ from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
 )
+from dmw.content.services.change_sets.data_model_readiness import (
+    DataModelReadiness,
+    ReadinessCase,
+    ReadinessCaseKind,
+)
 from dmw.content.services.change_sets.edit_planning import (
     NO_LIBRARY_PINS,
     KindAdmission,
@@ -153,6 +158,7 @@ __all__ = [
     "CorpusService",
     "CorpusTextDiffPage",
     "CoverageOf",
+    "DataModelReadiness",
     "Dependent",
     "DependentSource",
     "DiscussionService",
@@ -202,6 +208,8 @@ __all__ = [
     "ProjectChangeSetService",
     "ProjectContentService",
     "ProjectCurators",
+    "ReadinessCase",
+    "ReadinessCaseKind",
     "RebuildDue",
     "ReferenceConceptResult",
     "ReferenceSearchResult",

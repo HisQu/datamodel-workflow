@@ -29,6 +29,7 @@ from dmw.content.search.mongo_corpus_search import (
 )
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
+from dmw.content.services.change_sets.data_model_readiness import DataModelReadinessService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.content.services.change_sets.merge_admissions import all_admissions
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
@@ -258,6 +259,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
     ontology = OntologyService(context)
+    instance_data = InstanceDataService(context, ontology)
     project_libraries = ProjectLibraryService(context)
     project_change_sets = ProjectChangeSetService(
         context,
@@ -381,7 +383,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         examples=ExampleEligibility(
             context, ontology, version_labels, project_content, process_items
         ),
-        instance_data=InstanceDataService(context, ontology),
+        instance_data=instance_data,
+        data_model_readiness=DataModelReadinessService(context, ontology, instance_data),
         term_alignments=TermAlignmentService(context, project_change_sets),
         reference_vocabularies=ReferenceVocabularyService(context),
         reviews=reviews,

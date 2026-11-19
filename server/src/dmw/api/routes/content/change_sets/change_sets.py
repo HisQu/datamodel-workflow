@@ -184,7 +184,8 @@ async def read_model_version_checks(
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
     checks = await caller.content.project_change_sets.model_version_checks(model_version)
-    return VersionChecksBody.of(model_version, checks)
+    readiness = await caller.content.data_model_readiness.readiness(model_version, checks.model)
+    return VersionChecksBody.of(model_version, checks, readiness)
 
 
 @change_sets_router.post(

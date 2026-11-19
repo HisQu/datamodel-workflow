@@ -546,6 +546,25 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   ([reviews.md R-3](reviews.md#r-3--inconsistency-and-new-shapes-violations-block-a-merge-other-open-findings-need-an-acknowledgement-q-40), Q-40).
 - The conflict check runs on the same head right after every check run
   ([reviews.md R-5](reviews.md#r-5--the-conflict-check-fr-version-5-requirements-610)).
+- **Readiness of a merged version** ([ADR-0045](../adr/0045-data-model-ready-by-example.md),
+  I-216). `GET /projects/{id}/content/ontology/checks` returns it as `readiness`, computed
+  from the version's check report the same call holds; nothing is stored
+  (`data_model_readiness.py`). Its cases are the version's own isolated examples and the
+  questions asked over them:
+  - a positive example (`expected_violations: []`) must pass its test data check and be
+    admitted as instance data is (terms gate, reasoning, shapes on the closure);
+  - one known statement of it must be rehearsed through evidence admission; until a
+    rehearsal is given, that case is `not_checked`;
+  - a negative example must report exactly its violations;
+  - a question must give its expected answer; one naming an example the version lacks
+    cannot run; a zero-answer question passes as a negative test;
+  - each own shapes item must name only classes and properties the terms gate admits
+    (`shape_term_references.py`).
+
+  The verdict is `fail` if a case fails, else `cannot_run`, else `not_checked` (not
+  exercised) while a case is not checked or there is no positive example, no question
+  recovering its declared rows over one, or no rehearsal; else `pass`, ready for these cases
+  only. It blocks no merge.
 
 ### D-14 · Process definitions (M3)
 

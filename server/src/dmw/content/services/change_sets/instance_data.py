@@ -61,13 +61,15 @@ if TYPE_CHECKING:
 
 ENTITY_PREFIX_DECLARATION: Final = f"@prefix entity: <{LOCAL_ENTITY_NAMESPACE}> .\n"
 _ALLOWED_ANNOTATIONS: Final = frozenset({f"{RDFS_NAMESPACE}label", f"{RDFS_NAMESPACE}comment"})
-_PROPERTY_KINDS: Final = frozenset(
+ADMITTED_PROPERTY_KINDS: Final = frozenset(
     {
         OntologyTermKind.OBJECT_PROPERTY,
         OntologyTermKind.DATATYPE_PROPERTY,
         OntologyTermKind.ANNOTATION_PROPERTY,
     }
 )
+"""The kinds of model term the terms gate admits as a predicate; shapes must name properties
+of these kinds too (`shape_term_references.py`)."""
 _MAXIMUM_PROBLEMS: Final = 50
 
 
@@ -264,7 +266,7 @@ def _refusal(triple: RdfTriple, kinds: dict[str, OntologyTermKind]) -> str | Non
                 "so nothing can have this type."
             )
         return None
-    if kinds.get(predicate.value) not in _PROPERTY_KINDS and predicate.value not in (
+    if kinds.get(predicate.value) not in ADMITTED_PROPERTY_KINDS and predicate.value not in (
         _ALLOWED_ANNOTATIONS
     ):
         return f"<{predicate.value}> is no property of the bound data model."
