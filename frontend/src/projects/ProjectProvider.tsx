@@ -1,55 +1,35 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { listProjects, readProject, type ProjectOverview, type ProjectSummary } from "../api/projectsApi";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { listProjects, type ProjectSummary } from "../api/projectsApi";
 import { useSession } from "../session/sessionContext";
 import { isAllowed } from "../api/access/decisions";
 import { sessionDecision } from "../session/sessionMachine";
 import { useLoad } from "../shared/loading/useLoad";
-import { readStoredString } from "../shared/storage/storedString";
-import { ProjectContext, rememberChosenProject, SELECTED_PROJECT_STORAGE_KEY, type ProjectContextValue } from "./projectContext";
+import { rememberLastProject } from "./lastProject";
+import { ProjectListContext, type ProjectListValue } from "./projectContext";
 
-const noProject = (): Promise<null> => Promise.resolve(null);
-
-/** Loads the visible projects and the chosen one; remembers the choice in the browser. Only
- * administrators can choose the DMW core (F62): for anyone else it is never chosen, remembered
- * or opened from its settings' address. */
-export default function ProjectProvider({ children }: { children: ReactNode }) {
+/**
+ * Loads the projects the user can see, once for the window, and keeps the project last worked
+ * in: the active tab's, `workedIn` (Q-37). Only administrators can open the DMW core (F62):
+ * for anyone else it is never kept. Each page's own project comes from its tab
+ * (`ProjectScopeProvider`).
+ */
+export default function ProjectProvider({ workedIn, children }: { workedIn: string | null; children: ReactNode }) {
   const { state: projects, reload: reloadProjects } = useLoad(listProjects);
-  const [storedProjectId, setStoredProjectId] = useState(() => readStoredString(SELECTED_PROJECT_STORAGE_KEY));
   const administrator = isAllowed(sessionDecision(useSession().session, "manage_installation"));
   const mayChoose = useCallback((project: ProjectSummary) => !project.installationOwned || administrator, [administrator]);
+  const [revisions, setRevisions] = useState<ReadonlyMap<string, number>>(new Map());
 
-  // A remembered project the user cannot see or choose any more counts as no choice.
-  const visibleProjects = projects.status === "loaded" ? projects.value.filter(mayChoose) : null;
-  const selectedProjectId =
-    visibleProjects === null
-      ? null
-      : (visibleProjects.find((project) => project.projectId === storedProjectId)?.projectId ??
-        (visibleProjects.length === 1 ? (visibleProjects[0]?.projectId ?? null) : null));
+  const choosable = projects.status === "loaded" && workedIn !== null && projects.value.some((project) => project.projectId === workedIn && mayChoose(project));
+  useEffect(() => { if (choosable && workedIn !== null) rememberLastProject(workedIn); }, [choosable, workedIn]);
 
-  const loadSelectedProject = useCallback(
-    (signal: AbortSignal): Promise<ProjectOverview | null> =>
-      selectedProjectId === null ? noProject() : readProject(selectedProjectId, signal),
-    [selectedProjectId],
-  );
-  const { state: selectedProjectState, refresh: refreshSelectedProject } = useLoad(loadSelectedProject);
-
-  const selectProject = useCallback((projectId: string) => {
-    rememberChosenProject(projectId);
-    setStoredProjectId(projectId);
+  const decisionsRevision = useCallback((projectId: string) => revisions.get(projectId) ?? 0, [revisions]);
+  const decisionsChanged = useCallback((projectId: string) => {
+    setRevisions((current) => new Map(current).set(projectId, (current.get(projectId) ?? 0) + 1));
   }, []);
 
-  const value = useMemo<ProjectContextValue>(() => {
-    let selectedProject: ProjectContextValue["selectedProject"] = null;
-    if (selectedProjectId !== null) {
-      if (selectedProjectState.status === "loaded") {
-        selectedProject =
-          selectedProjectState.value === null ? null : { status: "loaded", value: selectedProjectState.value };
-      } else {
-        selectedProject = selectedProjectState;
-      }
-    }
-    return { projects, selectedProjectId, selectedProject, selectProject, mayChoose, reloadProjects, refreshSelectedProject };
-  }, [projects, selectedProjectId, selectedProjectState, selectProject, mayChoose, reloadProjects, refreshSelectedProject]);
-
-  return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
+  const value = useMemo<ProjectListValue>(
+    () => ({ projects, mayChoose, reloadProjects, decisionsRevision, decisionsChanged }),
+    [projects, mayChoose, reloadProjects, decisionsRevision, decisionsChanged],
+  );
+  return <ProjectListContext.Provider value={value}>{children}</ProjectListContext.Provider>;
 }

@@ -111,7 +111,7 @@ export default function ProjectAccessPage() {
           <GroupList
             list={list}
             namer={namer}
-            groupPath={(groupId) => appPaths.projectSettingsGroup(projectId, groupId)}
+            groupPath={(groupId) => appPaths.projectSettingsGroup(groupId)}
             changes={changes}
             action={mayManage ? <NewGroupButton list={list} namer={namer} changes={changes} onNew={() => { setCreating(true); }} /> : undefined}
             menuItems={(group) => removalItems(t, group, list, namer, () => { setDeleting(group); }, (item) => { changes.run(item); })}
@@ -139,7 +139,7 @@ export default function ProjectAccessPage() {
       {changes.feedback}
       {creating ? (
         <NewGroupDialog list={list} namer={namer} onClose={() => { setCreating(false); }}
-          onCreated={(groupId) => { changed(); void navigate(appPaths.projectSettingsGroup(projectId, groupId)); }} />
+          onCreated={(groupId) => { changed(); void navigate(appPaths.projectSettingsGroup(groupId)); }} />
       ) : null}
       {deleting === null ? null : (
         <ConfirmAction title={t("access.deleteTitle", { group: namer.name(deleting.groupId) })} confirmLabel={t("access.delete")} tone="danger"

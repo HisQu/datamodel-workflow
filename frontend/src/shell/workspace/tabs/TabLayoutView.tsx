@@ -4,14 +4,14 @@ import { Layout, showPopupMenu, TabNode, type IIcons, type NodeMouseEvent } from
 import "flexlayout-react/style/light.css";
 import { useCallback, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import type { RouteObject } from "react-router";
 import type { WorkspaceController } from "../workspaceController";
+import type { TabRoutes } from "../workspaceTypes";
 import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import IconButton from "../../../ui/buttons/IconButton";
 import AnchoredTooltip from "../../../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../../../ui/overlays/useAnchoredTooltip";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
-import { pathnameOf } from "../workspaceAddress";
+import { placePathnameOf } from "../workspaceAddress";
 import { tabPlace } from "./tabLayout";
 import { layoutString, PAGE_LABELS } from "./tabLabels";
 import TabHost from "./TabHost";
@@ -23,7 +23,7 @@ const ICONS: IIcons = {
 
 interface TabLayoutViewProps {
   readonly controller: WorkspaceController;
-  readonly tabRoutes: readonly RouteObject[];
+  readonly tabRoutes: TabRoutes;
 }
 
 /**
@@ -38,7 +38,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
   const factory = useCallback(
     (node: TabNode) => {
       const place = tabPlace(node);
-      return place === null ? null : <TabHost controller={controller} tabId={node.getId()} route={place.route} tabRoutes={tabRoutes} />;
+      return place === null ? null : <TabHost controller={controller} tabId={node.getId()} tabRoutes={tabRoutes} />;
     },
     [controller, tabRoutes],
   );
@@ -93,7 +93,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       i18nTranslator={translate}
       icons={ICONS}
       onRenderTab={(node, values) => {
-        const path = pathnameOf(tabPlace(node)?.route ?? "");
+        const path = placePathnameOf(tabPlace(node)?.route ?? "");
         const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
           ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
         const title = layoutString(node.getName(), t);
@@ -127,7 +127,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
                     { key: "closed", label: t("shell.tabs.recentlyClosed"), disabled: true },
                   ]),
                   ...recentlyClosed.map((closed, index) => {
-                    const path = pathnameOf(closed.route);
+                    const path = placePathnameOf(closed.route);
                     const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
                       ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
                     return {

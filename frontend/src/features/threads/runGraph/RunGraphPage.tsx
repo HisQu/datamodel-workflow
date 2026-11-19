@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useParams } from "react-router";
 import { stepDisplayStatesOf, type ThreadOverview } from "../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { useOpenedProject } from "../../../projects/useOpenedProject";
+import { useOwnProjectAddress } from "../../../projects/useOwnProjectAddress";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { useTabTitle } from "../../../shell/workspace";
@@ -53,7 +53,7 @@ function RunGraph({ threadId }: { threadId: string }) {
 
 function LoadedRunGraph({ overview }: { overview: ThreadOverview }) {
   const { t } = useTranslation();
-  useOpenedProject(overview.projectId);
+  useOwnProjectAddress(overview.projectId);
   useTabTitle({ kind: "thread", name: t("threads.runGraph.tabTitle", { title: overview.title }) });
   // The run reads its project items at the Run's bound content version (F103).
   const commit = parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null;

@@ -1,7 +1,7 @@
 import { matchPath } from "react-router";
 import { ONTOLOGY_QUERY_KEYS, readOntologySelectionFromQuery, withOntologyView } from "../../features/ontology/ontologySelection";
-import { parseContentAddress } from "../../shared/references/contentReferences";
-import { appPaths, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
+import { parseContentAddress, parseDocumentAddress } from "../../shared/references/contentReferences";
+import { appPaths, pathOfRenamedSection, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
 import { mainPathOf, sidePathOf, SPLIT_PARAMETER, type AddressParts } from "./workspaceAddress";
 import type { AppPath } from "./workspaceTypes";
 
@@ -16,7 +16,9 @@ import type { AppPath } from "./workspaceTypes";
  * - `/threads/<id>?beside=source` → the Thread, and its subject document beside it, which
  *   only the server knows (`subjectOfThread`).
  *
- * This file is the only code that reads `beside` and `split`.
+ * This file is the only code that reads `beside` and `split`. It also says where an address
+ * from before the project was part of every address (Q-37) opens: `projectForPlace`, for
+ * `ProjectlessPlacePage`, which reads what the address names. The redirect stays (NFR-16).
  */
 const BESIDE_PARAMETER = "beside";
 const BESIDE_THREAD_PARAMETER = "thread";
@@ -68,6 +70,66 @@ export function translateLegacyLink(address: AddressParts): LegacyLinkTranslatio
     return { kind: "subjectOfThread", main, threadId: routeThreadId };
   }
   return { kind: "pair", main, side: existingSide };
+}
+
+/**
+ * What an address from before Q-37 names that knows its own project: a Run (its entries, its
+ * graph, a host offer, a result of it), a batch, a change set under review, a release or a
+ * document. `null` for a place that names none (a section, a term, an item at a version):
+ * that place opens in the project last worked in.
+ */
+export type ThingNamed =
+  | { readonly kind: "run"; readonly threadId: string }
+  | { readonly kind: "batch"; readonly batchId: string }
+  | { readonly kind: "review"; readonly changeSetId: string }
+  | { readonly kind: "release"; readonly datasetId: string }
+  | { readonly kind: "document"; readonly documentId: string; readonly version: string | null };
+
+/** The place an address from before Q-37 names, after the renamed sections' redirects (`/sources/…` is `/documents/…`). */
+export function currentPlaceOf(address: AddressParts): AppPath {
+  const renamed = [ROUTE_PATTERNS.legacySources, ROUTE_PATTERNS.legacyOntology, ROUTE_PATTERNS.legacyData].some((pattern) => matchPath(pattern, address.pathname) !== null);
+  return renamed ? pathOfRenamedSection(address.pathname, address.search, address.hash) : `${address.pathname}${address.search}${address.hash}`;
+}
+
+/** The thing `pathname` names that knows its project, or `null`. */
+export function thingNamedBy(pathname: string): ThingNamed | null {
+  for (const pattern of [ROUTE_PATTERNS.thread, ROUTE_PATTERNS.runGraph, ROUTE_PATTERNS.threadHostOffer, ROUTE_PATTERNS.extraction]) {
+    const threadId = matchPath(pattern, pathname)?.params["threadId"];
+    if (threadId !== undefined) return { kind: "run", threadId };
+  }
+  for (const pattern of [ROUTE_PATTERNS.batch, ROUTE_PATTERNS.batchVita]) {
+    const batchId = matchPath(pattern, pathname)?.params["batchId"];
+    if (batchId !== undefined) return { kind: "batch", batchId };
+  }
+  const changeSetId = matchPath(ROUTE_PATTERNS.review, pathname)?.params["changeSetId"];
+  if (changeSetId !== undefined) return { kind: "review", changeSetId };
+  const datasetId = matchPath(ROUTE_PATTERNS.release, pathname)?.params["datasetId"];
+  if (datasetId !== undefined) return { kind: "release", datasetId };
+  const document = parseDocumentAddress(matchPath(ROUTE_PATTERNS.sourceDocument, pathname)?.params["documentAddress"]);
+  if (document !== null && pathname !== ROUTE_PATTERNS.sourcesImport) return { kind: "document", documentId: document.documentId, version: document.version };
+  return null;
+}
+
+/**
+ * The project an address from before Q-37 opens in, once the thing it names has said where it
+ * lives (`thingProjects`: `null` when it names none or couldn't be read): the thing's own
+ * project, else the project last worked in, else the one project the person can open. Never
+ * a guess between two: then the person chooses among `choices`.
+ */
+export type PlaceProject = { readonly kind: "open"; readonly projectId: string } | { readonly kind: "choose"; readonly choices: readonly string[] };
+
+export function projectForPlace(thingProjects: readonly string[] | null, lastProject: string | null, openable: readonly string[]): PlaceProject {
+  if (thingProjects !== null) {
+    const named = thingProjects.filter((projectId) => openable.includes(projectId));
+    // A project the person can't open opens there all the same: its page says so, and where to ask.
+    if (named.length === 0 && thingProjects.length === 1 && thingProjects[0] !== undefined) return { kind: "open", projectId: thingProjects[0] };
+    if (named.length === 1 && named[0] !== undefined) return { kind: "open", projectId: named[0] };
+    if (lastProject !== null && named.includes(lastProject)) return { kind: "open", projectId: lastProject };
+    if (named.length > 1) return { kind: "choose", choices: named };
+  }
+  if (lastProject !== null && openable.includes(lastProject)) return { kind: "open", projectId: lastProject };
+  if (openable.length === 1 && openable[0] !== undefined) return { kind: "open", projectId: openable[0] };
+  return { kind: "choose", choices: openable };
 }
 
 /** The route of a Thread's subject, a document `VersionRef` or a `SegmentRef`, or `null` without one. */

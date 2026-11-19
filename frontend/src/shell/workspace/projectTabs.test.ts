@@ -1,0 +1,88 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { placeAddress } from "../../shared/routing/appPaths";
+import { settle, start } from "./workspaceControllerFixture";
+
+vi.mock("../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
+
+afterEach(() => { localStorage.clear(); });
+
+// Spec: Q-37 (decided 20 Oct): "a link must name everything needed to open the same item again (NFR-16), and users
+// can work in two projects in two tabs". Each tab's address names its project; nothing a tab opens depends on
+// another tab's project or on a project chosen elsewhere.
+describe("tabs in projects (Q-37)", () => {
+  it("keeps two tabs in two projects, and opens what a page in each names in that tab's own project", async () => {
+    const { controller, active, mountAll } = start(placeAddress("project-a", "/documents"));
+    const inA = active();
+    controller.open(inA, placeAddress("project-b", "/threads"), "newTab");
+    mountAll();
+    await settle();
+    const inB = active();
+
+    controller.workspaceOf(inA, false).open("/threads/run-1#4");
+    controller.workspaceOf(inB, true).open("/documents/letter@v1");
+    mountAll();
+    await settle();
+
+    expect(controller.getSnapshot().openRoutes).toEqual(["/p/project-a/threads/run-1#4", "/p/project-b/documents/letter@v1"]);
+    expect(controller.getSnapshot().tabProjects).toEqual({ [inA]: "project-a", [inB]: "project-b" });
+    // A link's address, to copy or open in a new browser tab, names the page's project too.
+    expect(controller.workspaceOf(inA, false).addressOf("/items/step@v2")).toBe("/p/project-a/items/step@v2");
+  });
+
+  // Spec: the owner's answer of 19 Nov: "never lose a person's open tabs: if a stored address cannot be resolved,
+  // the tab stays with the 'choose the project' page, not dropped".
+  it("brings back every tab of a layout saved before Q-37, each in the project it showed", async () => {
+    const before = start("/documents");
+    before.controller.open(before.active(), "/threads/run-1#4", "newTab");
+    before.controller.open(before.active(), "/profile", "newTab");
+    before.mountAll();
+    await settle();
+    before.detach();
+
+    const restored = start("/documents", true, "project-a");
+    expect(restored.controller.getSnapshot().openRoutes).toEqual(["/p/project-a/documents", "/p/project-a/threads/run-1#4", "/profile"]);
+    restored.detach();
+
+    // Without a project last worked in, every tab stays, on its address, for its page to find the project.
+    localStorage.clear();
+    const unplaced = start("/documents");
+    unplaced.controller.open(unplaced.active(), "/threads/run-1", "newTab");
+    unplaced.mountAll();
+    await settle();
+    unplaced.detach();
+    expect(start("/documents").controller.getSnapshot().openRoutes).toEqual(["/documents", "/threads/run-1"]);
+  });
+
+  // Spec: the orchestrator's answer of 19 Nov: the top bar's project menu names the active tab's project, and
+  // choosing another moves only that tab.
+  it("moves only the tab worked in to another project, on the same section", async () => {
+    const { controller, active, mountAll, address } = start(placeAddress("project-a", "/documents/letter@v1"));
+    const other = active();
+    controller.open(other, placeAddress("project-a", "/threads/run-1"), "newTab");
+    mountAll();
+    await settle();
+
+    controller.moveActiveToProject("project-b");
+    mountAll();
+    await settle();
+
+    expect(controller.getSnapshot().openRoutes).toEqual(["/p/project-a/documents/letter@v1", "/p/project-b/threads"]);
+    expect([controller.getSnapshot().activeProject, address()]).toEqual(["project-b", "/p/project-b/threads"]);
+  });
+
+  it("leaves the project for a page outside every project, and takes a full address of the tab's project as its place", async () => {
+    const { controller, active, tabRouter, mountAll, address } = start(placeAddress("project-a", "/documents"));
+    const tab = active();
+    // As a `Link` in the project's router does: the basename comes first.
+    await tabRouter(tab).navigate(placeAddress("project-a", "/threads/run-1"));
+    await settle();
+    expect(address()).toBe("/p/project-a/threads/run-1");
+
+    await tabRouter(tab).navigate("/profile");
+    await settle();
+    mountAll();
+    await settle();
+    expect([address(), controller.getSnapshot().tabProjects[tab]]).toEqual(["/profile", null]);
+  });
+});

@@ -8,7 +8,7 @@ import { listDisplaySegments } from "../../../../api/content/documentSegments";
 import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
 
-// The project menu's choice, which a Run's page keeps while the menu moves on (useOpenedProject).
+// The project the page is in, its tab's (Q-37).
 const { chosen, readRole, termsShown } = vi.hoisted(() => ({ chosen: { project: "project-a" }, readRole: vi.fn(), termsShown: { list: [] as unknown[] } }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: chosen.project }) }));
 vi.mock("../../../../api/content/itemsApi", () => ({ getRoleItem: readRole }));

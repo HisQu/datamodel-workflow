@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useSession } from "../../session/sessionContext";
 import { sessionDecision } from "../../session/sessionMachine";
-import { appPaths } from "../../shared/routing/appPaths";
+import { appPaths, placeAddress } from "../../shared/routing/appPaths";
 import TopbarControl from "../../ui/buttons/TopbarControl";
 import DropdownChevron from "../../ui/overlays/DropdownChevron";
 import MenuButton, { type MenuSection } from "../../ui/overlays/MenuButton";
@@ -15,13 +15,14 @@ import { useProjects } from "../projectContext";
  * The project menu in the top bar (web-app.md WA-5), as Linear's and Vercel's: the current
  * project with its settings, the other projects with a gear each, then "All projects…" and
  * "New project…". No flyout submenus. The DMW core shows, with a lock, to administrators
- * only (F62).
+ * only (F62). It names the project of the tab worked in, and choosing another moves that tab
+ * there (`moveTo`); the other tabs stay in their projects (Q-37).
  */
-export default function ProjectMenu({ className }: { className?: string }) {
+export default function ProjectMenu({ className, moveTo }: { className?: string; moveTo: (projectId: string) => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { session } = useSession();
-  const { projects, selectedProjectId, selectProject, mayChoose } = useProjects();
+  const { projects, selectedProjectId, mayChoose } = useProjects();
   const [creating, setCreating] = useState(false);
 
   if (projects.status !== "loaded") {
@@ -29,7 +30,7 @@ export default function ProjectMenu({ className }: { className?: string }) {
   }
   const current = projects.value.find((project) => project.projectId === selectedProjectId) ?? null;
   const others = projects.value.filter((project) => project.projectId !== selectedProjectId && mayChoose(project));
-  const settingsOf = (projectId: string) => () => { void navigate(appPaths.projectSettings(projectId)); };
+  const settingsOf = (projectId: string) => () => { void navigate(placeAddress(projectId, appPaths.projectSettings())); };
   const gear = <Cog6ToothIcon className="h-4 w-4" />;
 
   const sections: MenuSection[] = [
@@ -52,7 +53,7 @@ export default function ProjectMenu({ className }: { className?: string }) {
         id: `project-${project.projectId}`,
         label: project.name,
         icon: project.installationOwned ? <LockClosedIcon className="h-4 w-4" aria-label={t("projects.basis.core")} /> : undefined,
-        action: { kind: "select", onSelect: () => { selectProject(project.projectId); } },
+        action: { kind: "select", onSelect: () => { moveTo(project.projectId); } },
         rowAction: {
           id: `settings-${project.projectId}`,
           label: t("projects.menu.settingsOf", { project: project.name }),

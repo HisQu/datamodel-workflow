@@ -16,7 +16,7 @@ import ProjectNameField from "./ProjectNameField";
 export function OpenAccessTab() {
   const { overview } = useProjectSettings();
   const redirect = usePaneRedirect();
-  const to = appPaths.projectSettingsAccess(overview.project.projectId);
+  const to = appPaths.projectSettingsAccess();
   useEffect(() => { redirect(to); }, [redirect, to]);
   return null;
 }

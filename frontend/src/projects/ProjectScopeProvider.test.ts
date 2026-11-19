@@ -1,0 +1,58 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, expect, it, vi } from "vitest";
+import { readProject } from "../api/projectsApi";
+import { ProjectListContext, useProjects, type ProjectListValue } from "./projectContext";
+import ProjectScopeProvider from "./ProjectScopeProvider";
+
+vi.mock("../api/projectsApi", () => ({
+  readProject: vi.fn((projectId: string) => Promise.resolve({ project: { projectId, name: `Fictional ${projectId}`, installationOwned: false, basis: null }, decisions: new Map() })),
+}));
+
+const PROJECTS = ["project-a", "project-b"].map((projectId) => ({ projectId, name: `Fictional ${projectId}`, installationOwned: false, basis: null }));
+const LIST: ProjectListValue = {
+  projects: { status: "loaded", value: PROJECTS },
+  mayChoose: () => true,
+  reloadProjects: () => undefined,
+  decisionsRevision: () => 0,
+  decisionsChanged: () => undefined,
+};
+
+afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals(); });
+
+/** What a page reads: the project it is in, and that project's name once loaded. */
+function Page() {
+  const { selectedProjectId, selectedProject } = useProjects();
+  return createElement("p", null, `${selectedProjectId ?? "none"}:${selectedProject?.status === "loaded" ? selectedProject.value.project.name : "…"}`);
+}
+
+async function render(...projects: (string | null)[]) {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(createElement(ProjectListContext.Provider, { value: LIST },
+      ...projects.map((projectId, index) => createElement(ProjectScopeProvider, { key: index, projectId, outOfReach: createElement("p", null, "out of reach") }, createElement(Page)))));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  return { texts: [...host.querySelectorAll("p")].map((line) => line.textContent), unmount: () => { act(() => { root.unmount(); }); } };
+}
+
+// Spec: Q-37 ("users can work in two projects in two tabs"): two tabs on two projects, side by side, each read
+// their own project and ask the server about it, never the other tab's.
+it("gives two tabs in two projects each their own project", async () => {
+  const shown = await render("project-a", "project-b");
+  expect(shown.texts).toEqual(["project-a:Fictional project-a", "project-b:Fictional project-b"]);
+  expect(vi.mocked(readProject).mock.calls.map(([projectId]) => projectId).sort()).toEqual(["project-a", "project-b"]);
+  shown.unmount();
+});
+
+// Spec: the orchestrator's answer of 19 Nov: losing access, the tab stays and says in place that the person can no
+// longer open that project; a page outside every project is in none.
+it("says so in place of the page for a project the person can't open, and is in none outside every project", async () => {
+  const shown = await render("project-gone", null);
+  expect(shown.texts).toEqual(["out of reach", "none:…"]);
+  shown.unmount();
+});
