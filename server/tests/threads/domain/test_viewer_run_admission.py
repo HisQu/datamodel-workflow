@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from dmw.content.public.process import NOTHING_NEEDED
 from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal, RefusalConcern
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.action_rules import ActionRefusal
@@ -41,7 +42,12 @@ def _actions(
     view: PathView, actor: UserId, permissions: ViewerPermissions
 ) -> dict[ViewerActionName, ViewerAction]:
     viewer = thread_viewer(
-        view, str(actor), OUTLINE, permissions=permissions, serves_participants=False
+        view,
+        str(actor),
+        OUTLINE,
+        permissions=permissions,
+        serves_participants=False,
+        needed_steps=NOTHING_NEEDED,
     )
     return {action.action: action for action in viewer.actions}
 

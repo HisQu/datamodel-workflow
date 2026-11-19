@@ -81,6 +81,9 @@ class StepDisplayState(StrEnum):
     DONE = "done"
     FAILED = "failed"
     SKIPPED = "skipped"
+    DEFERRED = "deferred"
+    """A review passed over that a later step takes up: the step that accepts the result
+    reviews it there (ADR-0046, D3; built provisionally, awaiting acceptance)."""
 
 
 class WaitKind(StrEnum):
@@ -94,6 +97,8 @@ class FoldedStep:
     progress: StepProgressState
     missing_inputs: tuple[str, ...]
     """Due, and the runner waits for a person to give these inputs (`PersonInputs`)."""
+    deferred: bool = False
+    """Skipped, and a later step takes its review up (`WorkflowOutline.takes_up_review`)."""
 
     @property
     def lacks_input(self) -> bool:
@@ -166,6 +171,8 @@ def folded_steps(
             missing_inputs=tuple(sorted(person_inputs.get(step.key, ())))
             if progress.state is StepProgressState.DUE
             else (),
+            deferred=progress.state is StepProgressState.SKIPPED
+            and outline.takes_up_review(step.key),
         )
         for step in outline.steps
         if (progress := view.step_progress.get(step.key)) is not None
@@ -330,6 +337,8 @@ def step_display_state(
     """A step in progress reads its own turns (`FoldedStatus.step_of`) by the one turn rule
     (`turn_display_state`): its open turn's record and what they wait for; else its person's
     answer. `open_turn_on_server`, as for `display_status`."""
+    if step.deferred:
+        return StepDisplayState.DEFERRED
     settled = _SETTLED.get(step.progress)
     if settled is not None:
         return settled
@@ -351,7 +360,9 @@ def step_display_state(
     return StepDisplayState.RUNNING
 
 
-SETTLED_SHOWN: Final = frozenset({StepDisplayState.DONE, StepDisplayState.SKIPPED})
+SETTLED_SHOWN: Final = frozenset(
+    {StepDisplayState.DONE, StepDisplayState.SKIPPED, StepDisplayState.DEFERRED}
+)
 
 
 def group_display_state(inner: Sequence[StepDisplayState]) -> StepDisplayState:

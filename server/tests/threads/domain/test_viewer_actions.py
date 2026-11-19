@@ -21,6 +21,7 @@ from dmw.threads.domain.viewer_actions import (
     thread_viewer,
 )
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
+from dmw.threads.protocol.turns import TurnOutcome
 from tests.threads.log_builder import HOST, OTHER, OUTLINE, LogBuilder
 
 if TYPE_CHECKING:
@@ -205,7 +206,7 @@ def test_only_the_host_skips_and_runs_to_and_never_to_a_step_that_ran() -> None:
 def test_a_step_a_later_step_needs_is_not_offered_for_skipping() -> None:
     """Johannes, 13 Nov 20:12: "How can we guarantee inputs that previous steps deliver
     otherwise". Skip is offered only where nothing later requires the step's output; the
-    refusal is about the Run, so the screen leaves Skip out (draft record on skipping, D1)."""
+    refusal is about the Run, so the screen leaves Skip out (ADR-0046, D1)."""
     log = LogBuilder().started(workflow=True)
     log.attached()
     turn = TurnId.generate()
@@ -216,6 +217,23 @@ def test_a_step_a_later_step_needs_is_not_offered_for_skipping() -> None:
         ActionRefusal.STEP_OUTPUT_NEEDED
     )
     assert ActionRefusal.STEP_OUTPUT_NEEDED.concern is RefusalConcern.STATE
+    log.human_step("review")
+    assert _steps(log, HOST, needed=needed)[ViewerActionName.SKIP_STEP, "review"] is (
+        ActionRefusal.STEP_OUTPUT_NEEDED
+    )
+
+
+def test_a_needed_step_that_failed_is_offered_for_skipping_until_its_result_can_be_given() -> None:
+    """The orchestrator, 19 Nov 15:49: until "Give its result yourself" (D2) exists, Skip stays
+    the way past a failed step, needed or not; the later step then asks a person for its
+    input."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"), outcome=TurnOutcome.FAILED)
+    needed = {"annotate": frozenset({"propose.annotations"})}
+
+    assert _steps(log, HOST, needed=needed)[ViewerActionName.SKIP_STEP, "annotate"] is None
 
 
 def test_a_refusal_says_whether_it_is_about_the_person_or_the_run() -> None:

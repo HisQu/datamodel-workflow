@@ -115,7 +115,7 @@ def person_inputs(planner: WorkflowPlanner, view: PathView) -> PersonInputs:
 
 def needed_by_later_steps(planner: WorkflowPlanner, view: PathView) -> NeededSteps:
     """The later inputs only each step's output fills, as module B plans them with what has
-    run (`needed_steps`): what a person may not skip (the draft record on skipping, D1;
+    run (`needed_steps`): what a person may not skip (ADR-0046, D1;
     built provisionally, awaiting acceptance)."""
     return needed_steps(planner.flat, planner.plans, _planned_facts(view))
 

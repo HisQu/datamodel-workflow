@@ -46,6 +46,7 @@ const OFFERED: Readonly<Record<StepDisplayState, CurrentStepState | null>> = {
   upcoming: null,
   done: null,
   skipped: null,
+  deferred: null,
 };
 
 /** The current step C names, with what it offers. Pure, so each state is tested in one place. */

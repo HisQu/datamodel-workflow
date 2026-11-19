@@ -131,4 +131,4 @@ function RunProcessView({ process, overview }: { process: LoadedProcess; overvie
 }
 
 /** The states a step has run in, or runs in now: its card shows what it sent through its state, not a fill. */
-const RAN: ReadonlySet<string> = new Set(["running", "done", "skipped", "queued", "approval", "slot", "offline"]);
+const RAN: ReadonlySet<string> = new Set(["running", "done", "skipped", "deferred", "queued", "approval", "slot", "offline"]);

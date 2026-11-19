@@ -60,7 +60,7 @@ class OutlineStep:
     is bound to (W-11)."""
     decides_results: bool = False
     """A `decide_results` human step: curators accept the knowledge data here, and a
-    deferred review of its result is taken up here (the draft record on skipping, D3)."""
+    deferred review of its result is taken up here (ADR-0046, D3)."""
     placement: StepPlacement | None = None
     """Where the step is placed: the Workflow version that places it itself and its key
     there (`FlatWorkflow.placement`)."""
@@ -124,6 +124,17 @@ class WorkflowOutline:
                 found.append(step)
                 reviewed.add(step.key)
         return tuple(found)
+
+    def takes_up_review(self, key: str) -> bool:
+        """Whether a later step takes this review up when it is passed over: a step that
+        accepts knowledge data, which reviews the result itself (`require_reviewed`). Such a
+        review is deferred, not skipped (ADR-0046, D3)."""
+        step = self.step(key)
+        return (
+            step is not None
+            and step.reviews is not None
+            and any(later.decides_results for later in self.steps_after(key))
+        )
 
     def last_reviewer_of(self, key: str, part: str) -> OutlineStep | None:
         """The last review of a chain over this step's output part: each later review

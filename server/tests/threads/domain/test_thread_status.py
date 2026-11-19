@@ -5,6 +5,7 @@ synthetic logs; fictional IDs and texts."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -426,4 +427,28 @@ def test_a_due_step_needs_input_until_a_person_gives_it() -> None:
     assert state is StepDisplayState.NEEDS_INPUT
     assert step_display_state(steps["review"], folded, open_turn_state=None, waits=()) is (
         StepDisplayState.UPCOMING
+    )
+
+
+def test_a_review_a_later_acceptance_takes_up_reads_deferred_not_skipped() -> None:
+    """ADR-0046, D3 (built provisionally, awaiting acceptance): a review passed
+    over, by a batch's "review at the end" or a person, is taken up where the result is
+    accepted, so it reads deferred; a review with no such step after it, and any other
+    skipped step, still reads skipped. The stored `skipped` event is the same for both."""
+    review = replace(OUTLINE.steps[1], reviews=("annotate", "result"))
+    accept = replace(OUTLINE.steps[2], key="accept", kind="human", decides_results=True)
+    accepting = replace(OUTLINE, steps=(OUTLINE.steps[0], review, accept))
+    reviewing_only = replace(OUTLINE, steps=(OUTLINE.steps[0], review))
+    log = LogBuilder().started(workflow=True)
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"))
+    log.skipped("review")
+
+    folded, steps = _status(log, accepting)
+    assert step_display_state(steps["review"], folded, open_turn_state=None, waits=()) is (
+        StepDisplayState.DEFERRED
+    )
+    folded, steps = _status(log, reviewing_only)
+    assert step_display_state(steps["review"], folded, open_turn_state=None, waits=()) is (
+        StepDisplayState.SKIPPED
     )

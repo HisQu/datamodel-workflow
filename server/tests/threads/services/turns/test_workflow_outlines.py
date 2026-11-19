@@ -1,6 +1,6 @@
 """A Workflow's outline marks the human steps that ask for a file in the host's workspace,
 so the web app can offer a permission profile that opens it to tools (Q-81), and those that
-accept knowledge data, which a batch never defers (the draft record on skipping, D3)."""
+accept knowledge data, which a batch never defers (ADR-0046, D3)."""
 
 from __future__ import annotations
 

@@ -2317,7 +2317,8 @@ export const serverToBrowserSchema: object = {
         "running",
         "done",
         "failed",
-        "skipped"
+        "skipped",
+        "deferred"
       ],
       "title": "StepDisplayState",
       "type": "string"

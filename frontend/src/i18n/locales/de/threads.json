@@ -776,6 +776,7 @@
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
   "stepStates": {
+    "deferred": "Zurückgestellt",
     "done": "Erledigt",
     "failed": "Fehlgeschlagen",
     "input": "Eingabe",
