@@ -81,11 +81,11 @@ function useProjectOfPlace(asked: PlaceAsked | null): ReactElement | null {
     if (verdict?.kind === "open" && verdict.projectId !== tabProject) openIn(verdict.projectId);
   }, [verdict, tabProject]);
 
-  if (!isAsked) return null;
+  // Open here, the place stays, also when the list read again fails: the project's scope still refuses for itself.
+  if (!isAsked || (verdict?.kind === "open" && verdict.projectId === tabProject)) return null;
   const what = t(`projects.placeGate.things.${thingKind ?? "place"}`);
   if (projects.status === "failed") return <LoadStatus state={projects} loadingLabel={t("common.loading")} onRetry={reloadProjects} />;
   if (state.status === "failed") return <ErrorNotice error={state.error} title={t("projects.placeGate.title", { thing: what })} onRetry={reload} className="p-4" />;
-  if (verdict?.kind === "open" && verdict.projectId === tabProject) return null;
   if (verdict === null || verdict.kind === "open") return <LoadStatus state={{ status: "loading" }} loadingLabel={t("common.loading")} />;
   // In a project the person can't open, as a tab of that project says (P-B).
   if (verdict.kind === "refused") return <ProjectOutOfReach />;

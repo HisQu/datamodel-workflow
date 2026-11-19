@@ -19,5 +19,8 @@ describe("Recently closed", () => {
     expect(closedTabLabel({ route: "/profile", name: "Fictional profile" }, projectName, i18n.t)).toBe("Fictional profile");
     // Sol r1 S2: a title saved before addresses named their project may name one the person can't open now.
     expect(closedTabLabel({ route: "/documents/doc-1@v1", name: "Fictional entry of project B" }, projectName, i18n.t)).toBe(i18n.t("sections.sources"));
+    // Sol r2 S2: the old settings address names its project, and outside every project only to redirect.
+    expect(closedTabLabel({ route: "/projects/project-b/settings", name: "Settings of Fictional project B" }, projectName, i18n.t)).not.toContain("Fictional project B");
+    expect(closedTabLabel({ route: "/projects/project-a/settings", name: "Settings of Fictional project A" }, projectName, i18n.t)).toBe("Settings of Fictional project A");
   });
 });

@@ -309,6 +309,12 @@ it("keeps a tab's page when the window reads the project list again", async () =
   await settle();
   expect(shown.length).toBe(before);
   expect(readThread).toHaveBeenCalledTimes(1);
+  // Sol r2 S4: a list read that fails keeps the place too; its project's scope still answers for itself.
+  vi.mocked(listProjects).mockRejectedValueOnce(new UiErrorException({ kind: "serverUnreachable" }));
+  await act(async () => { windowProjects?.reloadProjects(); await Promise.resolve(); });
+  await settle();
+  expect(shown.length).toBe(before);
+  expect(container().textContent).toContain("page project-a:/threads/run-a");
 });
 
 // Spec: the fix check of 19 Nov (P2): the Data model showing a Run's slice (F95) showed another project's Run over this project's data model.

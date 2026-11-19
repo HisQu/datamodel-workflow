@@ -10,8 +10,9 @@ import TabLayoutView from "./TabLayoutView";
 import i18n from "../../../i18n";
 
 vi.mock("./TabHost", () => ({ default: () => null }));
-// The window's projects, still loading: tabs carry no project's name.
-vi.mock("../../../projects/projectContext", async (original) => ({ ...await original(), useProjectList: () => ({ projects: { status: "loading" } }) }));
+// The window's projects, still loading unless a test lists them: tabs carry no project's name.
+const projectList = vi.hoisted((): { value: { projects: unknown; mayChoose: (project: { installationOwned: boolean }) => boolean } } => ({ value: { projects: { status: "loading" }, mayChoose: () => true } }));
+vi.mock("../../../projects/projectContext", async (original) => ({ ...await original(), useProjectList: () => projectList.value }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -32,6 +33,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
+  projectList.value = { projects: { status: "loading" }, mayChoose: () => true };
   vi.unstubAllGlobals();
   localStorage.clear();
 });
@@ -158,6 +160,43 @@ describe("the tab layout (F90)", () => {
     expect(controller.getSnapshot().activeLocation.pathname).toBe("/new-tab");
     expect(controller.model.getNodeById(controller.getSnapshot().activeTab)?.getParent()?.getId()).toBe(target);
     expect(controller.getSnapshot().recentlyClosed).toEqual([]);
+    detach();
+  });
+
+  // Spec: the orchestrator's decision 5 of 19 Nov (a refused project's name shows nowhere) and Sol r2 S6 and S3:
+  // Recently closed names a closed tab by its saved title only in a project the person may open now, a listed DMW
+  // core they may not open (F62) included, and an open menu closes when the projects they may open change.
+  it("names a closed tab's project in Recently closed only while the person may open it", async () => {
+    await i18n.changeLanguage("en");
+    const listed = (coreOpens: boolean) => ({
+      projects: { status: "loaded", value: [{ projectId: "project-a", name: "Fictional A", installationOwned: false, basis: null }, { projectId: "core", name: "Fictional core", installationOwned: true, basis: null }] },
+      mayChoose: (project: { installationOwned: boolean }) => coreOpens || !project.installationOwned,
+    });
+    projectList.value = listed(false);
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/p/project-a/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "closed-names");
+    const detach = controller.attach();
+    const first = controller.getSnapshot().activeTab;
+    for (const [route, title] of [["/p/core/settings", "Settings of Fictional core"], ["/p/project-a/settings", "Settings of Fictional A"]] as const) {
+      controller.open(first, route, "newTab");
+      const opened = controller.getSnapshot().activeTab;
+      controller.setTitle(opened, title);
+      controller.close(opened);
+    }
+    const view = () => createElement(TabLayoutView, { controller, tabRoutes: { inProject: [], outside: [] } });
+    await act(async () => { root.render(view()); await Promise.resolve(); });
+    const chooser = () => host.querySelector<HTMLButtonElement>('button[aria-label="Choose a tab"]');
+    const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent);
+    await act(async () => { chooser()?.click(); await Promise.resolve(); });
+    expect(items()).toContain("Settings of Fictional A");
+    expect(items().join(" ")).not.toContain("Fictional core");
+    // The person may now open the core: the menu made for the earlier projects closes, and opens again with its name.
+    projectList.value = listed(true);
+    await act(async () => { root.render(view()); await Promise.resolve(); });
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    await act(async () => { chooser()?.click(); await Promise.resolve(); });
+    expect(items()).toContain("Settings of Fictional core");
+    await act(async () => { document.querySelector('[role="menu"]')?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Promise.resolve(); });
     detach();
   });
 

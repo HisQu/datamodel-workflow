@@ -2,7 +2,7 @@ import { XMarkIcon } from "@heroicons/react/20/solid";
 import { ChevronDownIcon, ChevronDoubleRightIcon, PlusIcon, DocumentIcon } from "@heroicons/react/24/outline";
 import { Layout, showPopupMenu, TabNode, type IIcons, type NodeMouseEvent } from "flexlayout-react";
 import "flexlayout-react/style/light.css";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkspaceController } from "../workspaceController";
 import type { TabRoutes } from "../workspaceTypes";
@@ -35,8 +35,14 @@ interface TabLayoutViewProps {
 export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewProps) {
   const { t } = useTranslation();
   const { recentlyClosed, tabProjects } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const { projects } = useProjectList();
+  const { projects, mayChoose } = useProjectList();
   const projectName = (projectId: string | null) => (projectId === null || projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId)?.name ?? null);
+  // A closed tab's saved title may show what is in its project: only for a project the person may open (a listed DMW core may not be, F62).
+  const openableName = (projectId: string) => (projects.status !== "loaded" ? null : projects.value.find((project) => project.projectId === projectId && mayChoose(project))?.name ?? null);
+  // The open menu's labels were made for the projects the person could open then: when those change, it closes.
+  const openable = projects.status !== "loaded" ? "" : JSON.stringify(projects.value.filter(mayChoose).map(({ projectId, name }) => [projectId, name]));
+  const hideChooser = useRef<(() => void) | null>(null);
+  useEffect(() => { hideChooser.current?.(); }, [openable]);
   const tooltip = useAnchoredTooltip<string>();
   const factory = useCallback(
     (node: TabNode) => {
@@ -121,12 +127,12 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
             </IconButton>
             <IconButton label={t("shell.tabs.choose")} aria-haspopup="menu" onClick={(event) => {
               const container = event.currentTarget.closest<HTMLElement>(".flexlayout__layout");
-              showPopupMenu({
+              hideChooser.current = showPopupMenu({
                 anchor: event.currentTarget,
                 returnFocusTo: event.currentTarget,
                 ...(container === null ? {} : { container }),
                 title: t("shell.tabs.choose"),
-                onClose: () => undefined,
+                onClose: () => { hideChooser.current = null; },
                 items: [
                   { key: "thread", label: t("threads.prepare.run.newThread"), icon: <PlusIcon className="h-4 w-4" aria-hidden="true" />, onSelect: () => { controller.open(from.getId(), ROUTE_PATTERNS.threads, "newTab"); } },
                   ...APP_SECTIONS.filter(({ id }) => id !== "threads").map(({ id, path, labelKey, icon: Icon }) => ({
@@ -142,7 +148,7 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
                     const Icon = APP_SECTIONS.find(({ id }) => id === sectionOfPath(path))?.icon
                       ?? PAGE_LABELS[path.split("/")[1] ?? ""]?.icon ?? DocumentIcon;
                     return {
-                      key: `closed-${index}`, label: closedTabLabel(closed, projectName, t), icon: <Icon className="h-4 w-4" aria-hidden="true" />,
+                      key: `closed-${index}`, label: closedTabLabel(closed, openableName, t), icon: <Icon className="h-4 w-4" aria-hidden="true" />,
                       onSelect: () => { controller.reopenClosed(index, from.getId()); },
                     };
                   }),
