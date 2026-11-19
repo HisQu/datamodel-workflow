@@ -262,7 +262,10 @@ SERVER_RULES: Final = (
     (
         "write-route",
         ("server/src/dmw/api/routes/content", "server/src/dmw/api/routes/data"),
-        (),
+        # Owns its writes (the orchestrator, 19 Nov, provisional): problem reports are written
+        # outside any Run, on the installation's DMW project, by any signed-in person; they have
+        # no subject step (ADR-0026-D6 does not reach them).
+        ("server/src/dmw/api/routes/content/reviews/problem_reports.py",),
         "act through the step command (ADR-0026-D6), or list why the route writes beside it",
         write_route_sites,
     ),

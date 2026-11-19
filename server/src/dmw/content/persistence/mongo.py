@@ -3,7 +3,8 @@
 Collections: `content_collections` (`collections_mongo.py`), `content_item_locations`,
 `content_change_sets` (`change_sets_mongo.py`),
 `content_check_runs` (`check_runs_mongo.py`), `content_conflict_checks`,
-`content_review_decisions`, `content_comments` and `content_issues` (their own modules), and
+`content_review_decisions`, `content_comments`, `content_issues` and
+`content_discussion_images` (their own modules), and
 the derived derived records (`derived_records_mongo.py`).
 Indexes are created once by `ensure_ready`, which the content service calls before it reads
 or writes, so a database that was down at startup is prepared on first use.
@@ -40,6 +41,10 @@ from dmw.content.persistence.derived_records_mongo import (
     RECORD_IDENTITIES_COLLECTION_NAME,
     RECORD_SETS_COLLECTION_NAME,
     MongoDerivedRecordRecords,
+)
+from dmw.content.persistence.discussion_images_mongo import (
+    DISCUSSION_IMAGES_COLLECTION_NAME,
+    MongoDiscussionImageRecords,
 )
 from dmw.content.persistence.discussions_mongo import (
     COMMENTS_COLLECTION_NAME,
@@ -97,6 +102,7 @@ class MongoContentRecords:
         "comments",
         "conflict_checks",
         "derived_records",
+        "discussion_images",
         "impact_decisions",
         "issues",
         "item_locations",
@@ -118,6 +124,7 @@ class MongoContentRecords:
         decisions_collection = connection.document_collection(REVIEW_DECISIONS_COLLECTION_NAME)
         comments_collection = connection.document_collection(COMMENTS_COLLECTION_NAME)
         issues_collection = connection.document_collection(ISSUES_COLLECTION_NAME)
+        images_collection = connection.document_collection(DISCUSSION_IMAGES_COLLECTION_NAME)
         candidates_collection = connection.document_collection(TERM_CANDIDATES_COLLECTION_NAME)
         marks_collection = connection.document_collection(REVIEW_MARKS_COLLECTION_NAME)
         requests_collection = connection.document_collection(REVIEW_REQUESTS_COLLECTION_NAME)
@@ -134,6 +141,7 @@ class MongoContentRecords:
             (impact_decisions_collection, MongoImpactDecisionRecords.INDEXES),
             (comments_collection, MongoCommentRecords.INDEXES),
             (issues_collection, MongoIssueRecords.INDEXES),
+            (images_collection, MongoDiscussionImageRecords.INDEXES),
             (candidates_collection, MongoTermCandidateRecords.INDEXES),
             (marks_collection, MongoReviewMarkRecords.INDEXES),
             (requests_collection, MongoReviewRequestRecords.INDEXES),
@@ -153,6 +161,7 @@ class MongoContentRecords:
         self.review_decisions: Final = MongoReviewDecisionRecords(decisions_collection)
         self.comments: Final = MongoCommentRecords(comments_collection)
         self.issues: Final = MongoIssueRecords(issues_collection)
+        self.discussion_images: Final = MongoDiscussionImageRecords(images_collection)
         self.term_candidates: Final = MongoTermCandidateRecords(candidates_collection)
         self.review_marks: Final = MongoReviewMarkRecords(marks_collection)
         self.review_requests: Final = MongoReviewRequestRecords(requests_collection)

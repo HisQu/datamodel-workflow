@@ -30,6 +30,8 @@ if TYPE_CHECKING:
         CandidateId,
         Comment,
         ConflictCheckRun,
+        DiscussionImage,
+        DiscussionImageId,
         Issue,
         IssueId,
         IssueState,
@@ -312,6 +314,26 @@ class InMemoryIssueRecords:
         self.issues[issue.issue_id] = issue
 
 
+class InMemoryDiscussionImageRecords:
+    def __init__(self) -> None:
+        self.images: dict[DiscussionImageId, tuple[DiscussionImage, bytes]] = {}
+
+    async def insert(self, image: DiscussionImage, content: bytes) -> None:
+        self.images[image.image_id] = (image, content)
+
+    async def count_for(self, issue_id: IssueId) -> int:
+        return sum(image.issue_id == issue_id for image, _ in self.images.values())
+
+    async def list_for(self, issue_ids: Sequence[IssueId]) -> list[DiscussionImage]:
+        return [image for image, _ in self.images.values() if image.issue_id in issue_ids]
+
+    async def find(self, image_id: DiscussionImageId) -> tuple[DiscussionImage, bytes] | None:
+        return self.images.get(image_id)
+
+    async def delete(self, image_id: DiscussionImageId) -> bool:
+        return self.images.pop(image_id, None) is not None
+
+
 class InMemoryTermCandidateRecords:
     def __init__(self) -> None:
         self.candidates: dict[CandidateId, TermCandidate] = {}
@@ -354,6 +376,7 @@ class InMemoryContentRecords:
         self._review_decisions = InMemoryReviewDecisionRecords()
         self._comments = InMemoryCommentRecords()
         self._issues = InMemoryIssueRecords()
+        self._discussion_images = InMemoryDiscussionImageRecords()
         self._term_candidates = InMemoryTermCandidateRecords()
         self._review_marks = InMemoryReviewMarkRecords()
         self._review_requests = InMemoryReviewRequestRecords()
@@ -406,6 +429,10 @@ class InMemoryContentRecords:
     @property
     def issues(self) -> InMemoryIssueRecords:
         return self._issues
+
+    @property
+    def discussion_images(self) -> InMemoryDiscussionImageRecords:
+        return self._discussion_images
 
     @property
     def derived_records(self) -> InMemoryDerivedRecordRecords:

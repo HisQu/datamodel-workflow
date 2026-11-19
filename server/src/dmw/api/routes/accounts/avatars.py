@@ -12,12 +12,13 @@ from typing import Final
 
 from fastapi import APIRouter, Request, Response
 
-from dmw.accounts import (
-    AVATAR_LIMIT_TEXT,
-    AVATAR_MAXIMUM_BYTES,
-    AvatarMediaType,
-    AvatarPicture,
-    avatar_too_large,
+from dmw.accounts import AvatarPicture
+from dmw.api.pictures import (
+    KEPT_FOR_GOOD,
+    PICTURE_REQUEST_BODY,
+    PICTURE_RESPONSE,
+    PICTURE_UPLOAD_RESPONSES,
+    picture_body,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
@@ -28,21 +29,13 @@ from dmw.api.routes.accounts.dependencies import (
 from dmw.api.routes.accounts.responses import ResponseBody
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
+from dmw.kernel.images import PICTURE_LIMIT_TEXT
 
 avatars_router = APIRouter(prefix="/accounts/users", tags=["accounts"])
 
-_KEPT_FOR_GOOD: Final = "private, max-age=31536000, immutable"
-_PICTURE_BODY: Final[dict[str, object]] = {
-    "required": True,
-    "content": {
-        media_type.value: {"schema": {"type": "string", "format": "binary"}}
-        for media_type in AvatarMediaType
-    },
-}
 _UPLOAD_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
-    413: problem_response_documentation(f"`content_limit_exceeded`: above {AVATAR_LIMIT_TEXT}."),
-    422: problem_response_documentation("`invalid_value`: not a PNG, JPEG or WebP image."),
+    **PICTURE_UPLOAD_RESPONSES,
 }
 
 
@@ -57,15 +50,14 @@ class AvatarBody(ResponseBody):
 
 @avatars_router.put(
     "/me/avatar",
-    summary=f"Set your picture: PNG, JPEG or WebP, at most {AVATAR_LIMIT_TEXT}",
+    summary=f"Set your picture: PNG, JPEG or WebP, at most {PICTURE_LIMIT_TEXT}",
     responses=_UPLOAD_RESPONSES,
-    openapi_extra={"requestBody": _PICTURE_BODY},
+    openapi_extra={"requestBody": PICTURE_REQUEST_BODY},
 )
 async def replace_avatar(
     request: Request, principal: CurrentPrincipal, accounts: Accounts
 ) -> AvatarBody:
-    content = await _body_within_limit(request)
-    return AvatarBody.of(await accounts.avatars.replace(principal, content))
+    return AvatarBody.of(await accounts.avatars.replace(principal, await picture_body(request)))
 
 
 @avatars_router.delete(
@@ -97,10 +89,7 @@ async def read_avatar(
     response_class=Response,
     responses={
         **AUTHENTICATED_ROUTE_RESPONSES,
-        200: {
-            "content": {media_type.value: {} for media_type in AvatarMediaType},
-            "description": "The picture.",
-        },
+        200: PICTURE_RESPONSE,
         404: problem_response_documentation("`resource_not_found`: the person has none."),
     },
 )
@@ -118,23 +107,9 @@ async def read_avatar_picture(
             details={"resource": "avatar"},
         )
     # An older version's URL must not keep the newer picture for good.
-    cache_control = _KEPT_FOR_GOOD if version == picture.version else "private, no-cache"
+    cache_control = KEPT_FOR_GOOD if version == picture.version else "private, no-cache"
     return Response(
         content=picture.content,
         media_type=picture.media_type.value,
         headers={"Cache-Control": cache_control, "ETag": f'"{picture.version}"'},
     )
-
-
-async def _body_within_limit(request: Request) -> bytes:
-    """The request body, refused as soon as it passes the limit, so a large upload is
-    never held in memory whole."""
-    declared = request.headers.get("content-length", "")
-    if declared.isdigit() and int(declared) > AVATAR_MAXIMUM_BYTES:
-        raise avatar_too_large()
-    content = bytearray()
-    async for chunk in request.stream():
-        content.extend(chunk)
-        if len(content) > AVATAR_MAXIMUM_BYTES:
-            raise avatar_too_large()
-    return bytes(content)

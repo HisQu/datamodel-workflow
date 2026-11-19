@@ -29,7 +29,7 @@ in configuration), NFR-16 (every decision, finding and comment names exact versi
 
 - Review decisions (`content_review_decisions`), conflict check runs
   (`content_conflict_checks`), comments and issues (`content_comments`,
-  `content_issues`), all in MongoDB.
+  `content_issues`), and pictures on issues (`content_discussion_images`), all in MongoDB.
 - The item kind `few_shot_example` and its format `dmw-few-shot-example/1` (R-6).
 - The configuration section `[content.conflict_rules]` (R-5).
 
@@ -627,3 +627,37 @@ most sense"; shape A and ADR-0044 accepted at 12:14
   (`POST /api/change-sets/{id}/maintained-rebuild/host` and `…/update-from-main`), not content
   write routes (ADR-0026-D6). They need `propose_change`, as committing does (built
   provisionally, awaiting acceptance).
+
+## As built: pictures on a problem report (F13, 2026-11-19)
+
+Johannes, 19 Nov 09:48: "i would like this form to also take screenshots and be able to link to
+elements on the platform so that its possible to better report bugs". This is the screenshots
+half. The store is the orchestrator's decision on his delegation of 19 Nov 15:27, which he may
+reverse; the transport is option B of the same day.
+
+- **Store:** `content_discussion_images`, one document per picture: `_id` (DMW's own ID, the
+  only name it is stored and served under), `project_id`, `issue_id`, `uploaded_by`, `at`,
+  `media_type`, `content`, `sha256`. Additive: no stored issue or comment changes, so no
+  migration. A savepoint (ADR-0027) holds it with the database; a project checkpoint
+  (ADR-0042) holds Git only and leaves it out, as it leaves out issues. A project's purge
+  will erase it with the rest of module B's data, which has no purger yet
+  (`UNPURGED_PROJECT_DATA`).
+- **The rule:** a picture is PNG, JPEG or WebP by its first bytes, never by its name or
+  declared type (no SVG), and at most 2 MB: the kernel's one rule (`dmw.kernel.images`), which
+  a person's picture (F14) uses too. At most 5 per issue (`MAXIMUM_IMAGES_PER_ISSUE`), held
+  even for two sent at once: one past the limit is taken back.
+- **Routes.** `api/routes/content/reviews/problem_reports.py` holds the problem report's writes
+  and nothing else: `POST /api/problem-reports` (moved there unchanged: same path, body and
+  answer), `POST /api/problem-reports/{issue_id}/images`, which takes one picture as the raw
+  body, read only up to the limit (`dmw.api.pictures`, shared with the avatar), from the one
+  who reported it, and `DELETE /api/problem-reports/{issue_id}/images/{image_id}`, for the one
+  who added it or whoever holds `manage_project_settings` there (the orchestrator's reading of
+  "an administrator"). Each write is refused for an issue that is not on the installation's
+  DMW project. Problem reports have no Run and no subject step, so the one-owner check's
+  `write-route` rule names this file as the owner of its writes (the orchestrator, 19 Nov,
+  provisional). `GET /api/issues/{issue_id}/images/{image_id}` (`discussions.py`) serves a
+  picture to whoever may read the issue's project, with its own media type, `inline` under its
+  ID, `nosniff` and the API's content policy. Every issue body lists its pictures as `images`,
+  oldest first, without their bytes.
+- **The report itself** is sent first and is complete without its pictures: a picture that
+  fails is named in the form and offered again.

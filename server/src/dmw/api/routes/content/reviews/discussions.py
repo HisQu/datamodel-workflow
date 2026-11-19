@@ -2,19 +2,19 @@
 
 Reading needs `read_project`; writing, resolving and reopening need `comment`. A subject
 must belong to the project: module B says for change sets, items and versions, module C for
-Thread entries; a term belongs to every project that discusses it. A problem report is an
-issue on the installation's DMW project, on the DMW version the server runs; it needs
-`report_problem`, which every signed-in person holds (F13, W-08).
+Thread entries; a term belongs to every project that discusses it. A picture on an issue is
+read by whoever may read the issue's project; problem reports and their pictures are written
+in `problem_reports.py` (F13).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
 from typing import Final
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 
-from dmw.accounts import Action, InstallationResource
-from dmw.api.dmw_library import installed_dmw_library
+from dmw.accounts import Action
+from dmw.api.pictures import KEPT_FOR_GOOD, PICTURE_RESPONSE
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.dependencies import (
@@ -31,11 +31,11 @@ from dmw.api.routes.content.reviews.discussion_bodies import (
     IssueChangeBody,
     IssueRequestBody,
     OpenedIssueBody,
-    ProblemReportBody,
     people_of,
 )
 from dmw.content.public.reviews import (
     Discussion,
+    DiscussionImageId,
     DiscussionSubject,
     IssueEvent,
     IssueId,
@@ -141,40 +141,6 @@ async def open_issue(
     )
 
 
-@discussions_router.post(
-    "/problem-reports",
-    summary="Report a problem with DMW: an issue on the installation's DMW project",
-    status_code=201,
-    responses={
-        **DISCUSSION_WRITE_RESPONSES,
-        503: problem_response_documentation(
-            "`dependency_unavailable`: the server has not installed its DMW project yet."
-        ),
-    },
-)
-async def report_problem(body: ProblemReportBody, request: Request, caller: Caller) -> IssueBody:
-    await caller.accounts.access.require(
-        caller.principal, Action.REPORT_PROBLEM, InstallationResource()
-    )
-    project = installed_dmw_library(application_resources(request))
-    if project is None:
-        raise DmwError(
-            ErrorCode.DEPENDENCY_UNAVAILABLE,
-            "The server has not installed its DMW project yet; report again in a moment.",
-            details={"dependency": "dmw_project"},
-        )
-    running = await caller.content.project_content.latest_version(project)
-    issue, _ = await caller.content.discussions.open_issue(
-        project_id=project,
-        subject=DiscussionSubject.parse(SubjectKind.COLLECTION_VERSION, str(running)),
-        title=body.title,
-        body=body.body,
-        change_set_id=None,
-        actor=caller.principal.user_id,
-    )
-    return IssueBody.of(issue)
-
-
 @discussions_router.get(
     "/projects/{project_id}/issues",
     summary="The project's issues, oldest first",
@@ -185,8 +151,10 @@ async def list_issues(
 ) -> list[IssueBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    issues = await caller.content.discussions.issues_of_project(project, state=state)
-    return [IssueBody.of(issue) for issue in issues]
+    discussions = caller.content.discussions
+    issues = await discussions.issues_of_project(project, state=state)
+    images = await discussions.images_of([issue.issue_id for issue in issues])
+    return [IssueBody.of(issue, images.get(issue.issue_id, ())) for issue in issues]
 
 
 @discussions_router.post(
@@ -219,14 +187,38 @@ async def _change_issue(
         reason=body.reason,
         actor=caller.principal.user_id,
     )
-    return IssueBody.of(changed)
+    images = await caller.content.discussions.images_of([changed.issue_id])
+    return IssueBody.of(changed, images.get(changed.issue_id, ()))
+
+
+@discussions_router.get(
+    "/issues/{issue_id}/images/{image_id}",
+    summary="A picture on an issue, for whoever may read the issue's project",
+    response_class=Response,
+    responses={**CONTENT_READ_RESPONSES, 200: PICTURE_RESPONSE},
+)
+async def read_issue_image(issue_id: str, image_id: str, caller: Caller) -> Response:
+    discussions = caller.content.discussions
+    issue = await discussions.issue(IssueId.parse(issue_id))
+    await caller.require(Action.READ_PROJECT, issue.project_id)
+    image, content = await discussions.image(issue.issue_id, DiscussionImageId.parse(image_id))
+    # Shown in place, named by DMW's own ID; its address names exactly this content.
+    disposition = f'inline; filename="{image.image_id}.{image.media_type.extension}"'
+    return Response(
+        content=content,
+        media_type=image.media_type.value,
+        headers={"Cache-Control": KEPT_FOR_GOOD, "Content-Disposition": disposition},
+    )
 
 
 async def _discussion_body(discussion: Discussion, caller: ContentCaller) -> DiscussionBody:
     """The discussion with its people's display names, from A, read after the caller was
     allowed to read the discussion itself."""
     names = await caller.accounts.users.display_names(people_of(discussion))
-    return DiscussionBody.of(discussion, names)
+    images = await caller.content.discussions.images_of(
+        [issue.issue_id for issue in discussion.issues]
+    )
+    return DiscussionBody.of(discussion, names, images)
 
 
 async def _subject_of_project(

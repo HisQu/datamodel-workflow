@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.content.public.reviews import IssueEvent, IssueState, SubjectKind
+from dmw.kernel.images import PictureMediaType
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
-    from dmw.content.public.reviews import Comment, Discussion, Issue
+    from dmw.content.public.reviews import Comment, Discussion, DiscussionImage, Issue, IssueId
     from dmw.kernel.ids import UserId
 
 MAXIMUM_TITLE_CHARACTERS = 200
@@ -91,6 +92,22 @@ class IssueHistoryEntryBody(_Body):
     reason: str
 
 
+class DiscussionImageBody(_Body):
+    image_id: str
+    media_type: PictureMediaType
+    uploaded_by: str
+    at: datetime
+
+    @classmethod
+    def of(cls, image: DiscussionImage) -> Self:
+        return cls(
+            image_id=str(image.image_id),
+            media_type=image.media_type,
+            uploaded_by=str(image.uploaded_by),
+            at=image.at,
+        )
+
+
 class IssueBody(_Body):
     issue_id: str
     subject_kind: SubjectKind
@@ -102,9 +119,12 @@ class IssueBody(_Body):
     opened_at: datetime
     change_set_id: str | None
     history: list[IssueHistoryEntryBody]
+    images: list[DiscussionImageBody] = Field(
+        description="Pictures added to it (F13), oldest first; each is read by its own address."
+    )
 
     @classmethod
-    def of(cls, issue: Issue) -> Self:
+    def of(cls, issue: Issue, images: Sequence[DiscussionImage] = ()) -> Self:
         return cls(
             issue_id=str(issue.issue_id),
             subject_kind=issue.subject.kind,
@@ -121,6 +141,7 @@ class IssueBody(_Body):
                 )
                 for entry in issue.history
             ],
+            images=[DiscussionImageBody.of(image) for image in images],
         )
 
 
@@ -134,10 +155,17 @@ class DiscussionBody(_Body):
     )
 
     @classmethod
-    def of(cls, discussion: Discussion, names: Mapping[UserId, str]) -> Self:
+    def of(
+        cls,
+        discussion: Discussion,
+        names: Mapping[UserId, str],
+        images: Mapping[IssueId, Sequence[DiscussionImage]],
+    ) -> Self:
         return cls(
             comments=[CommentBody.of(comment) for comment in discussion.comments],
-            issues=[IssueBody.of(issue) for issue in discussion.issues],
+            issues=[
+                IssueBody.of(issue, images.get(issue.issue_id, ())) for issue in discussion.issues
+            ],
             names={str(user_id): name for user_id, name in names.items()},
         )
 
