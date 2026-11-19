@@ -1,5 +1,5 @@
 {
-  "already_host": "This Run runs on your PC already.",
+  "already_host": "You run this Run already.",
   "approvals_missing": "It still needs approvals.",
   "blocked": {
     "accessPage": "Open the project's Access page: it shows who has this and who can give it.",
@@ -17,12 +17,12 @@
   "closed": "This Run is closed. Fork it to go on.",
   "curates_none": "You don't curate what this changes.",
   "dmw_core": "DMW's own project is read-only.",
-  "host_lacks_permission": "The person on whose PC this Run runs may not do what its process schema needs, so nobody can answer this step there.",
+  "host_lacks_permission": "The person running this Run may not do what its process schema needs, so nobody can answer this step as it is.",
   "merge_blocked": "Something blocks merging it.",
   "missing_permission": "You don't have the permission this needs.",
   "no_active_workflow": "This Run follows no process schema now.",
   "not_deletable": "This project can't be deleted.",
-  "not_host": "Only the person on whose PC this Run runs can do this. Run it on your PC to do it yourself.",
+  "not_host": "Only the person running this Run can do this.",
   "not_own_route": "This runs on your own agent: run the Run on your PC to run it.",
   "nothing_to_review": "There's nothing to review here.",
   "person": {

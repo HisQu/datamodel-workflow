@@ -6,6 +6,8 @@ the job is, from its unit and lane: test_gate_plan.py."""
 from __future__ import annotations
 
 import importlib
+import os
+import re
 import subprocess
 import threading
 from pathlib import Path
@@ -214,8 +216,13 @@ def test_waiting_survives_a_coordinator_restart_and_a_slow_queue(
 
     assert ended["state"] == "done"
     assert len(started) == 2  # one waiter per coordinator session, not one per slice
+    out = capsys.readouterr().out
     # The reason is printed once while it stays the same.
-    assert capsys.readouterr().out.count("RAM floor") == 1
+    assert out.count("RAM floor") == 1
+    # Each slice names the waiter and the time, so a waiter that stops shows when (the gate-tool-
+    # lanes brief, 18 Nov 2026: `just gate` exited 1 with no verdict while a lane ran).
+    stamped = rf"waiter {os.getpid()} still waits on j at \d{{4}}-\d\d-\d\dT"
+    assert len(re.findall(stamped, out)) == 2
 
 
 def test_an_unreadable_wait_answer_is_waited_on_again_and_fails_closed_at_the_deadline(

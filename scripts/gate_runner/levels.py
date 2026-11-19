@@ -17,6 +17,7 @@ from code_map import INPUT_FILE
 
 from . import common, packaged_install
 from .common import CHECK_RECIPE, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
+from .selection import is_test_module
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -184,6 +185,7 @@ class Classification:
     raised_because: str | None = None
     # Each changed module under server/tests and the focused test modules that import it.
     consumers: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    server_tests: frozenset[str] = frozenset()  # at the tip, under server/: plan.py sizes by it
 
 
 def classify(
@@ -228,6 +230,7 @@ def classify(
         tray_in_full_gate=Tag.TRAY in code_tags,
         focused_tests=focused,
         level=level,
+        server_tests=server_tests,
         table_read=rules.head is not None,
         consumers={
             changed: shown
@@ -258,14 +261,10 @@ def _importers(paths: list[str], imports: Imports) -> dict[str, frozenset[str]]:
                 if importer not in reached:
                     reached.add(importer)
                     waiting.append(importer)
-        tests = frozenset(test for test in reached - {changed} if _is_test_module(test))
+        tests = frozenset(test for test in reached - {changed} if is_test_module(test))
         if tests:
             found[changed] = tests
     return found
-
-
-def _is_test_module(path: str) -> bool:  # a data file named test_* empties a pytest run
-    return PurePosixPath(path).match("test_*.py")
 
 
 def test_imports(sources: Mapping[str, str], server_tests: frozenset[str]) -> Imports:
@@ -342,7 +341,7 @@ def _focused_tests(
     changed = {
         test
         for path in paths
-        if (test := path.removeprefix("server/")) in server_tests and _is_test_module(test)
+        if (test := path.removeprefix("server/")) in server_tests and is_test_module(test)
     }
     seeded = {test for path in paths for seed, test in SEED_TESTS if path.startswith(seed)}
     modules = {

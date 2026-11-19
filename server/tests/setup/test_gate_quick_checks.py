@@ -127,6 +127,7 @@ def test_a_builders_fleet_gate_checks_before_it_submits(
     found = SimpleNamespace(
         stages_at_tip=set(),
         focused_tests=(),
+        server_tests=frozenset(),
         packaged_in_full_gate=False,
         tray_in_full_gate=False,
         change=SimpleNamespace(base="1" * 40),

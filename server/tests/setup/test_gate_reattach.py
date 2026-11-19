@@ -291,6 +291,7 @@ def test_the_gate_moves_its_ref_and_declares_its_bounds(
         tray_in_full_gate=False,
         stages_at_tip=(),
         focused_tests=(),
+        server_tests=frozenset(),
         change=SimpleNamespace(base=tip),
     )
     monkeypatch.setattr(cli, "ROOT", shared)

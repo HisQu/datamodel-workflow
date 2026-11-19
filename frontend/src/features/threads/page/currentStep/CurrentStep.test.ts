@@ -347,3 +347,16 @@ it("leaves the view to an address that names an entry, when a step waits for you
   expect(scrolled).not.toHaveBeenCalled();
   scrolled.mockRestore();
 });
+
+it("never invites to take over a Run that needs no PC a participant module C refuses its host role", async () => {
+  // Spec: the orchestrator's package after 2912ee4e0: a person is never invited to something they cannot do; Konrad, who
+  // may not release, was told to take over the release Run.
+  const remedy = { needs: "release", holders: ["Administrators"], deciders: [], can_request: false };
+  const viewer = { actions: [{ action: "run_step", target: "extract", refusal: "saved_not_host", concern: "viewer" }, { action: "request_hosting", target: null, refusal: "missing_permission", concern: "viewer", remedy, permission_source: "process_schema" }] };
+  const noPc = { ...overview, state: "saved", viewer, needs: { connector: false, llm: false } };
+  const participant = { ...context, viewerIsHost: false, mayWrite: false, nameOf: (id: string) => id, overview: noPc } as unknown as ThreadContextValue;
+  await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" } }, participant);
+  const tryAgain = button("threads.current.tryAgain");
+  const reason = container.querySelector(`[id="${tryAgain?.getAttribute("aria-describedby") ?? ""}"]`);
+  expect(reason?.textContent).toBe("threads.current.runNotHost");
+});
