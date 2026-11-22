@@ -112,7 +112,10 @@ as the functionality still works and the result is cleaner.
   any check you couldn't run in the commit message.
 - **One gate; cloud CI on demand.** <!-- rule:ci-on-demand --> <!-- evidence:#ci-on-demand --> `just gate` is the gate
   before a push. Cloud CI does not run on push; start it only when someone needs it
-  (`just ci-cloud`, or label a pull request `ci`). After changing `.github/workflows`, run
+  (`just ci-cloud`, or label a pull request `ci`). A cloud run is for what only GitHub can
+  give: a file someone downloads, or a system the fleet lacks. Whatever can run on the fleet
+  or locally runs there, and a commit passes there before any cloud run starts on it
+  (Johannes, 2026-11-07 and 2026-11-22). After changing `.github/workflows`, run
   `just check-ci`.
 - **Clean up what you made, keep what has use.** <!-- rule:resources-cleanup --> <!-- evidence:#resources-cleanup --> Remove
   only what your own work created and no longer needs; keep results, documentation and
