@@ -15968,9 +15968,8 @@ export interface components {
         };
         /**
          * RegestRecordedBody
-         * @description A document's recorded results read back from their graphs (IM-DOCUMENTS): the source
-         *     text and its parts once, then each result's statements; the web app's shared instance-data
-         *     view decides which of them read as numbered statements.
+         * @description The graphs' source text once, then each result's statements (IM-DOCUMENTS); the web
+         *     app's shared instance-data view decides which read as numbered statements.
          */
         RegestRecordedBody: {
             /** Results */
@@ -16034,8 +16033,7 @@ export interface components {
         };
         /**
          * RegestStatementBody
-         * @description A statement as the recorded graph holds it, with every OA anchor outcome: placed ones
-         *     are its evidence, the rest stay diagnostics for the Technical level.
+         * @description Placed anchors are its evidence; every outcome stays a diagnostic for Technical.
          */
         RegestStatementBody: {
             /** Anchors */
