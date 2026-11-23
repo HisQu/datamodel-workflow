@@ -110,7 +110,6 @@ DISPLAY_LISTENER = """<script>
     if (!told && (message.language === 'de' || message.language === 'en')) setKey('lang', message.language);
     told = true;
     var colours = message.theme === 'light' && message.colours || {};
-    // Leaving the light theme takes DMW's colours off again.
     applied.forEach(function (name) { document.documentElement.style.removeProperty(name); });
     applied = [];
     for (var name in colours) {
@@ -262,9 +261,8 @@ def vita(viewer, graph, records, entry_fragments):
             regests += 1
             graph.add((entry, rgo.hasRegesta, node))
             labels = (Literal(f"Regest {regests}"),)
-        if (node, RDFS.label, None) not in graph:
-            for label in labels:
-                graph.add((node, RDFS.label, label))
+        for label in labels if (node, RDFS.label, None) not in graph else ():
+            graph.add((node, RDFS.label, label))
     return {entry} | {fragment.node for fragment in entry_fragments} | set(aliases)
 
 
