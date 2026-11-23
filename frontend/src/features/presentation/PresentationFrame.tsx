@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
-import { htmlPageUrl, type HtmlPage } from "../../../../api/threads/htmlPagesApi";
-import { parseCollectionVersionRef } from "../../../../shared/references/contentReferences";
-import { appPaths } from "../../../../shared/routing/appPaths";
-import { useWorkspace } from "../../../../shell/workspace";
-import { useTheme } from "../../../../theme/themeContext";
-import { proposalPath } from "../../../knowledgeData";
+import type { AcceptedResult } from "../../api/knowledgeData/lensDecoders";
+import { htmlPageUrl, type HtmlPage } from "../../api/threads/htmlPagesApi";
+import { parseCollectionVersionRef } from "../../shared/references/contentReferences";
+import { appPaths } from "../../shared/routing/appPaths";
+import { useWorkspace } from "../../shell/workspace";
+import { useTheme } from "../../theme/themeContext";
+import { proposalPath } from "../knowledgeData";
 import { resultOfStatement, statementOfMessage, termOfMessage } from "./frameMessages";
 
 /** DMW's theme, as the presented page's own colour variables read it (F84 H-11). */
@@ -33,7 +33,7 @@ export default function PresentationFrame({ page, results }: { page: HtmlPage; r
   const { theme } = useTheme();
   const workspace = useWorkspace();
   const frame = useRef<HTMLIFrameElement>(null);
-  // Documents the frame has loaded: past the first, it left the page DMW chose, and what is in it now speaks for nothing (review R1).
+  // Pages the frame has loaded: past the first, it left the page DMW chose, and what is in it now speaks for nothing (review R1).
   const loads = useRef(0);
   const commit = parseCollectionVersionRef(page.contentVersion)?.commit ?? null;
   useEffect(() => {
@@ -67,7 +67,7 @@ export default function PresentationFrame({ page, results }: { page: HtmlPage; r
       src={htmlPageUrl(page)}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
-      title={t("sources.document.presentation.frameTitle", { title: page.title })}
+      title={t("presentation.frameTitle", { title: page.title })}
       className="h-[75vh] w-full rounded border border-[var(--app-border)]"
       onLoad={() => { loads.current += 1; tellDisplay(); }}
     />

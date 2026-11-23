@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
-import { newClientKey } from "../../../../api/threads/threadsApi";
-import ErrorNotice from "../../../../errors/ErrorNotice";
-import { formatDateTime } from "../../../../shared/formatting/dateTimes";
-import { appPaths } from "../../../../shared/routing/appPaths";
-import { setStoredString, useStoredString } from "../../../../shared/storage/storedString";
-import { useSubmission } from "../../../../shared/state/useSubmission";
-import { WorkspaceLink } from "../../../../shell/workspace";
-import AppButton from "../../../../ui/buttons/AppButton";
-import { runOnOwnConnector, startPresentation } from "../../../threads";
+import type { AcceptedResult } from "../../api/knowledgeData/lensDecoders";
+import { newClientKey } from "../../api/threads/threadsApi";
+import ErrorNotice from "../../errors/ErrorNotice";
+import { formatDateTime } from "../../shared/formatting/dateTimes";
+import { appPaths } from "../../shared/routing/appPaths";
+import { setStoredString, useStoredString } from "../../shared/storage/storedString";
+import { useSubmission } from "../../shared/state/useSubmission";
+import { WorkspaceLink } from "../../shell/workspace";
+import AppButton from "../../ui/buttons/AppButton";
+import { runOnOwnConnector, startPresentation } from "../threads";
 import PresentationFrame from "./PresentationFrame";
 import type { Presentation } from "./presentationWorkflow";
 
@@ -70,20 +70,20 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
         {page === null ? null : (
           <>
             <AppButton size="xs" variant="secondary" aria-pressed={!showsPage} onClick={() => { setStoredString(VIEW_STORAGE_KEY, showsPage ? OWN_VIEW : null); }}>
-              {t(showsPage ? "sources.document.presentation.showOwn" : "sources.document.presentation.showPage")}
+              {t(showsPage ? "presentation.showOwn" : "presentation.showPage")}
             </AppButton>
-            <span className="app-text-muted">{t("sources.document.presentation.rendered", { when: formatDateTime(page.recordedAt, i18n.resolvedLanguage) })}</span>
+            <span className="app-text-muted">{t("presentation.rendered", { when: formatDateTime(page.recordedAt, i18n.resolvedLanguage) })}</span>
           </>
         )}
         {mayRender ? (
           <AppButton size="xs" variant="ghost" disabled={submission.state.status === "submitting"} onClick={render}>
-            {t(page === null ? "sources.document.presentation.render" : "sources.document.presentation.refresh")}
+            {t(page === null ? "presentation.render" : "presentation.refresh")}
           </AppButton>
         ) : null}
         {pending === null ? null : (
           <>
-            <span className="app-text-muted">{t(pending.running ? "sources.document.presentation.rendering" : "sources.document.presentation.saved")}</span>
-            <WorkspaceLink className="app-link" route={appPaths.thread(pending.threadId)} placement="beside">{t("sources.document.presentation.openThread")}</WorkspaceLink>
+            <span className="app-text-muted">{t(pending.running ? "presentation.rendering" : "presentation.saved")}</span>
+            <WorkspaceLink className="app-link" route={appPaths.thread(pending.threadId)} placement="beside">{t("presentation.openThread")}</WorkspaceLink>
           </>
         )}
       </p>

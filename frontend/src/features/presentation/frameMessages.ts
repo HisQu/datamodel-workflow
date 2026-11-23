@@ -1,4 +1,4 @@
-import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
+import type { AcceptedResult } from "../../api/knowledgeData/lensDecoders";
 
 /** What a framed presentation page posts when a term link or a statement is clicked: an IRI.
  * The page's tool writes it (the presentation's `term_link`, its statement cards); the app

@@ -83,17 +83,6 @@
     "loading": "Dokument wird geladen …",
     "noFullText": "Dieses Dokument hat keinen Volltext.",
     "olderVersion": "Ältere Version",
-    "presentation": {
-      "frameTitle": "{{title}}, die Seite des Projekts",
-      "openThread": "Durchlauf öffnen",
-      "refresh": "Neu erzeugen",
-      "render": "Seite des Projekts erzeugen",
-      "rendered": "Seite vom {{when}}",
-      "rendering": "Wird erzeugt; die Seite erscheint, sobald sie fertig ist.",
-      "saved": "Gespeichert; öffne den Durchlauf, um zu wählen, wo er läuft.",
-      "showOwn": "Ansicht in DMW",
-      "showPage": "Seite des Projekts"
-    },
     "regest": {
       "acceptedCount_one": "{{count}} angenommen",
       "acceptedCount_other": "{{count}} angenommen",

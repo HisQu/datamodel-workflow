@@ -1,13 +1,13 @@
-import { itemIdOf } from "../../../../api/content/processDefinitions";
-import { hasNoContentYet, listWorkflows, type WorkflowSummary } from "../../../../api/content/workflowsApi";
-import { listHtmlPages, type HtmlPage } from "../../../../api/threads/htmlPagesApi";
-import { toUiError } from "../../../../errors/uiError";
-import { parseDocumentVersionRef } from "../../../../shared/references/contentReferences";
+import { itemIdOf } from "../../api/content/processDefinitions";
+import { hasNoContentYet, listWorkflows, type WorkflowSummary } from "../../api/content/workflowsApi";
+import { listHtmlPages, type HtmlPage } from "../../api/threads/htmlPagesApi";
+import { toUiError } from "../../errors/uiError";
+import { parseDocumentVersionRef } from "../../shared/references/contentReferences";
 
 /**
  * How a project shows a document with what was added to it (F84 K-07, IM-DOCUMENTS "Use
  * Daniel's viewer itself"): the Workflow whose `purpose` is `present_documents`, the first in
- * listing order, as the server's start picks it. Documents owns the slot; the project owns the
+ * listing order, as the server's start picks it. This part owns the slot; the project owns the
  * Workflow and its page. Found by its purpose, never by an item ID, so no corpus is named here.
  */
 export const PRESENTATION_PAGE_OUTPUT = "page";
