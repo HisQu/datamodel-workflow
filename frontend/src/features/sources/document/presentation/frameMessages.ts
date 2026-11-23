@@ -6,7 +6,7 @@ import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders"
 const TERM_MESSAGE_TYPE = "dmw-term";
 const STATEMENT_MESSAGE_TYPE = "dmw-statement";
 const MAXIMUM_IRI_LENGTH = 2000;
-const ABSOLUTE_IRI = /^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>"{}|\`^]+$/;
+const ABSOLUTE_IRI = /^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>"{}|\\`^]+$/;
 
 /** The IRI a term message names, or `null` for anything else the page might post. */
 export function termOfMessage(data: unknown): string | null {

@@ -1,3 +1,4 @@
+import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { hasNoContentYet, listWorkflows, type WorkflowSummary } from "../../../../api/content/workflowsApi";
 import { listHtmlPages, type HtmlPage } from "../../../../api/threads/htmlPagesApi";
 import { toUiError } from "../../../../errors/uiError";
@@ -40,8 +41,4 @@ export async function loadPresentation(projectId: string, shown: string, signal:
   const pages = await listHtmlPages(projectId, { document: version.documentId, output: PRESENTATION_PAGE_OUTPUT }, PAGES_READ, signal);
   const item = itemIdOf(workflow.reference);
   return { workflow, page: pages.find((page) => page.subject === shown && page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
-}
-
-function itemIdOf(reference: string): string {
-  return reference.slice(0, reference.indexOf("@"));
 }

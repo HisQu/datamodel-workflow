@@ -16,7 +16,7 @@ import { runOnOwnConnector } from "../../../threads/hosting/automaticHosting";
 import { startPresentation } from "../../../threads/prepare/startCommands";
 import { chosenProjectDecision } from "../../../../projects/projectContext";
 import { setStoredString } from "../../../../shared/storage/storedString";
-import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
+import { proposalPath } from "../../../knowledgeData";
 import DocumentWithAdditions from "./DocumentWithAdditions";
 
 vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
@@ -379,4 +379,12 @@ it("opens a statement's result only for a statement the document shows, posted b
   expect(workspace.open).not.toHaveBeenCalled();
   post({ type: "dmw-statement", iri: claim("in").iri });
   expect(workspace.open).toHaveBeenCalledWith(proposalPath("thread#4"), { placement: "beside" });
+});
+
+// Review R4: the project's page does not depend on DMW's own reads.
+it("shows the project's page even when DMW's own view can't be read", async () => {
+  vi.mocked(getRegest).mockRejectedValue(new Error("projection unavailable"));
+  presenting([page(SHOWN, 3)]);
+  await render();
+  expect(frame()).not.toBeNull();
 });

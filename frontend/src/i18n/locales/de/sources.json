@@ -85,12 +85,12 @@
     "olderVersion": "Ältere Version",
     "presentation": {
       "frameTitle": "{{title}}, die Seite des Projekts",
-      "openThread": "Thread öffnen",
+      "openThread": "Durchlauf öffnen",
       "refresh": "Neu erzeugen",
       "render": "Seite des Projekts erzeugen",
       "rendered": "Seite vom {{when}}",
       "rendering": "Wird erzeugt; die Seite erscheint, sobald sie fertig ist.",
-      "saved": "Gespeichert, aber kein Connector von dir ist online, um sie zu erzeugen.",
+      "saved": "Gespeichert; öffne den Durchlauf, um zu wählen, wo er läuft.",
       "showOwn": "Ansicht in DMW",
       "showPage": "Seite des Projekts"
     },

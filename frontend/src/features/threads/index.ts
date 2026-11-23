@@ -6,6 +6,9 @@ export { default as ThreadsSidebar } from "./list/ThreadsSidebar";
 export { default as NewThreadButton } from "./list/NewThreadButton";
 export { RunMarginsContext, useRunMargins, type RunMargins } from "./page/runMargins";
 export { readPreparationAddress } from "./prepare/intentAddress";
+/** A document's presentation (Documents' Render): its start, and putting its Run on the person's own connector. */
+export { startPresentation } from "./prepare/startCommands";
+export { runOnOwnConnector } from "./hosting/automaticHosting";
 /** The window's live socket and its context, for a host that gives its own (a test's); the app's is `ThreadLiveProvider`. */
 export { ThreadLiveClient } from "./live/threadLiveClient";
 export { ThreadLiveContext } from "./live/threadLiveContext";

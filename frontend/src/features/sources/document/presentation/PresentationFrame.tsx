@@ -6,7 +6,7 @@ import { parseCollectionVersionRef } from "../../../../shared/references/content
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useWorkspace } from "../../../../shell/workspace";
 import { useTheme } from "../../../../theme/themeContext";
-import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
+import { proposalPath } from "../../../knowledgeData";
 import { resultOfStatement, statementOfMessage, termOfMessage } from "./frameMessages";
 
 /** DMW's theme, as the presented page's own colour variables read it (F84 H-11). */

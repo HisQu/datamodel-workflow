@@ -85,12 +85,12 @@
     "olderVersion": "Older version",
     "presentation": {
       "frameTitle": "{{title}}, the project's page",
-      "openThread": "Open its Thread",
+      "openThread": "Open its Run",
       "refresh": "Render again",
       "render": "Render the project's page",
       "rendered": "Page of {{when}}",
       "rendering": "Rendering; the page shows when it is done.",
-      "saved": "Saved, but no connector of yours is online to render it.",
+      "saved": "Saved; open its Run to choose where it runs.",
       "showOwn": "DMW's view",
       "showPage": "The project's page"
     },

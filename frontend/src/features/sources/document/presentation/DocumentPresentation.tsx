@@ -9,8 +9,7 @@ import { setStoredString, useStoredString } from "../../../../shared/storage/sto
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
-import { runOnOwnConnector } from "../../../threads/hosting/automaticHosting";
-import { startPresentation } from "../../../threads/prepare/startCommands";
+import { runOnOwnConnector, startPresentation } from "../../../threads";
 import PresentationFrame from "./PresentationFrame";
 import type { Presentation } from "./presentationWorkflow";
 
@@ -30,11 +29,14 @@ interface DocumentPresentationProps {
   readonly ownView: ReactNode;
 }
 
-/** A start of the presentation: its Thread, and whether it runs on the person's own connector. */
+/** A start of the presentation: its Thread, the page shown when it started, and whether it runs on the person's own connector. */
 interface Started {
   readonly threadId: string;
+  readonly pageBefore: string | null;
   readonly running: boolean;
 }
+
+const pageKey = (page: Presentation["page"]) => (page === null ? null : `${page.threadId}#${String(page.entryNumber)}`);
 
 /**
  * The project's own page for the document version (IM-DOCUMENTS "Use Daniel's viewer itself"),
@@ -50,11 +52,16 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
   const ownChosen = useStoredString(VIEW_STORAGE_KEY) === OWN_VIEW;
   const { page } = presentation;
   const showsPage = page !== null && !ownChosen;
+  // Once a newer page is there, the start is done and says nothing more.
+  const pending = started !== null && started.pageBefore === pageKey(page) ? started : null;
   const render = () => {
     submission.submit(async () => {
       const thread = await startPresentation(projectId, shown, requestKey);
       setRequestKey(newClientKey());
-      setStarted({ threadId: thread.threadId, running: await runOnOwnConnector(thread.threadId) });
+      // Its Run stays reachable even if putting it on the connector fails.
+      const start = { threadId: thread.threadId, pageBefore: pageKey(page), running: false };
+      setStarted(start);
+      setStarted({ ...start, running: await runOnOwnConnector(thread.threadId) });
     });
   };
   return (
@@ -73,15 +80,15 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
             {t(page === null ? "sources.document.presentation.render" : "sources.document.presentation.refresh")}
           </AppButton>
         ) : null}
-        {started === null ? null : (
+        {pending === null ? null : (
           <>
-            <span className="app-text-muted">{t(started.running ? "sources.document.presentation.rendering" : "sources.document.presentation.saved")}</span>
-            <WorkspaceLink className="app-link" route={appPaths.thread(started.threadId)} placement="beside">{t("sources.document.presentation.openThread")}</WorkspaceLink>
+            <span className="app-text-muted">{t(pending.running ? "sources.document.presentation.rendering" : "sources.document.presentation.saved")}</span>
+            <WorkspaceLink className="app-link" route={appPaths.thread(pending.threadId)} placement="beside">{t("sources.document.presentation.openThread")}</WorkspaceLink>
           </>
         )}
       </p>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
-      {showsPage ? <PresentationFrame key={`${page.threadId}#${String(page.entryNumber)}`} page={page} results={results} /> : ownView}
+      {showsPage ? <PresentationFrame key={pageKey(page)} page={page} results={results} /> : ownView}
     </div>
   );
 }
