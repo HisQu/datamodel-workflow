@@ -49,15 +49,18 @@ export async function loadPresentation(projectId: string, shown: string, signal:
   return { workflow, page: pages.find((page) => page.subject === shown && page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
 }
 
-/** The newest Run of the presentation on the version shown, as the project's live list has it. */
-export type PresentationRun = "working" | "failed" | "ended";
+/** The newest Run of the presentation on the version shown, as the project's live list has it: `waiting` is saved for a connector to be chosen. */
+export interface PresentationRun {
+  readonly state: "working" | "waiting" | "failed" | "ended";
+  readonly threadId: string;
+}
 
 const ENDED: ReadonlySet<ThreadDisplayStatus> = new Set(["closed", "done", "ready"]);
 
 /**
  * The newest Run of `workflow` on the version `shown`, from the project's live list: one still
- * working counts whenever it started; a failed or ended one only if it started since `since`
- * (epoch ms, the newest acceptance), so new results earn a new render.
+ * working or waiting counts whenever it started; a failed or ended one only if it started since
+ * `since` (epoch ms, the newest acceptance), so new results earn a new render.
  */
 export function presentationRun(threads: readonly ThreadSummary[], shown: string, workflow: string, since: number): PresentationRun | null {
   const item = itemIdOf(workflow);
@@ -66,8 +69,9 @@ export function presentationRun(threads: readonly ThreadSummary[], shown: string
   const newest = runs.reduce<ThreadSummary | null>((found, thread) => (found === null || Date.parse(thread.createdAt) > Date.parse(found.createdAt) ? thread : found), null);
   if (newest === null) return null;
   const status = newest.projection.display_status;
-  if (status !== "failed" && !ENDED.has(status)) return "working";
-  return Date.parse(newest.createdAt) < since ? null : status === "failed" ? "failed" : "ended";
+  const state = status === "offline" ? "waiting" : status === "failed" ? "failed" : ENDED.has(status) ? "ended" : "working";
+  if ((state === "failed" || state === "ended") && Date.parse(newest.createdAt) < since) return null;
+  return { state, threadId: newest.threadId };
 }
 
 /** What decides whether opening the document renders its page by itself (IM-DOCUMENTS "There by default"). */
@@ -79,14 +83,14 @@ export interface RenderFacts {
   readonly latest: boolean;
   readonly mayRender: boolean;
   readonly connectorOnline: boolean;
-  /** The newest presentation Run started since the newest acceptance, if any. */
+  /** The newest presentation Run, by `presentationRun`. */
   readonly run: PresentationRun | null;
   /** Whether this visit already started one for this version and these results. */
   readonly attempted: boolean;
 }
 
 /** Why the page is not rendered by itself, or `null` when opening the document should start it. */
-export type RenderHold = "noResults" | "current" | "notLatest" | "noPermission" | "noConnector" | "running" | "failed" | "attempted";
+export type RenderHold = "noResults" | "current" | "notLatest" | "noPermission" | "noConnector" | PresentationRun["state"] | "attempted";
 
 export function newestAcceptance(acceptedAt: readonly string[]): number {
   return Math.max(Number.NEGATIVE_INFINITY, ...acceptedAt.map((at) => Date.parse(at)));
@@ -98,7 +102,7 @@ export function renderHold(facts: RenderFacts): RenderHold | null {
   if (!facts.latest) return "notLatest";
   if (!facts.mayRender) return "noPermission";
   if (!facts.connectorOnline) return "noConnector";
-  if (facts.run === "working") return "running";
-  if (facts.run === "failed") return "failed";
+  // An ended Run since the newest acceptance stored its page, or will show why it made none: its page is read again first.
+  if (facts.run !== null) return facts.run.state;
   return facts.attempted ? "attempted" : null;
 }

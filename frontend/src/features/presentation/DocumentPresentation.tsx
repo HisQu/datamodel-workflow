@@ -93,7 +93,11 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
     render();
   });
   // Hosted and not yet in the live list, or working there: either way it renders now.
-  const rendering = submission.state.status === "submitting" || run === "working" || (pending?.running === true && run === null);
+  const rendering = submission.state.status === "submitting" || run?.state === "working" || (pending?.running === true && run === null);
+  const waiting = run?.state === "waiting" || (pending?.running === false && run === null);
+  const failed = run?.state === "failed" && !rendering;
+  // The Run to open while it renders, waits for a connector to be chosen, or failed.
+  const openable = rendering || waiting || failed ? run?.threadId ?? pending?.threadId ?? null : null;
   return (
     <div className="space-y-2">
       <p className="flex flex-wrap items-center gap-2 text-xs">
@@ -107,18 +111,14 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
         )}
         {mayRender ? (
           <AppButton size="xs" variant="ghost" disabled={rendering} onClick={render}>
-            {t(run === "failed" ? "presentation.tryAgain" : page === null ? "presentation.render" : "presentation.refresh")}
+            {t(failed ? "presentation.tryAgain" : page === null ? "presentation.render" : "presentation.refresh")}
           </AppButton>
         ) : null}
         {page === null && (hold === "noPermission" || hold === "noConnector") ? <span className="app-text-muted">{t(`presentation.${hold}`)}</span> : null}
-        {run === "failed" && !rendering ? <span className="app-text-muted">{t("presentation.failed")}</span> : null}
+        {failed ? <span className="app-text-muted">{t("presentation.failed")}</span> : null}
+        {waiting ? <span className="app-text-muted">{t("presentation.saved")}</span> : null}
         {rendering ? <span className="app-text-muted">{t("presentation.rendering")}</span> : null}
-        {pending === null ? null : (
-          <>
-            {pending.running ? null : <span className="app-text-muted">{t("presentation.saved")}</span>}
-            <WorkspaceLink className="app-link" route={appPaths.thread(pending.threadId)} placement="beside">{t("presentation.openThread")}</WorkspaceLink>
-          </>
-        )}
+        {openable === null ? null : <WorkspaceLink className="app-link" route={appPaths.thread(openable)} placement="beside">{t("presentation.openThread")}</WorkspaceLink>}
       </p>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
       {hosting.state.status === "failed" ? <ErrorNotice error={hosting.state.error} onRetry={hosting.reload} compact={true} /> : null}
