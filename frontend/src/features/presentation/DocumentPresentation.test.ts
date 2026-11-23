@@ -78,7 +78,8 @@ it("keeps the refused request's own key for Try again while an earlier Run is fo
 });
 
 it("shows a failed Run with Try again, which starts one replacement under its own key", async () => {
-  vi.mocked(readThread).mockResolvedValue(runIn("failed"));
+  vi.mocked(startPresentation).mockImplementation((_project, _shown, key) => Promise.resolve(key.startsWith("retry.") ? REPLACEMENT : STARTED));
+  vi.mocked(readThread).mockImplementation((id) => Promise.resolve(id === "new-thread" ? runIn("failed") : runIn("working", id)));
   await render();
   await click("Try again");
   expect(startKeys()).toEqual([dueKey(AT), "retry.new-thread"]);
