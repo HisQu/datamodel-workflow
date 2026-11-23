@@ -2,33 +2,45 @@
   "seed": "staged:tests.e2e.rg_document_presentation_world",
   "segments": [
     {
-      "as": "historian",
-      "locale": "de-DE",
-      "width": 1440,
-      "height": 1400,
       "actions": [
         {"goto": "@document"},
-        {"until": "Ansicht in DMW", "role": "button", "exact": true, "within": 25000},
+        {"exact": true, "role": "button", "until": "Ansicht in DMW", "within": 25000},
         {
-          "until": true,
+          "dump": true,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article[data-dmw-statement]",
-          "within": 15000,
           "shot": "01-project-page-in-documents",
-          "dump": true
-        },
-        {"wait": 0, "shot": "02-project-iframe", "clip": "iframe[sandbox='allow-scripts']"},
-        {"click": "Ansicht in DMW", "role": "button", "exact": true},
-        {"until": true, "selector": "[data-statements]", "within": 15000, "shot": "03-dmw-view", "full": true},
-        {"goto": "@document"},
-        {"until": "Seite des Projekts", "role": "button", "exact": true, "within": 25000},
-        {"until": true, "selector": "[data-statements]", "within": 15000, "shot": "04-dmw-view-after-reload", "full": true},
-        {"click": "Seite des Projekts", "role": "button", "exact": true},
-        {
           "until": true,
+          "within": 15000
+        },
+        {"clip": "iframe[sandbox='allow-scripts']", "shot": "02-project-iframe", "wait": 0},
+        {"click": "Ansicht in DMW", "exact": true, "role": "button"},
+        {
+          "full": true,
+          "selector": "[data-statements]",
+          "shot": "03-dmw-view",
+          "until": true,
+          "within": 15000
+        },
+        {"goto": "@document"},
+        {"exact": true, "role": "button", "until": "Seite des Projekts", "within": 25000},
+        {
+          "full": true,
+          "selector": "[data-statements]",
+          "shot": "04-dmw-view-after-reload",
+          "until": true,
+          "within": 15000
+        },
+        {"click": "Seite des Projekts", "exact": true, "role": "button"},
+        {
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article[data-dmw-statement]",
+          "until": true,
           "within": 15000
         }
-      ]
+      ],
+      "as": "historian",
+      "height": 1400,
+      "locale": "de-DE",
+      "width": 1440
     }
   ]
 }
