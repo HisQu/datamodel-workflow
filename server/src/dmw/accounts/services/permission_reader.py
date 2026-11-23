@@ -109,10 +109,13 @@ class PermissionReader:
             else {},
         )
 
-    async def holders_in(self, project_id: ProjectId, grant: Grant) -> frozenset[UserId]:
+    async def holders_in(
+        self, project_id: ProjectId, grant: Grant, *, state: PermissionState | None = None
+    ) -> frozenset[UserId]:
         """Every account that holds `grant` in the project through its groups, with View, as
-        the permission check counts it; the installation's account left out."""
-        state = await self.whole()
+        the permission check counts it; the installation's account left out. `state` is a
+        read the caller holds, so its other answers come from the same moment."""
+        state = state if state is not None else await self.whole()
         view = Grant(Permission.VIEW)
         return frozenset(
             user.id

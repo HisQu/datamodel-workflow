@@ -179,19 +179,21 @@ class ProjectSettingsService:
         counts people only. The installation in its own project "DMW" needs no second
         reviewer: it installs only the core a release ships, which was reviewed where DMW
         is built (ADR-0037 D1; decided by Johannes 2026-10-27). In every other project it
-        is no exception. The caller has checked access to the project. The rule is read
-        before and after the groups: if it changed meanwhile, every author needs a second
-        reviewer, so a column is never read with another moment's rule."""
+        is no exception. The caller has checked access to the project. Columns and the count
+        come from one read of the groups, and the rule is read before and after it: if it
+        changed meanwhile, every author needs a second reviewer (fail closed)."""
         settings = await self.in_force(project_id)
+        state = await self._reader.whole()
         installation = await self._storage.users.find_installation()
-        members = set(await self._reader.holders_in(project_id, Grant(Permission.VIEW)))
+        members = set(
+            await self._reader.holders_in(project_id, Grant(Permission.VIEW), state=state)
+        )
         exempt = None
         if installation is not None:
             dmw = await self._storage.projects.find_installation_owned()
             if dmw is not None and dmw.id == project_id:
                 exempt = installation.id
             members.discard(installation.id)
-        state = await self._reader.whole()
         group = state.system_group(SystemGroup.PROJECT_ADMINISTRATORS, project_id)
         administrators = state.people_in(group) if group is not None else frozenset()
         settled = await self.in_force(project_id) == settings
