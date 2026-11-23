@@ -413,3 +413,86 @@ def test_a_compact_statement_said_on_two_parts_shows_once_on_each(tool: types.Mo
     factoids = list(graph.subjects(viewer.FCO.assertsEvent, provision))
     sources = sorted(str(graph.value(f, viewer.FCO.hasSource)) for f in factoids)
     assert sources == sorted(str(f.node) for f in fragments), "one card on each part"
+
+
+def test_a_second_results_vita_and_parts_are_the_pages_own(tool: types.ModuleType) -> None:
+    """Sol R1 S2, R2 N1: another accepted result names the same vita and regest by its own
+    local names; the page shows one vita, and that result's factoid on the page's regest."""
+    viewer = tool.pinned_viewer(TOOL.parents[2] / "hosted-sources/Ontology-Development")
+    example = worked_example(WORKED_EXAMPLES[0])
+    entry = "\n".join(example.texts)
+    offsets = [entry.index(text) for text in example.texts]
+
+    def other(node: Node) -> Node:
+        return URIRef(f"{node}-b") if str(node).startswith("urn:dmw:entity:") else node
+
+    regest, factoid = (
+        URIRef(f"urn:dmw:entity:{n}")
+        for n in ("Regest_RG_III_01482_1", "Factoid_Provision_Zadelman")
+    )
+    second = [
+        s
+        for s in example.statements
+        if any(t[0] in (regest, factoid) or t[2] == regest for t in s.triples)
+        and not any(
+            t[0] != regest and t[1] == RDF.type and str(t[2]).endswith("PetitionerVita")
+            for t in s.triples
+        )
+    ]
+    vita = [
+        s
+        for s in example.statements
+        if any(str(t[2]).endswith("#PetitionerVita") for t in s.triples)
+    ]
+    accepted = Graph()
+    for number, recorded in enumerate((*example.statements, *second, *vita), start=1):
+        renamed = number > len(example.statements)
+        triples = [tuple(map(other, t)) for t in recorded.triples] if renamed else recorded.triples
+        spans = [
+            (offsets[part] + start, offsets[part] + end) for part, start, end in recorded.spans
+        ]
+        _statement(accepted, number, triples, spans, entry)  # type: ignore[arg-type]
+    units = [{"unit": f"d@1#{index}", "text": text} for index, text in enumerate(example.texts)]
+
+    ours, _ = tool.page_of(
+        viewer, [], {"unit": "d@1", "text": entry}, units[:1], units[1:], accepted
+    )
+
+    native = viewer.Viewer(example.native).render()
+    assert len(re.findall(r"<option ", ours)) == len(re.findall(r"<option ", native)), "one vita"
+    assert _counts(ours)["stmt cards"] > _counts(native)["stmt cards"], "its factoid shows"
+    assert 'class="not-shown"' not in ours
+
+
+def test_an_identification_with_no_entity_on_the_page_is_named(tool: types.ModuleType) -> None:
+    """Sol R2 N2: an identification shows as a row of an entity the page draws; with none,
+    it is named under "Not shown", never lost."""
+    viewer = _viewer()
+    fco = viewer.FCO
+    identification, evidence = URIRef(f"{ENTITIES}identification"), URIRef(f"{ENTITIES}evidence")
+    accepted = Graph()
+    said = _statement(
+        accepted,
+        1,
+        [
+            (identification, fco.identifiedFrom, evidence),
+            (evidence, fco.evidencesEntity, URIRef(f"{ENTITIES}odo")),
+        ],
+        [_span("Odo")],
+    )
+    graph = Graph()
+    head, regest_text = ENTRY.split("\n")
+    fragments = tool.fragments(
+        viewer,
+        {"unit": "d@1", "text": ENTRY},
+        [{"unit": "d@1#head", "text": head}],
+        [{"unit": "d@1#subentry.1", "text": regest_text}],
+    )
+    records = tool.recorded(graph, accepted, fragments)
+    parts = tool.vita(viewer, graph, records, fragments)
+
+    _opens, not_shown = tool.project(
+        viewer, graph, records, fragments, parts, tool.kinds_of(viewer, [])
+    )
+
+    assert not_shown == [said]
