@@ -388,3 +388,15 @@ it("shows the project's page even when DMW's own view can't be read", async () =
   await render();
   expect(frame()).not.toBeNull();
 });
+
+// Review R1: once the frame has left the page DMW chose, nothing in it is listened to.
+it("opens nothing for a document the frame navigated to after the chosen page", async () => {
+  withClaim();
+  presenting([page(SHOWN, 3)]);
+  await render();
+  const own = frame()?.contentWindow ?? null;
+  act(() => { frame()?.dispatchEvent(new Event("load")); });
+  act(() => { frame()?.dispatchEvent(new Event("load")); });
+  act(() => { window.dispatchEvent(new MessageEvent("message", { data: { type: "dmw-statement", iri: claim("in").iri }, source: own, origin: "null" })); });
+  expect(workspace.open).not.toHaveBeenCalled();
+});

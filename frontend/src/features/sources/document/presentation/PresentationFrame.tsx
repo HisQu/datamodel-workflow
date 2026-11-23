@@ -33,11 +33,13 @@ export default function PresentationFrame({ page, results }: { page: HtmlPage; r
   const { theme } = useTheme();
   const workspace = useWorkspace();
   const frame = useRef<HTMLIFrameElement>(null);
+  // Documents the frame has loaded: past the first, it left the page DMW chose, and what is in it now speaks for nothing (review R1).
+  const loads = useRef(0);
   const commit = parseCollectionVersionRef(page.contentVersion)?.commit ?? null;
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       // A sandboxed page's origin is opaque: "null" is the only origin its own messages carry.
-      if (frame.current === null || event.source !== frame.current.contentWindow || event.origin !== "null") return;
+      if (frame.current === null || event.source !== frame.current.contentWindow || event.origin !== "null" || loads.current > 1) return;
       const termIri = termOfMessage(event.data);
       if (termIri !== null) {
         if (commit !== null) workspace.open(appPaths.ontology({ version: commit, termIri }), { placement: "beside" });
@@ -67,7 +69,7 @@ export default function PresentationFrame({ page, results }: { page: HtmlPage; r
       referrerPolicy="no-referrer"
       title={t("sources.document.presentation.frameTitle", { title: page.title })}
       className="h-[75vh] w-full rounded border border-[var(--app-border)]"
-      onLoad={tellDisplay}
+      onLoad={() => { loads.current += 1; tellDisplay(); }}
     />
   );
 }

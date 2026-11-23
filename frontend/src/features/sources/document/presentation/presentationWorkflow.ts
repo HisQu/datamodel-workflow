@@ -18,8 +18,12 @@ export interface Presentation {
   readonly page: HtmlPage | null;
 }
 
-/** Pages read to find the newest of the version shown among the document's pages. */
-const PAGES_READ = 20;
+/**
+ * Pages read to find the newest of the version shown among the document's pages: as many as
+ * the server lists at once (its `maximum_entries_per_page` default), so a page hides only
+ * behind that many newer renders of the same document (review R2).
+ */
+const PAGES_READ = 200;
 
 /**
  * The project's presentation of the document version `shown` (`<item id>@<blob>`), or `null`
