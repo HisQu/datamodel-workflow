@@ -1,0 +1,11 @@
+{
+  "frameTitle": "{{title}}, the project's page",
+  "openThread": "Open its Run",
+  "refresh": "Render again",
+  "render": "Render the project's page",
+  "rendered": "Page of {{when}}",
+  "rendering": "Rendering; the page shows when it is done.",
+  "saved": "Saved; open its Run to choose where it runs.",
+  "showOwn": "DMW's view",
+  "showPage": "The project's page"
+}

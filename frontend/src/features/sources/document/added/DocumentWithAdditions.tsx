@@ -27,6 +27,7 @@ import { useLiveProject } from "../../../threads/live/threadLiveContext";
 import DocumentVersionName from "../DocumentVersionName";
 import { regestDocument } from "../regest/regestProjection";
 import TextWithStatements from "../regest/TextWithStatements";
+import { DocumentPresentation, loadPresentation } from "../../../presentation";
 import { DetailLevelContext } from "../../../knowledgeData";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
@@ -65,6 +66,9 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     return { ...addedToDocument(sets, results), projection };
   }, [projectId, documentId, shown]);
   const { state, reload, refresh } = useLoad(load);
+  // The project's own page for the document, apart: a failure there leaves DMW's own view.
+  const presentation = useLoad(useCallback((signal: AbortSignal) => loadPresentation(projectId, shown, signal), [projectId, shown]));
+  const refreshPresentation = presentation.refresh;
   // A Thread about this document moved (a render, an acceptance): read what it shows again.
   const activity = documentActivity(useLiveProject(projectId, THREAD_LIST_LIMIT)?.threads ?? null, documentId);
   const seenActivity = useRef(activity);
@@ -72,7 +76,8 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     if (activity === seenActivity.current) return;
     seenActivity.current = activity;
     refresh();
-  }, [activity, refresh]);
+    refreshPresentation();
+  }, [activity, refresh, refreshPresentation]);
   const [showAll, setShowAll] = useState(false);
   const [chosenSet, setChosenSet] = useState<string | null>(null);
   const [opened, setOpened] = useState<OpenedSet | null>(null);
@@ -119,6 +124,16 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const target = chosen?.target ?? null;
   const editable = target?.kind === "item" && mayPropose ? target : null;
   const resultSources = [...inRegest];
+  const ownView = loaded === null || projected === null ? null : <TextWithStatements
+    document={projected.document}
+    partNames={projected.names}
+    project={projectId}
+    results={accepted}
+    annotations={drawn}
+    askInProject={projectId}
+    askWith={chosen === null ? null : { reference: chosen.key, name: t("chatReferences.annotations") }}
+    statementExtra={(statement) => <AnchorOutcomes anchors={loaded.projection.anchors.get(statement.key) ?? []} />}
+  />;
   return (
     <div className="space-y-2">
       {state.status === "loaded" ? null : <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} compact />}
@@ -171,16 +186,11 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
           {otherResults.map((item) => <StatementsItem key={item.source} item={item} shown={shown} />)}
         </ul>
       )}
-      {loaded === null || projected === null ? null : <TextWithStatements
-        document={projected.document}
-        partNames={projected.names}
-        project={projectId}
-        results={accepted}
-        annotations={drawn}
-        askInProject={projectId}
-        askWith={chosen === null ? null : { reference: chosen.key, name: t("chatReferences.annotations") }}
-        statementExtra={(statement) => <AnchorOutcomes anchors={loaded.projection.anchors.get(statement.key) ?? []} />}
-      />}
+      {presentation.state.status === "failed" ? <LoadStatus state={presentation.state} loadingLabel={t("sources.document.added.loading")} onRetry={presentation.reload} compact /> : null}
+      {/* Until it is known whether the project has its own page, neither view shows: no flash of the other. */}
+      {presentation.state.status === "loading" ? null : presentation.state.status === "loaded" && presentation.state.value !== null ? (
+        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose} ownView={ownView} />
+      ) : ownView}
     </div>
   );
 }
