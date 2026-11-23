@@ -21,3 +21,7 @@ just deploy-load https://<domain> seed-rg-render-update <email> <RG project ID>
 ```
 
 It stops before writing anything if any of the three items is at another version.
+
+Since 23 Nov 2026 `replaces` names the versions that first load left on the live server (its change set of 3 Nov,
+merged 4 Nov), and the load moves them to the page that equals Daniel's viewer on his own Turtle (origin/v2
+`770eeea1f`). A later load again needs the versions the server then holds: its refusal names them.
