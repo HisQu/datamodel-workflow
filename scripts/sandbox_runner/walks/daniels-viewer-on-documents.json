@@ -1,0 +1,34 @@
+{
+  "seed": "staged:tests.e2e.rg_document_presentation_world",
+  "segments": [
+    {
+      "as": "historian",
+      "locale": "de-DE",
+      "width": 1440,
+      "height": 1400,
+      "actions": [
+        {"goto": "@document"},
+        {"until": "Ansicht in DMW", "role": "button", "exact": true, "within": 25000},
+        {
+          "until": true,
+          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article[data-dmw-statement]",
+          "within": 15000,
+          "shot": "01-project-page-in-documents",
+          "dump": true
+        },
+        {"wait": 0, "shot": "02-project-iframe", "clip": "iframe[sandbox='allow-scripts']"},
+        {"click": "Ansicht in DMW", "role": "button", "exact": true},
+        {"until": true, "selector": "[data-statements]", "within": 15000, "shot": "03-dmw-view", "full": true},
+        {"goto": "@document"},
+        {"until": "Seite des Projekts", "role": "button", "exact": true, "within": 25000},
+        {"until": true, "selector": "[data-statements]", "within": 15000, "shot": "04-dmw-view-after-reload", "full": true},
+        {"click": "Seite des Projekts", "role": "button", "exact": true},
+        {
+          "until": true,
+          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article[data-dmw-statement]",
+          "within": 15000
+        }
+      ]
+    }
+  ]
+}
