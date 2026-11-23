@@ -84,8 +84,10 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
       setAttempted(requested);
       let key = requested;
       let thread = await startPresentation(projectId, shown, key);
-      // A failed Run this person already replaced leads to its replacement: the same key returns it.
-      while (readStoredString(`${RETRIED_PREFIX}${thread.threadId}`) !== null) {
+      // A failed Run this person already replaced leads to its replacement: the same key returns it. Each Run once.
+      const seen = new Set<string>();
+      while (!seen.has(thread.threadId) && readStoredString(`${RETRIED_PREFIX}${thread.threadId}`) !== null) {
+        seen.add(thread.threadId);
         key = `retry.${thread.threadId}`;
         thread = await startPresentation(projectId, shown, key);
       }
