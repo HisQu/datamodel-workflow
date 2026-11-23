@@ -260,7 +260,7 @@ def approvals_missing(
     ]
     message = "Every touched item needs an approval by one of its curators on this head."
     if second_reviewer:
-        message += " Executable items need a curator who did not write the change set."
+        message += " Executable items need an approval the project's rules count for them."
     return DmwError(
         ErrorCode.REVIEW_APPROVALS_MISSING,
         message,

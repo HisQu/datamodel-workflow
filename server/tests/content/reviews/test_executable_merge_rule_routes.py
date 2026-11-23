@@ -18,7 +18,7 @@ from dmw.seeding import DmwApiClient, SeedingFailedError
 from dmw.seeding.loader_change_sets import merge_loader_change_set
 from tests.api.project_groups import curate_kind
 from tests.api.test_pinned_library_reads import _merged
-from tests.api.test_process_contract_routes import _human_step
+from tests.api.test_process_contract_routes import _human_step, _workflow
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.content.versioning.test_change_set_routes import (
@@ -145,7 +145,7 @@ def test_an_administrators_own_approval_counts_for_their_tool_and_a_contributors
 
     # Their approval counts when someone else merges it, too.
     change_set, head, _ = _propose(client, administrator, project_id, [_tool("tool_by_ada_2")])
-    _approve(client, administrator, change_set, head)
+    assert each(_approve(client, administrator, change_set, head), "summary", "uncovered") == []
     _merged_ok(client, contributor, change_set, head)
 
     # The contributor's own approval does not count for their tool.
@@ -196,23 +196,7 @@ def test_a_workflow_beside_a_tool_counts_as_before_and_the_tool_by_its_rule(
         [_human_step("Check our draft", ["text"])],
     )
     step = str(at(step_view, "items", 0, "new"))
-    workflow: dict[str, JsonValue] = {
-        "kind": "workflow",
-        "name": "Check a fictional draft",
-        "description": "",
-        "structure": {"kind": "sequence"},
-        "steps": [
-            {
-                "key": "check",
-                "step": step,
-                "role": "main",
-                "start": "automatic",
-                "input_bindings": {},
-            }
-        ],
-        "exports": {},
-        "derived_from": None,
-    }
+    workflow = _workflow(step, "Beside a fictional tool.")
     change_set, head, items = _propose(
         client,
         contributor,
