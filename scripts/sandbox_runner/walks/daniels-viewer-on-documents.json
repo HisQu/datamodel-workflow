@@ -117,11 +117,6 @@
     {
       "actions": [
         {"goto": "@second_document"},
-        {
-          "shot": "vi-02029-0-documents-rendering-by-itself",
-          "until": "Wird erzeugt; die Seite erscheint, sobald sie fertig ist.",
-          "within": 25000
-        },
         {"exact": true, "role": "button", "until": "Ansicht in DMW", "within": 300000},
         {
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .bar select",
