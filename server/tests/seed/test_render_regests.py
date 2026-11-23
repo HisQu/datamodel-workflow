@@ -14,6 +14,9 @@ too: the real one is pinned, never copied. Fictional terms and text only."""
 from __future__ import annotations
 
 import hashlib
+import html
+import json
+import re
 import sys
 import types
 from pathlib import Path
@@ -23,8 +26,12 @@ import pytest
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDF, RDFS
 
+from tests.seed.rg_worked_examples import WORKED_EXAMPLES, worked_example
+
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Sequence
+
+    from rdflib.term import Node
 
 TOOL: Final = Path(__file__).resolve().parents[2] / "seed/rg/items/tools/render-regests.py"
 PERSON: Final = URIRef("https://example.invalid/fictional#Person")
@@ -85,15 +92,64 @@ def test_only_the_pinned_bytes_run(tool: types.ModuleType, tmp_path: Path) -> No
     assert hasattr(tool.pinned_viewer(tmp_path), "Viewer"), "CRLF and LF checkouts match"
 
 
-def test_the_page_brings_no_brand_or_language_switch_of_its_own(tool: types.ModuleType) -> None:
+def test_the_page_keeps_his_toolbar_and_tells_the_app_its_height(tool: types.ModuleType) -> None:
+    """23 Nov, "use his viewer itself": his regest choice, entity toggle, language and all three
+    levels stay; the entity marks wait for his toggle; the frame takes the page's height."""
     page = tool.embedded('<html><head></head><body><div class="bar"></div></body></html>')
 
-    assert ".bar .brand" in page
-    assert '.seg[data-key="lang"]' in page
-    assert ".bar select" in page, "one entry a page: no vita choice"
-    assert "dmw-display" in page.split("<body>")[1], "the app tells it DMW's language and colours"
-    # F94: the Technical level prints IRIs where the page shows labels; it is not offered.
-    assert '.seg[data-key="level"] button[data-v="3"], .lvl3 { display: none !important; }' in page
+    style = page.split("<style>")[1].split("</style>")[0]
+    assert ".bar" not in style, "nothing of his toolbar is hidden or restyled"
+    assert ".lvl3" not in style, "his Technical level stays"
+    script = page.split("<body>")[1]
+    assert "entity-bars" not in script, "the entity marks are his toggle's to show"
+    assert "dmw-display" in script, "the app tells it DMW's language and colours"
+    assert "dmw-presentation-height" in script
+
+
+def _counts(page: str) -> dict[str, int]:
+    """What a reader sees on the page: the cards, and the marks on the text by their kind."""
+    counts = {
+        f"{kind} cards": len(re.findall(rf'<article [^>]*class="{kind} item', page))
+        for kind in ("stmt", "reading", "entity")
+    }
+    for raw in re.findall(r'data-annos="([^"]*)"', page):
+        for mark in json.loads(html.unescape(raw)):
+            counts[f"{mark['group']} marks"] = counts.get(f"{mark['group']} marks", 0) + 1
+    return counts
+
+
+@pytest.mark.parametrize("name", WORKED_EXAMPLES)
+def test_the_page_from_dmws_records_equals_his_viewer_on_his_turtle(
+    tool: types.ModuleType, name: str
+) -> None:
+    """Johannes, 23 Nov, on the doubled statements: "yes we need to make sure we get those
+    thigns right". The same statements once each, the clause as a row of its one statement,
+    the same entities and marks, the parts' titles, dates and archive references."""
+    viewer = tool.pinned_viewer(TOOL.parents[2] / "hosted-sources/Ontology-Development")
+    example = worked_example(name)
+    entry = "\n".join(example.texts)
+    offsets = [entry.index(text) for text in example.texts]
+    accepted = Graph()
+    for number, recorded in enumerate(example.statements, start=1):
+        spans = [
+            (offsets[part] + start, offsets[part] + end) for part, start, end in recorded.spans
+        ]
+        _statement(accepted, number, recorded.triples, spans, entry)
+    units = [{"unit": f"d@1#{index}", "text": text} for index, text in enumerate(example.texts)]
+
+    ours, _ = tool.page_of(
+        viewer, [], {"unit": "d@1", "text": entry}, units[:1], units[1:], accepted
+    )
+    native = viewer.Viewer(example.native).render()
+
+    assert _counts(ours) == _counts(native)
+    assert _counts(native)["stmt cards"] > 0
+    titles = re.findall(r'<section class="source"[^>]*><header><h2>(.*?)</h2>', native)
+    assert re.findall(r'<section class="source"[^>]*><header><h2>(.*?)</h2>', ours) == titles
+    for meta in re.findall(r'<div class="meta">(.*?)</div></header>', native):
+        assert html.unescape(re.sub(r"<[^>]+>", "", meta)).strip() in html.unescape(
+            re.sub(r"<[^>]+>", "", ours)
+        )
 
 
 OA: Final = Namespace("http://www.w3.org/ns/oa#")
@@ -124,8 +180,9 @@ def _viewer() -> types.SimpleNamespace:
 def _statement(
     graph: Graph,
     number: int,
-    triples: list[tuple[URIRef, URIRef, URIRef | Literal]],
+    triples: Sequence[tuple[Node, Node, Node]],
     spans: list[tuple[int, int]],
+    entry: str = ENTRY,
 ) -> URIRef:
     """One statement as module D records it (K-9): an annotation, its targets with
     document-relative positions and quotes, and its triples."""
@@ -138,7 +195,7 @@ def _statement(
         graph.add((target, OA.hasSelector, quote))
         graph.add((position, OA.start, Literal(start)))
         graph.add((position, OA.end, Literal(end)))
-        graph.add((quote, OA.exact, Literal(ENTRY[start:end])))
+        graph.add((quote, OA.exact, Literal(entry[start:end])))
     for index, (subject, predicate, value) in enumerate(triples, start=1):
         reified = URIRef(f"{statement}/triples/{index}")
         graph.add((reified, DCTERMS.isPartOf, statement))
@@ -160,7 +217,10 @@ def test_each_accepted_statement_is_put_on_its_fragment_in_the_viewers_form(
     accepted = Graph()
     named = _statement(accepted, 1, [(odo, RDF.type, fco.Person)], [(0, 3)])
     provided = _statement(
-        accepted, 2, [(provision, RDF.type, rgo.ProvisionEvent)], [(regest_start, regest_start + 5)]
+        accepted,
+        2,
+        [(provision, RDF.type, rgo.ProvisionEvent), (provision, RDF.type, fco.Event)],
+        [(regest_start, regest_start + 5)],
     )
     granted = _statement(
         accepted,
@@ -180,14 +240,15 @@ def test_each_accepted_statement_is_put_on_its_fragment_in_the_viewers_form(
     head, regest = ENTRY.split("\n")
     fragments = tool.fragments(
         viewer,
-        graph,
         {"unit": "d@1", "text": ENTRY},
         [{"unit": "d@1#head", "text": head}],
         [{"unit": "d@1#subentry.1", "text": regest}],
     )
 
+    records = tool.recorded(graph, accepted, fragments)
+    parts = tool.vita(viewer, graph, records, fragments)
     opens, _not_shown = tool.project(
-        viewer, graph, accepted, fragments, tool.kinds_of(viewer, cards)
+        viewer, graph, records, fragments, parts, tool.kinds_of(viewer, cards)
     )
 
     head_node, regest_node = (fragment.node for fragment in fragments)
@@ -275,21 +336,24 @@ def test_a_regest_keeps_its_date_and_archive_an_institution_its_kind_and_no_stat
     head, regest_text = ENTRY.split("\n")
     fragments = tool.fragments(
         viewer,
-        graph,
         {"unit": "d@1", "text": ENTRY},
         [{"unit": "d@1#head", "text": head}],
         [{"unit": "d@1#subentry.1", "text": regest_text}],
     )
 
+    records = tool.recorded(graph, accepted, fragments)
+    parts = tool.vita(viewer, graph, records, fragments)
     opens, not_shown = tool.project(
-        viewer, graph, accepted, fragments, tool.kinds_of(viewer, cards)
+        viewer, graph, records, fragments, parts, tool.kinds_of(viewer, cards)
     )
 
     regest_node = fragments[1].node
     assert graph.value(regest_node, FCX.dateRecord) == date, "the regest's date"
     assert (date, FCX.originalExpression, Literal("24 nov. 1413")) in graph
     assert str(graph.value(regest_node, rgo.hasLocationInArchive)) == "L 168 277"
-    assert str(graph.value(regest_node, RDFS.label)) == "Regest 1", "the page names its parts"
+    assert str(graph.value(regest_node, RDFS.label)) == "Regest 1 of Odo", (
+        "the part's recorded title"
+    )
     assert (church, RDF.type, fco.Institution) in graph, "under Institutions"
     assert (church, RDF.type, fco.Person) not in graph
     assert opens.get(church) == institution

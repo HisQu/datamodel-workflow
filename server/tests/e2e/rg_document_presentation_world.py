@@ -8,7 +8,6 @@ HTML back through a test connector. No live data or LLM is needed.
 from __future__ import annotations
 
 import base64
-import json
 import shutil
 import subprocess
 from dataclasses import replace
@@ -18,8 +17,7 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Final
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from rdflib import BNode, Graph, Namespace, URIRef
-from rdflib.namespace import RDF, RDFS
+from rdflib import Graph
 
 from dmw.accounts import ProjectRole
 from dmw.api.resources import ApplicationResources
@@ -45,6 +43,7 @@ from tests.e2e.sandbox_seed import (
     staged_in_process,
     text_at,
 )
+from tests.seed.rg_worked_examples import WORKED_EXAMPLES, worked_example
 from tests.seed.seed_files import run_seed_tool
 from tests.seeding.in_process import TestClientTransport
 from tests.support import at, each
@@ -53,102 +52,45 @@ from tests.threads.tool_run_support import input_value, run_finished, run_of
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
-    from rdflib.term import Node
 
     from dmw.seeding import ProcessSeed
     from tests.e2e.sandbox_seed import Account
+    from tests.seed.rg_worked_examples import WorkedExample
 
 RG: Final = Path(__file__).resolve().parents[2] / "seed/rg"
-EXAMPLE: Final = RG / "rg-derived/items/few-shot-examples/rg-iii-01482-johannes-zadelman.json"
 TOOL: Final = "render-regests.py"
-KEY: Final = "10301482"
-FCO: Final = Namespace("https://hisqu.de/fco#")
-RGO: Final = Namespace("https://hisqu.de/rgo#")
-RGI: Final = Namespace("https://hisqu.de/rgi#")
-OA: Final = Namespace("http://www.w3.org/ns/oa#")
-C4O: Final = Namespace("http://purl.org/spar/c4o/")
+KEYS: Final = {
+    "rg-iii-01482-johannes-zadelman": "10301482",
+    "rg-vi-02029-henricus-sculteti": "10602029",
+}
+"""Each worked example's RG key; the walk names their pages `document` and `second_document`."""
 
 
-def _projection(
-    graph: Graph, parts: dict[URIRef, tuple[str, int, str]]
+def _recorded(
+    example: WorkedExample, segments: tuple[tuple[str, int], ...]
 ) -> tuple[RecordedStatement, ...]:
-    """One record per anchored factoid, reading, mention or source part."""
+    """The example's statements as accepted, each span on its part's segment of the document."""
     statements = []
-    for source, (segment, offset, text) in parts.items():
-        for evidence in sorted(set(graph.subjects(FCO.hasSource, source)) | {source}, key=str):
-            attestation = graph.value(evidence, FCO.refersToEntityAttestation)
-            described = (
-                evidence
-                if evidence == source
-                else graph.value(evidence, FCO.assertsEvent)
-                or graph.value(evidence, FCO.assertsState)
-                or graph.value(evidence, OA.hasBody)
-                or (graph.value(attestation, FCO.attestsEntity) if attestation else None)
+    for recorded in example.statements:
+        data = Graph()
+        for triple in recorded.triples:
+            data.add(triple)
+        statements.append(
+            RecordedStatement(
+                triples=tuple(sorted(data.serialize(format="nt").splitlines())),
+                evidence=tuple(
+                    RecordedEvidence(
+                        segment=segments[part][0],
+                        start=segments[part][1] + start,
+                        end=segments[part][1] + end,
+                        quote=example.texts[part][start:end],
+                    )
+                    for part, start, end in recorded.spans
+                ),
+                note="",
             )
-            if not isinstance(described, URIRef):
-                continue
-            spans = []
-            if evidence == source:
-                spans.append((0, len(text)))
-            for target in graph.objects(evidence, OA.hasTarget):
-                selectors = tuple(graph.objects(target, OA.hasSelector))
-                for selector in selectors:
-                    start, end = graph.value(selector, OA.start), graph.value(selector, OA.end)
-                    if start is not None and end is not None:
-                        spans.append((int(str(start)), int(str(end))))
-            if not spans:
-                continue
-            data = Graph()
-            for subject, predicate, value in graph.triples((described, None, None)):
-                if predicate == C4O.hasContent:
-                    continue  # The corpus holds the original text.
-                if predicate == FCO.hasParticipation:
-                    data += graph.triples((value, None, None))
-                data.add((subject, predicate, value))
-            normalized = Graph()
-            for subject, predicate, value in data:
-                normalized.add((_entity(subject), predicate, _entity(value)))
-            statements.append(
-                RecordedStatement(
-                    triples=tuple(sorted(normalized.serialize(format="nt").splitlines())),
-                    evidence=tuple(
-                        RecordedEvidence(
-                            segment=segment,
-                            start=offset + start,
-                            end=offset + end,
-                            quote=text[start:end],
-                        )
-                        for start, end in sorted(set(spans))
-                        if 0 <= start < end <= len(text)
-                    ),
-                    note=str(graph.value(evidence, RDFS.comment) or ""),
-                )
-            )
+        )
     return tuple(statements)
-
-
-def _entity(node: Node) -> Node:
-    """Use the result's local names for RG individuals and anonymous participants."""
-    if isinstance(node, BNode):
-        return URIRef(f"urn:dmw:entity:seed-{node}")
-    if isinstance(node, URIRef) and str(node).startswith(str(RGI)):
-        return URIRef("urn:dmw:entity:" + str(node).removeprefix(str(RGI)))
-    return node
-
-
-def _example() -> tuple[Graph, dict[URIRef, str]]:
-    graph = Graph().parse(data=json.loads(EXAMPLE.read_bytes())["output_turtle"], format="turtle")
-    (vita,) = graph.subjects(RDF.type, RGO.PetitionerVita)
-    head = graph.value(vita, RGO.hasVitaHead)
-    assert isinstance(head, URIRef)
-    nodes = (head, *sorted(graph.objects(vita, RGO.hasRegesta), key=str))
-    assert len(nodes) == 3
-    texts: dict[URIRef, str] = {}
-    for node in nodes:
-        assert isinstance(node, URIRef)
-        texts[node] = str(graph.value(node, C4O.hasContent))
-    assert list(texts.values()) == json.loads(EXAMPLE.read_bytes())["input_text"].splitlines()
-    return graph, texts
 
 
 def _stage(client: TestClient) -> Seed:
@@ -159,7 +101,7 @@ def _stage(client: TestClient) -> Seed:
     resources = client.app_state["application_resources"]
     assert isinstance(resources, ApplicationResources)
 
-    graph, texts = _example()
+    examples = {name: worked_example(name) for name in WORKED_EXAMPLES}
     shipped = read_process_seed(RG, without_saved_runs=True)
     items = tuple(
         item
@@ -169,13 +111,12 @@ def _stage(client: TestClient) -> Seed:
     )
     assert len([item for item in items if item.path.stem.startswith("render-")]) == 3
     assert shipped.corpus is not None
-    document_text = "\n".join(texts.values())
-    record = {"key": KEY, "text": document_text, "metadata": {}}
-    corpus = replace(
-        shipped.corpus,
-        source=None,
-        documents_json_lines=(compact_json_text(record) + "\n").encode(),
+    texts = {name: "\n".join(example.texts) for name, example in examples.items()}
+    records = "".join(
+        compact_json_text({"key": KEYS[name], "text": text, "metadata": {}}) + "\n"
+        for name, text in texts.items()
     )
+    corpus = replace(shipped.corpus, source=None, documents_json_lines=records.encode())
     subset = replace(
         shipped,
         corpus=corpus,
@@ -192,35 +133,43 @@ def _stage(client: TestClient) -> Seed:
     assert report.corpus is not None
     version = report.corpus.corpus_version
     corpus_path = f"/corpora/{report.corpus.corpus_id}/versions/{version.split('@')[1]}"
-    listing = api.json("GET", f"{corpus_path}/documents")
-    (entry,) = each(listing, "documents")
-    document = text_at(entry, "reference")
-    opened = api.json("GET", f"/content/documents/{document}")
-    segments = tuple(each(opened, "segments", "children"))
-    parts = {}
-    for (node, text), segment in zip(texts.items(), segments, strict=True):
-        start, end = int(str(at(segment, "start"))), int(str(at(segment, "end")))
-        assert document_text[start:end] == text
-        parts[node] = (f"{document}#{text_at(segment, 'path')}", start, text)
-    statements = _projection(graph, parts)
-    assert len(statements) >= 30, "The worked example has anchored events and mentions."
-
     _host_viewer(api, resources, report.project_id, shipped)
-    _accept(
-        client,
-        resources,
-        api,
-        project=report.project_id,
-        version=version,
-        document=document,
-        ada=ada,
-        statements=statements,
-    )
     world = _pair(client, api, report.project_id, ada)
-    demo = Demo(world, api, report.project_id, version, document)
-    _present(demo, len(statements))
+    documents = {}
+    for entry in each(api.json("GET", f"{corpus_path}/documents"), "documents"):
+        document = text_at(entry, "reference")
+        segments = tuple(
+            each(api.json("GET", f"/content/documents/{document}"), "segments", "children")
+        )
+        bounds = [(int(str(at(s, "start"))), int(str(at(s, "end")))) for s in segments]
+        (name,) = (
+            name
+            for name, example in examples.items()
+            if [texts[name][start:end] for start, end in bounds] == list(example.texts)
+        )
+        on = tuple(
+            (f"{document}#{text_at(segment, 'path')}", start)
+            for segment, (start, _) in zip(segments, bounds, strict=True)
+        )
+        statements = _recorded(examples[name], on)
+        _accept(
+            client,
+            resources,
+            api,
+            project=report.project_id,
+            version=version,
+            document=document,
+            ada=ada,
+            statements=statements,
+            entry=7 + WORKED_EXAMPLES.index(name),
+        )
+        _present(
+            Demo(world, api, report.project_id, version, document), len(statements), KEYS[name]
+        )
+        documents[name] = document
     reader = approved_member(api, KONRAD, Membership(report.project_id, ProjectRole.CONTRIBUTOR))
-    return Seed({"historian": reader}, {"document": f"/documents/{document}"})
+    first, second = (f"/documents/{documents[name]}" for name in WORKED_EXAMPLES)
+    return Seed({"historian": reader}, {"document": first, "second_document": second})
 
 
 def _host_viewer(
@@ -253,9 +202,10 @@ def _accept(
     document: str,
     ada: Account,
     statements: tuple[RecordedStatement, ...],
+    entry: int,
 ) -> None:
     model = api.project_content(project).latest_version
-    sample = agent_facts()
+    sample = agent_facts(output_entry=entry)
     facts = sample.model_copy(
         update={
             "project_id": project,
@@ -317,14 +267,14 @@ def _pair(client: TestClient, api: DmwApiClient, project: str, ada: Account) -> 
     return ApiWorld(client, headers, "", project, text_at(paired, "connector_id"), private, {})
 
 
-def _present(demo: Demo, statement_count: int) -> None:
+def _present(demo: Demo, statement_count: int, key: str) -> None:
     """Execute the presentation's real inputs and script using the in-process connector."""
     with connected_connector(demo.world, sorted(SERVER_FEATURES)) as connector:
         started = demo.post(
             f"/projects/{demo.project_id}/document-presentations",
             {
                 "subject": demo.entry,
-                "client_request_id": "rg-iii-01482",
+                "client_request_id": f"rg-{key}",
             },
         )
         thread = text_at(started, "thread_id")
@@ -364,7 +314,7 @@ def _present(demo: Demo, statement_count: int) -> None:
         assert at(step_outputs(demo, thread, "render"), "page", "value_kind") == "html_page"
         completed(demo, thread)
     print(  # noqa: T201 - the seed log records the accepted count and completed presentation
-        f"RG {KEY}: {statement_count} accepted statements; presentation {thread} completed."
+        f"RG {key}: {statement_count} accepted statements; presentation {thread} completed."
     )
 
 
