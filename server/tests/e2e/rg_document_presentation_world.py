@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Final
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from rdflib import Graph, Namespace, URIRef
+from rdflib import BNode, Graph, Namespace, URIRef
 from rdflib.namespace import RDF, RDFS
 
 from dmw.accounts import ProjectRole
@@ -53,6 +53,7 @@ from tests.threads.tool_run_support import input_value, run_finished, run_of
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
+    from rdflib.term import Node
 
     from dmw.seeding import ProcessSeed
     from tests.e2e.sandbox_seed import Account
@@ -106,14 +107,7 @@ def _projection(
                 data.add((subject, predicate, value))
             normalized = Graph()
             for subject, predicate, value in data:
-                normalized.add(
-                    tuple(
-                        URIRef("urn:dmw:entity:" + str(node).removeprefix(str(RGI)))
-                        if isinstance(node, URIRef) and str(node).startswith(str(RGI))
-                        else node
-                        for node in (subject, predicate, value)
-                    )
-                )
+                normalized.add((_entity(subject), predicate, _entity(value)))
             statements.append(
                 RecordedStatement(
                     triples=tuple(sorted(normalized.serialize(format="nt").splitlines())),
@@ -131,6 +125,15 @@ def _projection(
                 )
             )
     return tuple(statements)
+
+
+def _entity(node: Node) -> Node:
+    """Use the result's local names for RG individuals and anonymous participants."""
+    if isinstance(node, BNode):
+        return URIRef(f"urn:dmw:entity:seed-{node}")
+    if isinstance(node, URIRef) and str(node).startswith(str(RGI)):
+        return URIRef("urn:dmw:entity:" + str(node).removeprefix(str(RGI)))
+    return node
 
 
 def _example() -> tuple[Graph, dict[URIRef, str]]:
