@@ -56,24 +56,27 @@ we certainly can do that for the proper way" (F159).
    `connector-release` workflow builds the same, macOS included, when GitHub Actions can run.
    **The wheels from other repositories.** A release carries `embedding`, from HisQu/Embedding,
    which a build job can't reach. Its reviewed wheel is built once on a PC with access (`just
-   tool-wheels`) and its sha256 pinned in `scripts/tool_wheels.toml`; each build job gets that
-   file as an input and passes its folder with `--carry-wheels <folder>`. The build stops
+   tool-wheels`), its sha256 pinned in `scripts/tool_wheels.toml` and the file committed to
+   `connector/packaging/carried-wheels/` (78 kB; this repository is private, as Embedding is, and
+   every release already carries the wheel); each build job passes that folder with
+   `--carry-wheels <folder>`. A new pin replaces the file there. The build stops
    unless the folder holds exactly one wheel of the pinned version with the pinned digest. Its
    builds aren't reproducible, so rebuilding gives other bytes: carry the reviewed file, not a
    new build. Every build stops unless it carries a wheel of each package the manifest pins,
    in its pinned version (`connector/scripts/carried-wheels.mjs`, run by package-sea.mjs); only
    a build no tester gets passes `--without-git-wheels` to lack the Git packages' wheels. 0.1.9
    and 0.1.10 came from the `connector-release` workflow, whose runners get no reviewed wheel,
-   and nothing stopped a build without `--carry-wheels` then (#206). Since then every leg of
-   the workflow stops, so Windows and Linux come from the fleet.
+   and nothing stopped a build without `--carry-wheels` then (#206). Windows and Linux come from
+   the fleet (Johannes, 2026-11-22: what can run locally doesn't run online); the workflow's
+   Windows leg carries no wheel and stops.
    **macOS Apple Silicon** comes from the `connector-release` workflow, started by hand once
    for the pushed release commit with only macOS: `gh workflow run connector-release.yml --ref
    <branch> -f tray=true -f macos_only=true`. Take its `connector-darwin-aarch64` and
    `connector-package-darwin-aarch64` artifacts' files into the version folder. Its runner
-   can't reach HisQu/Embedding either and gets no wheel input, so the macOS leg stops too: no
-   macOS release until the reviewed wheel has a route to that runner (an open question for
-   Johannes). A macOS connector of 0.1.10 or older lacks `embedding`; a tool that pins it tells
-   the Run so, and needs a `find_links` folder there.
+   can't reach HisQu/Embedding either; it takes the reviewed wheel from the checkout (built
+   provisionally, awaiting acceptance: the wheel's route was an open question for Johannes). A
+   macOS connector of 0.1.10 or older lacks `embedding`; a tool that pins it tells the Run so,
+   and needs a `find_links` folder there.
 3. **Sign** on the PC that holds the key: `just connector-release-sign <folder>/<version>`. It
    signs each update file (`*-setup.exe`, `*.app.tar.gz`) for that version and writes
    `latest.json`, `downloads.json` and `SHA256SUMS`. Before `latest.json` names a signature, it
