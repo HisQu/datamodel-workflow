@@ -179,7 +179,10 @@ class ProjectSettingsService:
         counts people only. The installation in its own project "DMW" needs no second
         reviewer: it installs only the core a release ships, which was reviewed where DMW
         is built (ADR-0037 D1; decided by Johannes 2026-10-27). In every other project it
-        is no exception. The caller has checked access to the project."""
+        is no exception. The caller has checked access to the project. The rule is read
+        before and after the groups: if it changed meanwhile, every author needs a second
+        reviewer, so a column is never read with another moment's rule."""
+        settings = await self.in_force(project_id)
         installation = await self._storage.users.find_installation()
         members = set(await self._reader.holders_in(project_id, Grant(Permission.VIEW)))
         exempt = None
@@ -191,11 +194,14 @@ class ProjectSettingsService:
         state = await self._reader.whole()
         group = state.system_group(SystemGroup.PROJECT_ADMINISTRATORS, project_id)
         administrators = state.people_in(group) if group is not None else frozenset()
-        settings = await self.in_force(project_id)
+        settled = await self.in_force(project_id) == settings
 
         def second_reviewer_required(author: UserId) -> bool:
-            return author != exempt and executable_items_need_second_reviewer(
-                settings, administrator=author in administrators, member_count=len(members)
+            return author != exempt and (
+                not settled
+                or executable_items_need_second_reviewer(
+                    settings, administrator=author in administrators, member_count=len(members)
+                )
             )
 
         return second_reviewer_required
