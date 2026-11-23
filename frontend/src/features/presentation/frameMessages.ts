@@ -26,6 +26,19 @@ export function resultOfStatement<Result extends Pick<AcceptedResult, "statement
   return results.find((result) => result.statements.some((each) => each.iri === statement)) ?? null;
 }
 
+const HEIGHT_MESSAGE_TYPE = "dmw-presentation-height";
+const MAXIMUM_PAGE_HEIGHT = 1_000_000;
+
+/** The page's content height in CSS pixels, which the frame takes so the workspace alone
+ * scrolls; `null` for anything else, or a height that is not a bounded positive whole number. */
+export function heightOfMessage(data: unknown): number | null {
+  if (typeof data !== "object" || data === null) return null;
+  const message = data as Readonly<Record<string, unknown>>;
+  const height = message["height"];
+  if (message["type"] !== HEIGHT_MESSAGE_TYPE || typeof height !== "number") return null;
+  return Number.isInteger(height) && height > 0 && height <= MAXIMUM_PAGE_HEIGHT ? height : null;
+}
+
 function iriOfMessage(data: unknown, type: string): string | null {
   if (typeof data !== "object" || data === null) return null;
   const message = data as Readonly<Record<string, unknown>>;
