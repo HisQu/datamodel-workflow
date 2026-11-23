@@ -37,6 +37,8 @@ it("reads the newest presentation Run of the version: working or waiting wheneve
   expect(state([run("2026-11-23T08:00:00Z", "failed")], "doc@v", workflow, since)).toBeNull();
   expect(state([run("2026-11-23T08:00:00Z", "working")], "doc@v", workflow, since)).toBe("working");
   expect(state([run("2026-11-23T08:00:00Z", "offline")], "doc@v", workflow, since)).toBe("waiting");
+  expect(state([run("2026-11-23T08:00:00Z", "ready")], "doc@v", workflow, since)).toBe("waiting");
+  expect(state([run("2026-11-23T07:00:00Z", "working"), run("2026-11-23T08:00:00Z", "failed")], "doc@v", workflow, since)).toBe("working");
   expect(presentationRun([run("2026-11-23T10:00:00Z", "failed")], "doc@v", workflow, since)?.threadId).toBe("run-2026-11-23T10:00:00Z");
   expect(state([run("2026-11-23T10:00:00.500Z", "working"), run("2026-11-23T10:00:00Z", "failed")], "doc@v", workflow, since)).toBe("working");
   expect(state([run("2026-11-23T10:00:00Z", "failed"), run("2026-11-23T11:00:00Z", "working")], "doc@v", workflow, since)).toBe("working");

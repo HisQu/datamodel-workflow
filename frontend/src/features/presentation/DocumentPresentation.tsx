@@ -78,6 +78,8 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
   // Once a newer page is there, the start is done and says nothing more.
   const pending = started !== null && started.pageBefore === pageKey(page) ? started : null;
   const render = () => {
+    // A start by hand counts as this visit's start for these results, so none follows by itself.
+    attempts.add(attempt);
     submission.submit(async () => {
       const thread = await startPresentation(projectId, shown, requestKey);
       setRequestKey(newClientKey());
@@ -89,7 +91,6 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
   };
   useEffect(() => {
     if (hold !== null || attempts.has(attempt) || submission.state.status === "submitting") return;
-    attempts.add(attempt);
     render();
   });
   // Hosted and not yet in the live list, or working there: either way it renders now.
@@ -111,7 +112,7 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
         )}
         {mayRender ? (
           <AppButton size="xs" variant="ghost" disabled={rendering} onClick={render}>
-            {t(failed ? "presentation.tryAgain" : page === null ? "presentation.render" : "presentation.refresh")}
+            {t(failed || submission.state.status === "failed" ? "presentation.tryAgain" : page === null ? "presentation.render" : "presentation.refresh")}
           </AppButton>
         ) : null}
         {page === null && (hold === "noPermission" || hold === "noConnector") ? <span className="app-text-muted">{t(`presentation.${hold}`)}</span> : null}

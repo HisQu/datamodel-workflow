@@ -55,7 +55,10 @@ export interface PresentationRun {
   readonly threadId: string;
 }
 
-const ENDED: ReadonlySet<ThreadDisplayStatus> = new Set(["closed", "done", "ready"]);
+const ENDED: ReadonlySet<ThreadDisplayStatus> = new Set(["closed", "done"]);
+/** Saved for a connector to be chosen, or waiting for someone to continue it. */
+const WAITING: ReadonlySet<ThreadDisplayStatus> = new Set(["offline", "ready"]);
+const stateOf = (status: ThreadDisplayStatus): PresentationRun["state"] => (WAITING.has(status) ? "waiting" : status === "failed" ? "failed" : ENDED.has(status) ? "ended" : "working");
 
 /**
  * The newest Run of `workflow` on the version `shown`, from the project's live list: one still
@@ -66,12 +69,11 @@ export function presentationRun(threads: readonly ThreadSummary[], shown: string
   const item = itemIdOf(workflow);
   const runs = threads.filter((thread) => thread.subject === shown
     && thread.projection.workflow != null && itemIdOf(thread.projection.workflow.reference) === item);
-  const newest = runs.reduce<ThreadSummary | null>((found, thread) => (found === null || Date.parse(thread.createdAt) > Date.parse(found.createdAt) ? thread : found), null);
-  if (newest === null) return null;
-  const status = newest.projection.display_status;
-  const state = status === "offline" ? "waiting" : status === "failed" ? "failed" : ENDED.has(status) ? "ended" : "working";
-  if ((state === "failed" || state === "ended") && Date.parse(newest.createdAt) < since) return null;
-  return { state, threadId: newest.threadId };
+  const newest = (among: readonly ThreadSummary[]) => among.reduce<ThreadSummary | null>((found, thread) => (found === null || Date.parse(thread.createdAt) > Date.parse(found.createdAt) ? thread : found), null);
+  // One still working or waiting anywhere in the list wins over a newer one that failed or ended.
+  const live = newest(runs.filter((thread) => { const state = stateOf(thread.projection.display_status); return state === "working" || state === "waiting"; }));
+  const chosen = live ?? newest(runs.filter((thread) => Date.parse(thread.createdAt) >= since));
+  return chosen === null ? null : { state: stateOf(chosen.projection.display_status), threadId: chosen.threadId };
 }
 
 /** What decides whether opening the document renders its page by itself (IM-DOCUMENTS "There by default"). */

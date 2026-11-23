@@ -26,7 +26,7 @@ vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({
 vi.mock("../../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), listDocumentResults: vi.fn() }));
 vi.mock("../../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
 let live: { threads: readonly ThreadSummary[] } | undefined = { threads: [] };
-vi.mock("../../../threads/live/threadLiveContext", () => ({ useLiveProject: () => live }));
+vi.mock("../../../threads/data/useProjectThreads", () => ({ useProjectThreads: () => ({ state: live === undefined ? { status: "loading" } : { status: "loaded", value: live.threads } }) }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectDecision: vi.fn() }));
 // Labels and terms are named by their owners; here by their keys and local names.
 vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () => null }));

@@ -10,6 +10,7 @@ export { readPreparationAddress } from "./prepare/intentAddress";
 export { startPresentation } from "./prepare/startCommands";
 export { runOnOwnConnector } from "./hosting/automaticHosting";
 export { onlineConnectors } from "./hosting/routeChoices";
+export { useProjectThreads } from "./data/useProjectThreads";
 /** The window's live socket and its context, for a host that gives its own (a test's); the app's is `ThreadLiveProvider`. */
 export { ThreadLiveClient } from "./live/threadLiveClient";
 export { ThreadLiveContext } from "./live/threadLiveContext";
