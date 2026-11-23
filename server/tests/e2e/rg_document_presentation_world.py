@@ -75,7 +75,7 @@ def _projection(
     """One record per anchored factoid, reading, mention or source part."""
     statements = []
     for source, (segment, offset, text) in parts.items():
-        for evidence in sorted(set(graph.subjects(FCO.hasSource, source)) | {source}):
+        for evidence in sorted(set(graph.subjects(FCO.hasSource, source)) | {source}, key=str):
             attestation = graph.value(evidence, FCO.refersToEntityAttestation)
             described = (
                 evidence
@@ -141,9 +141,12 @@ def _example() -> tuple[Graph, dict[URIRef, str]]:
     (vita,) = graph.subjects(RDF.type, RGO.PetitionerVita)
     head = graph.value(vita, RGO.hasVitaHead)
     assert isinstance(head, URIRef)
-    nodes = (head, *sorted(graph.objects(vita, RGO.hasRegesta)))
+    nodes = (head, *sorted(graph.objects(vita, RGO.hasRegesta), key=str))
     assert len(nodes) == 3
-    texts = {node: str(graph.value(node, C4O.hasContent)) for node in nodes}
+    texts: dict[URIRef, str] = {}
+    for node in nodes:
+        assert isinstance(node, URIRef)
+        texts[node] = str(graph.value(node, C4O.hasContent))
     assert list(texts.values()) == json.loads(EXAMPLE.read_bytes())["input_text"].splitlines()
     return graph, texts
 
