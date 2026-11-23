@@ -13,6 +13,7 @@ import pytest
 
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.project import CheckedGraph, CreateItem, OntologyModuleContent
+from dmw.content.public.reviews import no_author
 from dmw.content.public.services import SystemMergeStanding
 from dmw.content.services.process.library_updates import LibraryUpdate
 from dmw.kernel.ids import ProjectId, UserId
@@ -56,7 +57,7 @@ async def _the_installation(
     _project: ProjectId, touched: Sequence[ItemLocation]
 ) -> SystemMergeStanding | None:
     """The installation's standing for a move of the DMW basis alone."""
-    return SystemMergeStanding(covered_items=frozenset(touched), second_reviewer_required=False)
+    return SystemMergeStanding(covered_items=frozenset(touched), second_reviewer_required=no_author)
 
 
 async def _pinning(content: ContentModule, library: ProjectId) -> ProjectId:

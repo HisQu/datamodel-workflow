@@ -610,12 +610,15 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   `ProjectService.create` for the limit and `creator_curates`).
 - **Merge rules.** Until ADR-0026 slice 2 classifies every change (ADR-0028-D2), only the
   `executable` row is applied: four eyes on tools and skills with code (reviews.md R-2). A
-  answers `executable_items_need_second_reviewer(project)` from that row, its stricter value
-  of the two roles, with `only_without_other_curator` read as `only_when_alone`; the API
-  hands B that one fact. This replaces the installation's former
+  answers `executable_review_rule(project)`: for each author, whether their own coverage
+  needs a second reviewer, from that row's value in their column. A member of the
+  project's Administrators group is in the project administrator column, everyone else in
+  the contributor one (ADR-0028-D3). `only_without_other_curator` reads as
+  `only_when_alone`, which counts the people with View in the project. The other six rows
+  are not applied. The API hands B that answer, and B asks it of every author whose
+  coverage it counts, the merger included. This replaces the installation's former
   `[content.reviews] executable_items_require_second_reviewer`. **Seam:** slice 2 asks A
-  for the project's `merge_rules` and the author's role per touched item, and the fact
-  goes.
+  for the project's `merge_rules` and the author's column per touched item.
 - **Library pins** (JD-2, [statement](../sources/johannes-intent-2026-10-26.md#docker-build-cache-jd-1-jd-2-jd-3-and-gta-access)). A answers
   `require_pinnable(principal, project, libraries)`: the principal reads each library, and
   its `pinning_projects` admits the project; otherwise `permission_denied`
@@ -1142,7 +1145,7 @@ Accepted by Johannes on 27 Oct (ADR-0037 D1 and D5).
   marks a person's access to the DMW project `release_only`: account administrators may read
   the project and clone its repository (`RELEASE_ONLY_ACTIONS`), nothing else; everyone else,
   its adopted members included, may do nothing there. Only the installation writes it.
-- **Four eyes** (`executable_items_need_second_reviewer`, decided by Johannes 2026-10-27):
+- **Four eyes** (`executable_review_rule`, decided by Johannes 2026-10-27):
   the installation's account is no member when the executable merge rule counts people. It
   merges without a second reviewer only in the DMW project, where it installs the core a
   release ships; in every other project it is no exception.

@@ -27,7 +27,7 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemLocation
-from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.content.public.reviews import ReviewDecisionKind, SecondReviewerRequired
 from dmw.content.public.services import PinAdmission
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
@@ -111,13 +111,12 @@ class ContentCaller(ContentReads):
             self.principal, Action.REVIEW_CHANGE, _corpus_resource(project_id, corpus_id)
         )
 
-    async def second_reviewer_required(self, project_id: ProjectId) -> bool:
-        """Whether executable items need a curator other than their author (reviews.md
-        R-2): module A answers from the project's rule, its member count and who decides
-        (ST-2). The caller has checked `read_project` in the project."""
-        return await self.accounts.project_settings.executable_items_need_second_reviewer(
-            project_id, self.principal.user_id
-        )
+    async def second_reviewer_required(self, project_id: ProjectId) -> SecondReviewerRequired:
+        """Whether an author's own coverage of executable items needs a curator other than
+        the change set's authors (reviews.md R-2): module A answers per author from the
+        project's rule, their column and the member count (ST-2). The caller has checked
+        `read_project` in the project."""
+        return await self.accounts.project_settings.executable_review_rule(project_id)
 
     async def coverage_of(
         self, project_id: ProjectId, items: Sequence[ItemLocation]

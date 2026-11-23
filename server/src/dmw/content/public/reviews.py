@@ -81,7 +81,12 @@ from dmw.content.reviews.model import (
 )
 from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
-from dmw.content.reviews.rules import merge_approvers
+from dmw.content.reviews.rules import (
+    SecondReviewerRequired,
+    every_author,
+    merge_approvers,
+    no_author,
+)
 from dmw.content.reviews.shape_violations import ShapeViolation, ShapeViolations
 from dmw.content.reviews.subjects import ReviewSubject
 from dmw.content.reviews.units import ReviewUnit, UnitChange, UnitKind
@@ -172,6 +177,7 @@ __all__ = [
     "ReviewSummary",
     "ReviewUnit",
     "ReviewView",
+    "SecondReviewerRequired",
     "ShapeViolation",
     "ShapeViolations",
     "SubjectKind",
@@ -185,6 +191,8 @@ __all__ = [
     "UnitChange",
     "UnitKind",
     "VersionBump",
+    "every_author",
     "merge_approvers",
+    "no_author",
     "review_actions",
 ]

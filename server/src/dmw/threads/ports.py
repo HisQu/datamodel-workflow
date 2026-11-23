@@ -10,7 +10,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping, Sequence
+    from collections.abc import Callable, Collection, Mapping, Sequence
 
     from pydantic import JsonValue
 
@@ -140,8 +140,9 @@ class CuratorStanding:
     covered_items: frozenset[ItemLocation]
     grants: tuple[str, ...]
     """The curator assignments that cover them now, for the decision to keep (Q-67)."""
-    second_reviewer_required: bool
-    """Executable items need a curator other than their author (R-2)."""
+    second_reviewer_required: Callable[[UserId], bool]
+    """Whether an author's own coverage of executable items needs a second reviewer (R-2):
+    module A's answer per author (accounts.md ST-2)."""
 
 
 class ChangeSetCuration(Protocol):

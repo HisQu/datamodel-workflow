@@ -91,7 +91,7 @@ still count; the decision names who approved and what they covered then (Q-67).
 
 **Executable items (security review H-1, 2026-10-20; ADR-0028).** A tool runs on the PC
 of whoever hosts a Thread, so in a shared project its author must not be its only
-reviewer. Executable changes use the executable row of the same project policy.
+reviewer, unless the project's rule allows it for that author's column. Executable changes use the executable row of the same project policy.
 Classification uses both sides of the diff (ADR-0028 D2), including deleted skills.
 `creator_curates` assigns curators (after the switch to groups as permission sets: puts the
 creator in the project's Curators; ADR-0028's 1 Nov amendment); it grants no separate
@@ -101,6 +101,9 @@ remain executable; text-only skills are `process` changes. Bundled tools are als
 as tools themselves. Where the policy refuses an author's own coverage,
 `review_approvals_missing` also lists `second_reviewer_items`
 ([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)).
+Applied today: only the executable row, by the column of the author whose approval or
+merge is counted (project administrator or contributor). Other items of the same change
+set, a Workflow beside a tool included, count as for any curator.
 
 ### R-3 · Inconsistency and new shapes violations block a merge; other open findings need an acknowledgement (Q-40)
 

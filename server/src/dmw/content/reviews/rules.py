@@ -120,6 +120,21 @@ def _process_results(run: CheckRun | None) -> tuple[CheckResult, ...]:
     return report.results if report is not None else ()
 
 
+type SecondReviewerRequired = Callable[[UserId], bool]
+"""Module A's four-eyes answer per author (accounts.md ST-2): whether their own coverage of
+the executable items of a change set they wrote does not count (R-2)."""
+
+
+def every_author(_author: UserId) -> bool:
+    """The strict answer, for a reader that did not ask module A."""
+    return True
+
+
+def no_author(_author: UserId) -> bool:
+    """Four eyes do not apply."""
+    return False
+
+
 @dataclass(frozen=True, slots=True)
 class ReviewRestrictions:
     authors: frozenset[UserId] = frozenset()
@@ -245,7 +260,7 @@ def approvals_missing(
     ]
     message = "Every touched item needs an approval by one of its curators on this head."
     if second_reviewer:
-        message += " Executable items need a curator who did not write the change set."
+        message += " Executable items need an approval the project's rules count for them."
     return DmwError(
         ErrorCode.REVIEW_APPROVALS_MISSING,
         message,

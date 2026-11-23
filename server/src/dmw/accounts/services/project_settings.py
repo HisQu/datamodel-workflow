@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.permission_sets import Grant, Permission
+from dmw.accounts.domain.permission_sets import Grant, Permission, SystemGroup
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.project_settings import (
     ProjectRuleName,
@@ -28,7 +28,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ProjectRulesChanged
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
@@ -171,25 +171,42 @@ class ProjectSettingsService:
             if not await self._storage.permission_events.settings_records(project.id):
                 await self.record_new_project(project.id, actor=None)
 
-    async def executable_items_need_second_reviewer(
-        self, project_id: ProjectId, deciding: UserId | None = None
-    ) -> bool:
-        """The four-eyes fact for module B (ST-2), from the merge rules' `executable` row,
-        counting people only. The installation, `deciding` in its own project "DMW", needs
-        no second reviewer: it installs only the core a release ships, which was reviewed
-        where DMW is built (ADR-0037 D1; decided by Johannes 2026-10-27). In every other
-        project it is no exception. The caller has checked access to the project."""
+    async def executable_review_rule(self, project_id: ProjectId) -> Callable[[UserId], bool]:
+        """The four-eyes fact for module B (ST-2), per author: whether their own coverage of
+        executable items needs a second reviewer, from the merge rules' `executable` row in
+        their column. A member of the project's Administrators group is in the project
+        administrator column, everyone else in the contributor one (ADR-0028-D3); "alone"
+        counts people only. The installation in its own project "DMW" needs no second
+        reviewer: it installs only the core a release ships, which was reviewed where DMW
+        is built (ADR-0037 D1; decided by Johannes 2026-10-27). In every other project it
+        is no exception. The caller has checked access to the project. Columns and the count
+        come from one read of the groups, and the rule is read before and after it: if it
+        changed meanwhile, every author needs a second reviewer (fail closed)."""
+        settings = await self.in_force(project_id)
+        state = await self._reader.whole()
         installation = await self._storage.users.find_installation()
-        members = set(await self._reader.holders_in(project_id, Grant(Permission.VIEW)))
-        if installation is not None:
-            if deciding == installation.id:
-                dmw = await self._storage.projects.find_installation_owned()
-                if dmw is not None and dmw.id == project_id:
-                    return False
-            members.discard(installation.id)
-        return executable_items_need_second_reviewer(
-            await self.in_force(project_id), member_count=len(members)
+        members = set(
+            await self._reader.holders_in(project_id, Grant(Permission.VIEW), state=state)
         )
+        exempt = None
+        if installation is not None:
+            dmw = await self._storage.projects.find_installation_owned()
+            if dmw is not None and dmw.id == project_id:
+                exempt = installation.id
+            members.discard(installation.id)
+        group = state.system_group(SystemGroup.PROJECT_ADMINISTRATORS, project_id)
+        administrators = state.people_in(group) if group is not None else frozenset()
+        settled = await self.in_force(project_id) == settings
+
+        def second_reviewer_required(author: UserId) -> bool:
+            return author != exempt and (
+                not settled
+                or executable_items_need_second_reviewer(
+                    settings, administrator=author in administrators, member_count=len(members)
+                )
+            )
+
+        return second_reviewer_required
 
     async def require_pinnable(
         self, principal: Principal, project_id: ProjectId, libraries: Iterable[ProjectId]

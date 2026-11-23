@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.reviews.rules import SecondReviewerRequired
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.reviews.reviews import ReviewService
     from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
@@ -34,7 +35,7 @@ class SystemMergeStanding:
     composition gives it: what the review's merge takes from a curator (reviews.md R-2)."""
 
     covered_items: frozenset[ItemLocation]
-    second_reviewer_required: bool
+    second_reviewer_required: SecondReviewerRequired
 
 
 type StandingOf = Callable[

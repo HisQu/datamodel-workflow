@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.content.public.reviews import ReviewDecisionKind, no_author
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
@@ -280,7 +280,7 @@ async def test_a_stale_holder_is_refused_after_the_new_holder_was_refused(
             acknowledgement=None,
             reason="Fictional late merge.",
             actor=next(iter(curators)),
-            second_reviewer_required=False,
+            second_reviewer_required=no_author,
             fence=stalled.token,
         )
     assert stale.value.code is ErrorCode.CONTENT_VERSION_CONFLICT

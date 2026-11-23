@@ -16,6 +16,7 @@ from dmw.content.public.reviews import (
     ReviewDecision,
     ReviewDecisionId,
     ReviewDecisionKind,
+    no_author,
 )
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.reviews.reviews import ReviewService
@@ -86,7 +87,7 @@ async def test_a_stale_holder_cannot_record_merge_intent(
                 acknowledgement=acknowledgement,
                 reason="Fictional stale merge.",
                 actor=MODEL_CURATOR,
-                second_reviewer_required=False,
+                second_reviewer_required=no_author,
                 fence=_STALE,
             )
 
