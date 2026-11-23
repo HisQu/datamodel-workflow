@@ -95,7 +95,7 @@ from dmw.content.project.item_kinds import (
 from dmw.content.project.question_folds import QuestionFold
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
-from dmw.content.rdf.terms import SKOS_NAMESPACE, BlankNode, RdfTriple
+from dmw.content.rdf.terms import SKOS_NAMESPACE, BlankNode, RdfTriple, n_triples_line
 from dmw.content.rdf.terms import Iri as RdfIri
 from dmw.content.rdf.terms import Literal as RdfLiteral
 from dmw.content.services.project.ontology_releases import PreparedRelease
@@ -188,6 +188,7 @@ __all__ = [
     "annotation_set_basis",
     "canonical_graph",
     "fitted_name",
+    "n_triples_line",
     "output_value_problems",
     "read_item_file",
 ]

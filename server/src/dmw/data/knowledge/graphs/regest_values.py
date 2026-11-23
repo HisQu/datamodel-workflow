@@ -15,6 +15,8 @@ class RegestSource:
     start: int | None
     end: int | None
     parents: tuple[str, ...]
+    kind: str | None = None
+    ordinal: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +37,17 @@ class RegestNode:
     label: str | None
     anchors: tuple[RegestAnchor, ...]
     members: tuple[RdfTriple, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class GraphStatement:
+    """Members as N-Triples lines in the writer's order; what it shows as is the view's call."""
+
+    number: int
+    key: str
+    note: str
+    members: tuple[str, ...]
+    anchors: tuple[RegestAnchor, ...]
 
 
 @dataclass(frozen=True, slots=True)

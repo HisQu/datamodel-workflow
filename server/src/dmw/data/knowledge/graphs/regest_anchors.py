@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.project import BlankNode, CanonicalGraph, RdfIri, RdfLiteral
 from dmw.data.knowledge.graphs.regest_values import RegestAnchor, RegestSource
-from dmw.kernel.dmw_terms import END, START
+from dmw.kernel.dmw_terms import END, ORDINAL, SEGMENT_TYPE, START
 from dmw.kernel.rdf_vocabularies import DCTERMS, OA, RDF_TYPE, SCHEMA, XSD
 
 if TYPE_CHECKING:
@@ -59,9 +59,10 @@ def sources_in(index: GraphIndex) -> dict[str, RegestSource]:
         text = index.one(key, SCHEMA["text"])
         if isinstance(text, RdfLiteral):
             parents = tuple(index.key(v) for v in index.objects(key, DCTERMS["isPartOf"]))
-            sources[key] = RegestSource(
-                key, text.lexical_form, index.integer(key, START), index.integer(key, END), parents
-            )
+            kind = index.one(key, SEGMENT_TYPE)
+            label = kind.lexical_form if isinstance(kind, RdfLiteral) else None
+            start, end, ordinal = (index.integer(key, p) for p in (START, END, ORDINAL))
+            sources[key] = RegestSource(key, text.lexical_form, start, end, parents, label, ordinal)
     return sources
 
 

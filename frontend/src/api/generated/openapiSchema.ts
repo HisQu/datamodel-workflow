@@ -3905,7 +3905,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A document's recorded graphs with their pinned TBox and profile */
+        /** A document's recorded statements, read from their graphs */
         get: operations["read_regest_api_projects__project_id__knowledge_data_regest_view_get"];
         put?: never;
         post?: never;
@@ -15966,6 +15966,37 @@ export interface components {
             /** Roles */
             roles: ("statement" | "part")[];
         };
+        /**
+         * RegestRecordedBody
+         * @description The graphs' source text once, then each result's statements (IM-DOCUMENTS); the web
+         *     app's shared instance-data view decides which read as numbered statements.
+         */
+        RegestRecordedBody: {
+            /** Results */
+            results: components["schemas"]["RegestRecordedResultBody"][];
+            /** Sources */
+            sources: components["schemas"]["RegestSource"][];
+        };
+        /** RegestRecordedResultBody */
+        RegestRecordedResultBody: {
+            /** Accepted */
+            accepted: boolean;
+            /**
+             * Model
+             * @description The exact data-model version the data was written against.
+             */
+            model: string;
+            /**
+             * Source
+             * @description The result key, which opens the result's own page.
+             */
+            source: string;
+            /**
+             * Statements
+             * @description By their numbers in the result.
+             */
+            statements: components["schemas"]["RegestStatementBody"][];
+        };
         /** RegestRelation */
         RegestRelation: {
             /** Label */
@@ -15989,12 +16020,37 @@ export interface components {
             end: number | null;
             /** Key */
             key: string;
+            /** Kind */
+            kind?: string | null;
+            /** Ordinal */
+            ordinal?: number | null;
             /** Parents */
             parents: string[];
             /** Start */
             start: number | null;
             /** Text */
             text: string;
+        };
+        /**
+         * RegestStatementBody
+         * @description Placed anchors are its evidence; every outcome stays a diagnostic for Technical.
+         */
+        RegestStatementBody: {
+            /** Anchors */
+            anchors: components["schemas"]["RegestAnchor"][];
+            /** Evidence */
+            evidence: components["schemas"]["dmw__api__routes__data__bodies__EvidenceBody"][];
+            /** Iri */
+            iri: string;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /**
+             * Triples
+             * @description N-Triples lines with the individuals' stable IRIs.
+             */
+            triples: string[];
         };
         /** RegestView */
         RegestView: {
@@ -41190,9 +41246,7 @@ export interface operations {
                 document: string;
                 sources?: string[] | null;
             };
-            header?: {
-                "accept-language"?: string | null;
-            };
+            header?: never;
             path: {
                 project_id: string;
             };
@@ -41206,7 +41260,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegestDocumentBody"];
+                    "application/json": components["schemas"]["RegestRecordedBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

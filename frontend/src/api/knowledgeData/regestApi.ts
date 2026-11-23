@@ -1,56 +1,44 @@
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readInstanceStatement } from "./knowledgeDataDecoders";
+import type { AcceptedResult } from "./lensDecoders";
 
-export type RegestView = ApiSchema<"RegestView">;
-export type RegestDocument = ApiSchema<"RegestDocumentBody">;
-type Triple = RegestView["triples"][number];
-type Term = Triple["object"];
-const iri = (value: unknown) => ({ value: readString(readObject(value, "IRI"), "value") });
+export type RegestSource = ApiSchema<"RegestSource">;
+export type RegestAnchor = ApiSchema<"RegestAnchor">;
+
+/** A document's recorded results as their graphs hold them (IM-DOCUMENTS): the text once, then each result. */
+export interface RecordedRegest {
+  readonly sources: readonly RegestSource[];
+  readonly results: readonly (AcceptedResult & { readonly accepted: boolean })[];
+  /** Every OA anchor outcome by statement key (`<result>#<number>`), for the Technical level. */
+  readonly anchors: ReadonlyMap<string, readonly RegestAnchor[]>;
+}
+
 const strings = (value: unknown) => readArray(value, "strings", (item) => readString({ item }, "item"));
-function term(value: unknown): Term {
-  const row = readObject(value, "RDF term");
-  if ("lexical_form" in row) return { lexical_form: readString(row, "lexical_form"), datatype: iri(row["datatype"]), language: readNullableString(row, "language") };
-  return "label" in row ? { label: readString(row, "label") } : iri(row);
+function readSource(value: unknown): RegestSource {
+  const source = readObject(value, "source");
+  return { key: readString(source, "key"), text: readString(source, "text"), start: readNullableInteger(source, "start"), end: readNullableInteger(source, "end"), parents: strings(source["parents"]), kind: readNullableString(source, "kind"), ordinal: readNullableInteger(source, "ordinal") };
 }
-function triple(value: unknown): Triple {
-  const row = readObject(value, "triple");
-  const subject = readObject(row["subject"], "subject");
-  return { subject: "label" in subject ? { label: readString(subject, "label") } : iri(subject), predicate: iri(row["predicate"]), object: term(row["object"]) };
+function readAnchor(value: unknown): RegestAnchor {
+  const anchor = readObject(value, "anchor");
+  return { target: readNullableString(anchor, "target"), source: readNullableString(anchor, "source"), start: readNullableInteger(anchor, "start"), end: readNullableInteger(anchor, "end"), quote: readNullableString(anchor, "quote"), status: readOneOf(anchor, "status", ["placed", "missing", "invalid", "ambiguous"]) };
 }
-export function readRegest(value: unknown): RegestView {
-  const row = readObject(value, "regest");
-  return {
-    sources: readArray(row["sources"], "sources", (value) => {
-      const source = readObject(value, "source");
-      return { key: readString(source, "key"), text: readString(source, "text"), start: readNullableInteger(source, "start"), end: readNullableInteger(source, "end"), parents: strings(source["parents"]) };
-    }),
-    nodes: readArray(row["nodes"], "nodes", (value) => {
-      const node = readObject(value, "node");
-      return {
-        key: readString(node, "key"), label: readNullableString(node, "label"), classes: strings(node["classes"]),
-        roles: readArray(node["roles"], "roles", (role) => readOneOf({ role }, "role", ["statement", "part"])),
-        members: readArray(node["members"], "members", triple),
-        anchors: readArray(node["anchors"], "anchors", (value) => {
-          const anchor = readObject(value, "anchor");
-          return { target: readNullableString(anchor, "target"), source: readNullableString(anchor, "source"), start: readNullableInteger(anchor, "start"), end: readNullableInteger(anchor, "end"), quote: readNullableString(anchor, "quote"), status: readOneOf(anchor, "status", ["placed", "missing", "invalid", "ambiguous"]) };
-        }),
-      };
-    }),
-    relations: readArray(row["relations"], "relations", (value) => {
-      const edge = readObject(value, "relation");
-      return { source: readString(edge, "source"), predicate: readString(edge, "predicate"), target: readString(edge, "target"), label: readNullableString(edge, "label") };
-    }),
-    triples: readArray(row["triples"], "triples", triple),
-    labels: readArray(row["labels"], "labels", (value): [string, string] => {
-      const pair = readArray(value, "label pair", (item) => readString({ item }, "item"));
-      return [readString({ key: pair[0] }, "key"), readString({ label: pair[1] }, "label")];
-    }),
-  };
+export function readRecordedRegest(value: unknown): RecordedRegest {
+  const body = readObject(value, "regest");
+  const anchors = new Map<string, readonly RegestAnchor[]>();
+  const results = readArray(body["results"], "results", (value) => {
+    const result = readObject(value, "regest result");
+    const source = readString(result, "source");
+    const statements = readArray(result["statements"], "statements", (value) => {
+      const statement = readInstanceStatement(value);
+      anchors.set(`${source}#${String(statement.number)}`, readArray(readObject(value, "statement")["anchors"], "anchors", readAnchor));
+      return statement;
+    });
+    return { source, model: readString(result, "model"), accepted: readBoolean(result, "accepted"), statements };
+  });
+  return { sources: readArray(body["sources"], "sources", readSource), results, anchors };
 }
-export function getRegest(project: string, document: string, signal?: AbortSignal, sources: readonly string[] | null = null): Promise<RegestDocument> {
-  return requestJson({ method: "GET", path: withQuery(`/projects/${encodeURIComponent(project)}/knowledge-data/regest-view`, { document, sources }), signal, decodeResponse: (value) => ({ views: readArray(readObject(value, "regest document")["views"], "views", (value) => {
-    const item = readObject(value, "regest result");
-    return { source: readNullableString(item, "source"), view: readRegest(item["view"]) };
-  }) }) });
+export function getRegest(project: string, document: string, signal?: AbortSignal, sources: readonly string[] | null = null): Promise<RecordedRegest> {
+  return requestJson({ method: "GET", path: withQuery(`/projects/${encodeURIComponent(project)}/knowledge-data/regest-view`, { document, sources }), signal, decodeResponse: readRecordedRegest });
 }

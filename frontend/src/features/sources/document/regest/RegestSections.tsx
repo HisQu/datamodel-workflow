@@ -30,6 +30,7 @@ export interface RegestSectionsProps {
   readonly readings: ValueReadings | undefined;
   /** The regest's statements by what each is about, the same as beside the text, so a conclusion names them too. */
   readonly references?: StatementReferences;
+  readonly partNames?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -37,7 +38,7 @@ export interface RegestSectionsProps {
  * persons, places and benefices (`render_vita`). Both follow the project's view profile (C-B7 AB-5)
  * and the regest's focus, so a card or a premise leads to the words and line it stands for.
  */
-export default function RegestSections({ document, lines, conclusions, labels, numbers, focus, profile, cards, individuals, placement, askInProject, extra, readings, references }: RegestSectionsProps) {
+export default function RegestSections({ document, lines, conclusions, labels, numbers, focus, profile, cards, individuals, placement, askInProject, extra, readings, references, partNames }: RegestSectionsProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const shown = useMemo(() => [...lines, ...conclusions.map((conclusion) => conclusion.line)], [lines, conclusions]);
@@ -89,7 +90,7 @@ export default function RegestSections({ document, lines, conclusions, labels, n
           references={references}
         />
       )}
-      <EntityCards groups={groups} labelOf={labelOf} numbered={(key) => numbers.has(key)} focus={focus}terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} />
+      <EntityCards groups={groups} labelOf={labelOf} numbered={(key) => numbers.has(key)} focus={focus} terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} partNames={partNames} />
     </>
   );
 }

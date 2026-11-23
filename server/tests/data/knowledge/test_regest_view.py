@@ -7,8 +7,16 @@ from typing import Final
 import pytest
 
 from dmw.content.public.process import AboxView
-from dmw.content.public.project import RdfLiteral
-from dmw.data import RegestView, project_regest_turtle
+from dmw.content.public.project import OxigraphRdfSyntax, RdfLiteral, canonical_graph
+from dmw.data import (
+    KnowledgeIris,
+    RegestView,
+    project_regest_turtle,
+    recorded_statements,
+    regest_sources,
+)
+from dmw.kernel.ids import ThreadId
+from dmw.kernel.refs import ThreadEntryRef
 
 PREFIXES: Final = """
 @prefix e: <https://example.invalid/> .
@@ -150,3 +158,45 @@ def test_segment_anchor_cannot_contradict_its_document() -> None:
     anchor = next(n for n in project(text).nodes if n.key.endswith("/s")).anchors[0]
     assert (anchor.start, anchor.end) == (None, None)
     assert anchor.status == "invalid"
+
+
+def test_recorded_statements_keep_every_wrapper_order_and_failed_anchor() -> None:
+    # Spec: #202 steps 1-2: the recorded read hands every same-class wrapper with members
+    # to the shared view (which decides what is numbered), members in the writer's order,
+    # and keeps a failed anchor as a diagnostic instead of dropping the statement.
+    key = ThreadEntryRef(ThreadId.generate(), 3)
+    iris = KnowledgeIris("https://dmw.example.invalid/id")
+
+    def at(number: int, *rest: int) -> str:
+        node = iris.statement(key, number)
+        return f"<{(iris.statement_triple(key, number, rest[0]) if rest else node).value}>"
+
+    abox = f"""
+e:doc schema:text "Ada gave Bob a mill" ; dmwt:start 0 ; dmwt:end 19 .
+{at(1)} a e:Recorded ; rdfs:comment "a gift" ; oa:hasTarget e:t1 .
+e:t1 oa:hasSource e:doc ; oa:hasSelector e:p1 .
+e:p1 a oa:TextPositionSelector ; oa:start 0 ; oa:end 8 .
+{at(1, 2)} rdf:subject e:gift ; rdf:predicate e:recipient ; rdf:object e:bob ;
+    dct:isPartOf {at(1)} .
+{at(1, 1)} rdf:subject e:gift ; rdf:predicate e:giver ; rdf:object e:ada ; dct:isPartOf {at(1)} .
+{at(2)} a e:Recorded ; oa:hasTarget e:t2 .
+e:t2 oa:hasSource e:doc ; oa:hasSelector e:p2 .
+e:p2 a oa:TextPositionSelector ; oa:start 9 ; oa:end 40 .
+{at(2, 1)} rdf:subject e:bob ; rdf:predicate rdfs:label ; rdf:object "Bob" ; dct:isPartOf {at(2)} .
+{at(3)} a e:Recorded ; oa:hasTarget e:t1 .
+"""
+    syntax = OxigraphRdfSyntax()
+    graph = canonical_graph(
+        syntax.parse_turtle((PREFIXES + abox).encode(), maximum_triples=1000).triples, syntax
+    )
+    first, second = recorded_statements(graph, iris, key, range(1, 5))
+    assert (first.number, first.key, first.note) == (1, at(1)[1:-1], "a gift")
+    e = "https://example.invalid/"
+    assert first.members == (
+        f"<{e}gift> <{e}giver> <{e}ada> .",
+        f"<{e}gift> <{e}recipient> <{e}bob> .",
+    )
+    assert [(a.status, a.start, a.end) for a in first.anchors] == [("placed", 0, 8)]
+    assert second.members == (f'<{e}bob> <http://www.w3.org/2000/01/rdf-schema#label> "Bob" .',)
+    assert [a.status for a in second.anchors] == ["invalid"]
+    assert [s.key for s in regest_sources(graph)] == [f"{e}doc"]

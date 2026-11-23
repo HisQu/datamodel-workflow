@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
-import { getRegest } from "../../../../api/knowledgeData/regestApi";
+import { getRegest, type RegestAnchor } from "../../../../api/knowledgeData/regestApi";
 import { THREAD_LIST_LIMIT } from "../../../../api/threads/threadsApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 import { isAllowed } from "../../../../api/access/decisions";
@@ -25,7 +25,9 @@ import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../../knowledgeData/results/OpenReview";
 import { useLiveProject } from "../../../threads/live/threadLiveContext";
 import DocumentVersionName from "../DocumentVersionName";
-import ProjectedRegest from "../regest/ProjectedRegest";
+import { regestDocument } from "../regest/regestProjection";
+import TextWithStatements from "../regest/TextWithStatements";
+import { DetailLevelContext } from "../../../knowledgeData";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
 import { documentActivity } from "./documentActivity";
@@ -93,7 +95,8 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     }),
     [chosen, shown, labels],
   );
-  const accepted = loaded?.projection.views.flatMap(({ source }) => source === null ? [] : [{ source }]) ?? [];
+  const accepted = loaded?.projection.results ?? [];
+  const projected = useMemo(() => loaded === null ? null : regestDocument(loaded.projection, document), [loaded, document]);
 
   if (opened !== null) {
     // Chat asks about the version on screen: while editing, the one the editor opened on (Sol S6).
@@ -168,12 +171,15 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
           {otherResults.map((item) => <StatementsItem key={item.source} item={item} shown={shown} />)}
         </ul>
       )}
-      {loaded === null ? null : <ProjectedRegest
-        document={document}
-        view={loaded.projection}
+      {loaded === null || projected === null ? null : <TextWithStatements
+        document={projected.document}
+        partNames={projected.names}
+        project={projectId}
+        results={accepted}
         annotations={drawn}
         askInProject={projectId}
         askWith={chosen === null ? null : { reference: chosen.key, name: t("chatReferences.annotations") }}
+        statementExtra={(statement) => <AnchorOutcomes anchors={loaded.projection.anchors.get(statement.key) ?? []} />}
       />}
     </div>
   );
@@ -235,6 +241,12 @@ function TargetLink({ target }: { target: AddedTarget }) {
     case "item":
       return <WorkspaceLink className="app-link text-xs" route={appPaths.item(target.reference)} title={t("sources.document.added.openItemHint")}>{t("sources.document.added.openItem")}</WorkspaceLink>;
   }
+}
+
+/** Where each of a statement's anchors landed in the graph's text, at the technical level only. */
+function AnchorOutcomes({ anchors }: { anchors: readonly RegestAnchor[] }) {
+  if (useContext(DetailLevelContext) !== "technical") return null;
+  return <ul className="app-text-muted break-all text-xs">{anchors.map((anchor, index) => <li key={index}><code>{[anchor.status, anchor.source, anchor.start === null ? null : `${String(anchor.start)}–${String(anchor.end)}`, anchor.target].filter((part) => part !== null).join(" ")}</code></li>)}</ul>;
 }
 
 function threadEntryPath(entry: string): string {

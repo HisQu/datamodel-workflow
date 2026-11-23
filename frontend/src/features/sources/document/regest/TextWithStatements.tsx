@@ -38,6 +38,8 @@ interface TextWithStatementsProps {
   readonly askWith: Omit<ChatReference, "quote"> | null;
   /** What a statement's line also shows, such as the parts of a vita it came from. */
   readonly statementExtra?: (statement: PlacedStatement) => ReactNode;
+  /** Part names for a text read from its graph, whose part keys are not addresses to show or open. */
+  readonly partNames?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -48,7 +50,7 @@ interface TextWithStatementsProps {
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
  */
-export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks }: TextWithStatementsProps) {
+export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -127,13 +129,14 @@ export default function TextWithStatements({ document, project, results, annotat
     // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
     // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans"), in
     // every part its words cross. Packing and identity belong to the shared annotation layout.
+    // Only a numbered statement's own words carry its bar; a name-only record its line absorbs does not (#202 step 2).
     return drawn.map((mark) => {
-      const label = statementLabels.get(mark.key);
+      const label = numbers.has(mark.key) ? statementLabels.get(mark.key) : undefined;
       if (label === undefined) return mark;
       const tone = statementTones.get(mark.key);
       return { ...mark, label, ...(tone === undefined ? {} : { tone }) };
     });
-  }, [results, shown, statementLabels, statementTones]);
+  }, [results, shown, statementLabels, statementTones, numbers]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -177,6 +180,8 @@ export default function TextWithStatements({ document, project, results, annotat
       <RegestHeader summary={profile === null || lines.length === 0 ? null : summary} {...readability} />
       <DocumentParts
         segmentLinks={segmentLinks}
+        projected={partNames !== undefined}
+        names={partNames}
         heads={heads}
         document={document}
         annotations={annotations}
@@ -208,6 +213,7 @@ export default function TextWithStatements({ document, project, results, annotat
           references={references}
           extra={statementExtra}
           readings={readings}
+          partNames={partNames}
         />
       )}
       </DetailLevelContext.Provider>

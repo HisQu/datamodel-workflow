@@ -17,6 +17,8 @@ interface EntityCardsProps {
   readonly focus: EvidenceFocus;
   /** The terms of the data model version the statements were written against, which name the classes. */
   readonly terms: { readonly commit: string | null; readonly cards: TermCards | null };
+  /** Part names for a text read from its graph, whose keys are never shown. */
+  readonly partNames?: ReadonlyMap<string, string> | undefined;
 }
 
 /**
@@ -24,7 +26,7 @@ interface EntityCardsProps {
  * profile, a card for each entity with its words in the text and the statements about it. Each
  * follows into the text as the statement's own line does. No entities, no section.
  */
-export default function EntityCards({ groups, labelOf, numbered, focus, terms }: EntityCardsProps) {
+export default function EntityCards({ groups, labelOf, numbered, focus, terms, partNames }: EntityCardsProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   if (groups.length === 0) return null;
@@ -40,7 +42,7 @@ export default function EntityCards({ groups, labelOf, numbered, focus, terms }:
         <div key={group.shape?.classes.join(" ") ?? "other"} className="space-y-1">
           <h4 className="app-label text-xs">{titles[index]}</h4>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-2">
-            {group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} numbered={numbered} focus={focus} terms={terms} />)}
+            {group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} numbered={numbered} focus={focus} terms={terms} partNames={partNames} />)}
           </ul>
         </div>
       ))}
@@ -48,7 +50,7 @@ export default function EntityCards({ groups, labelOf, numbered, focus, terms }:
   );
 }
 
-function EntityCardView({ card, shape, labelOf, numbered, focus, terms }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
+function EntityCardView({ card, shape, labelOf, numbered, focus, terms, partNames }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
   const { t } = useTranslation();
   const kinds = mostSpecificClasses(card.individual.classes, (iri) => terms.cards?.get(iri)?.parents ?? []);
   // Its class is named where the group's title doesn't already say it.
@@ -67,7 +69,7 @@ function EntityCardView({ card, shape, labelOf, numbered, focus, terms }: { card
               {/* A mention spelled as the card's name says only where it stands (usability round 5: no repeated name). */}
               {card.mentions.map((mention) => {
                 const spelled = mention.words !== card.name;
-                const where = mention.segmentPath === null ? null : segmentDisplayName(mention.segmentPath);
+                const where = mention.segmentPath === null ? null : partNames === undefined ? segmentDisplayName(mention.segmentPath) : partNames.get(mention.segmentPath) ?? null;
                 return (
                   <TextFocusButton key={mention.key} statementKey={mention.key} focus={focus} className="rounded px-0.5">
                     {spelled || where === null ? <q>{mention.words}</q> : null}
