@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { listConnectors } from "../../api/connectorsApi";
 import { findLatestDocumentVersion } from "../../api/content/sourcesApi";
@@ -45,11 +45,6 @@ interface Started {
   readonly running: boolean;
 }
 
-/** One automatic render per document version and state of its results for as long as the caller stays mounted. */
-export function useRenderAttempts(): Set<string> {
-  return useRef(new Set<string>()).current;
-}
-
 const pageKey = (page: Presentation["page"]) => (page === null ? null : `${page.threadId}#${String(page.entryNumber)}`);
 
 /**
@@ -77,8 +72,8 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
   const attempt = [shown, ...results.map((result) => `${result.source} ${result.acceptedAt ?? ""}`).sort()].join(" | ");
   const run = presentationRun(threads ?? [], shown, presentation.workflow.reference, newestAcceptance(acceptedAt));
   const known = hosting.state.status === "loaded" ? hosting.state.value : null;
-  // Until the connectors and the newest version are read, nothing starts and no reason shows.
-  const hold = mayRender && known === null ? "unknown"
+  // Until the connectors, the newest version and the live Runs are read, nothing starts and no reason shows.
+  const hold = mayRender && (known === null || threads === null) ? "unknown"
     : renderHold({ page, acceptedAt, latest: known?.latest ?? true, mayRender, connectorOnline: known?.online === true, run, attempted: attempts.has(attempt) });
   // Once a newer page is there, the start is done and says nothing more.
   const pending = started !== null && started.pageBefore === pageKey(page) ? started : null;
@@ -93,11 +88,11 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
     });
   };
   useEffect(() => {
-    if (hold !== null || attempts.has(attempt)) return;
+    if (hold !== null || attempts.has(attempt) || submission.state.status === "submitting") return;
     attempts.add(attempt);
     render();
   });
-  const rendering = submission.state.status === "submitting" || hold === "running" || pending?.running === true;
+  const rendering = submission.state.status === "submitting" || run === "working";
   return (
     <div className="space-y-2">
       <p className="flex flex-wrap items-center gap-2 text-xs">
@@ -111,11 +106,11 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
         )}
         {mayRender ? (
           <AppButton size="xs" variant="ghost" disabled={submission.state.status === "submitting"} onClick={render}>
-            {t(hold === "failed" ? "presentation.tryAgain" : page === null ? "presentation.render" : "presentation.refresh")}
+            {t(run === "failed" ? "presentation.tryAgain" : page === null ? "presentation.render" : "presentation.refresh")}
           </AppButton>
         ) : null}
         {page === null && (hold === "noPermission" || hold === "noConnector") ? <span className="app-text-muted">{t(`presentation.${hold}`)}</span> : null}
-        {hold === "failed" && !rendering ? <span className="app-text-muted">{t("presentation.failed")}</span> : null}
+        {run === "failed" && !rendering ? <span className="app-text-muted">{t("presentation.failed")}</span> : null}
         {rendering ? <span className="app-text-muted">{t("presentation.rendering")}</span> : null}
         {pending === null ? null : (
           <>
@@ -125,6 +120,7 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
         )}
       </p>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+      {hosting.state.status === "failed" ? <ErrorNotice error={hosting.state.error} onRetry={hosting.reload} compact={true} /> : null}
       {showsPage ? <PresentationFrame key={pageKey(page)} page={page} results={results} /> : ownView}
     </div>
   );

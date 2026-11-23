@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement, StrictMode, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -12,6 +12,7 @@ import { getRegest, type RecordedRegest, type RegestSource } from "../../../../a
 import { ALLOWED, refused } from "../../../../api/access/decisionFixtures";
 import { listWorkflows, type WorkflowSummary } from "../../../../api/content/workflowsApi";
 import { listHtmlPages, type HtmlPage } from "../../../../api/threads/htmlPagesApi";
+import type { ThreadSummary } from "../../../../api/threads/threadDecoders";
 import { listConnectors, type ListedConnector } from "../../../../api/connectorsApi";
 import { findLatestDocumentVersion } from "../../../../api/content/sourcesApi";
 import { runOnOwnConnector } from "../../../threads/hosting/automaticHosting";
@@ -24,7 +25,8 @@ import DocumentWithAdditions from "./DocumentWithAdditions";
 vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
 vi.mock("../../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), listDocumentResults: vi.fn() }));
 vi.mock("../../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
-vi.mock("../../../threads/live/threadLiveContext", () => ({ useLiveProject: () => null }));
+let live: { threads: readonly ThreadSummary[] } | undefined = { threads: [] };
+vi.mock("../../../threads/live/threadLiveContext", () => ({ useLiveProject: () => live }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectDecision: vi.fn() }));
 // Labels and terms are named by their owners; here by their keys and local names.
 vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () => null }));
@@ -99,7 +101,7 @@ let root: Root;
 
 async function render() {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(DocumentWithAdditions, { projectId: "project", document: DOCUMENT })));
+    root.render(createElement(StrictMode, null, createElement(MemoryRouter, null, createElement(DocumentWithAdditions, { projectId: "project", document: DOCUMENT }))));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -128,6 +130,7 @@ beforeEach(() => {
   vi.mocked(listConnectors).mockResolvedValue([ONLINE]);
   vi.mocked(findLatestDocumentVersion).mockResolvedValue(DOCUMENT.ref);
   vi.mocked(startPresentation).mockReset();
+  live = { threads: [] };
   vi.mocked(runOnOwnConnector).mockReset();
   setStoredString("dmw.documents.regestView", null);
   workspace.open.mockClear();
@@ -353,6 +356,41 @@ it("renders again by itself when a result was accepted after the page, and not w
   presenting([page(SHOWN, 3)]);
   await render();
   expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
+});
+
+it("starts nothing until the live Runs are known, nor while one of the version is working, and says it renders", async () => {
+  withClaim();
+  presenting([]);
+  live = undefined;
+  await render();
+  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
+  const working = { subject: SHOWN, createdAt: "2026-11-01T10:00:00Z", projection: { display_status: "working", workflow: { reference: PRESENTER.reference } } } as unknown as ThreadSummary;
+  live = { threads: [working] };
+  await render();
+  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("Rendering; the page shows when it is done.");
+});
+
+it("shows a failed render with Try again, and starts no other by itself", async () => {
+  withClaim();
+  presenting([]);
+  live = { threads: [{ subject: SHOWN, createdAt: "2026-11-23T10:00:00Z", projection: { display_status: "failed", workflow: { reference: PRESENTER.reference } } } as unknown as ThreadSummary] };
+  await render();
+  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("The page couldn't be rendered.");
+  expect(button("Try again")).toBeDefined();
+});
+
+it("starts once in a visit, even after the span editor replaced the presentation and closed", async () => {
+  withClaim();
+  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([merged("a")]);
+  presenting([]);
+  vi.mocked(startPresentation).mockResolvedValue({ threadId: "new-thread" } as Awaited<ReturnType<typeof startPresentation>>);
+  await render();
+  await act(async () => { button("Edit")?.click(); await Promise.resolve(); });
+  await act(async () => { button(`span editor on ${SET_ITEM}@${"a".repeat(40)}`)?.click(); await Promise.resolve(); });
+  await render();
+  expect(vi.mocked(startPresentation)).toHaveBeenCalledTimes(1);
 });
 
 it("says why there is no page when none of the person's connectors is online, and starts nothing", async () => {

@@ -54,15 +54,20 @@ export type PresentationRun = "working" | "failed" | "ended";
 
 const ENDED: ReadonlySet<ThreadDisplayStatus> = new Set(["closed", "done", "ready"]);
 
-/** The newest Run of `workflow` on the version `shown` created since `since` (epoch ms), from the project's live list. */
+/**
+ * The newest Run of `workflow` on the version `shown`, from the project's live list: one still
+ * working counts whenever it started; a failed or ended one only if it started since `since`
+ * (epoch ms, the newest acceptance), so new results earn a new render.
+ */
 export function presentationRun(threads: readonly ThreadSummary[], shown: string, workflow: string, since: number): PresentationRun | null {
   const item = itemIdOf(workflow);
-  const runs = threads.filter((thread) => thread.subject === shown && Date.parse(thread.createdAt) >= since
+  const runs = threads.filter((thread) => thread.subject === shown
     && thread.projection.workflow != null && itemIdOf(thread.projection.workflow.reference) === item);
-  const newest = runs.reduce<ThreadSummary | null>((found, thread) => (found === null || thread.createdAt > found.createdAt ? thread : found), null);
+  const newest = runs.reduce<ThreadSummary | null>((found, thread) => (found === null || Date.parse(thread.createdAt) > Date.parse(found.createdAt) ? thread : found), null);
   if (newest === null) return null;
   const status = newest.projection.display_status;
-  return status === "failed" ? "failed" : ENDED.has(status) ? "ended" : "working";
+  if (status !== "failed" && !ENDED.has(status)) return "working";
+  return Date.parse(newest.createdAt) < since ? null : status === "failed" ? "failed" : "ended";
 }
 
 /** What decides whether opening the document renders its page by itself (IM-DOCUMENTS "There by default"). */
