@@ -1,6 +1,7 @@
 """The shared regest's read projection, owned by D; no second evidence DTO path."""
 
 from dataclasses import replace
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -63,6 +64,9 @@ class RegestRecordedResultBody(DataBody):
     source: str = Field(description="The result key, which opens the result's own page.")
     model: str = Field(description="The exact data-model version the data was written against.")
     accepted: bool
+    accepted_at: datetime | None = Field(
+        description="When it was accepted, while it is: a page older than this is stale."
+    )
     statements: list[RegestStatementBody] = Field(description="By their numbers in the result.")
 
 
@@ -127,6 +131,7 @@ async def read_regest(
                 source=str(key),
                 model=instance.model,
                 accepted=record.state is CurationState.ACCEPTED,
+                accepted_at=None if record.acceptance is None else record.acceptance.at,
                 statements=[
                     RegestStatementBody(
                         number=statement.number,

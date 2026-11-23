@@ -4,7 +4,6 @@ import { listDocumentAnnotationSets } from "../../../../api/content/documentAnno
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
 import { getRegest, type RegestAnchor } from "../../../../api/knowledgeData/regestApi";
-import { THREAD_LIST_LIMIT } from "../../../../api/threads/threadsApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 import { isAllowed } from "../../../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../../../projects/projectContext";
@@ -23,7 +22,7 @@ import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
 import CurationStateBadge from "../../../knowledgeData/extractions/CurationStateBadge";
 import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../../knowledgeData/results/OpenReview";
-import { useLiveProject } from "../../../threads/live/threadLiveContext";
+import { useProjectThreads } from "../../../threads";
 import DocumentVersionName from "../DocumentVersionName";
 import { regestDocument } from "../regest/regestProjection";
 import TextWithStatements from "../regest/TextWithStatements";
@@ -70,7 +69,10 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const presentation = useLoad(useCallback((signal: AbortSignal) => loadPresentation(projectId, shown, signal), [projectId, shown]));
   const refreshPresentation = presentation.refresh;
   // A Thread about this document moved (a render, an acceptance): read what it shows again.
-  const activity = documentActivity(useLiveProject(projectId, THREAD_LIST_LIMIT)?.threads ?? null, documentId);
+  // The live list, read over HTTP while the socket's list is not current.
+  const projectThreads = useProjectThreads(projectId).state;
+  const threads = projectThreads.status === "loaded" ? projectThreads.value : null;
+  const activity = documentActivity(threads, documentId);
   const seenActivity = useRef(activity);
   useEffect(() => {
     if (activity === seenActivity.current) return;
@@ -189,7 +191,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
       {presentation.state.status === "failed" ? <LoadStatus state={presentation.state} loadingLabel={t("sources.document.added.loading")} onRetry={presentation.reload} compact /> : null}
       {/* Until it is known whether the project has its own page, neither view shows: no flash of the other. */}
       {presentation.state.status === "loading" ? null : presentation.state.status === "loaded" && presentation.state.value !== null ? (
-        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose} ownView={ownView} />
+        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose && loaded !== null} onRendered={refreshPresentation} ownView={ownView} />
       ) : ownView}
     </div>
   );

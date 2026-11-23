@@ -163,9 +163,13 @@ def _stage(client: TestClient) -> Seed:
             statements=statements,
             entry=7 + WORKED_EXAMPLES.index(name),
         )
-        _present(
-            Demo(world, api, report.project_id, version, document), len(statements), KEYS[name]
-        )
+        # The second is left without a page: opening it renders one by itself (IM-DOCUMENTS).
+        if name == WORKED_EXAMPLES[0]:
+            _present(
+                Demo(world, api, report.project_id, version, document),
+                len(statements),
+                KEYS[name],
+            )
         documents[name] = document
     reader = approved_member(api, KONRAD, Membership(report.project_id, ProjectRole.CONTRIBUTOR))
     first, second = (f"/documents/{documents[name]}" for name in WORKED_EXAMPLES)

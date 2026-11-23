@@ -1,4 +1,6 @@
 {
+  "connectors": ["historian"],
+  "minutes": 30,
   "seed": "staged:tests.e2e.rg_document_presentation_world",
   "segments": [
     {
@@ -115,7 +117,7 @@
     {
       "actions": [
         {"goto": "@second_document"},
-        {"exact": true, "role": "button", "until": "Ansicht in DMW", "within": 25000},
+        {"exact": true, "role": "button", "until": "Ansicht in DMW", "within": 300000},
         {
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .bar select",
           "until": true,

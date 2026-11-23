@@ -15,6 +15,10 @@ export const PRESENTATION_PAGE_OUTPUT = "page";
 /** A project's presentation of one document version: its Workflow, and the newest page it made of that version. */
 export interface Presentation {
   readonly workflow: WorkflowSummary;
+  /** The project content version its Workflow is listed at, where hosting decides a start. */
+  readonly contentVersion: string;
+  /** When this was read (epoch ms): a Run that ended before it had its page looked for. */
+  readonly readAt: number;
   readonly page: HtmlPage | null;
 }
 
@@ -44,5 +48,18 @@ export async function loadPresentation(projectId: string, shown: string, signal:
   if (workflow === null) return null;
   const pages = await listHtmlPages(projectId, { document: version.documentId, output: PRESENTATION_PAGE_OUTPUT }, PAGES_READ, signal);
   const item = itemIdOf(workflow.reference);
-  return { workflow, page: pages.find((page) => page.subject === shown && page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
+  return { workflow, contentVersion: listing.version, readAt: Date.now(), page: pages.find((page) => page.subject === shown && page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
+}
+
+/**
+ * The start's request key while a render is due (IM-DOCUMENTS "There by default"): no page of the
+ * version, or one older than its newest acceptance; else `null`. The same due state gives the
+ * same key, and the server's start returns the Run a key already made, so a remount, a second
+ * tab or a hand start of the same state follows that Run instead of starting another.
+ */
+export function dueRenderKey(presentation: Presentation, acceptedAt: readonly (string | null)[]): string | null {
+  if (acceptedAt.length === 0) return null;
+  const newest = Math.max(Number.NEGATIVE_INFINITY, ...acceptedAt.map((at) => (at === null ? Number.NEGATIVE_INFINITY : Date.parse(at))));
+  if (presentation.page !== null && Date.parse(presentation.page.recordedAt) >= newest) return null;
+  return `due.${itemIdOf(presentation.workflow.reference)}.${Number.isFinite(newest) ? String(newest) : "none"}`;
 }

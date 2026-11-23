@@ -1,6 +1,6 @@
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readNullableInteger, readNullableString, readObject, readOneOf, readOptionalString, readString } from "../http/jsonDecoding";
 import { readInstanceStatement } from "./knowledgeDataDecoders";
 import type { AcceptedResult } from "./lensDecoders";
 
@@ -10,10 +10,13 @@ export type RegestAnchor = ApiSchema<"RegestAnchor">;
 /** A document's recorded results as their graphs hold them (IM-DOCUMENTS): the text once, then each result. */
 export interface RecordedRegest {
   readonly sources: readonly RegestSource[];
-  readonly results: readonly (AcceptedResult & { readonly accepted: boolean })[];
+  readonly results: readonly RecordedResult[];
   /** Every OA anchor outcome by statement key (`<result>#<number>`), for the Technical level. */
   readonly anchors: ReadonlyMap<string, readonly RegestAnchor[]>;
 }
+
+/** One recorded result; `acceptedAt` (ISO 8601) while it is accepted, so a page older than it is stale. */
+export type RecordedResult = AcceptedResult & { readonly accepted: boolean; readonly acceptedAt: string | null };
 
 const strings = (value: unknown) => readArray(value, "strings", (item) => readString({ item }, "item"));
 function readSource(value: unknown): RegestSource {
@@ -35,7 +38,7 @@ export function readRecordedRegest(value: unknown): RecordedRegest {
       anchors.set(`${source}#${String(statement.number)}`, readArray(readObject(value, "statement")["anchors"], "anchors", readAnchor));
       return statement;
     });
-    return { source, model: readString(result, "model"), accepted: readBoolean(result, "accepted"), statements };
+    return { source, model: readString(result, "model"), accepted: readBoolean(result, "accepted"), acceptedAt: readOptionalString(result, "accepted_at") ?? null, statements };
   });
   return { sources: readArray(body["sources"], "sources", readSource), results, anchors };
 }

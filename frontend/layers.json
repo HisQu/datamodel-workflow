@@ -973,11 +973,6 @@
         "reason": "import CurationStateBadge from \"../../../knowledgeData/extractions/CurationStateBadge\"; import { proposalPath } from \"../../../knowledgeData/extractions/proposalPath\"; import OpenReview from \"../../../knowledgeData/results/OpenReview\"; export these bindings from features/knowledgeData/index.ts."
       },
       {
-        "file": "features/sources/document/added/DocumentWithAdditions.tsx",
-        "imports": "features/threads",
-        "reason": "import { useLiveProject } from \"../../../threads/live/threadLiveContext\"; export these bindings from features/threads/index.ts."
-      },
-      {
         "file": "features/sources/document/parts/DocumentParts.tsx",
         "imports": "features/annotation",
         "reason": "import type { AnnotationLabelOption } from \"../../../annotation/annotationLabels\"; import AnnotationTextEditor from \"../../../annotation/AnnotationTextEditor\"; import type { EvidenceLayer, EvidenceMark } from \"../../../annotation/textEvidence\"; import { placeAnnotations, placeEvidence, type IndexedAnnotation } from \"../../../annotation/annotationPlacement\"; import UnplacedAnnotations from \"../../../annotation/UnplacedAnnotations\"; export these bindings from features/annotation/index.ts."

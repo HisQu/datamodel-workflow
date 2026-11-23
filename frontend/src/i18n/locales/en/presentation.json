@@ -1,11 +1,16 @@
 {
+  "chooseHost": "Choose a connector or route to render the page.",
+  "closed": "The Run was closed.",
   "frameTitle": "{{title}}, the project's page",
+  "noPageProduced": "The Run ended without a page.",
+  "noPermission": "You may not render the project's page.",
   "openThread": "Open its Run",
+  "ready": "The Run waits for someone to go on; open it.",
   "refresh": "Render again",
   "render": "Render the project's page",
   "rendered": "Page of {{when}}",
-  "rendering": "Rendering; the page shows when it is done.",
   "saved": "Saved; open its Run to choose where it runs.",
   "showOwn": "DMW's view",
-  "showPage": "The project's page"
+  "showPage": "The project's page",
+  "tryAgain": "Try again"
 }
