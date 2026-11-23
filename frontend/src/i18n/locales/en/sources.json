@@ -54,17 +54,6 @@
     "shown": "Corpora in the list"
   },
   "document": {
-    "presentation": {
-      "render": "Render the project's page",
-      "refresh": "Render again",
-      "rendering": "Rendering; the page shows when it is done.",
-      "saved": "Saved, but no connector of yours is online to render it.",
-      "openThread": "Open its Thread",
-      "showOwn": "DMW's view",
-      "showPage": "The project's page",
-      "rendered": "Page of {{when}}",
-      "frameTitle": "{{title}}, the project's page"
-    },
     "added": {
       "annotations": "Annotations",
       "edit": "Edit",
@@ -94,6 +83,17 @@
     "loading": "Loading document…",
     "noFullText": "This document has no full text.",
     "olderVersion": "Older version",
+    "presentation": {
+      "frameTitle": "{{title}}, the project's page",
+      "openThread": "Open its Thread",
+      "refresh": "Render again",
+      "render": "Render the project's page",
+      "rendered": "Page of {{when}}",
+      "rendering": "Rendering; the page shows when it is done.",
+      "saved": "Saved, but no connector of yours is online to render it.",
+      "showOwn": "DMW's view",
+      "showPage": "The project's page"
+    },
     "regest": {
       "acceptedCount_one": "{{count}} accepted",
       "acceptedCount_other": "{{count}} accepted",

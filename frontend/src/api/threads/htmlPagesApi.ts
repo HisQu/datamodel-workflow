@@ -12,7 +12,7 @@ export interface HtmlPage {
   /** The `step_output` entry that names the page. */
   readonly entryNumber: number;
   readonly title: string;
-  /** The `CollectionVersionRef` of the project content the tool turn read. */
+  /** The `CollectionVersionRef` of the project content the tool turn read: the data model version its terms open at. */
   readonly contentVersion: string;
   readonly workflow: string | null;
   /** The document or segment the page's Thread worked on, if any. */
@@ -21,11 +21,8 @@ export interface HtmlPage {
   readonly recordedAt: string;
 }
 
-/** Which pages to list: those made at a model version, by a Workflow version, as a tool output, about a document; each given. */
+/** Which pages to list: those named as a tool output, about a document; each given. */
 export interface HtmlPageFilter {
-  readonly contentVersion?: string;
-  /** The Workflow `VersionRef` whose Thread made the page. */
-  readonly workflow?: string;
   readonly output?: string;
   /** A document's item ID: pages whose Thread worked on any version of it. */
   readonly document?: string;
@@ -35,7 +32,7 @@ export interface HtmlPageFilter {
 export function listHtmlPages(projectId: string, filter: HtmlPageFilter, limit: number, signal?: AbortSignal): Promise<readonly HtmlPage[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/html-pages`, { content_version: filter.contentVersion ?? null, workflow: filter.workflow ?? null, output: filter.output ?? null, document: filter.document ?? null, limit }),
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/html-pages`, { output: filter.output ?? null, document: filter.document ?? null, limit }),
     signal,
     decodeResponse: (value) => readArray(value, "HTML pages", decodeHtmlPage),
   });
