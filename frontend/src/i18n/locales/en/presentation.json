@@ -1,5 +1,8 @@
 {
+  "failed": "The page couldn't be rendered.",
   "frameTitle": "{{title}}, the project's page",
+  "noConnector": "None of your DMW Connectors is online, so the project's page isn't rendered.",
+  "noPermission": "You may not render the project's page.",
   "openThread": "Open its Run",
   "refresh": "Render again",
   "render": "Render the project's page",
@@ -7,5 +10,6 @@
   "rendering": "Rendering; the page shows when it is done.",
   "saved": "Saved; open its Run to choose where it runs.",
   "showOwn": "DMW's view",
-  "showPage": "The project's page"
+  "showPage": "The project's page",
+  "tryAgain": "Try again"
 }

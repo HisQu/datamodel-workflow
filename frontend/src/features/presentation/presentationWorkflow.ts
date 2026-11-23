@@ -1,6 +1,8 @@
 import { itemIdOf } from "../../api/content/processDefinitions";
 import { hasNoContentYet, listWorkflows, type WorkflowSummary } from "../../api/content/workflowsApi";
 import { listHtmlPages, type HtmlPage } from "../../api/threads/htmlPagesApi";
+import type { ThreadDisplayStatus } from "../../api/threads/liveMessages";
+import type { ThreadSummary } from "../../api/threads/threadDecoders";
 import { toUiError } from "../../errors/uiError";
 import { parseDocumentVersionRef } from "../../shared/references/contentReferences";
 
@@ -45,4 +47,53 @@ export async function loadPresentation(projectId: string, shown: string, signal:
   const pages = await listHtmlPages(projectId, { document: version.documentId, output: PRESENTATION_PAGE_OUTPUT }, PAGES_READ, signal);
   const item = itemIdOf(workflow.reference);
   return { workflow, page: pages.find((page) => page.subject === shown && page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
+}
+
+/** The newest Run of the presentation on the version shown, as the project's live list has it. */
+export type PresentationRun = "working" | "failed" | "ended";
+
+const ENDED: ReadonlySet<ThreadDisplayStatus> = new Set(["closed", "done", "ready"]);
+
+/** The newest Run of `workflow` on the version `shown` created since `since` (epoch ms), from the project's live list. */
+export function presentationRun(threads: readonly ThreadSummary[], shown: string, workflow: string, since: number): PresentationRun | null {
+  const item = itemIdOf(workflow);
+  const runs = threads.filter((thread) => thread.subject === shown && Date.parse(thread.createdAt) >= since
+    && thread.projection.workflow != null && itemIdOf(thread.projection.workflow.reference) === item);
+  const newest = runs.reduce<ThreadSummary | null>((found, thread) => (found === null || thread.createdAt > found.createdAt ? thread : found), null);
+  if (newest === null) return null;
+  const status = newest.projection.display_status;
+  return status === "failed" ? "failed" : ENDED.has(status) ? "ended" : "working";
+}
+
+/** What decides whether opening the document renders its page by itself (IM-DOCUMENTS "There by default"). */
+export interface RenderFacts {
+  readonly page: HtmlPage | null;
+  /** When each of the document's accepted results was accepted (ISO 8601). */
+  readonly acceptedAt: readonly string[];
+  /** Whether the version shown is the document's newest: only that one can be rendered. */
+  readonly latest: boolean;
+  readonly mayRender: boolean;
+  readonly connectorOnline: boolean;
+  /** The newest presentation Run started since the newest acceptance, if any. */
+  readonly run: PresentationRun | null;
+  /** Whether this visit already started one for this version and these results. */
+  readonly attempted: boolean;
+}
+
+/** Why the page is not rendered by itself, or `null` when opening the document should start it. */
+export type RenderHold = "noResults" | "current" | "notLatest" | "noPermission" | "noConnector" | "running" | "failed" | "attempted";
+
+export function newestAcceptance(acceptedAt: readonly string[]): number {
+  return Math.max(Number.NEGATIVE_INFINITY, ...acceptedAt.map((at) => Date.parse(at)));
+}
+
+export function renderHold(facts: RenderFacts): RenderHold | null {
+  if (facts.acceptedAt.length === 0) return "noResults";
+  if (facts.page !== null && Date.parse(facts.page.recordedAt) >= newestAcceptance(facts.acceptedAt)) return "current";
+  if (!facts.latest) return "notLatest";
+  if (!facts.mayRender) return "noPermission";
+  if (!facts.connectorOnline) return "noConnector";
+  if (facts.run === "working") return "running";
+  if (facts.run === "failed") return "failed";
+  return facts.attempted ? "attempted" : null;
 }

@@ -12,6 +12,8 @@ import { getRegest, type RecordedRegest, type RegestSource } from "../../../../a
 import { ALLOWED, refused } from "../../../../api/access/decisionFixtures";
 import { listWorkflows, type WorkflowSummary } from "../../../../api/content/workflowsApi";
 import { listHtmlPages, type HtmlPage } from "../../../../api/threads/htmlPagesApi";
+import { listConnectors, type ListedConnector } from "../../../../api/connectorsApi";
+import { findLatestDocumentVersion } from "../../../../api/content/sourcesApi";
 import { runOnOwnConnector } from "../../../threads/hosting/automaticHosting";
 import { startPresentation } from "../../../threads/prepare/startCommands";
 import { chosenProjectDecision } from "../../../../projects/projectContext";
@@ -40,6 +42,9 @@ const workspace = { open: vi.fn() };
 vi.mock("../../../../api/content/workflowsApi", async (original) => ({ ...await original(), listWorkflows: vi.fn() }));
 vi.mock("../../../../api/threads/htmlPagesApi", async (original) => ({ ...await original(), listHtmlPages: vi.fn() }));
 vi.mock("../../../threads/prepare/startCommands", () => ({ startPresentation: vi.fn() }));
+vi.mock("../../../../api/connectorsApi", async (original) => ({ ...await original(), listConnectors: vi.fn() }));
+vi.mock("../../../../api/content/sourcesApi", async (original) => ({ ...await original(), findLatestDocumentVersion: vi.fn() }));
+const ONLINE = { state: "active", status: { online: true } } as unknown as ListedConnector;
 vi.mock("../../../threads/hosting/automaticHosting", () => ({ runOnOwnConnector: vi.fn() }));
 vi.mock("../../../../theme/themeContext", () => ({ useTheme: () => ({ theme: "light" }) }));
 vi.mock("./AnnotationSetEdit", () => ({ default: ({ reference, onClose }: { reference: string; onClose: () => void }) => createElement("button", { type: "button", onClick: onClose }, `span editor on ${reference}`) }));
@@ -81,7 +86,7 @@ const claim = (property: string, number = 1): InstanceStatement => ({
 });
 const MODEL = `fictional-model@${"c".repeat(40)}`;
 const recorded = (results: { source: string; statements: InstanceStatement[] }[], sources = SOURCES): RecordedRegest => ({
-  sources, results: results.map((result) => ({ ...result, model: MODEL, accepted: true })),
+  sources, results: results.map((result) => ({ ...result, model: MODEL, accepted: true, acceptedAt: "2026-11-05T12:00:00Z" })),
   anchors: new Map(results.flatMap((result) => result.statements.map((statement) => [`${result.source}#${String(statement.number)}`, [{ target: "urn:target", source: "urn:source:subentry.1", start: START, end: END, quote: null, status: "placed" as const }]] as const))),
 });
 const ACCEPTED = recorded([{ source: "thread#4", statements: [claim("in")] }]);
@@ -120,6 +125,10 @@ beforeEach(() => {
   vi.mocked(chosenProjectDecision).mockReturnValue(ALLOWED);
   vi.mocked(listWorkflows).mockResolvedValue({ version: "content@v", workflows: [] });
   vi.mocked(listHtmlPages).mockResolvedValue([]);
+  vi.mocked(listConnectors).mockResolvedValue([ONLINE]);
+  vi.mocked(findLatestDocumentVersion).mockResolvedValue(DOCUMENT.ref);
+  vi.mocked(startPresentation).mockReset();
+  vi.mocked(runOnOwnConnector).mockReset();
   setStoredString("dmw.documents.regestView", null);
   workspace.open.mockClear();
   activity = "first";
@@ -315,18 +324,54 @@ it("shows the project's page for exactly the version shown, sandboxed, in place 
   expect(button("Render again")).toBeDefined();
 });
 
-it("shows DMW's own view without a page of this version, and Render starts one on the person's connector", async () => {
+// Spec: IM-DOCUMENTS "There by default" (Johannes, 23 Nov 20:13): no click on Render.
+it("renders the page by itself once when a document with accepted results has no page of this version", async () => {
   withClaim();
   presenting([page(`${DOCUMENT.ref.documentId}@${"0".repeat(40)}`, 9)]);
   vi.mocked(startPresentation).mockResolvedValue({ threadId: "new-thread" } as Awaited<ReturnType<typeof startPresentation>>);
   vi.mocked(runOnOwnConnector).mockResolvedValue(true);
   await render();
+  await render();
   expect(frame()).toBeNull();
   expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
-  await act(async () => { button("Render the project's page")?.click(); await Promise.resolve(); await Promise.resolve(); });
+  expect(vi.mocked(startPresentation)).toHaveBeenCalledTimes(1);
   expect(vi.mocked(startPresentation)).toHaveBeenCalledWith("project", SHOWN, expect.any(String));
   expect(vi.mocked(runOnOwnConnector)).toHaveBeenCalledWith("new-thread");
   expect(host.textContent).toContain("Rendering; the page shows when it is done.");
+});
+
+it("renders again by itself when a result was accepted after the page, and not when the page is newer", async () => {
+  withClaim();
+  presenting([{ ...page(SHOWN, 3), recordedAt: "2026-11-01T10:00:00Z" }]);
+  vi.mocked(startPresentation).mockResolvedValue({ threadId: "new-thread" } as Awaited<ReturnType<typeof startPresentation>>);
+  await render();
+  expect(frame()).not.toBeNull();
+  expect(vi.mocked(startPresentation)).toHaveBeenCalledTimes(1);
+  act(() => { root.unmount(); });
+  root = createRoot(host);
+  vi.mocked(startPresentation).mockClear();
+  presenting([page(SHOWN, 3)]);
+  await render();
+  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
+});
+
+it("says why there is no page when none of the person's connectors is online, and starts nothing", async () => {
+  withClaim();
+  presenting([]);
+  vi.mocked(listConnectors).mockResolvedValue([]);
+  await render();
+  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("None of your DMW Connectors is online, so the project's page isn't rendered.");
+  expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
+});
+
+it("says why there is no page to a reader who may not render it, and starts nothing", async () => {
+  withClaim();
+  vi.mocked(chosenProjectDecision).mockReturnValue(refused());
+  presenting([]);
+  await render();
+  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("You may not render the project's page.");
 });
 
 it("lets a reader who may not propose read the page, without Render", async () => {

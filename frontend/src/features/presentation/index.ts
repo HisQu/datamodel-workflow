@@ -5,5 +5,5 @@
  * takes the project, the document version, its page and what the place shows otherwise, and
  * knows nothing of the place. Documents places it today.
  */
-export { default as DocumentPresentation } from "./DocumentPresentation";
+export { default as DocumentPresentation, useRenderAttempts } from "./DocumentPresentation";
 export { loadPresentation, type Presentation } from "./presentationWorkflow";

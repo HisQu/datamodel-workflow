@@ -27,7 +27,7 @@ import { useLiveProject } from "../../../threads/live/threadLiveContext";
 import DocumentVersionName from "../DocumentVersionName";
 import { regestDocument } from "../regest/regestProjection";
 import TextWithStatements from "../regest/TextWithStatements";
-import { DocumentPresentation, loadPresentation } from "../../../presentation";
+import { DocumentPresentation, loadPresentation, useRenderAttempts } from "../../../presentation";
 import { DetailLevelContext } from "../../../knowledgeData";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
@@ -70,7 +70,10 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const presentation = useLoad(useCallback((signal: AbortSignal) => loadPresentation(projectId, shown, signal), [projectId, shown]));
   const refreshPresentation = presentation.refresh;
   // A Thread about this document moved (a render, an acceptance): read what it shows again.
-  const activity = documentActivity(useLiveProject(projectId, THREAD_LIST_LIMIT)?.threads ?? null, documentId);
+  const threads = useLiveProject(projectId, THREAD_LIST_LIMIT)?.threads ?? null;
+  const activity = documentActivity(threads, documentId);
+  // Above the editor, which replaces the presentation: leaving it is the same visit.
+  const renderAttempts = useRenderAttempts();
   const seenActivity = useRef(activity);
   useEffect(() => {
     if (activity === seenActivity.current) return;
@@ -189,7 +192,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
       {presentation.state.status === "failed" ? <LoadStatus state={presentation.state} loadingLabel={t("sources.document.added.loading")} onRetry={presentation.reload} compact /> : null}
       {/* Until it is known whether the project has its own page, neither view shows: no flash of the other. */}
       {presentation.state.status === "loading" ? null : presentation.state.status === "loaded" && presentation.state.value !== null ? (
-        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose} ownView={ownView} />
+        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose} threads={threads} attempts={renderAttempts} ownView={ownView} />
       ) : ownView}
     </div>
   );

@@ -1,5 +1,8 @@
 {
+  "failed": "Die Seite konnte nicht erzeugt werden.",
   "frameTitle": "{{title}}, die Seite des Projekts",
+  "noConnector": "Keiner deiner DMW Connectoren ist online, darum wird die Seite des Projekts nicht erzeugt.",
+  "noPermission": "Du darfst die Seite des Projekts nicht erzeugen.",
   "openThread": "Durchlauf öffnen",
   "refresh": "Neu erzeugen",
   "render": "Seite des Projekts erzeugen",
@@ -7,5 +10,6 @@
   "rendering": "Wird erzeugt; die Seite erscheint, sobald sie fertig ist.",
   "saved": "Gespeichert; öffne den Durchlauf, um zu wählen, wo er läuft.",
   "showOwn": "Ansicht in DMW",
-  "showPage": "Seite des Projekts"
+  "showPage": "Seite des Projekts",
+  "tryAgain": "Erneut versuchen"
 }

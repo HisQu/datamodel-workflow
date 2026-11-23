@@ -1,17 +1,22 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { AcceptedResult } from "../../api/knowledgeData/lensDecoders";
+import { listConnectors } from "../../api/connectorsApi";
+import { findLatestDocumentVersion } from "../../api/content/sourcesApi";
+import type { RecordedResult } from "../../api/knowledgeData/regestApi";
+import type { ThreadSummary } from "../../api/threads/threadDecoders";
 import { newClientKey } from "../../api/threads/threadsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
+import { useLoad } from "../../shared/loading/useLoad";
+import { formatDocumentVersionRef, parseDocumentVersionRef } from "../../shared/references/contentReferences";
 import { appPaths } from "../../shared/routing/appPaths";
 import { setStoredString, useStoredString } from "../../shared/storage/storedString";
 import { useSubmission } from "../../shared/state/useSubmission";
 import { WorkspaceLink } from "../../shell/workspace";
 import AppButton from "../../ui/buttons/AppButton";
-import { runOnOwnConnector, startPresentation } from "../threads";
+import { onlineConnectors, runOnOwnConnector, startPresentation } from "../threads";
 import PresentationFrame from "./PresentationFrame";
-import type { Presentation } from "./presentationWorkflow";
+import { newestAcceptance, presentationRun, renderHold, type Presentation } from "./presentationWorkflow";
 
 /** Which view of a regest the person last chose: the project's page (absent) or DMW's own. */
 const VIEW_STORAGE_KEY = "dmw.documents.regestView";
@@ -23,8 +28,12 @@ interface DocumentPresentationProps {
   readonly shown: string;
   readonly presentation: Presentation;
   /** The document's accepted results, so a statement on the page opens its own. */
-  readonly results: readonly AcceptedResult[];
+  readonly results: readonly RecordedResult[];
   readonly mayRender: boolean;
+  /** The project's live Thread list, where a Run of the presentation shows working or failed. */
+  readonly threads: readonly ThreadSummary[] | null;
+  /** What this visit already rendered by itself, from `useRenderAttempts` where the visit lasts. */
+  readonly attempts: Set<string>;
   /** DMW's own view of the regest, for what the page can't do. */
   readonly ownView: ReactNode;
 }
@@ -44,7 +53,12 @@ const pageKey = (page: Presentation["page"]) => (page === null ? null : `${page.
  * view and back, and the choice is kept. Without a page, DMW's own view shows and Render offers
  * the page; Refresh renders it again, the old page standing until the new one is there.
  */
-export default function DocumentPresentation({ projectId, shown, presentation, results, mayRender, ownView }: DocumentPresentationProps) {
+/** One automatic render per document version and state of its results for as long as the caller stays mounted. */
+export function useRenderAttempts(): Set<string> {
+  return useRef(new Set<string>()).current;
+}
+
+export default function DocumentPresentation({ projectId, shown, presentation, results, mayRender, threads, attempts, ownView }: DocumentPresentationProps) {
   const { t, i18n } = useTranslation();
   const submission = useSubmission();
   const [requestKey, setRequestKey] = useState(newClientKey);
@@ -52,6 +66,19 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
   const ownChosen = useStoredString(VIEW_STORAGE_KEY) === OWN_VIEW;
   const { page } = presentation;
   const showsPage = page !== null && !ownChosen;
+  // Whether it may render by itself: only someone who may start it, on the newest version, with a connector online.
+  const hosting = useLoad(useCallback(async (signal: AbortSignal) => {
+    if (!mayRender) return null;
+    const [connectors, latest] = await Promise.all([listConnectors(signal), findLatestDocumentVersion(parseDocumentVersionRef(shown)?.documentId ?? "", signal)]);
+    return { online: onlineConnectors(connectors).length > 0, latest: formatDocumentVersionRef(latest) === shown };
+  }, [mayRender, shown]));
+  const acceptedAt = results.flatMap((result) => (result.acceptedAt === null ? [] : [result.acceptedAt]));
+  const attempt = [shown, ...results.map((result) => `${result.source} ${result.acceptedAt ?? ""}`).sort()].join(" | ");
+  const run = presentationRun(threads ?? [], shown, presentation.workflow.reference, newestAcceptance(acceptedAt));
+  const known = hosting.state.status === "loaded" ? hosting.state.value : null;
+  // Until the connectors and the newest version are read, nothing starts and no reason shows.
+  const hold = mayRender && known === null ? "unknown"
+    : renderHold({ page, acceptedAt, latest: known?.latest ?? true, mayRender, connectorOnline: known?.online === true, run, attempted: attempts.has(attempt) });
   // Once a newer page is there, the start is done and says nothing more.
   const pending = started !== null && started.pageBefore === pageKey(page) ? started : null;
   const render = () => {
@@ -64,6 +91,12 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
       setStarted({ ...start, running: await runOnOwnConnector(thread.threadId) });
     });
   };
+  useEffect(() => {
+    if (hold !== null || attempts.has(attempt)) return;
+    attempts.add(attempt);
+    render();
+  });
+  const rendering = submission.state.status === "submitting" || hold === "running" || pending?.running === true;
   return (
     <div className="space-y-2">
       <p className="flex flex-wrap items-center gap-2 text-xs">
@@ -77,12 +110,15 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
         )}
         {mayRender ? (
           <AppButton size="xs" variant="ghost" disabled={submission.state.status === "submitting"} onClick={render}>
-            {t(page === null ? "presentation.render" : "presentation.refresh")}
+            {t(hold === "failed" ? "presentation.tryAgain" : page === null ? "presentation.render" : "presentation.refresh")}
           </AppButton>
         ) : null}
+        {page === null && (hold === "noPermission" || hold === "noConnector") ? <span className="app-text-muted">{t(`presentation.${hold}`)}</span> : null}
+        {hold === "failed" && !rendering ? <span className="app-text-muted">{t("presentation.failed")}</span> : null}
+        {rendering ? <span className="app-text-muted">{t("presentation.rendering")}</span> : null}
         {pending === null ? null : (
           <>
-            <span className="app-text-muted">{t(pending.running ? "presentation.rendering" : "presentation.saved")}</span>
+            {pending.running ? null : <span className="app-text-muted">{t("presentation.saved")}</span>}
             <WorkspaceLink className="app-link" route={appPaths.thread(pending.threadId)} placement="beside">{t("presentation.openThread")}</WorkspaceLink>
           </>
         )}
