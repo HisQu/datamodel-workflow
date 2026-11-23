@@ -9,7 +9,7 @@ import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useRefreshWhileVisible } from "../../shared/loading/useRefreshWhileVisible";
 import { appPaths } from "../../shared/routing/appPaths";
-import { setStoredString, useStoredString } from "../../shared/storage/storedString";
+import { readStoredString, setStoredString, useStoredString, writeStoredString } from "../../shared/storage/storedString";
 import { useSubmission } from "../../shared/state/useSubmission";
 import { WorkspaceLink } from "../../shell/workspace";
 import AppButton from "../../ui/buttons/AppButton";
@@ -23,6 +23,10 @@ const OWN_VIEW = "own";
 /** How often the followed Run is read again while it hasn't ended, for when the live socket is down. */
 const FOLLOW_MILLISECONDS = 5000;
 const ENDED: ReadonlySet<ThreadDisplayStatus> = new Set(["done", "closed", "failed"]);
+/** What a status the badge leaves unlabelled says here: saved for a connector choice, waiting to go on, closed. */
+const STATUS_LINES: Partial<Record<ThreadDisplayStatus, string>> = { offline: "presentation.saved", ready: "presentation.ready", closed: "presentation.closed" };
+/** Marks a failed Run this person replaced with Try again, so a remount follows the replacement (`retry.<run>`). */
+const RETRIED_PREFIX = "dmw.presentation.retried.";
 
 interface DocumentPresentationProps {
   readonly projectId: string;
@@ -44,6 +48,8 @@ interface Started {
   readonly due: string | null;
   readonly threadId: string;
   readonly lastEntryNumber: number;
+  /** Whether it went onto the person's own connector; `false`: saved for a choice. */
+  readonly hosted: boolean | null;
 }
 
 const pageKey = (page: Presentation["page"]) => (page === null ? null : `${page.threadId}#${String(page.entryNumber)}`);
@@ -60,6 +66,12 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
   const { t, i18n } = useTranslation();
   const submission = useSubmission();
   const [run, setRun] = useState<Started | null>(null);
+  const [attempted, setAttempted] = useState<string | null>(null);
+  // The page as it was when the followed Run ended: only a page read after that can say it made none.
+  const [ended, setEnded] = useState(false);
+  const [atEnd, setAtEnd] = useState<Presentation | null>(null);
+  useEffect(() => { if (ended && atEnd === null) setAtEnd(presentation); }, [ended, atEnd, presentation]);
+  const onEnded = useCallback(() => { setEnded(true); onRendered(); }, [onRendered]);
   const ownChosen = useStoredString(VIEW_STORAGE_KEY) === OWN_VIEW;
   const { page } = presentation;
   const showsPage = page !== null && !ownChosen;
@@ -69,13 +81,28 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
     if (!mayRender || dueKey === null) return null;
     return { host: await readStartAutomaticHost({ projectId, workflow: presentation.workflow.reference, contentVersion: presentation.contentVersion }, signal) };
   }, [mayRender, dueKey, projectId, presentation.workflow.reference, presentation.contentVersion]));
-  const start = (key: string) => {
+  const start = (requested: string) => {
+    setAttempted(requested);
     submission.submit(async () => {
-      const thread = await startPresentation(projectId, shown, key);
-      setRun({ key, due: dueKey, threadId: thread.threadId, lastEntryNumber: thread.lastEntryNumber });
+      let key = requested;
+      let thread = await startPresentation(projectId, shown, key);
+      // A failed Run this person already replaced leads to its replacement: the same key returns it.
+      while (readStoredString(`${RETRIED_PREFIX}${thread.threadId}`) !== null) {
+        key = `retry.${thread.threadId}`;
+        thread = await startPresentation(projectId, shown, key);
+      }
+      const { threadId } = thread;
+      setRun({ key, due: dueKey, threadId, lastEntryNumber: thread.lastEntryNumber, hosted: null });
+      setEnded(false);
+      setAtEnd(null);
       // Hosting decides again per Run; a Run someone already hosts stays theirs.
-      await runOnOwnConnector(thread.threadId);
+      const hosted = await runOnOwnConnector(threadId);
+      setRun((current) => (current?.threadId === threadId ? { ...current, hosted } : current));
     });
+  };
+  const retry = (failed: string) => {
+    writeStoredString(`${RETRIED_PREFIX}${failed}`, "1");
+    start(`retry.${failed}`);
   };
   const hostable = hosting.state.status === "loaded" && hosting.state.value?.host != null;
   useEffect(() => {
@@ -83,10 +110,10 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
     start(dueKey);
   });
   const reason = dueKey === null ? null : !mayRender ? "noPermission" : hosting.state.status === "loaded" && !hostable ? "chooseHost" : null;
-  const retryKey = submission.state.status === "failed" ? run?.key ?? dueKey : null;
+  const retryKey = submission.state.status === "failed" ? attempted : null;
   return (
     <div className="space-y-2">
-      <p className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
         {page === null ? null : (
           <>
             <AppButton size="xs" variant="secondary" aria-pressed={!showsPage} onClick={() => { setStoredString(VIEW_STORAGE_KEY, showsPage ? OWN_VIEW : null); }}>
@@ -102,9 +129,9 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
         ) : null}
         {reason === null ? null : <span className="app-text-muted">{t(`presentation.${reason}`)}</span>}
         {run === null ? null : (
-          <FollowedRun key={run.threadId} run={run} noPage={dueKey !== null && run.due === dueKey} onEnded={onRendered} onRetry={() => { start(`retry.${run.threadId}`); }} />
+          <FollowedRun key={run.threadId} run={run} noPage={dueKey !== null && run.due === dueKey && atEnd !== null && atEnd !== presentation} onEnded={onEnded} onRetry={() => { retry(run.threadId); }} />
         )}
-      </p>
+      </div>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
       {hosting.state.status === "failed" ? <ErrorNotice error={hosting.state.error} onRetry={hosting.reload} compact={true} /> : null}
       {showsPage ? <PresentationFrame key={pageKey(page)} page={page} results={results} /> : ownView}
@@ -122,11 +149,15 @@ function FollowedRun({ run, noPage, onEnded, onRetry }: { run: Started; noPage: 
   const overview = useThreadOverview(run.threadId, useLiveThread(run.threadId, run.lastEntryNumber));
   const projection = overview.state.status === "loaded" ? overview.state.value.projection : null;
   const ended = projection !== null && ENDED.has(projection.display_status);
-  useRefreshWhileVisible(overview.refresh, projection === null || ended ? null : FOLLOW_MILLISECONDS);
+  // Read again until it ends, a failed read too: the socket may be down.
+  useRefreshWhileVisible(overview.refresh, ended ? null : FOLLOW_MILLISECONDS);
+  const line = projection === null ? null : run.hosted === false && !ended ? "presentation.saved" : STATUS_LINES[projection.display_status] ?? null;
   useEffect(() => { if (ended) onEnded(); }, [ended, onEnded]);
   return (
     <>
       {projection === null ? null : <ThreadStatusBadge status={projection.display_status} waiting={projection.open_human_step ?? null} compact={true} />}
+      {line === null ? null : <span className="app-text-muted">{t(line)}</span>}
+      {overview.state.status === "failed" ? <ErrorNotice error={overview.state.error} onRetry={overview.reload} compact={true} /> : null}
       {projection?.display_status === "done" && noPage ? <span className="app-text-muted">{t("presentation.noPageProduced")}</span> : null}
       {projection?.display_status === "failed" ? <AppButton size="xs" variant="ghost" onClick={onRetry}>{t("presentation.tryAgain")}</AppButton> : null}
       <WorkspaceLink className="app-link" route={appPaths.thread(run.threadId)} placement="beside">{t("presentation.openThread")}</WorkspaceLink>

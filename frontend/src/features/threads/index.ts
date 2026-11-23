@@ -9,7 +9,6 @@ export { readPreparationAddress } from "./prepare/intentAddress";
 /** A document's presentation (Documents' Render): its start, and putting its Run on the person's own connector. */
 export { startPresentation } from "./prepare/startCommands";
 export { runOnOwnConnector } from "./hosting/automaticHosting";
-export { onlineConnectors } from "./hosting/routeChoices";
 export { useProjectThreads } from "./data/useProjectThreads";
 export { useThreadOverview } from "./data/useThreadOverview";
 export { useLiveThread } from "./live/threadLiveContext";

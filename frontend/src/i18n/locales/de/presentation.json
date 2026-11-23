@@ -1,12 +1,15 @@
 {
   "chooseHost": "Wähle einen Connector oder eine Route, um die Seite zu erzeugen.",
+  "closed": "Der Durchlauf wurde geschlossen.",
   "frameTitle": "{{title}}, die Seite des Projekts",
   "noPageProduced": "Der Durchlauf endete ohne Seite.",
   "noPermission": "Du darfst die Seite des Projekts nicht erzeugen.",
   "openThread": "Durchlauf öffnen",
+  "ready": "Der Durchlauf wartet darauf, dass jemand weitermacht; öffne ihn.",
   "refresh": "Neu erzeugen",
   "render": "Seite des Projekts erzeugen",
   "rendered": "Seite vom {{when}}",
+  "saved": "Gespeichert; öffne den Durchlauf, um zu wählen, wo er läuft.",
   "showOwn": "Ansicht in DMW",
   "showPage": "Seite des Projekts",
   "tryAgain": "Erneut versuchen"

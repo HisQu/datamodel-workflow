@@ -128,6 +128,7 @@ beforeEach(() => {
   vi.mocked(chosenProjectDecision).mockReturnValue(ALLOWED);
   vi.mocked(listWorkflows).mockResolvedValue({ version: "content@v", workflows: [] });
   vi.mocked(listHtmlPages).mockResolvedValue([]);
+  window.localStorage.clear();
   vi.mocked(startPresentation).mockReset();
   vi.mocked(runOnOwnConnector).mockReset();
   vi.mocked(readStartAutomaticHost).mockResolvedValue({ connectorId: "connector", route: null, settings: null });
@@ -313,6 +314,7 @@ const page = (subject: string, entryNumber: number, workflow = `${PRESENTER_ITEM
 });
 const frame = () => host.querySelector("iframe");
 const STARTED = { threadId: "new-thread", lastEntryNumber: 1 } as Awaited<ReturnType<typeof startPresentation>>;
+const REPLACEMENT = { threadId: "replacement", lastEntryNumber: 1 } as Awaited<ReturnType<typeof startPresentation>>;
 const runIn = (status: string) => ({ threadId: "new-thread", lastEntryNumber: 2, projection: { display_status: status, open_human_step: null } }) as unknown as ThreadOverview;
 const startKeys = () => vi.mocked(startPresentation).mock.calls.map(([, , key]) => key);
 const dueKey = (acceptedAt: string) => `due.${PRESENTER_ITEM}.${String(Date.parse(acceptedAt))}`;
@@ -391,6 +393,70 @@ it("shows a failed Run with Try again, which starts one replacement under its ow
   await render();
   await act(async () => { button("Try again")?.click(); await Promise.resolve(); await Promise.resolve(); });
   expect(startKeys()).toEqual([dueKey("2026-11-05T12:00:00Z"), "retry.new-thread"]);
+});
+
+it("offers no start before the document's results are read, and starts nothing", async () => {
+  presenting([]);
+  vi.mocked(getRegest).mockReturnValue(new Promise(() => undefined));
+  await render();
+  expect(button("Render the project's page")).toBeUndefined();
+  expect(vi.mocked(startPresentation)).not.toHaveBeenCalled();
+});
+
+it("follows a failed Run's replacement again after a remount, under the same keys", async () => {
+  withClaim();
+  presenting([]);
+  vi.mocked(startPresentation).mockImplementation((_project, _shown, key) => Promise.resolve(key.startsWith("retry.") ? REPLACEMENT : STARTED));
+  vi.mocked(readThread).mockImplementation((id) => Promise.resolve(id === "new-thread" ? runIn("failed") : { ...runIn("working"), threadId: id }));
+  await render();
+  await act(async () => { button("Try again")?.click(); await Promise.resolve(); await Promise.resolve(); });
+  act(() => { root.unmount(); });
+  root = createRoot(host);
+  vi.mocked(readThread).mockClear();
+  await render();
+  const due = dueKey("2026-11-05T12:00:00Z");
+  expect(startKeys()).toEqual([due, "retry.new-thread", due, "retry.new-thread"]);
+  expect(vi.mocked(readThread).mock.calls.map(([id]) => id)).toContain("replacement");
+  expect(button("Try again")).toBeUndefined();
+});
+
+it("keeps the refused request's own key for Try again while an earlier Run is followed", async () => {
+  withClaim();
+  presenting([]);
+  await render();
+  vi.mocked(getRegest).mockResolvedValue({ ...ACCEPTED, results: ACCEPTED.results.map((result) => ({ ...result, acceptedAt: "2026-11-20T12:00:00Z" })) });
+  vi.mocked(startPresentation).mockRejectedValueOnce(new Error("refused"));
+  activity = "an acceptance moved";
+  await render();
+  await act(async () => { button("Try again")?.click(); await Promise.resolve(); await Promise.resolve(); });
+  const newer = dueKey("2026-11-20T12:00:00Z");
+  expect(startKeys()).toEqual([dueKey("2026-11-05T12:00:00Z"), newer, newer]);
+});
+
+it("says when its Run can't be read, and when it was saved for a connector choice", async () => {
+  withClaim();
+  presenting([]);
+  vi.mocked(readThread).mockRejectedValue(new Error("unreadable"));
+  await render();
+  expect(host.querySelector("[role='alert']")).not.toBeNull();
+  act(() => { root.unmount(); });
+  root = createRoot(host);
+  vi.mocked(readThread).mockResolvedValue(runIn("working"));
+  vi.mocked(runOnOwnConnector).mockResolvedValue(false);
+  await render();
+  expect(host.textContent).toContain("Saved; open its Run to choose where it runs.");
+});
+
+it("says its Run ended without a page only once the page was read again after it ended", async () => {
+  withClaim();
+  presenting([]);
+  let read: (pages: HtmlPage[]) => void = () => undefined;
+  vi.mocked(listHtmlPages).mockResolvedValueOnce([]).mockReturnValue(new Promise((resolve) => { read = resolve; }));
+  vi.mocked(readThread).mockResolvedValue(runIn("done"));
+  await render();
+  expect(host.textContent).not.toContain("The Run ended without a page.");
+  await act(async () => { read([]); await Promise.resolve(); await Promise.resolve(); });
+  expect(host.textContent).toContain("The Run ended without a page.");
 });
 
 it("says why when hosting would ask where to run it, and starts nothing, also over an older page", async () => {

@@ -75,6 +75,17 @@ async def test_documents_starts_a_presentation_bound_to_the_source_it_reads(
     )
 
     assert again == started, "the same key gives the same Thread"
+    # Documents renders a due page by itself under the due state's own key: once that Run has
+    # ended, its key still returns it, so opening the document again starts no second one.
+    await world.threads.hosting.close(started, world.host, actor_administers_project=False)
+    after_end = await presentations.start(
+        world.project_id,
+        corpus_version=None,
+        subject=bindings.subject,
+        actor=world.host,
+        client_key="render-1",
+    )
+    assert after_end == started, "an ended Run's key still gives that Run"
     loaded = await world.threads.runner.load(started)
     assert loaded.thread.workflow == str(presents)
     assert loaded.view.bindings.corpus_version == bindings.corpus_version

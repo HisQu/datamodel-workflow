@@ -191,7 +191,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
       {presentation.state.status === "failed" ? <LoadStatus state={presentation.state} loadingLabel={t("sources.document.added.loading")} onRetry={presentation.reload} compact /> : null}
       {/* Until it is known whether the project has its own page, neither view shows: no flash of the other. */}
       {presentation.state.status === "loading" ? null : presentation.state.status === "loaded" && presentation.state.value !== null ? (
-        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose} onRendered={refreshPresentation} ownView={ownView} />
+        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose && loaded !== null} onRendered={refreshPresentation} ownView={ownView} />
       ) : ownView}
     </div>
   );
