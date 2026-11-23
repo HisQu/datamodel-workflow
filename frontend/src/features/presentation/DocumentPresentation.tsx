@@ -45,19 +45,20 @@ interface Started {
   readonly running: boolean;
 }
 
-const pageKey = (page: Presentation["page"]) => (page === null ? null : `${page.threadId}#${String(page.entryNumber)}`);
-
-/**
- * The project's own page for the document version (IM-DOCUMENTS "Use Daniel's viewer itself"),
- * shown first where its presentation Workflow rendered one; one control switches to DMW's own
- * view and back, and the choice is kept. Without a page, DMW's own view shows and Render offers
- * the page; Refresh renders it again, the old page standing until the new one is there.
- */
 /** One automatic render per document version and state of its results for as long as the caller stays mounted. */
 export function useRenderAttempts(): Set<string> {
   return useRef(new Set<string>()).current;
 }
 
+const pageKey = (page: Presentation["page"]) => (page === null ? null : `${page.threadId}#${String(page.entryNumber)}`);
+
+/**
+ * The project's own page for the document version (IM-DOCUMENTS "Use Daniel's viewer itself"),
+ * shown first where its presentation Workflow rendered one; one control switches to DMW's own
+ * view and back, and the choice is kept. Without a page, or with one older than the newest
+ * accepted result, it renders by itself once (IM-DOCUMENTS "There by default"); Render again
+ * renders it on request, the old page standing until the new one is there.
+ */
 export default function DocumentPresentation({ projectId, shown, presentation, results, mayRender, threads, attempts, ownView }: DocumentPresentationProps) {
   const { t, i18n } = useTranslation();
   const submission = useSubmission();
