@@ -99,9 +99,11 @@ function withClaim() {
 let host: HTMLDivElement;
 let root: Root;
 
-async function render() {
+/** `strict`: under StrictMode, whose replayed effects a start by itself must survive. */
+async function render(strict = false) {
+  const view = createElement(MemoryRouter, null, createElement(DocumentWithAdditions, { projectId: "project", document: DOCUMENT }));
   await act(async () => {
-    root.render(createElement(StrictMode, null, createElement(MemoryRouter, null, createElement(DocumentWithAdditions, { projectId: "project", document: DOCUMENT }))));
+    root.render(strict ? createElement(StrictMode, null, view) : view);
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -333,8 +335,8 @@ it("renders the page by itself once when a document with accepted results has no
   presenting([page(`${DOCUMENT.ref.documentId}@${"0".repeat(40)}`, 9)]);
   vi.mocked(startPresentation).mockResolvedValue({ threadId: "new-thread" } as Awaited<ReturnType<typeof startPresentation>>);
   vi.mocked(runOnOwnConnector).mockResolvedValue(true);
-  await render();
-  await render();
+  await render(true);
+  await render(true);
   expect(frame()).toBeNull();
   expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
   expect(vi.mocked(startPresentation)).toHaveBeenCalledTimes(1);
@@ -386,10 +388,10 @@ it("starts once in a visit, even after the span editor replaced the presentation
   vi.mocked(listDocumentAnnotationSets).mockResolvedValue([merged("a")]);
   presenting([]);
   vi.mocked(startPresentation).mockResolvedValue({ threadId: "new-thread" } as Awaited<ReturnType<typeof startPresentation>>);
-  await render();
+  await render(true);
   await act(async () => { button("Edit")?.click(); await Promise.resolve(); });
   await act(async () => { button(`span editor on ${SET_ITEM}@${"a".repeat(40)}`)?.click(); await Promise.resolve(); });
-  await render();
+  await render(true);
   expect(vi.mocked(startPresentation)).toHaveBeenCalledTimes(1);
 });
 

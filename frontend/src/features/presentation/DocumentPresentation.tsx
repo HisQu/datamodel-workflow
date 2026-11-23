@@ -92,7 +92,8 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
     attempts.add(attempt);
     render();
   });
-  const rendering = submission.state.status === "submitting" || run === "working";
+  // Hosted and not yet in the live list, or working there: either way it renders now.
+  const rendering = submission.state.status === "submitting" || run === "working" || (pending?.running === true && run === null);
   return (
     <div className="space-y-2">
       <p className="flex flex-wrap items-center gap-2 text-xs">
@@ -105,7 +106,7 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
           </>
         )}
         {mayRender ? (
-          <AppButton size="xs" variant="ghost" disabled={submission.state.status === "submitting"} onClick={render}>
+          <AppButton size="xs" variant="ghost" disabled={rendering} onClick={render}>
             {t(run === "failed" ? "presentation.tryAgain" : page === null ? "presentation.render" : "presentation.refresh")}
           </AppButton>
         ) : null}
