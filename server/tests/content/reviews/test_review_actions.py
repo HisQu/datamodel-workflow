@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.public.reviews import ReviewDecisionKind, review_actions
+from dmw.content.public.reviews import ReviewDecisionKind, every_author, review_actions
 from tests.content.reviews.test_tool_reviews import AUTHOR, OTHER_CURATOR, _tool_change_set
 
 if TYPE_CHECKING:
@@ -49,7 +49,7 @@ async def test_an_author_curator_decides_on_their_own_tool_but_their_approval_co
         covered_items=frozenset({tool}),
         comment="A fictional reason.",
         actor=AUTHOR,
-        second_reviewer_required=True,
+        second_reviewer_required=every_author,
     )
 
     assert offered == {

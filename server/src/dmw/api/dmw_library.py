@@ -36,6 +36,7 @@ from dmw.accounts import Action, ProjectResource
 from dmw.api.in_process import InProcessApi
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.content.public.process import CoreOrigin
+from dmw.content.public.reviews import no_author
 from dmw.content.public.services import SystemMergeStanding
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
@@ -200,7 +201,7 @@ async def basis_standing(
     the library's ontology, in any project, whatever its rules say of system changes: Johannes,
     3 Nov, "ontology-only library pin moves are applied automatically, and announced in the
     project". The review's merge rules apply to it as to anyone."""
-    return SystemMergeStanding(covered_items=frozenset(touched), second_reviewer_required=False)
+    return SystemMergeStanding(covered_items=frozenset(touched), second_reviewer_required=no_author)
 
 
 async def installation_standing(
@@ -225,7 +226,7 @@ async def installation_standing(
         ).installation_merges_system_changes
     ):
         return None
-    return SystemMergeStanding(covered_items=frozenset(touched), second_reviewer_required=False)
+    return SystemMergeStanding(covered_items=frozenset(touched), second_reviewer_required=no_author)
 
 
 async def installation_admission(accounts: AccountsModule, project_id: ProjectId) -> PinAdmission:

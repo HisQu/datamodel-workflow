@@ -12,11 +12,13 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.reviews.inbox import InboxInputs, ReviewInbox, review_inbox
 from dmw.content.reviews.model import ReviewListView
+from dmw.content.reviews.rules import every_author
 from dmw.content.services.reviews.merge_acknowledgements import open_candidate_count
 
 if TYPE_CHECKING:
     from dmw.content.reviews.model import ReviewListEntry
     from dmw.content.reviews.requests import ReviewRequest
+    from dmw.content.reviews.rules import SecondReviewerRequired
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.reviews.review_requests import ReviewRequestService
@@ -53,7 +55,7 @@ class ReviewInboxService:
         caller: UserId,
         coverage_of: CoverageOf,
         limit: int,
-        second_reviewer_required: bool = True,
+        second_reviewer_required: SecondReviewerRequired = every_author,
     ) -> ReviewInbox:
         reviewed = await self._reviews.list_reviews(
             project_id,
@@ -100,7 +102,7 @@ class ReviewInboxService:
         listed: list[ReviewListEntry],
         caller: UserId,
         coverage_of: CoverageOf,
-        second_reviewer_required: bool,  # noqa: FBT001 - passed through
+        second_reviewer_required: SecondReviewerRequired,
     ) -> list[ReviewListEntry]:
         """Change sets of this project someone asked the caller to look at, that the page
         of newest change sets left out: a request always reaches the inbox."""

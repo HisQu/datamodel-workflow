@@ -13,7 +13,13 @@ from dmw.content.process.definition_values import FloatingItemSelector
 from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.project import CreateItem, ItemLocation, ProjectItemKind
-from dmw.content.public.reviews import ReviewDecisionKind, review_actions
+from dmw.content.public.reviews import (
+    ReviewDecisionKind,
+    SecondReviewerRequired,
+    every_author,
+    no_author,
+    review_actions,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.process.test_process_item_formats import TOOL_FILE
@@ -45,7 +51,7 @@ async def _merge(
     tool: ItemLocation,
     *,
     actor: UserId,
-    four_eyes: bool,
+    four_eyes: SecondReviewerRequired,
 ) -> object:
     return await content.reviews.merge(
         view.record.change_set_id,
@@ -70,11 +76,11 @@ async def test_the_author_cannot_merge_their_own_tool_in_a_shared_project(
         covered_items=frozenset({tool}),
         comment="",
         actor=AUTHOR,
-        second_reviewer_required=True,
+        second_reviewer_required=every_author,
     )
 
     with pytest.raises(DmwError) as raised:
-        await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=True)
+        await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=every_author)
 
     assert raised.value.code is ErrorCode.REVIEW_APPROVALS_MISSING
     assert raised.value.details["second_reviewer_items"] == [str(tool.item_id)]
@@ -97,7 +103,7 @@ async def test_another_curators_approval_lets_the_author_merge_the_tool(
         covered_items=frozenset({tool}),
         comment="Read the fictional tool's code.",
         actor=OTHER_CURATOR,
-        second_reviewer_required=True,
+        second_reviewer_required=every_author,
     )
     assert approved.summary.uncovered == ()
     as_author = await content_module.reviews.review_view(
@@ -110,7 +116,7 @@ async def test_another_curators_approval_lets_the_author_merge_the_tool(
     }
     assert "merge" in allowed, "offered to the author, as the merge below accepts it"
 
-    await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=True)
+    await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=every_author)
 
 
 @pytest.mark.asyncio
@@ -119,7 +125,7 @@ async def test_alone_in_a_project_the_author_merges_their_own_tool(
 ) -> None:
     view, tool = await _tool_change_set(content_module)
 
-    await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=False)
+    await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=no_author)
 
 
 @pytest.mark.asyncio
@@ -171,14 +177,14 @@ async def test_skill_review_depends_on_bundled_files(
         covered_items=frozenset({location}),
         comment="",
         actor=AUTHOR,
-        second_reviewer_required=True,
+        second_reviewer_required=every_author,
     )
     executable = path is not None and not path.lower().endswith(".md")
     assert (location in review.summary.uncovered) is executable
     assert (location in review.summary.caller_covered) is not executable
     if executable:
         with pytest.raises(DmwError) as raised:
-            await _merge(content_module, view, location, actor=AUTHOR, four_eyes=True)
+            await _merge(content_module, view, location, actor=AUTHOR, four_eyes=every_author)
         assert raised.value.details["second_reviewer_items"] == [str(location.item_id)]
         approved = await content_module.reviews.decide(
             view.record.change_set_id,
@@ -187,6 +193,6 @@ async def test_skill_review_depends_on_bundled_files(
             covered_items=frozenset({location}),
             comment="",
             actor=OTHER_CURATOR,
-            second_reviewer_required=True,
+            second_reviewer_required=every_author,
         )
         assert location not in approved.summary.uncovered

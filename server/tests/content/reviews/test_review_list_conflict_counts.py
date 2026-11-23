@@ -24,6 +24,7 @@ from dmw.content.public.reviews import (
     ConflictLevel,
     FindingKind,
     TermChangeKind,
+    no_author,
 )
 from dmw.kernel.checks import CheckKind, CheckResult, CheckStatus
 from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
@@ -174,7 +175,7 @@ async def _listed_with(
         return frozenset()
 
     entry = await content.reviews.list_entry(
-        project, view.record, AUTHOR, nothing_covered, second_reviewer_required=False
+        project, view.record, AUTHOR, nothing_covered, second_reviewer_required=no_author
     )
     counts = entry.conflict_counts
     return entry.check_status, None if counts is None else counts.get(ConflictLevel.CONFLICT, 0)

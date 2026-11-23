@@ -50,14 +50,6 @@ class MergeRule:
     project_administrator: SelfMerge
 
 
-_STRICTNESS = (
-    SelfMerge.ALLOWED,
-    SelfMerge.ONLY_WITHOUT_OTHER_CURATOR,
-    SelfMerge.ONLY_WHEN_ALONE,
-    SelfMerge.NEVER,
-)
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ProjectSettings:
     """The rules of one project at one time."""
@@ -172,17 +164,21 @@ def project_settings_at(
     return settings
 
 
-def executable_items_need_second_reviewer(settings: ProjectSettings, *, member_count: int) -> bool:
-    """Whether an author's own coverage of executable items does not count (reviews.md R-2).
+def executable_items_need_second_reviewer(
+    settings: ProjectSettings, *, administrator: bool, member_count: int
+) -> bool:
+    """Whether one author's own coverage of executable items does not count (reviews.md
+    R-2): the `executable` row's value for their column, project administrator or
+    contributor (ADR-0028-D3).
 
     Until the review step classifies every change (ADR-0026 slice 2), only the `executable`
-    row is applied, and to every author alike: its stricter value of the two roles, with
-    `only_without_other_curator` read as `only_when_alone`, which needs no per-item lookup.
+    row is applied, with `only_without_other_curator` read as `only_when_alone`, which
+    needs no per-item lookup.
     """
     rule = settings.merge_rules[ChangeKind.EXECUTABLE]
-    strictest = max(rule.contributor, rule.project_administrator, key=_STRICTNESS.index)
-    if strictest is SelfMerge.ALLOWED:
+    value = rule.project_administrator if administrator else rule.contributor
+    if value is SelfMerge.ALLOWED:
         return False
-    if strictest is SelfMerge.NEVER:
+    if value is SelfMerge.NEVER:
         return True
     return member_count > 1
