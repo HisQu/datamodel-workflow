@@ -38,9 +38,10 @@ interface DocumentPresentationProps {
   readonly ownView: ReactNode;
 }
 
-/** The Run a start returned, under the request key that made it. */
+/** The Run a start returned, under the request key that made it, for the due state it serves (`null`: Render again). */
 interface Started {
   readonly key: string;
+  readonly due: string | null;
   readonly threadId: string;
   readonly lastEntryNumber: number;
 }
@@ -71,14 +72,14 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
   const start = (key: string) => {
     submission.submit(async () => {
       const thread = await startPresentation(projectId, shown, key);
-      setRun({ key, threadId: thread.threadId, lastEntryNumber: thread.lastEntryNumber });
+      setRun({ key, due: dueKey, threadId: thread.threadId, lastEntryNumber: thread.lastEntryNumber });
       // Hosting decides again per Run; a Run someone already hosts stays theirs.
       await runOnOwnConnector(thread.threadId);
     });
   };
   const hostable = hosting.state.status === "loaded" && hosting.state.value?.host != null;
   useEffect(() => {
-    if (dueKey === null || !hostable || run?.key === dueKey || submission.state.status === "submitting" || submission.state.status === "failed") return;
+    if (dueKey === null || !hostable || run?.due === dueKey || submission.state.status === "submitting" || submission.state.status === "failed") return;
     start(dueKey);
   });
   const reason = dueKey === null ? null : !mayRender ? "noPermission" : hosting.state.status === "loaded" && !hostable ? "chooseHost" : null;
@@ -101,7 +102,7 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
         ) : null}
         {reason === null ? null : <span className="app-text-muted">{t(`presentation.${reason}`)}</span>}
         {run === null ? null : (
-          <FollowedRun key={run.threadId} run={run} noPage={run.key === dueKey} onEnded={onRendered} onRetry={() => { start(`retry.${run.threadId}`); }} />
+          <FollowedRun key={run.threadId} run={run} noPage={dueKey !== null && run.due === dueKey} onEnded={onRendered} onRetry={() => { start(`retry.${run.threadId}`); }} />
         )}
       </p>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
