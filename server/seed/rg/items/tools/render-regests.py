@@ -183,8 +183,7 @@ def ancestors(cards):
 
 
 class Fragment:
-    """A head or regest of the entry: its kind, its text, where it starts in the entry, and its
-    node in the page's graph."""
+    """A head or regest of the entry: its kind, text, start in the entry and node on the page."""
 
     def __init__(self, kind, text, start):
         self.kind, self.text, self.start, self.node = kind, text, start, None
@@ -215,7 +214,8 @@ def recorded(graph, accepted, entry_fragments):
     its triples, its note, and its fragment with its spans there. A statement is what reified
     triples are part of, since Daniel's own nodes are Web Annotations too."""
     records = []
-    for statement in sorted(set(statements_of(accepted)), key=statement_order):
+    statements = {accepted.value(r, DCTERMS.isPartOf) for r in accepted.subjects(RDF.subject, None)} - {None}
+    for statement in sorted(statements, key=statement_order):
         triples = sorted(
             (accepted.value(r, RDF.subject), accepted.value(r, RDF.predicate), accepted.value(r, RDF.object))
             for r in accepted.subjects(DCTERMS.isPartOf, statement)
@@ -227,30 +227,21 @@ def recorded(graph, accepted, entry_fragments):
     return records
 
 
-def statements_of(accepted):
-    return {accepted.value(r, DCTERMS.isPartOf) for r in accepted.subjects(RDF.subject, None)} - {None}
-
-
 def vita(viewer, graph, records, entry_fragments):
     """Daniel's vita in the page's graph: the entry and its parts as recorded, where a statement
     types them on the fragment that holds its spans, else blank nodes named by their labels,
     never by an ID the tool would make up (F94). Another result's node for the vita or a part
-    becomes the page's, as his viewer reads one vita. The nodes of the vita and its parts, those
-    others among them."""
+    becomes the page's, as his viewer reads one vita. The nodes of the vita and its parts."""
     rgo = viewer.RGO
-    vitas = list(dict.fromkeys(
-        s for _, triples, *_ in records for s, p, o in triples if p == RDF.type and o == rgo.PetitionerVita
-    ))
-    for _, triples, _, fragment, _ in records:
-        for node, p, cls in triples:
-            if fragment is not None and fragment.node is None and p == RDF.type and cls == fragment.kind:
-                fragment.node = node
+    vitas = list(dict.fromkeys(s for _, t, *_ in records for s, p, o in t if p == RDF.type and o == rgo.PetitionerVita))
     entry = vitas[0] if vitas else BNode()
     aliases = {other: entry for other in vitas[1:]}
     for _, triples, _, fragment, _ in records:
         for node, p, cls in triples:
-            if fragment is not None and p == RDF.type and cls == fragment.kind and node != fragment.node:
-                aliases[node] = fragment.node
+            if fragment is not None and p == RDF.type and cls == fragment.kind:
+                fragment.node = fragment.node or node
+                if node != fragment.node:
+                    aliases[node] = fragment.node
     for alias, canonical in aliases.items():
         for s, p, o in list(graph.triples((alias, None, None))) + list(graph.triples((None, None, alias))):
             graph.remove((s, p, o))

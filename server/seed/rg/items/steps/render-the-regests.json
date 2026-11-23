@@ -63,7 +63,7 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a17e05-1359-74dd-8b90-55c3032147a8@963628c401ca9b325b8f6043dfae3b0c8f19e42a",
+  "tool": "01a17e05-1359-74dd-8b90-55c3032147a8@9a7a1eee3041a15dbeff6fbfd5781ac175059c12",
   "translations": {
     "de": {
       "description": "Zeigen Sie den Text eines RG-Eintrags mit seinen angenommenen Annotationen und Aussagen als Webseite an.",
