@@ -15,7 +15,8 @@
 # A Git package may name the sha256 of its reviewed wheel too: then a release carries it, those
 # bytes only, passed in with `--carry-wheels` because a release job can't reach the repository
 # and its builds aren't reproducible (docs/connector-release.md RE-2). A new commit needs a new
-# reviewed wheel and its digest here. `just tool-wheels` checks only its version.
+# reviewed wheel and its digest here. `just tool-wheels` checks only its version. The reviewed
+# file itself is in connector/packaging/carried-wheels, the folder release builds pass.
 
 [[packages]]
 name = "embedding"

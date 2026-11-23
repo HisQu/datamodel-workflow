@@ -83,11 +83,13 @@ jobs:
       - if: env.LEG == 'build' && runner.os == 'Windows'
         working-directory: connector
         run: npm ci && just package-connector
-      # A runner can't reach HisQu/Embedding and gets no reviewed wheel, so every build here stops
-      # where the connector would lack `embedding` (RE-2, #206) until the wheel has a route to it.
+      # A runner can't reach HisQu/Embedding, so the reviewed wheel comes with the checkout
+      # (connector/packaging/carried-wheels, RE-2); the build refuses any other bytes than
+      # scripts/tool_wheels.toml pins. The Windows leg carries none and stops (#206): the fleet
+      # builds Windows and Linux.
       - name: Pack this system's package and the install script
         if: env.LEG == 'build' && runner.os != 'Windows'
-        run: node connector/packaging/tray/scripts/build-release.mjs release
+        run: node connector/packaging/tray/scripts/build-release.mjs release --carry-wheels connector/packaging/carried-wheels
       - if: env.LEG == 'build'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
