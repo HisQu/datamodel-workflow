@@ -6,5 +6,4 @@
  * knows nothing of the place. Documents places it today.
  */
 export { default as DocumentPresentation } from "./DocumentPresentation";
-export { useRenderAttempts } from "./renderAttempts";
 export { loadPresentation, type Presentation } from "./presentationWorkflow";

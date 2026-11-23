@@ -1,8 +1,6 @@
 import { itemIdOf } from "../../api/content/processDefinitions";
 import { hasNoContentYet, listWorkflows, type WorkflowSummary } from "../../api/content/workflowsApi";
 import { listHtmlPages, type HtmlPage } from "../../api/threads/htmlPagesApi";
-import type { ThreadDisplayStatus } from "../../api/threads/liveMessages";
-import type { ThreadSummary } from "../../api/threads/threadDecoders";
 import { toUiError } from "../../errors/uiError";
 import { parseDocumentVersionRef } from "../../shared/references/contentReferences";
 
@@ -17,6 +15,8 @@ export const PRESENTATION_PAGE_OUTPUT = "page";
 /** A project's presentation of one document version: its Workflow, and the newest page it made of that version. */
 export interface Presentation {
   readonly workflow: WorkflowSummary;
+  /** The project content version its Workflow is listed at, where hosting decides a start. */
+  readonly contentVersion: string;
   readonly page: HtmlPage | null;
 }
 
@@ -46,65 +46,18 @@ export async function loadPresentation(projectId: string, shown: string, signal:
   if (workflow === null) return null;
   const pages = await listHtmlPages(projectId, { document: version.documentId, output: PRESENTATION_PAGE_OUTPUT }, PAGES_READ, signal);
   const item = itemIdOf(workflow.reference);
-  return { workflow, page: pages.find((page) => page.subject === shown && page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
+  return { workflow, contentVersion: listing.version, page: pages.find((page) => page.subject === shown && page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
 }
-
-/** The newest Run of the presentation on the version shown, as the project's live list has it: `waiting` is saved for a connector to be chosen. */
-export interface PresentationRun {
-  readonly state: "working" | "waiting" | "failed" | "ended";
-  readonly threadId: string;
-}
-
-const ENDED: ReadonlySet<ThreadDisplayStatus> = new Set(["closed", "done"]);
-/** Saved for a connector to be chosen, or waiting for someone to continue it. */
-const WAITING: ReadonlySet<ThreadDisplayStatus> = new Set(["offline", "ready"]);
-const stateOf = (status: ThreadDisplayStatus): PresentationRun["state"] => (WAITING.has(status) ? "waiting" : status === "failed" ? "failed" : ENDED.has(status) ? "ended" : "working");
 
 /**
- * The newest Run of `workflow` on the version `shown`, from the project's live list: one still
- * working or waiting counts whenever it started; a failed or ended one only if it started since
- * `since` (epoch ms, the newest acceptance), so new results earn a new render.
+ * The start's request key while a render is due (IM-DOCUMENTS "There by default"): no page of the
+ * version, or one older than its newest acceptance; else `null`. The same due state gives the
+ * same key, and the server's start returns the Run a key already made, so a remount, a second
+ * tab or a hand start of the same state follows that Run instead of starting another.
  */
-export function presentationRun(threads: readonly ThreadSummary[], shown: string, workflow: string, since: number): PresentationRun | null {
-  const item = itemIdOf(workflow);
-  const runs = threads.filter((thread) => thread.subject === shown
-    && thread.projection.workflow != null && itemIdOf(thread.projection.workflow.reference) === item);
-  const newest = (among: readonly ThreadSummary[]) => among.reduce<ThreadSummary | null>((found, thread) => (found === null || Date.parse(thread.createdAt) > Date.parse(found.createdAt) ? thread : found), null);
-  // One still working or waiting anywhere in the list wins over a newer one that failed or ended.
-  const live = newest(runs.filter((thread) => { const state = stateOf(thread.projection.display_status); return state === "working" || state === "waiting"; }));
-  const chosen = live ?? newest(runs.filter((thread) => Date.parse(thread.createdAt) >= since));
-  return chosen === null ? null : { state: stateOf(chosen.projection.display_status), threadId: chosen.threadId };
-}
-
-/** What decides whether opening the document renders its page by itself (IM-DOCUMENTS "There by default"). */
-export interface RenderFacts {
-  readonly page: HtmlPage | null;
-  /** When each of the document's accepted results was accepted (ISO 8601). */
-  readonly acceptedAt: readonly string[];
-  /** Whether the version shown is the document's newest: only that one can be rendered. */
-  readonly latest: boolean;
-  readonly mayRender: boolean;
-  readonly connectorOnline: boolean;
-  /** The newest presentation Run, by `presentationRun`. */
-  readonly run: PresentationRun | null;
-  /** Whether this visit already started one for this version and these results. */
-  readonly attempted: boolean;
-}
-
-/** Why the page is not rendered by itself, or `null` when opening the document should start it. */
-export type RenderHold = "noResults" | "current" | "notLatest" | "noPermission" | "noConnector" | PresentationRun["state"] | "attempted";
-
-export function newestAcceptance(acceptedAt: readonly string[]): number {
-  return Math.max(Number.NEGATIVE_INFINITY, ...acceptedAt.map((at) => Date.parse(at)));
-}
-
-export function renderHold(facts: RenderFacts): RenderHold | null {
-  if (facts.acceptedAt.length === 0) return "noResults";
-  if (facts.page !== null && Date.parse(facts.page.recordedAt) >= newestAcceptance(facts.acceptedAt)) return "current";
-  if (!facts.latest) return "notLatest";
-  if (!facts.mayRender) return "noPermission";
-  if (!facts.connectorOnline) return "noConnector";
-  // An ended Run since the newest acceptance stored its page, or will show why it made none: its page is read again first.
-  if (facts.run !== null) return facts.run.state;
-  return facts.attempted ? "attempted" : null;
+export function dueRenderKey(presentation: Presentation, acceptedAt: readonly (string | null)[]): string | null {
+  if (acceptedAt.length === 0) return null;
+  const newest = Math.max(Number.NEGATIVE_INFINITY, ...acceptedAt.map((at) => (at === null ? Number.NEGATIVE_INFINITY : Date.parse(at))));
+  if (presentation.page !== null && Date.parse(presentation.page.recordedAt) >= newest) return null;
+  return `due.${itemIdOf(presentation.workflow.reference)}.${Number.isFinite(newest) ? String(newest) : "none"}`;
 }

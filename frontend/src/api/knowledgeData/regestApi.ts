@@ -1,6 +1,6 @@
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readNullableInteger, readNullableString, readObject, readOneOf, readOptionalString, readString } from "../http/jsonDecoding";
 import { readInstanceStatement } from "./knowledgeDataDecoders";
 import type { AcceptedResult } from "./lensDecoders";
 
@@ -38,7 +38,7 @@ export function readRecordedRegest(value: unknown): RecordedRegest {
       anchors.set(`${source}#${String(statement.number)}`, readArray(readObject(value, "statement")["anchors"], "anchors", readAnchor));
       return statement;
     });
-    return { source, model: readString(result, "model"), accepted: readBoolean(result, "accepted"), acceptedAt: readNullableString(result, "accepted_at"), statements };
+    return { source, model: readString(result, "model"), accepted: readBoolean(result, "accepted"), acceptedAt: readOptionalString(result, "accepted_at") ?? null, statements };
   });
   return { sources: readArray(body["sources"], "sources", readSource), results, anchors };
 }

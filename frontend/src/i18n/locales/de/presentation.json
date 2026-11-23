@@ -1,14 +1,12 @@
 {
-  "failed": "Die Seite konnte nicht erzeugt werden.",
+  "chooseHost": "Wähle einen Connector oder eine Route, um die Seite zu erzeugen.",
   "frameTitle": "{{title}}, die Seite des Projekts",
-  "noConnector": "Keiner deiner DMW Connectoren ist online, darum wird die Seite des Projekts nicht erzeugt.",
+  "noPageProduced": "Der Durchlauf endete ohne Seite.",
   "noPermission": "Du darfst die Seite des Projekts nicht erzeugen.",
   "openThread": "Durchlauf öffnen",
   "refresh": "Neu erzeugen",
   "render": "Seite des Projekts erzeugen",
   "rendered": "Seite vom {{when}}",
-  "rendering": "Wird erzeugt; die Seite erscheint, sobald sie fertig ist.",
-  "saved": "Gespeichert; öffne den Durchlauf, um zu wählen, wo er läuft.",
   "showOwn": "Ansicht in DMW",
   "showPage": "Seite des Projekts",
   "tryAgain": "Erneut versuchen"
