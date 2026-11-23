@@ -3,15 +3,8 @@
   "segments": [
     {
       "actions": [
-        {
-          "goto": "@document"
-        },
-        {
-          "exact": true,
-          "role": "button",
-          "until": "Ansicht in DMW",
-          "within": 25000
-        },
+        {"goto": "@document"},
+        {"exact": true, "role": "button", "until": "Ansicht in DMW", "within": 25000},
         {
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .bar select",
           "until": true,
@@ -33,36 +26,36 @@
           "within": 5000
         },
         {
+          "nth": 10,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.stmt",
           "until": true,
-          "nth": 10,
           "within": 15000
         },
         {
+          "gone": true,
+          "nth": 11,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.stmt",
           "until": true,
-          "nth": 11,
-          "gone": true,
           "within": 3000
         },
         {
+          "gone": true,
+          "nth": 0,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.reading",
           "until": true,
-          "nth": 0,
-          "gone": true,
           "within": 3000
         },
         {
+          "nth": 21,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.entity",
           "until": true,
-          "nth": 21,
           "within": 15000
         },
         {
+          "gone": true,
+          "nth": 22,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.entity",
           "until": true,
-          "nth": 22,
-          "gone": true,
           "within": 3000
         },
         {
@@ -71,30 +64,26 @@
           "within": 5000
         },
         {
-          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .piece.g-entity",
-          "until": true,
-          "gone": true,
-          "within": 3000,
           "full": true,
-          "shot": "iii-01482-1-documents-entity-off"
+          "gone": true,
+          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .piece.g-entity",
+          "shot": "iii-01482-1-documents-entity-off",
+          "until": true,
+          "within": 3000
         },
         {
           "click": true,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] #entity-bars"
         },
         {
-          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .piece.g-entity",
-          "until": true,
-          "within": 5000,
-          "wait": 800,
           "full": true,
-          "shot": "iii-01482-2-documents-entity-on"
+          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .piece.g-entity",
+          "shot": "iii-01482-2-documents-entity-on",
+          "until": true,
+          "wait": 800,
+          "within": 5000
         },
-        {
-          "click": "Ansicht in DMW",
-          "exact": true,
-          "role": "button"
-        },
+        {"click": "Ansicht in DMW", "exact": true, "role": "button"},
         {
           "full": true,
           "selector": "[data-statements]",
@@ -102,15 +91,8 @@
           "until": true,
           "within": 15000
         },
-        {
-          "goto": "@document"
-        },
-        {
-          "exact": true,
-          "role": "button",
-          "until": "Seite des Projekts",
-          "within": 25000
-        },
+        {"goto": "@document"},
+        {"exact": true, "role": "button", "until": "Seite des Projekts", "within": 25000},
         {
           "full": true,
           "selector": "[data-statements]",
@@ -118,11 +100,7 @@
           "until": true,
           "within": 15000
         },
-        {
-          "click": "Seite des Projekts",
-          "exact": true,
-          "role": "button"
-        },
+        {"click": "Seite des Projekts", "exact": true, "role": "button"},
         {
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article[data-dmw-statement]",
           "until": true,
@@ -136,15 +114,8 @@
     },
     {
       "actions": [
-        {
-          "goto": "@second_document"
-        },
-        {
-          "exact": true,
-          "role": "button",
-          "until": "Ansicht in DMW",
-          "within": 25000
-        },
+        {"goto": "@second_document"},
+        {"exact": true, "role": "button", "until": "Ansicht in DMW", "within": 25000},
         {
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .bar select",
           "until": true,
@@ -166,36 +137,36 @@
           "within": 5000
         },
         {
+          "nth": 9,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.stmt",
           "until": true,
-          "nth": 9,
           "within": 15000
         },
         {
+          "gone": true,
+          "nth": 10,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.stmt",
           "until": true,
-          "nth": 10,
-          "gone": true,
           "within": 3000
         },
         {
+          "gone": true,
+          "nth": 0,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.reading",
           "until": true,
-          "nth": 0,
-          "gone": true,
           "within": 3000
         },
         {
+          "nth": 7,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.entity",
           "until": true,
-          "nth": 7,
           "within": 15000
         },
         {
+          "gone": true,
+          "nth": 8,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] article.entity",
           "until": true,
-          "nth": 8,
-          "gone": true,
           "within": 3000
         },
         {
@@ -204,24 +175,24 @@
           "within": 5000
         },
         {
-          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .piece.g-entity",
-          "until": true,
-          "gone": true,
-          "within": 3000,
           "full": true,
-          "shot": "vi-02029-1-documents-entity-off"
+          "gone": true,
+          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .piece.g-entity",
+          "shot": "vi-02029-1-documents-entity-off",
+          "until": true,
+          "within": 3000
         },
         {
           "click": true,
           "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] #entity-bars"
         },
         {
-          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .piece.g-entity",
-          "until": true,
-          "within": 5000,
-          "wait": 800,
           "full": true,
-          "shot": "vi-02029-2-documents-entity-on"
+          "selector": "iframe[sandbox='allow-scripts'] >> internal:control=enter-frame >> css=body[data-lang='de'] .piece.g-entity",
+          "shot": "vi-02029-2-documents-entity-on",
+          "until": true,
+          "wait": 800,
+          "within": 5000
         }
       ],
       "as": "historian",
