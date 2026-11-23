@@ -31,6 +31,7 @@ from dmw.content.reviews.rules import (
     ReviewRestrictions,
     approvals_missing,
     counted_coverage,
+    every_author,
     review_summary,
     uncovered_items,
 )
@@ -51,6 +52,7 @@ if TYPE_CHECKING:
         ReleaseNote,
         ThreadAnswer,
     )
+    from dmw.content.reviews.rules import SecondReviewerRequired
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
@@ -101,7 +103,7 @@ class ReviewService:
         *,
         caller_covered: frozenset[ItemLocation],
         caller: UserId | None = None,
-        second_reviewer_required: bool = True,
+        second_reviewer_required: SecondReviewerRequired = every_author,
         merge_blocks: bool = True,
     ) -> ReviewView:
         """The review page. `caller_covered`: the touched items `caller` curates, module A's
@@ -142,7 +144,7 @@ class ReviewService:
         comment: str,
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
-        second_reviewer_required: bool = True,
+        second_reviewer_required: SecondReviewerRequired = every_author,
         thread_answer: ThreadAnswer | None = None,
     ) -> ReviewView:
         """Approve, request changes (send back) or scrap, on exactly `reviewed_head`. An
@@ -211,13 +213,13 @@ class ReviewService:
         reason: str,
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
-        second_reviewer_required: bool = True,
+        second_reviewer_required: SecondReviewerRequired = every_author,
         release: ReleaseNote | None = None,
         fence: FencingToken | None = None,
     ) -> ReviewView:
         """Merge exactly `reviewed_head` if every touched item is covered (R-2), nothing
         blocks it, and whatever else is open is acknowledged (R-3). Executable items need a
-        curator other than the change set's authors where `content.reviews` says so. Nothing
+        curator other than an author where module A says so of that author (ST-2). Nothing
         is written otherwise. A `fence` older than one admitted for the change set is refused
         (ADR-0026-D5): before the rules are checked, by the write of the merge decision, and
         by the merge's own record write after Git."""
@@ -273,7 +275,7 @@ class ReviewService:
         change_set_id: ChangeSetId,
         covered_items: frozenset[ItemLocation],
         actor: UserId,
-        second_reviewer_required: bool,  # noqa: FBT001 - passed on as it came
+        second_reviewer_required: SecondReviewerRequired,
     ) -> ReviewView:
         """The review page as the deciding curator sees it."""
         return await self.review_view(
@@ -292,7 +294,7 @@ class ReviewService:
         acknowledgement: AcknowledgementRequest | None,
         reason: str,
         actor: UserId,
-        second_reviewer_required: bool = True,
+        second_reviewer_required: SecondReviewerRequired = every_author,
         release: ReleaseNote | None = None,
     ) -> None:
         """Raise what `merge` would refuse with, writing nothing. A curator asks to merge
@@ -318,7 +320,7 @@ class ReviewService:
         covered_items: frozenset[ItemLocation],
         acknowledgement: AcknowledgementRequest | None,
         actor: UserId,
-        second_reviewer_required: bool,
+        second_reviewer_required: SecondReviewerRequired,
         release: ReleaseNote | None,
     ) -> MergeAcknowledgement | None:
         """The merge rules on `reviewed_head`: the change set may merge in its state, every
@@ -354,7 +356,7 @@ class ReviewService:
         caller: UserId,
         coverage_of: CoverageOf,
         limit: int,
-        second_reviewer_required: bool = True,
+        second_reviewer_required: SecondReviewerRequired = every_author,
     ) -> list[ReviewListEntry]:
         """The project's change sets for one view of the review list, newest first."""
         records: list[ChangeSetRecord] = []
@@ -387,7 +389,7 @@ class ReviewService:
         caller: UserId,
         coverage_of: CoverageOf,
         *,
-        second_reviewer_required: bool,
+        second_reviewer_required: SecondReviewerRequired,
     ) -> ReviewListEntry:
         """One row of the review list (R-9)."""
         change_set_id = record.change_set_id
@@ -428,19 +430,16 @@ class ReviewService:
         )
 
     async def _restrictions(
-        self,
-        change_set_id: ChangeSetId,
-        *,
-        second_reviewer_required: bool,
+        self, change_set_id: ChangeSetId, *, second_reviewer_required: SecondReviewerRequired
     ) -> ReviewRestrictions:
         """The authors whose coverage does not count for the change set's executable items
-        (R-2, four eyes); empty where the policy does not apply or nothing is executable."""
-        if not second_reviewer_required:
+        (R-2, four eyes): those module A says need a second reviewer."""
+        changes = self._project_change_sets
+        authors = frozenset(filter(second_reviewer_required, await changes.authors(change_set_id)))
+        if not authors:
             return ReviewRestrictions()
-        skills = await self._project_change_sets.executable_skills(change_set_id)
         return ReviewRestrictions(
-            authors=await self._project_change_sets.authors(change_set_id),
-            executable_skills=skills,
+            authors=authors, executable_skills=await changes.executable_skills(change_set_id)
         )
 
     async def _current(

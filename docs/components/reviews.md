@@ -101,6 +101,9 @@ remain executable; text-only skills are `process` changes. Bundled tools are als
 as tools themselves. Where the policy refuses an author's own coverage,
 `review_approvals_missing` also lists `second_reviewer_items`
 ([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)).
+Applied today: only the executable row, by the column of the author whose approval or
+merge is counted (project administrator or contributor). Other items of the same change
+set, a Workflow beside a tool included, count as for any curator.
 
 ### R-3 · Inconsistency and new shapes violations block a merge; other open findings need an acknowledgement (Q-40)
 
