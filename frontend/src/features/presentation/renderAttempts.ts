@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useState } from "react";
 
 /**
  * What a visit already rendered by itself (IM-DOCUMENTS "There by default"): one automatic
@@ -6,5 +6,5 @@ import { useRef } from "react";
  * the place that keeps the visit holds it, above anything that replaces the presentation.
  */
 export function useRenderAttempts(): Set<string> {
-  return useRef(new Set<string>()).current;
+  return useState(() => new Set<string>())[0];
 }

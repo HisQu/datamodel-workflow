@@ -232,19 +232,17 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
 
     add_acceptance_workflow(client, world.headers, world.project_id, administrator)
     decide_in_review(client, world.headers, str(at(summary, "source")))
-    decided = _ok(client.get(path, headers=world.headers))
-    assert at(decided, "state") == "accepted"
-    (acceptance,) = [d for d in each(decided, "decisions") if at(d, "kind") == "accept"]
+    assert at(_ok(client.get(path, headers=world.headers)), "state") == "accepted"
     (accepted,) = each(_ok(client.get(accepted_path, headers=world.headers)), "items")
     assert at(accepted, "source") == at(summary, "source")
     assert at(accepted, "model") == at(extraction, "facts", "instance_data", "model")
     assert each(accepted, "statements") == each(extraction, "instance_statements")
 
-    _assert_recorded_regest(world, extraction, str(at(summary, "source")), at(acceptance, "at"))
+    _assert_recorded_regest(world, extraction, str(at(summary, "source")), path)
 
 
 def _assert_recorded_regest(
-    world: ApiWorld, extraction: object, source: str, accepted_at: JsonValue
+    world: ApiWorld, extraction: object, source: str, record_path: str
 ) -> None:
     # Spec: IM-DOCUMENTS / R4 / #202 step 1: a recorded corpus document opens as a regest
     # read purely from its graph, with the statements the result's own page shows, so one
@@ -263,7 +261,9 @@ def _assert_recorded_regest(
     assert at(result, "model") == at(extraction, "facts", "instance_data", "model")
     assert at(result, "accepted") is True
     # IM-DOCUMENTS "There by default": a project's page older than this acceptance is stale.
-    assert at(result, "accepted_at") == accepted_at
+    decisions = each(_ok(world.client.get(record_path, headers=world.headers)), "decisions")
+    (acceptance,) = [decision for decision in decisions if at(decision, "kind") == "accept"]
+    assert at(result, "accepted_at") == at(acceptance, "at")
     recorded = each(extraction, "instance_statements")
     shown = each(result, "statements")
     assert [[at(row, key) for key in ("number", "iri", "note", "triples")] for row in shown] == [

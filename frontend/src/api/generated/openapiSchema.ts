@@ -15982,6 +15982,11 @@ export interface components {
             /** Accepted */
             accepted: boolean;
             /**
+             * Accepted At
+             * @description When it was accepted, while it is: a page older than this is stale.
+             */
+            accepted_at: string | null;
+            /**
              * Model
              * @description The exact data-model version the data was written against.
              */

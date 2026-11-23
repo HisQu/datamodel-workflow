@@ -16879,6 +16879,14 @@
         "additionalProperties": false,
         "properties": {
           "accepted": {"title": "Accepted", "type": "boolean"},
+          "accepted_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "When it was accepted, while it is: a page older than this is stale.",
+            "title": "Accepted At"
+          },
           "model": {
             "description": "The exact data-model version the data was written against.",
             "title": "Model",
@@ -16896,7 +16904,7 @@
             "type": "array"
           }
         },
-        "required": ["source", "model", "accepted", "statements"],
+        "required": ["source", "model", "accepted", "accepted_at", "statements"],
         "title": "RegestRecordedResultBody",
         "type": "object"
       },
