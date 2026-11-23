@@ -67,11 +67,9 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
   const submission = useSubmission();
   const [run, setRun] = useState<Started | null>(null);
   const [attempted, setAttempted] = useState<string | null>(null);
-  // The page as it was when the followed Run ended: only a page read after that can say it made none.
-  const [ended, setEnded] = useState(false);
-  const [atEnd, setAtEnd] = useState<Presentation | null>(null);
-  useEffect(() => { if (ended && atEnd === null) setAtEnd(presentation); }, [ended, atEnd, presentation]);
-  const onEnded = useCallback(() => { setEnded(true); onRendered(); }, [onRendered]);
+  // When the followed Run ended: only a page read after that can say it made none.
+  const [endedAt, setEndedAt] = useState<number | null>(null);
+  const onEnded = useCallback(() => { setEndedAt(Date.now()); onRendered(); }, [onRendered]);
   const ownChosen = useStoredString(VIEW_STORAGE_KEY) === OWN_VIEW;
   const { page } = presentation;
   const showsPage = page !== null && !ownChosen;
@@ -82,8 +80,8 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
     return { host: await readStartAutomaticHost({ projectId, workflow: presentation.workflow.reference, contentVersion: presentation.contentVersion }, signal) };
   }, [mayRender, dueKey, projectId, presentation.workflow.reference, presentation.contentVersion]));
   const start = (requested: string) => {
-    setAttempted(requested);
     submission.submit(async () => {
+      setAttempted(requested);
       let key = requested;
       let thread = await startPresentation(projectId, shown, key);
       // A failed Run this person already replaced leads to its replacement: the same key returns it.
@@ -93,8 +91,7 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
       }
       const { threadId } = thread;
       setRun({ key, due: dueKey, threadId, lastEntryNumber: thread.lastEntryNumber, hosted: null });
-      setEnded(false);
-      setAtEnd(null);
+      setEndedAt(null);
       // Hosting decides again per Run; a Run someone already hosts stays theirs.
       const hosted = await runOnOwnConnector(threadId);
       setRun((current) => (current?.threadId === threadId ? { ...current, hosted } : current));
@@ -129,7 +126,7 @@ export default function DocumentPresentation({ projectId, shown, presentation, r
         ) : null}
         {reason === null ? null : <span className="app-text-muted">{t(`presentation.${reason}`)}</span>}
         {run === null ? null : (
-          <FollowedRun key={run.threadId} run={run} noPage={dueKey !== null && run.due === dueKey && atEnd !== null && atEnd !== presentation} onEnded={onEnded} onRetry={() => { retry(run.threadId); }} />
+          <FollowedRun key={run.threadId} run={run} noPage={dueKey !== null && run.due === dueKey && endedAt !== null && presentation.readAt > endedAt} onEnded={onEnded} onRetry={() => { retry(run.threadId); }} />
         )}
       </div>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}

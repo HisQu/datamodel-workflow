@@ -17,6 +17,8 @@ export interface Presentation {
   readonly workflow: WorkflowSummary;
   /** The project content version its Workflow is listed at, where hosting decides a start. */
   readonly contentVersion: string;
+  /** When this was read (epoch ms): a Run that ended before it had its page looked for. */
+  readonly readAt: number;
   readonly page: HtmlPage | null;
 }
 
@@ -46,7 +48,7 @@ export async function loadPresentation(projectId: string, shown: string, signal:
   if (workflow === null) return null;
   const pages = await listHtmlPages(projectId, { document: version.documentId, output: PRESENTATION_PAGE_OUTPUT }, PAGES_READ, signal);
   const item = itemIdOf(workflow.reference);
-  return { workflow, contentVersion: listing.version, page: pages.find((page) => page.subject === shown && page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
+  return { workflow, contentVersion: listing.version, readAt: Date.now(), page: pages.find((page) => page.subject === shown && page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
 }
 
 /**

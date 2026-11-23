@@ -9,14 +9,11 @@ import type { HtmlPage } from "../../api/threads/htmlPagesApi";
 import type { ThreadOverview } from "../../api/threads/threadDecoders";
 import { readStartAutomaticHost } from "../../api/threads/threadHostingApi";
 import { readThread } from "../../api/threads/threadsApi";
-import { runOnOwnConnector } from "../threads/hosting/automaticHosting";
-import { startPresentation } from "../threads/prepare/startCommands";
+import { runOnOwnConnector, startPresentation } from "../threads";
 import DocumentPresentation from "./DocumentPresentation";
 import type { Presentation } from "./presentationWorkflow";
 
-vi.mock("../threads/prepare/startCommands", () => ({ startPresentation: vi.fn() }));
-vi.mock("../threads/hosting/automaticHosting", () => ({ runOnOwnConnector: vi.fn() }));
-vi.mock("../threads/live/threadLiveContext", () => ({ useLiveThread: () => undefined }));
+vi.mock("../threads", async (original) => ({ ...await original(), startPresentation: vi.fn(), runOnOwnConnector: vi.fn(), useLiveThread: () => undefined }));
 vi.mock("../../api/threads/threadHostingApi", async (original) => ({ ...await original(), readStartAutomaticHost: vi.fn() }));
 vi.mock("../../api/threads/threadsApi", async (original) => ({ ...await original(), readThread: vi.fn() }));
 vi.mock("../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
@@ -27,7 +24,7 @@ vi.mock("../../theme/themeContext", () => ({ useTheme: () => ({ theme: "light" }
 const ITEM = "01a18493-0000-7000-8000-0000000000aa";
 const SHOWN = `01a18493-0000-7000-8000-0000000000d0@${"d".repeat(40)}`;
 const OLD_PAGE = { threadId: "page-thread", entryNumber: 3, title: "Page", contentVersion: "content@v", workflow: `${ITEM}@${"9".repeat(40)}`, subject: SHOWN, recordedAt: "2026-11-01T10:00:00Z" } as HtmlPage;
-const presentation = (page: HtmlPage | null): Presentation => ({ workflow: { reference: `${ITEM}@${"e".repeat(40)}` } as WorkflowSummary, contentVersion: "content@v", page });
+const presentation = (page: HtmlPage | null, readAt = 0): Presentation => ({ workflow: { reference: `${ITEM}@${"e".repeat(40)}` } as WorkflowSummary, contentVersion: "content@v", readAt, page });
 const accepted = (at: string) => [{ source: "thread#4", model: "m@c", accepted: true, acceptedAt: at, statements: [] }] as RecordedResult[];
 const STARTED = { threadId: "new-thread", lastEntryNumber: 1 } as Awaited<ReturnType<typeof startPresentation>>;
 const REPLACEMENT = { threadId: "replacement", lastEntryNumber: 1 } as Awaited<ReturnType<typeof startPresentation>>;
@@ -116,7 +113,7 @@ it("says its Run ended without a page only once the page was read again after it
   await render();
   expect(onRendered).toHaveBeenCalled();
   expect(host.textContent).not.toContain("The Run ended without a page.");
-  await render(presentation(null));
+  await render(presentation(null, Number.MAX_SAFE_INTEGER));
   expect(host.textContent).toContain("The Run ended without a page.");
 });
 
