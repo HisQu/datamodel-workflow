@@ -16856,6 +16856,50 @@
         "title": "RegestNode",
         "type": "object"
       },
+      "RegestRecordedBody": {
+        "additionalProperties": false,
+        "description": "A document's recorded results read back from their graphs (IM-DOCUMENTS): the source\ntext and its parts once, then each result's statements; the web app's shared instance-data\nview decides which of them read as numbered statements.",
+        "properties": {
+          "results": {
+            "items": {"$ref": "#/components/schemas/RegestRecordedResultBody"},
+            "title": "Results",
+            "type": "array"
+          },
+          "sources": {
+            "items": {"$ref": "#/components/schemas/RegestSource"},
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": ["sources", "results"],
+        "title": "RegestRecordedBody",
+        "type": "object"
+      },
+      "RegestRecordedResultBody": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {"title": "Accepted", "type": "boolean"},
+          "model": {
+            "description": "The exact data-model version the data was written against.",
+            "title": "Model",
+            "type": "string"
+          },
+          "source": {
+            "description": "The result key, which opens the result's own page.",
+            "title": "Source",
+            "type": "string"
+          },
+          "statements": {
+            "description": "By their numbers in the result.",
+            "items": {"$ref": "#/components/schemas/RegestStatementBody"},
+            "title": "Statements",
+            "type": "array"
+          }
+        },
+        "required": ["source", "model", "accepted", "statements"],
+        "title": "RegestRecordedResultBody",
+        "type": "object"
+      },
       "RegestRelation": {
         "additionalProperties": false,
         "properties": {
@@ -16901,6 +16945,20 @@
             "title": "End"
           },
           "key": {"title": "Key", "type": "string"},
+          "kind": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind"
+          },
+          "ordinal": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Ordinal"
+          },
           "parents": {
             "items": {"type": "string"},
             "title": "Parents",
@@ -16917,6 +16975,34 @@
         },
         "required": ["key", "text", "start", "end", "parents"],
         "title": "RegestSource",
+        "type": "object"
+      },
+      "RegestStatementBody": {
+        "additionalProperties": false,
+        "description": "A statement as the recorded graph holds it, with every OA anchor outcome: placed ones\nare its evidence, the rest stay diagnostics for the Technical level.",
+        "properties": {
+          "anchors": {
+            "items": {"$ref": "#/components/schemas/RegestAnchor"},
+            "title": "Anchors",
+            "type": "array"
+          },
+          "evidence": {
+            "items": {"$ref": "#/components/schemas/dmw__api__routes__data__bodies__EvidenceBody"},
+            "title": "Evidence",
+            "type": "array"
+          },
+          "iri": {"title": "Iri", "type": "string"},
+          "note": {"title": "Note", "type": "string"},
+          "number": {"title": "Number", "type": "integer"},
+          "triples": {
+            "description": "N-Triples lines with the individuals' stable IRIs.",
+            "items": {"type": "string"},
+            "title": "Triples",
+            "type": "array"
+          }
+        },
+        "required": ["number", "iri", "note", "triples", "evidence", "anchors"],
+        "title": "RegestStatementBody",
         "type": "object"
       },
       "RegestView": {
@@ -46682,25 +46768,13 @@
               ],
               "title": "Sources"
             }
-          },
-          {
-            "in": "header",
-            "name": "accept-language",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"type": "string"},
-                {"type": "null"}
-              ],
-              "title": "Accept-Language"
-            }
           }
         ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/RegestDocumentBody"}
+                "schema": {"$ref": "#/components/schemas/RegestRecordedBody"}
               }
             },
             "description": "Successful Response"
@@ -46759,7 +46833,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "A document's recorded graphs with their pinned TBox and profile",
+        "summary": "A document's recorded statements, read from their graphs",
         "tags": ["knowledge data"]
       }
     },

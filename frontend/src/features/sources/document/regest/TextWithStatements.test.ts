@@ -118,6 +118,37 @@ it("numbers only the statements a card reads, not a line that only names someone
   }
 });
 
+it("draws no bar on the words of a name-only record that a numbered line shows as a value", async () => {
+  // Spec: #202 step 2 and IM-DOCUMENTS ("Daniel's numbered line bars"): only a real statement gets a number and a
+  // bar. A record that only names the petitioner, absorbed into the petition's line, stays plain evidence.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
+  const claim = { ...statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}petition>`), triple("petition", TYPE, `<${MODEL}Petition>`), triple("petition", `${MODEL}by`, `<${ENTITY}ada>`)]),
+    evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start: 4, end: 13, quote: "petitions" }] };
+  const person = { ...named, number: 2 };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    chosen.project = "project-d";
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-d", results: [{ source: "result-d", model: `model@${"d".repeat(40)}`, accepted: true, statements: [claim, person] }],
+        annotations: null, askInProject: "project-d", askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    // The person's line is absorbed into the petition's: one line, one number.
+    expect(container.querySelector("li[data-statements]")?.getAttribute("data-statements")).toBe("result-d#1 result-d#2");
+    const tags = [...container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")];
+    expect(tags.map((tag) => tag.textContent.startsWith("#1"))).toEqual([true]);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
 it("reveals the evidence-only line when its words are selected", async () => {
   // Spec: O-1 / EvidenceFocus: either side leads to the other; the part's evidence fold must not conceal the selected
   // line (Sol re-check R7, 4 Nov; the reviewer's witness, kept as written).

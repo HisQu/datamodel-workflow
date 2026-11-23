@@ -13,14 +13,25 @@ from dmw.content.public.project import (
     RdfLiteral,
     RdfTriple,
     canonical_graph,
+    n_triples_line,
 )
 from dmw.data.knowledge.graphs.regest_anchors import GraphIndex, anchors_for, sources_in
-from dmw.data.knowledge.graphs.regest_values import RegestNode, RegestRelation, RegestView
+from dmw.data.knowledge.graphs.regest_values import (
+    GraphStatement,
+    RegestNode,
+    RegestRelation,
+    RegestSource,
+    RegestView,
+)
 from dmw.kernel.rdf_vocabularies import DCTERMS, RDF, RDF_TYPE, RDFS
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from dmw.content.public.process import AboxView
     from dmw.content.public.project import CanonicalGraph
+    from dmw.data.knowledge.domain.result_keys import ResultReference
+    from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 
 
 def project_regest_turtle(
@@ -68,25 +79,13 @@ def project_regest(
         if (label := _label(wording, key, language) or _label(index, key, language)) is not None
     )
     names = dict(labels)
+    parts = _members_by_wrapper(index)
     nodes: list[RegestNode] = []
     for key in sorted(index.rows):
         classes = tuple(v.value for v in index.objects(key, RDF_TYPE) if isinstance(v, RdfIri))
         roles = profile.classify(classes, tbox)
         if not roles:
             continue
-        members: list[RdfTriple] = []
-        for member in sorted(index.rows):
-            if key not in [index.key(v) for v in index.objects(member, DCTERMS["isPartOf"])]:
-                continue
-            subject, predicate, value = (
-                index.one(member, RDF[p]) for p in ("subject", "predicate", "object")
-            )
-            if (
-                isinstance(subject, RdfIri | BlankNode)
-                and isinstance(predicate, RdfIri)
-                and value is not None
-            ):
-                members.append(RdfTriple(subject, predicate, value))
         nodes.append(
             RegestNode(
                 key,
@@ -95,7 +94,7 @@ def project_regest(
                 _label(index, key, language)
                 or next((names[c] for c in classes if c in names), None),
                 anchors_for(index, key, sources),
-                tuple(members),
+                tuple(t for m in parts.get(key, ()) if (t := _member(index, m)) is not None),
             )
         )
     triples = tuple(abox.sorted_triples())
@@ -110,3 +109,60 @@ def project_regest(
         if isinstance(t.object, RdfIri | BlankNode)
     )
     return RegestView(tuple(sources.values()), tuple(nodes), relations, triples, labels)
+
+
+def recorded_statements(
+    abox: CanonicalGraph, iris: KnowledgeIris, result: ResultReference, numbers: Iterable[int]
+) -> tuple[GraphStatement, ...]:
+    """A result's statements as its graph holds them (IM-DOCUMENTS: "purely on the ttl"), keyed
+    and ordered by the writer's `KnowledgeIris`; one without members here is left out."""
+    index = GraphIndex(abox.triples)
+    sources = sources_in(index)
+    parts = _members_by_wrapper(index)
+    statements: list[GraphStatement] = []
+    for number in numbers:
+        key = iris.statement(result, number).value
+        found = set(parts.get(key, ()))
+        ordered = [
+            member
+            for position in range(1, len(found) + 1)
+            if (member := iris.statement_triple(result, number, position).value) in found
+        ]
+        members = [
+            n_triples_line(t)
+            for m in [*ordered, *sorted(found - set(ordered))]
+            if (t := _member(index, m)) is not None
+        ]
+        if not members:
+            continue
+        note = index.one(key, RDFS["comment"])
+        words = note.lexical_form if isinstance(note, RdfLiteral) else ""
+        anchors = anchors_for(index, key, sources)
+        statements.append(GraphStatement(number, key, words, tuple(members), anchors))
+    return tuple(statements)
+
+
+def regest_sources(abox: CanonicalGraph) -> tuple[RegestSource, ...]:
+    """The source texts and parts a graph carries, for a regest's text."""
+    return tuple(sources_in(GraphIndex(abox.triples)).values())
+
+
+def _members_by_wrapper(index: GraphIndex) -> dict[str, list[str]]:
+    parts: dict[str, list[str]] = {}
+    for member in sorted(index.rows):
+        for wrapper in index.objects(member, DCTERMS["isPartOf"]):
+            parts.setdefault(index.key(wrapper), []).append(member)
+    return parts
+
+
+def _member(index: GraphIndex, member: str) -> RdfTriple | None:
+    subject, predicate, value = (
+        index.one(member, RDF[p]) for p in ("subject", "predicate", "object")
+    )
+    if (
+        isinstance(subject, RdfIri | BlankNode)
+        and isinstance(predicate, RdfIri)
+        and value is not None
+    ):
+        return RdfTriple(subject, predicate, value)
+    return None

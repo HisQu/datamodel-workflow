@@ -238,14 +238,14 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     assert at(accepted, "model") == at(extraction, "facts", "instance_data", "model")
     assert each(accepted, "statements") == each(extraction, "instance_statements")
 
-    _assert_recorded_regest(
-        world, str(at(extraction, "facts", "document")), str(at(summary, "source"))
-    )
+    _assert_recorded_regest(world, extraction, str(at(summary, "source")))
 
 
-def _assert_recorded_regest(world: ApiWorld, document: str, source: str) -> None:
-    # Spec: IM-DOCUMENTS / R4: a recorded corpus document opens as a regest, with
-    # its accepted statements; corpus references are not project-content items.
+def _assert_recorded_regest(world: ApiWorld, extraction: object, source: str) -> None:
+    # Spec: IM-DOCUMENTS / R4 / #202 step 1: a recorded corpus document opens as a regest
+    # read purely from its graph, with the statements the result's own page shows, so one
+    # renderer draws both; corpus references are not project-content items.
+    document = str(at(extraction, "facts", "document"))
     regest = _ok(
         world.client.get(
             f"/api/projects/{world.project_id}/knowledge-data/regest-view",
@@ -253,11 +253,32 @@ def _assert_recorded_regest(world: ApiWorld, document: str, source: str) -> None
             params={"document": document},
         )
     )
-    (view,) = each(regest, "views")
-    assert at(view, "source") == source
-    assert any(at(source, "text") == ENTRY for source in each(view, "view", "sources"))
-    assert len(each(view, "view", "nodes")) == 2
+    assert any(at(text, "text") == ENTRY for text in each(regest, "sources"))
+    (result,) = each(regest, "results")
+    assert at(result, "source") == source
+    assert at(result, "model") == at(extraction, "facts", "instance_data", "model")
+    assert at(result, "accepted") is True
+    recorded = each(extraction, "instance_statements")
+    shown = each(result, "statements")
+    assert [[at(row, key) for key in ("number", "iri", "note", "triples")] for row in shown] == [
+        [at(row, key) for key in ("number", "iri", "note", "triples")] for row in recorded
+    ]
+    # Evidence comes from the OA anchors: the same words at the same document-wide offsets.
     assert [
-        [at(anchor, "status") for anchor in each(node, "anchors")]
-        for node in each(view, "view", "nodes")
-    ] == [["placed"], ["placed"]]
+        [
+            [at(span, key) for key in ("segment_iri", "start", "end", "quote")]
+            for span in each(row, "evidence")
+        ]
+        for row in shown
+    ] == [
+        [
+            [at(span, key) for key in ("segment_iri", "start", "end", "quote")]
+            for span in each(row, "evidence")
+        ]
+        for row in recorded
+    ]
+    assert {at(span, "segment") for row in shown for span in each(row, "evidence")} == {document}
+    assert [[at(anchor, "status") for anchor in each(row, "anchors")] for row in shown] == [
+        ["placed"],
+        ["placed"],
+    ]

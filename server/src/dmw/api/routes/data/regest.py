@@ -4,12 +4,13 @@ from dataclasses import replace
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.content_negotiation import RequestLanguage
 from dmw.api.content_reads import ContentReads
 from dmw.api.release_sources import ContentReleaseSources
-from dmw.api.routes.data.bodies import DataBody
+from dmw.api.routes.data.bodies import DataBody, EvidenceBody, InstanceStatementBody
 from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, Caller, ContentReader
 from dmw.content.public.process import (
     ABOX_VIEW_SCHEMA,
@@ -18,12 +19,22 @@ from dmw.content.public.process import (
     artifact_content_as,
 )
 from dmw.content.public.project import (
+    CanonicalGraph,
     FewShotExampleVersion,
     ModelGraph,
     OxigraphRdfSyntax,
     canonical_graph,
 )
-from dmw.data import RegestView, project_regest, source_graph_quads
+from dmw.data import (
+    CurationState,
+    RegestAnchor,
+    RegestSource,
+    RegestView,
+    project_regest,
+    recorded_statements,
+    regest_sources,
+    source_graph_quads,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.rdf import canonical_n_triples
@@ -42,19 +53,39 @@ class RegestDocumentBody(DataBody):
     views: list[RegestResultBody]
 
 
+class RegestStatementBody(InstanceStatementBody):
+    """Placed anchors are its evidence; every outcome stays a diagnostic for Technical."""
+
+    anchors: list[RegestAnchor]
+
+
+class RegestRecordedResultBody(DataBody):
+    source: str = Field(description="The result key, which opens the result's own page.")
+    model: str = Field(description="The exact data-model version the data was written against.")
+    accepted: bool
+    statements: list[RegestStatementBody] = Field(description="By their numbers in the result.")
+
+
+class RegestRecordedBody(DataBody):
+    """The graphs' source text once, then each result's statements (IM-DOCUMENTS); the web
+    app's shared instance-data view decides which read as numbered statements."""
+
+    sources: list[RegestSource]
+    results: list[RegestRecordedResultBody]
+
+
 @regest_router.get(
     "/projects/{project_id}/knowledge-data/regest-view",
-    summary="A document's recorded graphs with their pinned TBox and profile",
+    summary="A document's recorded statements, read from their graphs",
     responses=DATA_READ_RESPONSES,
 )
-async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its query filters and language
+async def read_regest(
     project_id: str,
     document: str,
     caller: Caller,
     content: ContentReader,
-    language: RequestLanguage,
     sources: Annotated[list[str] | None, Query(max_length=100)] = None,
-) -> RegestDocumentBody:
+) -> RegestRecordedBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     reference = VersionRef.parse(document)
@@ -73,7 +104,9 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its query filters 
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No result belongs to this project.")
     source = await ContentReleaseSources(content.content).source_document(reference)
     source_quads = source_graph_quads(source, knowledge.iris)
-    views: list[RegestResultBody] = []
+    texts = regest_sources(_graph(canonical_n_triples(source_quads)))
+    bounds = {text.key: text for text in texts}
+    results: list[RegestRecordedResultBody] = []
     for record in records:
         instance = record.facts.instance_data
         if instance is None:
@@ -83,35 +116,49 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its query filters 
         admitted = await content.model_version(project, str(version.commit))
         if admitted != version:
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No data model version matches.")
-        assertion_class = knowledge.extractions.statement_class(project_id)
-        profile = await _profile(content, version, assertion_class)
-        ontology = await content.content.ontology.model_graph(version)
-        abox = canonical_n_triples(
-            [*source_quads, *knowledge.accepted_data.assertions_on_document(record, reference)]
+        key = record.facts.key
+        quads = [*source_quads, *knowledge.accepted_data.assertions_on_document(record, reference)]
+        graph = _graph(canonical_n_triples(quads))
+        statements = recorded_statements(
+            graph, knowledge.iris, key, range(1, len(instance.statements) + 1)
         )
-        views.append(
-            RegestResultBody(
-                source=str(record.facts.key),
-                view=_project(abox, ontology, profile, language, assertion_class),
+        results.append(
+            RegestRecordedResultBody(
+                source=str(key),
+                model=instance.model,
+                accepted=record.state is CurationState.ACCEPTED,
+                statements=[
+                    RegestStatementBody(
+                        number=statement.number,
+                        iri=statement.key,
+                        note=statement.note,
+                        triples=list(statement.members),
+                        evidence=[
+                            _evidence(document, anchor, bounds)
+                            for anchor in statement.anchors
+                            if anchor.status == "placed"
+                        ],
+                        anchors=list(statement.anchors),
+                    )
+                    for statement in statements
+                ],
             )
         )
-    if not views:
-        # Source-only documents use the same graph adapter, without invented statements.
-        empty = AboxView.model_validate(
-            {"evidence": {"properties": ["http://www.w3.org/1999/02/22-rdf-syntax-ns#type"]}}
-        )
-        views.append(
-            RegestResultBody(
-                source=None,
-                view=_project(
-                    canonical_n_triples(source_quads),
-                    ModelGraph((), frozenset(), {}),
-                    empty,
-                    language,
-                ),
-            )
-        )
-    return RegestDocumentBody(views=views)
+    return RegestRecordedBody(sources=list(texts), results=results)
+
+
+def _graph(n_triples: bytes) -> CanonicalGraph:
+    syntax = OxigraphRdfSyntax()
+    graph = syntax.parse_turtle(n_triples, maximum_triples=MAXIMUM_REGEST_TRIPLES)
+    return canonical_graph(graph.triples, syntax)
+
+
+def _evidence(document: str, anchor: RegestAnchor, texts: dict[str, RegestSource]) -> EvidenceBody:
+    """Document-wide code points; without a quote, the source's own words."""
+    text = texts[anchor.source or ""]
+    start, end, offset = anchor.start or 0, anchor.end or 0, text.start or 0
+    words = anchor.quote or text.text[start - offset : end - offset]
+    return EvidenceBody(segment=document, segment_iri=text.key, start=start, end=end, quote=words)
 
 
 @regest_router.get(
@@ -192,9 +239,7 @@ def _project(
         profile = AboxView.model_validate(
             {**profile.model_dump(), "roles": {"statement": [assertion_class]}}
         )
-    syntax = OxigraphRdfSyntax()
-    graph = syntax.parse_turtle(abox, maximum_triples=MAXIMUM_REGEST_TRIPLES)
-    view = project_regest(canonical_graph(graph.triples, syntax), tbox, profile, language or "en")
+    view = project_regest(_graph(abox), tbox, profile, language or "en")
     if inferred:
         # Shared assertion/fragment classes need members to distinguish statements.
         return replace(view, nodes=tuple(node for node in view.nodes if node.members))
