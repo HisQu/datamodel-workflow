@@ -109,7 +109,7 @@ DISPLAY_LISTENER = """<script>
     // DMW's language first; the reader's own choice in the toolbar stays after that.
     if (!told && (message.language === 'de' || message.language === 'en')) setKey('lang', message.language);
     told = true;
-    var colours = message.colours || {};
+    var colours = message.theme === 'light' && message.colours || {};
     for (var name in colours) {
       if (/^--[a-z]+$/.test(name) && typeof colours[name] === 'string' && colours[name])
         document.documentElement.style.setProperty(name, colours[name]);
@@ -231,12 +231,17 @@ def vita(viewer, graph, records, entry_fragments):
     types them on the fragment that holds its spans, else blank nodes named by their labels,
     never by an ID the tool would make up (F94). The nodes of the vita and its parts."""
     rgo = viewer.RGO
-    vitas = [s for _, triples, *_ in records for s, p, o in triples if p == RDF.type and o == rgo.PetitionerVita]
+    vitas = list(dict.fromkeys(
+        s for _, triples, *_ in records for s, p, o in triples if p == RDF.type and o == rgo.PetitionerVita
+    ))
     for _, triples, _, fragment, _ in records:
         for node, p, cls in triples:
             if fragment is not None and fragment.node is None and p == RDF.type and cls == fragment.kind:
                 fragment.node = node
     entry = vitas[0] if vitas else BNode()
+    for other in vitas[1:]:
+        # Another result's vita of the same entry: the page shows one, with every part's statements.
+        graph.remove((other, RDF.type, rgo.PetitionerVita))
     graph.add((entry, RDF.type, rgo.PetitionerVita))
     regests = 0
     for fragment in entry_fragments:
@@ -273,11 +278,13 @@ def project(viewer, graph, records, entry_fragments, parts, kinds):
             not_shown.append(statement)
             continue
         objects = {o for _, _, o in triples}
-        about = (viewer.FCO.hasSource, viewer.FCO.assertsEvent, viewer.FCO.assertsState)
+        about = (viewer.FCO.hasSource, viewer.FCO.assertsEvent, viewer.FCO.assertsState, viewer.FCO.identifiedFrom)
         own = [s for s, p, _ in triples if s not in objects and p in about]
         about_parts = any(s in parts for s, _, _ in triples)
         for node in dict.fromkeys(own):
             if (node, viewer.FCO.hasSource, None) in graph:
+                if graph.value(node, viewer.FCO.hasSource) not in parts:
+                    graph.add((node, viewer.FCO.hasSource, fragment.node))
                 targets(graph, node, fragment, local)
             opens.setdefault(node, statement)
             attestation = graph.value(node, viewer.FCO.refersToEntityAttestation)
@@ -286,8 +293,8 @@ def project(viewer, graph, records, entry_fragments, parts, kinds):
         shown = {} if own or about_parts else {node: kinds(cls) for node, p, cls in triples if p == RDF.type and kinds(cls)}
         placed.append((statement, triples, fragment, local, bool(own or shown or about_parts)))
         for index, (node, kind) in enumerate(shown.items(), start=1):
-            if node in anchors and anchors[node][1] is fragment:
-                targets(graph, anchors[node][0], fragment, local)
+            if (node, fragment) in anchors:
+                targets(graph, anchors[node, fragment], fragment, local)
                 continue
             anchor = URIRef(f"{statement}#{kind}-{index}")
             if kind in ("event", "state"):
@@ -313,9 +320,9 @@ def project(viewer, graph, records, entry_fragments, parts, kinds):
                 graph.add((anchor, viewer.FCO.surfaceForm, Literal(words)))
                 opens.setdefault(node, statement)
             graph.add((anchor, viewer.FCO.hasSource, fragment.node))
-            anchors.setdefault(node, (anchor, fragment))
+            anchors[node, fragment] = anchor
             targets(graph, anchor, fragment, local)
-    entities = sorted({str(node).rsplit("/", 1)[0] + "/" for node, _ in anchors.items() if "/entities/" in str(node)})
+    entities = sorted({str(node).rsplit("/", 1)[0] + "/" for node, _ in anchors if "/entities/" in str(node)})
     for number, namespace in enumerate(entities, start=1):
         # The agent's own names for its individuals (`entity:<local name>`, K-9).
         graph.bind("entity" if number == 1 else f"entity{number}", Namespace(namespace))
@@ -323,8 +330,8 @@ def project(viewer, graph, records, entry_fragments, parts, kinds):
         if drawn:
             continue
         for subject in dict.fromkeys(s for s, _, _ in triples):
-            anchor, anchored_in = anchors.get(subject, (None, None))
-            if anchored_in is fragment:
+            anchor = anchors.get((subject, fragment))
+            if anchor is not None:
                 targets(graph, anchor, fragment, local)
                 break
         else:

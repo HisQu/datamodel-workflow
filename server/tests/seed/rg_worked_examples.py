@@ -5,7 +5,8 @@ Each of Daniel's anchored nodes (a factoid, a reading or a mention: what has `oa
 becomes one statement with its selectors as evidence; the vita and each of its parts one
 statement on the part's whole text; a conclusion one statement on its premises' words. A
 statement's triples are its node's own with what only that node reaches; the next anchored
-node, part or vita is referred to, not repeated. The selectors' triples go, since DMW keeps
+node, part or vita is referred to, not repeated. An entity identification is one statement on the
+words of what it shares a node with. The selectors' triples go, since DMW keeps
 spans as evidence, and so does the parts' text, since the corpus holds it. DMW refuses blank
 nodes, so they and Daniel's `rgi:` individuals get the result's local names."""
 
@@ -16,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from rdflib import BNode, Graph, Namespace, URIRef
+from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import PROV, RDF
 
 if TYPE_CHECKING:
@@ -115,4 +116,21 @@ def worked_example(name: str) -> WorkedExample:
         statements.append(
             Recorded(own(node), tuple(sorted({s for p in premises(node) for s in spans(p)})))
         )
+    for node in sorted(set(graph.subjects(FCO.identifiedFrom, None)), key=str):
+        # An identification is said by the words of what it shares a node with: its entity's
+        # mentions and the statements about that entity.
+        linked = _nodes(own(node)) - {local_name(node)}
+        said = {s for a in anchored if _nodes(own(a)) & linked for s in spans(a)}
+        statements.append(Recorded(own(node), tuple(sorted(said))))
     return WorkedExample(graph, texts, tuple(s for s in statements if s.spans))
+
+
+def _nodes(triples: tuple[tuple[Node, Node, Node], ...]) -> set[Node]:
+    """The individuals the triples relate, not their classes or values."""
+    return {
+        term
+        for subject, predicate, value in triples
+        if predicate != RDF.type
+        for term in (subject, value)
+        if not isinstance(term, Literal)
+    }

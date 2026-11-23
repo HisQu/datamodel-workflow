@@ -107,11 +107,13 @@ def test_the_page_keeps_his_toolbar_and_tells_the_app_its_height(tool: types.Mod
 
 
 def _counts(page: str) -> dict[str, int]:
-    """What a reader sees on the page: the cards, and the marks on the text by their kind."""
+    """What a reader sees on the page: the cards, their rows (an entity's identifications
+    among them), and the marks on the text by their kind."""
     counts = {
         f"{kind} cards": len(re.findall(rf'<article [^>]*class="{kind} item', page))
         for kind in ("stmt", "reading", "entity")
     }
+    counts["detail rows"] = len(re.findall(r'class="row[ "]', page))
     for raw in re.findall(r'data-annos="([^"]*)"', page):
         for mark in json.loads(html.unescape(raw)):
             counts[f"{mark['group']} marks"] = counts.get(f"{mark['group']} marks", 0) + 1
@@ -385,3 +387,29 @@ def test_the_accepted_statements_are_read_as_one_graph(tool: types.ModuleType) -
         URIRef(f"{STATEMENTS}2"),
     }
     assert len(list(accepted.triples((person, RDF.type, PERSON)))) == 1
+
+
+def test_a_compact_statement_said_on_two_parts_shows_once_on_each(tool: types.ModuleType) -> None:
+    """Sol R1 S4: an event typed once on the head and twice on the regest is one card on each."""
+    viewer = _viewer()
+    provision = URIRef(f"{ENTITIES}provision")
+    typed = [(provision, RDF.type, viewer.FCO.Event)]
+    accepted = Graph()
+    _statement(accepted, 1, typed, [_span("Odo")])
+    _statement(accepted, 2, typed, [_span("prov.")])
+    _statement(accepted, 3, typed, [_span("vac. per ob.")])
+    graph = Graph()
+    head, regest_text = ENTRY.split("\n")
+    fragments = tool.fragments(
+        viewer,
+        {"unit": "d@1", "text": ENTRY},
+        [{"unit": "d@1#head", "text": head}],
+        [{"unit": "d@1#subentry.1", "text": regest_text}],
+    )
+    records = tool.recorded(graph, accepted, fragments)
+    parts = tool.vita(viewer, graph, records, fragments)
+    tool.project(viewer, graph, records, fragments, parts, tool.kinds_of(viewer, []))
+
+    factoids = list(graph.subjects(viewer.FCO.assertsEvent, provision))
+    sources = sorted(str(graph.value(f, viewer.FCO.hasSource)) for f in factoids)
+    assert sources == sorted(str(f.node) for f in fragments), "one card on each part"
