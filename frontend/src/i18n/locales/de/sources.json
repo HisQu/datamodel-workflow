@@ -54,6 +54,17 @@
     "shown": "Korpora in der Liste"
   },
   "document": {
+    "presentation": {
+      "render": "Seite des Projekts erzeugen",
+      "refresh": "Neu erzeugen",
+      "rendering": "Wird erzeugt; die Seite erscheint, sobald sie fertig ist.",
+      "saved": "Gespeichert, aber kein Connector von dir ist online, um sie zu erzeugen.",
+      "openThread": "Thread öffnen",
+      "showOwn": "Ansicht in DMW",
+      "showPage": "Seite des Projekts",
+      "rendered": "Seite vom {{when}}",
+      "frameTitle": "{{title}}, die Seite des Projekts"
+    },
     "added": {
       "annotations": "Annotationen",
       "edit": "Bearbeiten",
