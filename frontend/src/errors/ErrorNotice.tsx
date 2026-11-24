@@ -10,6 +10,7 @@ import { appPaths, placeAddress } from "../shared/routing/appPaths";
 import AppButton from "../ui/buttons/AppButton";
 import BlockedState from "../ui/feedback/BlockedState";
 import StatusMessage from "../ui/feedback/StatusMessage";
+import { decisionReason } from "../ui/feedback/refusalWords";
 import { describeUiError, type UiErrorDescription } from "./errorDescriptions";
 import type { UiError } from "./uiError";
 
@@ -48,7 +49,9 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   const named = description.namedProject;
   const title = failedWhat ?? (named === undefined ? t(description.titleKey, values) : <Trans i18nKey={description.titleKey} values={values} components={{ project: <NamedProject projectId={named} /> }} />);
   const pc = description.namedPc;
-  const message = remedy ?? (pc === undefined ? t(description.messageKey, values) : <NamedPcText connectorId={pc} i18nKey={description.messageKey} values={values} />);
+  // A refusal no grant opens (DMW's own project, a project not active) says its own reason, never "ask an administrator".
+  const ownReason = refused === null || refused.refusal === "missing_permission" ? null : decisionReason(t, refused);
+  const message = ownReason ?? remedy ?? (pc === undefined ? t(description.messageKey, values) : <NamedPcText connectorId={pc} i18nKey={description.messageKey} values={values} />);
   // A tab on an older build recovers by loading the new one (F89), never by asking again.
   const reload = error.kind === "appOutdated" ? () => { window.location.reload(); } : undefined;
   const retry = reload ?? (description.retryable ? onRetry : undefined);

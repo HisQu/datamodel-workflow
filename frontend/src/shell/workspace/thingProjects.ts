@@ -7,6 +7,7 @@ import { findDocumentCorpus } from "../../api/content/sourcesApi";
 import { listContentVersions } from "../../api/content/workflowsApi";
 import { withinDeadline } from "../../api/http/deadline";
 import { getDataset } from "../../api/knowledgeData/knowledgeDataApi";
+import type { ProjectSummary } from "../../api/projectsApi";
 import { readBatch } from "../../api/threads/batchesApi";
 import { readThread } from "../../api/threads/threadsApi";
 import { isProblemWithCode, toUiError, UiErrorException } from "../../errors/uiError";
@@ -127,4 +128,10 @@ export function projectForPlace(answer: ThingProjects | null, tabProject: string
   if (preferred !== null && candidates.includes(preferred)) return { kind: "open", projectId: preferred };
   if (candidates.length === 1 && candidates[0] !== undefined) return { kind: "open", projectId: candidates[0] };
   return { kind: "choose", choices: candidates };
+}
+
+/** The projects a section opens in without asking (IM-PROJECTS, 24 Nov): DMW's own is read-only, so only where no other can be opened. */
+export function sectionProjects(openable: readonly ProjectSummary[]): readonly string[] {
+  const others = openable.filter((project) => !project.installationOwned);
+  return (others.length === 0 ? openable : others).map(({ projectId }) => projectId);
 }

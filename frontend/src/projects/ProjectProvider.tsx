@@ -13,8 +13,8 @@ const OVERVIEWS = 16;
 
 /**
  * Loads the projects the user can see, once for the window, and keeps the project last worked
- * in: the active tab's, `workedIn` (Q-37). Only administrators can open the DMW core (F62):
- * for anyone else it is never kept. Each page's own project comes from its tab
+ * in: the active tab's, `workedIn` (Q-37). Only administrators can open the DMW core (F62),
+ * and it is never kept: it is read-only, so no new tab starts there (IM-PROJECTS, 24 Nov). Each page's own project comes from its tab
  * (`ProjectScopeProvider`); every scope of one project shares its overview's read, and a
  * project the server refused leaves the list for all of them.
  */
@@ -40,7 +40,7 @@ export default function ProjectProvider({ workedIn, children }: { workedIn: stri
     [overviews],
   );
 
-  const choosable = projects.status === "loaded" && workedIn !== null && projects.value.some((project) => project.projectId === workedIn && mayChoose(project));
+  const choosable = projects.status === "loaded" && workedIn !== null && projects.value.some((project) => project.projectId === workedIn && !project.installationOwned);
   useEffect(() => { if (choosable) rememberLastProject(workedIn); }, [choosable, workedIn]);
 
   const decisionsRevision = useCallback((projectId: string) => revisions.get(projectId) ?? 0, [revisions]);

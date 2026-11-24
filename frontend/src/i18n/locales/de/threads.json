@@ -746,6 +746,7 @@
     "titleMatch": "Titel"
   },
   "start": {
+    "chooseProject": "Arbeiten Sie stattdessen in einem Ihrer Projekte. Auch dort können Sie auf DMWs Elementen aufbauen.",
     "coreReadOnly": "Dies ist DMWs eigenes Projekt. Vorerst kann es nur gelesen werden, deshalb lässt sich hier nichts starten. Beginnen Sie Ihre Arbeit in <projects>einem Ihrer Projekte</projects>."
   },
   "status": {

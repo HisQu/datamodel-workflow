@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { projectForPlace } from "./thingProjects";
+import { projectForPlace, sectionProjects } from "./thingProjects";
 
 const READABLE = ["project-a", "project-b"];
 const held = (...projects: string[]) => ({ kind: "held", projects }) as const;
@@ -29,4 +29,13 @@ describe("where a place opens (Q-37)", () => {
   it("says a thing is in a project the person can't open, and never opens it in the project last worked in", () => {
     expect(projectForPlace({ kind: "refused" }, null, "project-a", READABLE)).toEqual({ kind: "refused" });
   });
+});
+
+// Spec: IM-PROJECTS (24 Nov): DMW's own project stays open for reading, but is never where work opens on its own
+// while the person can open another project.
+it("opens a section in DMW's own project only when it is the one project the person can open", () => {
+  const core = { projectId: "dmw", name: "DMW", installationOwned: true, basis: null };
+  const workshop = { projectId: "project-a", name: "Fictional workshop", installationOwned: false, basis: null };
+  expect(projectForPlace(null, null, "dmw", sectionProjects([core, workshop]))).toEqual({ kind: "open", projectId: "project-a" });
+  expect(projectForPlace(null, null, null, sectionProjects([core]))).toEqual({ kind: "open", projectId: "dmw" });
 });
