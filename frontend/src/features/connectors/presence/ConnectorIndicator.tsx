@@ -44,10 +44,13 @@ export default function ConnectorIndicator({ className }: { className?: string }
     <span className={classNames("inline-flex items-center gap-1", className)}>
       <PresenceControl presence={presence} />
       {presence.kind === "this_pc" && presence.update !== null ? (
-        <FollowPcProvider value={following.value}>
-          {/* Keyed by PC: a tray's answer about one PC never carries over to another marked as this one. */}
-          <PcUpdate key={presence.pc.connectorId} connectorId={presence.pc.connectorId} pcName={presence.pc.name} offer={presence.update} align="right" />
-        </FollowPcProvider>
+        // A narrow window has no room beside the dot, which leads to the Connectors page and its update.
+        <span className="hidden sm:inline-flex">
+          <FollowPcProvider value={following.value}>
+            {/* Keyed by PC: a tray's answer about one PC never carries over to another marked as this one. */}
+            <PcUpdate key={presence.pc.connectorId} connectorId={presence.pc.connectorId} pcName={presence.pc.name} offer={presence.update} align="right" />
+          </FollowPcProvider>
+        </span>
       ) : null}
     </span>
   );

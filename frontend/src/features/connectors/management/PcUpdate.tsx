@@ -80,7 +80,8 @@ function GetRelease({ pcName, offer, align }: { pcName: string; offer: UpdateOff
       </AppButton>
       {/* A narrow window: the panel spans it below the top bar, wherever the button sits. */}
       <DropdownPopover open={open} align={align} width="lg" className="max-sm:!fixed max-sm:!inset-x-4 max-sm:!top-12 max-sm:!w-auto">
-        <div className="p-3">
+        {/* Its own text colour: in the top bar it would take the bar's light one. */}
+        <div className="app-text p-3">
           <ReleaseOffer
             offer={offer.install}
             version={offer.version}
