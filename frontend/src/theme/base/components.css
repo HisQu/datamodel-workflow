@@ -157,60 +157,6 @@
   box-shadow: inset 0 -2px 0 var(--app-accent);
 }
 
-/* A mark under the words, the one style of the document page (Daniel's regest viewer, 23 Nov): a strip as wide as the
-   words, holding a thin line in the kind's colour broken by a chip naming the kind. A chip wider than its words still
-   shows whole, centred. Elsewhere a chip alone names a kind as the marks do. */
-.app-mark {
-  position: absolute;
-  height: 20px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-}
-
-.app-mark-line {
-  position: absolute;
-  inset-inline: 0;
-  top: 8px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--mark-color);
-}
-
-.app-mark-chip {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 16px;
-  padding: 0 5px;
-  border: 1px solid var(--mark-color);
-  border-radius: 5px;
-  color: color-mix(in srgb, var(--mark-color) 70%, var(--app-text));
-  background: var(--app-surface);
-  white-space: nowrap;
-}
-
-.app-mark > .app-mark-chip {
-  position: absolute;
-  left: 50%;
-  top: 1px;
-  transform: translateX(-50%);
-}
-
-.app-mark:hover > .app-mark-chip,
-.app-mark-highlighted > .app-mark-chip {
-  background: color-mix(in srgb, var(--app-accent) 22%, var(--app-surface));
-}
-
-.app-mark:focus-visible {
-  outline: 2px solid var(--app-focus-ring);
-  outline-offset: 1px;
-  border-radius: 2px;
-}
-
-.app-mark-refused > .app-mark-chip {
-  outline: 2px solid var(--app-danger);
-}
-
 .app-evidence-focused {
   background: var(--app-accent-soft);
   box-shadow: inset 3px 0 0 var(--app-accent);
