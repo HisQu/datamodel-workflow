@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { WorkspaceLink } from "../../../../shell/workspace";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
@@ -6,12 +6,13 @@ import { displayKeyOf } from "../../../../api/content/documentSegments";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import EmptyState from "../../../../ui/feedback/EmptyState";
 import { classNames } from "../../../../ui/styles/classNames";
-import { createAnnotationLabelOptions, getAnnotationLabelOption, type AnnotationLabelOption } from "../../../annotation/annotationLabels";
+import { createAnnotationLabelOptions, getAnnotationLabelOption, labelOptionIn, type AnnotationLabelOption } from "../../../annotation/annotationLabels";
 import type { SpannedAnnotationEntity } from "../../../annotation/annotationSpans";
 import AnnotationTextEditor, { type EditableAnnotationEntity } from "../../../annotation/AnnotationTextEditor";
 import type { EvidenceLayer, EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
 import { placeAnnotations, placeEvidence, type IndexedAnnotation } from "../../../annotation";
+import AnnotationGroups from "../../../annotation/AnnotationGroups";
 import UnplacedAnnotations from "../../../annotation/UnplacedAnnotations";
 import { segmentDisplayName } from "../documentNames";
 import { pageMapOf, SOURCE_URL_METADATA_KEY } from "../pageMap";
@@ -43,6 +44,13 @@ interface DocumentPartsProps {
   readonly asides?: ReadonlyMap<string, ReactNode>;
   /** What each part's head also says, by segment path, such as its date and archive reference. */
   readonly heads?: ReadonlyMap<string, ReactNode>;
+  /** The annotation set's spans beside each part, grouped by label, instead of `asides` (document-view.md §1). */
+  readonly annotationsBeside?: boolean;
+  /**
+   * Whether the text keeps a column beside it; by default where anything stands beside it. Given, it holds whatever
+   * shows there, so switching what is beside moves no word of the text.
+   */
+  readonly column?: boolean;
   /** Where selecting a part's text asks the agent about it (F96); `undefined` without a project. */
   readonly askInProject: string | undefined;
   /** What such a selection also sends: the annotation set on screen, so the agent reads the labels the reader saw (PC-6). */
@@ -74,8 +82,15 @@ function labelledBars(text: string, marks: readonly EvidenceMark[]): SpannedAnno
  * in a column next to its part; in a narrow pane it follows the part's text. The Documents
  * page's one view of the text: no second copy of it (F94).
  */
-export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, showEntityAnnotations = true }: DocumentPartsProps) {
+export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, showEntityAnnotations = true, annotationsBeside = false, column }: DocumentPartsProps) {
   const { t } = useTranslation();
+  const root = useRef<HTMLDivElement>(null);
+  // The span whose words the list beside the text shows, by its ID.
+  const [revealed, setRevealed] = useState<string | null>(null);
+  const reveal = (id: string) => {
+    setRevealed(id);
+    requestAnimationFrame(() => { root.current?.querySelector(`[data-annotation-id=${JSON.stringify(id)}]`)?.scrollIntoView({ block: "center", behavior: "smooth" }); });
+  };
   const placement = useMemo(() => placeAnnotations(document, showEntityAnnotations ? annotations?.annotations ?? [] : []), [document, annotations, showEntityAnnotations]);
   const evidenceMarks = evidence?.marks;
   const evidenceByPart = useMemo(() => placeEvidence(document, evidenceMarks ?? []), [document, evidenceMarks]);
@@ -93,13 +108,19 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   if (document.fullText === "") {
     return <EmptyState className="px-4 py-6 sm:px-0">{t("sources.document.noFullText")}</EmptyState>;
   }
-  const beside = asides.size > 0;
+  const beside = column ?? (asides.size > 0 || annotationsBeside);
+  const nameOfLabel = (type: string) => annotations?.labelNames.get(type) ?? type;
   return (
-    <div className="app-divide-y">
+    <div ref={root} className="app-divide-y">
       {placement.segments.map((part) => {
         const key = displayKeyOf(part), first = part.continuation !== true;
-        const aside = asides.get(key) ?? (first ? asides.get(part.segmentPath) : undefined);
         const name = projected ? names.get(part.segmentPath) ?? null : part.segmentPath === "" ? null : segmentDisplayName(part.segmentPath);
+        const listed = annotationsBeside && part.annotations.length > 0 ? (
+          <AnnotationGroups spans={part.annotations} nameOf={nameOfLabel} optionOf={(type) => labelOptionIn(labelOptions, type)} label={name === null ? t("threads.output.annotationsInText") : t("threads.output.annotationsInSegment", { segment: name })} onReveal={reveal} />
+        ) : undefined;
+        const aside = annotationsBeside ? listed : asides.get(key) ?? (first ? asides.get(part.segmentPath) : undefined);
+        // The line breaks between parts are no part of their own: drawn, each was an empty band between two rules.
+        if (name === null && aside === undefined && part.text.trim() === "" && part.annotations.length === 0) return null;
         const end = part.start + Array.from(part.text).length;
         return (
           <section
@@ -120,7 +141,10 @@ export default function DocumentParts({ document, annotations, evidence, asides 
               <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={projected ? "" : part.segmentPath} name={name} enclosing={askWith}>
                 <AnnotationTextEditor
                   text={part.text}
-                  entities={[...part.annotations, ...labelledBars(part.text, evidenceByPart.get(key) ?? NO_MARKS)]}
+                  // Listed beside the text, the spans are not listed again under it.
+                  entities={[...(annotationsBeside ? part.annotations.map((span) => ({ ...span, unlisted: true })) : part.annotations), ...labelledBars(part.text, evidenceByPart.get(key) ?? NO_MARKS)]}
+                  selectedId={revealed}
+                  onSelectAnnotation={(id) => { if (id === null) setRevealed(null); }}
                   evidence={evidence === null ? undefined : { ...evidence, marks: evidenceByPart.get(key) ?? NO_MARKS }}
                   framed={false}
                   labelNames={annotations?.labelNames ?? NO_LABEL_NAMES}

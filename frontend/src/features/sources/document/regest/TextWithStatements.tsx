@@ -51,6 +51,8 @@ interface TextWithStatementsProps {
   /** The statement the address names (its key), chosen and revealed once laid out; `onTarget` follows each choice. */
   readonly target?: string | null;
   readonly onTarget?: (key: string | null) => void;
+  /** What shows beside the text and its own actions, first in the reading's control row. */
+  readonly controls?: ReactNode;
   /** Each statement's recorded anchor outcomes by its key, for the warning about words that could not be placed. */
   readonly anchors?: ReadonlyMap<string, readonly RegestAnchor[]>;
 }
@@ -63,7 +65,7 @@ interface TextWithStatementsProps {
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
  */
-export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, representation = "statements", target = null, onTarget, anchors }: TextWithStatementsProps) {
+export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, representation = "statements", target = null, onTarget, anchors, controls = null }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -266,7 +268,7 @@ export default function TextWithStatements({ document, project, results, annotat
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") { setSelected(null); onTarget?.(null); } }}>
       <DetailLevelContext.Provider value={readability.level}>
-      {withStatements ? <RegestHeader summary={profile === null || lines.length === 0 ? null : summary} {...readability} /> : null}
+      <RegestHeader leading={controls} statements={withStatements} summary={profile === null || lines.length === 0 ? null : summary} {...readability} />
       {/* An invalid or unreadable view says so once; the document still reads, generically (DV-5). */}
       {viewUnreadable && withStatements ? <p className="app-notice-warning rounded p-2 text-sm" role="status">{t("sources.document.regest.viewUnreadable")}</p> : null}
       {withStatements && anchors !== undefined ? <AnchorWarning anchors={anchors} labels={statementLabels} onShow={(key) => { show([key]); }} /> : null}
@@ -280,6 +282,9 @@ export default function TextWithStatements({ document, project, results, annotat
         showEntityAnnotations={!withStatements || readability.entities}
         evidence={marks.length === 0 || !withStatements ? null : { marks, ...focus }}
         asides={withStatements ? new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)])) : undefined}
+        annotationsBeside={!withStatements}
+        // The text keeps its column whichever representation stands in it, so a switch moves no word (the orchestrator, 24 Nov).
+        column={results.length > 0 || (annotations?.annotations.length ?? 0) > 0}
         askInProject={askInProject}
         askWith={askWith}
       />

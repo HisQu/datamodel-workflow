@@ -148,22 +148,19 @@ export default function AnnotationTextEditor({
       if (!active) return;
       width = container.clientWidth;
       const sources = [...container.querySelectorAll<HTMLElement>("[data-annotation-source]")];
-      sources.forEach((source) => { source.style.paddingBottom = "0px"; source.style.lineHeight = ""; });
+      container.style.lineHeight = "";
       const style = getComputedStyle(container);
+      // The text's own leading (`leading-8`) where the style reads none, as in a test's document.
+      const leading = Number.parseFloat(style.lineHeight) || 32;
       const context = document.createElement("canvas").getContext("2d");
       if (context) context.font = `600 ${ANNOTATION_LABEL_FONT_PX}px ${style.fontFamily}`;
       const measure = context === null ? null : (text: string) => context.measureText(text).width;
-      // Padding a word changes only vertical positions. Remeasure after reserving each line's lanes.
+      // The lanes' room is reserved once for the whole text, as its line spacing, so the text flows as one paragraph
+      // and no piece of it is pushed to a line of its own (document-view.md §1). Reserving changes only vertical
+      // positions: the lanes are measured again after it.
       for (let pass = 0; pass < 2; pass++) {
         const box = container.getBoundingClientRect();
         const measured: Array<Omit<AnnotationSpanLane<EditableAnnotationEntity>, "lane">> = [];
-        const sourceLines = new Map<HTMLElement, number[]>();
-        for (const source of sources) {
-          const range = document.createRange();
-          if (source.firstChild === null) continue;
-          range.selectNodeContents(source.firstChild);
-          sourceLines.set(source, [...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top - box.top)));
-        }
         for (const annotation of entities) {
           const lines = new Map<number, { left: number; right: number; bottom: number }>();
           let offset = 0;
@@ -203,15 +200,12 @@ export default function AnnotationTextEditor({
           setPieces(packed);
           break;
         }
-        for (const source of sources) {
-          const tops = sourceLines.get(source) ?? [];
-          const lanes = packed.filter((piece) => tops.includes(piece.top));
-          if (lanes.length === 0) continue;
-          const reserve = (Math.max(...lanes.map((piece) => piece.lane)) + 1) * 20 + 6;
-          source.style.paddingBottom = `${reserve}px`;
-          // A long token can wrap inside its inline box; each internal line needs the same space.
-          if (tops.length > 1) source.style.lineHeight = `${Number.parseFloat(style.lineHeight) + reserve}px`;
+        if (packed.length === 0) {
+          setPieces(packed);
+          break;
         }
+        const reserve = (Math.max(...packed.map((piece) => piece.lane)) + 1) * 20 + 6;
+        container.style.lineHeight = `${String(leading + reserve)}px`;
       }
     };
     layout();
@@ -338,7 +332,6 @@ export default function AnnotationTextEditor({
                 onClick={(event) => { selectMostSpecificAnnotation(event, segment.annotations); }}
                 {...(segment.annotations.length > 0 ? tooltip.hoverProps(segment.annotations) : {})}
                 className={classNames(
-                  !/[\r\n]/.test(segment.text) && "inline-block max-w-full align-baseline",
                   followedClass, editable && segment.annotations.length > 0 && "cursor-pointer",
                   selectedAnnotation && "rounded-sm outline outline-2 outline-blue-500",
                 )}
@@ -359,12 +352,13 @@ export default function AnnotationTextEditor({
           const interactive = editable || mark !== undefined || noteIdOf(annotation) !== undefined;
           const content = <>
             <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1 rounded-sm" style={{ backgroundColor: option.barColor }} />
-            <span className="absolute inset-x-0 top-0 box-border truncate rounded-sm border px-1 py-0.5 text-[11px] font-semibold leading-none shadow-sm ring-1" style={getAnnotationLabelColorStyle(option)}>{label}</span>
+            {/* At the start of the words on every bar, a statement's (a button) and an annotation's alike. */}
+            <span className="absolute inset-x-0 top-0 box-border truncate rounded-sm border px-1 py-0.5 text-left text-[11px] font-semibold leading-none shadow-sm ring-1" style={getAnnotationLabelColorStyle(option)}>{label}</span>
           </>;
           const style = { left: piece.left, width: piece.right - piece.left, top: piece.bottom + 5 + lane * 20, height: 18 };
           const className = classNames("absolute z-10 select-none appearance-none border-0 bg-transparent p-0", interactive && "cursor-pointer", highlighted && "rounded-sm outline outline-2 outline-blue-500", !highlighted && (annotation.problems?.length ?? 0) > 0 && "outline outline-2 outline-[var(--app-danger)]");
           const hover = tooltip.hoverProps([annotation]);
-          if (!interactive) return <span key={`${annotation.id}-${continuation}`} aria-hidden="true" style={style} className={className} {...hover}>{content}</span>;
+          if (!interactive) return <span key={`${annotation.id}-${continuation}`} data-annotation-id={annotation.id} aria-hidden="true" style={style} className={className} {...hover}>{content}</span>;
           return <button
             key={`${annotation.id}-${continuation}`} type="button"
             data-annotation-id={annotation.id}

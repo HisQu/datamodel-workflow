@@ -142,7 +142,7 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
         {kindsOf(card.about.individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} cards={cards} /></Chip>)}
         {card.about.individual.name === null ? null : <NameOf individual={card.about.individual} className="app-title font-semibold" />}
       </p>
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+      <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-0.5">
         {participation === null || card.participants.length === 0 ? null : (
           <div className="contents">
             {technical ? <dt className="app-text-muted"><TermLink iri={participation.property} commit={commit} cards={cards} /></dt> : null}
@@ -200,7 +200,7 @@ function Described({ description, cards, commit, number = null }: Named & { desc
         {named ? <NameOf individual={individual} className="app-title font-semibold" /> : null}
       </p>
       {rows.length === 0 ? null : (
-        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+        <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-0.5">
           <Rows rows={rows} cards={cards} commit={commit} />
         </dl>
       )}
@@ -268,7 +268,7 @@ function NestedValue({ description, cards, commit, number = null, top = false }:
         </p>
       ) : reading}
       {rest.length === 0 ? null : (
-        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
+        <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
           <Rows rows={rest} cards={cards} commit={commit} />
         </dl>
       )}

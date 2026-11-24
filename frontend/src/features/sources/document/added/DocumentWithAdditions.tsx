@@ -137,20 +137,6 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   // A selection in the text asks with the data on screen: the annotation set, or the statements' one result.
   const askWith = showing === "annotations" && chosen !== null ? { reference: chosen.key, name: t("chatReferences.annotations") }
     : showing === "statements" && resultSources.length === 1 ? { reference: resultSources[0] ?? "", name: t("chatReferences.statements") } : null;
-  const textView = loaded === null || projected === null ? null : <TextWithStatements
-    document={projected.document}
-    partNames={projected.names}
-    project={projectId}
-    results={accepted}
-    annotations={drawn}
-    representation={showing === "statements" ? "statements" : "annotations"}
-    target={address.statement}
-    onTarget={(statement) => { setTarget({ statement }); }}
-    anchors={loaded.projection.anchors}
-    askInProject={projectId}
-    askWith={askWith}
-    statementExtra={(statement) => <AnchorOutcomes anchors={loaded.projection.anchors.get(statement.key) ?? []} />}
-  />;
   const setControls = showing !== "annotations" || chosen === null ? null : (
     <>
       {drawable.length > 1 ? (
@@ -183,7 +169,21 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
       {resultLinks}
     </div>
   );
-  const ownView = textView === null ? null : <div className="space-y-2">{controls}{textView}</div>;
+  const textView = loaded === null || projected === null ? null : <TextWithStatements
+    document={projected.document}
+    partNames={projected.names}
+    project={projectId}
+    results={accepted}
+    annotations={drawn}
+    representation={showing === "statements" ? "statements" : "annotations"}
+    target={address.statement}
+    onTarget={(statement) => { setTarget({ statement }); }}
+    anchors={loaded.projection.anchors}
+    controls={controls}
+    askInProject={projectId}
+    askWith={askWith}
+    statementExtra={(statement) => <AnchorOutcomes anchors={loaded.projection.anchors.get(statement.key) ?? []} />}
+  />;
   return (
     <div className="space-y-2">
       {state.status === "loaded" ? null : <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} compact />}
@@ -206,8 +206,8 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
       {presentation.state.status === "failed" ? <LoadStatus state={presentation.state} loadingLabel={t("sources.document.added.loading")} onRetry={presentation.reload} compact /> : null}
       {/* Until it is known whether the project has its own page, neither view shows: no flash of the other. */}
       {presentation.state.status === "loading" ? null : presentation.state.status === "loaded" && presentation.state.value !== null ? (
-        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose && loaded !== null} onRendered={refreshPresentation} ownView={ownView} />
-      ) : ownView}
+        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose && loaded !== null} onRendered={refreshPresentation} ownView={textView} />
+      ) : textView}
     </div>
   );
 }

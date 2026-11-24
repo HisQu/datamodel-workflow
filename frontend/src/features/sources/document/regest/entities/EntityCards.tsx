@@ -61,7 +61,7 @@ function EntityCardView({ card, shape, labelOf, numbered, focus, terms, partName
         <span className="app-title font-semibold">{card.name ?? t("sources.document.regest.unnamed")}</span>
         {kindShown ? kinds.map((iri) => <Chip key={iri}><TermLink iri={iri} commit={terms.commit} cards={terms.cards} /></Chip>) : null}
       </p>
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1">
+      <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-1">
         {card.mentions.length === 0 ? null : (
           <div className="contents">
             <dt className="app-text-muted">{t("sources.document.entities.mentions")}</dt>

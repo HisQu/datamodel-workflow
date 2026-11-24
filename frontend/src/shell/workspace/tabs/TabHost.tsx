@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createMemoryRouter, Outlet, RouterProvider, useLocation } from "react-router";
 import { projectBase } from "../../../shared/routing/appPaths";
 import { useProjects } from "../../../projects/projectContext";
@@ -75,15 +75,24 @@ function TabPage({ controller, tabId }: { controller: WorkspaceController; tabId
   // A place that names a thing shows only in the thing's own project (Q-37): until then the tab shows what the gate says, and no sidebar.
   const held = usePlaceGate();
   const section = sidebarSectionOfPath(useLocation().pathname);
-  const sidebarOpen = useSyncExternalStore(controller.subscribe, () => !controller.getSnapshot().closedSidebars.includes(tabId));
-  const paneSidebar = useMemo<PaneSidebar>(() => ({ isOpen: sidebarOpen, open: () => { controller.setSidebarOpen(tabId, true); } }), [controller, tabId, sidebarOpen]);
+  const keptOpen = useSyncExternalStore(controller.subscribe, () => !controller.getSnapshot().closedSidebars.includes(tabId));
+  // A phone-width window starts with the sidebar closed and opens it over the page, for this window only: the tab
+  // keeps its own choice for wider windows (document-view.md §1, 360 px).
+  const phone = useSyncExternalStore(subscribeToPhone, isPhone, () => false);
+  const [openOnPhone, setOpenOnPhone] = useState(false);
+  const sidebarOpen = phone ? openOnPhone : keptOpen;
+  const setSidebarOpen = useCallback((open: boolean) => {
+    if (phone) setOpenOnPhone(open);
+    else controller.setSidebarOpen(tabId, open);
+  }, [phone, controller, tabId]);
+  const paneSidebar = useMemo<PaneSidebar>(() => ({ isOpen: sidebarOpen, open: () => { setSidebarOpen(true); } }), [setSidebarOpen, sidebarOpen]);
   return (
     <UnsavedDraftGuard>
       <TabGuard controller={controller} tabId={tabId} />
       <PaneSidebarContext.Provider value={paneSidebar}>
-        <div className="flex h-full min-h-0 overflow-clip" onClickCapture={openModified} onAuxClickCapture={openModified}>
+        <div className="relative flex h-full min-h-0 overflow-clip" onClickCapture={openModified} onAuxClickCapture={openModified}>
           {section === null || !inProject || held !== null ? null : (
-            <Sidebar open={sidebarOpen} section={section} onOpenChange={(open) => { controller.setSidebarOpen(tabId, open); }} />
+            <Sidebar open={sidebarOpen} section={section} overlay={phone} onOpenChange={setSidebarOpen} />
           )}
           <div className="app-main h-full min-h-0 min-w-0 flex-1 overflow-auto px-6 [container-type:inline-size]">
             {/* One back control for every detour page, in the tab's frame rather than per page (F87, F80). */}
@@ -102,3 +111,12 @@ function TabGuard({ controller, tabId }: { controller: WorkspaceController; tabI
   useEffect(() => controller.guardTab(tabId, (close, kept) => { requestClose(close, undefined, kept); }), [controller, tabId, requestClose]);
   return null;
 }
+
+/** A window as narrow as a phone's, where a sidebar beside the page would leave the page too little room. */
+const PHONE_QUERY = "(max-width: 639px)";
+function subscribeToPhone(onChange: () => void): () => void {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => { query.removeEventListener("change", onChange); };
+}
+const isPhone = () => window.matchMedia(PHONE_QUERY).matches;

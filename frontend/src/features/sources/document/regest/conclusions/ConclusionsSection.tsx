@@ -38,7 +38,7 @@ export default function ConclusionsSection({ conclusions, shape, labelOf, number
   const premisesOf = new Map(conclusions.map((conclusion) => [conclusion.line.shown.key, conclusion.premises]));
   const basedOn = (statement: PlacedStatement) => (
     <>
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 text-sm">
+      <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 text-sm">
         <dt className="app-text-muted">{t("sources.document.conclusions.basedOn")}</dt>
         <dd className="flex min-w-0 flex-wrap gap-1">
           {(premisesOf.get(statement.key) ?? []).map((premise) => (

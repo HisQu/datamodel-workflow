@@ -47,7 +47,8 @@ beforeEach(() => {
     const rects = [];
     for (let at = offset + this.startOffset; at < offset + this.endOffset;) {
       const end = Math.min(offset + this.endOffset, (Math.floor(at / columns) + 1) * columns);
-      const lineHeight = words.length === 1 ? Number.parseFloat(words[index]?.getAttribute("style")?.match(/line-height:\s*([\d.]+)/)?.[1] ?? "32") : 32;
+      // Lines are as far apart as the text block's line spacing, which reserves the lanes' room.
+      const lineHeight = Number.parseFloat(words[index]?.parentElement?.style.lineHeight ?? "") || 32;
       rects.push({ left: (at % columns) * 10, right: ((at % columns) + end - at) * 10, top: Math.floor(at / columns) * lineHeight, bottom: Math.floor(at / columns) * lineHeight + 16, width: (end - at) * 10, height: 16 });
       at = end;
     }

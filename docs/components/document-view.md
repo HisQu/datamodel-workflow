@@ -207,3 +207,20 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   super-property of `fco:hasSource`; by the rule above it resolves, so RG's items change nothing.
 - Open: the check is not yet shown on the review page before Merge, and a review preview with the candidate view is not
   built; a stored view whose terms the data model has lost reads without a warning.
+
+## As built: package 2, the document page (in progress, 2026-11-24)
+
+- **One representation beside the text.** Statements, else annotations, else the text alone; one shared
+  `SegmentedControl` switches them, first in the reading's one control row, followed by that representation's own
+  actions and counts; the level and entity marks stand there with Statements only. The choice is kept in the
+  browser per signed-in person and project (`representations/useRepresentationChoice.ts`); a choice a document lacks
+  falls back to the rule and stays kept. The address keeps `?shown=`, `?statement=<result>#<n>` and `?set=`.
+- **The text keeps its column** (decided on 24 Nov by the orchestrator, open to Johannes's correction): its width and
+  line breaks are the same whichever representation shows. Beside it, Annotations lists the shown set's spans per
+  part, grouped by label (the label as its marks show it, then the marked words; a click shows the words). It is the
+  set already loaded; the set chooser and Edit stay in the control row.
+- **Marks.** One renderer and one look for statement and annotation marks (label at the start of the words, same
+  height). A statement's mark reads as its card: its kind, with `#k` counted within the kind only where the kind
+  repeats; "Statement n" where no kind is known. Labels stay as their source gives them. The text flows as one
+  paragraph; the lanes' room is its line spacing. Line breaks between parts are no part of their own.
+- **Open:** connected competency questions, the keyboard walk, retro and English pictures.
