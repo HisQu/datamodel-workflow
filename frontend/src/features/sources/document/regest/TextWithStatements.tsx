@@ -6,7 +6,7 @@ import { formatDocumentVersionRef } from "../../../../shared/references/contentR
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
 import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
-import { profileOf, sharedProfile, useAboxViews } from "../../../knowledgeData/abox/aboxViewProfile";
+import { profileOf, sharedProfile, useAboxViews, viewGroup } from "../../../knowledgeData/abox/aboxViewProfile";
 import { statementCard } from "../../../knowledgeData/abox/statementCard";
 import { DetailLevelContext } from "../../../knowledgeData";
 import { termName, useTermCardsByCommit } from "../../../ontology";
@@ -59,15 +59,6 @@ export default function TextWithStatements({ document, project, results, annotat
   const shown = formatDocumentVersionRef(document.ref);
   const language = i18n.resolvedLanguage ?? "en";
   const individuals = useMemo(() => groupIndividuals(results.flatMap((result) => result.statements), language), [results, language]);
-  // A statement's individuals, with their types, come from its own release's results, never another's (DV-4).
-  const individualsOf = useMemo(() => {
-    const byRelease = new Map<string, RegestResult[]>();
-    for (const result of results) {
-      const commit = result.model.slice(result.model.indexOf("@") + 1);
-      byRelease.set(commit, [...(byRelease.get(commit) ?? []), result]);
-    }
-    return new Map([...byRelease].map(([commit, own]) => [commit, groupIndividuals(own.flatMap((result) => result.statements), language)] as const));
-  }, [results, language]);
   const placement = useMemo(() => regestParts(shown, document.segments, results), [shown, document.segments, results]);
   const commits = useMemo(() => [...new Set([...placement.parts.values(), placement.unplaced].flat().map((placed) => placed.modelCommit))].filter((commit) => commit !== ""), [placement]);
   const cards = useTermCardsByCommit(project, commits);
@@ -78,6 +69,13 @@ export default function TextWithStatements({ document, project, results, annotat
   const laidOut = aboxViews.current !== undefined && commits.every((commit) => cards.has(commit) && views.has(commit));
   const profile = laidOut ? sharedProfile(aboxViews, commits) : null;
   const viewUnreadable = commits.some((commit) => views.get(commit)?.kind === "unreadable");
+  // Results that read with the same view form one group and pool their names, types, name-only statements and links,
+  // as before views had releases; a result whose view differs shares nothing with the others (document-view.md).
+  const groupOf = useCallback((commit: string) => viewGroup(views.get(commit)), [views]);
+  const individualsOf = useMemo(() => {
+    const groupOfResult = (result: RegestResult) => groupOf(result.model.slice(result.model.indexOf("@") + 1));
+    return new Map(grouped(results, groupOfResult).map((own) => [groupOfResult(own[0] as RegestResult), groupIndividuals(own.flatMap((result) => result.statements), language)] as const));
+  }, [results, groupOf, language]);
   // A step that asks to confirm these statements waits until they are laid out.
   useReportShown({ status: laidOut ? "loaded" : "loading" });
   const { byPart, unplaced } = useMemo(() => {
@@ -86,14 +84,15 @@ export default function TextWithStatements({ document, project, results, annotat
     if (!laidOut) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
     const layOut = (placed: PlacedStatement) => {
       const terms = cards.get(placed.modelCommit) ?? null;
-      const descriptions = describeStatement(placed.statement, individualsOf.get(placed.modelCommit) ?? individuals, (iri) => terms?.has(iri) === true);
+      const descriptions = describeStatement(placed.statement, individualsOf.get(groupOf(placed.modelCommit)) ?? individuals, (iri) => terms?.has(iri) === true);
       return layOutStatement(descriptions, profileOf(views.get(placed.modelCommit)), (iri) => terms?.get(iri)?.parents ?? []);
     };
+    const absorbed = (statements: readonly PlacedStatement[]) => grouped(statements, (placed) => groupOf(placed.modelCommit)).flatMap((own) => absorbNamedIndividuals(own, layOut));
     return {
-      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbNamedIndividuals(statements, layOut))])),
-      unplaced: saidFirst(absorbNamedIndividuals(placement.unplaced, layOut)),
+      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbed(statements))])),
+      unplaced: saidFirst(absorbed(placement.unplaced)),
     };
-  }, [placement, laidOut, individuals, individualsOf, cards, views]);
+  }, [placement, laidOut, individuals, individualsOf, groupOf, cards, views]);
   // Every statement key leads to all the keys of the line that shows it.
   const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
   const lineKeys = useMemo(() => new Map(allLines.flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [allLines]);
@@ -119,11 +118,11 @@ export default function TextWithStatements({ document, project, results, annotat
   // "#n kind" by statement key: the bars on the text and the references in the sections after it read the same label.
   // Each bar's colour follows its kind's class, the same in every language (usability round 4).
   // A value in one statement that names what another is about reads as that one's label and chooses its line.
-  const { statementLabels, statementTones, aboutLabels, aboutKeys } = useMemo(() => {
+  const { statementLabels, statementTones, aboutIn } = useMemo(() => {
     const labelOf = new Map<string, string>();
     const toneOf = new Map<string, string>();
-    const labelOfAbout = new Map<string, string>();
-    const keysOfAbout = new Map<string, readonly string[]>();
+    // What each line is about, by the view group it reads with; `null`: the page's, for the shared sections after it.
+    const aboutIn = new Map<string | null, { readonly labelOf: Map<string, string>; readonly keysOf: Map<string, readonly string[]> }>();
     lines.forEach((item, index) => {
       const terms = cards.get(item.shown.modelCommit) ?? null;
       const about = statementCard(nestSaid(item.layout.said)[0], viewAt(item.shown.modelCommit).statements)?.about.individual;
@@ -133,13 +132,16 @@ export default function TextWithStatements({ document, project, results, annotat
         if (!labelOf.has(key)) labelOf.set(key, label);
         if (!toneOf.has(key) && classes[0] !== undefined) toneOf.set(key, classes[0]);
       }
-      if (about !== undefined && !labelOfAbout.has(about.iri)) {
-        labelOfAbout.set(about.iri, label);
-        keysOfAbout.set(about.iri, itemKeys(item));
+      for (const scope of about === undefined ? [] : [null, groupOf(item.shown.modelCommit)]) {
+        const own = aboutIn.get(scope) ?? { labelOf: new Map<string, string>(), keysOf: new Map<string, readonly string[]>() };
+        aboutIn.set(scope, own);
+        if (about === undefined || own.labelOf.has(about.iri)) continue;
+        own.labelOf.set(about.iri, label);
+        own.keysOf.set(about.iri, itemKeys(item));
       }
     });
-    return { statementLabels: labelOf, statementTones: toneOf, aboutLabels: labelOfAbout, aboutKeys: keysOfAbout };
-  }, [lines, cards, viewAt, language]);
+    return { statementLabels: labelOf, statementTones: toneOf, aboutIn };
+  }, [lines, cards, viewAt, groupOf, language]);
   const marks = useMemo((): EvidenceMark[] => {
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
       .filter((span) => span.segment.split("#")[0] === shown)
@@ -190,8 +192,11 @@ export default function TextWithStatements({ document, project, results, annotat
   }, [byPart, placement, profile, cards, language]);
   const summary = useMemo(() => regestSummary(Math.max(sourceTextCount(document.segments), 1), lines, facts), [document.segments, lines, facts]);
   const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
-  const references = { labelOf: aboutLabels, onChoose: (about: string) => { focus.onSelect(aboutKeys.get(about) ?? []); } };
-  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} views={viewAt} />;
+  // A value names a line of its own view's group; the shared sections after the text name any line of the page.
+  const labelsIn = (scope: string | null) => aboutIn.get(scope)?.labelOf ?? new Map<string, string>();
+  const choose = (scope: string | null, about: string) => { focus.onSelect(aboutIn.get(scope)?.keysOf.get(about) ?? []); };
+  const references = { labelOf: labelsIn(null), onChoose: (about: string) => { choose(null, about); } };
+  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { choose(groupOf(commit), about); } } })} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
       <DetailLevelContext.Provider value={readability.level}>
@@ -239,4 +244,11 @@ export default function TextWithStatements({ document, project, results, annotat
       </DetailLevelContext.Provider>
     </div>
   );
+}
+
+/** `items` in groups by `keyOf`, each in its order, the groups in the order they first appear. */
+function grouped<T>(items: readonly T[], keyOf: (item: T) => string): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item]);
+  return [...groups.values()];
 }

@@ -91,6 +91,11 @@ export function useAboxViews(projectId: string | null, commits: readonly string[
 
 const NO_VIEWS: AboxViews = { releases: new Map(), current: undefined };
 
+/** Which view a release reads with: results that read with the same one form one group on a page (document-view.md). */
+export function viewGroup(view: ViewRead | undefined): string {
+  return view?.kind === "bound" ? view.reference : (view?.kind ?? "");
+}
+
 /** The profile a view read lays statements out by: the generic one unless a view is bound. */
 export function profileOf(view: ViewRead | undefined): AboxViewProfile {
   return view?.kind === "bound" ? view.profile : NO_VIEW_PROFILE;

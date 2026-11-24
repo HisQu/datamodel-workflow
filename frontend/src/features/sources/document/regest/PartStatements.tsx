@@ -29,9 +29,9 @@ interface PartStatementsProps {
   readonly readings?: ValueReadings;
   /** The regest's statements by what each is about, so a value naming one reads as it; without, as written. */
   readonly references?: StatementReferences;
-  /** The view of each statement's own release, by its model version (document-view.md DV-4); where given, its card
-   * shape and value readings take the place of `shape` and `readings`. */
-  readonly views?: (modelCommit: string) => AboxViewProfile;
+  /** The view each statement reads with, by its model version, and the links within its view's group (document-view.md
+   * DV-4); where given, they take the place of `shape`, `readings` and `references`. */
+  readonly views?: (modelCommit: string) => { readonly profile: AboxViewProfile; readonly references: StatementReferences };
 }
 
 /**
@@ -45,7 +45,9 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
   const { t } = useTranslation();
   const viewOf = (item: (typeof items)[number]) => {
     const view = views?.(item.shown.modelCommit);
-    return view === undefined ? { shape, readings } : { shape: view.statements, readings: { dates: view.dates, amounts: view.amounts } };
+    if (view === undefined) return { shape, readings, references };
+    const { profile } = view;
+    return { shape: profile.statements, readings: { dates: profile.dates, amounts: profile.amounts }, references: view.references };
   };
   // Only statements stand in the column, as in Daniel's viewer. The rest follow under one fold, after them: lines that
   // are only evidence, such as the entry's structure, and, where the profile shapes cards, lines that only describe an
@@ -65,7 +67,7 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
         const kept = keys.some((key) => focus.selected.has(key));
-        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} {...viewOf(item)} references={references} />;
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} {...viewOf(item)} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
         // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {

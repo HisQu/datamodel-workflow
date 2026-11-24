@@ -194,6 +194,11 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   looks different after this package (RG's results recorded before RG had a binding keep their formatting); the generic
   view stays for a project with no binding at all. DV-4's "an older result without a binding gets the generic view"
   holds for such a project only.
+- **One effective view, one group** (the orchestrator, 24 Nov): a page groups its results by the view they read with,
+  not by release. Results with the same effective view (the same bound view version, or all falling back to the
+  project's current one) form one group and pool names, types, name-only statements and card links as before views
+  had releases. A result whose effective view differs is its own group and shares none of these with the others. A
+  page whose results all read with one view, as every RG page today, comes out as before this package.
 - **DV-5.** No binding is the generic reading, without a notice. A bound item that is no document view, or a view that
   cannot be read, reads generically with one compact warning above the text.
 - RG: its view names `prov:wasDerivedFrom` (`conclusions.premises`), which its modules declare only as the
