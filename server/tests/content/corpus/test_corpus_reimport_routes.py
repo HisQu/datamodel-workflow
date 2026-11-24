@@ -144,7 +144,7 @@ def test_a_direct_import_writes_only_onto_the_version_it_was_allowed_on(
     empty = client.get(f"/api/corpora/{corpus}/versions", headers=contributor).json()[0]["commit"]
     filled = client.post(imports, json=_import("Ortwin Fabelmann, priest."), headers=administrator)
     assert filled.status_code == 200, filled.text
-    newer: str = filled.json()["version"]
+    newer = str(CollectionVersionRef.parse(filled.json()["version"]).commit)
     allowed_on = CollectionVersionRef(CollectionId.parse(corpus), GitObjectId.parse(empty))
 
     async def latest_while_allowed(
