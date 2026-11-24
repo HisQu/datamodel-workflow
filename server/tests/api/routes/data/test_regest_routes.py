@@ -59,7 +59,8 @@ def test_a_pinned_example_is_readable_without_extraction_records(api_world: ApiW
                 "content": {
                     "kind": "ontology_module",
                     "name": "Fictional terms",
-                    "turtle": PREFIXES + TBOX,
+                    # The document view names its classes: the data model declares them (DV-3).
+                    "turtle": PREFIXES + TBOX + "e:Claim a rdfs:Class .\ne:Part a rdfs:Class .\n",
                 },
             },
             {
