@@ -4,8 +4,8 @@ import { AddToChangeSet } from "../../../processAuthoring";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { newItemId } from "../../../../shared/references/itemIds";
 import type { Decision } from "../../../../api/access/decisions";
-import BlockedState from "../../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
+import { requirementOf } from "../../../../ui/feedback/requirement";
 import Field from "../../../../ui/forms/Field";
 import { FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
 import { documentViewCommit, readDocumentViewChoice, type DocumentViewChoice } from "./documentViewChoice";
@@ -14,7 +14,9 @@ import { documentViewCommit, readDocumentViewChoice, type DocumentViewChoice } f
  * Project › General › Document view (document-view.md DV-2): the generic view or one of the
  * project's view artifacts, shown automatically on its documents once merged (IM-DOCUMENTS, "The
  * view is the project's plug-in"). The choice goes through the ordinary change set; the save
- * appears only once the choice differs from what is bound.
+ * appears only once the choice differs from what is bound. Who may not propose changes reads the
+ * current choice in the disabled control, with the shared requirement's reason under it, not a
+ * form to ask for the right: reading the settings needs nothing more.
  */
 export default function DocumentViewField({ projectId, decision }: { projectId: string; decision: Decision }) {
   const { t } = useTranslation();
@@ -23,11 +25,13 @@ export default function DocumentViewField({ projectId, decision }: { projectId: 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   // A project with no view to choose and none bound has nothing to set here.
   if (state.value.views.length === 0 && state.value.bound === null) return null;
-  // Who may not propose changes sees why, only where there is something to set.
-  return <BlockedState decision={decision}><DocumentViewChooser projectId={projectId} choice={state.value} /></BlockedState>;
+  const requirement = requirementOf(t, decision);
+  if (!requirement.shown) return null;
+  return <DocumentViewChooser projectId={projectId} choice={state.value} refused={requirement.reason} />;
 }
 
-function DocumentViewChooser({ projectId, choice }: { projectId: string; choice: DocumentViewChoice }) {
+/** `refused`: why the person may not change the view, `null` where they may. */
+function DocumentViewChooser({ projectId, choice, refused }: { projectId: string; choice: DocumentViewChoice; refused: string | null }) {
   const { t } = useTranslation();
   const [chosen, setChosen] = useState<string | null>(choice.bound);
   // Bindings made for a project without any get their ID once, so a save tried again commits the same item.
@@ -38,9 +42,9 @@ function DocumentViewChooser({ projectId, choice }: { projectId: string; choice:
   const commits = useCallback(() => [documentViewCommit(projectId, newBindingsId, chosen, t("projects.settings.documentView.bindingsName"))], [projectId, newBindingsId, chosen, t]);
   return (
     <section className="space-y-3">
-      <Field label={t("projects.settings.documentView.label")}>
+      <Field label={t("projects.settings.documentView.label")} {...(refused === null ? {} : { hint: refused })}>
         {(control) => (
-          <select {...control} className={FORM_SELECT_CLASS} value={chosen ?? ""} onChange={(event) => { setChosen(event.target.value === "" ? null : event.target.value); }}>
+          <select {...control} className={FORM_SELECT_CLASS} value={chosen ?? ""} disabled={refused !== null} onChange={(event) => { setChosen(event.target.value === "" ? null : event.target.value); }}>
             <option value="">{t("projects.settings.documentView.generic")}</option>
             {unavailable ? <option value={choice.bound}>{t("projects.settings.documentView.unavailable")}</option> : null}
             {choice.views.map((view) => <option key={view.itemId} value={view.itemId}>{view.name}</option>)}
