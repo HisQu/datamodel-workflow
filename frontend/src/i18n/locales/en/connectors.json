@@ -48,7 +48,7 @@
     "lastSeen": "Last seen {{when}}",
     "loadFailed": "Your PC list couldn't be loaded",
     "neverSeen": "Not connected yet",
-    "noInstallerFor": "Release {{version}} has no installer for the system of {{pc}} yet.",
+    "noPackageFor": "Release {{version}} has no package for {{pc}}.",
     "noPc": "No PC is connected to your account yet.",
     "online": "Connected",
     "pairedAt": "Paired",

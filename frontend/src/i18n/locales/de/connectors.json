@@ -48,7 +48,7 @@
     "lastSeen": "Zuletzt gesehen {{when}}",
     "loadFailed": "Ihre PC-Liste konnte nicht geladen werden",
     "neverSeen": "Noch nicht verbunden",
-    "noInstallerFor": "Version {{version}} hat noch kein Installationsprogramm für das System von {{pc}}.",
+    "noPackageFor": "Version {{version}} hat kein Paket für {{pc}}.",
     "noPc": "Mit Ihrem Konto ist noch kein PC verbunden.",
     "online": "Verbunden",
     "pairedAt": "Gekoppelt",

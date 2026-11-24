@@ -3,11 +3,11 @@ import type { ConnectorDownload, ConnectorDownloads } from "../../../api/connect
 import type { ListedConnector } from "../../../api/connectorsApi";
 import { isOlderRelease, updateOffer } from "./connectorUpdate";
 
-function pc(options: { platformOs?: string; online?: boolean; runningVersion?: string | null; hostedByServer?: boolean } = {}): ListedConnector {
+function pc(options: { platformOs?: string; platformArch?: string; online?: boolean; runningVersion?: string | null; hostedByServer?: boolean } = {}): ListedConnector {
   return {
     connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
     name: "Fictional laptop", givenName: null, toolApproval: "automatic",
-    device: { label: "fictional-device", platformOs: options.platformOs ?? "win32", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
+    device: { label: "fictional-device", platformOs: options.platformOs ?? "win32", platformArch: options.platformArch ?? "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
     pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: options.hostedByServer ?? false,
     status: {
       online: options.online ?? true, lastSeenAt: "2026-11-03T08:00:00.000Z", reportReceivedAt: "2026-11-03T08:00:00.000Z",
@@ -53,6 +53,10 @@ describe("what a PC's line offers about a newer connector release", () => {
     expect(updateOffer(pc({ platformOs: "linux" }), release("0.1.8"))).toEqual({ version: "0.1.8", through: "installer", install: LINUX_COMMAND });
     // Without the install script, the release has nothing a Linux PC can run, and says so.
     expect(updateOffer(pc({ platformOs: "linux" }), release("0.1.8", null))?.install).toEqual({ kind: "none" });
+  });
+
+  it("offers an ARM Linux PC nothing from a release that has only an x86-64 package: the script would refuse it", () => {
+    expect(updateOffer(pc({ platformOs: "linux", platformArch: "arm64" }), release("0.1.8"))?.install).toEqual({ kind: "none" });
   });
 
   it("follows the server's release when it rolls over to a newer one", () => {

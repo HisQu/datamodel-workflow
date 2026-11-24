@@ -1,8 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listConnectors } from "../../../api/connectorsApi";
 import { useSession } from "../../../session/sessionContext";
-import { useLoad } from "../../../shared/loading/useLoad";
+import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import TopbarStatus, { type TopbarStatusTone } from "../../../ui/feedback/TopbarStatus";
 import { classNames } from "../../../ui/styles/classNames";
@@ -33,9 +33,12 @@ export default function ConnectorIndicator({ className }: { className?: string }
   const following = useFollowing(refresh);
   useRefreshWhile(true, following.value.following ? WAITING_POLL_MILLISECONDS : PRESENCE_POLL_MILLISECONDS, following.tick);
   useRefreshWhile(true, RELEASE_POLL_MILLISECONDS, refreshRelease);
-  if (session.status !== "signedIn" || state.status !== "loaded") return null;
+  // A failed re-read changes nothing a person sees: the last answers stay until the next one.
+  const connectors = useLastLoaded(state);
+  const offered = useLastLoaded(downloads);
+  if (session.status !== "signedIn" || connectors === null) return null;
   const mark = readThisPcMark(session.session.account.userId);
-  const presence = connectorPresenceOf(state.value, mark, downloads.status === "loaded" ? downloads.value : null);
+  const presence = connectorPresenceOf(connectors, mark, offered);
   if (presence.kind === "no_pc") return null;
   return (
     <span className={classNames("inline-flex items-center gap-1", className)}>
@@ -48,6 +51,13 @@ export default function ConnectorIndicator({ className }: { className?: string }
       ) : null}
     </span>
   );
+}
+
+/** The last value `state` loaded, kept through a failed refresh; `null` before the first. */
+function useLastLoaded<T>(state: LoadState<T>): T | null {
+  const [last, setLast] = useState<T | null>(null);
+  if (state.status === "loaded" && state.value !== last) setLast(state.value);
+  return state.status === "loaded" ? state.value : last;
 }
 
 function PresenceControl({ presence }: { presence: Exclude<ConnectorPresence, { kind: "no_pc" }> }) {

@@ -1,12 +1,12 @@
 import type { ConnectorDownloads } from "../../../api/connectorReleasesApi";
 import type { ListedConnector } from "../../../api/connectorsApi";
-import { offerFor, releaseSystemOf, type SystemOffer } from "../connectorLinks";
+import { offerFor, releasePlatformOf, type SystemOffer } from "../connectorLinks";
 
 /**
  * What a PC's line offers when the server offers a newer connector release than the one that
  * runs there (F159): Update, which that PC's tray installs in one go, or, for a PC without a
  * tray (Linux, `updates/1` absent), the release's own installer or command for that PC's
- * system, never this browser's (#226, #232).
+ * system and CPU, never this browser's (#226, #232), or none where the release has nothing for it.
  */
 export interface UpdateOffer {
   readonly version: string;
@@ -21,8 +21,9 @@ export function updateOffer(connector: ListedConnector, offered: ConnectorDownlo
   const version = offered?.version ?? null;
   if (offered === null || version === null || running === null || !connector.status.online || connector.hostedByServer) return null;
   if (!isOlderRelease(running, version)) return null;
-  const { platformOs } = connector.device;
-  return { version, through: platformOs === "linux" ? "installer" : "tray", install: offerFor(offered, releaseSystemOf(platformOs)) };
+  const { platformOs, platformArch } = connector.device;
+  const { system, arch } = releasePlatformOf(platformOs, platformArch);
+  return { version, through: platformOs === "linux" ? "installer" : "tray", install: offerFor(offered, system, arch) };
 }
 
 const RELEASE_VERSION = /^(\d+)\.(\d+)\.(\d+)$/;

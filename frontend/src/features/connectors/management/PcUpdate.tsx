@@ -78,13 +78,14 @@ function GetRelease({ pcName, offer, align }: { pcName: string; offer: UpdateOff
       <AppButton type="button" variant="primary" size="xs" aria-expanded={open} onClick={() => { setOpen((shown) => !shown); }}>
         {t("connectors.list.getVersion", { version: offer.version })}
       </AppButton>
-      <DropdownPopover open={open} align={align} width="lg" className="max-w-[calc(100vw-2rem)]">
+      {/* A narrow window: the panel spans it below the top bar, wherever the button sits. */}
+      <DropdownPopover open={open} align={align} width="lg" className="max-sm:!fixed max-sm:!inset-x-4 max-sm:!top-12 max-sm:!w-auto">
         <div className="p-3">
           <ReleaseOffer
             offer={offer.install}
             version={offer.version}
             commandNote={t("connectors.list.updateCommandNote", { pc: pcName })}
-            noneText={t("connectors.list.noInstallerFor", { pc: pcName, version: offer.version })}
+            noneText={t("connectors.list.noPackageFor", { pc: pcName, version: offer.version })}
           />
         </div>
       </DropdownPopover>
