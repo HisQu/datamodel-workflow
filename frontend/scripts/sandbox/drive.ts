@@ -36,8 +36,8 @@
 //    API call as the segment's person, which the seed names as JSON text {"method", "path",
 //    "body"}: what someone else did meanwhile; the walk fails unless that call succeeds
 //   {"respond": "text or /regex/i", "with": "file", "method"?: "GET", "status"?: 200}: from now on,
-//    every matching request is answered with that JSON file (beside the walk, carried as "attach"
-//    carries its files), never reaching the server; a later respond to the same address wins. A
+//    every matching request is answered with that JSON file (beside the walk; `just sandbox walk`
+//    carries its text in "answer"), never reaching the server; a later respond to the same address wins. A
 //    staged answer shows the web app, never the server: the log says STAGED, walk.json "staged"
 // Only what walks use is here; README.md says how to add an action.
 import fs from "node:fs";
@@ -197,9 +197,9 @@ function aim(fields: Fields, key: string): Aim {
   return { by: "text", text: text(fields, key), role: ariaRole(fields), exact: flag(fields, "exact"), nth };
 }
 
-/** The files an attach names (a respond, its "with"), by the contents its "files" carry for each name. */
-function attached(fields: Fields, key = "attach"): Attached[] {
-  const given = fields[key];
+/** The files an attach names, by the contents its "files" carry for each name. */
+function attached(fields: Fields): Attached[] {
+  const given = fields["attach"];
   const names: unknown[] = Array.isArray(given) ? given : [given];
   const carried = fieldsOf(fields["files"] ?? {}, `"files"`);
   if (names.length === 0) throw new Error(`"attach" names at least one file`);
@@ -227,9 +227,9 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "attach": return { kind, files: attached(fields), field: field(fields), optional: flag(fields, "optional") };
     case "drop": return { kind, address: text(fields, kind), method: optionalText(fields, "method"), first: optionalText(fields, "first") };
     case "respond": {
-      const [file] = attached(fields, "with");
-      if (file === undefined) throw new Error(`"with" names the file that answers`);
-      return { kind, address: text(fields, kind), method: optionalText(fields, "method"), status: count(fields, "status", 200), body: file.content };
+      const answer = fields["answer"];
+      if (typeof answer !== "string") throw new Error(`"with" names the file that answers; \`just sandbox walk\` carries it in "answer"`);
+      return { kind, address: text(fields, kind), method: optionalText(fields, "method"), status: count(fields, "status", 200), body: Buffer.from(answer) };
     }
     case "until": {
       const within = count(fields, "within", 0);
