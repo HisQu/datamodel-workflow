@@ -55,7 +55,7 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
   // Only statements stand in the column, as in Daniel's viewer. The rest follow under one fold, after them: lines that
   // are only evidence, such as the entry's structure, and, where the profile shapes cards, lines that only describe an
   // entity, a date or an archive reference, which the entity cards and the text heads show (usability rounds 3 and 4).
-  // Daniel's levels: the essentials leave the fold out, technical opens it.
+  // Daniel's levels: the essentials leave the fold out unless a line in it is chosen, technical opens it.
   const level = useContext(DetailLevelContext);
   const isStatement = (item: (typeof items)[number]) => item.layout.said.length > 0 && (viewOf(item).shape === null || numbers.has(item.shown.key));
   const evidenceOnly = items.filter((item) => !isStatement(item));
@@ -109,7 +109,7 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
   return (
     <ul className="space-y-1 text-sm">
       {lines(items.filter(isStatement))}
-      {evidenceOnly.length === 0 || level === "essentials" ? null : (
+      {evidenceOnly.length === 0 || (level === "essentials" && !chosenInFold) ? null : (
         // Apart from the cards, under a rule, so it reads as no card's part (usability round 5); it says what it holds.
         <li className="mt-2 border-t border-[var(--app-border)] pt-1">
           <details ref={evidenceFold} className="space-y-1" open={level === "technical" ? true : undefined}>

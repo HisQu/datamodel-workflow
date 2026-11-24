@@ -156,6 +156,8 @@ export default function AnnotationTextEditor({
       width = container.clientWidth;
       const sources = [...container.querySelectorAll<HTMLElement>("[data-annotation-source]")];
       container.style.lineHeight = "";
+      container.style.marginTop = "";
+      container.style.paddingBottom = "";
       const style = getComputedStyle(container);
       // The text's own leading (`leading-8`) where the style reads none, as in a test's document.
       const leading = Number.parseFloat(style.lineHeight) || 32;
@@ -211,6 +213,9 @@ export default function AnnotationTextEditor({
         }
         const reserve = (Math.max(...packed.map((piece) => piece.lane)) + 1) * MARK_LANE_PX + MARK_OFFSET_PX;
         container.style.lineHeight = `${String(leading + reserve)}px`;
+        // A line's added room sits half above its words: the first line's half goes, the last line's lanes get theirs.
+        container.style.marginTop = `${String(-reserve / 2)}px`;
+        container.style.paddingBottom = `${String(reserve / 2)}px`;
       }
     };
     layout();
