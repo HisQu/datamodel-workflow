@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.git_host import require_free_disk
 from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -18,18 +18,24 @@ if TYPE_CHECKING:
 
     from starlette.requests import Request
 
-    from dmw.content.public.git_host import UploadLimits
+    from dmw.content.public.git_host import DiskHeadroom, UploadLimits
 
 _logger: Final = logging.getLogger(__name__)
+STAGING_FOLDER: Final = "upload-staging"
+"""Inside the repositories' root, on the disk the upload is published to; holds nothing but
+staged upload bodies."""
 _STAGED_PREFIX: Final = "dmw-upload-"
 _STAGED_SUFFIX: Final = ".tar"
+_STAGED_NAME: Final = re.compile(r"dmw-upload-[a-z0-9_]{8}\.tar")
+"""What `tempfile` names a staged body: the prefix, eight random characters, the suffix."""
 _SETTINGS: Final = "content.hosting."
 _SIZE_CAP: Final = "maximum_upload_bytes"
 _RECEIVE_DEADLINE: Final = "upload_receive_deadline_seconds"
 
 
 class _StagingBudget:
-    """Process-wide count and byte reservation of the uploads being received."""
+    """Process-wide count and byte reservation of the uploads being received. Bytes not yet
+    written are promised to the disk's headroom as well, in the same decision."""
 
     __slots__ = ("_active", "_reserved")
 
@@ -37,7 +43,7 @@ class _StagingBudget:
         self._active = 0
         self._reserved = 0
 
-    def admit(self, amount: int, limits: UploadLimits) -> None:
+    def admit(self, amount: int, limits: UploadLimits, disk: DiskHeadroom) -> None:
         """One more upload with `amount` bytes reserved; `leave` gives both back."""
         if self._active >= limits.maximum_active:
             raise DmwError(
@@ -48,10 +54,10 @@ class _StagingBudget:
                     "limit": limits.maximum_active,
                 },
             )
-        self.reserve(amount, limits)
+        self.reserve(amount, limits, disk)
         self._active += 1
 
-    def reserve(self, amount: int, limits: UploadLimits) -> None:
+    def reserve(self, amount: int, limits: UploadLimits, disk: DiskHeadroom) -> None:
         if self._reserved + amount > limits.staging_bytes:
             raise DmwError(
                 ErrorCode.CONTENT_LIMIT_EXCEEDED,
@@ -61,6 +67,7 @@ class _StagingBudget:
                     "limit": limits.staging_bytes,
                 },
             )
+        disk.claim(amount)
         self._reserved += amount
 
     def release(self, amount: int) -> None:
@@ -74,13 +81,18 @@ class _StagingBudget:
 _UPLOAD_STAGING_BUDGET: Final = _StagingBudget()
 
 
-def remove_staged_uploads(directory: Path) -> None:
-    """At start-up, before any upload: remove the staged bodies a stopped process left in
-    `directory`, which holds staged uploads only, and only files named as this module names
-    them."""
-    for left in directory.glob(f"{_STAGED_PREFIX}*{_STAGED_SUFFIX}"):
-        if left.is_file():
-            left.unlink(missing_ok=True)
+def remove_staged_uploads(disk: DiskHeadroom) -> None:
+    """At start-up, before any upload: remove the staged bodies a stopped process left in the
+    staging folder, only files named as `tempfile` names them here. One that cannot be removed
+    is logged and left; the start goes on."""
+    for left in (disk.directory / STAGING_FOLDER).glob(f"{_STAGED_PREFIX}*{_STAGED_SUFFIX}"):
+        if not _STAGED_NAME.fullmatch(left.name):
+            continue
+        try:
+            if left.is_file():
+                left.unlink(missing_ok=True)
+        except OSError:
+            _logger.warning("A staged upload left by a stopped server stays", exc_info=True)
 
 
 async def bounded_body(request: Request, maximum_bytes: int) -> bytes | None:
@@ -114,29 +126,29 @@ async def bounded_import_body(request: Request, maximum_bytes: int) -> bytes:
 
 @asynccontextmanager
 async def bounded_streamed_body(
-    request: Request, limits: UploadLimits, staging_directory: Path
+    request: Request, limits: UploadLimits, disk: DiskHeadroom
 ) -> AsyncIterator[Path]:
-    """Stream the request body to a file in `staging_directory` up to `limits.maximum_bytes`.
-    Before the file is opened, the upload is admitted (count and bytes of the uploads being
-    received) and the disk must keep its free-space floor; the whole body must arrive within
-    the receive deadline. The file is removed and the admission given back on every exit."""
+    """Stream the request body to a file in `disk`'s staging folder up to
+    `limits.maximum_bytes`. Before the file is opened, the upload is admitted in one decision:
+    the count and bytes of the uploads being received, and the disk's free-space floor with
+    every write promised but not yet made. The whole body must arrive within the receive
+    deadline. The file is removed and the admission given back on every exit."""
     declared = request.headers.get("content-length", "")
     declared_bytes = int(declared) if declared.isdigit() else None
     if declared_bytes is not None and declared_bytes > limits.maximum_bytes:
         raise _limit_exceeded(_SIZE_CAP, limits.maximum_bytes)
     reserved = declared_bytes if declared_bytes is not None else limits.maximum_bytes
-    _UPLOAD_STAGING_BUDGET.admit(reserved, limits)
+    _UPLOAD_STAGING_BUDGET.admit(reserved, limits, disk)
+    unwritten = reserved  # promised to the disk, not on it yet
     path: Path | None = None
     size = 0
     try:
-        await asyncio.to_thread(_ready_to_stage, staging_directory, reserved, limits)
+        staging = disk.directory / STAGING_FOLDER
+        await asyncio.to_thread(staging.mkdir, parents=True, exist_ok=True)
         try:
             async with asyncio.timeout(limits.receive_deadline_seconds):
                 with tempfile.NamedTemporaryFile(
-                    prefix=_STAGED_PREFIX,
-                    suffix=_STAGED_SUFFIX,
-                    dir=staging_directory,
-                    delete=False,
+                    prefix=_STAGED_PREFIX, suffix=_STAGED_SUFFIX, dir=staging, delete=False
                 ) as temp:
                     path = Path(temp.name)
                     async for chunk in request.stream():
@@ -146,14 +158,20 @@ async def bounded_streamed_body(
                         if size > limits.maximum_bytes:
                             raise _limit_exceeded(_SIZE_CAP, limits.maximum_bytes)
                         if size > reserved:
-                            _UPLOAD_STAGING_BUDGET.reserve(size - reserved, limits)
+                            _UPLOAD_STAGING_BUDGET.reserve(size - reserved, limits, disk)
+                            unwritten += size - reserved
                             reserved = size
+                        # A write the deadline interrupts ends first: its bytes reach the disk.
                         await finish_despite_cancellation(asyncio.to_thread(temp.write, chunk))
+                        disk.release(len(chunk))
+                        unwritten -= len(chunk)
         except TimeoutError:
             raise _limit_exceeded(_RECEIVE_DEADLINE, limits.receive_deadline_seconds) from None
         if size < reserved:
             _UPLOAD_STAGING_BUDGET.release(reserved - size)
             reserved = size
+        disk.release(unwritten)
+        unwritten = 0
         yield path
     finally:
         try:
@@ -163,12 +181,8 @@ async def bounded_streamed_body(
             # The next start removes it (`remove_staged_uploads`); the admission goes back now.
             _logger.warning("A staged upload could not be removed", exc_info=True)
         finally:
+            disk.release(unwritten)
             _UPLOAD_STAGING_BUDGET.leave(reserved)
-
-
-def _ready_to_stage(directory: Path, incoming_bytes: int, limits: UploadLimits) -> None:
-    directory.mkdir(parents=True, exist_ok=True)
-    require_free_disk(directory, incoming_bytes, limits)
 
 
 def _limit_exceeded(setting: str, limit: int) -> DmwError:

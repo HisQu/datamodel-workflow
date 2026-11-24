@@ -24,7 +24,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.connection_records import UpdatePolicy
 from dmw.content.git_host.host import MAXIMUM_NAME_LENGTH
 from dmw.content.git_host.model import MirrorIn
-from dmw.content.git_host.uploads import UPLOAD_STAGING_FOLDER, require_free_disk
+from dmw.content.git_host.uploads import DiskHeadroom, publication_bytes
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -77,7 +77,7 @@ class SourceUpload:
 
 @final
 class SourceImports:
-    __slots__ = ("_connections", "_host", "_upload_limits")
+    __slots__ = ("_connections", "_disk", "_host", "_upload_limits")
 
     def __init__(
         self,
@@ -89,15 +89,16 @@ class SourceImports:
         self._host = host
         self._connections = connections
         self._upload_limits = upload_limits
+        self._disk = DiskHeadroom(host.root_directory, upload_limits.minimum_free_disk_bytes)
 
     @property
     def upload_limits(self) -> UploadLimits:
         return self._upload_limits
 
     @property
-    def staging_directory(self) -> Path:
-        """Where the HTTP layer stages upload bodies: on the repositories' own disk."""
-        return self._host.root_directory / UPLOAD_STAGING_FOLDER
+    def disk(self) -> DiskHeadroom:
+        """The repositories' disk, which the HTTP layer stages upload bodies on as well."""
+        return self._disk
 
     async def from_cloud(
         self, *, project_id: ProjectId, request: CloudImport, actor: UserId
@@ -167,24 +168,25 @@ class SourceImports:
         authorize_creation: Callable[[], Awaitable[None]],
     ) -> SourceUpload:
         """Stream a validated uncompressed tar on disk into the corpus's upload source, once
-        the repositories' disk keeps its floor after it; refused, nothing is written."""
-        require_free_disk(
-            self._host.root_directory,
-            sum(entry.size for entry in manifest.entries),
-            self._upload_limits,
-        )
-        source, created = await self._ensure_upload_source(
-            corpus_id=corpus_id,
-            workflow=workflow,
-            actor=actor,
-            authorize_creation=authorize_creation,
-        )
-        description = CommitDescription(
-            message=f"Upload {len(manifest.entries)} files", author=actor
-        )
-        commit = await self._host.commit_upload_archive(
-            source.source.collection_id, archive_path, manifest, description
-        )
+        the repositories' disk keeps its floor after it and every other write promised to
+        it; refused, nothing is written."""
+        promised = publication_bytes(manifest)
+        self._disk.claim(promised)
+        try:
+            source, created = await self._ensure_upload_source(
+                corpus_id=corpus_id,
+                workflow=workflow,
+                actor=actor,
+                authorize_creation=authorize_creation,
+            )
+            description = CommitDescription(
+                message=f"Upload {len(manifest.entries)} files", author=actor
+            )
+            commit = await self._host.commit_upload_archive(
+                source.source.collection_id, archive_path, manifest, description
+            )
+        finally:
+            self._disk.release(promised)
         return await self._finish_upload(source, created=created, commit=commit)
 
     async def _ensure_upload_source(

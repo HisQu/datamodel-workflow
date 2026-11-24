@@ -193,9 +193,7 @@ async def upload_documents(
                 details={"field": "workflow", "rule": "required"},
             )
     imports = caller.content.source_imports
-    async with bounded_streamed_body(
-        request, imports.upload_limits, imports.staging_directory
-    ) as archive_path:
+    async with bounded_streamed_body(request, imports.upload_limits, imports.disk) as archive_path:
         manifest = await finish_despite_cancellation(
             asyncio.to_thread(parse_upload_archive, archive_path, imports.upload_limits)
         )

@@ -238,7 +238,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))
             # Upload bodies a stopped server was still receiving (content.md D-18).
-            remove_staged_uploads(content.source_imports.staging_directory)
+            remove_staged_uploads(content.source_imports.disk)
             # Whether a project publishes to ResearchSpace is module A's rule (K-13).
             connect_publishing_rules(accounts, data.knowledge, events)
             # Each module erases what it holds at a project's purge, through its own purger.

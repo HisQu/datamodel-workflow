@@ -769,9 +769,10 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   refused). The server is shared, so the other `content.hosting.*upload*` settings bound it
   before anything is written: how many uploads and bytes are received at once, how long one
   body may take, the folders and path components of one archive, and the free space
-  (`minimum_free_disk_bytes`) the disk keeps, checked before staging and again before the
-  repository is written. Bodies are staged in the repositories' `upload-staging` folder,
-  whose leftovers each start removes. The corpus's **upload source** is the hosted source without
+  (`minimum_free_disk_bytes`) the repositories' disk keeps, checked before staging and again
+  before the repository is written, each time counting what other uploads have yet to
+  write. Bodies are staged on that disk, in the repositories' `upload-staging` folder, whose
+  leftovers each start removes. The corpus's **upload source** is the hosted source without
   a mirror that is connected to this corpus; the first upload creates it with its
   connection (`automatic`), all or none as above, and needs `manage_curators`; later
   uploads need `propose_change`. Two first uploads at once create one source (module B

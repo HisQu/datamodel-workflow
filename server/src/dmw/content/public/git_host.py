@@ -35,12 +35,12 @@ from dmw.content.git_host.source_imports import (
 )
 from dmw.content.git_host.source_versions import SourceVersionReads, SourceVersionTree
 from dmw.content.git_host.uploads import (
+    DiskHeadroom,
     UploadedFile,
     UploadLimits,
     UploadManifest,
     parse_upload_archive,
     read_upload_archive,
-    require_free_disk,
 )
 from dmw.content.git_host.workspaces import (
     MountedSource,
@@ -58,6 +58,7 @@ __all__ = [
     "CloudImport",
     "ConnectionState",
     "ConnectionView",
+    "DiskHeadroom",
     "FetchFailure",
     "GitHttpAnswer",
     "GitHttpRequest",
@@ -96,6 +97,5 @@ __all__ = [
     "device_branch",
     "parse_upload_archive",
     "read_upload_archive",
-    "require_free_disk",
     "user_branch",
 ]
