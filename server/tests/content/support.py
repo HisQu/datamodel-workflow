@@ -8,6 +8,7 @@ from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2Version
 from dmw.kernel.ids import CollectionId
 
 if TYPE_CHECKING:
+    import io
     import threading
     from collections.abc import Iterator, Mapping, Sequence
     from pathlib import Path
@@ -59,6 +60,9 @@ class StoreWithBarrierBeforeMerges:
     def blob_id_of(self, content: bytes) -> GitObjectId:
         return self._store.blob_id_of(content)
 
+    def store_blob_stream(self, stream: io.IOBase, *, size: int) -> GitObjectId:
+        return self._store.store_blob_stream(stream, size=size)
+
     def write_commit(self, new_commit: NewCommit) -> GitObjectId:
         return self._store.write_commit(new_commit)
 
@@ -81,6 +85,11 @@ class StoreWithBarrierBeforeMerges:
 
     def read_blob(self, blob: GitObjectId) -> bytes | None:
         return self._store.read_blob(blob)
+
+    def open_blob_stream(
+        self, blob: GitObjectId, *, chunk_size: int = 65_536
+    ) -> Iterator[bytes] | None:
+        return self._store.open_blob_stream(blob, chunk_size=chunk_size)
 
     def list_files(self, commit: GitObjectId, directory: RepositoryPath | None) -> list[StoredFile]:
         return self._store.list_files(commit, directory)

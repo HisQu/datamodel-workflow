@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind, CollectionRecord
 from dmw.content.git_host import intake
-from dmw.content.git_host.intake import HEADS
+from dmw.content.git_host.intake import HEADS, branch_reference_or_invalid, object_problem
 from dmw.content.git_host.mirror import (
     check_mirror_settings,
     publish_tracked_branches,
@@ -65,7 +65,6 @@ if TYPE_CHECKING:
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.versioning.ports import (
         CommitDescription,
-        VersionStore,
         VersionStoreProvider,
     )
     from dmw.kernel.ids import ProjectId, UserId
@@ -306,7 +305,7 @@ class GitRepositoryHost:
         if mirror is not None:
             check_mirror_settings(mirror, allow_local=self._allow_local_mirrors)
             for branch in mirror.branches:
-                _branch_reference_or_invalid(branch)
+                branch_reference_or_invalid(branch)
         directory = self.directory_of(repository_id)
         state = read_host_state(directory)
         await asyncio.to_thread(write_host_state, directory, replace(state, mirror_in=mirror))
@@ -362,7 +361,7 @@ class GitRepositoryHost:
                 "Files are uploaded to a source.",
                 details={"field": "kind", "rule": "source_only"},
             )
-        return _branch_reference_or_invalid(self._main_branch_name)
+        return branch_reference_or_invalid(self._main_branch_name)
 
     async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult | None:
         """Fetch outside the write lock, then admit and publish under it (`upstream_fetch`;
@@ -430,7 +429,7 @@ class GitRepositoryHost:
             rule = decide_push(record.kind, self._main_branch_name, pusher, request)
             reason = rule.reason
             if rule.verdict is not PushVerdict.REFUSED and rule.published_ref is not None:
-                reason = _object_problem(
+                reason = object_problem(
                     store, request, require_fast_forward=rule.require_fast_forward
                 )
             if reason is not None or rule.published_ref is None:
@@ -471,7 +470,7 @@ class GitRepositoryHost:
         admit_quarantine(directory, quarantine, fetched.branches)
         result = publish_tracked_branches(
             self._provider.open(repository_id),
-            {branch: _branch_reference_or_invalid(branch) for branch in fetched.branches},
+            {branch: branch_reference_or_invalid(branch) for branch in fetched.branches},
         )
         write_host_state(directory, replace(state, last_fetched_at=self._now()))
         return result
@@ -491,32 +490,3 @@ class GitRepositoryHost:
 
     def clear_intake(self, repository_id: CollectionId) -> None:
         intake.clear_intake(self._provider.open(repository_id))
-
-
-def _branch_reference_or_invalid(branch: str) -> ReferenceName:
-    try:
-        return branch_reference(branch)
-    except DmwError as error:
-        raise DmwError(
-            ErrorCode.INVALID_VALUE,
-            "A branch name is made of plain names.",
-            details={"field": "branches", "rule": "branch_names"},
-            cause=error,
-        ) from error
-
-
-def _object_problem(
-    store: VersionStore, request: RefUpdateRequest, *, require_fast_forward: bool
-) -> str | None:
-    """Why the pushed head cannot be published, or `None`."""
-    if request.new is None:
-        return None if request.expected is not None else "There is nothing to delete."
-    if store.commit_summary(request.new) is None:
-        return "The pushed commit was not received."
-    if (
-        require_fast_forward
-        and request.expected is not None
-        and store.merge_base(request.expected, request.new) != request.expected
-    ):
-        return "This push is not a fast-forward of the branch."
-    return None

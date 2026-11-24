@@ -10,6 +10,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
+from dmw.content.versioning.repository_layout import branch_reference
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -74,3 +76,32 @@ def clear_intake(store: VersionStore) -> None:
     ]
     if leftovers:
         store.update_references(leftovers)
+
+
+def branch_reference_or_invalid(branch: str) -> ReferenceName:
+    try:
+        return branch_reference(branch)
+    except DmwError as error:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A branch name is made of plain names.",
+            details={"field": "branches", "rule": "branch_names"},
+            cause=error,
+        ) from error
+
+
+def object_problem(
+    store: VersionStore, request: RefUpdateRequest, *, require_fast_forward: bool
+) -> str | None:
+    """Why the pushed head cannot be published, or `None`."""
+    if request.new is None:
+        return None if request.expected is not None else "There is nothing to delete."
+    if store.commit_summary(request.new) is None:
+        return "The pushed commit was not received."
+    if (
+        require_fast_forward
+        and request.expected is not None
+        and store.merge_base(request.expected, request.new) != request.expected
+    ):
+        return "This push is not a fast-forward of the branch."
+    return None
