@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import ConnectionIndicator from "../serverStatus/ConnectionIndicator";
-import ConnectorIndicator from "../features/connectors/presence/ConnectorIndicator";
+import { ConnectorIndicator } from "../features/connectors";
 import { helpArticleOfMatches } from "../features/help/helpArticles";
 import HelpMenu from "../features/help/HelpMenu";
 import ProjectMenu from "../projects/menu/ProjectMenu";
