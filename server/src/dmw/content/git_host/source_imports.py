@@ -24,6 +24,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.connection_records import UpdatePolicy
 from dmw.content.git_host.host import MAXIMUM_NAME_LENGTH
 from dmw.content.git_host.model import MirrorIn
+from dmw.content.git_host.uploads import UPLOAD_STAGING_FOLDER, require_free_disk
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -35,12 +36,11 @@ if TYPE_CHECKING:
     from dmw.content.git_host.connection_records import ConnectionState, SourceConnection
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.source_connections import SourceConnectionService
-    from dmw.content.git_host.uploads import UploadedFile, UploadManifest
+    from dmw.content.git_host.uploads import UploadedFile, UploadLimits, UploadManifest
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 _FALLBACK_SOURCE_NAME: Final = "Source"
-_DEFAULT_MAXIMUM_UPLOAD_BYTES: Final = 1024 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,22 +77,27 @@ class SourceUpload:
 
 @final
 class SourceImports:
-    __slots__ = ("_connections", "_host", "_maximum_upload_bytes")
+    __slots__ = ("_connections", "_host", "_upload_limits")
 
     def __init__(
         self,
         host: GitRepositoryHost,
         connections: SourceConnectionService,
         *,
-        maximum_upload_bytes: int = _DEFAULT_MAXIMUM_UPLOAD_BYTES,
+        upload_limits: UploadLimits,
     ) -> None:
         self._host = host
         self._connections = connections
-        self._maximum_upload_bytes = maximum_upload_bytes
+        self._upload_limits = upload_limits
 
     @property
-    def maximum_upload_bytes(self) -> int:
-        return self._maximum_upload_bytes
+    def upload_limits(self) -> UploadLimits:
+        return self._upload_limits
+
+    @property
+    def staging_directory(self) -> Path:
+        """Where the HTTP layer stages upload bodies: on the repositories' own disk."""
+        return self._host.root_directory / UPLOAD_STAGING_FOLDER
 
     async def from_cloud(
         self, *, project_id: ProjectId, request: CloudImport, actor: UserId
@@ -161,7 +166,13 @@ class SourceImports:
         actor: UserId,
         authorize_creation: Callable[[], Awaitable[None]],
     ) -> SourceUpload:
-        """Stream a validated uncompressed tar on disk into the corpus's upload source."""
+        """Stream a validated uncompressed tar on disk into the corpus's upload source, once
+        the repositories' disk keeps its floor after it; refused, nothing is written."""
+        require_free_disk(
+            self._host.root_directory,
+            sum(entry.size for entry in manifest.entries),
+            self._upload_limits,
+        )
         source, created = await self._ensure_upload_source(
             corpus_id=corpus_id,
             workflow=workflow,

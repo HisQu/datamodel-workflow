@@ -103,6 +103,19 @@ class HostingSettings(SettingsSection):
     """Most bytes a tool input of kind `source_version` may select from one commit."""
     maximum_upload_bytes: PositiveInt
     """Largest local folder upload; streamed to disk and refused past this size."""
+    upload_staging_bytes: PositiveInt
+    """All local folder uploads being received at once, staged on disk together."""
+    maximum_active_uploads: PositiveInt
+    """Local folder uploads received at once; one more is refused before it is staged."""
+    upload_receive_deadline_seconds: PositiveInt
+    """Longest one upload's body may take to arrive; then it is refused and its file removed."""
+    minimum_free_disk_bytes: int = Field(ge=0)
+    """Free space an upload leaves on the staging and repository disk, which other apps
+    share; an upload that would go below it is refused before anything is written."""
+    maximum_upload_folders: PositiveInt
+    """Folders one upload may hold."""
+    maximum_upload_path_segments: PositiveInt
+    """All path components of one upload's files together; bounds its tree writes."""
 
 
 class ContentSettings(SettingsSection):

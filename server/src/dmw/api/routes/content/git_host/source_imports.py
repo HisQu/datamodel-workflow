@@ -192,13 +192,12 @@ async def upload_documents(
                 "The first upload names the Workflow that imports it.",
                 details={"field": "workflow", "rule": "required"},
             )
+    imports = caller.content.source_imports
     async with bounded_streamed_body(
-        request,
-        caller.content.source_imports.maximum_upload_bytes,
-        setting="content.hosting.maximum_upload_bytes",
+        request, imports.upload_limits, imports.staging_directory
     ) as archive_path:
         manifest = await finish_despite_cancellation(
-            asyncio.to_thread(parse_upload_archive, archive_path)
+            asyncio.to_thread(parse_upload_archive, archive_path, imports.upload_limits)
         )
         upload = await caller.content.source_imports.upload_archive(
             corpus_id=corpus,

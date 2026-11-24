@@ -12,6 +12,7 @@ from dmw.content.git_host.host import GitRepositoryHost
 from dmw.content.git_host.mirror_jobs import MirrorJobs
 from dmw.content.git_host.ref_events import RefEventLogs
 from dmw.content.git_host.source_connections import SourceConnectionService
+from dmw.content.git_host.uploads import UploadLimits
 from dmw.content.git_host.upstream_git import FetchLimits
 from dmw.content.versioning.ports import (
     CommitDescription,
@@ -72,6 +73,17 @@ class GitUpstream:
 # Every fetch in these tests is local and quick; a test of the bounds passes its own.
 TEST_FETCH_LIMITS = FetchLimits(
     git_executable=shutil.which("git") or "git", deadline_seconds=120, stall_seconds=30
+)
+# Room for every upload these tests make, and no free-space floor; a test of a bound passes
+# its own (`dataclasses.replace`).
+TEST_UPLOAD_LIMITS = UploadLimits(
+    maximum_bytes=1024 * 1024,
+    staging_bytes=2 * 1024 * 1024,
+    maximum_active=2,
+    receive_deadline_seconds=60,
+    minimum_free_disk_bytes=0,
+    maximum_folders=100,
+    maximum_path_segments=1000,
 )
 
 

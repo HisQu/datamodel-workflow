@@ -307,8 +307,22 @@ token_lifetime_hours = 168
 # Most bytes a tool may receive from one source version (processes.md P-6). 2147483648 = 2 GiB.
 maximum_source_version_bytes = 2147483648
 # Largest local folder upload (POST /api/corpora/{id}/source-imports; content.md D-18).
-# 1073741824 = 1 GiB. Streamed to disk as it arrives.
+# 1073741824 = 1 GiB. Streamed to disk as it arrives. The proxy cap of the route in
+# frontend/nginx.conf and docs/deploy.md is 1 MiB above it; test_tool_upload_proxy holds them.
 maximum_upload_bytes = 1073741824
+# Uploads being received share upload_staging_bytes (2147483648 = 2 GiB), at most
+# maximum_active_uploads at once; one body may take upload_receive_deadline_seconds to arrive
+# (1 GiB in an hour is 300 kB/s). Staged bodies live in <repositories root>/upload-staging.
+# Before staging, and again before any repository write, an upload is refused if the disk
+# would keep less than minimum_free_disk_bytes (2 GiB): the server is shared with other apps.
+upload_staging_bytes = 2147483648
+maximum_active_uploads = 2
+upload_receive_deadline_seconds = 3600
+minimum_free_disk_bytes = 2147483648
+# One upload's shape, checked before any blob is written: its folders, and all path components
+# of all its files together (20000 files ten levels deep), which bound its tree writes.
+maximum_upload_folders = 20000
+maximum_upload_path_segments = 200000
 
 [content.candidates]
 # Possible duplicates of the terms a change set adds (docs/components/curation-ui.md CU-6).

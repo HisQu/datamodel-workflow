@@ -16,6 +16,7 @@ from dmw.content.git_host.ref_events import RefEventLogs
 from dmw.content.git_host.source_connections import SourceConnectionService
 from dmw.content.git_host.source_imports import SourceImports
 from dmw.content.git_host.source_versions import SourceVersionReads
+from dmw.content.git_host.uploads import UploadLimits
 from dmw.content.git_host.upstream_git import FetchLimits
 from dmw.content.git_host.workspaces import WorkspaceService
 from dmw.content.persistence.mongo import MongoContentRecords
@@ -435,7 +436,15 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         source_imports=SourceImports(
             hosting,
             source_connections,
-            maximum_upload_bytes=settings.hosting.maximum_upload_bytes,
+            upload_limits=UploadLimits(
+                maximum_bytes=settings.hosting.maximum_upload_bytes,
+                staging_bytes=settings.hosting.upload_staging_bytes,
+                maximum_active=settings.hosting.maximum_active_uploads,
+                receive_deadline_seconds=settings.hosting.upload_receive_deadline_seconds,
+                minimum_free_disk_bytes=settings.hosting.minimum_free_disk_bytes,
+                maximum_folders=settings.hosting.maximum_upload_folders,
+                maximum_path_segments=settings.hosting.maximum_upload_path_segments,
+            ),
         ),
         source_versions=SourceVersionReads(
             hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes
