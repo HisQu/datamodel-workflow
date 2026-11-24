@@ -37,6 +37,7 @@
       "actions": [
         {"goto": "@import", "wait": 2000},
         {"until": "Textdokumente einlesen", "within": 60000},
+        {"select": "Letters", "selector": "select"},
         {
           "attach": "import-self-service/letters.jsonl",
           "selector": "input[type=file]:not([webkitdirectory])"
