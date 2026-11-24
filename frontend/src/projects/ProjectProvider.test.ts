@@ -15,7 +15,10 @@ import ProjectProvider from "./ProjectProvider";
 
 vi.mock("../api/projectsApi", () => ({ listProjects: vi.fn(), readProject: vi.fn() }));
 vi.mock("../session/sessionContext", () => ({ useSession: () => ({ session: {} }) }));
-vi.mock("../session/sessionMachine", async () => ({ sessionDecision: () => (await import("../api/access/decisionFixtures")).ALLOWED }));
+vi.mock("../session/sessionMachine", async () => {
+  const { ALLOWED } = await import("../api/access/decisionFixtures");
+  return { sessionDecision: () => ALLOWED };
+});
 
 const CORE: ProjectSummary = { projectId: "dmw", name: "DMW", installationOwned: true, basis: null };
 const WORKSHOP: ProjectSummary = { projectId: "workshop", name: "Fictional workshop", installationOwned: false, basis: null };
@@ -36,7 +39,7 @@ afterEach(() => {
 async function startWith(saved: string) {
   rememberLastProject(saved);
   await act(async () => {
-    root.render(createElement(ProjectProvider, { workedIn: null, onKept: kept }, null));
+    root.render(createElement(ProjectProvider, { workedIn: null, onKept: kept, children: null }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }

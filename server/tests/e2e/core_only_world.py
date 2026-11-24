@@ -1,5 +1,5 @@
-"""An installation with DMW's own project and no other, for `just sandbox walk` (IM-PROJECTS, 24 Nov:
-"open the DMW core as an administrator and see why nothing can start there").
+"""An installation with DMW's own project and no other, for `just sandbox walk` (IM-PROJECTS,
+24 Nov: "open the DMW core as an administrator and see why nothing can start there").
 
     python -m tests.e2e.core_only_world --sandbox-stage
 
