@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import ConnectionIndicator from "../serverStatus/ConnectionIndicator";
+import { ConnectorIndicator } from "../features/connectors";
 import { helpArticleOfMatches } from "../features/help/helpArticles";
 import HelpMenu from "../features/help/HelpMenu";
 import ProjectMenu from "../projects/menu/ProjectMenu";
@@ -37,6 +38,7 @@ export default function TopBar({ owner }: { owner: WorkspaceOwner }) {
       </div>
       <div className="ml-auto flex shrink-0 items-center justify-end">
         <ConnectionIndicator className="mr-1" />
+        <ConnectorIndicator className="mr-1" />
         <HelpMenu className="mr-1" article={helpArticleOfMatches(owner.snapshot.activeMatches)} />
         <AccountMenu className="mr-3" />
       </div>

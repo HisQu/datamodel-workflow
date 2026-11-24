@@ -86,7 +86,10 @@ Absent descriptors retain the neutral default. The same declaration works with
   `attach` (files beside the walk file, set on a file input by `selector`; read from the walk's
   own folder only, at most 64 KiB in all, and carried in the walk's text), and `drop` (the next
   matching request reaches the server and its answer is lost, for a retry; with `first`, a call
-  the seed names runs just before it, as what someone else did meanwhile). One per
+  the seed names runs just before it, as what someone else did meanwhile), and `respond`
+  (from then on, every matching request is answered with a JSON file beside the walk, `with`,
+  without the server: the log says STAGED and `walk.json` and `summary.json` list it under
+  `staged`, so a staged shot shows the web app and is never read as the server's). One per
   object; `wait` beside one pauses
   after it; any may add `shot` (the file is `<shot>.png`), `full` (the window grows to the
   tallest scrolling pane first) and `dump` (the page's controls). The options are in the header

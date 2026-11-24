@@ -360,6 +360,9 @@ def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walk) -> dict
         # A walk that couldn't go on at all (no browser, or the browser gone) says why.
         if "failed" in walked:
             record["failed"] = walked["failed"]
+        # Answers the walk staged (`respond`): its shots show the web app, not the server.
+        if "staged" in walked:
+            record["staged"] = walked["staged"]
     return record
 
 

@@ -20,6 +20,14 @@ export function browserSystem(userAgent: string): string | null {
   return null;
 }
 
+const RELEASE_SYSTEMS: Readonly<Record<string, string>> = { win32: "windows", darwin: "darwin", linux: "linux" };
+const RELEASE_ARCHES: Readonly<Record<string, string>> = { x64: "x86_64", arm64: "aarch64" };
+
+/** A paired PC's system and CPU as the release job names them, from Node's names its connector reports (`win32`, `arm64`). */
+export function releasePlatformOf(platformOs: string, platformArch: string): { readonly system: string | null; readonly arch: string } {
+  return { system: RELEASE_SYSTEMS[platformOs] ?? null, arch: RELEASE_ARCHES[platformArch] ?? platformArch };
+}
+
 /** What a system is offered first: the install command, its one installer, or nothing yet. */
 export type SystemOffer =
   | { readonly kind: "command"; readonly command: string }
@@ -37,8 +45,9 @@ export function installCommand(installScript: string): string {
  * which a browser can't tell (Safari on Apple Silicon reports an Intel Mac). Otherwise the
  * system's installer, if it has exactly one; of several, none is guessed.
  */
-export function offerFor(offered: Pick<ConnectorDownloads, "downloads" | "installScript">, system: string | null): SystemOffer {
-  const forSystem = offered.downloads.filter((download) => download.os === system);
+export function offerFor(offered: Pick<ConnectorDownloads, "downloads" | "installScript">, system: string | null, arch: string | null = null): SystemOffer {
+  // A browser can't tell the CPU, a paired PC reports it: then only what runs on that CPU.
+  const forSystem = offered.downloads.filter((download) => download.os === system && (arch === null || download.arch === arch));
   if (offered.installScript !== null && forSystem.some((download) => download.kind === "package")) {
     return { kind: "command", command: installCommand(offered.installScript) };
   }

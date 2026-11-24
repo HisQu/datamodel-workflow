@@ -5,3 +5,4 @@
 export { testedVersionOffered } from "./management/catalogueNote";
 export { FollowPcProvider, useFollowing, type FollowPc } from "./pcPage/followPc";
 export { default as OpenOnPc } from "./pcPage/OpenOnPc";
+export { default as ConnectorIndicator } from "./presence/ConnectorIndicator";
