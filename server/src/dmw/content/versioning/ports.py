@@ -280,8 +280,9 @@ class VersionStore(Protocol):
         """The blob ID `content` would get, without storing it."""
         ...
 
-    def store_blob_stream(self, stream: io.IOBase) -> GitObjectId:
-        """Stream `stream` into the object database as a blob without buffering it whole."""
+    def store_blob_stream(self, stream: io.IOBase, *, size: int) -> GitObjectId:
+        """Stream `size` bytes from `stream` into the object database as a blob without
+        buffering it whole."""
         ...
 
     def write_commit(self, new_commit: NewCommit) -> GitObjectId:

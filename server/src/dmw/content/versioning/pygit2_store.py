@@ -6,6 +6,10 @@ Repositories are bare: DMW writes objects directly and never checks files out.
 
 from __future__ import annotations
 
+import hashlib
+import os
+import tempfile
+import zlib
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -39,6 +43,7 @@ from dmw.kernel.refs import GitObjectId
 if TYPE_CHECKING:
     import io
     from collections.abc import Callable, Iterator, Mapping, Sequence
+    from typing import BinaryIO
 
     from dmw.content.versioning.ports import (
         NewCommit,
@@ -159,9 +164,11 @@ class Pygit2VersionStore:
     def blob_id_of(self, content: bytes) -> GitObjectId:
         return _object_id(pygit2.hash(content))
 
-    def store_blob_stream(self, stream: io.IOBase) -> GitObjectId:
+    def store_blob_stream(self, stream: io.IOBase, *, size: int) -> GitObjectId:
         with _git_errors("store blob"):
-            return _object_id(self._repository.create_blob_fromiobase(stream))
+            return _write_loose_blob_stream(
+                Path(self._repository.path), stream, size=size, durable=self._durable
+            )
 
     def write_commit(self, new_commit: NewCommit) -> GitObjectId:
         with _git_errors("write commit"):
@@ -461,3 +468,90 @@ def _oid(object_id: GitObjectId) -> pygit2.Oid:
 
 def _object_id(oid: pygit2.Oid) -> GitObjectId:
     return GitObjectId(str(oid))
+
+
+_BLOB_STREAM_CHUNK_BYTES: Final = 65_536
+"""Chunk size for streamed loose blobs: large enough for hashlib and zlib to release the GIL."""
+
+
+def _write_loose_blob_stream(
+    repository_path: Path, stream: io.IOBase, *, size: int, durable: bool
+) -> GitObjectId:
+    """Stream `size` bytes straight to a Git loose blob using GIL-releasing SHA-1 and zlib."""
+    if size < 0:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A blob size cannot be negative.",
+            details={"field": "size", "rule": "non_negative"},
+        )
+    objects_dir = repository_path / "objects"
+    objects_dir.mkdir(parents=True, exist_ok=True)
+    descriptor, temp_name = tempfile.mkstemp(dir=objects_dir, prefix="tmp_dmw_blob_")
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(descriptor, "wb") as output:
+            hex_id = _compress_blob_stream(stream, output, size=size, durable=durable)
+        _publish_loose_blob(objects_dir, temp_path, hex_id, durable=durable)
+        return GitObjectId(hex_id)
+    except BaseException:
+        temp_path.unlink(missing_ok=True)
+        raise
+
+
+def _compress_blob_stream(stream: io.IOBase, output: BinaryIO, *, size: int, durable: bool) -> str:
+    header = f"blob {size}\0".encode("ascii")
+    digest = hashlib.sha1(header, usedforsecurity=False)  # Git's object format.
+    compressor = zlib.compressobj()
+    compressed_header = compressor.compress(header)
+    if compressed_header:
+        output.write(compressed_header)
+    written = 0
+    while chunk := stream.read(_BLOB_STREAM_CHUNK_BYTES):
+        if not isinstance(chunk, bytes | bytearray):
+            raise DmwError(ErrorCode.CONTENT_STORE_FAILED, "Blob stream returned non-bytes.")
+        written += len(chunk)
+        if written > size:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "Blob stream exceeded its declared size.",
+                details={"field": "upload", "rule": "archive"},
+            )
+        digest.update(chunk)
+        compressed = compressor.compress(chunk)
+        if compressed:
+            output.write(compressed)
+    if written != size:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Blob stream ended before its declared size.",
+            details={"field": "upload", "rule": "archive"},
+        )
+    tail = compressor.flush()
+    if tail:
+        output.write(tail)
+    output.flush()
+    if durable:
+        os.fsync(output.fileno())
+    return digest.hexdigest()
+
+
+def _publish_loose_blob(objects_dir: Path, temp_path: Path, hex_id: str, *, durable: bool) -> None:
+    target_dir = objects_dir / hex_id[:2]
+    target = target_dir / hex_id[2:]
+    if target.exists():
+        temp_path.unlink(missing_ok=True)
+        return
+    target_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        temp_path.replace(target)
+    except OSError:
+        if not target.exists():
+            raise
+        temp_path.unlink(missing_ok=True)
+        return
+    if durable and os.name != "nt":
+        dir_fd = os.open(target_dir, os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)

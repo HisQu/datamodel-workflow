@@ -38,6 +38,8 @@ from dmw.content.public.git_host import (
     UpdatePolicy,
     validate_upload_archive,
 )
+from dmw.kernel.background_tasks import finish_despite_cancellation
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 
 source_imports_router = APIRouter(tags=["source imports"])
@@ -180,12 +182,24 @@ async def upload_documents(
     corpus = CollectionId.parse(corpus_id)
     record = await caller.content.corpora.corpus(corpus)
     await caller.require(Action.PROPOSE_CHANGE, record.project_id)
+    # Check first-upload authority and workflow before spooling up to 1 GiB to disk;
+    # `upload_archive` repeats the check under the corpus write lock for races.
+    if await caller.content.source_imports.upload_source(corpus) is None:
+        await caller.require(Action.MANAGE_CURATORS, record.project_id)
+        if workflow is None:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "The first upload names the Workflow that imports it.",
+                details={"field": "workflow", "rule": "required"},
+            )
     async with bounded_streamed_body(
         request,
         caller.content.source_imports.maximum_upload_bytes,
         setting="content.hosting.maximum_upload_bytes",
     ) as archive_path:
-        file_count = await asyncio.to_thread(validate_upload_archive, archive_path)
+        file_count = await finish_despite_cancellation(
+            asyncio.to_thread(validate_upload_archive, archive_path)
+        )
         upload = await caller.content.source_imports.upload_archive(
             corpus_id=corpus,
             archive_path=archive_path,

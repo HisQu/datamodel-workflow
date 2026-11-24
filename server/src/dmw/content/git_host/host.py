@@ -341,9 +341,11 @@ class GitRepositoryHost:
         the next commit of the source's `main` with origin `api`."""
         main = await self._writable_source_main(repository_id)
         async with self.write_lock(repository_id):
-            return await asyncio.to_thread(
-                lambda: publish_upload_archive(
-                    self._provider.open(repository_id), main, archive_path, description
+            return await finish_despite_cancellation(
+                asyncio.to_thread(
+                    lambda: publish_upload_archive(
+                        self._provider.open(repository_id), main, archive_path, description
+                    )
                 )
             )
 

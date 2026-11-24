@@ -95,9 +95,8 @@ def test_a_local_source_upload_streams_through_up_to_the_servers_own_cap() -> No
     # Spec: content.md D-18: local folder uploads stream unbuffered up to
     # content.hosting.maximum_upload_bytes (1 GiB), with timeouts for slow uplinks.
     maximum = int(HOSTING["maximum_upload_bytes"])
-    match, upload = _location_for(f"/api/corpora/{TURN}/source-imports")
+    _match, upload = _location_for(f"/api/corpora/{TURN}/source-imports")
 
-    assert match == "~ ^/api/corpora/[^/]+/source-imports$"
     streaming = {"proxy_pass": "http://dmw_server", "proxy_request_buffering": "off"}
     assert upload == {**upload, **streaming, "proxy_buffering": "off"}
     assert upload.get("proxy_http_version", _server_level("proxy_http_version")) == "1.1"
@@ -114,6 +113,9 @@ def test_every_other_request_keeps_the_corpus_imports_cap() -> None:
         "/api/connector/tool-uploads",
         "/api/connectors",
         f"/api/projects/{TURN}/sources",
+        f"/api/projects/{TURN}/source-imports",
+        f"/api/corpora/{TURN}/imports",
+        f"/api/corpora/{TURN}/source-imports/extra",
     ):
         match, directives = _location_for(path)
         assert "client_max_body_size" not in directives, (path, match)

@@ -247,6 +247,49 @@ async def test_an_upload_archive_holds_plain_files_only(body: bytes, rule: str) 
     assert raised.value.details["rule"] == rule
 
 
+def _raw_header(name: bytes, *, size_field: bytes, typeflag: bytes = b"0") -> bytes:
+    header = bytearray(512)
+    header[0 : len(name)] = name
+    header[100:108] = b"0000644\x00"
+    header[108:116] = b"0000000\x00"
+    header[116:124] = b"0000000\x00"
+    header[124 : 124 + len(size_field)] = size_field
+    header[136:148] = b"00000000000\x00"
+    header[148:156] = b"        "
+    header[156:157] = typeflag
+    header[257:263] = b"ustar\x00"
+    header[263:265] = b"00"
+    checksum = sum(header)
+    header[148:156] = f"{checksum:06o}\x00 ".encode("ascii")
+    return bytes(header)
+
+
+def _tar_without_end_blocks(files: dict[str, bytes]) -> bytes:
+    raw = _tar(files)
+    # Strip trailing all-zero end-of-archive blocks.
+    end = len(raw)
+    while end >= 512 and raw[end - 512 : end] == b"\x00" * 512:
+        end -= 512
+    return raw[:end]
+
+
+def _tar_with_oversized_pax() -> bytes:
+    payload = b"80000 x=" + b"a" * 79991 + b"\n"
+    padded_payload = payload + b"\x00" * ((512 - len(payload) % 512) % 512)
+    pax_hdr = _raw_header(
+        b"PaxHeader/a.txt",
+        size_field=f"{len(payload):011o}\x00".encode("ascii"),
+        typeflag=b"x",
+    )
+    file_hdr = _raw_header(b"a.txt", size_field=b"00000000001\x00", typeflag=b"0")
+    return pax_hdr + padded_payload + file_hdr + b"x" + b"\x00" * 511 + b"\x00" * 1024
+
+
+def _tar_with_negative_size() -> bytes:
+    negative_base256 = b"\xff" * 12
+    return _raw_header(b"a.txt", size_field=negative_base256, typeflag=b"0") + b"\x00" * 1024
+
+
 @pytest.mark.parametrize(
     ("body", "rule"),
     [
@@ -254,12 +297,33 @@ async def test_an_upload_archive_holds_plain_files_only(body: bytes, rule: str) 
         (_tar({}), "empty"),
         (_tar({"a.txt": b"A"}, link="b.txt"), "member_kind"),
         (_tar({"a.txt": b"A", "./a.txt": b"B"}), "duplicate_path"),
+        (_tar({"a": b"A", "a/b.txt": b"B"}), "path_conflict"),
+        (_tar({"a/b.txt": b"B", "a": b"A"}), "path_conflict"),
         (_tar({"../a.txt": b"A"}), "source_path"),
         (_tar({"a\\b.txt": b"A"}), "source_path"),
         (_tar({"big.txt": b"x" * 10}, sparse_size=2 * 1024 * 1024), "member_kind"),
         (_tar({"a.txt": b"A" * 2000})[:1200], "archive"),
+        (_tar_without_end_blocks({"a.txt": b"A"}), "archive"),
+        (_tar_without_end_blocks({"a.txt": b"A"}) + b"X" * 512, "archive"),
+        (_tar_with_oversized_pax(), "archive"),
+        (_tar_with_negative_size(), "archive"),
     ],
-    ids=["not_tar", "empty", "link", "duplicate", "parent", "backslash", "sparse", "truncated"],
+    ids=[
+        "not_tar",
+        "empty",
+        "link",
+        "duplicate",
+        "file_then_child",
+        "child_then_file",
+        "parent",
+        "backslash",
+        "sparse",
+        "truncated",
+        "missing_eof_zeros",
+        "trailing_corrupt_header",
+        "oversized_pax",
+        "negative_size",
+    ],
 )
 async def test_a_streamed_upload_archive_refuses_anything_but_plain_files(
     tmp_path: Path, body: bytes, rule: str

@@ -189,6 +189,24 @@ def test_a_local_upload_follows_maximum_upload_bytes_not_maximum_import_bytes(
         assert streamed_too_large.json()["code"] == "content_limit_exceeded"
         assert _sources(live) == []
 
+        # A contributor without manage_curators is rejected before spooling a first upload.
+        contributor = second_user(live)
+        join_project_group(
+            live.api,
+            live.administrator,
+            live.project_id,
+            SystemGroup.CONTRIBUTORS,
+            own_user_id(live, contributor),
+        )
+        denied_before_spool = live.api.post(
+            path,
+            params={"workflow": WORKFLOW},
+            headers={**contributor, **TAR},
+            content=above_upload_cap,
+        )
+        assert denied_before_spool.status_code == 403, denied_before_spool.text
+        assert _sources(live) == []
+
         accepted = live.api.post(
             path,
             params={"workflow": WORKFLOW},

@@ -76,6 +76,7 @@ def write_tree(
     """
     builder = repository.TreeBuilder(base) if base is not None else repository.TreeBuilder()
     nested_changes: defaultdict[str, dict[PathSegments, pygit2.Oid | None]] = defaultdict(dict)
+    written_files: set[str] = set()
     for segments, blob in changes.items():
         name, *rest = segments
         if rest:
@@ -89,8 +90,15 @@ def write_tree(
                 )
             builder.remove(name)
         else:
+            written_files.add(name)
             builder.insert(name, blob, FileMode.BLOB)
     for name, subtree_changes in nested_changes.items():
+        if name in written_files:
+            raise DmwError(
+                ErrorCode.INTERNAL_ERROR,
+                "A commit writes below a path that is a file.",
+                details={"path_segment": name},
+            )
         existing = base[name] if base is not None and name in base else None
         if existing is not None and not isinstance(existing, pygit2.Tree):
             raise DmwError(

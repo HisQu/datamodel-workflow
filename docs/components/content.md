@@ -764,8 +764,9 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
 - **Local: a JSON Lines file** goes to the import of D-7, unchanged.
 - **Local: documents** (one file or a folder of TXT, Markdown, HTML, DOCX or PDF files):
   `POST /api/corpora/{id}/source-imports` with an uncompressed POSIX tar of the files
-  (`application/x-tar`, at most `content.maximum_import_bytes`; links, devices and
-  duplicate paths are refused). The corpus's **upload source** is the hosted source without
+  (`application/x-tar`, streamed to disk up to `content.hosting.maximum_upload_bytes`, 1 GiB
+  by default; links, devices, sparse files, duplicate paths and file/folder collisions are
+  refused). The corpus's **upload source** is the hosted source without
   a mirror that is connected to this corpus; the first upload creates it with its
   connection (`automatic`), all or none as above, and needs `manage_curators`; later
   uploads need `propose_change`. Two first uploads at once create one source (module B
