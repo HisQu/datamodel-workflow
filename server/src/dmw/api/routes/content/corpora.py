@@ -1,7 +1,8 @@
 """Corpora: create, import, list versions and documents.
 
 Creating and a corpus's first import need `propose_change` in its project; importing
-into a corpus that holds documents needs a curator of the corpus (Q-30). Reading needs
+into a corpus that holds documents needs a curator of the corpus (Q-30), and anyone else
+with `propose_change` proposes that import for its curators to decide. Reading needs
 `read_project`. No `from __future__ import annotations`: FastAPI reads route annotations
 at runtime.
 """
@@ -19,7 +20,10 @@ from dmw.api.routes.content.bodies import (
     CorpusBody,
     CorpusCreationBody,
     CorpusImportBody,
+    CorpusImportProposalBody,
     CorpusImportResultBody,
+    CorpusImportRoute,
+    CorpusImportRouteBody,
     CorpusVersionBody,
     DocumentListingBody,
     JsonLinesImportQuery,
@@ -31,6 +35,8 @@ from dmw.api.routes.content.dependencies import (
     ContentCaller,
 )
 from dmw.content.public.corpus import CorpusImportRequest, EntryOrder
+from dmw.content.public.versioning import ChangeSetOrigin
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -108,13 +114,13 @@ async def read_corpus(corpus_id: str, caller: Caller) -> CorpusBody:
 async def import_documents(
     corpus_id: str, body: CorpusImportBody, caller: Caller
 ) -> CorpusImportResultBody:
-    corpus = await _permitted_import(corpus_id, caller)
+    corpus, head = await _permitted_import(corpus_id, caller, body.expected_version)
     result = await caller.content.corpora.import_documents(
         corpus_id=corpus,
         request=CorpusImportRequest(
             records=tuple(body.documents), mode=body.mode, segmentation=body.segmentation
         ),
-        expected_version=_optional_commit(body.expected_version),
+        expected_version=head,
         actor=caller.principal.user_id,
     )
     return CorpusImportResultBody.of(result)
@@ -123,7 +129,8 @@ async def import_documents(
 @corpora_router.post(
     "/corpora/{corpus_id}/imports/json-lines",
     summary="Import a JSON Lines file of documents (one {key, text, metadata} per line), "
-    "optionally with a new segmentation, as one new corpus version",
+    "optionally with a new segmentation, as one new corpus version, or with "
+    "`proposal_title` propose it for the corpus's curators",
     responses=CONTENT_WRITE_RESPONSES,
     openapi_extra={
         "requestBody": {
@@ -137,21 +144,58 @@ async def import_json_lines(
     query: Annotated[JsonLinesImportQuery, Query()],
     request: Request,
     caller: Caller,
-) -> CorpusImportResultBody:
-    corpus = await _permitted_import(corpus_id, caller)
+) -> CorpusImportResultBody | CorpusImportProposalBody:
+    if query.proposal_title is None:
+        corpus, head = await _permitted_import(corpus_id, caller, query.expected_version)
+    elif query.expected_version is not None:
+        # A proposal is planned on the latest version; its merge checks that it still is.
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A proposed import is planned on the corpus's latest version: omit expected_version.",
+            details={"field": "expected_version", "rule": "not_with_proposal_title"},
+        )
+    else:
+        corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
     corpora = caller.content.corpora
     body = await bounded_import_body(request, corpora.maximum_import_bytes)
+    imported = CorpusImportRequest(
+        records=corpora.parse_json_lines_import(body),
+        mode=query.mode,
+        segmentation=query.segmentation,
+    )
+    if query.proposal_title is not None:
+        proposal = await caller.content.corpus_change_sets.propose_import(
+            corpus_id=corpus,
+            request=imported,
+            title=query.proposal_title,
+            actor=caller.principal.user_id,
+            origin=ChangeSetOrigin(()),
+            provenance=None,
+        )
+        return CorpusImportProposalBody(
+            proposed_change_set_id=None if proposal is None else str(proposal.record.change_set_id)
+        )
     result = await corpora.import_documents(
         corpus_id=corpus,
-        request=CorpusImportRequest(
-            records=corpora.parse_json_lines_import(body),
-            mode=query.mode,
-            segmentation=query.segmentation,
-        ),
-        expected_version=_optional_commit(query.expected_version),
+        request=imported,
+        expected_version=head,
         actor=caller.principal.user_id,
     )
     return CorpusImportResultBody.of(result)
+
+
+@corpora_router.get(
+    "/corpora/{corpus_id}/import-route",
+    summary="Whether the caller's import into the corpus is written directly or proposed",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_import_route(corpus_id: str, caller: Caller) -> CorpusImportRouteBody:
+    corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
+    _, curated = await _import_head(corpus, caller)
+    direct = curated is None or await caller.curates_corpus(curated, corpus)
+    return CorpusImportRouteBody(
+        route=CorpusImportRoute.DIRECT if direct else CorpusImportRoute.PROPOSAL
+    )
 
 
 @corpora_router.get(
@@ -202,18 +246,34 @@ async def _permitted_corpus(corpus_id: str, caller: ContentCaller, action: Actio
     return corpus
 
 
-async def _permitted_import(corpus_id: str, caller: ContentCaller) -> CollectionId:
+async def _permitted_import(
+    corpus_id: str, caller: ContentCaller, expected_version: str | None
+) -> tuple[CollectionId, GitObjectId]:
     """A first import needs `propose_change`; once the corpus holds documents, importing
     directly replaces what annotations and data read, so it needs a curator of the corpus
-    (Q-30, security review M-4). Others propose a corpus change set instead."""
+    (Q-30, security review M-4). Others propose a corpus change set instead. The head this
+    was decided on, which the write must still find: another expected version was not
+    decided on, and is refused as the service refuses a stale one."""
     corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
+    head, curated = await _import_head(corpus, caller)
+    if curated is not None:
+        await caller.require_corpus_curation(curated, corpus)
+    if expected_version is not None and GitObjectId.parse(expected_version) != head:
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "The corpus has another version than the one this import was prepared for.",
+            details={"expected_version": expected_version, "current_version": str(head)},
+        )
+    return corpus, head
+
+
+async def _import_head(
+    corpus: CollectionId, caller: ContentCaller
+) -> tuple[GitObjectId, ProjectId | None]:
+    """The corpus's latest commit, and its project when importing into it directly needs its
+    curator there: it holds documents. `None` for a corpus without any."""
     corpora = caller.content.corpora
     latest = await corpora.latest_version(corpus)
-    if (await corpora.list_documents(latest, offset=0, limit=1)).total_document_count > 0:
-        record = await corpora.corpus(corpus)
-        await caller.require_corpus_curation(record.project_id, corpus)
-    return corpus
-
-
-def _optional_commit(text: str | None) -> GitObjectId | None:
-    return GitObjectId.parse(text) if text is not None else None
+    if (await corpora.list_documents(latest, offset=0, limit=1)).total_document_count == 0:
+        return latest.commit, None
+    return latest.commit, (await corpora.corpus(corpus)).project_id

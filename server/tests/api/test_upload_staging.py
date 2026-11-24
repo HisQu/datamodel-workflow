@@ -77,7 +77,7 @@ def _tar(files: dict[str, bytes]) -> bytes:
     return buffer.getvalue()
 
 
-async def _allow() -> None:
+async def _allow(_source: object) -> None:
     return None
 
 
@@ -161,7 +161,7 @@ async def test_a_body_being_staged_and_a_publication_share_one_count_of_the_disk
             manifest=parse_upload_archive(archive, limits),
             workflow=WORKFLOW,
             actor=UserId.generate(),
-            authorize_creation=_allow,
+            authorize=_allow,
         )
 
     async with bounded_streamed_body(_request([BODY]), limits, imports.disk):

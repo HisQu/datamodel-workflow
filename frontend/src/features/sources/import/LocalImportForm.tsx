@@ -1,10 +1,15 @@
-import { useState, type SubmitEvent } from "react";
+import { useCallback, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { ImportMode } from "../../../api/content/corporaApi";
+import { proposeJsonLines, readImportRoute, type CorpusImportRoute, type ImportMode } from "../../../api/content/corporaApi";
 import { uploadDocuments } from "../../../api/content/hostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import type { UiError } from "../../../errors/uiError";
+import { chosenProjectDecision, useProjects } from "../../../projects/projectContext";
+import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
+import { WorkspaceLink } from "../../../shell/workspace";
+import StatusMessage from "../../../ui/feedback/StatusMessage";
 import Field from "../../../ui/forms/Field";
 import FileDropzone from "../../../ui/forms/FileDropzone";
 import type { PickedFiles } from "../../../ui/forms/pickedFiles";
@@ -15,30 +20,44 @@ import CorpusTargetFields from "./CorpusTargetFields";
 import ImportResultSummary from "./ImportResultSummary";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
-import { useCorpusTarget, useImportWorkflow, useUploadWorkflow, workflowBlocker, type ImportFormProps } from "./importSetup";
+import { shipsImport, useCorpusTarget, useImportWorkflow, useUploadWorkflow, workflowBlocker, type ImportFormProps } from "./importSetup";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
 import { uploadArchive } from "./uploadArchive";
 
 const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
 
-type Outcome = { readonly kind: "jsonLines"; readonly result: CorpusImportOutcome } | SourceImportOutcome;
+type Outcome =
+  | { readonly kind: "jsonLines"; readonly result: CorpusImportOutcome }
+  /** The JSON Lines file became a proposal for the corpus's curators; `null`: it changed nothing. */
+  | { readonly kind: "proposal"; readonly changeSetId: string | null }
+  | SourceImportOutcome;
 
 /**
  * Lokal (web-app.md WA-9, F16): a file or a folder from this PC. Documents are uploaded and
  * run through the import Workflow in a Thread. The first upload into a corpus chooses it and
  * creates the corpus's upload source; later uploads run that one, which the form shows. One JSON
- * Lines file is imported directly, with the segmentation given here.
+ * Lines file is imported directly, with the segmentation given here, or, into a corpus that
+ * holds documents and that the person does not curate, proposed to its curators (Q-30): the
+ * server's import route says which before the person submits.
  */
 export default function LocalImportForm({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
   const corpus = useCorpusTarget(projectId, corpusId, "fromInput");
   const update = useImportWorkflow(projectId);
   const pinned = useUploadWorkflow(corpus.existingCorpusId);
+  const projects = useProjects();
   const [picked, setPicked] = useState<PickedFiles | null>(null);
   const [mode, setMode] = useState<ImportMode>("upsert");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { state, submit } = useSubmission();
   const jsonLines = picked !== null && isJsonLinesFile(picked.files);
+  // The route is asked again for each version of the corpus: a direct import may have filled it meanwhile.
+  const existing = corpus.fields.corpora.find((candidate) => candidate.corpusId === corpus.existingCorpusId);
+  const route = useImportRoute(jsonLines && existing !== undefined ? existing.corpusId : null, existing?.latestVersion.commit ?? null);
+  const proposes = route.status === "loaded" && route.value === "proposal";
+  // A first upload with a Workflow DMW doesn't ship binds a custom import: that needs Manage people.
+  const firstUploadWorkflow = pinned.state.status === "loaded" && pinned.state.value === null ? update.workflow : null;
+  const customImport = !jsonLines && firstUploadWorkflow !== null && !shipsImport(firstUploadWorkflow);
 
   const pick = (next: PickedFiles | null) => {
     setPicked(next);
@@ -58,7 +77,13 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
     setOutcome(null);
     submit(async () => {
       try {
-        if (jsonLines && picked.files[0] !== undefined) {
+        if (jsonLines && proposes && target.kind === "existingCorpus" && picked.files[0] !== undefined) {
+          const file = picked.files[0];
+          // The server takes a title of up to 200 characters.
+          const title = t("sources.import.proposalTitle", { name: file.path }).slice(0, 200);
+          const changeSetId = await proposeJsonLines(target.corpus.corpusId, file.file, mode, title, target.newSegmentation);
+          setOutcome({ kind: "proposal", changeSetId });
+        } else if (jsonLines && picked.files[0] !== undefined) {
           const result = await runCorpusImport(target, picked.files[0].file, mode);
           setOutcome({ kind: "jsonLines", result });
           corpus.imported(result.corpusId, "flat");
@@ -76,7 +101,7 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
       }
     });
   };
-  const blocker: ImportBlocker | null = picked === null ? "chooseFiles" : (jsonLines ? null : workflowBlocker(update, pinned.state)) ?? (corpus.nameMissing ? "nameCorpus" : null);
+  const blocker: ImportBlocker | null = picked === null ? "chooseFiles" : (jsonLines ? routeBlocker(route) : workflowBlocker(update, pinned.state)) ?? (corpus.nameMissing ? "nameCorpus" : null);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -84,7 +109,7 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
         <Field label={t("sources.import.files")} actions={<HelpArticleLink article="localImport" />}>
           {(control) => <FileDropzone control={control} picked={picked} onPick={pick} hint={t("sources.import.filesHint")} />}
         </Field>
-        {picked === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{t(jsonLines ? "sources.import.asJsonLines" : "sources.import.asDocuments")}</p>}
+        {picked === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{t(proposes ? "sources.import.asProposal" : jsonLines ? "sources.import.asJsonLines" : "sources.import.asDocuments")}</p>}
         <CorpusTargetFields {...corpus.fields} jsonLines={jsonLines} />
         {jsonLines ? (
           <Field label={t("sources.import.mode")}>
@@ -95,14 +120,43 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
             )}
           </Field>
         ) : <ImportWorkflowField projectId={projectId} choice={update} pinned={pinned.state.status === "loaded" ? pinned.state.value : null} />}
+        {customImport ? <p className={FORM_HELP_TEXT_CLASS}>{t("sources.import.customImport")}</p> : null}
       </fieldset>
       {state.status === "failed" ? (
         // A body that arrived too slowly is not too large: it gets its own reason, not "split it".
         isReceiveDeadline(state.error) ? <ErrorNotice error={state.error} title={t("sources.import.uploadTimedOut.title")} message={t("sources.import.uploadTimedOut.message")} /> : <ErrorNotice error={state.error} />
       ) : null}
-      {outcome?.kind === "jsonLines" ? <ImportResultSummary outcome={outcome.result} /> : outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} onStarted={onStarted} />}
-      <ImportSubmit label={state.status === "submitting" ? t("sources.import.importing") : t(jsonLines ? "sources.import.submit" : "sources.import.submitRun")} blocker={blocker} submitting={state.status === "submitting"} />
+      {outcome?.kind === "jsonLines" ? <ImportResultSummary outcome={outcome.result} /> : outcome?.kind === "proposal" ? <ProposalSummary changeSetId={outcome.changeSetId} /> : outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} onStarted={onStarted} />}
+      <ImportSubmit label={state.status === "submitting" ? t("sources.import.importing") : t(proposes ? "sources.import.submitProposal" : jsonLines ? "sources.import.submit" : "sources.import.submitRun")} blocker={blocker} submitting={state.status === "submitting"} requires={customImport ? chosenProjectDecision(projects, "manage_curators") : undefined} />
     </form>
+  );
+}
+
+/**
+ * How a JSON Lines file goes into an existing corpus at its `version` (`GET /corpora/{id}/import-route`),
+ * asked again when the version moves; a new corpus takes it directly.
+ */
+function useImportRoute(corpusId: string | null, version: string | null) {
+  const load = useCallback(
+    (signal: AbortSignal): Promise<CorpusImportRoute> => (corpusId === null || version === null ? Promise.resolve("direct") : readImportRoute(corpusId, signal)),
+    [corpusId, version],
+  );
+  return useLoad(load).state;
+}
+
+function routeBlocker(route: LoadState<unknown>): ImportBlocker | null {
+  return route.status === "loading" ? "importRouteLoading" : route.status === "failed" ? "importRouteFailed" : null;
+}
+
+/** A proposed import: where its curators decide it, or that the file changed nothing. */
+function ProposalSummary({ changeSetId }: { changeSetId: string | null }) {
+  const { t } = useTranslation();
+  if (changeSetId === null) return <StatusMessage tone="info">{t("sources.import.proposalUnchanged")}</StatusMessage>;
+  return (
+    <StatusMessage tone="success">
+      {t("sources.import.proposed")}{" "}
+      <WorkspaceLink route={appPaths.importProposal(changeSetId)} className="app-link underline">{t("sources.import.openProposal")}</WorkspaceLink>
+    </StatusMessage>
   );
 }
 

@@ -16,12 +16,10 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 from collections.abc import Mapping
 from typing import Annotated, Literal, Self
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.dmw_library import installed_dmw_library
-from dmw.api.resources import resources_of
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     Caller,
@@ -196,10 +194,9 @@ class PreparationBody(Body):
     summary="The Workflows of a model version (the latest if none is named): the library",
     responses=CONTENT_READ_RESPONSES,
 )
-async def list_workflows(  # noqa: PLR0913, PLR0917 - the route and its query filters
+async def list_workflows(
     project_id: str,
     caller: Caller,
-    request: Request,
     language: RequestLanguage,
     version: VersionQuery = None,
     query: TextQuery = None,
@@ -210,7 +207,9 @@ async def list_workflows(  # noqa: PLR0913, PLR0917 - the route and its query fi
     listing = await caller.content.process_contracts.list_workflows(
         model_version, text_filter=query
     )
-    basis = installed_dmw_library(resources_of(request))
+    # DMW's own project, which holds the library: known from its first install, also while
+    # a later start reloads the library (`installed_dmw_library` is None until it ends).
+    basis = await caller.accounts.installation.dmw_project()
     return WorkflowListingBody.of(listing, basis, language)
 
 

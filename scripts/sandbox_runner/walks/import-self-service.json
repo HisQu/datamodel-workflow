@@ -1,0 +1,69 @@
+{
+  "seed": "staged-over-api:tests.e2e.import_self_service_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@workflows-api", "shot": "en-00-workflow-listing", "wait": 1500},
+        {"goto": "@import", "wait": 2000},
+        {"until": "Ingest text documents", "within": 180000},
+        {"label": "Corpus", "select": "Letters", "shot": "en-01-local-form-before-first-upload"},
+        {
+          "attach": "import-self-service/letter-2.txt",
+          "selector": "input[type=file]:not([webkitdirectory])",
+          "shot": "en-02-first-upload-ready",
+          "wait": 1500
+        },
+        {
+          "click": "Upload and run the import",
+          "role": "button",
+          "shot": "en-03-first-upload-done",
+          "wait": 5000
+        },
+        {"goto": "@import", "wait": 2000},
+        {"until": "Ingest text documents", "within": 60000},
+        {"label": "Corpus", "select": "Letters"},
+        {
+          "attach": "import-self-service/letters.jsonl",
+          "selector": "input[type=file]:not([webkitdirectory])"
+        },
+        {"shot": "en-04-reimport-offers-review", "until": "Propose for review", "within": 20000},
+        {"click": "Propose for review", "role": "button"},
+        {"shot": "en-05-reimport-proposed", "until": "Proposed for review", "within": 20000}
+      ],
+      "as": "contributor",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@import", "wait": 2000},
+        {"until": "Textdokumente einlesen", "within": 60000},
+        {"select": "Letters", "selector": "select"},
+        {
+          "attach": "import-self-service/letters.jsonl",
+          "selector": "input[type=file]:not([webkitdirectory])"
+        },
+        {
+          "shot": "de-01-reimport-offers-review",
+          "until": "Zur Prüfung vorschlagen",
+          "within": 20000
+        }
+      ],
+      "as": "contributor",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {"goto": "@import", "shot": "en-06-reader-refused", "wait": 5000}
+      ],
+      "as": "reader",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@import", "shot": "de-02-reader-refused", "wait": 5000}
+      ],
+      "as": "reader",
+      "locale": "de-DE"
+    }
+  ]
+}

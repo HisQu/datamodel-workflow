@@ -9,9 +9,12 @@ awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update T
   its connection pins, which every later upload runs; null before the first upload. The
   import dialog shows it (F16); needs `read_project`.
 - `POST /corpora/{id}/source-imports`: Local. An uncompressed tar of the uploaded files
-  becomes the next commit of the corpus's upload source; needs `propose_change`, and
-  `manage_curators` for the first upload, which creates that source and its connection.
-  Files the source holds already ask for their import again, as "Update now" does.
+  becomes the next commit of the corpus's upload source; needs `propose_change`. The
+  first upload creates that source and its connection: with an import Workflow of the
+  DMW library the server installs, which the project runs, that is part of uploading;
+  any other Workflow binds a custom import and needs `manage_curators` (permission
+  usability audit E4; built provisionally, awaiting acceptance). Files the source holds
+  already ask for their import again, as "Update now" does.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -29,6 +32,7 @@ from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
     Caller,
+    ContentCaller,
 )
 from dmw.api.routes.content.git_host.hosting_bodies import RepositoryBody
 from dmw.content.public.git_host import (
@@ -181,17 +185,24 @@ async def upload_documents(
 ) -> SourceUploadBody:
     corpus = CollectionId.parse(corpus_id)
     record = await caller.content.corpora.corpus(corpus)
-    await caller.require(Action.PROPOSE_CHANGE, record.project_id)
-    # Check first-upload authority and workflow before spooling up to 1 GiB to disk;
-    # `upload_archive` repeats the check under the corpus write lock for races.
-    if await caller.content.source_imports.upload_source(corpus) is None:
-        await caller.require(Action.MANAGE_CURATORS, record.project_id)
+    basis = await caller.accounts.installation.dmw_project()
+
+    async def authorize(existing: ImportedSource | None) -> None:
+        await caller.require(Action.PROPOSE_CHANGE, record.project_id)
+        if existing is not None:
+            return
         if workflow is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "The first upload names the Workflow that imports it.",
                 details={"field": "workflow", "rule": "required"},
             )
+        if not await _ships_import_workflow(caller, record.project_id, workflow, basis):
+            await caller.require(Action.MANAGE_CURATORS, record.project_id)
+
+    # Decide before spooling up to 1 GiB to disk; `upload_archive` decides again under the
+    # corpus's write lock, just before it writes.
+    await authorize(await caller.content.source_imports.upload_source(corpus))
     imports = caller.content.source_imports
     async with bounded_streamed_body(request, imports.upload_limits, imports.disk) as archive_path:
         manifest = await finish_despite_cancellation(
@@ -203,7 +214,7 @@ async def upload_documents(
             manifest=manifest,
             workflow=workflow,
             actor=caller.principal.user_id,
-            authorize_creation=lambda: caller.require(Action.MANAGE_CURATORS, record.project_id),
+            authorize=authorize,
         )
     return SourceUploadBody(
         **ImportedSourceBody.of(upload.imported).model_dump(),
@@ -211,4 +222,26 @@ async def upload_documents(
         commit=None if upload.commit is None else str(upload.commit),
         import_state=upload.import_state,
         file_count=len(manifest.entries),
+    )
+
+
+async def _ships_import_workflow(
+    caller: ContentCaller, project: ProjectId, workflow: str, basis: ProjectId | None
+) -> bool:
+    """`workflow` is an import Workflow DMW ships: from DMW's own project, which holds the
+    library (`basis`, the listing's `from_basis`), at the version the project offers and
+    runs, reading the bound source version and able to start a Run. A first upload with it
+    binds nothing the project did not take from DMW; a project's own Workflow, even one of
+    the same name, does."""
+    if basis is None:
+        return False
+    version = await caller.model_version(project, None)
+    listing = await caller.content.process_contracts.list_workflows(version, text_filter=None)
+    return any(
+        str(entry.reference) == workflow
+        and entry.library == basis
+        and entry.runs_in_project
+        and entry.reads_source_version
+        and not entry.abstract
+        for entry in listing.workflows
     )

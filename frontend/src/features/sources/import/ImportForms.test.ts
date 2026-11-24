@@ -16,7 +16,7 @@ import ImportForms from "./ImportForms";
 import LocalImportForm from "./LocalImportForm";
 
 const corpus = { corpusId: "corpus", name: "Fictional plays", latestVersion: { collectionId: "corpus", commit: "v1" }, segmentation: {} };
-const fixture = vi.hoisted(() => ({ permissions: new Set<string>(), repository: "public" }));
+const fixture = vi.hoisted(() => ({ permissions: new Set<string>(), repository: "public", importRoute: "direct" }));
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),
   // Module A's decision as the project overview serves it: refused for a missing permission, with its remedy.
@@ -39,7 +39,7 @@ vi.mock("../../../api/content/workflowsApi", async (importOriginal) => ({
     { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true },
     // Listed first, as an older library converter is; the project's bindings don't name it.
     { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false },
-    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true },
+    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, fromBasis: true },
   ] })),
 }));
 // The server's DMW library, installed unless a test says otherwise (#215).
@@ -81,6 +81,9 @@ vi.mock("../../../api/externalConnectionsApi", () => ({
 vi.mock("../../../api/content/corporaApi", () => ({
   createCorpus: vi.fn(),
   importJsonLines: vi.fn(() => Promise.resolve({ version: { collectionId: "corpus", commit: "v2" }, createdVersion: true, addedCount: 1, modifiedCount: 0, removedCount: 0, unchangedCount: 0, segmentationChanged: false })),
+  // Module B's answer for the person and the corpus's version: direct, or a proposal its curators decide (Q-30).
+  readImportRoute: vi.fn(() => Promise.resolve(fixture.importRoute)),
+  proposeJsonLines: vi.fn(() => Promise.resolve("proposal-1")),
 }));
 
 let host: HTMLDivElement;
@@ -135,6 +138,7 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   fixture.permissions = new Set(["propose_change", "manage_curators"]);
   fixture.repository = "public";
+  fixture.importRoute = "direct";
   vi.clearAllMocks();
   await i18n.changeLanguage("en");
   host = document.createElement("div");
@@ -272,6 +276,39 @@ describe("Lokal", () => {
     await click("Import");
 
     expect(corporaApi.importJsonLines).toHaveBeenCalledWith("corpus", records, "upsert", corpus.latestVersion, null);
+    expect(hostingApi.uploadDocuments).not.toHaveBeenCalled();
+  });
+
+  // Spec: Q-30 and audit E4: a corpus that holds documents takes someone else's file as a proposal its
+  // curators decide; the form says so before the person submits, and never overwrites directly.
+  it("proposes a JSON Lines file for review where the person may not overwrite the corpus", async () => {
+    fixture.importRoute = "proposal";
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    const records = file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");
+    await pick([records], false);
+    expect(document.body.textContent).toContain(i18n.t("sources.import.asProposal"));
+
+    await click("Propose for review");
+
+    expect(corporaApi.proposeJsonLines).toHaveBeenCalledWith("corpus", records, "upsert", "Import records.jsonl", null);
+    expect(corporaApi.importJsonLines).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain(i18n.t("sources.import.proposed"));
+    expect([...document.body.querySelectorAll("a")].find((link) => link.textContent === "Open the proposal")?.getAttribute("href")).toBe("/import-proposals/proposal-1");
+  });
+
+  // Spec: audit E4: a first upload with a Workflow DMW doesn't ship binds a custom import, so it needs
+  // Manage people; the form says so, and who can open it, before the person uploads anything.
+  it("states up front that a first upload with a Workflow DMW doesn't ship needs Manage people", async () => {
+    fixture.permissions = new Set(["propose_change"]);
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    expect(document.body.textContent).not.toContain(i18n.t("sources.import.customImport"));
+    const select = document.body.querySelector<HTMLSelectElement>("select option[value='converter-update@pinned']")?.parentElement;
+    if (!(select instanceof HTMLSelectElement)) throw new Error("Missing the Workflow choice");
+    await act(async () => { select.value = "converter-update@pinned"; select.dispatchEvent(new Event("change", { bubbles: true })); await Promise.resolve(); });
+
+    expect(document.body.textContent).toContain(i18n.t("sources.import.customImport"));
+    const submit = [...document.body.querySelectorAll("button")].find((button) => button.textContent === "Upload and run the import");
+    expect(submit === undefined || submit.disabled || submit.getAttribute("aria-disabled") === "true").toBe(true);
     expect(hostingApi.uploadDocuments).not.toHaveBeenCalled();
   });
 });

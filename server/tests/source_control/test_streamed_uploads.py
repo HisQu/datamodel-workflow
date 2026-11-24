@@ -188,7 +188,7 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     second_tar = tmp_path / "second.tar"
     second_tar.write_bytes(_tar({"Berichte/zwei.md": b"# zwei, neu\n"}))
 
-    async def allow() -> None:
+    async def allow(_source: object) -> None:
         return None
 
     first_manifest = parse_upload_archive(first_tar, TEST_UPLOAD_LIMITS)
@@ -199,7 +199,7 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
         manifest=first_manifest,
         workflow=WORKFLOW,
         actor=ACTOR,
-        authorize_creation=allow,
+        authorize=allow,
     )
     unchanged = await imports.upload_archive(
         corpus_id=corpus,
@@ -207,7 +207,7 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
         manifest=first_manifest,
         workflow=WORKFLOW,
         actor=ACTOR,
-        authorize_creation=allow,
+        authorize=allow,
     )
     changed = await imports.upload_archive(
         corpus_id=corpus,
@@ -215,7 +215,7 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
         manifest=parse_upload_archive(second_tar, TEST_UPLOAD_LIMITS),
         workflow=WORKFLOW,
         actor=ACTOR,
-        authorize_creation=allow,
+        authorize=allow,
     )
 
     assert (created.created_source, unchanged.created_source) == (True, False)
@@ -279,7 +279,7 @@ async def test_an_upload_that_would_take_the_repositories_disk_below_its_floor_w
     archive_path = tmp_path / "upload.tar"
     archive_path.write_bytes(_tar({"a.txt": b"A" * 4096}))
 
-    async def allow() -> None:
+    async def allow(_source: object) -> None:
         return None
 
     with pytest.raises(DmwError) as raised:
@@ -289,7 +289,7 @@ async def test_an_upload_that_would_take_the_repositories_disk_below_its_floor_w
             manifest=parse_upload_archive(archive_path, TEST_UPLOAD_LIMITS),
             workflow=WORKFLOW,
             actor=ACTOR,
-            authorize_creation=allow,
+            authorize=allow,
         )
 
     assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
