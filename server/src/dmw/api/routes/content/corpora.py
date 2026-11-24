@@ -114,13 +114,13 @@ async def read_corpus(corpus_id: str, caller: Caller) -> CorpusBody:
 async def import_documents(
     corpus_id: str, body: CorpusImportBody, caller: Caller
 ) -> CorpusImportResultBody:
-    corpus, head = await _permitted_import(corpus_id, caller)
+    corpus, head = await _permitted_import(corpus_id, caller, body.expected_version)
     result = await caller.content.corpora.import_documents(
         corpus_id=corpus,
         request=CorpusImportRequest(
             records=tuple(body.documents), mode=body.mode, segmentation=body.segmentation
         ),
-        expected_version=_optional_commit(body.expected_version) or head,
+        expected_version=head,
         actor=caller.principal.user_id,
     )
     return CorpusImportResultBody.of(result)
@@ -146,7 +146,7 @@ async def import_json_lines(
     caller: Caller,
 ) -> CorpusImportResultBody | CorpusImportProposalBody:
     if query.proposal_title is None:
-        corpus, head = await _permitted_import(corpus_id, caller)
+        corpus, head = await _permitted_import(corpus_id, caller, query.expected_version)
     elif query.expected_version is not None:
         # A proposal is planned on the latest version; its merge checks that it still is.
         raise DmwError(
@@ -178,7 +178,7 @@ async def import_json_lines(
     result = await corpora.import_documents(
         corpus_id=corpus,
         request=imported,
-        expected_version=_optional_commit(query.expected_version) or head,
+        expected_version=head,
         actor=caller.principal.user_id,
     )
     return CorpusImportResultBody.of(result)
@@ -247,16 +247,23 @@ async def _permitted_corpus(corpus_id: str, caller: ContentCaller, action: Actio
 
 
 async def _permitted_import(
-    corpus_id: str, caller: ContentCaller
+    corpus_id: str, caller: ContentCaller, expected_version: str | None
 ) -> tuple[CollectionId, GitObjectId]:
     """A first import needs `propose_change`; once the corpus holds documents, importing
     directly replaces what annotations and data read, so it needs a curator of the corpus
     (Q-30, security review M-4). Others propose a corpus change set instead. The head this
-    was decided on, which a write without its own expected version must still find."""
+    was decided on, which the write must still find: another expected version was not
+    decided on, and is refused as the service refuses a stale one."""
     corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
     head, curated = await _import_head(corpus, caller)
     if curated is not None:
         await caller.require_corpus_curation(curated, corpus)
+    if expected_version is not None and GitObjectId.parse(expected_version) != head:
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "The corpus has another version than the one this import was prepared for.",
+            details={"expected_version": expected_version, "current_version": str(head)},
+        )
     return corpus, head
 
 
@@ -270,7 +277,3 @@ async def _import_head(
     if (await corpora.list_documents(latest, offset=0, limit=1)).total_document_count == 0:
         return latest.commit, None
     return latest.commit, (await corpora.corpus(corpus)).project_id
-
-
-def _optional_commit(text: str | None) -> GitObjectId | None:
-    return GitObjectId.parse(text) if text is not None else None

@@ -185,26 +185,24 @@ async def upload_documents(
 ) -> SourceUploadBody:
     corpus = CollectionId.parse(corpus_id)
     record = await caller.content.corpora.corpus(corpus)
-    await caller.require(Action.PROPOSE_CHANGE, record.project_id)
-
     basis = await caller.accounts.installation.dmw_project()
 
-    async def authorize_creation() -> None:
+    async def authorize(existing: ImportedSource | None) -> None:
+        await caller.require(Action.PROPOSE_CHANGE, record.project_id)
+        if existing is not None:
+            return
         if workflow is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "The first upload names the Workflow that imports it.",
                 details={"field": "workflow", "rule": "required"},
             )
-        # Again under the corpus's lock: access may have changed while the body arrived.
-        await caller.require(Action.PROPOSE_CHANGE, record.project_id)
         if not await _ships_import_workflow(caller, record.project_id, workflow, basis):
             await caller.require(Action.MANAGE_CURATORS, record.project_id)
 
-    # Check first-upload authority and workflow before spooling up to 1 GiB to disk;
-    # `upload_archive` repeats the check under the corpus write lock for races.
-    if await caller.content.source_imports.upload_source(corpus) is None:
-        await authorize_creation()
+    # Decide before spooling up to 1 GiB to disk; `upload_archive` decides again under the
+    # corpus's write lock, just before it writes.
+    await authorize(await caller.content.source_imports.upload_source(corpus))
     imports = caller.content.source_imports
     async with bounded_streamed_body(request, imports.upload_limits, imports.disk) as archive_path:
         manifest = await finish_despite_cancellation(
@@ -216,7 +214,7 @@ async def upload_documents(
             manifest=manifest,
             workflow=workflow,
             actor=caller.principal.user_id,
-            authorize_creation=authorize_creation,
+            authorize=authorize,
         )
     return SourceUploadBody(
         **ImportedSourceBody.of(upload.imported).model_dump(),

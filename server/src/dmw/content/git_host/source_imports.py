@@ -142,18 +142,19 @@ class SourceImports:
         files: Sequence[UploadedFile],
         workflow: str | None,
         actor: UserId,
-        authorize_creation: Callable[[], Awaitable[None]],
+        authorize: Callable[[ImportedSource | None], Awaitable[None]],
     ) -> SourceUpload:
-        """The uploaded folder as the next commit of the corpus's upload source. The first
-        upload creates that source and its `automatic` connection with `workflow`, once
-        `authorize_creation` allows it: an upload is imported because someone uploaded it.
+        """The uploaded folder as the next commit of the corpus's upload source. `authorize`,
+        given that source (None: this upload creates it), decides under the corpus's lock
+        before anything is written. The first upload creates the source and its `automatic`
+        connection with `workflow`: an upload is imported because someone uploaded it.
         Two first uploads at once create one source. Files the source holds already ask for
         their import again, as "Update now" does."""
         source, created = await self._ensure_upload_source(
             corpus_id=corpus_id,
             workflow=workflow,
             actor=actor,
-            authorize_creation=authorize_creation,
+            authorize=authorize,
         )
         description = CommitDescription(message=f"Upload {len(files)} files", author=actor)
         commit = await self._host.commit_files(source.source.collection_id, files, description)
@@ -167,7 +168,7 @@ class SourceImports:
         manifest: UploadManifest,
         workflow: str | None,
         actor: UserId,
-        authorize_creation: Callable[[], Awaitable[None]],
+        authorize: Callable[[ImportedSource | None], Awaitable[None]],
     ) -> SourceUpload:
         """Stream a validated uncompressed tar on disk into the corpus's upload source, once
         the repositories' disk keeps its floor after it and every other write promised to
@@ -182,7 +183,7 @@ class SourceImports:
                     corpus_id=corpus_id,
                     workflow=workflow,
                     actor=actor,
-                    authorize_creation=authorize_creation,
+                    authorize=authorize,
                 )
             )
             description = CommitDescription(
@@ -201,11 +202,13 @@ class SourceImports:
         corpus_id: CollectionId,
         workflow: str | None,
         actor: UserId,
-        authorize_creation: Callable[[], Awaitable[None]],
+        authorize: Callable[[ImportedSource | None], Awaitable[None]],
     ) -> tuple[ImportedSource, bool]:
         async with self._host.write_lock(corpus_id):
             source = await self.upload_source(corpus_id)
             created = source is None
+            # Here, not before: access may have changed, or another upload made the source.
+            await authorize(source)
             if source is not None and workflow not in {None, source.connection.workflow}:
                 # Another upload created the source meanwhile, with another Workflow: the
                 # person chose one this upload would not run.
@@ -215,7 +218,6 @@ class SourceImports:
                     details={"resource_kind": "upload_source", "field": "workflow"},
                 )
             if source is None:
-                await authorize_creation()
                 if workflow is None:
                     raise DmwError(
                         ErrorCode.INVALID_VALUE,

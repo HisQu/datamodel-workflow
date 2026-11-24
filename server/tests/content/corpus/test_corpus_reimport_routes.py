@@ -13,6 +13,9 @@ from fastapi.testclient import TestClient
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
+from dmw.content.public.services import CorpusService
+from dmw.kernel.ids import CollectionId
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from tests.api.account_signup import signed_in_invitee, verify_and_approve
 from tests.api.project_groups import project_group_id
 from tests.api.threads_setup import SEGMENTATION
@@ -122,6 +125,53 @@ def test_only_a_corpus_curator_imports_into_a_corpus_with_documents(client: Test
 
     curated = client.post(imports, json=_import("Ortwin Fabelmann, priest."), headers=administrator)
     assert curated.status_code == 200, curated.text
+
+
+@pytest.mark.parametrize("route", ["imports", "imports/json-lines"])
+def test_a_direct_import_writes_only_onto_the_version_it_was_allowed_on(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, route: str
+) -> None:
+    # The head race: the contributor is allowed a direct import on the corpus while it is
+    # empty; a curator's import lands before the write. Naming that newer version does not
+    # carry the write onto the filled corpus: it is refused as a stale version is.
+    project_id, administrator, contributor = _people(client)
+    corpus = client.post(
+        f"/api/projects/{project_id}/corpora",
+        json={"name": "Fictional register", "segmentation": SEGMENTATION},
+        headers=contributor,
+    ).json()["corpus_id"]
+    imports = f"/api/corpora/{corpus}/imports"
+    empty = client.get(f"/api/corpora/{corpus}/versions", headers=contributor).json()[0]["commit"]
+    filled = client.post(imports, json=_import("Ortwin Fabelmann, priest."), headers=administrator)
+    assert filled.status_code == 200, filled.text
+    newer: str = filled.json()["version"]
+    allowed_on = CollectionVersionRef(CollectionId.parse(corpus), GitObjectId.parse(empty))
+
+    async def latest_while_allowed(
+        _self: CorpusService, _corpus: CollectionId
+    ) -> CollectionVersionRef:
+        return allowed_on
+
+    with monkeypatch.context() as decided_earlier:
+        decided_earlier.setattr(CorpusService, "latest_version", latest_while_allowed)
+        if route == "imports":
+            written = client.post(
+                imports,
+                json={**_import("Nobody at all."), "expected_version": newer},
+                headers=contributor,
+            )
+        else:
+            written = client.post(
+                f"/api/corpora/{corpus}/{route}",
+                params={"mode": "replace_all", "expected_version": newer},
+                content=b'{"key": "1/1", "text": "Nobody at all.", "metadata": {}}\n',
+                headers={**contributor, **JSON_LINES},
+            )
+
+    assert written.status_code == 409, written.text
+    assert written.json()["code"] == "content_version_conflict"
+    versions = client.get(f"/api/corpora/{corpus}/versions", headers=contributor).json()
+    assert versions[0]["commit"] == newer
 
 
 JSON_LINES: Final = {"Content-Type": "application/x-ndjson"}

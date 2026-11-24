@@ -95,7 +95,7 @@ class _Imports:
     async def upload(
         self, corpus: CollectionId, files: tuple[UploadedFile, ...], *, allow: bool = True
     ) -> SourceUpload:
-        async def authorize() -> None:
+        async def authorize(_source: object) -> None:
             if not allow:
                 raise DmwError(ErrorCode.PERMISSION_DENIED, "Fictional curators only.")
 
@@ -104,7 +104,7 @@ class _Imports:
             files=files,
             workflow=WORKFLOW,
             actor=ACTOR,
-            authorize_creation=authorize,
+            authorize=authorize,
         )
 
     def repositories(self) -> list[str]:
@@ -275,6 +275,27 @@ async def test_a_first_upload_without_permission_to_create_creates_nothing(
 
     assert raised.value.code is ErrorCode.PERMISSION_DENIED
     assert await setup.harness.host.list_repositories(PROJECT, CollectionKind.SOURCE) == []
+
+
+async def test_an_upload_whose_access_ended_while_it_was_staged_writes_nothing(
+    tmp_path: Path,
+) -> None:
+    # The source exists by now (another upload made it); access is decided again under the
+    # corpus's lock just before publication, so a revocation during staging refuses it.
+    setup = _Imports(tmp_path)
+    corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
+    created = await setup.upload(
+        corpus, read_upload_archive(_tar({"a.txt": b"A\n"}), TEST_UPLOAD_LIMITS)
+    )
+
+    with pytest.raises(DmwError) as raised:
+        await setup.upload(
+            corpus, read_upload_archive(_tar({"b.txt": b"B\n"}), TEST_UPLOAD_LIMITS), allow=False
+        )
+
+    assert raised.value.code is ErrorCode.PERMISSION_DENIED
+    events = await setup.harness.host.events_after(created.imported.source.collection_id, 0, 10)
+    assert [event.new for event in events] == [created.commit]
 
 
 async def test_a_source_whose_creation_stopped_before_its_record_is_not_swept(
