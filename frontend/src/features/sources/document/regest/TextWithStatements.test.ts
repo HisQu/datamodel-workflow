@@ -460,3 +460,41 @@ it("names a statement a conclusion points to by its number and kind too, and cho
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+/** The line of release `x`'s statement on a page whose other result comes from release `y`, its binding the view `yView`. */
+async function lineOfX(project: string, yView: string): Promise<{ readonly line: HTMLElement | undefined; readonly warned: boolean }> {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const [x, y] = ["1".repeat(40), "2".repeat(40)];
+  readRole.mockImplementation((_project: string, _role: string, commit: string | null) => (commit === y && yView === "unreachable" ? Promise.reject(new Error("Fictional outage.")) : Promise.resolve({ reference: commit === y ? yView : "view@v1",
+    definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } })));
+  const provision = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}provision>`), triple("provision", TYPE, `<${MODEL}Provision>`),
+    triple("provision", `${MODEL}acknowledges`, `<${ENTITY}vacancy>`), triple("provision", `${MODEL}by`, `<${ENTITY}ada>`)]);
+  const vacancy = statement(1, [triple("f2", TYPE, `<${MODEL}Factoid>`), triple("f2", `${MODEL}asserts`, `<${ENTITY}vacancy>`), triple("vacancy", TYPE, `<${MODEL}Vacancy>`)]);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  act(() => {
+    root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, { document: source, project, annotations: null, askInProject: undefined, askWith: null, results: [
+      { source: "result-x", model: `model@${x}`, accepted: true, statements: [provision] },
+      { source: "result-y", model: `model@${y}`, accepted: true, statements: [vacancy, { ...named, number: 2 }] },
+    ] })));
+  });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
+  const shown = { line: [...container.querySelectorAll<HTMLElement>("li[data-statements]")].find((each) => each.dataset["statements"]?.includes("result-x#1")), warned: container.querySelector(".app-notice-warning") !== null };
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  return shown;
+}
+
+it.each([
+  ["pools names, types, name-only lines and links across the releases of one effective view, as before views had releases", "view@v1", true],
+  ["shares nothing between results whose views differ", "view@v2", false],
+  ["reads a release whose view can't be looked up with the current one, in its group, without a warning", "unreachable", true],
+])("%s", async (_behaviour, yView, pooled) => {
+  // Spec: document-view.md, "one effective view, one group": one view's results pool as on base a3f228565 (a name, type
+  // and link from another release); a differing view shares nothing; an unreadable release's view reads as the current.
+  const { line, warned } = await lineOfX(`project-${yView}`, yView);
+  expect(warned).toBe(false);
+  expect(line?.textContent.includes("Ada Fictional Person")).toBe(pooled);
+  expect(line?.dataset["statements"]?.includes("result-y#2")).toBe(pooled);
+  expect([...(line?.querySelectorAll("button") ?? [])].some((button) => button.textContent.endsWith("Vacancy"))).toBe(pooled);
+});

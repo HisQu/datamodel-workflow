@@ -84,6 +84,13 @@
       "deleteHint_other": "It disappears for everyone. Administrators can restore it for {{count}} days; after that they can erase it for good.",
       "title": "Danger zone"
     },
+    "documentView": {
+      "bindingsName": "Project bindings",
+      "changeTitle": "Document view: {{view}}",
+      "generic": "Generic",
+      "label": "Document view",
+      "unavailable": "A view that is no longer available"
+    },
     "export": {
       "gitBundle": "Git bundle",
       "hint": "Download what this project publishes, or the whole project. Data releases are made here or on the Data model page.",

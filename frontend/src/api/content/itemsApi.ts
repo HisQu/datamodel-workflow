@@ -75,13 +75,14 @@ export function getItemVersionById(projectId: string, itemId: string, commit: st
 }
 
 /**
- * The item the project binds to `role` at its latest content version, such as its view profile
- * (`GET /projects/{project}/content/roles/{role}`, PG-5). `resource_not_found` when it binds none.
+ * The item the project binds to `role` at its content version `commit` (`null`: the latest), such
+ * as its document view (`GET /projects/{project}/content/roles/{role}`, PG-5). `resource_not_found`
+ * when it binds none there.
  */
-export function getRoleItem(projectId: string, role: string, signal?: AbortSignal): Promise<ItemVersion> {
+export function getRoleItem(projectId: string, role: string, commit: string | null, signal?: AbortSignal): Promise<ItemVersion> {
   return requestJson({
     method: "GET",
-    path: `/projects/${encodeURIComponent(projectId)}/content/roles/${encodeURIComponent(role)}`,
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/roles/${encodeURIComponent(role)}`, { version: commit }),
     signal,
     decodeResponse: readItemVersion,
   });

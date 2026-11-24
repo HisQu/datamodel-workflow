@@ -16,6 +16,7 @@ Pure: the model and the rules on its values.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import Field, model_validator
@@ -33,7 +34,24 @@ if TYPE_CHECKING:
     from dmw.content.ontology.model_graph import ModelGraph
 
 ABOX_VIEW_SCHEMA: Final = "dmw-abox-view/1"
+ABOX_VIEW_ROLE: Final = "abox_view"
+"""The role a project binds its document view to (PG-5); unbound, documents read generically."""
 MAXIMUM_EVIDENCE_TERMS: Final = 50
+
+type TermRole = Literal["class", "property"]
+
+
+@dataclass(frozen=True, slots=True)
+class NamedTerm:
+    """A term a view names in `field` (such as `dates.year`), as a class or a property;
+    `place` is the field without list positions, which stays when a list is reordered."""
+
+    field: str
+    place: str
+    iri: str
+    role: TermRole
+
+
 """Classes, and properties, a profile names: a few layers of a data model, not its terms."""
 
 
@@ -221,6 +239,72 @@ class AboxView(DefinitionModel):
         return frozenset(
             role for role, classes in (self.roles or {}).items() if reached.intersection(classes)
         )
+
+    def named_terms(self) -> tuple[NamedTerm, ...]:
+        """Each term the view names, with its field and whether the field names a class or a
+        property: what the data model the view is read with must declare (document-view.md)."""
+        named: list[NamedTerm] = []
+
+        def listed(field: str, role: TermRole, iris: Iterable[str], at: str = "") -> None:
+            named.extend(
+                NamedTerm(f"{field}.{index}{at}", f"{field}{at}", iri, role)
+                for index, iri in enumerate(iris)
+            )
+
+        def single(field: str, role: TermRole, /, **iris: str | None) -> None:
+            named.extend(
+                NamedTerm(f"{field}.{name}", f"{field}.{name}", iri, role)
+                for name, iri in iris.items()
+                if iri is not None
+            )
+
+        listed("evidence.classes", "class", self.evidence.classes)
+        listed("evidence.properties", "property", self.evidence.properties)
+        for role, classes in (self.roles or {}).items():
+            listed(f"roles.{role}", "class", classes)
+        card = self.statements
+        if card is not None:
+            listed("statements.content", "property", card.content)
+            taking = card.participation
+            if taking is not None:
+                single(
+                    "statements.participation",
+                    "property",
+                    property=taking.property,
+                    actor=taking.actor,
+                    role=taking.role,
+                )
+                words = () if taking.role_words is None else taking.role_words.words
+                field = "statements.participation.role_words.words"
+                listed(field, "class", (word.event for word in words), ".event")
+                listed(field, "class", (word.role_class for word in words), ".role_class")
+        for index, group in enumerate(self.entities):
+            named.extend(
+                NamedTerm(f"entities.{index}.classes.{at}", "entities.classes", iri, "class")
+                for at, iri in enumerate(group.classes)
+            )
+        listed("entity_links", "property", self.entity_links)
+        if self.conclusions is not None:
+            single("conclusions", "property", premises=self.conclusions.premises)
+        if self.texts is not None:
+            listed("texts.classes", "class", self.texts.classes)
+            listed("texts.date", "property", self.texts.date)
+            listed("texts.archive", "property", self.texts.archive)
+        if (dates := self.dates) is not None:
+            listed("dates.classes", "class", dates.classes)
+            single(
+                "dates",
+                "property",
+                year=dates.year,
+                month=dates.month,
+                day=dates.day,
+                calendar=dates.calendar,
+                expression=dates.expression,
+            )
+        if (amounts := self.amounts) is not None:
+            listed("amounts.classes", "class", amounts.classes)
+            single("amounts", "property", value=amounts.value, unit=amounts.unit)
+        return tuple(named)
 
     @model_validator(mode="after")
     def _puts_each_class_in_one_group(self) -> Self:

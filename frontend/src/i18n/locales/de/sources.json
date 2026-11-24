@@ -97,7 +97,8 @@
       "textCount_one": "{{count}} Text",
       "textCount_other": "{{count}} Texte",
       "unnamed": "Nicht benannt",
-      "unplaced": "Nicht in diesem Text"
+      "unplaced": "Nicht in diesem Text",
+      "viewUnreadable": "Die Dokumentansicht des Projekts ließ sich nicht lesen; dieses Dokument wird daher in der allgemeinen Ansicht gezeigt."
     },
     "startThread": "Durchlauf mit diesem Dokument starten",
     "startThreadOnSegment": "Durchlauf mit diesem Segment starten",

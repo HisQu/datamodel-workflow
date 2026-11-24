@@ -84,6 +84,13 @@
       "deleteHint_other": "Es verschwindet für alle. Administratorinnen und Administratoren können es {{count}} Tage lang wiederherstellen und danach endgültig löschen.",
       "title": "Gefahrenbereich"
     },
+    "documentView": {
+      "bindingsName": "Projektbindungen",
+      "changeTitle": "Dokumentansicht: {{view}}",
+      "generic": "Allgemein",
+      "label": "Dokumentansicht",
+      "unavailable": "Eine nicht mehr verfügbare Ansicht"
+    },
     "export": {
       "gitBundle": "Git-Bundle",
       "hint": "Laden Sie herunter, was dieses Projekt veröffentlicht, oder das ganze Projekt. Datenveröffentlichungen entstehen hier oder auf der Seite Datenmodell.",

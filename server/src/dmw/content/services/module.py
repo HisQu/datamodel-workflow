@@ -36,6 +36,7 @@ from dmw.content.services.change_sets.data_model_readiness import (
     DataModelReadinessService,
     QuoteAnchoring,
 )
+from dmw.content.services.change_sets.document_view_admission import DocumentViewAdmission
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.content.services.change_sets.merge_admissions import all_admissions
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
@@ -360,6 +361,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             process_ontology.require_mergeable,
             maintained_items.require_mergeable,
             WorkflowNameAdmission(context).require_mergeable,
+            DocumentViewAdmission(context, process_items, ontology).require_mergeable,
         )
     )
     if events is not None:

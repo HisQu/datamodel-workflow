@@ -387,9 +387,12 @@ class OntologyService:
             usage=details.usage,
         )
 
-    async def model_graph(self, content_version: CollectionVersionRef) -> ModelGraph:
-        """Every ontology module of the version as one graph (the conflict check's input)."""
-        return await self._model(content_version, None)
+    async def model_graph(
+        self, content_version: CollectionVersionRef, view: ClosureView = ClosureView.DOMAIN
+    ) -> ModelGraph:
+        """Every ontology module of the version in `view` as one graph: its own domain modules
+        by default (the conflict check's input); `WHOLE` adds its pinned libraries'."""
+        return await self._model(content_version, None, view)
 
     async def _model(
         self,
