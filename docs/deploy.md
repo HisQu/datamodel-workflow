@@ -94,6 +94,21 @@ location /api/connector/tool-uploads/ {
     proxy_read_timeout 300s;
     proxy_send_timeout 300s;
 }
+
+# Local folder uploads to a corpus's upload source stream up to 1 GiB (content.hosting.maximum_upload_bytes).
+location ~ ^/api/corpora/[^/]+/source-imports$ {
+    proxy_pass http://127.0.0.1:3012;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 1025m;
+    proxy_request_buffering off;
+    proxy_buffering off;
+    client_body_timeout 300s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+}
 ```
 
 `web` trusts `X-Forwarded-For` only from the compose network's gateway, where connections to

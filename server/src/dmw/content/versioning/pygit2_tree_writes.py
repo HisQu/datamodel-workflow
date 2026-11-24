@@ -13,7 +13,13 @@ import pygit2
 from pygit2.enums import FileMode
 
 from dmw.content.versioning.blob_pack import write_blob_packs
-from dmw.content.versioning.ports import PlaceBlob, RemoveFile, WriteFile, WriteSourceFile
+from dmw.content.versioning.ports import (
+    PlaceBlob,
+    PlaceSourceBlob,
+    RemoveFile,
+    WriteFile,
+    WriteSourceFile,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -29,7 +35,7 @@ type PathSegments = tuple[str, ...]
 
 def store_blobs(
     repository: pygit2.Repository,
-    changes: Sequence[TreeChange | WriteSourceFile],
+    changes: Sequence[TreeChange | WriteSourceFile | PlaceSourceBlob],
     *,
     durable: bool,
 ) -> dict[PathSegments, pygit2.Oid | None]:
@@ -37,7 +43,9 @@ def store_blobs(
     if len({change.path.text for change in changes}) != len(changes):
         raise DmwError(ErrorCode.INTERNAL_ERROR, "A commit changes the same path twice.")
     contents = [
-        change.content for change in changes if not isinstance(change, PlaceBlob | RemoveFile)
+        change.content
+        for change in changes
+        if not isinstance(change, PlaceBlob | PlaceSourceBlob | RemoveFile)
     ]
     packed = len(contents) >= PACKED_WRITE_MINIMUM
     if packed:
@@ -50,7 +58,7 @@ def store_blobs(
                 blobs[segments] = (
                     pygit2.hash(content) if packed else repository.create_blob(content)
                 )
-            case PlaceBlob(blob=blob):
+            case PlaceBlob(blob=blob) | PlaceSourceBlob(blob=blob):
                 blobs[segments] = pygit2.Oid(hex=blob.hexadecimal)
             case RemoveFile():
                 blobs[segments] = None

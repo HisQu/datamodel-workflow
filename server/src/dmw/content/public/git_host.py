@@ -34,7 +34,11 @@ from dmw.content.git_host.source_imports import (
     SourceUpload,
 )
 from dmw.content.git_host.source_versions import SourceVersionReads, SourceVersionTree
-from dmw.content.git_host.uploads import UploadedFile, read_upload_archive
+from dmw.content.git_host.uploads import (
+    UploadedFile,
+    read_upload_archive,
+    validate_upload_archive,
+)
 from dmw.content.git_host.workspaces import (
     MountedSource,
     MountPolicy,
@@ -87,4 +91,5 @@ __all__ = [
     "device_branch",
     "read_upload_archive",
     "user_branch",
+    "validate_upload_archive",
 ]

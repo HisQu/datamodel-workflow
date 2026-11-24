@@ -29,6 +29,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
+    from pathlib import Path
 
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.git_host.connection_records import ConnectionState, SourceConnection
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
 
 _FALLBACK_SOURCE_NAME: Final = "Source"
+_DEFAULT_MAXIMUM_UPLOAD_BYTES: Final = 1024 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,11 +77,22 @@ class SourceUpload:
 
 @final
 class SourceImports:
-    __slots__ = ("_connections", "_host")
+    __slots__ = ("_connections", "_host", "_maximum_upload_bytes")
 
-    def __init__(self, host: GitRepositoryHost, connections: SourceConnectionService) -> None:
+    def __init__(
+        self,
+        host: GitRepositoryHost,
+        connections: SourceConnectionService,
+        *,
+        maximum_upload_bytes: int = _DEFAULT_MAXIMUM_UPLOAD_BYTES,
+    ) -> None:
         self._host = host
         self._connections = connections
+        self._maximum_upload_bytes = maximum_upload_bytes
+
+    @property
+    def maximum_upload_bytes(self) -> int:
+        return self._maximum_upload_bytes
 
     async def from_cloud(
         self, *, project_id: ProjectId, request: CloudImport, actor: UserId
@@ -128,6 +141,47 @@ class SourceImports:
         `authorize_creation` allows it: an upload is imported because someone uploaded it.
         Two first uploads at once create one source. Files the source holds already ask for
         their import again, as "Update now" does."""
+        source, created = await self._ensure_upload_source(
+            corpus_id=corpus_id,
+            workflow=workflow,
+            actor=actor,
+            authorize_creation=authorize_creation,
+        )
+        description = CommitDescription(message=f"Upload {len(files)} files", author=actor)
+        commit = await self._host.commit_files(source.source.collection_id, files, description)
+        return await self._finish_upload(source, created=created, commit=commit)
+
+    async def upload_archive(  # noqa: PLR0913 - mirrors upload(), taking an archive on disk
+        self,
+        *,
+        corpus_id: CollectionId,
+        archive_path: Path,
+        file_count: int,
+        workflow: str | None,
+        actor: UserId,
+        authorize_creation: Callable[[], Awaitable[None]],
+    ) -> SourceUpload:
+        """Stream an uncompressed tar on disk into the corpus's upload source."""
+        source, created = await self._ensure_upload_source(
+            corpus_id=corpus_id,
+            workflow=workflow,
+            actor=actor,
+            authorize_creation=authorize_creation,
+        )
+        description = CommitDescription(message=f"Upload {file_count} files", author=actor)
+        commit = await self._host.commit_upload_archive(
+            source.source.collection_id, archive_path, description
+        )
+        return await self._finish_upload(source, created=created, commit=commit)
+
+    async def _ensure_upload_source(
+        self,
+        *,
+        corpus_id: CollectionId,
+        workflow: str | None,
+        actor: UserId,
+        authorize_creation: Callable[[], Awaitable[None]],
+    ) -> tuple[ImportedSource, bool]:
         async with self._host.write_lock(corpus_id):
             source = await self.upload_source(corpus_id)
             created = source is None
@@ -150,8 +204,11 @@ class SourceImports:
                     workflow=workflow,
                     actor=actor,
                 )
-        description = CommitDescription(message=f"Upload {len(files)} files", author=actor)
-        commit = await self._host.commit_files(source.source.collection_id, files, description)
+        return source, created
+
+    async def _finish_upload(
+        self, source: ImportedSource, *, created: bool, commit: GitObjectId | None
+    ) -> SourceUpload:
         if commit is not None:
             return SourceUpload(source, created, commit, None)
         # The same files again are a request to import them (issue #224): "already uploaded"

@@ -15,11 +15,13 @@ ROOT: Final = Path(__file__).resolve().parents[3]
 NGINX: Final = re.sub(
     r"#[^\n]*", "", (ROOT / "frontend" / "nginx.conf").read_text(encoding="utf-8")
 )
-TOOLS: Final = tomllib.loads(
+DEFAULTS: Final = tomllib.loads(
     (ROOT / "server" / "src" / "dmw" / "kernel" / "configuration_defaults.toml").read_text(
         encoding="utf-8"
     )
-)["threads"]["tools"]
+)
+TOOLS: Final = DEFAULTS["threads"]["tools"]
+HOSTING: Final = DEFAULTS["content"]["hosting"]
 TURN: Final = "01a15e50-0000-7000-8000-00000000c0de"
 UNITS: Final = 1024
 
@@ -85,6 +87,21 @@ def test_a_tool_output_upload_streams_through_up_to_the_servers_own_cap() -> Non
     # proxy_request_buffering); the location inherits it from the server block (Sol P1).
     assert upload.get("proxy_http_version", _server_level("proxy_http_version")) == "1.1"
     assert streamed < _bytes(upload["client_max_body_size"]) <= streamed + 8 * UNITS * UNITS
+    for timeout in ("client_body_timeout", "proxy_send_timeout", "proxy_read_timeout"):
+        assert _seconds(upload[timeout]) >= 300, timeout
+
+
+def test_a_local_source_upload_streams_through_up_to_the_servers_own_cap() -> None:
+    # Spec: content.md D-18: local folder uploads stream unbuffered up to
+    # content.hosting.maximum_upload_bytes (1 GiB), with timeouts for slow uplinks.
+    maximum = int(HOSTING["maximum_upload_bytes"])
+    match, upload = _location_for(f"/api/corpora/{TURN}/source-imports")
+
+    assert match == "~ ^/api/corpora/[^/]+/source-imports$"
+    streaming = {"proxy_pass": "http://dmw_server", "proxy_request_buffering": "off"}
+    assert upload == {**upload, **streaming, "proxy_buffering": "off"}
+    assert upload.get("proxy_http_version", _server_level("proxy_http_version")) == "1.1"
+    assert maximum < _bytes(upload["client_max_body_size"]) <= maximum + 8 * UNITS * UNITS
     for timeout in ("client_body_timeout", "proxy_send_timeout", "proxy_read_timeout"):
         assert _seconds(upload[timeout]) >= 300, timeout
 

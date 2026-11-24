@@ -23,6 +23,7 @@ from dmw.content.public.git_host import (
     UpdateRequestState,
     UploadedFile,
     read_upload_archive,
+    validate_upload_archive,
 )
 from dmw.content.versioning.ports import RepositoryPath
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -244,6 +245,91 @@ async def test_an_upload_archive_holds_plain_files_only(body: bytes, rule: str) 
 
     assert raised.value.code is ErrorCode.INVALID_VALUE
     assert raised.value.details["rule"] == rule
+
+
+@pytest.mark.parametrize(
+    ("body", "rule"),
+    [
+        (b"not a tar", "archive"),
+        (_tar({}), "empty"),
+        (_tar({"a.txt": b"A"}, link="b.txt"), "member_kind"),
+        (_tar({"a.txt": b"A", "./a.txt": b"B"}), "duplicate_path"),
+        (_tar({"../a.txt": b"A"}), "source_path"),
+        (_tar({"a\\b.txt": b"A"}), "source_path"),
+        (_tar({"big.txt": b"x" * 10}, sparse_size=2 * 1024 * 1024), "member_kind"),
+        (_tar({"a.txt": b"A" * 2000})[:1200], "archive"),
+    ],
+    ids=["not_tar", "empty", "link", "duplicate", "parent", "backslash", "sparse", "truncated"],
+)
+async def test_a_streamed_upload_archive_refuses_anything_but_plain_files(
+    tmp_path: Path, body: bytes, rule: str
+) -> None:
+    archive_path = tmp_path / "upload.tar"
+    archive_path.write_bytes(body)
+
+    with pytest.raises(DmwError) as raised:
+        validate_upload_archive(archive_path)
+
+    assert raised.value.code is ErrorCode.INVALID_VALUE
+    assert raised.value.details["rule"] == rule
+
+
+async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads(
+    tmp_path: Path,
+) -> None:
+    # Spec: content.md D-18: streaming a tar on disk writes identical trees and skips
+    # unchanged uploads.
+    setup = _Imports(tmp_path)
+    corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
+    first_tar = tmp_path / "first.tar"
+    first_tar.write_bytes(
+        _tar({"Berichte/Größe 1.txt": b"eins\n", "./Berichte/zwei.md": b"# zwei\n"})
+    )
+    second_tar = tmp_path / "second.tar"
+    second_tar.write_bytes(_tar({"Berichte/zwei.md": b"# zwei, neu\n"}))
+
+    async def allow() -> None:
+        return None
+
+    first_count = validate_upload_archive(first_tar)
+    assert first_count == 2
+    created = await setup.imports.upload_archive(
+        corpus_id=corpus,
+        archive_path=first_tar,
+        file_count=first_count,
+        workflow=WORKFLOW,
+        actor=ACTOR,
+        authorize_creation=allow,
+    )
+    unchanged = await setup.imports.upload_archive(
+        corpus_id=corpus,
+        archive_path=first_tar,
+        file_count=first_count,
+        workflow=WORKFLOW,
+        actor=ACTOR,
+        authorize_creation=allow,
+    )
+    changed = await setup.imports.upload_archive(
+        corpus_id=corpus,
+        archive_path=second_tar,
+        file_count=validate_upload_archive(second_tar),
+        workflow=WORKFLOW,
+        actor=ACTOR,
+        authorize_creation=allow,
+    )
+
+    assert (created.created_source, unchanged.created_source) == (True, False)
+    assert unchanged.commit is None
+    assert created.commit is not None
+    assert changed.commit is not None
+    store = setup.harness.provider.open(created.imported.source.collection_id)
+    assert sorted(entry.path for entry in store.iter_tree_entries(created.commit)) == [
+        "Berichte/Größe 1.txt",
+        "Berichte/zwei.md",
+    ]
+    stored = store.read_file(changed.commit, RepositoryPath("Berichte/zwei.md"))
+    assert stored is not None
+    assert store.read_blob(stored.blob) == b"# zwei, neu\n"
 
 
 async def test_two_first_uploads_at_once_create_one_upload_source(tmp_path: Path) -> None:

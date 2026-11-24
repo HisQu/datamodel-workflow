@@ -432,7 +432,11 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         capability_vocabulary=context.item_files.capability_vocabulary,
         impact=impact,
         source_connections=source_connections,
-        source_imports=SourceImports(hosting, source_connections),
+        source_imports=SourceImports(
+            hosting,
+            source_connections,
+            maximum_upload_bytes=settings.hosting.maximum_upload_bytes,
+        ),
         source_versions=SourceVersionReads(
             hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes
         ),

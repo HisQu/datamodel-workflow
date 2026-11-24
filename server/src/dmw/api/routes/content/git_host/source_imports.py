@@ -24,7 +24,7 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action, ExternalConnectionId
-from dmw.api.request_body import bounded_import_body
+from dmw.api.request_body import bounded_streamed_body
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
@@ -36,7 +36,7 @@ from dmw.content.public.git_host import (
     ConnectionState,
     ImportedSource,
     UpdatePolicy,
-    read_upload_archive,
+    validate_upload_archive,
 )
 from dmw.kernel.ids import CollectionId, ProjectId
 
@@ -180,19 +180,24 @@ async def upload_documents(
     corpus = CollectionId.parse(corpus_id)
     record = await caller.content.corpora.corpus(corpus)
     await caller.require(Action.PROPOSE_CHANGE, record.project_id)
-    body = await bounded_import_body(request, caller.content.corpora.maximum_import_bytes)
-    files = await asyncio.to_thread(read_upload_archive, body)
-    upload = await caller.content.source_imports.upload(
-        corpus_id=corpus,
-        files=files,
-        workflow=workflow,
-        actor=caller.principal.user_id,
-        authorize_creation=lambda: caller.require(Action.MANAGE_CURATORS, record.project_id),
-    )
+    async with bounded_streamed_body(
+        request,
+        caller.content.source_imports.maximum_upload_bytes,
+        setting="content.hosting.maximum_upload_bytes",
+    ) as archive_path:
+        file_count = await asyncio.to_thread(validate_upload_archive, archive_path)
+        upload = await caller.content.source_imports.upload_archive(
+            corpus_id=corpus,
+            archive_path=archive_path,
+            file_count=file_count,
+            workflow=workflow,
+            actor=caller.principal.user_id,
+            authorize_creation=lambda: caller.require(Action.MANAGE_CURATORS, record.project_id),
+        )
     return SourceUploadBody(
         **ImportedSourceBody.of(upload.imported).model_dump(),
         created_source=upload.created_source,
         commit=None if upload.commit is None else str(upload.commit),
         import_state=upload.import_state,
-        file_count=len(files),
+        file_count=file_count,
     )

@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Final, Protocol, override
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    import io
     from collections.abc import Iterator, Sequence
     from datetime import datetime
 
@@ -154,6 +155,14 @@ class WriteSourceFile:
 
 
 @dataclass(frozen=True, slots=True)
+class PlaceSourceBlob:
+    """Put an already-stored blob at a hosted source's `path` (streamed uploads, D-18)."""
+
+    path: SourceFilePath
+    blob: GitObjectId
+
+
+@dataclass(frozen=True, slots=True)
 class CommitDescription:
     """Why a commit was made and by whom. `author` `None` means the server itself.
 
@@ -171,7 +180,7 @@ class NewCommit:
 
     parents: tuple[GitObjectId, ...]
     tree_base: GitObjectId | None
-    changes: tuple[TreeChange | WriteSourceFile, ...]
+    changes: tuple[TreeChange | WriteSourceFile | PlaceSourceBlob, ...]
     description: CommitDescription
     committed_at: datetime | None = None
     """When the commit says it was made; now if `None`. A fixed time makes the same commit
@@ -269,6 +278,10 @@ class VersionStore(Protocol):
 
     def blob_id_of(self, content: bytes) -> GitObjectId:
         """The blob ID `content` would get, without storing it."""
+        ...
+
+    def store_blob_stream(self, stream: io.IOBase) -> GitObjectId:
+        """Stream `stream` into the object database as a blob without buffering it whole."""
         ...
 
     def write_commit(self, new_commit: NewCommit) -> GitObjectId:

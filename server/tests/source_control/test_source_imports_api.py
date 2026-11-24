@@ -152,3 +152,48 @@ def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
         assert changed.status_code == 200, changed.text
         assert changed.json()["commit"] not in {None, first.json()["commit"]}
         assert len(_sources(live)) == 1
+
+
+def test_a_local_upload_follows_maximum_upload_bytes_not_maximum_import_bytes(
+    tmp_path: Path,
+) -> None:
+    # Spec: content.md D-18: local folder uploads stream under content.hosting.maximum_upload_bytes
+    # (1 GiB default), separate from content.maximum_import_bytes (JSON Lines).
+    overrides = (
+        "\n[content]\nmaximum_import_bytes = 500\n[content.hosting]\nmaximum_upload_bytes = 20000\n"
+    )
+    with live_server(tmp_path, overrides) as live:
+        corpus = _corpus(live)
+        path = f"/api/corpora/{corpus}/source-imports"
+        within_upload_cap = _tar({"fictional.txt": b"A" * 2000})
+        above_upload_cap = _tar({"too-big.txt": b"B" * 25000})
+
+        too_large = live.api.post(
+            path,
+            params={"workflow": WORKFLOW},
+            headers={**live.administrator, **TAR},
+            content=above_upload_cap,
+        )
+        assert too_large.status_code == 413, too_large.text
+        assert too_large.json()["code"] == "content_limit_exceeded"
+        assert too_large.json()["details"]["setting"] == "content.hosting.maximum_upload_bytes"
+
+        # Streamed without Content-Length: rejected mid-stream before creating the source.
+        streamed_too_large = live.api.post(
+            path,
+            params={"workflow": WORKFLOW},
+            headers={**live.administrator, **TAR},
+            content=iter([above_upload_cap[:10000], above_upload_cap[10000:]]),
+        )
+        assert streamed_too_large.status_code == 413, streamed_too_large.text
+        assert streamed_too_large.json()["code"] == "content_limit_exceeded"
+        assert _sources(live) == []
+
+        accepted = live.api.post(
+            path,
+            params={"workflow": WORKFLOW},
+            headers={**live.administrator, **TAR},
+            content=within_upload_cap,
+        )
+        assert accepted.status_code == 200, accepted.text
+        assert accepted.json()["file_count"] == 1

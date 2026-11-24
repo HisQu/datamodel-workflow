@@ -37,6 +37,7 @@ from dmw.kernel.ids import UserId
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
+    import io
     from collections.abc import Callable, Iterator, Mapping, Sequence
 
     from dmw.content.versioning.ports import (
@@ -157,6 +158,10 @@ class Pygit2VersionStore:
 
     def blob_id_of(self, content: bytes) -> GitObjectId:
         return _object_id(pygit2.hash(content))
+
+    def store_blob_stream(self, stream: io.IOBase) -> GitObjectId:
+        with _git_errors("store blob"):
+            return _object_id(self._repository.create_blob_fromiobase(stream))
 
     def write_commit(self, new_commit: NewCommit) -> GitObjectId:
         with _git_errors("write commit"):

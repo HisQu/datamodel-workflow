@@ -34,7 +34,7 @@ from dmw.content.git_host.model import (
 from dmw.content.git_host.push_policy import decide_push
 from dmw.content.git_host.quarantine import admit_quarantine
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
-from dmw.content.git_host.uploads import publish_upload
+from dmw.content.git_host.uploads import publish_upload, publish_upload_archive
 from dmw.content.git_host.upstream_fetch import fetch_upstream
 from dmw.content.versioning.ports import (
     ReferenceName,
@@ -325,6 +325,29 @@ class GitRepositoryHost:
     ) -> GitObjectId | None:
         """Make exactly `files` the next commit of the source's `main` (an upload) and
         publish it with origin `api`. `None` if `main` holds these files already."""
+        main = await self._writable_source_main(repository_id)
+        async with self.write_lock(repository_id):
+            return await asyncio.to_thread(
+                lambda: publish_upload(self._provider.open(repository_id), main, files, description)
+            )
+
+    async def commit_upload_archive(
+        self,
+        repository_id: CollectionId,
+        archive_path: Path,
+        description: CommitDescription,
+    ) -> GitObjectId | None:
+        """Stream an uncompressed tar on disk straight into Git blobs and commit them as
+        the next commit of the source's `main` with origin `api`."""
+        main = await self._writable_source_main(repository_id)
+        async with self.write_lock(repository_id):
+            return await asyncio.to_thread(
+                lambda: publish_upload_archive(
+                    self._provider.open(repository_id), main, archive_path, description
+                )
+            )
+
+    async def _writable_source_main(self, repository_id: CollectionId) -> ReferenceName:
         record = await self.writable(repository_id)
         if record.kind is not CollectionKind.SOURCE:
             raise DmwError(
@@ -332,11 +355,7 @@ class GitRepositoryHost:
                 "Files are uploaded to a source.",
                 details={"field": "kind", "rule": "source_only"},
             )
-        main = _branch_reference_or_invalid(self._main_branch_name)
-        async with self.write_lock(repository_id):
-            return await asyncio.to_thread(
-                lambda: publish_upload(self._provider.open(repository_id), main, files, description)
-            )
+        return _branch_reference_or_invalid(self._main_branch_name)
 
     async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult | None:
         """Fetch outside the write lock, then admit and publish under it (`upstream_fetch`;

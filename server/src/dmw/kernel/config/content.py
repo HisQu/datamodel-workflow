@@ -101,6 +101,8 @@ class HostingSettings(SettingsSection):
     """How long a Git token for a connector or a person works."""
     maximum_source_version_bytes: PositiveInt
     """Most bytes a tool input of kind `source_version` may select from one commit."""
+    maximum_upload_bytes: PositiveInt
+    """Largest local folder upload; streamed to disk and refused past this size."""
 
 
 class ContentSettings(SettingsSection):
