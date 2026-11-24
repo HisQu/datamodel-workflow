@@ -33,7 +33,8 @@ EX: Final = "https://example.invalid/fictional#"
 def _module(person: str) -> str:
     return (
         f"@prefix ex: <{EX}> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
-        f"ex:{person} a owl:Class .\nex:name a owl:DatatypeProperty .\n"
+        f"ex:{person} a owl:Class .\nex:name a owl:DatatypeProperty ;\n"
+        "    <http://www.w3.org/2000/01/rdf-schema#subPropertyOf> ex:label .\n"
     )
 
 
