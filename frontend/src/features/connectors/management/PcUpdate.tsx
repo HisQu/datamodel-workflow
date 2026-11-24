@@ -78,7 +78,7 @@ function GetRelease({ pcName, offer, align }: { pcName: string; offer: UpdateOff
       <AppButton type="button" variant="primary" size="xs" aria-expanded={open} onClick={() => { setOpen((shown) => !shown); }}>
         {t("connectors.list.getVersion", { version: offer.version })}
       </AppButton>
-      <DropdownPopover open={open} align={align} width="lg">
+      <DropdownPopover open={open} align={align} width="lg" className="max-w-[calc(100vw-2rem)]">
         <div className="p-3">
           <ReleaseOffer
             offer={offer.install}

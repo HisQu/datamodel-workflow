@@ -15,6 +15,8 @@ import { connectorPresenceOf, presenceStatusOf, type ConnectorPresence, type Pre
 
 /** As often as the server's readiness check; every 3 seconds while an update it asked for runs (F161). */
 const PRESENCE_POLL_MILLISECONDS = 30_000;
+/** A release published while the app stays open is offered within ten minutes. */
+const RELEASE_POLL_MILLISECONDS = 600_000;
 
 const TONE: Record<PresenceStatus, TopbarStatusTone> = { connected: "connected", outdated: "degraded", offline: "offline" };
 
@@ -27,9 +29,10 @@ export default function ConnectorIndicator({ className }: { className?: string }
   const { session } = useSession();
   const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
   const { state, refresh } = useLoad(load);
-  const { downloads } = useConnectorDownloads();
+  const { downloads, refresh: refreshRelease } = useConnectorDownloads();
   const following = useFollowing(refresh);
   useRefreshWhile(true, following.value.following ? WAITING_POLL_MILLISECONDS : PRESENCE_POLL_MILLISECONDS, following.tick);
+  useRefreshWhile(true, RELEASE_POLL_MILLISECONDS, refreshRelease);
   if (session.status !== "signedIn" || state.status !== "loaded") return null;
   const mark = readThisPcMark(session.session.account.userId);
   const presence = connectorPresenceOf(state.value, mark, downloads.status === "loaded" ? downloads.value : null);
@@ -39,7 +42,8 @@ export default function ConnectorIndicator({ className }: { className?: string }
       <PresenceControl presence={presence} />
       {presence.kind === "this_pc" && presence.update !== null ? (
         <FollowPcProvider value={following.value}>
-          <PcUpdate connectorId={presence.pc.connectorId} pcName={presence.pc.name} offer={presence.update} align="right" />
+          {/* Keyed by PC: a tray's answer about one PC never carries over to another marked as this one. */}
+          <PcUpdate key={presence.pc.connectorId} connectorId={presence.pc.connectorId} pcName={presence.pc.name} offer={presence.update} align="right" />
         </FollowPcProvider>
       ) : null}
     </span>
