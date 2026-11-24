@@ -4,6 +4,8 @@
  */
 /** Whether the starter may answer a Workflow's release steps, asked before the Run starts (12 Nov 10:38). */
 export { RELEASE_ACTION } from "./releases/releasePermission";
+/** Project › General › Document view: which view the project's documents read with (document-view.md DV-2). */
+export { default as DocumentViewField } from "./abox/documentView/DocumentViewField";
 export { proposalPath } from "./extractions/proposalPath";
 /** The one view of instance data (F154), and a set not recorded as a result as it draws it. */
 export { default as ABoxView } from "./abox/ABoxView";

@@ -63,7 +63,7 @@ export interface ListedItem {
 }
 
 /** The schema of a project's bindings artifact (process-governance.md PG-5). */
-const BINDINGS_SCHEMA = "dmw-bindings/1";
+export const BINDINGS_SCHEMA = "dmw-bindings/1";
 /** Artifacts read at once while looking for the bindings. */
 const BINDINGS_READ_BATCH = 8;
 
@@ -74,19 +74,20 @@ const BINDINGS_READ_BATCH = 8;
  * finds it; empty if the project has none.
  */
 export async function readRoleBindings(artifacts: readonly string[], signal?: AbortSignal): Promise<RoleBindings> {
-  for (let start = 0; start < artifacts.length; start += BINDINGS_READ_BATCH) {
-    const batch = artifacts.slice(start, start + BINDINGS_READ_BATCH);
-    const roles = await Promise.all(
-      batch.map((reference) => requestJson({ method: "GET", path: itemPath(reference), signal, decodeResponse: decodeRoleBindings })),
-    );
-    const index = roles.findIndex((candidate) => candidate !== null);
-    const found = roles[index];
-    const reference = batch[index];
-    if (found !== undefined && found !== null && reference !== undefined) {
-      return { reference, roles: found };
-    }
+  for await (const [reference, definition] of artifactDefinitions(artifacts, signal)) {
+    const roles = rolesOf(definition);
+    if (roles !== null) return { reference, roles };
   }
   return NO_ROLE_BINDINGS;
+}
+
+/** Each artifact's stored definition (schema, content, name), read a batch at a time, in order. */
+export async function* artifactDefinitions(artifacts: readonly string[], signal?: AbortSignal): AsyncGenerator<readonly [string, JsonObject | null]> {
+  for (let start = 0; start < artifacts.length; start += BINDINGS_READ_BATCH) {
+    const batch = artifacts.slice(start, start + BINDINGS_READ_BATCH);
+    const definitions = await Promise.all(batch.map((reference) => requestJson({ method: "GET", path: itemPath(reference), signal, decodeResponse: decodeDefinition })));
+    yield* batch.map((reference, index) => [reference, definitions[index] ?? null] as const);
+  }
 }
 
 /** The project's bindings: the artifact version that holds them, and role name → item ID. */
@@ -98,10 +99,14 @@ export interface RoleBindings {
 
 export const NO_ROLE_BINDINGS: RoleBindings = { reference: null, roles: new Map() };
 
-/** The roles of a bindings artifact; `null` for any other item. */
-function decodeRoleBindings(body: unknown): ReadonlyMap<string, string> | null {
+function decodeDefinition(body: unknown): JsonObject | null {
   const definition = readObject(body, "item version")["definition"];
-  if (!isJsonObject(definition) || definition["schema"] !== BINDINGS_SCHEMA || !isJsonObject(definition["content"])) {
+  return isJsonObject(definition) ? definition : null;
+}
+
+/** The roles of a bindings artifact's definition; `null` for any other item. */
+function rolesOf(definition: JsonObject | null): ReadonlyMap<string, string> | null {
+  if (definition === null || definition["schema"] !== BINDINGS_SCHEMA || !isJsonObject(definition["content"])) {
     return null;
   }
   const roles = definition["content"]["roles"];

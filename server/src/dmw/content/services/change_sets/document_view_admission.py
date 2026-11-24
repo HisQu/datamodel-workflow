@@ -1,0 +1,129 @@
+"""The merge admission of a project's document view (document-view.md DV-3): a change set
+after which the item bound to `abox_view` is no document view, or names a term the merged data
+model, with its pinned libraries, lacks in the role the view uses it, is refused, naming the
+field and the term, so the change set is fixed in the same change (a renamed term with its view).
+
+Only what the change brings blocks: a problem the target already has is not this change's, as
+shapes violations are judged (reviews.md R-3). Judged on the tree the merge makes from
+`target_head`, the head the merge moves from. Terms resolve by the terms gate's rule
+(`shape_term_references.unresolved_terms`), the one checker the shapes use too. A project that
+binds no view reads its documents generically: nothing to check.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.process.abox_view import ABOX_VIEW_ROLE, ABOX_VIEW_SCHEMA, AboxView
+from dmw.content.process.artifacts import artifact_content_as
+from dmw.content.process.definition_context import DefinitionProblem
+from dmw.content.process.definition_rules import invalid_definitions
+from dmw.content.process.definition_values import RoleItemSelector
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.rdf.terms import Iri
+from dmw.content.services.change_sets.change_set_heads import touched_items
+from dmw.content.services.change_sets.shape_term_references import (
+    ShapeTermRole,
+    unresolved_terms,
+)
+from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.branch_operations import prospective_merge
+from dmw.content.versioning.ports import CommitDescription
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.process_items import ProcessItemService
+    from dmw.content.services.project.ontology import OntologyService
+    from dmw.kernel.refs import GitObjectId
+
+_VIEW_INPUTS: Final = frozenset({ProjectItemKind.ARTIFACT, ProjectItemKind.ONTOLOGY_MODULE})
+"""What a view's check reads: the bindings, the view and the pins (artifacts), the modules."""
+_BINDING: Final = f"roles.{ABOX_VIEW_ROLE}"
+
+
+@final
+class DocumentViewAdmission:
+    __slots__ = ("_context", "_items", "_ontology")
+
+    def __init__(
+        self, context: ContentContext, items: ProcessItemService, ontology: OntologyService
+    ) -> None:
+        self._context = context
+        self._items = items
+        self._ontology = ontology
+
+    async def require_mergeable(
+        self, record: ChangeSetRecord, head: GitObjectId, target_head: GitObjectId | None
+    ) -> None:
+        """Refuses with `DEFINITION_INVALID` a merge of `head` onto `target_head` that brings a
+        view problem, each with its field (`path`) and term (`message`). A change set that
+        touches no artifact and no ontology module is not read further."""
+        found = await self._context.records.collections.find(record.collection_id)
+        if target_head is None or found is None or found.kind is not CollectionKind.PROJECT_CONTENT:
+            return
+        store = self._context.open_store(record.collection_id)
+
+        def merged() -> GitObjectId | None:
+            common = store.merge_base(target_head, head) or record.base_commit
+            if not any(item.kind in _VIEW_INPUTS for item in touched_items(store, common, head)):
+                return None
+            commit = prospective_merge(
+                store,
+                target_head=target_head,
+                change_set_head=head,
+                description=CommitDescription(
+                    message=f"Prospective merge of change set '{record.title}'",
+                    author=record.opened_by,
+                ),
+            )
+            return None if isinstance(commit, tuple) else commit  # the merge refuses conflicts
+
+        after = await in_worker_thread(merged)
+        if after is None:
+            return
+        collection = record.collection_id
+        before = {
+            problem.message
+            for problem in await self.problems(CollectionVersionRef(collection, target_head))
+        }
+        brought = [
+            problem
+            for problem in await self.problems(CollectionVersionRef(collection, after))
+            if problem.message not in before
+        ]
+        if brought:
+            raise invalid_definitions(brought)
+
+    async def problems(self, version: CollectionVersionRef) -> tuple[DefinitionProblem, ...]:
+        """What is wrong with the document view the project binds at `version`: none unbound."""
+        try:
+            reference = await self._items.item_reference(
+                version, RoleItemSelector(role=ABOX_VIEW_ROLE)
+            )
+            artifact = await self._items.open_artifact(reference)
+        except DmwError as error:
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            if error.details.get("resource_kind") == "role":
+                return ()
+            return (DefinitionProblem(_BINDING, "The bound item is no artifact of the project."),)
+        if artifact.schema_name != ABOX_VIEW_SCHEMA:
+            message = f"The artifact '{artifact.name}' is no document view ({ABOX_VIEW_SCHEMA})."
+            return (DefinitionProblem(_BINDING, message),)
+        view = artifact_content_as(artifact, ABOX_VIEW_SCHEMA, AboxView)
+        model = await self._ontology.model_graph(version)
+        kinds = {iri: term.kind for iri, term in model.terms.items()}
+        return tuple(
+            DefinitionProblem(
+                f"{ABOX_VIEW_ROLE}.{named.field}",
+                f"<{unresolved.iri}> is no {unresolved.role} of the data model.",
+            )
+            for named in view.named_terms()
+            for unresolved in unresolved_terms(
+                (Iri(named.iri),), ShapeTermRole(named.role), named.field, kinds
+            )
+        )

@@ -16,6 +16,7 @@ Pure: the model and the rules on its values.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import Field, model_validator
@@ -33,7 +34,22 @@ if TYPE_CHECKING:
     from dmw.content.ontology.model_graph import ModelGraph
 
 ABOX_VIEW_SCHEMA: Final = "dmw-abox-view/1"
+ABOX_VIEW_ROLE: Final = "abox_view"
+"""The role a project binds its document view to (PG-5); unbound, documents read generically."""
 MAXIMUM_EVIDENCE_TERMS: Final = 50
+
+type TermRole = Literal["class", "property"]
+
+
+@dataclass(frozen=True, slots=True)
+class NamedTerm:
+    """A term a view names in `field` (such as `dates.year`), as a class or a property."""
+
+    field: str
+    iri: str
+    role: TermRole
+
+
 """Classes, and properties, a profile names: a few layers of a data model, not its terms."""
 
 
@@ -221,6 +237,61 @@ class AboxView(DefinitionModel):
         return frozenset(
             role for role, classes in (self.roles or {}).items() if reached.intersection(classes)
         )
+
+    def named_terms(self) -> tuple[NamedTerm, ...]:
+        """Each term the view names, with its field and whether the field names a class or a
+        property: what the data model the view is read with must declare (document-view.md)."""
+        named: list[NamedTerm] = []
+
+        def add(field: str, role: TermRole, iris: Iterable[str | None]) -> None:
+            named.extend(
+                NamedTerm(f"{field}.{index}", iri, role)
+                for index, iri in enumerate(iris)
+                if iri is not None
+            )
+
+        add("evidence.classes", "class", self.evidence.classes)
+        add("evidence.properties", "property", self.evidence.properties)
+        for role, classes in (self.roles or {}).items():
+            add(f"roles.{role}", "class", classes)
+        if self.statements is not None:
+            add("statements.content", "property", self.statements.content)
+            participation = self.statements.participation
+            if participation is not None:
+                add(
+                    "statements.participation",
+                    "property",
+                    (participation.property, participation.actor, participation.role),
+                )
+                for index, word in enumerate(
+                    () if participation.role_words is None else participation.role_words.words
+                ):
+                    add(
+                        f"statements.participation.role_words.{index}",
+                        "class",
+                        (word.event, word.role_class),
+                    )
+        for index, group in enumerate(self.entities):
+            add(f"entities.{index}.classes", "class", group.classes)
+        add("entity_links", "property", self.entity_links)
+        if self.conclusions is not None:
+            add("conclusions", "property", (self.conclusions.premises,))
+        if self.texts is not None:
+            add("texts.classes", "class", self.texts.classes)
+            add("texts.date", "property", self.texts.date)
+            add("texts.archive", "property", self.texts.archive)
+        if self.dates is not None:
+            add("dates.classes", "class", self.dates.classes)
+            dates = self.dates
+            add(
+                "dates",
+                "property",
+                (dates.year, dates.month, dates.day, dates.calendar, dates.expression),
+            )
+        if self.amounts is not None:
+            add("amounts.classes", "class", self.amounts.classes)
+            add("amounts", "property", (self.amounts.value, self.amounts.unit))
+        return tuple(named)
 
     @model_validator(mode="after")
     def _puts_each_class_in_one_group(self) -> Self:

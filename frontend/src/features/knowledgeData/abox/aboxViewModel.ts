@@ -165,11 +165,11 @@ export interface RoleWordShape {
 /** A project without a profile: nothing is evidence, every row shows (AB-5's neutral fallback). */
 export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
 
-/** A view profile from the definition of the artifact a project binds to `abox_view`; any other artifact lays nothing out. */
-export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
+/** A view profile from the definition of the artifact a project binds to `abox_view`; `null` for anything that is no document view. */
+export function viewProfileOf(definition: JsonObject | null): AboxViewProfile | null {
   const content = definition?.["schema"] === "dmw-abox-view/1" ? definition["content"] : null;
   const evidence = isJsonObject(content) ? content["evidence"] : null;
-  if (!isJsonObject(content) || !isJsonObject(evidence)) return NO_VIEW_PROFILE;
+  if (!isJsonObject(content) || !isJsonObject(evidence)) return null;
   const iris = (value: unknown) => new Set(Array.isArray(value) ? value.filter((iri): iri is string => typeof iri === "string") : []);
   const card = content["statements"];
   const participation = isJsonObject(card) ? card["participation"] : null;

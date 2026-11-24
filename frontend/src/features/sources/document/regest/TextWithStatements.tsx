@@ -6,7 +6,7 @@ import { formatDocumentVersionRef } from "../../../../shared/references/contentR
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
 import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
-import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
+import { profileOf, sharedProfile, useAboxViews } from "../../../knowledgeData/abox/aboxViewProfile";
 import { statementCard } from "../../../knowledgeData/abox/statementCard";
 import { DetailLevelContext } from "../../../knowledgeData";
 import { termName, useTermCardsByCommit } from "../../../ontology";
@@ -23,9 +23,10 @@ interface TextWithStatementsProps {
   readonly segmentLinks?: "local";
   readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
   /**
-   * The project the statements belong to, whose view profile lays them out and whose model
-   * versions name their terms (AB-5), whatever the project menu chooses meanwhile (Sol review R3);
-   * `null` when it isn't known: then every row shows, its terms by their own names.
+   * The project the statements belong to, whose view at each result's content version lays them
+   * out and whose model versions name their terms (AB-5, document-view.md DV-4), whatever the
+   * project menu chooses meanwhile (Sol review R3); `null` when it isn't known: then every row
+   * shows, its terms by their own names.
    */
   readonly project: string | null;
   /** The statements drawn, accepted or not (F154); evidence on other documents or versions is not drawn. */
@@ -58,12 +59,15 @@ export default function TextWithStatements({ document, project, results, annotat
   const shown = formatDocumentVersionRef(document.ref);
   const language = i18n.resolvedLanguage ?? "en";
   const individuals = useMemo(() => groupIndividuals(results.flatMap((result) => result.statements), language), [results, language]);
-  const profile = useAboxViewProfile(project);
   const placement = useMemo(() => regestParts(shown, document.segments, results), [shown, document.segments, results]);
   const commits = useMemo(() => [...new Set([...placement.parts.values(), placement.unplaced].flat().map((placed) => placed.modelCommit))].filter((commit) => commit !== ""), [placement]);
   const cards = useTermCardsByCommit(project, commits);
-  // Both always settle: a profile or terms that can't be read fall back to none.
-  const laidOut = profile !== null && commits.every((commit) => cards.has(commit));
+  // Each result reads with the view its own release binds (DV-4); no view is the generic reading.
+  const views = useAboxViews(project, commits);
+  // Both always settle: a view or terms that can't be read fall back to none.
+  const laidOut = commits.every((commit) => cards.has(commit) && views.has(commit));
+  const profile = laidOut ? sharedProfile(views, commits) : null;
+  const viewUnreadable = commits.some((commit) => views.get(commit)?.kind === "unreadable");
   // A step that asks to confirm these statements waits until they are laid out.
   useReportShown({ status: laidOut ? "loaded" : "loading" });
   const { byPart, unplaced } = useMemo(() => {
@@ -73,13 +77,13 @@ export default function TextWithStatements({ document, project, results, annotat
     const layOut = (placed: PlacedStatement) => {
       const terms = cards.get(placed.modelCommit) ?? null;
       const descriptions = describeStatement(placed.statement, individuals, (iri) => terms?.has(iri) === true);
-      return layOutStatement(descriptions, profile, (iri) => terms?.get(iri)?.parents ?? []);
+      return layOutStatement(descriptions, profileOf(views.get(placed.modelCommit)), (iri) => terms?.get(iri)?.parents ?? []);
     };
     return {
       byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbNamedIndividuals(statements, layOut))])),
       unplaced: saidFirst(absorbNamedIndividuals(placement.unplaced, layOut)),
     };
-  }, [placement, laidOut, individuals, cards, profile]);
+  }, [placement, laidOut, individuals, cards, views]);
   // Every statement key leads to all the keys of the line that shows it.
   const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
   const lineKeys = useMemo(() => new Map(allLines.flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [allLines]);
@@ -178,6 +182,8 @@ export default function TextWithStatements({ document, project, results, annotat
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
       <DetailLevelContext.Provider value={readability.level}>
       <RegestHeader summary={profile === null || lines.length === 0 ? null : summary} {...readability} />
+      {/* An invalid or unreadable view says so once; the document still reads, generically (DV-5). */}
+      {viewUnreadable ? <p className="app-notice-warning rounded p-2 text-sm" role="status">{t("sources.document.regest.viewUnreadable")}</p> : null}
       <DocumentParts
         segmentLinks={segmentLinks}
         projected={partNames !== undefined}

@@ -3,7 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, viewProfileOf } from "../../../knowledgeData";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, viewProfileOf } from "../../../knowledgeData";
 import RegestSections from "./RegestSections";
 import { regestParts } from "./regestParts";
 
@@ -31,7 +31,7 @@ const PROFILE = viewProfileOf({ schema: "dmw-abox-view/1", content: {
   evidence: { classes: [`${EX}Mention`, `${EX}Attestation`] },
   entities: [{ classes: [`${EX}Person`], title: [{ language: "en", text: "Persons" }] }],
   entity_links: [`${EX}attests`],
-} });
+} }) ?? NO_VIEW_PROFILE;
 
 it("draws the profile's entity cards from the regest's lines: words reached through what stands for the entity, statements by their labels", async () => {
   // Spec: Daniel's render_entity (mentions through the attestation, coreferent ones included; statements by "#n Kind");

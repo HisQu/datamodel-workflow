@@ -97,7 +97,8 @@
       "textCount_one": "{{count}} text",
       "textCount_other": "{{count}} texts",
       "unnamed": "Not named",
-      "unplaced": "Not in this text"
+      "unplaced": "Not in this text",
+      "viewUnreadable": "The project's document view could not be read, so this document shows in the generic view."
     },
     "startThread": "Start a Run with this document",
     "startThreadOnSegment": "Start a Run with this segment",
