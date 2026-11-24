@@ -18,7 +18,7 @@ export interface RegestSectionsProps {
   readonly conclusions: readonly Conclusion[];
   /** "#n kinds" by statement key, as the bars carry it. */
   readonly labels: ReadonlyMap<string, string>;
-  readonly numbers: ReadonlyMap<string, number>;
+  readonly numbers: ReadonlyMap<string, number | null>;
   readonly focus: EvidenceFocus;
   readonly profile: AboxViewProfile;
   readonly cards: ReadonlyMap<string, TermCards | null>;

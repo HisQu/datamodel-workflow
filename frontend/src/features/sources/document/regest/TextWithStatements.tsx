@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
+import type { RegestAnchor } from "../../../../api/knowledgeData/regestApi";
 import { useReportShown } from "../../../../shared/loading/shownToConfirm";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import type { EvidenceMark } from "../../../annotation/textEvidence";
@@ -11,6 +12,7 @@ import { statementCard } from "../../../knowledgeData/abox/statementCard";
 import { DetailLevelContext } from "../../../knowledgeData";
 import { termName, useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
+import AnchorWarning, { RecordedWords } from "./AnchorWarning";
 import { conclusionsOf } from "./conclusions/regestConclusions";
 import PartStatements from "./PartStatements";
 import { partFacts, regestSummary, sourceTextCount, type TextFacts } from "./regestFacts";
@@ -41,6 +43,16 @@ interface TextWithStatementsProps {
   readonly statementExtra?: (statement: PlacedStatement) => ReactNode;
   /** Part names for a text read from its graph, whose part keys are not addresses to show or open. */
   readonly partNames?: ReadonlyMap<string, string>;
+  /**
+   * What shows with the text: the statements (their marks and cards), or the annotation set alone on the text, as
+   * the Documents page switches them (document-view.md §1). The text stays mounted either way, so it keeps its place.
+   */
+  readonly representation?: "statements" | "annotations";
+  /** The statement the address names (its key), chosen and revealed once laid out; `onTarget` follows each choice. */
+  readonly target?: string | null;
+  readonly onTarget?: (key: string | null) => void;
+  /** Each statement's recorded anchor outcomes by its key, for the warning about words that could not be placed. */
+  readonly anchors?: ReadonlyMap<string, readonly RegestAnchor[]>;
 }
 
 /**
@@ -51,7 +63,7 @@ interface TextWithStatementsProps {
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
  */
-export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames }: TextWithStatementsProps) {
+export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, representation = "statements", target = null, onTarget, anchors }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -114,20 +126,35 @@ export default function TextWithStatements({ document, project, results, annotat
     const shape = viewAt(item.shown.modelCommit).statements;
     return item.layout.said.length > 0 && (shape === null || statementCard(nestSaid(item.layout.said)[0], shape) !== null);
   }), [sectionLines, conclusions, viewAt]);
-  const numbers = useMemo(() => new Map(lines.map((item, index) => [item.shown.key, index + 1])), [lines]);
-  // "#n kind" by statement key: the bars on the text and the references in the sections after it read the same label.
-  // Each bar's colour follows its kind's class, the same in every language (usability round 4).
-  // A value in one statement that names what another is about reads as that one's label and chooses its line.
-  const { statementLabels, statementTones, aboutIn } = useMemo(() => {
+  // A mark and its card read alike: the card's kind, with a number counted within that kind only where the kind
+  // repeats, as the card's head shows it ("#2 Provision"; a single "Provision"); never a bare number (document-view.md
+  // §1, "Text, layers and links"). A line of no known kind reads "Statement n" in reading order. Each line is numbered
+  // and labelled by the view of its own release (DV-4). Each bar's colour follows its kind's class, the same in every
+  // language (usability round 4). A value in one statement that names what another is about reads as that one's label
+  // and chooses its line.
+  const { numbers, statementLabels, statementTones, aboutIn } = useMemo(() => {
+    const kinds = lines.map((item) => {
+      const terms = cards.get(item.shown.modelCommit) ?? null;
+      const about = statementCard(nestSaid(item.layout.said)[0], viewAt(item.shown.modelCommit).statements)?.about.individual;
+      const classes = about === undefined ? [] : mostSpecificClasses(about.classes, (iri) => terms?.get(iri)?.parents ?? []);
+      return { about, classes, kind: classes.map((iri) => termName(iri, terms, language)).join(" ") };
+    });
+    const perKind = new Map<string, number>();
+    for (const { kind } of kinds) perKind.set(kind, (perKind.get(kind) ?? 0) + 1);
+    const counted = new Map<string, number>();
+    // The number each line's card shows by statement key; `null`: the only one of its kind, shown by its kind alone.
+    const numberOf = new Map<string, number | null>();
     const labelOf = new Map<string, string>();
     const toneOf = new Map<string, string>();
     // What each line is about, by the view group it reads with; `null`: the page's, for the shared sections after it.
     const aboutIn = new Map<string | null, { readonly labelOf: Map<string, string>; readonly keysOf: Map<string, readonly string[]> }>();
     lines.forEach((item, index) => {
-      const terms = cards.get(item.shown.modelCommit) ?? null;
-      const about = statementCard(nestSaid(item.layout.said)[0], viewAt(item.shown.modelCommit).statements)?.about.individual;
-      const classes = about === undefined ? [] : mostSpecificClasses(about.classes, (iri) => terms?.get(iri)?.parents ?? []);
-      const label = [`#${String(index + 1)}`, ...classes.map((iri) => termName(iri, terms, language))].join(" ");
+      const { about, classes, kind } = kinds[index] ?? { about: undefined, classes: [], kind: "" };
+      const withinKind = (counted.get(kind) ?? 0) + 1;
+      counted.set(kind, withinKind);
+      const number = kind === "" ? index + 1 : (perKind.get(kind) ?? 0) > 1 ? withinKind : null;
+      const label = kind === "" ? t("sources.document.regest.statementNumbered", { number: index + 1 }) : number === null ? kind : `#${String(number)} ${kind}`;
+      numberOf.set(item.shown.key, number);
       for (const key of itemKeys(item)) {
         if (!labelOf.has(key)) labelOf.set(key, label);
         if (!toneOf.has(key) && classes[0] !== undefined) toneOf.set(key, classes[0]);
@@ -140,13 +167,13 @@ export default function TextWithStatements({ document, project, results, annotat
         own.keysOf.set(about.iri, itemKeys(item));
       }
     });
-    return { statementLabels: labelOf, statementTones: toneOf, aboutIn };
-  }, [lines, cards, viewAt, groupOf, language]);
+    return { numbers: numberOf, statementLabels: labelOf, statementTones: toneOf, aboutIn };
+  }, [lines, cards, viewAt, groupOf, language, t]);
   const marks = useMemo((): EvidenceMark[] => {
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
       .filter((span) => span.segment.split("#")[0] === shown)
       .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
-    // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
+    // Each span of a numbered statement is drawn as the annotations' labelled bar, its card's label (Johannes, 4 Nov 06:51:
     // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans"), in
     // every part its words cross. Packing and identity belong to the shared annotation layout.
     // Only a numbered statement's own words carry its bar; a name-only record its line absorbs does not (#202 step 2).
@@ -167,14 +194,46 @@ export default function TextWithStatements({ document, project, results, annotat
       const lines = linesOf(keys);
       const again = selected !== null && lines.every((key) => selected.includes(key));
       setSelected(again ? null : lines);
-      if (again) return;
-      // The other side comes into view: the line for clicked words, the words for a clicked line.
-      requestAnimationFrame(() => {
-        container.current?.querySelector(`[data-statements~=${JSON.stringify(lines[0] ?? "")}]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        container.current?.querySelector(".app-evidence-highlighted")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      });
+      onTarget?.(again ? null : (lines[0] ?? null));
+      if (!again) reveal(lines);
     },
   };
+  // The other side comes into view, clear of sticky parts (their `scroll-margin`): the card for chosen words, the words
+  // for a chosen card. `focusWords`: the card's source control moves focus to the words' mark too.
+  const reveal = useCallback((lines: readonly string[], focusWords = false) => {
+    requestAnimationFrame(() => {
+      const root = container.current;
+      root?.querySelector(`[data-statements~=${JSON.stringify(lines[0] ?? "")}]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      const words = root?.querySelector<HTMLElement>(".app-evidence-highlighted");
+      words?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (!focusWords) return;
+      const bar = lines.map((key) => root?.querySelector<HTMLElement>(`[data-annotation-id^=${JSON.stringify(`evidence:${key}:`)}]`)).find((found) => found != null);
+      (bar ?? words)?.focus({ preventScroll: true });
+    });
+  }, []);
+  /** Chooses the statement, unlike `onSelect` never letting it go, and reveals both sides. */
+  const show = (keys: readonly string[], focusWords = false) => {
+    const lines = linesOf(keys);
+    if (selected === null || !lines.every((key) => selected.includes(key))) {
+      setSelected(lines);
+      onTarget?.(lines[0] ?? null);
+    }
+    reveal(lines, focusWords);
+  };
+  const revealWords = (keys: readonly string[]) => { show(keys, true); };
+  // The statement a shared address names is chosen and revealed once it is laid out, and again when the address
+  // changes, as the warning's links change it.
+  // Each new target once: letting a statement go clears the address, and choosing one writes it, already shown.
+  const targetKey = target === null || !laidOut || !lineKeys.has(target) ? null : linesOf([target]).join(" ");
+  const targetShown = targetKey !== null && selected !== null && targetKey.split(" ").every((key) => selected.includes(key));
+  const [seenTarget, setSeenTarget] = useState<string | null>(null);
+  if (targetKey !== seenTarget) {
+    setSeenTarget(targetKey);
+    if (targetKey !== null && !targetShown) setSelected(targetKey.split(" "));
+  }
+  useEffect(() => {
+    if (targetKey !== null) reveal(targetKey.split(" "));
+  }, [targetKey, reveal]);
   const readability = useRegestReadability();
   const readings = useMemo(() => ({ dates: profile?.dates ?? null, amounts: profile?.amounts ?? null }), [profile]);
   // The regest's header and each text's head (Daniel's render_vita and render_source), from the profile's `texts`.
@@ -196,13 +255,18 @@ export default function TextWithStatements({ document, project, results, annotat
   const labelsIn = (scope: string | null) => aboutIn.get(scope)?.labelOf ?? new Map<string, string>();
   const choose = (scope: string | null, about: string) => { focus.onSelect(aboutIn.get(scope)?.keysOf.get(about) ?? []); };
   const references = { labelOf: labelsIn(null), onChoose: (about: string) => { choose(null, about); } };
-  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { choose(groupOf(commit), about); } } })} />;
+  const statementsOf = (key: string, items: typeof unplaced, extra = statementExtra) => <PartStatements key={key} items={items} cards={cards} focus={focus} onRevealWords={revealWords} askInProject={askInProject} extra={extra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { choose(groupOf(commit), about); } } })} />;
+  // Annotations: the set alone on the text, without statement marks, cards or their header (document-view.md §1).
+  const withStatements = representation === "statements";
+  // A card whose words have no place in the text shows the words its anchors recorded (S1).
+  const unplacedExtra = (statement: PlacedStatement) => <><RecordedWords anchors={anchors?.get(statement.key) ?? []} />{statementExtra?.(statement)}</>;
   return (
-    <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
+    <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") { setSelected(null); onTarget?.(null); } }}>
       <DetailLevelContext.Provider value={readability.level}>
-      <RegestHeader summary={profile === null || lines.length === 0 ? null : summary} {...readability} />
+      {withStatements ? <RegestHeader summary={profile === null || lines.length === 0 ? null : summary} {...readability} /> : null}
       {/* An invalid or unreadable view says so once; the document still reads, generically (DV-5). */}
-      {viewUnreadable ? <p className="app-notice-warning rounded p-2 text-sm" role="status">{t("sources.document.regest.viewUnreadable")}</p> : null}
+      {viewUnreadable && withStatements ? <p className="app-notice-warning rounded p-2 text-sm" role="status">{t("sources.document.regest.viewUnreadable")}</p> : null}
+      {withStatements && anchors !== undefined ? <AnchorWarning anchors={anchors} labels={statementLabels} onShow={(key) => { show([key]); }} /> : null}
       <DocumentParts
         segmentLinks={segmentLinks}
         projected={partNames !== undefined}
@@ -210,19 +274,19 @@ export default function TextWithStatements({ document, project, results, annotat
         heads={heads}
         document={document}
         annotations={annotations}
-        showEntityAnnotations={readability.entities}
-        evidence={marks.length === 0 ? null : { marks, ...focus }}
-        asides={new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)]))}
+        showEntityAnnotations={!withStatements || readability.entities}
+        evidence={marks.length === 0 || !withStatements ? null : { marks, ...focus }}
+        asides={withStatements ? new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)])) : undefined}
         askInProject={askInProject}
         askWith={askWith}
       />
-      {unplacedLines.length === 0 ? null : (
+      {unplacedLines.length === 0 || !withStatements ? null : (
         <section className="space-y-1 py-3">
           <h4 className="app-label text-xs">{t("sources.document.regest.unplaced")}</h4>
-          {statementsOf("unplaced", unplacedLines)}
+          {statementsOf("unplaced", unplacedLines, unplacedExtra)}
         </section>
       )}
-      {profile === null ? null : (
+      {profile === null || !withStatements ? null : (
         <RegestSections
           document={shown}
           lines={sectionLines}

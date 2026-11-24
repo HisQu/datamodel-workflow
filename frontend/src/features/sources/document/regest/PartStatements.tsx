@@ -17,12 +17,15 @@ interface PartStatementsProps {
   /** The terms of the statements' project, by model version: `null` for one that could not be read. */
   readonly cards: ReadonlyMap<string, TermCards | null>;
   readonly focus: EvidenceFocus;
+  /** The source control's action: choose the statement and move focus to its words; without, it chooses as a click. */
+  readonly onRevealWords?: (keys: readonly string[]) => void;
   /** Where selecting a statement's words asks the agent about its result (F96); `undefined` without a project. */
   readonly askInProject: string | undefined;
   /** What a statement's line also shows. */
   readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
-  /** Each line's number in reading order, by its statement's key, which its words in the text also carry. */
-  readonly numbers: ReadonlyMap<string, number>;
+  /** Each statement line's number, which its mark in the text also carries, by its statement's key; `null` for the
+   * only one of its kind, which its kind names alone. */
+  readonly numbers: ReadonlyMap<string, number | null>;
   /** How the project's profile reads one statement (Daniel's card); `null` shows it as written. */
   readonly shape: StatementCardShape | null;
   /** How its dates and amounts read as one value; without, as written. */
@@ -41,7 +44,7 @@ interface PartStatementsProps {
  * keeps them highlighted, and a kept statement offers to ask about its result (F96).
  * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape, readings, references, views }: PartStatementsProps) {
+export default function PartStatements({ items, cards, focus, onRevealWords, askInProject, extra, numbers, shape, readings, references, views }: PartStatementsProps) {
   const { t } = useTranslation();
   const viewOf = (item: (typeof items)[number]) => {
     const view = views?.(item.shown.modelCommit);
@@ -81,7 +84,7 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
             onMouseEnter={() => { focus.onPoint(keys); }}
             onMouseLeave={() => { focus.onPoint(null); }}
             onClick={keepOnClick}
-            className={classNames("flex cursor-pointer items-start gap-2 rounded px-2 py-1", !item.shown.accepted && "app-statement-proposed", highlighted && "app-evidence-focused")}
+            className={classNames("flex cursor-pointer scroll-mt-16 items-start gap-2 rounded px-2 py-1", !item.shown.accepted && "app-statement-proposed", highlighted && "app-evidence-focused")}
           >
             <div className="min-w-0 flex-1 space-y-1">
               {item.shown.accepted ? null : <span className="sr-only">{t("sources.document.regest.proposed")}</span>}
@@ -93,7 +96,7 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
               label={t("sources.document.added.showInText")}
               title={t("sources.document.added.showInText")}
               aria-pressed={kept}
-              onClick={() => { focus.onSelect(keys); }}
+              onClick={() => { (onRevealWords ?? focus.onSelect)(keys); }}
               onFocus={() => { focus.onPoint(keys); }}
               onBlur={() => { focus.onPoint(null); }}
               className="h-7 w-7 shrink-0"

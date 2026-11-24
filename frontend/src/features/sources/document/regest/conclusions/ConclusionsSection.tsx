@@ -14,7 +14,7 @@ interface ConclusionsSectionProps {
   readonly shape: ConclusionShape;
   /** "#n kinds" by statement key, as the statements' words carry it in the text. */
   readonly labelOf: (statementKey: string) => string;
-  readonly numbers: ReadonlyMap<string, number>;
+  readonly numbers: ReadonlyMap<string, number | null>;
   readonly cards: ReadonlyMap<string, TermCards | null>;
   readonly focus: EvidenceFocus;
   readonly askInProject: string | undefined;

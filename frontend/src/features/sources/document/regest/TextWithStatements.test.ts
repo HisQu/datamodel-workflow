@@ -101,18 +101,18 @@ it("numbers only the statements a card reads, not a line that only names someone
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const lines = [...container.querySelectorAll("li[data-statements]")].map((line) => line.textContent);
-    expect(lines.find((line) => line.includes("Petition"))).toContain("#1");
+    // The only statement of its kind reads by its kind alone, never by a bare number (document-view.md §1).
+    expect(lines.find((line) => line.includes("Petition"))).not.toContain("#");
     expect(lines.find((line) => line.includes("Ada Fictional"))).not.toContain("#");
     // Usability round 5 (4 Nov), P3: "'4 more' … reads as part of that card, and it doesn't say more of what · Set it
     // apart from the cards and name what it holds": the fold says what it holds and is no card's part.
     const fold = container.querySelector("li > details > summary");
     expect(fold?.textContent).toBe("1 more line: evidence and names");
     expect(fold?.closest("li[data-statements]")).toBeNull();
-    // Its words are drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 10:46: "I don'T see the spans"):
-    // one interactive bar on the text, for the numbered statement only.
-    const tags = [...container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")];
-    expect(tags).toHaveLength(1);
-    expect(tags[0]?.textContent.startsWith("#")).toBe(true);
+    // Its words are drawn as the annotations' labelled bar, read as its card (Johannes, 4 Nov 10:46: "I don'T see the
+    // spans"): one interactive bar on the text, for the statement only, named in full by its kind, however cramped.
+    const bars = [...container.querySelectorAll("button[data-annotation-id][aria-pressed]")];
+    expect(bars.map((bar) => bar.getAttribute("aria-label"))).toEqual(["Petition: Ada"]);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -143,7 +143,7 @@ it("draws no bar on the words of a name-only record that a numbered line shows a
     // The person's line is absorbed into the petition's: one line, one number.
     expect(container.querySelector("li[data-statements]")?.getAttribute("data-statements")).toBe("result-d#1 result-d#2");
     const tags = [...container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")];
-    expect(tags.map((tag) => tag.textContent.startsWith("#1"))).toEqual([true]);
+    expect(tags.map((tag) => tag.textContent)).toEqual(["Petition"]);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -413,8 +413,8 @@ it("names a statement another one points to by its number and kind, and chooses 
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const lines = [...container.querySelectorAll<HTMLElement>("li[data-statements]")];
     const pointing = lines.find((line) => line.textContent.includes("Provision"));
-    const pointedAt = lines.find((line) => line.textContent.includes("#2") && !line.textContent.includes("Provision"));
-    const reference = [...(pointing?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "#2 Vacancy");
+    const pointedAt = lines.find((line) => line.textContent.includes("Vacancy") && !line.textContent.includes("Provision"));
+    const reference = [...(pointing?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "Vacancy");
     expect(reference).toBeDefined();
     expect(pointedAt?.classList.contains("app-evidence-focused")).toBe(false);
     await act(async () => { reference?.click(); await Promise.resolve(); });
@@ -451,9 +451,9 @@ it("names a statement a conclusion points to by its number and kind too, and cho
     expect(section?.textContent).toContain("Provision");
     // In the card's row, not the "Based on" chip, which names the same premise.
     const acknowledges = [...(section?.querySelectorAll("dt") ?? [])].find((term) => term.textContent === "acknowledges")?.nextElementSibling;
-    const reference = [...(acknowledges?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "#1 Vacancy");
+    const reference = [...(acknowledges?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "Vacancy");
     expect(reference).toBeDefined();
-    const pointedAt = [...container.querySelectorAll<HTMLElement>("li[data-statements]")].find((line) => line.textContent.includes("#1") && !line.textContent.includes("Provision"));
+    const pointedAt = [...container.querySelectorAll<HTMLElement>("li[data-statements]")].find((line) => line.textContent.includes("Vacancy") && !line.textContent.includes("Provision"));
     await act(async () => { reference?.click(); await Promise.resolve(); });
     expect(pointedAt?.classList.contains("app-evidence-focused")).toBe(true);
   } finally {
