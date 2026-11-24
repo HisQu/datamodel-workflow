@@ -107,7 +107,8 @@ describe("the span editor", () => {
     const bars = [...host.querySelectorAll<HTMLElement>("button[aria-pressed]")];
     expect(bars).toHaveLength(4);
     for (let i = 0; i < lines.length - 1; i++) {
-      expect(Number.parseFloat(bars[i]?.style.top ?? "NaN") + Number.parseFloat(bars[i]?.style.height ?? "NaN")).toBeLessThanOrEqual(lines[i + 1]?.top ?? 0);
+      // A mark's strip is 20 px high (`.app-mark`).
+      expect(Number.parseFloat(bars[i]?.style.top ?? "NaN") + 20).toBeLessThanOrEqual(lines[i + 1]?.top ?? 0);
     }
   });
   it("is read-only by default: no edit controls, spans read as label and quote in text order", async () => {
@@ -140,14 +141,13 @@ describe("the span editor", () => {
     expect(document.body.querySelector(".app-anchored-tooltip")?.textContent).toBe("Person: Ada Curatorpetitioner");
   });
 
-  it("shortens a numbered label to its number where the words are short, and names it whole on hover", async () => {
-    // Spec: usability round 5 (4 Nov), P3: "The short form keeps the kind's initials and drops the number … the two
-    // '#BV' chips can't be told apart between #9 and #12. Shorten to the number ('#9')"; the hover hint names it whole.
+  it("names a mark's kind whole on its chip, however short its words", async () => {
+    // Spec: Daniel's viewer (orchestrator, 24 Nov): "a label wider than its words still shows whole, centred on the line".
     const valuation = "#9 benefice valuation";
     await render({ text: "8 m. arg.", entities: [{ id: "9", type: valuation, value: "8 m.", start: 0, end: 4 }], labelNames: new Map([[valuation, valuation]]) });
-    const tag = host.querySelector("span.select-none");
-    expect(tag?.textContent).toBe("#9");
-    await act(async () => { tag?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+    const mark = host.querySelector(".app-mark");
+    expect(mark?.querySelector(".app-mark-chip")?.textContent).toBe(valuation);
+    await act(async () => { mark?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
     expect(document.body.querySelector(".app-anchored-tooltip")?.textContent).toBe("#9 benefice valuation: 8 m.");
   });
 

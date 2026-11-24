@@ -24,8 +24,10 @@ export interface AnnotationSpanLane<T extends AnnotationEntityLike> {
   bottom: number;
   left: number;
   right: number;
-  /** The label as it fits the bar, shortened the one way every bar's label is. */
+  /** The kind's name, whole: its chip may reach past the words, centred on them. */
   label: string;
+  /** The chip's width in pixels. */
+  chip: number;
   lane: number;
 }
 
@@ -102,9 +104,18 @@ export function buildAnnotationTextSegments<T extends AnnotationEntityLike>(
   return segments;
 }
 
+/** The room between two marks' reach in one lane, in pixels. */
+const MARK_GAP_PX = 4;
+
+/** Where a mark reaches on its line: its words, or its chip where the chip is wider. */
+function reachOf(piece: { left: number; right: number; chip: number }): readonly [number, number] {
+  const centre = (piece.left + piece.right) / 2;
+  return [Math.min(piece.left, centre - piece.chip / 2), Math.max(piece.right, centre + piece.chip / 2)];
+}
+
 /**
- * Pack each rendered line shortest-first: a bar takes the lowest lane where no bar on its line
- * shares any of its text (#209), so a label never pushes a neighbour down; it fits its bar.
+ * Pack each rendered line shortest-first, as Daniel's viewer does: a mark takes the lowest lane where no mark on its
+ * line reaches where it reaches, its whole chip included, so no chip covers another.
  */
 export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
   pieces: readonly Omit<AnnotationSpanLane<T>, "lane">[]
@@ -113,9 +124,13 @@ export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
   for (const piece of [...pieces].sort((a, b) =>
     (a.annotation.end - a.annotation.start) - (b.annotation.end - b.annotation.start)
     || a.left - b.left || a.annotation.type.localeCompare(b.annotation.type))) {
+    const [left, right] = reachOf(piece);
     let lane = 0;
-    while (placed.some((other) => Math.abs(other.top - piece.top) < 2 && other.lane === lane
-      && other.annotation.start < piece.annotation.end && piece.annotation.start < other.annotation.end)) lane++;
+    while (placed.some((other) => {
+      if (Math.abs(other.top - piece.top) >= 2 || other.lane !== lane) return false;
+      const [otherLeft, otherRight] = reachOf(other);
+      return otherLeft < right + MARK_GAP_PX && left < otherRight + MARK_GAP_PX;
+    })) lane++;
     placed.push({ ...piece, lane });
   }
   return placed;

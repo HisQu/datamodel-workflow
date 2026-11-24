@@ -304,7 +304,7 @@ it("colours a statement's bars by its kind's class, the same in every language, 
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] button[data-annotation-id][aria-pressed] > span:last-child`)] as HTMLElement[];
+    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] button[data-annotation-id][aria-pressed]`)] as HTMLElement[];
     return { first: tags("Paragraph 1"), second: tags("Paragraph 2") };
   };
   try {
@@ -312,11 +312,11 @@ it("colours a statement's bars by its kind's class, the same in every language, 
     expect(english.first).toHaveLength(1);
     expect(english.second).toHaveLength(2);
     // Read now: the German render updates these same elements (Sol review 5, P3: the comparison was with itself).
-    const englishColour = english.second[0]?.style.backgroundColor;
+    const englishColour = english.second[0]?.style.getPropertyValue("--mark-color");
     expect(englishColour).toBeTruthy();
     const german = await show("de");
     expect(german.second).toHaveLength(2);
-    expect(german.second[0]?.style.backgroundColor).toBe(englishColour);
+    expect(german.second[0]?.style.getPropertyValue("--mark-color")).toBe(englishColour);
   } finally {
     termsShown.list = [];
     await act(async () => { root.unmount(); await Promise.resolve(); });
@@ -346,7 +346,7 @@ it("gives two kinds on one text colours far apart, not two near-identical greens
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    const hues = [...container.querySelectorAll<HTMLElement>("button[data-annotation-id][aria-pressed] > span:last-child")].map((tag) => Number(/hsl\((\d+)/.exec(tag.style.backgroundColor)?.[1]));
+    const hues = [...container.querySelectorAll<HTMLElement>("button[data-annotation-id][aria-pressed]")].map((mark) => Number(/hsl\((\d+)/.exec(mark.style.getPropertyValue("--mark-color"))?.[1]));
     expect(hues).toHaveLength(2);
     const [first = 0, second = 0] = hues;
     const apart = Math.min(Math.abs(first - second), 360 - Math.abs(first - second));

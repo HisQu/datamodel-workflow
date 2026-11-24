@@ -15,7 +15,7 @@ test("a label list's labels keep its order and each get a colour of their own", 
   const options = createAnnotationLabelOptions(["person", "place", "Ort", "Patrozinium", "Pfründe"]);
 
   expect(options.map((option) => option.name)).toEqual(["person", "place", "Ort", "Patrozinium", "Pfründe"]);
-  expect(new Set(options.map((option) => option.barColor)).size).toBe(options.length);
+  expect(new Set(options.map((option) => option.color)).size).toBe(options.length);
 });
 
 test("a label is coloured by its list where the list names it, else by its own name", () => {

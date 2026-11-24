@@ -1,5 +1,5 @@
 import type { AnnotationLabelOption } from "./annotationLabels";
-import { getAnnotationLabelColorStyle } from "./annotationLabelLayout";
+import { markColorStyle } from "./annotationLabelLayout";
 import type { SpannedAnnotationEntity } from "./annotationSpans";
 import type { EditableAnnotationEntity } from "./AnnotationTextEditor";
 
@@ -29,7 +29,7 @@ export default function AnnotationGroups({ spans, nameOf, optionOf, label, onRev
     <ul aria-label={label} className="space-y-1 text-sm">
       {[...groups].map(([type, members]) => (
         <li key={type} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="rounded-sm border px-1 py-px text-[11px] font-semibold" style={getAnnotationLabelColorStyle(optionOf(type))}>{nameOf(type)}</span>
+          <span className="app-mark-chip" style={markColorStyle(optionOf(type))}>{nameOf(type)}</span>
           {members.map((span) => (
             <button key={span.id} type="button" className="app-link text-left" title={span.note === undefined || span.note === "" ? undefined : span.note} onClick={() => { onReveal(span.id); }}>
               {span.value}

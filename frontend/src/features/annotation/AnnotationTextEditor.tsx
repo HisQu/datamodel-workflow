@@ -19,11 +19,16 @@ import AnnotationSpanList, { AnnotationTooltipText } from "./AnnotationSpanList"
 import { useTextEvidence, type EvidenceLayer } from "./textEvidence";
 import {
   ANNOTATION_LABEL_FONT_PX,
-  getAnnotationLabelColorStyle,
-  getAnnotationLabelDisplayName,
+  chipWidth,
   getTextOffsetWithinContainer,
+  markColorStyle,
   splitAnnotationTextSegments,
 } from "./annotationLabelLayout";
+
+/** A mark's lane: its 20 px strip and 2 px between lanes, as Daniel's viewer stacks them. */
+const MARK_LANE_PX = 22;
+/** Between the words and their first lane. */
+const MARK_OFFSET_PX = 2;
 
 export interface EditableAnnotationEntity extends AnnotationEntityLike {
   id: string;
@@ -101,6 +106,8 @@ export default function AnnotationTextEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
   const tooltip = useAnchoredTooltip<ReadonlyArray<SpannedAnnotationEntity<EditableAnnotationEntity>>>();
+  // The spans pointed at or chosen: their words get the highlight behind them, their chips the highlight colour.
+  const pointed = new Set([...(tooltip.shown?.content ?? []).map((span) => span.id), ...(selectedId ? [selectedId] : [])]);
   const noteIdPrefix = useId();
   const [pieces, setPieces] = useState<Array<AnnotationSpanLane<EditableAnnotationEntity>>>([]);
   const focusedBar = useRef<HTMLElement | null>(null);
@@ -186,12 +193,10 @@ export default function AnnotationTextEditor({
             }
             offset += length;
           }
-          const name = labelNames?.get(annotation.type) ?? annotation.type;
-          // Every bar's label, a statement's too, is shortened the one way to fit its line's bar (#209).
-          for (const [top, bounds] of lines) {
-            const label = getAnnotationLabelDisplayName(name, annotation.value, measure === null ? null : { width: bounds.right - bounds.left, measure });
-            measured.push({ annotation, top, ...bounds, label });
-          }
+          // Each line's mark names its kind whole, as Daniel's viewer does.
+          const label = labelNames?.get(annotation.type) ?? annotation.type;
+          const chip = chipWidth(label, measure);
+          for (const [top, bounds] of lines) measured.push({ annotation, top, ...bounds, label, chip });
         }
         const packed = assignAnnotationSpanLanes(measured);
         if (pass === 1) {
@@ -204,7 +209,7 @@ export default function AnnotationTextEditor({
           setPieces(packed);
           break;
         }
-        const reserve = (Math.max(...packed.map((piece) => piece.lane)) + 1) * 20 + 6;
+        const reserve = (Math.max(...packed.map((piece) => piece.lane)) + 1) * MARK_LANE_PX + MARK_OFFSET_PX;
         container.style.lineHeight = `${String(leading + reserve)}px`;
       }
     };
@@ -322,7 +327,6 @@ export default function AnnotationTextEditor({
       >
         {segments.length > 0 ? (
           renderSegments.map((segment) => {
-            const selectedAnnotation = segment.annotations.find((annotation) => annotation.id === selectedId);
             const { className: followedClass, ...followed } = textEvidence.segmentProps(segment.start);
             return (
               <span
@@ -333,7 +337,7 @@ export default function AnnotationTextEditor({
                 {...(segment.annotations.length > 0 ? tooltip.hoverProps(segment.annotations) : {})}
                 className={classNames(
                   followedClass, editable && segment.annotations.length > 0 && "cursor-pointer",
-                  selectedAnnotation && "rounded-sm outline outline-2 outline-blue-500",
+                  segment.annotations.some((annotation) => pointed.has(annotation.id)) && "app-evidence-highlighted",
                 )}
               >{segment.text}</span>
             );
@@ -348,15 +352,12 @@ export default function AnnotationTextEditor({
           const mark = annotation.unlisted ? evidence?.marks.find((mark) => mark.start === annotation.start && mark.end === annotation.end && mark.label === annotation.type) : undefined;
           const keys = mark === undefined ? [] : [mark.key];
           const selected = selectedId === annotation.id || (mark !== undefined && evidence?.selected.has(mark.key));
-          const highlighted = selected || (mark !== undefined && evidence?.highlighted.has(mark.key));
+          const highlighted = selected || pointed.has(annotation.id) || (mark !== undefined && evidence?.highlighted.has(mark.key));
           const interactive = editable || mark !== undefined || noteIdOf(annotation) !== undefined;
-          const content = <>
-            <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1 rounded-sm" style={{ backgroundColor: option.barColor }} />
-            {/* At the start of the words on every bar, a statement's (a button) and an annotation's alike. */}
-            <span className="absolute inset-x-0 top-0 box-border truncate rounded-sm border px-1 py-0.5 text-left text-[11px] font-semibold leading-none shadow-sm ring-1" style={getAnnotationLabelColorStyle(option)}>{label}</span>
-          </>;
-          const style = { left: piece.left, width: piece.right - piece.left, top: piece.bottom + 5 + lane * 20, height: 18 };
-          const className = classNames("absolute z-10 select-none appearance-none border-0 bg-transparent p-0", interactive && "cursor-pointer", highlighted && "rounded-sm outline outline-2 outline-blue-500", !highlighted && (annotation.problems?.length ?? 0) > 0 && "outline outline-2 outline-[var(--app-danger)]");
+          // One mark style for the document page, a statement's (a button) and an annotation's alike.
+          const content = <><span aria-hidden="true" className="app-mark-line" /><span className="app-mark-chip">{label}</span></>;
+          const style = { ...markColorStyle(option), left: piece.left, width: piece.right - piece.left, top: piece.bottom + MARK_OFFSET_PX + lane * MARK_LANE_PX };
+          const className = classNames("app-mark z-10 select-none appearance-none", interactive && "cursor-pointer", highlighted && "app-mark-highlighted", (annotation.problems?.length ?? 0) > 0 && "app-mark-refused");
           const hover = tooltip.hoverProps([annotation]);
           if (!interactive) return <span key={`${annotation.id}-${continuation}`} data-annotation-id={annotation.id} aria-hidden="true" style={style} className={className} {...hover}>{content}</span>;
           return <button
