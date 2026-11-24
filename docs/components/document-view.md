@@ -166,26 +166,34 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
 
 ## As built: package 1, the versioned view binding (2026-11-24)
 
-- **DV-2.** Project Settings › General shows **Document view** (de: **Dokumentansicht**) to people who may propose
-  changes, once the project has a view artifact or a binding: **Generic** (de: **Allgemein**) or one of the project's
-  `dmw-abox-view/1` artifacts by name. A changed choice shows the shared "add to a change set" part; the commit writes or
-  clears `roles.abox_view` in the `dmw-bindings/1` artifact found by its schema at the change set's head, and keeps every
-  other binding (`features/knowledgeData/abox/documentView/`). Where that tree has none, the project gets its first. No
-  other store.
+- **DV-2.** Project Settings › General shows **Document view** (de: **Dokumentansicht**) once the project has a view
+  artifact or a binding: **Generic** (de: **Allgemein**) or one of the project's `dmw-abox-view/1` artifacts by name. A
+  binding whose view is gone shows as "A view that is no longer available" and can be cleared to Generic. Who may not
+  propose changes sees the shared permission notice there instead, and nothing where there is nothing to set. A changed
+  choice shows the shared "add to a change set" part; the commit writes or clears `roles.abox_view` in the
+  `dmw-bindings/1` artifact found by its schema at the change set's head, and keeps every other binding
+  (`features/knowledgeData/abox/documentView/`). Where that tree has none, the project gets its first. No other store.
 - **DV-3.** A merge admission (`content/services/change_sets/document_view_admission.py`) judges the tree the merge would
   make: the item bound to `abox_view` must be a `dmw-abox-view/1` artifact, and every term the view names
-  (`AboxView.named_terms`) must be a class or a property of the merged data model with its pinned libraries, by the terms
-  gate's rule (`shape_term_references.unresolved_terms`, the one checker the shapes use, over the inventory the terms
-  gate reads); a term the model names as the super-property or super-class of its own terms counts as declared, as
-  RDFS reads `rdfs:subPropertyOf` and `rdfs:subClassOf`. A problem names its field and term (`definition_invalid`,
-  `details.problems[].path` such as `abox_view.conclusions.premises`). As with shapes violations, only a problem the
-  change brings blocks; one the target already has, the same bound item, field and term, does not. The check reads nothing for a
-  change set that touches no artifact and no ontology module. Not yet shown on the review page before Merge.
+  (`AboxView.named_terms`) must be a class or a property of the merged version's whole closure, its pinned libraries'
+  modules included (`ClosureView.WHOLE`, the closure the web app's term cards read), by the terms gate's rule
+  (`shape_term_references.unresolved_terms`, the one checker the shapes use); a term the model names as the
+  super-property or super-class of its own terms counts as declared, as RDFS reads `rdfs:subPropertyOf` and
+  `rdfs:subClassOf`. A problem names its field and term (`definition_invalid`, `details.problems[].path` such as
+  `abox_view.conclusions.premises`). As with shapes violations, only a problem the change brings blocks; one the target
+  already has, the same bound item (or the same unusable target), field and term, does not. The check reads nothing
+  for a change set that touches no artifact and no ontology module.
 - **DV-4.** The reader asks for the view at each result's own content version (`GET …/content/roles/abox_view?version=`),
-  once per version (`aboxViewProfile.ts`). Each statement is laid out, numbered and drawn as a card by its own release's
-  view; a page's shared parts (header, text heads, entity sections) use the view all its results' releases bind, and the
-  generic one where they differ. Showing each result's release on a mixed page is left to package 2. A release that binds no view reads
-  generically.
+  once per version (`aboxViewProfile.ts`). Each statement is laid out, numbered and drawn as a card by its release's
+  view, with the individuals and types of its own release's results only. Showing each result's release on a mixed
+  page is left to package 2.
+- **Recorded departure from DV-4** (the orchestrator, 24 Nov, to keep this deploy without visible change): a result
+  whose release binds no view reads with the project's current binding, as every result read before views had
+  releases; only a release with its own binding uses that. A page's shared parts (header, text heads, entity sections)
+  use the view all its releases read with, and the project's current one where they differ. Reason: no stored result
+  looks different after this package (RG's results recorded before RG had a binding keep their formatting); the generic
+  view stays for a project with no binding at all. DV-4's "an older result without a binding gets the generic view"
+  holds for such a project only.
 - **DV-5.** No binding is the generic reading, without a notice. A bound item that is no document view, or a view that
   cannot be read, reads generically with one compact warning above the text.
 - RG: its view names `prov:wasDerivedFrom` (`conclusions.premises`), which its modules declare only as the

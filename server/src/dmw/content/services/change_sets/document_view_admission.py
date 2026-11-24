@@ -31,10 +31,11 @@ from dmw.content.services.change_sets.shape_term_references import (
     unresolved_terms,
 )
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.model_closure import ClosureView
 from dmw.content.versioning.branch_operations import prospective_merge
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
@@ -112,14 +113,19 @@ class DocumentViewAdmission:
                 raise
             if error.details.get("resource_kind") == "role":
                 return {}
+            # The missing or other item the role names, so another such target is a new problem.
+            item_id, other = error.details.get("item_id"), error.details.get("reference")
+            target = str(VersionRef.parse(str(other)).item_id) if other else str(item_id)
             message = "The bound item is no artifact of the project."
-            return {(_BINDING, message): DefinitionProblem(_BINDING, message)}
+            return {(_BINDING, target): DefinitionProblem(_BINDING, message)}
         item = str(reference.item_id)
         if artifact.schema_name != ABOX_VIEW_SCHEMA:
             message = f"The artifact '{artifact.name}' is no document view ({ABOX_VIEW_SCHEMA})."
             return {(_BINDING, item): DefinitionProblem(_BINDING, message)}
         view = artifact_content_as(artifact, ABOX_VIEW_SCHEMA, AboxView)
-        model = await self._ontology.model_graph(version)
+        # The terms the view may name: the version's whole closure, its pinned libraries' modules
+        # included, as the web app's term cards list them (DV-3).
+        model = await self._ontology.model_graph(version, ClosureView.WHOLE)
         kinds = _with_super_terms({iri: term.kind for iri, term in model.terms.items()}, model)
         return {
             (item, named.place, named.iri, named.role): DefinitionProblem(

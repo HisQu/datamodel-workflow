@@ -88,7 +88,8 @@
       "bindingsName": "Project bindings",
       "changeTitle": "Document view: {{view}}",
       "generic": "Generic",
-      "label": "Document view"
+      "label": "Document view",
+      "unavailable": "A view that is no longer available"
     },
     "export": {
       "gitBundle": "Git bundle",

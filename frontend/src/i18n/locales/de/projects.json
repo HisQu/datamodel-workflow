@@ -88,7 +88,8 @@
       "bindingsName": "Projektbindungen",
       "changeTitle": "Dokumentansicht: {{view}}",
       "generic": "Allgemein",
-      "label": "Dokumentansicht"
+      "label": "Dokumentansicht",
+      "unavailable": "Eine nicht mehr verfügbare Ansicht"
     },
     "export": {
       "gitBundle": "Git-Bundle",

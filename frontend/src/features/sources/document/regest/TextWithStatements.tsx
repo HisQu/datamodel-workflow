@@ -59,14 +59,24 @@ export default function TextWithStatements({ document, project, results, annotat
   const shown = formatDocumentVersionRef(document.ref);
   const language = i18n.resolvedLanguage ?? "en";
   const individuals = useMemo(() => groupIndividuals(results.flatMap((result) => result.statements), language), [results, language]);
+  // A statement's individuals, with their types, come from its own release's results, never another's (DV-4).
+  const individualsOf = useMemo(() => {
+    const byRelease = new Map<string, RegestResult[]>();
+    for (const result of results) {
+      const commit = result.model.slice(result.model.indexOf("@") + 1);
+      byRelease.set(commit, [...(byRelease.get(commit) ?? []), result]);
+    }
+    return new Map([...byRelease].map(([commit, own]) => [commit, groupIndividuals(own.flatMap((result) => result.statements), language)] as const));
+  }, [results, language]);
   const placement = useMemo(() => regestParts(shown, document.segments, results), [shown, document.segments, results]);
   const commits = useMemo(() => [...new Set([...placement.parts.values(), placement.unplaced].flat().map((placed) => placed.modelCommit))].filter((commit) => commit !== ""), [placement]);
   const cards = useTermCardsByCommit(project, commits);
-  // Each result reads with the view its own release binds (DV-4); no view is the generic reading.
-  const views = useAboxViews(project, commits);
+  // Each result reads with the view its own release binds, else the project's current one (DV-4).
+  const aboxViews = useAboxViews(project, commits);
+  const views = aboxViews.releases;
   // Both always settle: a view or terms that can't be read fall back to none.
-  const laidOut = commits.every((commit) => cards.has(commit) && views.has(commit));
-  const profile = laidOut ? sharedProfile(views, commits) : null;
+  const laidOut = aboxViews.current !== undefined && commits.every((commit) => cards.has(commit) && views.has(commit));
+  const profile = laidOut ? sharedProfile(aboxViews, commits) : null;
   const viewUnreadable = commits.some((commit) => views.get(commit)?.kind === "unreadable");
   // A step that asks to confirm these statements waits until they are laid out.
   useReportShown({ status: laidOut ? "loaded" : "loading" });
@@ -76,14 +86,14 @@ export default function TextWithStatements({ document, project, results, annotat
     if (!laidOut) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
     const layOut = (placed: PlacedStatement) => {
       const terms = cards.get(placed.modelCommit) ?? null;
-      const descriptions = describeStatement(placed.statement, individuals, (iri) => terms?.has(iri) === true);
+      const descriptions = describeStatement(placed.statement, individualsOf.get(placed.modelCommit) ?? individuals, (iri) => terms?.has(iri) === true);
       return layOutStatement(descriptions, profileOf(views.get(placed.modelCommit)), (iri) => terms?.get(iri)?.parents ?? []);
     };
     return {
       byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbNamedIndividuals(statements, layOut))])),
       unplaced: saidFirst(absorbNamedIndividuals(placement.unplaced, layOut)),
     };
-  }, [placement, laidOut, individuals, cards, views]);
+  }, [placement, laidOut, individuals, individualsOf, cards, views]);
   // Every statement key leads to all the keys of the line that shows it.
   const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
   const lineKeys = useMemo(() => new Map(allLines.flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [allLines]);

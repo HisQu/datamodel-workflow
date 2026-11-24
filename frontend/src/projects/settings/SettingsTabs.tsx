@@ -41,9 +41,7 @@ export function GeneralTab() {
       <BlockedState decision={overviewDecision(overview, "delete_project")}>
         <ProjectNameField key={project.name} projectId={project.projectId} projectName={project.name} onChanged={permissionsChanged} />
       </BlockedState>
-      <BlockedState decision={overviewDecision(overview, "propose_change")}>
-        <DocumentViewField projectId={project.projectId} />
-      </BlockedState>
+      <DocumentViewField projectId={project.projectId} decision={overviewDecision(overview, "propose_change")} />
       <ExportSection
         projectId={project.projectId}
         releasing={overviewDecision(overview, RELEASE_ACTION)}

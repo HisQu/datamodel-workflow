@@ -7,24 +7,31 @@ import { NO_VIEW_PROFILE, viewProfileOf, type AboxViewProfile } from "./aboxView
 const ABOX_VIEW_ROLE = "abox_view";
 
 /**
- * The document view a project binds at one content version (document-view.md DV-4, DV-5):
- * `generic` where it binds none, a normal state; `unreadable` where the bound item is no document
- * view or could not be read, which reads generically too but says so once.
+ * The document view a result reads with (document-view.md DV-4, DV-5): `generic` where neither its
+ * release nor the project binds one, a normal state; `unreadable` where the bound item is no
+ * document view or could not be read, which reads generically too but says so once.
  */
 export type ViewRead =
   | { readonly kind: "generic" }
   | { readonly kind: "bound"; readonly reference: string; readonly profile: AboxViewProfile }
   | { readonly kind: "unreadable" };
 
+/** The views of a page's releases, by model version, and the project's current one. */
+export interface AboxViews {
+  readonly releases: ReadonlyMap<string, ViewRead>;
+  /** `undefined` while it loads. */
+  readonly current: ViewRead | undefined;
+}
+
 const GENERIC: ViewRead = { kind: "generic" };
 const read = new Map<string, Promise<ViewRead>>();
 
 /**
- * The view bound at `commit`, read once a session: a content version never changes. A read that
- * failed otherwise than "not bound" is tried again by the next view that asks.
+ * The view bound at `commit` (`null`: the project's latest content), read once a session. A read
+ * that failed otherwise than "not bound" is tried again by the next view that asks.
  */
-function viewAt(projectId: string, commit: string): Promise<ViewRead> {
-  const key = `${projectId} ${commit}`;
+function boundAt(projectId: string, commit: string | null): Promise<ViewRead> {
+  const key = `${projectId} ${commit ?? ""}`;
   let view = read.get(key);
   if (view === undefined) {
     view = getRoleItem(projectId, ABOX_VIEW_ROLE, commit).then(
@@ -45,34 +52,44 @@ function viewAt(projectId: string, commit: string): Promise<ViewRead> {
 }
 
 /**
- * The view of `projectId`, the project the statements shown belong to, at each content version
- * `commits` their results were written at (DV-4): each result reads with its own release's view,
- * never the project's latest. A version still loading is missing; without a project every version
- * reads generically.
+ * The view a result of the release `commit` reads with: the one its release binds; for a release
+ * that binds none, the project's current one, as results read before views had releases (a
+ * recorded departure from DV-4: no stored result looks different; the generic view stays for a
+ * project that binds none).
  */
-export function useAboxViews(projectId: string | null, commits: readonly string[]): ReadonlyMap<string, ViewRead> {
+async function viewOf(projectId: string, commit: string): Promise<ViewRead> {
+  const own = await boundAt(projectId, commit);
+  return own.kind === "generic" ? boundAt(projectId, null) : own;
+}
+
+/**
+ * The views of `projectId`, the project the statements shown belong to, for each content version
+ * `commits` their results were written at, and its current one (DV-4). A version still loading is
+ * missing; without a project everything reads generically.
+ */
+export function useAboxViews(projectId: string | null, commits: readonly string[]): AboxViews {
   const versions = [...new Set(commits)].sort().join(" ");
   const key = `${projectId ?? ""} ${versions}`;
-  const [loaded, setLoaded] = useState<{ readonly key: string; readonly views: ReadonlyMap<string, ViewRead> }>({ key: "", views: new Map() });
+  const [loaded, setLoaded] = useState<{ readonly key: string; readonly views: AboxViews }>({ key: "", views: NO_VIEWS });
   useEffect(() => {
     const [project = "", ...wanted] = key.split(" ");
     if (project === "") return;
     let current = true;
     const found = new Map<string, ViewRead>();
+    let latest: ViewRead | undefined;
+    const settle = () => { if (current) setLoaded({ key, views: { releases: new Map(found), current: latest } }); };
+    void boundAt(project, null).then((view) => { latest = view; settle(); });
     for (const commit of wanted.filter((each) => each !== "")) {
-      void viewAt(project, commit).then((view) => {
-        found.set(commit, view);
-        if (current) setLoaded({ key, views: new Map(found) });
-      });
+      void viewOf(project, commit).then((view) => { found.set(commit, view); settle(); });
     }
     return () => { current = false; };
   }, [key]);
-  const generic = useMemo(() => new Map(versions.split(" ").filter((each) => each !== "").map((commit) => [commit, GENERIC] as const)), [versions]);
+  const generic = useMemo((): AboxViews => ({ releases: new Map(versions.split(" ").filter((each) => each !== "").map((commit) => [commit, GENERIC] as const)), current: GENERIC }), [versions]);
   if (projectId === null) return generic;
   return loaded.key === key ? loaded.views : NO_VIEWS;
 }
 
-const NO_VIEWS: ReadonlyMap<string, ViewRead> = new Map();
+const NO_VIEWS: AboxViews = { releases: new Map(), current: undefined };
 
 /** The profile a view read lays statements out by: the generic one unless a view is bound. */
 export function profileOf(view: ViewRead | undefined): AboxViewProfile {
@@ -81,12 +98,12 @@ export function profileOf(view: ViewRead | undefined): AboxViewProfile {
 
 /**
  * The one profile a page of several results lays its shared parts out by (its header, sections and
- * cards): the view all their versions bind, the same item version; the generic one where they
- * differ or bind none. Each statement is still laid out by its own version's view.
+ * cards): the view all their releases read with, the same item version; where they differ, the
+ * project's current one, as before views had releases.
  */
-export function sharedProfile(views: ReadonlyMap<string, ViewRead>, commits: readonly string[]): AboxViewProfile {
-  const reads = [...new Set(commits)].map((commit) => views.get(commit));
+export function sharedProfile({ releases, current }: AboxViews, commits: readonly string[]): AboxViewProfile {
+  const reads = [...new Set(commits)].map((commit) => releases.get(commit));
   const [first] = reads;
-  if (first?.kind !== "bound") return NO_VIEW_PROFILE;
-  return reads.every((view) => view?.kind === "bound" && view.reference === first.reference) ? first.profile : NO_VIEW_PROFILE;
+  const agree = first?.kind === "bound" && reads.every((view) => view?.kind === "bound" && view.reference === first.reference);
+  return agree ? first.profile : profileOf(current);
 }
