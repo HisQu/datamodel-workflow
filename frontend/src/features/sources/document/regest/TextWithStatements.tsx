@@ -135,8 +135,11 @@ export default function TextWithStatements({ document, project, results, annotat
   const { numbers, statementLabels, statementTones, aboutIn } = useMemo(() => {
     const kinds = lines.map((item) => {
       const terms = cards.get(item.shown.modelCommit) ?? null;
-      const about = statementCard(nestSaid(item.layout.said)[0], viewAt(item.shown.modelCommit).statements)?.about.individual;
-      const classes = about === undefined ? [] : mostSpecificClasses(about.classes, (iri) => terms?.get(iri)?.parents ?? []);
+      const main = nestSaid(item.layout.said)[0];
+      const about = statementCard(main, viewAt(item.shown.modelCommit).statements)?.about.individual;
+      // The kind its card shows: what a shaped card is about, else what the line's first description describes.
+      const shown = about ?? main?.individual;
+      const classes = shown === undefined ? [] : mostSpecificClasses(shown.classes, (iri) => terms?.get(iri)?.parents ?? []);
       return { about, classes, kind: classes.map((iri) => termName(iri, terms, language)).join(" ") };
     });
     const perKind = new Map<string, number>();

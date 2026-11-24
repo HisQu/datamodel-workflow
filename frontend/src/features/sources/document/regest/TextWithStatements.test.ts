@@ -381,8 +381,8 @@ it("draws a statement's bars where its words are shown, when its evidence names 
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    expect(container.querySelector("li[data-statements]")?.textContent).toContain("#1");
-    expect(container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")).toHaveLength(1);
+    expect(container.querySelector("li[data-statements]")?.textContent).toContain("Petition"); // one of its kind: no number
+    expect([...container.querySelectorAll("button[data-annotation-id][aria-pressed]")].map((bar) => bar.getAttribute("aria-label")?.split(":")[0])).toEqual(["Petition"]);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
