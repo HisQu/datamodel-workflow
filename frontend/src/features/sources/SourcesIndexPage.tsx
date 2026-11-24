@@ -7,6 +7,7 @@ import { usePaneSidebar } from "../../shell/workspace";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
 import SourceConnections from "./connections/SourceConnections";
+import ImportAddressRefusal from "./import/ImportAddressRefusal";
 import { useImportPreparation } from "./import/useImportPreparation";
 import AppButton from "../../ui/buttons/AppButton";
 import ConnectorSetupButton from "../connectors/setup/ConnectorSetupButton";
@@ -65,6 +66,7 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
   return (
     <div className="max-w-2xl space-y-4 p-4">
       <h2 className="app-title text-xl font-bold">{t("sections.sources")}</h2>
+      {importing ? <ImportAddressRefusal /> : null}
       {nextStep}
       {/* The way to connect this PC, where a first visit lands, until one of theirs is connected (TR-A1-05). */}
       <ConnectorSetupButton inline />
