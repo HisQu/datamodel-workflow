@@ -18,7 +18,7 @@ import AuthorPreparation from "./AuthorPreparation";
  * open, moves the same step there, where that project's own decision shows Start or what is missing. Fictional data only.
  */
 
-const prepare = vi.hoisted(() => vi.fn());
+const { prepare, creating } = vi.hoisted(() => ({ prepare: vi.fn(), creating: { decision: { refusal: null, concern: null, remedy: null, projectId: null } as unknown } }));
 vi.mock("react-i18next", async () => {
   const { createElement: element } = await import("react");
   return {
@@ -27,6 +27,9 @@ vi.mock("react-i18next", async () => {
   };
 });
 vi.mock("../useThreadPreparation", () => ({ useThreadPreparation: () => ({ prepare }) }));
+// The installation's decision on making a project, as the session serves it.
+vi.mock("../../../../session/sessionContext", () => ({ useSession: () => ({ session: {} }) }));
+vi.mock("../../../../session/sessionMachine", () => ({ sessionDecision: () => creating.decision }));
 vi.mock("../../../../api/content/workflowsApi", () => ({ listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [] }), listWorkflowsGiving: vi.fn() }));
 vi.mock("../../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: () => null }));
 vi.mock("../../../../api/threads/threadsApi", () => ({ newClientKey: () => "fresh-key", startThread: vi.fn(), postMessage: vi.fn().mockResolvedValue({}) }));
@@ -113,11 +116,21 @@ it("in a project chosen where the person only reads, shows the grant they lack i
   expect(buttons("threads.prepare.run.start")).toHaveLength(0);
 });
 
-it("in DMW's own project with no other project, points to the projects list and offers no Start", async () => {
-  const projects = [CORE];
-  await show(preparationIn(CORE, projects));
-  expect(host.textContent).toContain("threads.start.coreReadOnly");
+it("in DMW's own project with no other project, says so and offers New project where the installation allows it", async () => {
+  creating.decision = allowed("");
+  await show(preparationIn(CORE, [CORE]));
+  expect(host.textContent).toContain("threads.start.noProject");
+  expect(host.textContent).not.toContain("threads.start.coreReadOnly");
+  expect(buttons("projects.menu.newProject")).toHaveLength(1);
   expect(buttons("threads.prepare.run.start")).toHaveLength(0);
+});
+
+it("with no other project and no right to make one, says who can give it instead of New project", async () => {
+  creating.decision = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "create_project", holders: [], deciders: [], canRequest: false }, projectId: null };
+  await show(preparationIn(CORE, [CORE]));
+  expect(host.textContent).toContain("threads.start.noProject");
+  expect(host.textContent).toContain("refusals.blocked.administrator");
+  expect(buttons("projects.menu.newProject")).toHaveLength(0);
 });
 
 it("turns the server's DMW-core refusal of a direct address or a stale tab into the same choice, not a request for rights", async () => {

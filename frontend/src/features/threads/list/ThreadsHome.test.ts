@@ -18,6 +18,7 @@ vi.mock("react-i18next", async () => {
 });
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({
+    projects: { status: "loading" },
     selectedProjectId: "project",
     selectedProject: { status: "loaded", value: { project: { projectId: "project", name: "Fictional", installationOwned: chosen.core, basis: null }, decisions: new Map() } },
   }),

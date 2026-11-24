@@ -5,7 +5,7 @@ import { isAllowed } from "../api/access/decisions";
 import { sessionDecision } from "../session/sessionMachine";
 import { SharedReads } from "../shared/loading/sharedReads";
 import { useLoad, type LoadState } from "../shared/loading/useLoad";
-import { rememberLastProject } from "./lastProject";
+import { readLastProject, rememberLastProject } from "./lastProject";
 import { ProjectListContext, type ProjectListValue } from "./projectContext";
 
 /** Overviews kept for the window: the open tabs' projects and a few before. */
@@ -40,7 +40,16 @@ export default function ProjectProvider({ workedIn, onKept, children }: { worked
     [overviews],
   );
 
-  const choosable = projects.status === "loaded" && workedIn !== null && projects.value.some((project) => project.projectId === workedIn && !project.installationOwned);
+  // The saved default counts only once the list confirms it (IM-PROJECTS, 24 Nov): one naming DMW's own
+  // project or a project gone is dropped, as if none was saved; until the list loads, the workspace has none.
+  useEffect(() => {
+    if (projects.status !== "loaded") return;
+    const saved = readLastProject();
+    if (saved !== null && isWorkPlace(projects.value, saved)) onKept?.(saved);
+    else if (saved !== null) rememberLastProject(null);
+  }, [projects, onKept]);
+
+  const choosable = projects.status === "loaded" && workedIn !== null && isWorkPlace(projects.value, workedIn);
   useEffect(() => {
     if (!choosable) return;
     rememberLastProject(workedIn);
@@ -57,4 +66,9 @@ export default function ProjectProvider({ workedIn, onKept, children }: { worked
     [projects, projectRefused, readOverview, mayChoose, reloadProjects, decisionsRevision, decisionsChanged],
   );
   return <ProjectListContext.Provider value={value}>{children}</ProjectListContext.Provider>;
+}
+
+/** A project work may open in without asking: listed, and not DMW's own, which is read-only. */
+function isWorkPlace(projects: readonly ProjectSummary[], projectId: string): boolean {
+  return projects.some((project) => project.projectId === projectId && !project.installationOwned);
 }

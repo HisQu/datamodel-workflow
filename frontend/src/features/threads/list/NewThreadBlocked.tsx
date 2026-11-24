@@ -1,6 +1,11 @@
+import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import type { Decision } from "../../../api/access/decisions";
+import NewProjectDialog from "../../../projects/create/NewProjectDialog";
 import ProjectList from "../../../projects/list/ProjectList";
+import { useSession } from "../../../session/sessionContext";
+import { sessionDecision } from "../../../session/sessionMachine";
+import AppButton from "../../../ui/buttons/AppButton";
 import { useProjects } from "../../../projects/projectContext";
 import BlockedState, { RefusalWords } from "../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -20,7 +25,8 @@ interface NewThreadBlockedProps {
  * Why no Thread can start here, where New Thread would be (P-B, F107): the read-only DMW core
  * says so and offers, by name, the person's other projects, to which the same work moves
  * (`onChoose`; IM-PROJECTS, Johannes 24 Nov: DMW items are taken as the start of new ones, not
- * changed), else the projects list; a missing permission shows what is missing
+ * changed); with none, New project where the installation lets the person make one, else who
+ * can, as All projects does; a missing permission shows what is missing
  * and who can add it, with Ask (BlockedState, GS-8); a project that failed to load says so,
  * with a retry. The core's sentences are provisional until Johannes answers IM-THREADS' open point.
  */
@@ -37,12 +43,27 @@ export default function NewThreadBlocked({ status, decision, onChoose }: NewThre
       <Trans i18nKey="threads.start.coreReadOnly" components={{ projects: <Link to={appPaths.projects()} className="app-link underline" /> }} />
     </p>
   );
-  if (onChoose === undefined || projects.projects.status !== "loaded") return toProjects;
-  const others = projects.projects.value.filter((project) => !project.installationOwned && projects.mayChoose(project));
-  if (others.length === 0) return toProjects;
+  const others = projects.projects.status === "loaded" ? projects.projects.value.filter((project) => !project.installationOwned && projects.mayChoose(project)) : null;
+  if (others?.length === 0) return <NoProjectYet />;
+  if (onChoose === undefined || others === null) return toProjects;
   return (
     <RefusalWords need={t("refusals.dmw_core")} who={t("threads.start.chooseProject")}>
       <ProjectList projects={others} onChoose={onChoose} />
+    </RefusalWords>
+  );
+}
+
+/** DMW's own project is the only one the person can open: New project, or who can make one (the installation's decision, GS-8). */
+function NoProjectYet() {
+  const { t } = useTranslation();
+  const { session } = useSession();
+  const [creating, setCreating] = useState(false);
+  return (
+    <RefusalWords need={t("refusals.dmw_core")} who={t("threads.start.noProject")}>
+      <BlockedState decision={sessionDecision(session, "create_project")}>
+        <AppButton variant="primary" size="sm" onClick={() => { setCreating(true); }}>{t("projects.menu.newProject")}</AppButton>
+      </BlockedState>
+      {creating ? <NewProjectDialog onClose={() => { setCreating(false); }} /> : null}
     </RefusalWords>
   );
 }

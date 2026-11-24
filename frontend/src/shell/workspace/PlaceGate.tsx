@@ -71,7 +71,9 @@ function useProjectOfPlace(asked: PlaceAsked | null): ReactElement | null {
   const decide = useCallback(async (signal: AbortSignal): Promise<PlaceProject | null> => {
     const choices = readableNow.current;
     if (!isAsked || !listLoaded || choices === null || cache === null) return null;
-    const lastProject = readLastProject();
+    // The saved default only where the list confirms it (IM-PROJECTS, 24 Nov): never DMW's own beside another, nor a project gone.
+    const saved = readLastProject();
+    const lastProject = saved !== null && sectionsNow.current?.includes(saved) === true ? saved : null;
     const thing: ThingNamed | null = thingKind === null ? null : { kind: thingKind, id: thingId };
     const answer = thing === null ? null : await askThingProjects(cache, thing, tabProject ?? lastProject, choices, signal);
     return projectForPlace(answer, tabProject, lastProject, answer === null ? sectionsNow.current ?? choices : choices);
