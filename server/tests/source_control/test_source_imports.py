@@ -25,6 +25,7 @@ from dmw.content.public.git_host import (
     parse_upload_archive,
     read_upload_archive,
 )
+from dmw.content.versioning.blob_pack import write_blob_packs
 from dmw.content.versioning.ports import RepositoryPath
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
@@ -302,6 +303,19 @@ def _tar_with_extension_type(typeflag: bytes) -> bytes:
     return ext_hdr + padded + file_hdr + b"x" + b"\x00" * 511 + b"\x00" * 1024
 
 
+def _tar_with_huge_pax_digits() -> bytes:
+    digits = b"9" * 5000
+    payload = digits + b" size=1\n"
+    padded = payload + b"\x00" * ((512 - len(payload) % 512) % 512)
+    ext_hdr = _raw_header(
+        b"PaxHeader/a.txt",
+        size_field=f"{len(payload):011o}\x00".encode("ascii"),
+        typeflag=b"x",
+    )
+    file_hdr = _raw_header(b"a.txt", size_field=b"00000000001\x00", typeflag=b"0")
+    return ext_hdr + padded + file_hdr + b"x" + b"\x00" * 511 + b"\x00" * 1024
+
+
 @pytest.mark.parametrize(
     ("body", "rule"),
     [
@@ -319,6 +333,7 @@ def _tar_with_extension_type(typeflag: bytes) -> bytes:
         (_tar_without_end_blocks({"a.txt": b"A"}), "archive"),
         (_tar_without_end_blocks({"a.txt": b"A"}) + b"X" * 512, "archive"),
         (_tar_with_oversized_pax(), "archive"),
+        (_tar_with_huge_pax_digits(), "archive"),
         (_tar_with_negative_size(), "archive"),
         (_tar_with_extension_type(b"X"), "member_kind"),
         (_tar_with_extension_type(b"g"), "member_kind"),
@@ -338,6 +353,7 @@ def _tar_with_extension_type(typeflag: bytes) -> bytes:
         "missing_eof_zeros",
         "trailing_corrupt_header",
         "oversized_pax",
+        "huge_pax_digits",
         "negative_size",
         "solaris_pax",
         "global_pax",
@@ -415,6 +431,34 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     stream = store.open_blob_stream(stored.blob, chunk_size=4)
     assert stream is not None
     assert b"".join(stream) == b"# zwei, neu\n"
+
+
+async def test_streamed_blob_reads_cap_decompressed_chunks_for_loose_and_packed_blobs(
+    tmp_path: Path,
+) -> None:
+    # Spec: bounded streaming decompression for both loose blobs and non-delta v2 pack blobs.
+    setup = _Imports(tmp_path)
+    repo_id = await setup.harness.adopt(PROJECT, CollectionKind.SOURCE)
+    store = setup.harness.provider.open(repo_id)
+    compressible = b"\x00" * 100_000
+    loose_blob = store.store_blob_stream(io.BytesIO(compressible), size=len(compressible))
+    loose_stream = store.open_blob_stream(loose_blob, chunk_size=1024)
+    assert loose_stream is not None
+    loose_chunks = list(loose_stream)
+    assert loose_chunks
+    assert max(len(chunk) for chunk in loose_chunks) <= 1024
+    assert b"".join(loose_chunks) == compressible
+
+    packed_payload = b"Z" * 100_000
+    repo_dir = setup.harness.host.directory_of(repo_id)
+    write_blob_packs(repo_dir, [packed_payload], durable=False)
+    packed_blob = store.blob_id_of(packed_payload)
+    packed_stream = store.open_blob_stream(packed_blob, chunk_size=1024)
+    assert packed_stream is not None
+    packed_chunks = list(packed_stream)
+    assert packed_chunks
+    assert max(len(chunk) for chunk in packed_chunks) <= 1024
+    assert b"".join(packed_chunks) == packed_payload
 
 
 async def test_two_first_uploads_at_once_create_one_upload_source(tmp_path: Path) -> None:

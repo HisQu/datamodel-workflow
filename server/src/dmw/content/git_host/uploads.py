@@ -279,7 +279,7 @@ def _parse_pax_extension(payload: bytes) -> tuple[str | None, int | None]:
         if space <= position:
             raise _refused(_Refusal.ARCHIVE)
         length_bytes = payload[position:space]
-        if not length_bytes.isdigit():
+        if not length_bytes.isdigit() or len(length_bytes) > 10:
             raise _refused(_Refusal.ARCHIVE)
         record_length = int(length_bytes)
         end = position + record_length
@@ -297,7 +297,7 @@ def _parse_pax_extension(payload: bytes) -> tuple[str | None, int | None]:
             except UnicodeDecodeError as error:
                 raise _refused(_Refusal.ARCHIVE) from error
         elif key == b"size":
-            if not value.isdigit():
+            if not value.isdigit() or len(value) > 20:
                 raise _refused(_Refusal.ARCHIVE)
             size_override = int(value)
         position = end

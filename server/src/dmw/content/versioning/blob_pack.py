@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Final
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Iterator
 
 PACK_DIRECTORY: Final = Path("objects", "pack")
 MAXIMUM_PACK_BYTES: Final = 2**31 - 1
@@ -161,3 +161,106 @@ def _blob_header(size: int) -> bytes:
         byte, size = size & 0x7F, size >> 7
         header.append(byte | (0x80 if size else 0))
     return bytes(header)
+
+
+def open_packed_blob_stream(
+    repository: Path, object_id: bytes, *, chunk_size: int
+) -> Iterator[bytes] | None:
+    """Stream a non-delta blob directly from a Git v2 packfile with bounded decompression,
+    returning `None` if the object is absent or stored as a delta."""
+    directory = repository / PACK_DIRECTORY
+    if not directory.is_dir():
+        return None
+    for index_path in sorted(directory.glob("*.idx")):
+        offset = _find_in_pack_index(index_path, object_id)
+        if offset is None:
+            continue
+        pack_path = index_path.with_suffix(".pack")
+        if not pack_path.is_file():
+            continue
+        header = _read_pack_entry_header(pack_path, offset)
+        if header is None:
+            return None
+        entry_type, data_offset = header
+        if entry_type != _BLOB_TYPE:
+            return None
+        return _stream_pack_zlib(pack_path, data_offset, chunk_size=chunk_size)
+    return None
+
+
+def _find_in_pack_index(index_path: Path, object_id: bytes) -> int | None:
+    """Look up `object_id` in a v2 pack index using its fan-out table and binary search."""
+    with index_path.open("rb") as index:
+        if index.read(8) != _INDEX_HEADER:
+            return None
+        first_byte = object_id[0]
+        if first_byte == 0:
+            low = 0
+            (high,) = struct.unpack(">I", index.read(4))
+        else:
+            index.seek(8 + (first_byte - 1) * 4)
+            low, high = struct.unpack(">II", index.read(8))
+        index.seek(8 + 255 * 4)
+        (total,) = struct.unpack(">I", index.read(4))
+        names_start = 8 + 256 * 4
+        lo, hi = low, high
+        found_slot: int | None = None
+        while lo < hi:
+            mid = (lo + hi) // 2
+            index.seek(names_start + mid * 20)
+            candidate = index.read(20)
+            if candidate == object_id:
+                found_slot = mid
+                break
+            if candidate < object_id:
+                lo = mid + 1
+            else:
+                hi = mid
+        if found_slot is None:
+            return None
+        offsets_start = names_start + total * 20 + total * 4
+        index.seek(offsets_start + found_slot * 4)
+        (raw_offset,) = struct.unpack(">I", index.read(4))
+        if raw_offset & 0x8000_0000:
+            large_slot = raw_offset & 0x7FFF_FFFF
+            large_start = offsets_start + total * 4
+            index.seek(large_start + large_slot * 8)
+            (large_offset,) = struct.unpack(">Q", index.read(8))
+            return int(large_offset)
+        return int(raw_offset)
+
+
+def _read_pack_entry_header(pack_path: Path, offset: int) -> tuple[int, int] | None:
+    with pack_path.open("rb") as pack:
+        pack.seek(offset)
+        raw = pack.read(16)
+    if not raw:
+        return None
+    first = raw[0]
+    entry_type = (first >> 4) & 0x07
+    consumed = 1
+    byte = first
+    while byte & 0x80:
+        if consumed >= len(raw):
+            return None
+        byte = raw[consumed]
+        consumed += 1
+    return entry_type, offset + consumed
+
+
+def _stream_pack_zlib(pack_path: Path, data_offset: int, *, chunk_size: int) -> Iterator[bytes]:
+    decompressor = zlib.decompressobj()
+    with pack_path.open("rb") as pack:
+        pack.seek(data_offset)
+        while not decompressor.eof:
+            source = decompressor.unconsumed_tail
+            if not source:
+                source = pack.read(chunk_size)
+                if not source:
+                    break
+            plain = decompressor.decompress(source, chunk_size)
+            if plain:
+                yield plain
+        tail = decompressor.flush()
+        if tail:
+            yield tail
