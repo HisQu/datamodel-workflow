@@ -52,7 +52,7 @@ from dmw.threads.protocol.tool_runs import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Iterable, Iterator, Sequence
+    from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Sequence
     from pathlib import Path
 
     from pydantic import JsonValue
@@ -181,6 +181,27 @@ class FileSets:
         ((_, read),) = await self._located(frozen, [path])
         return await read()
 
+    async def content_stream(
+        self, turn_id: TurnId, connector_id: ConnectorId, input_name: str, path: str
+    ) -> tuple[int, AsyncIterator[bytes]]:
+        """Stream one file of the set with its declared byte size without materializing large
+        source blobs in memory."""
+        frozen = await self._sources.allowed_input(turn_id, connector_id, input_name)
+        if isinstance(frozen, FrozenScope):
+            ((_, read),) = await self._located(frozen, [path])
+            data = await read()
+            return len(data), _single_chunk(data)
+        selected = {
+            f"{_FILE_PREFIX}{entry.path}": entry for entry in (await self._tree(frozen)).selected()
+        }
+        entry = selected.get(path)
+        if entry is None:
+            raise _outside_the_set()
+        stream = await self._content.source_versions.open_blob_stream(
+            CollectionVersionRef.parse(frozen.source), frozen.paths, entry.object_id
+        )
+        return entry.size, _async_chunks(stream)
+
     def _scope_set(self, scope: FrozenScope) -> _KnownSet:
         """A scope's file set and kept unit keys, from one pass over its manifest; runs in a
         thread."""
@@ -236,13 +257,19 @@ class FileSets:
         selected = {
             f"{_FILE_PREFIX}{entry.path}": entry for entry in (await self._tree(frozen)).selected()
         }
-        located: list[tuple[str, Read]] = []
+        entries = []
         for path in paths:
             entry = selected.get(path)
             if entry is None:
                 raise _outside_the_set()
-            located.append((path, _blob_read(self._content, frozen, entry.object_id)))
-        return located
+            entries.append(entry)
+        if page_bytes is not None:
+            entries = _fit_page(entries, paths, page_bytes, size_of=lambda item: item.size)
+        chosen = paths[: len(entries)]
+        return [
+            (path, _blob_read(self._content, frozen, entry.object_id))
+            for path, entry in zip(chosen, entries, strict=True)
+        ]
 
     async def _tree(self, frozen: FrozenSourceVersion) -> SourceVersionTree:
         tree = await self._content.source_versions.tree(
@@ -301,20 +328,53 @@ def _unit_index(scope: FrozenScope, path: str) -> int:
 def _page_of(units: list[FrozenUnit], paths: Sequence[str], page_bytes: int) -> list[FrozenUnit]:
     """The leading units whose frozen sizes fit a contents page, at least one; a first one
     larger than the page is refused before anything is read."""
-    if units and units[0].size_bytes > page_bytes:
+    return _fit_page(units, paths, page_bytes, size_of=lambda unit: unit.size_bytes)
+
+
+def _fit_page[ItemT](
+    items: list[ItemT], paths: Sequence[str], page_bytes: int, *, size_of: Callable[[ItemT], int]
+) -> list[ItemT]:
+    if items and size_of(items[0]) > page_bytes:
         raise DmwError(
             ErrorCode.CONTENT_LIMIT_EXCEEDED,
             "This file is larger than a contents page: read it on its own.",
             details={"path": paths[0]},
         )
-    chosen: list[FrozenUnit] = []
+    chosen: list[ItemT] = []
     size = 0
-    for unit in units:
-        if chosen and size + unit.size_bytes > page_bytes:
+    for item in items:
+        item_size = size_of(item)
+        if chosen and size + item_size > page_bytes:
             break
-        chosen.append(unit)
-        size += unit.size_bytes
+        chosen.append(item)
+        size += item_size
     return chosen
+
+
+async def _single_chunk(data: bytes) -> AsyncIterator[bytes]:
+    if data:
+        yield data
+
+
+_STREAM_END: Final = object()
+
+
+def _next_chunk(stream: Iterator[bytes]) -> bytes | object:
+    return next(stream, _STREAM_END)
+
+
+async def _async_chunks(stream: Iterator[bytes]) -> AsyncIterator[bytes]:
+    try:
+        while True:
+            chunk = await asyncio.to_thread(_next_chunk, stream)
+            if chunk is _STREAM_END:
+                break
+            if isinstance(chunk, bytes) and chunk:
+                yield chunk
+    finally:
+        close = getattr(stream, "close", None)
+        if callable(close):
+            await asyncio.to_thread(close)
 
 
 def _unit_read(unit: FrozenUnit, text: str) -> Read:

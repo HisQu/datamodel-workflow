@@ -36,7 +36,7 @@ from dmw.content.public.git_host import (
     ConnectionState,
     ImportedSource,
     UpdatePolicy,
-    validate_upload_archive,
+    parse_upload_archive,
 )
 from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -197,13 +197,13 @@ async def upload_documents(
         caller.content.source_imports.maximum_upload_bytes,
         setting="content.hosting.maximum_upload_bytes",
     ) as archive_path:
-        file_count = await finish_despite_cancellation(
-            asyncio.to_thread(validate_upload_archive, archive_path)
+        manifest = await finish_despite_cancellation(
+            asyncio.to_thread(parse_upload_archive, archive_path)
         )
         upload = await caller.content.source_imports.upload_archive(
             corpus_id=corpus,
             archive_path=archive_path,
-            file_count=file_count,
+            manifest=manifest,
             workflow=workflow,
             actor=caller.principal.user_id,
             authorize_creation=lambda: caller.require(Action.MANAGE_CURATORS, record.project_id),
@@ -213,5 +213,5 @@ async def upload_documents(
         created_source=upload.created_source,
         commit=None if upload.commit is None else str(upload.commit),
         import_state=upload.import_state,
-        file_count=file_count,
+        file_count=len(manifest.entries),
     )

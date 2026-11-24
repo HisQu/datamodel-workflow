@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from dmw.content.git_host.connection_records import ConnectionState, SourceConnection
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.source_connections import SourceConnectionService
-    from dmw.content.git_host.uploads import UploadedFile
+    from dmw.content.git_host.uploads import UploadedFile, UploadManifest
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -151,26 +151,28 @@ class SourceImports:
         commit = await self._host.commit_files(source.source.collection_id, files, description)
         return await self._finish_upload(source, created=created, commit=commit)
 
-    async def upload_archive(  # noqa: PLR0913 - mirrors upload(), taking an archive on disk
+    async def upload_archive(  # noqa: PLR0913 - mirrors upload(), taking a validated archive on disk
         self,
         *,
         corpus_id: CollectionId,
         archive_path: Path,
-        file_count: int,
+        manifest: UploadManifest,
         workflow: str | None,
         actor: UserId,
         authorize_creation: Callable[[], Awaitable[None]],
     ) -> SourceUpload:
-        """Stream an uncompressed tar on disk into the corpus's upload source."""
+        """Stream a validated uncompressed tar on disk into the corpus's upload source."""
         source, created = await self._ensure_upload_source(
             corpus_id=corpus_id,
             workflow=workflow,
             actor=actor,
             authorize_creation=authorize_creation,
         )
-        description = CommitDescription(message=f"Upload {file_count} files", author=actor)
+        description = CommitDescription(
+            message=f"Upload {len(manifest.entries)} files", author=actor
+        )
         commit = await self._host.commit_upload_archive(
-            source.source.collection_id, archive_path, description
+            source.source.collection_id, archive_path, manifest, description
         )
         return await self._finish_upload(source, created=created, commit=commit)
 

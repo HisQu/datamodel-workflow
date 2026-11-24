@@ -10,9 +10,10 @@ any other movement.
 from __future__ import annotations
 
 import io
-import tarfile
+from bisect import bisect_left
+from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, override
 
 from dmw.content.git_host.model import RefOrigin
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
@@ -41,126 +42,69 @@ MAXIMUM_UPLOADED_FILES: Final = 20_000
 _BLOCK_SIZE: Final = 512
 _ZERO_BLOCK: Final = b"\x00" * _BLOCK_SIZE
 _MAXIMUM_EXTENSION_BYTES: Final = 64 * 1024
-"""Largest PAX or GNU extension payload allowed before tarfile reads it into memory."""
+"""Largest PAX (`x`) or GNU long-name (`L`) payload allowed."""
 _MAXIMUM_CONSECUTIVE_EXTENSIONS: Final = 4
 _MAXIMUM_ARCHIVE_MEMBERS: Final = MAXIMUM_UPLOADED_FILES * 3
 """Bounds every tar header (regular files, directories and extensions) in one archive."""
-_EXTENSION_TYPES: Final = frozenset({b"x", b"g", b"X", b"L", b"K"})
+_EXTENSION_TYPES: Final = frozenset({b"x", b"L"})
 _ALLOWED_HEADER_TYPES: Final = frozenset({b"0", b"\x00", b"5"}) | _EXTENSION_TYPES
 _ZERO_CHECK_CHUNK_BYTES: Final = 65_536
 
 
+@dataclass(frozen=True, slots=True)
+class UploadEntry:
+    """One validated regular file inside an uncompressed tar archive."""
+
+    path: SourceFilePath
+    offset: int
+    size: int
+
+
+@dataclass(frozen=True, slots=True)
+class UploadManifest:
+    """Validated, sorted, collision-free entries of one tar archive."""
+
+    entries: tuple[UploadEntry, ...]
+
+
 def read_upload_archive(body: bytes) -> tuple[UploadedFile, ...]:
     """The regular files of an uncompressed tar, by path. Folders are implied by the paths;
-    links, devices, sparse files (whose size is not bounded by the body's), duplicate paths
-    and an empty archive are refused (`invalid_value`)."""
-    _scan_tar_stream(io.BytesIO(body), len(body))
-    try:
-        return _read_archive(body)
-    except tarfile.TarError as error:
-        raise _refused(_Refusal.ARCHIVE) from error
+    links, devices, sparse files, duplicate paths, path-prefix collisions and an empty
+    archive are refused (`invalid_value`)."""
+    manifest = _parse_tar_stream(io.BytesIO(body), len(body))
+    return tuple(
+        (entry.path, body[entry.offset : entry.offset + entry.size]) for entry in manifest.entries
+    )
 
 
-def validate_upload_archive(archive_path: Path) -> int:
-    """Validate an uncompressed tar on disk without buffering file bodies in memory.
-    Returns the number of regular files."""
+def parse_upload_archive(archive_path: Path) -> UploadManifest:
+    """Validate an uncompressed tar on disk in one bounded pass without buffering file bodies."""
     archive_size = archive_path.stat().st_size
     with archive_path.open("rb") as raw:
-        _scan_tar_stream(raw, archive_size)
-    try:
-        return _validate_archive(archive_path, archive_size)
-    except tarfile.TarError as error:
-        raise _refused(_Refusal.ARCHIVE) from error
+        return _parse_tar_stream(raw, archive_size)
 
 
-def _read_archive(body: bytes) -> tuple[UploadedFile, ...]:
-    files: dict[str, UploadedFile] = {}
-    dir_prefixes: set[str] = set()
-    with tarfile.open(fileobj=io.BytesIO(body), mode="r|") as archive:
-        for member in archive:
-            if member.isdir():
-                continue
-            name, path = _checked_member(
-                member, seen=files, dir_prefixes=dir_prefixes, archive_size=len(body)
-            )
-            content = archive.extractfile(member)
-            if content is None:
-                raise _refused(_Refusal.MEMBER_KIND)
-            files[name] = (path, content.read())
-    if not files:
-        raise _refused(_Refusal.EMPTY)
-    return tuple(files[name] for name in sorted(files))
-
-
-def _validate_archive(archive_path: Path, archive_size: int) -> int:
-    seen: set[str] = set()
-    dir_prefixes: set[str] = set()
-    with tarfile.open(archive_path, mode="r|") as archive:
-        for member in archive:
-            if member.isdir():
-                continue
-            name, _ = _checked_member(
-                member, seen=seen, dir_prefixes=dir_prefixes, archive_size=archive_size
-            )
-            seen.add(name)
-    if not seen:
-        raise _refused(_Refusal.EMPTY)
-    return len(seen)
-
-
-def _checked_member(
-    member: tarfile.TarInfo,
-    *,
-    seen: set[str] | dict[str, UploadedFile] | dict[str, PlaceSourceBlob],
-    dir_prefixes: set[str],
-    archive_size: int,
-) -> tuple[str, SourceFilePath]:
-    if not member.isreg() or member.issparse():
-        raise _refused(_Refusal.MEMBER_KIND)
-    if member.size < 0 or member.offset_data < 0 or member.offset_data + member.size > archive_size:
-        raise _refused(_Refusal.ARCHIVE)
-    name = member.name.removeprefix("./")
-    if name in seen:
-        raise _refused(_Refusal.DUPLICATE_PATH)
-    if len(seen) == MAXIMUM_UPLOADED_FILES:
-        raise _refused(_Refusal.FILE_COUNT)
-    path = SourceFilePath(name)
-    ancestors = _proper_ancestors(path)
-    if name in dir_prefixes or any(ancestor in seen for ancestor in ancestors):
-        raise _refused(_Refusal.PATH_CONFLICT)
-    dir_prefixes.update(ancestors)
-    return name, path
-
-
-def _proper_ancestors(path: SourceFilePath) -> tuple[str, ...]:
-    segments = path.segments
-    if len(segments) <= 1:
-        return ()
-    return tuple("/".join(segments[:depth]) for depth in range(1, len(segments)))
-
-
-def _scan_tar_stream(raw: io.BufferedIOBase | io.BytesIO, archive_size: int) -> None:
-    """Pre-scan raw 512-byte tar blocks before tarfile parses any PAX/GNU extension into RAM:
-    bounds extension sizes and nesting, counts all headers, refuses negative/truncated sizes
-    and unsupported member kinds, and requires the two zero end-of-archive blocks."""
+def _parse_tar_stream(raw: io.BufferedIOBase | io.BytesIO, archive_size: int) -> UploadManifest:
+    """Parse raw 512-byte POSIX/PAX tar blocks into a validated manifest. Rejects unsupported
+    extensions (including global PAX `g` and Solaris `X`), oversized metadata, negative or
+    truncated sizes, missing zero end blocks, trailing garbage, duplicates and path conflicts."""
     if archive_size < 2 * _BLOCK_SIZE:
         raise _refused(_Refusal.ARCHIVE)
     offset = 0
     headers = 0
     consecutive_extensions = 0
-    pending_pax_size: int | None = None
+    pending_path: str | None = None
+    pending_size: int | None = None
+    seen: set[str] = set()
+    entries: list[UploadEntry] = []
     while offset < archive_size:
         raw.seek(offset)
         block = raw.read(_BLOCK_SIZE)
         if len(block) != _BLOCK_SIZE:
             raise _refused(_Refusal.ARCHIVE)
         if block == _ZERO_BLOCK:
-            if consecutive_extensions > 0:
-                raise _refused(_Refusal.ARCHIVE)
-            if raw.read(_BLOCK_SIZE) != _ZERO_BLOCK:
-                raise _refused(_Refusal.ARCHIVE)
-            _require_only_trailing_zeros(raw)
-            return
+            _finish_eof(raw, consecutive_extensions=consecutive_extensions)
+            return _finalized_manifest(entries)
         _verify_header_checksum(block)
         size = _parse_tar_size(block[124:136])
         typeflag = block[156:157]
@@ -171,19 +115,31 @@ def _scan_tar_stream(raw: io.BufferedIOBase | io.BytesIO, archive_size: int) -> 
             raise _refused(_Refusal.FILE_COUNT)
         if typeflag in _EXTENSION_TYPES:
             consecutive_extensions += 1
-            pending_pax_size = _scan_extension(
+            pending_path, pending_size = _read_extension(
                 raw,
                 typeflag=typeflag,
                 size=size,
                 payload_end=offset + _BLOCK_SIZE + size,
                 archive_size=archive_size,
                 consecutive=consecutive_extensions,
-                current_pax_size=pending_pax_size,
+                current_path=pending_path,
+                current_size=pending_size,
             )
             effective_size = size
         else:
-            effective_size = pending_pax_size if pending_pax_size is not None else size
-            pending_pax_size = None
+            effective_size = pending_size if pending_size is not None else size
+            if typeflag in {b"0", b"\x00"}:
+                entry = _build_file_entry(
+                    block,
+                    pending_path=pending_path,
+                    data_offset=offset + _BLOCK_SIZE,
+                    size=effective_size,
+                    archive_size=archive_size,
+                    seen=seen,
+                )
+                entries.append(entry)
+            pending_path = None
+            pending_size = None
             consecutive_extensions = 0
         padded = ((effective_size + _BLOCK_SIZE - 1) // _BLOCK_SIZE) * _BLOCK_SIZE
         offset += _BLOCK_SIZE + padded
@@ -192,7 +148,63 @@ def _scan_tar_stream(raw: io.BufferedIOBase | io.BytesIO, archive_size: int) -> 
     raise _refused(_Refusal.ARCHIVE)
 
 
-def _scan_extension(  # noqa: PLR0913 - tar extension bounds checked together
+def _finish_eof(raw: io.BufferedIOBase | io.BytesIO, *, consecutive_extensions: int) -> None:
+    if consecutive_extensions > 0:
+        raise _refused(_Refusal.ARCHIVE)
+    if raw.read(_BLOCK_SIZE) != _ZERO_BLOCK:
+        raise _refused(_Refusal.ARCHIVE)
+    while chunk := raw.read(_ZERO_CHECK_CHUNK_BYTES):
+        if any(chunk):
+            raise _refused(_Refusal.ARCHIVE)
+
+
+def _finalized_manifest(entries: list[UploadEntry]) -> UploadManifest:
+    if not entries:
+        raise _refused(_Refusal.EMPTY)
+    ordered = sorted(entries, key=lambda entry: entry.path.text)
+    names = [entry.path.text for entry in ordered]
+    for index, name in enumerate(names):
+        prefix = f"{name}/"
+        pos = bisect_left(names, prefix, lo=index + 1)
+        if pos < len(names) and names[pos].startswith(prefix):
+            raise _refused(_Refusal.PATH_CONFLICT)
+    return UploadManifest(tuple(ordered))
+
+
+def _build_file_entry(  # noqa: PLR0913 - one file's validated tar metadata
+    block: bytes,
+    *,
+    pending_path: str | None,
+    data_offset: int,
+    size: int,
+    archive_size: int,
+    seen: set[str],
+) -> UploadEntry:
+    if size < 0 or data_offset + size > archive_size:
+        raise _refused(_Refusal.ARCHIVE)
+    raw_name = pending_path if pending_path is not None else _ustar_name(block)
+    name = raw_name.removeprefix("./")
+    if name in seen:
+        raise _refused(_Refusal.DUPLICATE_PATH)
+    if len(seen) == MAXIMUM_UPLOADED_FILES:
+        raise _refused(_Refusal.FILE_COUNT)
+    path = SourceFilePath(name)
+    seen.add(name)
+    return UploadEntry(path=path, offset=data_offset, size=size)
+
+
+def _ustar_name(block: bytes) -> str:
+    raw_name = block[0:100].split(b"\x00", 1)[0]
+    raw_prefix = block[345:500].split(b"\x00", 1)[0] if block[257:262] == b"ustar" else b""
+    try:
+        name = raw_name.decode("utf-8")
+        prefix = raw_prefix.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise _refused(_Refusal.ARCHIVE) from error
+    return f"{prefix}/{name}" if prefix else name
+
+
+def _read_extension(  # noqa: PLR0913 - tar extension bounds checked together
     raw: io.BufferedIOBase | io.BytesIO,
     *,
     typeflag: bytes,
@@ -200,25 +212,29 @@ def _scan_extension(  # noqa: PLR0913 - tar extension bounds checked together
     payload_end: int,
     archive_size: int,
     consecutive: int,
-    current_pax_size: int | None,
-) -> int | None:
+    current_path: str | None,
+    current_size: int | None,
+) -> tuple[str | None, int | None]:
     if (
         consecutive > _MAXIMUM_CONSECUTIVE_EXTENSIONS
         or size > _MAXIMUM_EXTENSION_BYTES
         or payload_end > archive_size
     ):
         raise _refused(_Refusal.ARCHIVE)
-    if typeflag in {b"x", b"g"}:
-        pax_override = _check_pax_extension(raw.read(size))
-        if typeflag == b"x" and pax_override is not None:
-            return pax_override
-    return current_pax_size
-
-
-def _require_only_trailing_zeros(raw: io.BufferedIOBase | io.BytesIO) -> None:
-    while chunk := raw.read(_ZERO_CHECK_CHUNK_BYTES):
-        if any(chunk):
-            raise _refused(_Refusal.ARCHIVE)
+    payload = raw.read(size)
+    if len(payload) != size:
+        raise _refused(_Refusal.ARCHIVE)
+    if typeflag == b"L":
+        try:
+            long_name = payload.rstrip(b"\x00").decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise _refused(_Refusal.ARCHIVE) from error
+        return long_name, current_size
+    pax_path, pax_size = _parse_pax_extension(payload)
+    return (
+        pax_path if pax_path is not None else current_path,
+        pax_size if pax_size is not None else current_size,
+    )
 
 
 def _verify_header_checksum(block: bytes) -> None:
@@ -251,9 +267,11 @@ def _parse_tar_size(field: bytes) -> int:
     return int(stripped, 8)
 
 
-def _check_pax_extension(payload: bytes) -> int | None:
-    """Reject PAX sparse attributes and negative sizes; return any explicit `size` override."""
-    override: int | None = None
+def _parse_pax_extension(payload: bytes) -> tuple[str | None, int | None]:
+    """Parse one per-file PAX `x` payload: reject sparse records and negative sizes; return
+    any `path` and `size` overrides."""
+    path_override: str | None = None
+    size_override: int | None = None
     position = 0
     total = len(payload)
     while position < total:
@@ -273,12 +291,38 @@ def _check_pax_extension(payload: bytes) -> int | None:
             raise _refused(_Refusal.ARCHIVE)
         if key.startswith(b"GNU.sparse."):
             raise _refused(_Refusal.MEMBER_KIND)
-        if key == b"size":
+        if key == b"path":
+            try:
+                path_override = value.decode("utf-8")
+            except UnicodeDecodeError as error:
+                raise _refused(_Refusal.ARCHIVE) from error
+        elif key == b"size":
             if not value.isdigit():
                 raise _refused(_Refusal.ARCHIVE)
-            override = int(value)
+            size_override = int(value)
         position = end
-    return override
+    return path_override, size_override
+
+
+class _BoundedFileSlice(io.RawIOBase):
+    """Read-only view over `size` bytes starting at the stream's current offset."""
+
+    def __init__(self, stream: io.BufferedReader, size: int) -> None:
+        self._stream = stream
+        self._remaining = size
+
+    @override
+    def readable(self) -> bool:
+        return True
+
+    @override
+    def read(self, size: int = -1) -> bytes:
+        if self._remaining <= 0:
+            return b""
+        want = self._remaining if size < 0 else min(self._remaining, size)
+        chunk = self._stream.read(want)
+        self._remaining -= len(chunk)
+        return chunk
 
 
 def publish_upload(
@@ -297,35 +341,18 @@ def publish_upload_archive(
     store: VersionStore,
     main: ReferenceName,
     archive_path: Path,
+    manifest: UploadManifest,
     description: CommitDescription,
 ) -> GitObjectId | None:
-    """Stream each file of an uncompressed tar on disk straight into Git blobs, then commit
-    them on `main` with origin `api`. `None` if `main` holds these files already."""
-    archive_size = archive_path.stat().st_size
+    """Stream each validated entry of `manifest` straight from `archive_path` into Git blobs,
+    then commit them on `main` with origin `api`. `None` if `main` holds these files already."""
+    placed: list[PlaceSourceBlob] = []
     with archive_path.open("rb") as raw:
-        _scan_tar_stream(raw, archive_size)
-    placed: dict[str, PlaceSourceBlob] = {}
-    dir_prefixes: set[str] = set()
-    try:
-        with tarfile.open(archive_path, mode="r|") as archive:
-            for member in archive:
-                if member.isdir():
-                    continue
-                name, path = _checked_member(
-                    member, seen=placed, dir_prefixes=dir_prefixes, archive_size=archive_size
-                )
-                content: object = archive.extractfile(member)
-                if not isinstance(content, io.IOBase):
-                    raise _refused(_Refusal.MEMBER_KIND)
-                with content:
-                    blob = store.store_blob_stream(content, size=member.size)
-                placed[name] = PlaceSourceBlob(path, blob)
-    except tarfile.TarError as error:
-        raise _refused(_Refusal.ARCHIVE) from error
-    if not placed:
-        raise _refused(_Refusal.EMPTY)
-    changes = tuple(placed[name] for name in sorted(placed))
-    return _publish_changes(store, main, changes, description)
+        for entry in manifest.entries:
+            raw.seek(entry.offset)
+            blob = store.store_blob_stream(_BoundedFileSlice(raw, entry.size), size=entry.size)
+            placed.append(PlaceSourceBlob(entry.path, blob))
+    return _publish_changes(store, main, tuple(placed), description)
 
 
 def _publish_changes(

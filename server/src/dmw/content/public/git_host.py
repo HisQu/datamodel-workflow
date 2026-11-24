@@ -36,8 +36,9 @@ from dmw.content.git_host.source_imports import (
 from dmw.content.git_host.source_versions import SourceVersionReads, SourceVersionTree
 from dmw.content.git_host.uploads import (
     UploadedFile,
+    UploadManifest,
+    parse_upload_archive,
     read_upload_archive,
-    validate_upload_archive,
 )
 from dmw.content.git_host.workspaces import (
     MountedSource,
@@ -83,13 +84,14 @@ __all__ = [
     "UpdatePolicy",
     "UpdateRequest",
     "UpdateRequestState",
+    "UploadManifest",
     "UploadedFile",
     "UpstreamCredentials",
     "UpstreamLease",
     "WorkspaceService",
     "WorkspaceView",
     "device_branch",
+    "parse_upload_archive",
     "read_upload_archive",
     "user_branch",
-    "validate_upload_archive",
 ]

@@ -7,6 +7,7 @@ in pages, and one large file on its own. Nothing outside the turn's own inputs i
 from __future__ import annotations
 
 from fastapi import APIRouter, Request, Response
+from fastapi.responses import StreamingResponse
 
 from dmw.api.problem_responses import error_response
 from dmw.api.request_ids import request_id_of
@@ -67,12 +68,16 @@ def file_set_router(path: str) -> APIRouter:
         if isinstance(reader, Response):
             return reader
         try:
-            data = await reader.threads.file_sets.content(
+            size, chunks = await reader.threads.file_sets.content_stream(
                 reader.turn_id, reader.connector_id, input_name, file_path
             )
         except DmwError as error:
             return _problem(request, error)
-        return Response(content=data, media_type="application/octet-stream")
+        return StreamingResponse(
+            chunks,
+            media_type="application/octet-stream",
+            headers={"Content-Length": str(size)},
+        )
 
     return router
 

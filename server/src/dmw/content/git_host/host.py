@@ -60,7 +60,7 @@ if TYPE_CHECKING:
     )
     from dmw.content.git_host.ports import UpstreamCredentials
     from dmw.content.git_host.ref_events import RefEventLogs
-    from dmw.content.git_host.uploads import UploadedFile
+    from dmw.content.git_host.uploads import UploadedFile, UploadManifest
     from dmw.content.git_host.upstream_git import FetchLimits
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.versioning.ports import (
@@ -335,6 +335,7 @@ class GitRepositoryHost:
         self,
         repository_id: CollectionId,
         archive_path: Path,
+        manifest: UploadManifest,
         description: CommitDescription,
     ) -> GitObjectId | None:
         """Stream an uncompressed tar on disk straight into Git blobs and commit them as
@@ -344,7 +345,11 @@ class GitRepositoryHost:
             return await finish_despite_cancellation(
                 asyncio.to_thread(
                     lambda: publish_upload_archive(
-                        self._provider.open(repository_id), main, archive_path, description
+                        self._provider.open(repository_id),
+                        main,
+                        archive_path,
+                        manifest,
+                        description,
                     )
                 )
             )

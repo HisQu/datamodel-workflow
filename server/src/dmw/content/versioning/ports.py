@@ -313,6 +313,13 @@ class VersionStore(Protocol):
         """The blob's exact bytes, or `None` if no blob has this ID."""
         ...
 
+    def open_blob_stream(
+        self, blob: GitObjectId, *, chunk_size: int = 65_536
+    ) -> Iterator[bytes] | None:
+        """Stream the blob's bytes in chunks without buffering a large loose blob whole,
+        or `None` if no blob has this ID."""
+        ...
+
     def list_files(self, commit: GitObjectId, directory: RepositoryPath | None) -> list[StoredFile]:
         """Every file under `directory` (the whole tree for `None`), sorted by path."""
         ...

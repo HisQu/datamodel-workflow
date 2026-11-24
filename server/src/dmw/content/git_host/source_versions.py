@@ -19,7 +19,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.versioning.ports import TreeEntry
@@ -84,14 +84,7 @@ class SourceVersionReads:
     ) -> bytes:
         """The bytes of one selected file of the commit; `RESOURCE_NOT_FOUND` for anything
         else, so an ID alone never grants a read."""
-        found = await self.tree(version, paths)
-        if not any(
-            entry.object_id == object_id and is_selected(entry.path, found.paths)
-            for entry in found.entries
-            if entry.mode in FILE_MODES
-        ):
-            message = "That object is not a selected file of this source version."
-            raise _not_found(message)
+        await self._require_selected_blob(version, paths, object_id)
 
         def read() -> bytes | None:
             return self._host.provider.open(version.collection_id).read_blob(object_id)
@@ -100,6 +93,33 @@ class SourceVersionReads:
         if content is None:
             raise DmwError(ErrorCode.STORED_CONTENT_INVALID, "A source file's object is missing.")
         return content
+
+    async def open_blob_stream(
+        self, version: CollectionVersionRef, paths: Sequence[str], object_id: GitObjectId
+    ) -> Iterator[bytes]:
+        """A chunk iterator over one selected file's bytes; `RESOURCE_NOT_FOUND` for
+        anything outside the selection."""
+        await self._require_selected_blob(version, paths, object_id)
+
+        def open_stream() -> Iterator[bytes] | None:
+            return self._host.provider.open(version.collection_id).open_blob_stream(object_id)
+
+        stream = await asyncio.to_thread(open_stream)
+        if stream is None:
+            raise DmwError(ErrorCode.STORED_CONTENT_INVALID, "A source file's object is missing.")
+        return stream
+
+    async def _require_selected_blob(
+        self, version: CollectionVersionRef, paths: Sequence[str], object_id: GitObjectId
+    ) -> None:
+        found = await self.tree(version, paths)
+        if not any(
+            entry.object_id == object_id and is_selected(entry.path, found.paths)
+            for entry in found.entries
+            if entry.mode in FILE_MODES
+        ):
+            message = "That object is not a selected file of this source version."
+            raise _not_found(message)
 
     def _read(self, version: CollectionVersionRef, paths: tuple[str, ...]) -> SourceVersionTree:
         store = self._host.provider.open(version.collection_id)

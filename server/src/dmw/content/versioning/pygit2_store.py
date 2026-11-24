@@ -53,6 +53,8 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import CollectionId
 
 _REFERENCE_LOG_MESSAGE: Final = "dmw: update"
+_BLOB_STREAM_CHUNK_BYTES: Final = 65_536
+"""Chunk size for streamed loose blobs: large enough for hashlib and zlib to release the GIL."""
 _DELTA_KINDS: Final[Mapping[DeltaStatus, FileChangeKind]] = {
     DeltaStatus.ADDED: FileChangeKind.ADDED,
     DeltaStatus.MODIFIED: FileChangeKind.MODIFIED,
@@ -289,6 +291,29 @@ class Pygit2VersionStore:
                 return None
             return stored_object.data
 
+    def open_blob_stream(
+        self, blob: GitObjectId, *, chunk_size: int = _BLOB_STREAM_CHUNK_BYTES
+    ) -> Iterator[bytes] | None:
+        with _git_errors("read blob"):
+            oid = _oid(blob)
+            if not self._repository.odb.exists(oid):
+                return None
+            kind, _size = self._repository.odb.read_header(oid)
+            if kind != pygit2.enums.ObjectType.BLOB:
+                return None
+            loose = (
+                Path(self._repository.path)
+                / "objects"
+                / blob.hexadecimal[:2]
+                / blob.hexadecimal[2:]
+            )
+            if loose.is_file():
+                return _stream_loose_blob(loose, chunk_size=chunk_size)
+            stored_object: object = self._repository.get(oid)
+            if not isinstance(stored_object, pygit2.Blob):
+                return None
+            return _chunk_bytes(stored_object.data, chunk_size=chunk_size)
+
     def list_files(self, commit: GitObjectId, directory: RepositoryPath | None) -> list[StoredFile]:
         return sorted(self.iter_files(commit, directory), key=lambda stored_file: stored_file.path)
 
@@ -470,10 +495,6 @@ def _object_id(oid: pygit2.Oid) -> GitObjectId:
     return GitObjectId(str(oid))
 
 
-_BLOB_STREAM_CHUNK_BYTES: Final = 65_536
-"""Chunk size for streamed loose blobs: large enough for hashlib and zlib to release the GIL."""
-
-
 def _write_loose_blob_stream(
     repository_path: Path, stream: io.IOBase, *, size: int, durable: bool
 ) -> GitObjectId:
@@ -541,6 +562,7 @@ def _publish_loose_blob(objects_dir: Path, temp_path: Path, hex_id: str, *, dura
     if target.exists():
         temp_path.unlink(missing_ok=True)
         return
+    created_dir = not target_dir.exists()
     target_dir.mkdir(parents=True, exist_ok=True)
     try:
         temp_path.replace(target)
@@ -550,8 +572,54 @@ def _publish_loose_blob(objects_dir: Path, temp_path: Path, hex_id: str, *, dura
         temp_path.unlink(missing_ok=True)
         return
     if durable and os.name != "nt":
-        dir_fd = os.open(target_dir, os.O_RDONLY)
-        try:
-            os.fsync(dir_fd)
-        finally:
-            os.close(dir_fd)
+        _fsync_directory(target_dir)
+        if created_dir:
+            _fsync_directory(objects_dir)
+
+
+def _fsync_directory(directory: Path) -> None:
+    dir_fd = os.open(directory, os.O_RDONLY)
+    try:
+        os.fsync(dir_fd)
+    finally:
+        os.close(dir_fd)
+
+
+def _stream_loose_blob(path: Path, *, chunk_size: int) -> Iterator[bytes]:
+    """Stream-decompress a loose Git blob without materializing it in memory."""
+    decompressor = zlib.decompressobj()
+    header_done = False
+    header_buffer = bytearray()
+    with path.open("rb") as raw:
+        while compressed := raw.read(chunk_size):
+            plain = decompressor.decompress(compressed)
+            if not plain:
+                continue
+            if not header_done:
+                header_buffer.extend(plain)
+                nul = header_buffer.find(b"\x00")
+                if nul < 0:
+                    continue
+                header_done = True
+                remainder = bytes(header_buffer[nul + 1 :])
+                header_buffer.clear()
+                if remainder:
+                    yield remainder
+            else:
+                yield plain
+        tail = decompressor.flush()
+        if tail:
+            if not header_done:
+                header_buffer.extend(tail)
+                nul = header_buffer.find(b"\x00")
+                if nul >= 0:
+                    remainder = bytes(header_buffer[nul + 1 :])
+                    if remainder:
+                        yield remainder
+            else:
+                yield tail
+
+
+def _chunk_bytes(data: bytes, *, chunk_size: int) -> Iterator[bytes]:
+    for offset in range(0, len(data), chunk_size):
+        yield data[offset : offset + chunk_size]

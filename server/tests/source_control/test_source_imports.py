@@ -22,8 +22,8 @@ from dmw.content.public.git_host import (
     UpdatePolicy,
     UpdateRequestState,
     UploadedFile,
+    parse_upload_archive,
     read_upload_archive,
-    validate_upload_archive,
 )
 from dmw.content.versioning.ports import RepositoryPath
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -290,6 +290,18 @@ def _tar_with_negative_size() -> bytes:
     return _raw_header(b"a.txt", size_field=negative_base256, typeflag=b"0") + b"\x00" * 1024
 
 
+def _tar_with_extension_type(typeflag: bytes) -> bytes:
+    payload = b"11 x=y\n"
+    padded = payload + b"\x00" * (512 - len(payload))
+    ext_hdr = _raw_header(
+        b"PaxHeader/a.txt",
+        size_field=f"{len(payload):011o}\x00".encode("ascii"),
+        typeflag=typeflag,
+    )
+    file_hdr = _raw_header(b"a.txt", size_field=b"00000000001\x00", typeflag=b"0")
+    return ext_hdr + padded + file_hdr + b"x" + b"\x00" * 511 + b"\x00" * 1024
+
+
 @pytest.mark.parametrize(
     ("body", "rule"),
     [
@@ -299,6 +311,7 @@ def _tar_with_negative_size() -> bytes:
         (_tar({"a.txt": b"A", "./a.txt": b"B"}), "duplicate_path"),
         (_tar({"a": b"A", "a/b.txt": b"B"}), "path_conflict"),
         (_tar({"a/b.txt": b"B", "a": b"A"}), "path_conflict"),
+        (_tar({"a": b"1", "a-1": b"2", "a.txt": b"3", "a/b.txt": b"4"}), "path_conflict"),
         (_tar({"../a.txt": b"A"}), "source_path"),
         (_tar({"a\\b.txt": b"A"}), "source_path"),
         (_tar({"big.txt": b"x" * 10}, sparse_size=2 * 1024 * 1024), "member_kind"),
@@ -307,6 +320,8 @@ def _tar_with_negative_size() -> bytes:
         (_tar_without_end_blocks({"a.txt": b"A"}) + b"X" * 512, "archive"),
         (_tar_with_oversized_pax(), "archive"),
         (_tar_with_negative_size(), "archive"),
+        (_tar_with_extension_type(b"X"), "member_kind"),
+        (_tar_with_extension_type(b"g"), "member_kind"),
     ],
     ids=[
         "not_tar",
@@ -315,6 +330,7 @@ def _tar_with_negative_size() -> bytes:
         "duplicate",
         "file_then_child",
         "child_then_file",
+        "ascii_neighbor_conflict",
         "parent",
         "backslash",
         "sparse",
@@ -323,6 +339,8 @@ def _tar_with_negative_size() -> bytes:
         "trailing_corrupt_header",
         "oversized_pax",
         "negative_size",
+        "solaris_pax",
+        "global_pax",
     ],
 )
 async def test_a_streamed_upload_archive_refuses_anything_but_plain_files(
@@ -332,7 +350,7 @@ async def test_a_streamed_upload_archive_refuses_anything_but_plain_files(
     archive_path.write_bytes(body)
 
     with pytest.raises(DmwError) as raised:
-        validate_upload_archive(archive_path)
+        parse_upload_archive(archive_path)
 
     assert raised.value.code is ErrorCode.INVALID_VALUE
     assert raised.value.details["rule"] == rule
@@ -355,12 +373,12 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     async def allow() -> None:
         return None
 
-    first_count = validate_upload_archive(first_tar)
-    assert first_count == 2
+    first_manifest = parse_upload_archive(first_tar)
+    assert len(first_manifest.entries) == 2
     created = await setup.imports.upload_archive(
         corpus_id=corpus,
         archive_path=first_tar,
-        file_count=first_count,
+        manifest=first_manifest,
         workflow=WORKFLOW,
         actor=ACTOR,
         authorize_creation=allow,
@@ -368,7 +386,7 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     unchanged = await setup.imports.upload_archive(
         corpus_id=corpus,
         archive_path=first_tar,
-        file_count=first_count,
+        manifest=first_manifest,
         workflow=WORKFLOW,
         actor=ACTOR,
         authorize_creation=allow,
@@ -376,7 +394,7 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     changed = await setup.imports.upload_archive(
         corpus_id=corpus,
         archive_path=second_tar,
-        file_count=validate_upload_archive(second_tar),
+        manifest=parse_upload_archive(second_tar),
         workflow=WORKFLOW,
         actor=ACTOR,
         authorize_creation=allow,
@@ -394,6 +412,9 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     stored = store.read_file(changed.commit, RepositoryPath("Berichte/zwei.md"))
     assert stored is not None
     assert store.read_blob(stored.blob) == b"# zwei, neu\n"
+    stream = store.open_blob_stream(stored.blob, chunk_size=4)
+    assert stream is not None
+    assert b"".join(stream) == b"# zwei, neu\n"
 
 
 async def test_two_first_uploads_at_once_create_one_upload_source(tmp_path: Path) -> None:
