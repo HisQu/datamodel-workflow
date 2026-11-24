@@ -28,6 +28,8 @@ export interface AnnotationSpanLane<T extends AnnotationEntityLike> {
   label: string;
   /** The chip's width in pixels. */
   chip: number;
+  /** How far the chip moves off the words' centre to stay within the text, in pixels. */
+  shift?: number;
   lane: number;
 }
 
@@ -108,8 +110,8 @@ export function buildAnnotationTextSegments<T extends AnnotationEntityLike>(
 const MARK_GAP_PX = 4;
 
 /** Where a mark reaches on its line: its words, or its chip where the chip is wider. */
-function reachOf(piece: { left: number; right: number; chip: number }): readonly [number, number] {
-  const centre = (piece.left + piece.right) / 2;
+function reachOf(piece: { left: number; right: number; chip: number; shift?: number }): readonly [number, number] {
+  const centre = (piece.left + piece.right) / 2 + (piece.shift ?? 0);
   return [Math.min(piece.left, centre - piece.chip / 2), Math.max(piece.right, centre + piece.chip / 2)];
 }
 

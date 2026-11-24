@@ -199,7 +199,12 @@ export default function AnnotationTextEditor({
           // Each line's mark names its kind whole, as Daniel's viewer does.
           const label = labelNames?.get(annotation.type) ?? annotation.type;
           const chip = chipWidth(label, measure);
-          for (const [top, bounds] of lines) measured.push({ annotation, top, ...bounds, label, chip });
+          for (const [top, bounds] of lines) {
+            // A chip wider than its words stays within the text at its edges.
+            const start = (bounds.left + bounds.right - chip) / 2;
+            const shift = Math.max(-start, Math.min(0, box.width - start - chip));
+            measured.push({ annotation, top, ...bounds, label, chip, shift });
+          }
         }
         const packed = assignAnnotationSpanLanes(measured);
         if (pass === 1) {
@@ -362,7 +367,7 @@ export default function AnnotationTextEditor({
           const interactive = editable || mark !== undefined || noteIdOf(annotation) !== undefined;
           // One mark style for the document page, a statement's (a button) and an annotation's alike.
           const content = <><span aria-hidden="true" className="app-mark-line" /><span className="app-mark-chip">{label}</span></>;
-          const style = { ...markColorStyle(option), left: piece.left, width: piece.right - piece.left, top: piece.bottom + MARK_OFFSET_PX + lane * MARK_LANE_PX };
+          const style = { ...markColorStyle(option), "--chip-shift": `${String(piece.shift ?? 0)}px`, left: piece.left, width: piece.right - piece.left, top: piece.bottom + MARK_OFFSET_PX + lane * MARK_LANE_PX };
           const className = classNames("app-mark z-10 select-none appearance-none", interactive && "cursor-pointer", highlighted && "app-mark-highlighted", (annotation.problems?.length ?? 0) > 0 && "app-mark-refused");
           const hover = tooltip.hoverProps([annotation]);
           if (!interactive) return <span key={`${annotation.id}-${continuation}`} data-annotation-id={annotation.id} aria-hidden="true" style={style} className={className} {...hover}>{content}</span>;
