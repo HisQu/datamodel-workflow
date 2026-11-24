@@ -155,13 +155,12 @@ def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
 
 
 def test_a_local_upload_follows_maximum_upload_bytes_not_maximum_import_bytes(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Spec: content.md D-18: local folder uploads stream under content.hosting.maximum_upload_bytes
     # (1 GiB default), separate from content.maximum_import_bytes (JSON Lines).
-    overrides = (
-        "\n[content]\nmaximum_import_bytes = 500\n[content.hosting]\nmaximum_upload_bytes = 20000\n"
-    )
+    monkeypatch.setenv("DMW_CONTENT__MAXIMUM_IMPORT_BYTES", "500")
+    overrides = "\n[content.hosting]\nmaximum_upload_bytes = 20000\n"
     with live_server(tmp_path, overrides) as live:
         corpus = _corpus(live)
         path = f"/api/corpora/{corpus}/source-imports"
