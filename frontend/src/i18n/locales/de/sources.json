@@ -88,7 +88,11 @@
     "regest": {
       "acceptedCount_one": "{{count}} angenommen",
       "acceptedCount_other": "{{count}} angenommen",
-      "anchorProblems": {"ambiguous": "mehr als eine Stelle passt", "invalid": "die aufgezeichnete Stelle passt nicht zum Text", "missing": "keine Stelle im Text aufgezeichnet"},
+      "anchorProblems": {
+        "ambiguous": "mehr als eine Stelle passt",
+        "invalid": "die aufgezeichnete Stelle passt nicht zum Text",
+        "missing": "keine Stelle im Text aufgezeichnet"
+      },
       "dated": "datiert {{years}}",
       "entityAnnotations": "Entitätsannotation",
       "hideWhich": "Welche ausblenden",

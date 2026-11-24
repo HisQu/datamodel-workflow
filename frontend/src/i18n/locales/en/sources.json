@@ -88,7 +88,11 @@
     "regest": {
       "acceptedCount_one": "{{count}} accepted",
       "acceptedCount_other": "{{count}} accepted",
-      "anchorProblems": {"ambiguous": "more than one place fits", "invalid": "the recorded place does not match the text", "missing": "no place in the text recorded"},
+      "anchorProblems": {
+        "ambiguous": "more than one place fits",
+        "invalid": "the recorded place does not match the text",
+        "missing": "no place in the text recorded"
+      },
       "dated": "dated {{years}}",
       "entityAnnotations": "Entity annotations",
       "hideWhich": "Hide which",
