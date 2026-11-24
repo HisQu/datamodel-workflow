@@ -4,7 +4,6 @@ exit. In process, with fictional bodies; nothing listens on a port."""
 
 from __future__ import annotations
 
-import asyncio
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -34,15 +33,14 @@ GIB = 1024 * 1024 * 1024
 def _request(
     chunks: Iterable[bytes], *, declared: int | None = None, trickle: bool = False
 ) -> Request:
-    """A POST whose body arrives as `chunks`; with `trickle`, a byte every 0.2 s after them,
-    without end."""
+    """A POST whose body arrives as `chunks`; with `trickle`, one byte at each read after
+    them, without end: never idle, never done."""
     pending = list(chunks)
 
     async def receive() -> Message:
         if pending:
             return {"type": "http.request", "body": pending.pop(0), "more_body": True}
         if trickle:
-            await asyncio.sleep(0.2)
             return {"type": "http.request", "body": b"x", "more_body": True}
         return {"type": "http.request", "body": b"", "more_body": False}
 
@@ -141,7 +139,11 @@ async def test_an_upload_still_arriving_at_its_deadline_is_refused_and_removed(
     # Spec: the package contract (point 4): a total receive deadline per upload, not only the
     # proxy's inactivity timeout: a body that keeps trickling in is cut off as well. On
     # expiry the reservation is released and the file removed.
-    limits = replace(ONE_AT_A_TIME, receive_deadline_seconds=1)
+    # Room for whatever arrives in that second, so only the deadline can end it.
+    room = 64 * 1024 * 1024
+    limits = replace(
+        ONE_AT_A_TIME, receive_deadline_seconds=1, maximum_bytes=room, staging_bytes=room
+    )
     request = _request([BODY], trickle=True)
 
     with pytest.raises(DmwError) as raised:
