@@ -70,12 +70,12 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     if (way === BY_HAND && next !== BY_HAND) requestClose(() => { setWay(next); });
     else setWay(next);
   };
-  const [message, setMessage] = useState(() => preparedMessage(intent, t));
+  const [message, setMessage] = useState(() => (intent.kind === "author" ? intent.message : undefined) ?? preparedMessage(intent, t));
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   const newThread = useNewThread(projectId);
   const preparation = useThreadPreparation();
-  const startIn = intent.kind === "author" ? (target: string) => { preparation.prepare({ ...intent, projectId: target }, { inPlace: true }); } : undefined;
+  const startIn = intent.kind === "author" ? (target: string) => { preparation.prepare({ ...intent, projectId: target, message }, { inPlace: true }); } : undefined;
   const refused = submission.status === "failed" && submission.error.kind === "problem" ? refusalOfProblem(submission.error.problem.details) : null;
 
   if (newThread.status === "checking") return <LoadStatus state={{ status: "loading" }} loadingLabel={t("common.loading")} />;

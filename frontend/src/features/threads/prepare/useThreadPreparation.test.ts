@@ -46,3 +46,11 @@ it("becomes the tab's current place when asked, as /threads becomes a new Thread
   preparation().prepare({ kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null }, { inPlace: true });
   expect(workspaceOpen).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/threads\/new\?/), { placement: "active", replace: true });
 });
+
+// Spec: IM-PROJECTS (24 Nov): a preparation moved to the project the person chose replaces the refused one in its
+// tab, whatever the content-opening choice.
+it("moves a preparation in place in its own tab, also when it has a context", () => {
+  workspaceOpen.mockClear();
+  preparation().prepare({ kind: "author", projectId: "fictional-project", returnTo: "/workflows", itemKind: "step", draft: null, name: "" }, { inPlace: true });
+  expect(workspaceOpen).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/threads\/new\?/), { placement: "active", replace: true });
+});

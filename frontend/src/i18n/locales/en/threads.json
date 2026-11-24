@@ -746,7 +746,7 @@
     "titleMatch": "Title"
   },
   "start": {
-    "chooseProject": "Work in one of your projects instead. DMW's items are there too, to build on.",
+    "chooseProject": "Work in one of your projects instead:",
     "coreReadOnly": "This is DMW's own project. For now it can only be read, so nothing can be started here. Start your work in <projects>one of your projects</projects>."
   },
   "status": {

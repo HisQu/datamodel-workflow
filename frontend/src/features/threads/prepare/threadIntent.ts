@@ -66,6 +66,8 @@ export interface AuthorIntent extends IntentBase {
   /** A form's unsaved draft to carry over, as JSON; `null` to start empty. */
   readonly draft: unknown;
   readonly name: string;
+  /** The person's own message, kept when the preparation moves to another project; the prepared one otherwise. */
+  readonly message?: string;
 }
 
 /** Open, edit or ask about one item at its exact version: one surface (SB-10, SB-16, ADR-0031 D2). */

@@ -4,7 +4,7 @@ import type { Decision } from "../../../api/access/decisions";
 import ProjectList from "../../../projects/list/ProjectList";
 import { useProjects } from "../../../projects/projectContext";
 import { useWritableProjects } from "../../../projects/writableProjects";
-import BlockedState from "../../../ui/feedback/BlockedState";
+import BlockedState, { RefusalWords } from "../../../ui/feedback/BlockedState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -48,11 +48,9 @@ function WritableChoice({ onChoose, fallback }: { onChoose: (projectId: string) 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   if (state.value.length === 0) return fallback;
   return (
-    <div className="space-y-2 text-sm">
-      <p className="font-semibold">{t("refusals.dmw_core")}</p>
-      <p className="app-text-muted">{t("threads.start.chooseProject")}</p>
+    <RefusalWords need={t("refusals.dmw_core")} who={t("threads.start.chooseProject")}>
       <ProjectList projects={state.value} onChoose={onChoose} />
-    </div>
+    </RefusalWords>
   );
 }
 

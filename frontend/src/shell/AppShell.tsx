@@ -46,7 +46,7 @@ function Workspace({ browser, tabRoutes, accountId }: AppShellProps) {
   const owner = useWorkspaceOwner(browser, accountId);
 
   return (
-    <ProjectProvider workedIn={owner.snapshot.activeProject}>
+    <ProjectProvider workedIn={owner.snapshot.activeProject} onKept={owner.controller.keepWorkProject}>
       <WorkspaceContext.Provider value={owner.chrome}>
         <ProjectScopeProvider projectId={owner.snapshot.activeProject} outOfReach={null}>
           <IssueReportProvider>

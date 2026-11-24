@@ -17,8 +17,10 @@ export function useWritableProjects(): LoadHandle<readonly ProjectSummary[]> {
   );
   const load = useCallback(async (signal: AbortSignal) => {
     if (candidates === null) return [];
-    const overviews = await Promise.all(candidates.map(({ projectId }) => readOverview(projectId, decisionsRevision(projectId), signal)));
-    return overviews.filter((overview) => isAllowed(overviewDecision(overview, "propose_change"))).map((overview) => overview.project);
+    // A project whose overview can't be read (access ended meanwhile) is no destination; the others still are.
+    const writable = await Promise.all(candidates.map(({ projectId }) => readOverview(projectId, decisionsRevision(projectId), signal)
+      .then((overview) => isAllowed(overviewDecision(overview, "propose_change")), () => false)));
+    return candidates.filter((_, index) => writable[index] === true);
   }, [candidates, readOverview, decisionsRevision]);
   const handle = useLoad(load);
   return projects.status === "loaded" ? handle : { ...handle, state: projects };

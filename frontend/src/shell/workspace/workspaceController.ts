@@ -205,6 +205,9 @@ export class WorkspaceController {
     }
   }
 
+  /** The projects' owner keeps the project last worked in, never DMW's own, which is read-only (IM-PROJECTS, 24 Nov). */
+  readonly keepWorkProject = (projectId: string): void => { this.lastActiveProject = projectId; };
+
   /** A section in the top bar (Q3): the newest tab of that section, or a new one; `newTab` always opens one. */
   openSection(place: AppPath, newTab: boolean): void {
     const path = addressFrom(this.projectOfTab(null) ?? this.lastActiveProject, place);
@@ -479,7 +482,6 @@ export class WorkspaceController {
     const next = this.readSnapshot();
     if (sameSnapshot(next, this.snapshot)) return;
     this.snapshot = next;
-    if (next.activeProject !== null) this.lastActiveProject = next.activeProject;
     for (const listener of this.listeners) listener();
   }
 

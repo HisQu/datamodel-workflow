@@ -35,6 +35,8 @@ vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn()
 const CORE: ProjectSummary = { projectId: "dmw", name: "DMW", installationOwned: true, basis: null };
 const WORKSHOP: ProjectSummary = { projectId: "workshop", name: "Fictional workshop", installationOwned: false, basis: null };
 const READING: ProjectSummary = { projectId: "reading", name: "Fictional reading room", installationOwned: false, basis: null };
+/** A project whose access ended after the list was read: its overview is refused. */
+const GONE: ProjectSummary = { projectId: "gone", name: "Fictional closed archive", installationOwned: false, basis: null };
 
 const allowed = (projectId: string): Decision<AccessRefusal> => ({ refusal: null, concern: null, remedy: null, projectId });
 const coreRefusal: Decision<AccessRefusal> = { refusal: "dmw_core", concern: "state", remedy: null, projectId: CORE.projectId };
@@ -48,7 +50,7 @@ function projectList(projects: readonly ProjectSummary[]): ProjectListValue {
   return {
     projects: { status: "loaded", value: projects },
     projectRefused: () => undefined,
-    readOverview: (projectId) => Promise.resolve({ project: projects.find((project) => project.projectId === projectId) ?? CORE, decisions: new Map([["propose_change", PROPOSE[projectId] ?? readerRefusal]]) }),
+    readOverview: (projectId) => projectId === GONE.projectId ? Promise.reject(new Error("refused")) : Promise.resolve({ project: projects.find((project) => project.projectId === projectId) ?? CORE, decisions: new Map([["propose_change", PROPOSE[projectId] ?? readerRefusal]]) }),
     mayChoose: () => true,
     reloadProjects: () => undefined,
     decisionsRevision: () => 0,
@@ -97,14 +99,15 @@ const buttons = (label: string) => [...host.querySelectorAll("button")].filter((
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 
 it("in DMW's own project, says it is read-only and offers by name only the projects the administrator may write to", async () => {
-  const projects = [CORE, WORKSHOP, READING];
+  const projects = [CORE, GONE, WORKSHOP, READING];
   await show(projects, preparationIn(CORE, projects));
   expect(host.textContent).toContain("refusals.dmw_core");
   expect(host.textContent).toContain("Fictional workshop");
   expect(host.textContent).not.toContain("Fictional reading room");
+  expect(host.textContent).not.toContain("Fictional closed archive");
   expect(buttons("threads.prepare.run.start")).toHaveLength(0);
   await act(async () => { buttons("Fictional workshop")[0]?.click(); await Promise.resolve(); });
-  expect(prepare).toHaveBeenCalledExactlyOnceWith(author(WORKSHOP.projectId), { inPlace: true });
+  expect(prepare).toHaveBeenCalledExactlyOnceWith({ ...author(WORKSHOP.projectId), message: "authoring.ask.newItem" }, { inPlace: true });
   expect(startThread).not.toHaveBeenCalled();
 });
 
@@ -138,13 +141,20 @@ it("turns the server's DMW-core refusal of a direct address or a stale tab into 
   const projects = [CORE, WORKSHOP];
   // The tab's decision was read before; the address names DMW's own project.
   await show(projects, preparationIn(WORKSHOP, projects, CORE.projectId));
+  const textarea = host.querySelector("textarea");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(textarea, "My own request");
+    textarea?.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
   await act(async () => { buttons("threads.prepare.run.start")[0]?.click(); await Promise.resolve(); });
   await settle();
   expect(host.textContent).toContain("refusals.dmw_core");
   expect(host.textContent).not.toContain("errors.permission_denied");
   expect(buttons("threads.prepare.run.start")).toHaveLength(0);
+  // The person's own message goes along; the refused preparation is replaced, not left open.
   await act(async () => { buttons("Fictional workshop")[0]?.click(); await Promise.resolve(); });
-  expect(prepare).toHaveBeenCalledExactlyOnceWith(author(WORKSHOP.projectId), { inPlace: true });
+  expect(prepare).toHaveBeenCalledExactlyOnceWith({ ...author(WORKSHOP.projectId), message: "My own request" }, { inPlace: true });
 });
 
 it("follows each tab's own project: DMW's own offers the choice while a writable one offers Start", async () => {

@@ -18,7 +18,7 @@ const OVERVIEWS = 16;
  * (`ProjectScopeProvider`); every scope of one project shares its overview's read, and a
  * project the server refused leaves the list for all of them.
  */
-export default function ProjectProvider({ workedIn, children }: { workedIn: string | null; children: ReactNode }) {
+export default function ProjectProvider({ workedIn, onKept, children }: { workedIn: string | null; onKept?: (projectId: string) => void; children: ReactNode }) {
   const { state: listed, reload } = useLoad(listProjects);
   const administrator = isAllowed(sessionDecision(useSession().session, "manage_installation"));
   const mayChoose = useCallback((project: ProjectSummary) => !project.installationOwned || administrator, [administrator]);
@@ -41,7 +41,11 @@ export default function ProjectProvider({ workedIn, children }: { workedIn: stri
   );
 
   const choosable = projects.status === "loaded" && workedIn !== null && projects.value.some((project) => project.projectId === workedIn && !project.installationOwned);
-  useEffect(() => { if (choosable) rememberLastProject(workedIn); }, [choosable, workedIn]);
+  useEffect(() => {
+    if (!choosable) return;
+    rememberLastProject(workedIn);
+    onKept?.(workedIn);
+  }, [choosable, workedIn, onKept]);
 
   const decisionsRevision = useCallback((projectId: string) => revisions.get(projectId) ?? 0, [revisions]);
   const decisionsChanged = useCallback((projectId: string) => {

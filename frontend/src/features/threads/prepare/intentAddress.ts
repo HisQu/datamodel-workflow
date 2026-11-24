@@ -63,8 +63,10 @@ function readIntent(value: unknown): ThreadIntent {
         ...(contentVersion === undefined ? {} : { contentVersion }),
       };
     }
-    case "author":
-      return { ...base, kind, itemKind: readOneOf(intent, "itemKind", ITEM_KINDS), draft: intent["draft"] ?? null, name: readString(intent, "name") };
+    case "author": {
+      const message = readOptionalString(intent, "message");
+      return { ...base, kind, itemKind: readOneOf(intent, "itemKind", ITEM_KINDS), draft: intent["draft"] ?? null, name: readString(intent, "name"), ...(message === undefined ? {} : { message }) };
+    }
     case "edit": {
       const carry = readOptionalString(intent, "carry");
       const within = readOptionalString(intent, "within");
