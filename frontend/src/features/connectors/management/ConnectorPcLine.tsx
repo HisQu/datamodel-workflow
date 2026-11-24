@@ -55,7 +55,7 @@ export default function ConnectorPcLine({ connector, onChanged, update, thisPcAc
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="app-title text-sm font-semibold">{connector.name}</span>
         <PcPresence connector={connector} />
-        {update === undefined ? null : <PcUpdate connectorId={connector.connectorId} offer={update} />}
+        {update === undefined ? null : <PcUpdate connectorId={connector.connectorId} pcName={connector.name} offer={update} />}
         {/* Where it isn't installed (any more), the installer (F153); the line says how to start it where it is. */}
         {connector.status.online || connector.hostedByServer ? null : (
           <ButtonLink to={appPaths.connectorSetup()} state={GUIDE_STARTS_AT_PAIRING} variant="primary" size="xs">

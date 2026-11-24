@@ -48,6 +48,7 @@
     "lastSeen": "Last seen {{when}}",
     "loadFailed": "Your PC list couldn't be loaded",
     "neverSeen": "Not connected yet",
+    "noInstallerFor": "Release {{version}} has no installer for the system of {{pc}} yet.",
     "noPc": "No PC is connected to your account yet.",
     "online": "Connected",
     "pairedAt": "Paired",
@@ -72,6 +73,7 @@
       "otherSetting": "What each agent may do without asking is its agent permission mode, set on the connector's page DMW on this PC. While this asks in the app, tools the agent runs follow that mode."
     },
     "update": "Update to {{version}}",
+    "updateCommandNote": "Paste it into a terminal on {{pc}}. It updates the DMW Connector there and keeps its pairing.",
     "updating": "Updating…",
     "useComputerName": "Use the computer's name ({{name}})",
     "yourPcs": "Your PCs"
@@ -151,6 +153,21 @@
       "updateNeeded": "Update the DMW Connector on {{pc}} to open its page from here."
     },
     "asking": "Asking {{pc}}…"
+  },
+  "presence": {
+    "aria": "{{status}}. Open Connectors",
+    "explanation": {
+      "connected": "The DMW Connector on {{pc}} is connected.",
+      "noneConnected": "None of your PCs is connected.",
+      "offline": "The DMW Connector on {{pc}} is not connected.",
+      "outdated": "{{pc}} runs DMW Connector {{running}}. Version {{version}} is available.",
+      "someConnected": "One of your PCs is connected. Which one this browser is on is not known yet."
+    },
+    "status": {
+      "connected": "Connector connected",
+      "offline": "Connector not connected",
+      "outdated": "Connector out of date"
+    }
   },
   "providers": {
     "addKeyOn": "Add a key on {{pc}}",

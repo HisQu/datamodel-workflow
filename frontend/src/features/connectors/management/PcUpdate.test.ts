@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { ENGLISH, GERMAN } from "../../../i18n/localeResources";
 import { FollowPcProvider, useFollowing } from "../pcPage/followPc";
+import type { UpdateOffer } from "./connectorUpdate";
 import PcUpdate from "./PcUpdate";
 
 const installConnectorUpdate = vi.fn<(connectorId: string) => Promise<"sent" | "no_answer" | "update_needed">>();
@@ -23,14 +24,19 @@ function Following({ children }: { children: ReactNode }) {
   return createElement(FollowPcProvider, { value: following.value }, children);
 }
 
-async function rendered(language: string, through: "tray" | "installer") {
+const WINDOWS_INSTALLER = { os: "windows", arch: "x86_64", kind: "installer", file: "dmw-connector-0.1.8.exe", size: 2e6, sha256: "ab", url: "https://dmw.example.invalid/0.1.8/windows" } as const;
+const TRAY_OFFER: UpdateOffer = { version: "0.1.8", through: "tray", install: { kind: "installer", download: WINDOWS_INSTALLER } };
+const LINUX_COMMAND = "curl -fsSL https://dmw.example.invalid/connector/install.sh | sh";
+const LINUX_OFFER: UpdateOffer = { version: "0.1.8", through: "installer", install: { kind: "command", command: LINUX_COMMAND } };
+
+async function rendered(language: string, offer: UpdateOffer) {
   const i18n = createInstance();
   await i18n.init({ lng: language, resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } }, interpolation: { escapeValue: false } });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
-    const line = createElement(PcUpdate, { connectorId: "fictional-pc", offer: { version: "0.1.8", through } });
+    const line = createElement(PcUpdate, { connectorId: "fictional-pc", pcName: "Fictional laptop", offer });
     root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(Following, null, line))));
     await Promise.resolve();
   });
@@ -51,7 +57,7 @@ it.each([
   ["de", "Auf 0.1.8 aktualisieren", "Wird aktualisiert …"],
 ])("one click asks the PC's tray to install, then says it is updating (%s)", async (language, label, updating) => {
   installConnectorUpdate.mockResolvedValue("sent");
-  const { container, unmount } = await rendered(language, "tray");
+  const { container, unmount } = await rendered(language, TRAY_OFFER);
   try {
     await click(container, label);
     expect(installConnectorUpdate).toHaveBeenCalledWith("fictional-pc");
@@ -62,24 +68,29 @@ it.each([
   }
 });
 
-it("offers the installer when the PC's connector can't be asked to update", async () => {
+// Spec: #226, #232: "Get" opens what to run for that release on that PC's own system, never the
+// setup, which a paired PC has finished.
+it("offers this release's Windows installer when the PC's connector can't be asked to update", async () => {
   installConnectorUpdate.mockResolvedValue("update_needed");
-  const { container, unmount } = await rendered("en", "tray");
+  const { container, unmount } = await rendered("en", TRAY_OFFER);
   try {
     await click(container, "Update to 0.1.8");
-    const link = [...container.querySelectorAll("a")].find((candidate) => candidate.textContent === "Get 0.1.8");
-    expect(link?.getAttribute("href")).toBe("/get-started");
+    await click(container, "Get 0.1.8");
+    const links = [...container.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+    expect(links).toEqual([WINDOWS_INSTALLER.url]);
   } finally {
     await unmount();
   }
 });
 
-it("offers a PC without a tray the installer at once, with no Update to click", async () => {
-  const { container, unmount } = await rendered("de", "installer");
+it("offers a Linux PC, which has no tray, the install command to paste there, with no Update to click", async () => {
+  const { container, unmount } = await rendered("de", LINUX_OFFER);
   try {
-    expect(container.querySelector("button")).toBeNull();
-    const link = [...container.querySelectorAll("a")].find((candidate) => candidate.textContent === "0.1.8 herunterladen");
-    expect(link?.getAttribute("href")).toBe("/get-started");
+    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["0.1.8 herunterladen"]);
+    expect(container.querySelector("a")).toBeNull();
+    await click(container, "0.1.8 herunterladen");
+    expect(container.textContent).toContain(LINUX_COMMAND);
+    expect(container.textContent).toContain("Terminal auf Fictional laptop");
   } finally {
     await unmount();
   }

@@ -1,21 +1,28 @@
+import type { ConnectorDownloads } from "../../../api/connectorReleasesApi";
 import type { ListedConnector } from "../../../api/connectorsApi";
+import { offerFor, releaseSystemOf, type SystemOffer } from "../connectorLinks";
 
 /**
  * What a PC's line offers when the server offers a newer connector release than the one that
  * runs there (F159): Update, which that PC's tray installs in one go, or, for a PC without a
- * tray (Linux, `updates/1` absent), the release's own installer or command.
+ * tray (Linux, `updates/1` absent), the release's own installer or command for that PC's
+ * system, never this browser's (#226, #232).
  */
 export interface UpdateOffer {
   readonly version: string;
   readonly through: "tray" | "installer";
+  /** What to run on that PC to get this release; also the tray's fallback. */
+  readonly install: SystemOffer;
 }
 
 /** `null` when nothing is newer, the PC is not connected, or its version is not known yet. */
-export function updateOffer(connector: ListedConnector, offeredVersion: string | null): UpdateOffer | null {
+export function updateOffer(connector: ListedConnector, offered: ConnectorDownloads | null): UpdateOffer | null {
   const running = connector.status.runningVersion;
-  if (offeredVersion === null || running === null || !connector.status.online || connector.hostedByServer) return null;
-  if (!isOlderRelease(running, offeredVersion)) return null;
-  return { version: offeredVersion, through: connector.device.platformOs === "linux" ? "installer" : "tray" };
+  const version = offered?.version ?? null;
+  if (offered === null || version === null || running === null || !connector.status.online || connector.hostedByServer) return null;
+  if (!isOlderRelease(running, version)) return null;
+  const { platformOs } = connector.device;
+  return { version, through: platformOs === "linux" ? "installer" : "tray", install: offerFor(offered, releaseSystemOf(platformOs)) };
 }
 
 const RELEASE_VERSION = /^(\d+)\.(\d+)\.(\d+)$/;

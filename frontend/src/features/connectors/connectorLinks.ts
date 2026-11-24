@@ -20,6 +20,13 @@ export function browserSystem(userAgent: string): string | null {
   return null;
 }
 
+const RELEASE_SYSTEMS: Readonly<Record<string, string>> = { win32: "windows", darwin: "darwin", linux: "linux" };
+
+/** A paired PC's system as the release job names it, from Node's name its connector reports (`win32`). */
+export function releaseSystemOf(platformOs: string): string | null {
+  return RELEASE_SYSTEMS[platformOs] ?? null;
+}
+
 /** What a system is offered first: the install command, its one installer, or nothing yet. */
 export type SystemOffer =
   | { readonly kind: "command"; readonly command: string }
