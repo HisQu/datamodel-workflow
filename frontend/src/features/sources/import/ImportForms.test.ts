@@ -284,8 +284,7 @@ describe("Lokal", () => {
   it("proposes a JSON Lines file for review where the person may not overwrite the corpus", async () => {
     fixture.importRoute = "proposal";
     await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
-    const records = file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}
-");
+    const records = file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");
     await pick([records], false);
     expect(document.body.textContent).toContain(i18n.t("sources.import.asProposal"));
 

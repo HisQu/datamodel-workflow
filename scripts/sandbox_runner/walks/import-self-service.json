@@ -3,6 +3,7 @@
   "segments": [
     {
       "actions": [
+        {"goto": "@workflows-api", "shot": "en-00-workflow-listing", "wait": 1500},
         {"goto": "@import", "wait": 2000},
         {"until": "Ingest text documents", "within": 180000},
         {"label": "Corpus", "select": "Letters", "shot": "en-01-local-form-before-first-upload"},

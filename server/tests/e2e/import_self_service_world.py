@@ -16,6 +16,7 @@ import sys
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
+from dmw.accounts import ProjectRole
 from tests.api.threads_setup import SEGMENTATION
 from tests.e2e.sandbox_seed import (
     ADA,
@@ -31,6 +32,8 @@ from tests.e2e.sandbox_seed import (
 )
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.seeding import DmwApiClient
 
 
@@ -49,7 +52,7 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
         ),
         "corpus_id",
     )
-    letter = {"key": "1/1", "text": "Ortwin Fabelmann, cleric, asks.", "metadata": {}}
+    letter: JsonValue = {"key": "1/1", "text": "Ortwin Fabelmann, cleric, asks.", "metadata": {}}
     administrator.json(
         "POST",
         f"/corpora/{corpus}/imports",
@@ -60,9 +63,13 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
             "documents": [letter],
         },
     )
-    konrad = approved_member(administrator, KONRAD, Membership(project, "contributor"))
-    clara = approved_member(administrator, CLARA, Membership(project, "reader"))
-    pages = {"import": f"/p/{quote(project, safe='@')}/documents/import"}
+    konrad = approved_member(administrator, KONRAD, Membership(project, ProjectRole.CONTRIBUTOR))
+    clara = approved_member(administrator, CLARA, Membership(project, ProjectRole.READER))
+    pages = {
+        "import": f"/p/{quote(project, safe='@')}/documents/import",
+        # What the form reads to tell DMW's import Workflow: its `from_basis` and `runs_in_project`.
+        "workflows-api": f"/api/projects/{quote(project, safe='@')}/content/workflows?query=Ingest",
+    }
     return Seed({"administrator": ada, "contributor": konrad, "reader": clara}, pages)
 
 
