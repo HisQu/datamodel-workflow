@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.git_host.upload_admission import UploadLimits
     from dmw.content.versioning.ports import CommitDescription, ReferenceName, VersionStore
     from dmw.kernel.refs import GitObjectId
 
@@ -65,26 +66,30 @@ class UploadManifest:
     """Validated, sorted, collision-free entries of one tar archive."""
 
     entries: tuple[UploadEntry, ...]
+    folder_count: int
+    """The folders the entries' paths imply: the trees a publication writes."""
 
 
-def read_upload_archive(body: bytes) -> tuple[UploadedFile, ...]:
+def read_upload_archive(body: bytes, limits: UploadLimits) -> tuple[UploadedFile, ...]:
     """The regular files of an uncompressed tar, by path. Folders are implied by the paths;
     links, devices, sparse files, duplicate paths, path-prefix collisions and an empty
     archive are refused (`invalid_value`)."""
-    manifest = _parse_tar_stream(io.BytesIO(body), len(body))
+    manifest = _parse_tar_stream(io.BytesIO(body), len(body), limits)
     return tuple(
         (entry.path, body[entry.offset : entry.offset + entry.size]) for entry in manifest.entries
     )
 
 
-def parse_upload_archive(archive_path: Path) -> UploadManifest:
+def parse_upload_archive(archive_path: Path, limits: UploadLimits) -> UploadManifest:
     """Validate an uncompressed tar on disk in one bounded pass without buffering file bodies."""
     archive_size = archive_path.stat().st_size
     with archive_path.open("rb") as raw:
-        return _parse_tar_stream(raw, archive_size)
+        return _parse_tar_stream(raw, archive_size, limits)
 
 
-def _parse_tar_stream(raw: io.BufferedIOBase | io.BytesIO, archive_size: int) -> UploadManifest:
+def _parse_tar_stream(
+    raw: io.BufferedIOBase | io.BytesIO, archive_size: int, limits: UploadLimits
+) -> UploadManifest:
     """Parse raw 512-byte POSIX/PAX tar blocks into a validated manifest. Rejects unsupported
     extensions (including global PAX `g` and Solaris `X`), oversized metadata, negative or
     truncated sizes, missing zero end blocks, trailing garbage, duplicates and path conflicts."""
@@ -97,6 +102,7 @@ def _parse_tar_stream(raw: io.BufferedIOBase | io.BytesIO, archive_size: int) ->
     pending_size: int | None = None
     seen: set[str] = set()
     entries: list[UploadEntry] = []
+    path_segments = 0
     while offset < archive_size:
         raw.seek(offset)
         block = raw.read(_BLOCK_SIZE)
@@ -104,7 +110,7 @@ def _parse_tar_stream(raw: io.BufferedIOBase | io.BytesIO, archive_size: int) ->
             raise _refused(_Refusal.ARCHIVE)
         if block == _ZERO_BLOCK:
             _finish_eof(raw, consecutive_extensions=consecutive_extensions)
-            return _finalized_manifest(entries)
+            return _finalized_manifest(entries, limits)
         _verify_header_checksum(block)
         size = _parse_tar_size(block[124:136])
         typeflag = block[156:157]
@@ -112,7 +118,7 @@ def _parse_tar_stream(raw: io.BufferedIOBase | io.BytesIO, archive_size: int) ->
             raise _refused(_Refusal.MEMBER_KIND)
         headers += 1
         if headers > _MAXIMUM_ARCHIVE_MEMBERS:
-            raise _refused(_Refusal.FILE_COUNT)
+            raise _refused(_Refusal.FILE_COUNT, MAXIMUM_UPLOADED_FILES)
         if typeflag in _EXTENSION_TYPES:
             consecutive_extensions += 1
             pending_path, pending_size = _read_extension(
@@ -138,6 +144,9 @@ def _parse_tar_stream(raw: io.BufferedIOBase | io.BytesIO, archive_size: int) ->
                     seen=seen,
                 )
                 entries.append(entry)
+                path_segments += entry.path.text.count("/") + 1
+                if path_segments > limits.maximum_path_segments:
+                    raise _refused(_Refusal.PATH_SEGMENTS, limits.maximum_path_segments)
             pending_path = None
             pending_size = None
             consecutive_extensions = 0
@@ -158,17 +167,37 @@ def _finish_eof(raw: io.BufferedIOBase | io.BytesIO, *, consecutive_extensions: 
             raise _refused(_Refusal.ARCHIVE)
 
 
-def _finalized_manifest(entries: list[UploadEntry]) -> UploadManifest:
+def _finalized_manifest(entries: list[UploadEntry], limits: UploadLimits) -> UploadManifest:
     if not entries:
         raise _refused(_Refusal.EMPTY)
     ordered = sorted(entries, key=lambda entry: entry.path.text)
     names = [entry.path.text for entry in ordered]
+    folders = _folder_count(names)
+    if folders > limits.maximum_folders:
+        raise _refused(_Refusal.FOLDER_COUNT, limits.maximum_folders)
     for index, name in enumerate(names):
         prefix = f"{name}/"
         pos = bisect_left(names, prefix, lo=index + 1)
         if pos < len(names) and names[pos].startswith(prefix):
             raise _refused(_Refusal.PATH_CONFLICT)
-    return UploadManifest(tuple(ordered))
+    return UploadManifest(tuple(ordered), folders)
+
+
+def _folder_count(sorted_names: Sequence[str]) -> int:
+    """The folders that sorted file paths imply. Paths that share a folder sort next to each
+    other, so each path adds the folders it does not share with the one before."""
+    folders = 0
+    previous: list[str] = []
+    for name in sorted_names:
+        parents = name.split("/")[:-1]
+        shared = 0
+        for mine, theirs in zip(parents, previous, strict=False):
+            if mine != theirs:
+                break
+            shared += 1
+        folders += len(parents) - shared
+        previous = parents
+    return folders
 
 
 def _build_file_entry(  # noqa: PLR0913 - one file's validated tar metadata
@@ -187,7 +216,7 @@ def _build_file_entry(  # noqa: PLR0913 - one file's validated tar metadata
     if name in seen:
         raise _refused(_Refusal.DUPLICATE_PATH)
     if len(seen) == MAXIMUM_UPLOADED_FILES:
-        raise _refused(_Refusal.FILE_COUNT)
+        raise _refused(_Refusal.FILE_COUNT, MAXIMUM_UPLOADED_FILES)
     path = SourceFilePath(name)
     seen.add(name)
     return UploadEntry(path=path, offset=data_offset, size=size)
@@ -388,11 +417,13 @@ class _Refusal(StrEnum):
     DUPLICATE_PATH = "An upload names a file twice."
     PATH_CONFLICT = "An upload cannot place a file both as a file and as a folder."
     FILE_COUNT = "An upload holds too many files."
+    FOLDER_COUNT = "An upload holds too many folders."
+    PATH_SEGMENTS = "An upload's paths are nested too deeply for its number of files."
     EMPTY = "An upload holds at least one file."
 
 
-def _refused(reason: _Refusal) -> DmwError:
+def _refused(reason: _Refusal, limit: int | None = None) -> DmwError:
     details: dict[str, JsonValue] = {"field": "upload", "rule": reason.name.lower()}
-    if reason is _Refusal.FILE_COUNT:
-        details["limit"] = MAXIMUM_UPLOADED_FILES
+    if limit is not None:
+        details["limit"] = limit
     return DmwError(ErrorCode.INVALID_VALUE, reason.value, details=details)

@@ -24,7 +24,9 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.connection_records import UpdatePolicy
 from dmw.content.git_host.host import MAXIMUM_NAME_LENGTH
 from dmw.content.git_host.model import MirrorIn
+from dmw.content.git_host.upload_admission import DiskHeadroom, publication_bytes
 from dmw.content.versioning.ports import CommitDescription
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -35,12 +37,12 @@ if TYPE_CHECKING:
     from dmw.content.git_host.connection_records import ConnectionState, SourceConnection
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.source_connections import SourceConnectionService
+    from dmw.content.git_host.upload_admission import UploadLimits
     from dmw.content.git_host.uploads import UploadedFile, UploadManifest
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 _FALLBACK_SOURCE_NAME: Final = "Source"
-_DEFAULT_MAXIMUM_UPLOAD_BYTES: Final = 1024 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,22 +79,28 @@ class SourceUpload:
 
 @final
 class SourceImports:
-    __slots__ = ("_connections", "_host", "_maximum_upload_bytes")
+    __slots__ = ("_connections", "_disk", "_host", "_upload_limits")
 
     def __init__(
         self,
         host: GitRepositoryHost,
         connections: SourceConnectionService,
         *,
-        maximum_upload_bytes: int = _DEFAULT_MAXIMUM_UPLOAD_BYTES,
+        upload_limits: UploadLimits,
     ) -> None:
         self._host = host
         self._connections = connections
-        self._maximum_upload_bytes = maximum_upload_bytes
+        self._upload_limits = upload_limits
+        self._disk = DiskHeadroom(host.root_directory, upload_limits.minimum_free_disk_bytes)
 
     @property
-    def maximum_upload_bytes(self) -> int:
-        return self._maximum_upload_bytes
+    def upload_limits(self) -> UploadLimits:
+        return self._upload_limits
+
+    @property
+    def disk(self) -> DiskHeadroom:
+        """The repositories' disk, which the HTTP layer stages upload bodies on as well."""
+        return self._disk
 
     async def from_cloud(
         self, *, project_id: ProjectId, request: CloudImport, actor: UserId
@@ -161,19 +169,30 @@ class SourceImports:
         actor: UserId,
         authorize_creation: Callable[[], Awaitable[None]],
     ) -> SourceUpload:
-        """Stream a validated uncompressed tar on disk into the corpus's upload source."""
-        source, created = await self._ensure_upload_source(
-            corpus_id=corpus_id,
-            workflow=workflow,
-            actor=actor,
-            authorize_creation=authorize_creation,
-        )
-        description = CommitDescription(
-            message=f"Upload {len(manifest.entries)} files", author=actor
-        )
-        commit = await self._host.commit_upload_archive(
-            source.source.collection_id, archive_path, manifest, description
-        )
+        """Stream a validated uncompressed tar on disk into the corpus's upload source, once
+        the repositories' disk keeps its floor after it and every other write promised to
+        it; refused, nothing is written."""
+        promised = publication_bytes(manifest)
+        self._disk.claim(promised)
+        try:
+            # A first upload's repository is made in a thread a cancellation cannot stop: the
+            # claim stays until it and its clean-up have finished.
+            source, created = await finish_despite_cancellation(
+                self._ensure_upload_source(
+                    corpus_id=corpus_id,
+                    workflow=workflow,
+                    actor=actor,
+                    authorize_creation=authorize_creation,
+                )
+            )
+            description = CommitDescription(
+                message=f"Upload {len(manifest.entries)} files", author=actor
+            )
+            commit = await self._host.commit_upload_archive(
+                source.source.collection_id, archive_path, manifest, description
+            )
+        finally:
+            self._disk.release(promised)
         return await self._finish_upload(source, created=created, commit=commit)
 
     async def _ensure_upload_source(

@@ -27,7 +27,7 @@ from dmw.content.public.git_host import (
 from dmw.content.versioning.ports import RepositoryPath
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
-from tests.source_control.git_harness import GitHostHarness
+from tests.source_control.git_harness import TEST_UPLOAD_LIMITS, GitHostHarness
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -67,7 +67,9 @@ class _Imports:
     def __init__(self, tmp_path: Path) -> None:
         self.harness = GitHostHarness(tmp_path)
         self.connections = self.harness.connections()
-        self.imports = SourceImports(self.harness.host, self.connections)
+        self.imports = SourceImports(
+            self.harness.host, self.connections, upload_limits=TEST_UPLOAD_LIMITS
+        )
 
     async def update_now(self, source: CollectionId, connection: str) -> ConnectionView:
         """A person's "Update now" to its end: asked, then fetched and answered by the
@@ -165,13 +167,15 @@ async def test_an_upload_becomes_the_next_commit_of_the_corpus_upload_source(
     corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
     assert await setup.imports.upload_source(corpus) is None
     first_files = read_upload_archive(
-        _tar({"Briefe/Größe 1.txt": b"eins\n", "./Briefe/zwei.md": b"# zwei\n"})
+        _tar({"Briefe/Größe 1.txt": b"eins\n", "./Briefe/zwei.md": b"# zwei\n"}),
+        TEST_UPLOAD_LIMITS,
     )
 
     created = await setup.upload(corpus, first_files)
     unchanged = await setup.upload(corpus, first_files)
     changed = await setup.upload(
-        corpus, read_upload_archive(_tar({"Briefe/zwei.md": b"# zwei, neu\n"}))
+        corpus,
+        read_upload_archive(_tar({"Briefe/zwei.md": b"# zwei, neu\n"}), TEST_UPLOAD_LIMITS),
     )
 
     assert (created.created_source, unchanged.created_source) == (True, False)
@@ -240,7 +244,7 @@ async def test_a_cloud_source_of_the_corpus_is_not_its_upload_source(tmp_path: P
 )
 async def test_an_upload_archive_holds_plain_files_only(body: bytes, rule: str) -> None:
     with pytest.raises(DmwError) as raised:
-        read_upload_archive(body)
+        read_upload_archive(body, TEST_UPLOAD_LIMITS)
 
     assert raised.value.code is ErrorCode.INVALID_VALUE
     assert raised.value.details["rule"] == rule
@@ -250,7 +254,7 @@ async def test_two_first_uploads_at_once_create_one_upload_source(tmp_path: Path
     # Spec: content.md D-18: the corpus's upload source is one source.
     setup = _Imports(tmp_path)
     corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
-    files = read_upload_archive(_tar({"a.txt": b"A\n"}))
+    files = read_upload_archive(_tar({"a.txt": b"A\n"}), TEST_UPLOAD_LIMITS)
 
     uploads = await asyncio.gather(setup.upload(corpus, files), setup.upload(corpus, files))
 
@@ -265,7 +269,9 @@ async def test_a_first_upload_without_permission_to_create_creates_nothing(
     corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
 
     with pytest.raises(DmwError) as raised:
-        await setup.upload(corpus, read_upload_archive(_tar({"a.txt": b"A\n"})), allow=False)
+        await setup.upload(
+            corpus, read_upload_archive(_tar({"a.txt": b"A\n"}), TEST_UPLOAD_LIMITS), allow=False
+        )
 
     assert raised.value.code is ErrorCode.PERMISSION_DENIED
     assert await setup.harness.host.list_repositories(PROJECT, CollectionKind.SOURCE) == []

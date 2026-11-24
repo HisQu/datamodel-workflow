@@ -3106,6 +3106,8 @@
   "sources.import.templates.headAndNumberedParts": "8012eaa951168e5b",
   "sources.import.title": "19c3a6c733e047ea",
   "sources.import.tool": "197223f0c9572eed",
+  "sources.import.uploadTimedOut.message": "4be3ca34dfb623cc",
+  "sources.import.uploadTimedOut.title": "c8516b6be7eb2fc7",
   "sources.import.workflow": "2f43c505b450cf55",
   "sources.import.workflowHint": "156d947c9e494453",
   "sources.import.workflowPinned": "0a88057de8d655ce",
