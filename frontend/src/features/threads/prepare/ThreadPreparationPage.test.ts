@@ -72,7 +72,7 @@ async function show(intent: ThreadIntent, requestKey = "request-1"): Promise<voi
   const path = preparationPath({ intent, requestKey });
   workspace.query = new URLSearchParams(path.slice(path.indexOf("?")));
   await act(async () => {
-    root.render(withWorkspace(createElement(MemoryRouter, null, inChosenProject(createElement(ThreadPreparationPage), "fictional-project", allowing(["make_release"], "fictional-project")))));
+    root.render(withWorkspace(createElement(MemoryRouter, null, inChosenProject(createElement(ThreadPreparationPage), "fictional-project", allowing(["make_release", "propose_change"], "fictional-project")))));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
