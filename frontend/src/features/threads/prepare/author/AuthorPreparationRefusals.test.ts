@@ -18,7 +18,11 @@ import AuthorPreparation from "./AuthorPreparation";
  * open, moves the same step there, where that project's own decision shows Start or what is missing. Fictional data only.
  */
 
-const { prepare, creating } = vi.hoisted(() => ({ prepare: vi.fn(), creating: { decision: { refusal: null, concern: null, remedy: null, projectId: null } as unknown } }));
+const { prepare, creating } = vi.hoisted(() => {
+  // Each test that reaches New project sets the installation's decision on making one.
+  const decided: { decision: unknown } = { decision: null };
+  return { prepare: vi.fn(), creating: decided };
+});
 vi.mock("react-i18next", async () => {
   const { createElement: element } = await import("react");
   return {
