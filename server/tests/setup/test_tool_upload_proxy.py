@@ -105,6 +105,20 @@ def test_a_local_source_upload_streams_through_up_to_the_servers_own_cap() -> No
         assert _seconds(upload[timeout]) >= 300, timeout
 
 
+def test_the_deploy_guides_proxy_example_takes_local_source_uploads_up_to_the_same_cap() -> None:
+    # Spec: the package contract (point 6): the two proxy examples and the app cap cannot
+    # drift silently. docs/deploy.md's host-proxy example lets the route through just above
+    # content.hosting.maximum_upload_bytes, as the web container does.
+    maximum = int(HOSTING["maximum_upload_bytes"])
+    guide = (ROOT / "docs" / "deploy.md").read_text(encoding="utf-8")
+    (body,) = re.findall(r"location ~ \^/api/corpora/\[\^/\]\+/source-imports\$ \{([^}]*)\}", guide)
+    (cap,) = re.findall(r"client_max_body_size\s+([^;]+);", body)
+    _match, container = _location_for(f"/api/corpora/{TURN}/source-imports")
+
+    assert _bytes(cap) == _bytes(container["client_max_body_size"])
+    assert maximum < _bytes(cap) <= maximum + 8 * UNITS * UNITS
+
+
 def test_every_other_request_keeps_the_corpus_imports_cap() -> None:
     # Spec: the same brief: 65m everywhere else (the largest corpus import and its framing).
     assert _bytes(_server_level("client_max_body_size")) == 65 * UNITS * UNITS

@@ -224,6 +224,10 @@
     },
     "title": "Dokumente importieren",
     "tool": "Werkzeug: {{name}}",
+    "uploadTimedOut": {
+      "message": "Die Dateien sind nicht in der Zeit angekommen, die der Server erlaubt. Meist liegt es an einer langsamen oder unterbrochenen Verbindung: Versuchen Sie es über eine schnellere erneut, oder bitten Sie die Person, die DMW betreibt, mehr Zeit zu erlauben.",
+      "title": "Das Hochladen hat zu lange gedauert"
+    },
     "workflow": "Import-Prozessschema",
     "workflowHint": "Läuft in einem Durchlauf: Dort sehen Sie durch, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
     "workflowPinned": "Uploads in dieses Korpus laufen als Durchlauf des Prozessschemas, das sein erster Upload gewählt hat."

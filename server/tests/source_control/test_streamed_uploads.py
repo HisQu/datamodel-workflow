@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import io
+import shutil
 import tarfile
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -14,7 +16,7 @@ from dmw.content.versioning.blob_pack import write_blob_packs
 from dmw.content.versioning.ports import RepositoryPath
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
-from tests.source_control.git_harness import GitHostHarness
+from tests.source_control.git_harness import TEST_UPLOAD_LIMITS, GitHostHarness
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -165,7 +167,7 @@ async def test_a_streamed_upload_archive_refuses_anything_but_plain_files(
     archive_path.write_bytes(body)
 
     with pytest.raises(DmwError) as raised:
-        parse_upload_archive(archive_path)
+        parse_upload_archive(archive_path, TEST_UPLOAD_LIMITS)
 
     assert raised.value.code is ErrorCode.INVALID_VALUE
     assert raised.value.details["rule"] == rule
@@ -177,7 +179,7 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     # Spec: content.md D-18: streaming a tar on disk writes identical trees and skips
     # unchanged uploads.
     harness = GitHostHarness(tmp_path)
-    imports = SourceImports(harness.host, harness.connections())
+    imports = SourceImports(harness.host, harness.connections(), upload_limits=TEST_UPLOAD_LIMITS)
     corpus = await harness.adopt(PROJECT, CollectionKind.CORPUS)
     first_tar = tmp_path / "first.tar"
     first_tar.write_bytes(
@@ -189,7 +191,7 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     async def allow() -> None:
         return None
 
-    first_manifest = parse_upload_archive(first_tar)
+    first_manifest = parse_upload_archive(first_tar, TEST_UPLOAD_LIMITS)
     assert len(first_manifest.entries) == 2
     created = await imports.upload_archive(
         corpus_id=corpus,
@@ -210,7 +212,7 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     changed = await imports.upload_archive(
         corpus_id=corpus,
         archive_path=second_tar,
-        manifest=parse_upload_archive(second_tar),
+        manifest=parse_upload_archive(second_tar, TEST_UPLOAD_LIMITS),
         workflow=WORKFLOW,
         actor=ACTOR,
         authorize_creation=allow,
@@ -231,6 +233,68 @@ async def test_a_streamed_upload_archive_commits_blobs_matching_buffered_uploads
     stream = store.open_blob_stream(stored.blob, chunk_size=4)
     assert stream is not None
     assert b"".join(stream) == b"# zwei, neu\n"
+
+
+@pytest.mark.parametrize(
+    ("files", "bound", "count"),
+    [
+        # Three files in five folders: a, a/b, a/b/c, a/b/d and a/e.
+        ({"a/b/c/1.txt": b"1", "a/b/d/2.txt": b"2", "a/e/3.txt": b"3"}, "maximum_folders", 5),
+        # One file of one byte, 30 path components.
+        ({"/".join(["deep"] * 29) + "/x.txt": b"x"}, "maximum_path_segments", 30),
+    ],
+    ids=["folder_count", "path_segments"],
+)
+async def test_an_upload_archive_whose_shape_passes_its_bounds_is_refused_before_any_write(
+    tmp_path: Path, files: dict[str, bytes], bound: str, count: int
+) -> None:
+    # Spec: the package contract (point 3): a small archive cannot demand unbounded tree
+    # writes; its folders and path components are bounded by settings in the manifest pass,
+    # which runs before any blob is written. `count` is the archive's own.
+    archive_path = tmp_path / "upload.tar"
+    archive_path.write_bytes(_tar(files))
+
+    with pytest.raises(DmwError) as raised:
+        parse_upload_archive(archive_path, replace(TEST_UPLOAD_LIMITS, **{bound: count - 1}))
+
+    assert raised.value.code is ErrorCode.INVALID_VALUE
+    assert raised.value.details["limit"] == count - 1
+    assert parse_upload_archive(archive_path, replace(TEST_UPLOAD_LIMITS, **{bound: count})).entries
+
+
+async def test_an_upload_that_would_take_the_repositories_disk_below_its_floor_writes_nothing(
+    tmp_path: Path,
+) -> None:
+    # Spec: the package contract (point 1): before repository writes begin, an upload that
+    # would leave less than minimum_free_disk_bytes free is refused; even a first upload
+    # creates no source.
+    harness = GitHostHarness(tmp_path)
+    floor = shutil.disk_usage(tmp_path).free + 1024 * 1024 * 1024
+    imports = SourceImports(
+        harness.host,
+        harness.connections(),
+        upload_limits=replace(TEST_UPLOAD_LIMITS, minimum_free_disk_bytes=floor),
+    )
+    corpus = await harness.adopt(PROJECT, CollectionKind.CORPUS)
+    archive_path = tmp_path / "upload.tar"
+    archive_path.write_bytes(_tar({"a.txt": b"A" * 4096}))
+
+    async def allow() -> None:
+        return None
+
+    with pytest.raises(DmwError) as raised:
+        await imports.upload_archive(
+            corpus_id=corpus,
+            archive_path=archive_path,
+            manifest=parse_upload_archive(archive_path, TEST_UPLOAD_LIMITS),
+            workflow=WORKFLOW,
+            actor=ACTOR,
+            authorize_creation=allow,
+        )
+
+    assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    assert raised.value.details["setting"] == "content.hosting.minimum_free_disk_bytes"
+    assert await harness.host.list_repositories(PROJECT, CollectionKind.SOURCE) == []
 
 
 async def test_streamed_blob_reads_cap_decompressed_chunks_for_loose_and_packed_blobs(
