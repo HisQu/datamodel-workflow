@@ -198,6 +198,8 @@
   width: 0.875rem;
   height: 0.875rem;
   color: var(--app-text-muted);
+  /* The dot's light ring, so a dark state colour still reads on the bar. */
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--app-text-inverse) 70%, transparent));
 }
 
 .app-connection-glyph-connected {
