@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, type MouseEvent, type ReactNode } from "
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
-import type { ShownStatement, StatementCardShape } from "../../../knowledgeData/abox/aboxViewModel";
+import type { AboxViewProfile, ShownStatement, StatementCardShape } from "../../../knowledgeData/abox/aboxViewModel";
 import { DetailLevelContext } from "../../../knowledgeData";
 import type { TermCards } from "../../../ontology";
 import StatementSummary, { type StatementReferences, type ValueReadings } from "../../../knowledgeData/abox/StatementSummary";
@@ -29,6 +29,9 @@ interface PartStatementsProps {
   readonly readings?: ValueReadings;
   /** The regest's statements by what each is about, so a value naming one reads as it; without, as written. */
   readonly references?: StatementReferences;
+  /** The view each statement reads with, by its model version, and the links within its view's group (document-view.md
+   * DV-4); where given, they take the place of `shape`, `readings` and `references`. */
+  readonly views?: (modelCommit: string) => { readonly profile: AboxViewProfile; readonly references: StatementReferences };
 }
 
 /**
@@ -38,14 +41,20 @@ interface PartStatementsProps {
  * keeps them highlighted, and a kept statement offers to ask about its result (F96).
  * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape, readings, references }: PartStatementsProps) {
+export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape, readings, references, views }: PartStatementsProps) {
   const { t } = useTranslation();
+  const viewOf = (item: (typeof items)[number]) => {
+    const view = views?.(item.shown.modelCommit);
+    if (view === undefined) return { shape, readings, references };
+    const { profile } = view;
+    return { shape: profile.statements, readings: { dates: profile.dates, amounts: profile.amounts }, references: view.references };
+  };
   // Only statements stand in the column, as in Daniel's viewer. The rest follow under one fold, after them: lines that
   // are only evidence, such as the entry's structure, and, where the profile shapes cards, lines that only describe an
   // entity, a date or an archive reference, which the entity cards and the text heads show (usability rounds 3 and 4).
   // Daniel's levels: the essentials leave the fold out, technical opens it.
   const level = useContext(DetailLevelContext);
-  const isStatement = (item: (typeof items)[number]) => item.layout.said.length > 0 && (shape === null || numbers.has(item.shown.key));
+  const isStatement = (item: (typeof items)[number]) => item.layout.said.length > 0 && (viewOf(item).shape === null || numbers.has(item.shown.key));
   const evidenceOnly = items.filter((item) => !isStatement(item));
   // A line chosen from its words in the text opens the fold that holds it, so the other side is in view (O-1; Sol R7).
   const evidenceFold = useRef<HTMLDetailsElement>(null);
@@ -58,7 +67,7 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
         const kept = keys.some((key) => focus.selected.has(key));
-        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} shape={shape} readings={readings} references={references} />;
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} {...viewOf(item)} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
         // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {

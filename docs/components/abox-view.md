@@ -172,32 +172,15 @@ everyone who uses the example sees it.
 ### AB-5 · The overview is configured by a view profile, which is data
 
 `dmw-abox-view/1`, an artifact (no new item kind), says how a project's statements are
-grouped. The seed profile for RG follows Daniel's viewer:
+grouped. **Superseded by [document-view.md](document-view.md)** for what the view item can say, how a
+project turns it on (DV-2), how it is checked with its data model (DV-3), which release's view a result reads
+with (DV-4) and the generic reading (DV-5); the proposed sections table that stood here is replaced by it.
 
 **As built (2026-11-05):** `AboxView` also carries optional `roles`,
 `{"statement": [class IRIs], "part": [class IRIs]}`, for class/subclass classification.
 This slice supplies no wording or anchors; existing profile fields remain supported.
-The sections below stay proposed. The later direction is an RDF display module
+The later direction is an RDF display module
 (Johannes, 4 Nov 21:17: "Yes that sounds very reasonable").
-
-| Section | Selects | Sorted by | Row |
-|---|---|---|---|
-| Timeline | assertions about instances of `fco:Event` | a date property (configured) | date · input number · type badge (the class label) · statement; assertions that share an event nest under it |
-| Benefices and roles | instances of `fco:ActorRole` (and subclasses) | label | the role · badges of the events that touch it |
-| Persons | instances of `fco:Person` | label | name · role chips · input numbers |
-| Inferred | `basis: inference` | — | statement · "from a2, a6" |
-| Added from knowledge | `basis: domain_knowledge` | — | statement · note · source |
-| Open questions | `questions` with `state: open` | — | question · options |
-
-A section is `{title, select: {types: [IRIs]} or {basis: …} or {questions: open}, sort:
-{property: IRI} or label, nest_by: property or none}`. The badge text is the class's
-label from the term cards of the bound data model version (D-15), so a renamed class shows its
-new name without touching the example. Another project writes its own profile; a project
-without one gets a plain list of assertions by basis.
-
-The header states the counts: "9 statements · 6 from the text · 1 inferred · 2 added from
-knowledge · 2 open questions", and the review state ("not reviewed" in a Thread; "3 of 9
-marked" in review).
 
 ### AB-6 · Working with the view
 
@@ -364,8 +347,8 @@ Per-vita review comes with W-15 E-6.
 **As built (2026-11-04), AB-5's first part, the evidence layer:** a profile is an artifact of schema
 `dmw-abox-view/1`, `{"evidence": {"classes": [IRI…], "properties": [IRI…]}}`, checked on commit
 (`content/process/abox_view.py`), which the project binds to the role `abox_view`. The web app reads
-it at the project's latest content version (`GET /projects/{project}/content/roles/{role}`, the item
-a role binds, PG-5) and lays each statement out by one rule, `layOutStatement` (`aboxViewModel`): an
+it at each result's own content version (`GET /projects/{project}/content/roles/{role}?version=`, the
+item a role binds, PG-5; document-view.md DV-4) and lays each statement out by one rule, `layOutStatement` (`aboxViewModel`): an
 individual of an evidence class, or of a class under one by the data model's parents, is evidence
 with all its rows; so is a row of an evidence property, or one whose every value is evidence. What
 the statement says shows; its evidence follows under a closed "Evidence", with the note of a
@@ -373,7 +356,7 @@ statement that only names things. A name-only statement is absorbed only by a va
 the two never disagree. A project without the role sees every row, as before; the web app names no
 project's classes. RG's profile (`seed/rg/items/artifacts/abox-view.json`): FCO's `Mention`,
 `EntityAttestation` and `EntityEvidenceSet`, RGO's `RGStructuralElement` (the entry, its head and
-regests), FCX's `ExtractionRun` and `fcx:hasStatus`. The sections of the table above are not built.
+regests), FCX's `ExtractionRun` and `fcx:hasStatus`. The proposed sections are replaced by document-view.md.
 
 **As built (2026-11-04), the statement card:** Johannes, 4 Nov 09:44: the regest viewer "exactly like
 daniel intended it"; the bar is Daniel's newest viewer, the `regest_viewer.py` that "Render the

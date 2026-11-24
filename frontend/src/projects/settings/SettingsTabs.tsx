@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { isAllowed } from "../../api/access/decisions";
 import { overviewDecision } from "../../api/projectsApi";
-import { RELEASE_ACTION } from "../../features/knowledgeData";
+import { DocumentViewField, RELEASE_ACTION } from "../../features/knowledgeData";
 import { appPaths } from "../../shared/routing/appPaths";
 import { usePaneRedirect } from "../../shell/workspace";
 import BlockedState from "../../ui/feedback/BlockedState";
@@ -32,7 +32,7 @@ export function HistoryTab() {
   return <PermissionHistoryPanel projectId={overview.project.projectId} />;
 }
 
-/** Project › General: its export (F11) and, last, the danger zone for deleting it (F121). */
+/** Project › General: its name, its document view for those who may propose changes (document-view.md DV-2), its export (F11) and, last, the danger zone for deleting it (F121). */
 export function GeneralTab() {
   const { overview, settings, permissionsChanged } = useProjectSettings();
   const { project } = overview;
@@ -41,6 +41,7 @@ export function GeneralTab() {
       <BlockedState decision={overviewDecision(overview, "delete_project")}>
         <ProjectNameField key={project.name} projectId={project.projectId} projectName={project.name} onChanged={permissionsChanged} />
       </BlockedState>
+      <DocumentViewField projectId={project.projectId} decision={overviewDecision(overview, "propose_change")} />
       <ExportSection
         projectId={project.projectId}
         releasing={overviewDecision(overview, RELEASE_ACTION)}

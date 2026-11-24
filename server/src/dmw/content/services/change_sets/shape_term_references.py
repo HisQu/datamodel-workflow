@@ -9,7 +9,8 @@ path (`sh:path`, with sequence, alternative, inverse and repeated paths) and of
 same inventory the terms gate uses (`instance_data.py`). The terms of the W3C vocabularies
 are the languages' own and always resolve; individuals and values (`sh:targetNode`,
 `sh:hasValue`, `sh:in`) need no declaration. Nothing is fetched: what the model's closure
-does not hold, it lacks.
+does not hold, it lacks. A project's document view names its terms by the same rule
+(`document_view_admission.py`), through `unresolved_terms`.
 """
 
 from __future__ import annotations
@@ -36,7 +37,8 @@ class ShapeTermRole(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class UnresolvedShapeTerm:
-    """A term a shape names in `where` (such as `sh:path`) that is no `role` of the model."""
+    """A term a shape or a document view names in `where` (such as `sh:path`) that is no
+    `role` of the model."""
 
     iri: str
     role: ShapeTermRole
@@ -70,21 +72,24 @@ def unresolved_shape_terms(
             continue
         for value in values:
             if local in _CLASS_PREDICATES:
-                found.update(_unresolved((value,), ShapeTermRole.CLASS, f"sh:{local}", kinds))
+                found.update(unresolved_terms((value,), ShapeTermRole.CLASS, f"sh:{local}", kinds))
             elif local in _PROPERTY_PREDICATES:
-                found.update(_unresolved((value,), ShapeTermRole.PROPERTY, f"sh:{local}", kinds))
+                found.update(
+                    unresolved_terms((value,), ShapeTermRole.PROPERTY, f"sh:{local}", kinds)
+                )
             elif local == "path":
                 found.update(
-                    _unresolved(
+                    unresolved_terms(
                         _path_iris(value, objects), ShapeTermRole.PROPERTY, "sh:path", kinds
                     )
                 )
     return tuple(sorted(found, key=lambda term: (term.iri, term.role, term.where)))
 
 
-def _unresolved(
+def unresolved_terms(
     terms: Iterable[Term], role: ShapeTermRole, where: str, kinds: Mapping[str, OntologyTermKind]
 ) -> Iterable[UnresolvedShapeTerm]:
+    """Each of `terms` that `kinds` lacks in `role`; the W3C languages' own terms resolve."""
     for term in terms:
         if not isinstance(term, Iri) or term.is_w3c_vocabulary_term():
             continue
