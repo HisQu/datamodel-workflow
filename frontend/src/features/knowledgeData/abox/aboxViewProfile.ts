@@ -53,13 +53,15 @@ function boundAt(projectId: string, commit: string | null): Promise<ViewRead> {
 
 /**
  * The view a result of the release `commit` reads with: the one its release binds; for a release
- * that binds none, the project's current one, as results read before views had releases (a
- * recorded departure from DV-4: no stored result looks different; the generic view stays for a
- * project that binds none).
+ * that binds none, or whose view can't be read, the project's current one, as results read before
+ * views had releases (a recorded departure from DV-4: no stored result looks different; the generic
+ * view stays for a project that binds none). Unreadable only where no view can be read at all.
  */
 async function viewOf(projectId: string, commit: string): Promise<ViewRead> {
   const own = await boundAt(projectId, commit);
-  return own.kind === "generic" ? boundAt(projectId, null) : own;
+  if (own.kind === "bound") return own;
+  const current = await boundAt(projectId, null);
+  return own.kind === "unreadable" && current.kind !== "bound" ? own : current;
 }
 
 /**

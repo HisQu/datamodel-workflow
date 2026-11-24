@@ -199,6 +199,8 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   project's current one) form one group and pool names, types, name-only statements and card links as before views
   had releases. A result whose effective view differs is its own group and shares none of these with the others. A
   page whose results all read with one view, as every RG page today, comes out as before this package.
+  A release whose view cannot be read reads with the project's current one and joins its group; the warning shows
+  only where no view can be read at all.
 - **DV-5.** No binding is the generic reading, without a notice. A bound item that is no document view, or a view that
   cannot be read, reads generically with one compact warning above the text.
 - RG: its view names `prov:wasDerivedFrom` (`conclusions.premises`), which its modules declare only as the
