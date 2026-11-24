@@ -1,3 +1,4 @@
+import { ServerIcon } from "@heroicons/react/16/solid";
 import { useTranslation } from "react-i18next";
 import TopbarStatus, { type TopbarStatusTone } from "../ui/feedback/TopbarStatus";
 import { classNames } from "../ui/styles/classNames";
@@ -24,6 +25,7 @@ export default function ConnectionIndicator({ className }: { className?: string 
   return (
     <span className={classNames("inline-flex items-center", className)}>
       <TopbarStatus
+        icon={ServerIcon}
         tone={TONE[connection.status]}
         label={label}
         explanation={t(`connection.explanation.${connection.status}`)}

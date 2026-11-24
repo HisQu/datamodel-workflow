@@ -193,25 +193,23 @@
   margin-inline: auto;
 }
 
-.app-connection-dot {
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 9999px;
-  background: var(--app-text-muted);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-text-inverse) 35%, transparent);
+/* A top-bar status's glyph (the server, the PC), coloured by its state. */
+.app-connection-glyph {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--app-text-muted);
 }
 
-.app-connection-dot-connected {
-  background: var(--app-success);
+.app-connection-glyph-connected {
+  color: var(--app-success);
 }
 
-.app-connection-dot-degraded {
-  background: var(--app-warning);
+.app-connection-glyph-degraded {
+  color: var(--app-warning);
 }
 
-.app-connection-dot-offline {
-  background: var(--app-danger);
+.app-connection-glyph-offline {
+  color: var(--app-danger);
 }
 
 /* A closed page column (web-app.md WA-1): a narrow rail that opens it again. */

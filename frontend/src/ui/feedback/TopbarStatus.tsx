@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ComponentType, type SVGProps } from "react";
 import TopbarControl from "../buttons/TopbarControl";
 import AnchoredTooltip from "../overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../overlays/useAnchoredTooltip";
@@ -6,14 +6,16 @@ import { classNames } from "../styles/classNames";
 
 export type TopbarStatusTone = "checking" | "connected" | "degraded" | "offline";
 
-const DOT_CLASS: Record<TopbarStatusTone, string> = {
+const GLYPH_CLASS: Record<TopbarStatusTone, string> = {
   checking: "",
-  connected: "app-connection-dot-connected",
-  degraded: "app-connection-dot-degraded",
-  offline: "app-connection-dot-offline",
+  connected: "app-connection-glyph-connected",
+  degraded: "app-connection-glyph-degraded",
+  offline: "app-connection-glyph-offline",
 };
 
 interface TopbarStatusProps {
+  /** What it is about (the server, the PC), so two statuses side by side tell themselves apart. */
+  readonly icon: ComponentType<SVGProps<SVGSVGElement>>;
   readonly tone: TopbarStatusTone;
   readonly label: string;
   readonly explanation: string;
@@ -23,15 +25,15 @@ interface TopbarStatusProps {
 }
 
 /**
- * A status dot in the top bar (the server's readiness, the connector's presence): its label
+ * A status glyph in the top bar (the server's readiness, the connector's presence): its label
  * from a wide screen on, its explanation on hover or focus and for screen readers (P-C).
  */
-export default function TopbarStatus({ tone, label, explanation, ariaLabel, action }: TopbarStatusProps) {
+export default function TopbarStatus({ icon: Icon, tone, label, explanation, ariaLabel, action }: TopbarStatusProps) {
   const tooltip = useAnchoredTooltip();
   const explanationId = useId();
   const content = (
     <>
-      <span className={classNames("app-connection-dot", DOT_CLASS[tone])} aria-hidden="true" />
+      <Icon className={classNames("app-connection-glyph", GLYPH_CLASS[tone])} aria-hidden="true" />
       <span className="hidden 2xl:inline">{label}</span>
     </>
   );

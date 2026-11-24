@@ -1,3 +1,4 @@
+import { ComputerDesktopIcon } from "@heroicons/react/16/solid";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listConnectors } from "../../../api/connectorsApi";
@@ -44,7 +45,7 @@ export default function ConnectorIndicator({ className }: { className?: string }
     <span className={classNames("inline-flex items-center gap-1", className)}>
       <PresenceControl presence={presence} />
       {presence.kind === "this_pc" && presence.update !== null ? (
-        // A narrow window has no room beside the dot, which leads to the Connectors page and its update.
+        // A narrow window has no room beside the glyph, which leads to the Connectors page and its update.
         <span className="hidden sm:inline-flex">
           <FollowPcProvider value={following.value}>
             {/* Keyed by PC: a tray's answer about one PC never carries over to another marked as this one. */}
@@ -72,6 +73,7 @@ function PresenceControl({ presence }: { presence: Exclude<ConnectorPresence, { 
     : t(`connectors.presence.explanation.${status}`, { pc: presence.pc.name, running: presence.pc.status.runningVersion, version: presence.update?.version });
   return (
     <TopbarStatus
+      icon={ComputerDesktopIcon}
       tone={TONE[status]}
       label={label}
       explanation={explanation}
