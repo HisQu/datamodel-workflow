@@ -8,6 +8,7 @@ HTML back through a test connector. No live data or LLM is needed.
 from __future__ import annotations
 
 import base64
+import json
 import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -30,6 +31,8 @@ from dmw.seeding.hosted_sources import MAIN_REFERENCE, _carried_commit
 from dmw.threads.protocol.features import SERVER_FEATURES
 from tests.api.connector_runs import stage_file_sets
 from tests.api.library_extraction import connected_connector, upload_output
+from tests.api.test_pinned_library_reads import _merged
+from tests.api.test_role_item_reads import _created
 from tests.api.threads_setup import ApiWorld, accept_turn, message
 from tests.content.mongo_support import SETUP_TOKEN
 from tests.data.knowledge.fictional_facts import agent_facts
@@ -138,6 +141,7 @@ def _stage(client: TestClient) -> Seed:
     corpus_path = f"/corpora/{report.corpus.corpus_id}/versions/{version.split('@')[1]}"
     _host_viewer(api, resources, report.project_id, shipped)
     world = _pair(client, api, report.project_id, ada)
+    _bind_view(world, ada)
     documents = {}
     for entry in each(api.json("GET", f"{corpus_path}/documents"), "documents"):
         document = text_at(entry, "reference")
@@ -244,6 +248,22 @@ def _accept(
             curator=UserId.parse(ada.user_id),
         )
     )
+
+
+def _bind_view(world: ApiWorld, ada: Account) -> None:
+    """RG's own document view, bound as the RG project binds it, so its results read as RG's
+    do. The rest of RG's bindings name items this world leaves out."""
+    view = json.loads((RG / "items/artifacts/abox-view.json").read_bytes())
+    shown = {"name": view["name"], "schema": view["schema"], "content": view["content"]}
+    merged = _merged(world.client, world.headers, world.project_id, ada.user_id, [_created(shown)])
+    reference = text_at(each(merged, "items")[0], "new")
+    roles: JsonValue = {"abox_view": reference.split("@")[0]}
+    bindings: dict[str, JsonValue] = {
+        "name": "RG bindings",
+        "schema": "dmw-bindings/1",
+        "content": {"module": "project", "libraries": {}, "roles": roles},
+    }
+    _merged(world.client, world.headers, world.project_id, ada.user_id, [_created(bindings)])
 
 
 def _pair(client: TestClient, api: DmwApiClient, project: str, ada: Account) -> ApiWorld:
