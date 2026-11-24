@@ -25,6 +25,9 @@ pytestmark = pytest.mark.mongo_integration
 PROFILE: Final[dict[str, JsonValue]] = {
     "evidence": {"classes": ["http://example.invalid/fictional#Mention"]}
 }
+MODULE: Final = (
+    "<http://example.invalid/fictional#Mention> a <http://www.w3.org/2002/07/owl#Class> .\n"
+)
 
 
 def _created(content: dict[str, JsonValue]) -> dict[str, JsonValue]:
@@ -57,7 +60,12 @@ def test_a_reader_opens_the_item_a_role_binds_and_an_unbound_role_is_not_found(
                     "content": {"module": "project", "libraries": {}, "roles": roles},
                 }
             )
-            _merged(client, administrator, project_id, administrator_id, [bindings])
+            # The document view names its class: the data model declares it (DV-3).
+            module: dict[str, JsonValue] = {
+                "operation": "create",
+                "content": {"kind": "ontology_module", "name": "Fictional", "turtle": MODULE},
+            }
+            _merged(client, administrator, project_id, administrator_id, [bindings, module])
             roles_path = f"/api/projects/{project_id}/content/roles"
 
             bound = client.get(f"{roles_path}/abox_view", headers=reader)
