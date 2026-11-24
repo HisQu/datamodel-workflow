@@ -57,6 +57,8 @@ interface AnnotationTextEditorProps {
    * span with a note takes focus, to show the note. Statement bars follow their evidence focus.
    */
   editable?: boolean;
+  /** Read-only marks that choose their span (`onSelectAnnotation`), as the list beside the text shows it. */
+  linked?: boolean;
   selectedId?: string | null;
   emptyText?: string;
   selectLabel: string;
@@ -92,6 +94,7 @@ export default function AnnotationTextEditor({
   labelOptions = [],
   labelNames,
   editable = false,
+  linked = false,
   selectedId = null,
   emptyText,
   selectLabel,
@@ -250,7 +253,7 @@ export default function AnnotationTextEditor({
     annotation: SpannedAnnotationEntity<EditableAnnotationEntity>
   ) => {
     event.stopPropagation();
-    if (editable) {
+    if (editable || linked) {
       onSelectAnnotation?.(annotation.id);
     }
   };
@@ -364,7 +367,7 @@ export default function AnnotationTextEditor({
           const keys = mark === undefined ? [] : [mark.key];
           const selected = selectedId === annotation.id || (mark !== undefined && evidence?.selected.has(mark.key));
           const highlighted = selected || pointed.has(annotation.id) || (mark !== undefined && evidence?.highlighted.has(mark.key));
-          const interactive = editable || mark !== undefined || noteIdOf(annotation) !== undefined;
+          const interactive = editable || linked || mark !== undefined || noteIdOf(annotation) !== undefined;
           // One mark style for the document page, a statement's (a button) and an annotation's alike.
           const content = <><span aria-hidden="true" className="app-mark-line" /><span className="app-mark-chip">{label}</span></>;
           const style = { ...markColorStyle(option), "--chip-shift": `${String(piece.shift ?? 0)}px`, left: piece.left, width: piece.right - piece.left, top: piece.bottom + MARK_OFFSET_PX + lane * MARK_LANE_PX };
@@ -376,7 +379,7 @@ export default function AnnotationTextEditor({
             data-annotation-id={annotation.id}
             data-annotation-control={editable ? "true" : undefined}
             aria-label={describe(annotation)} aria-describedby={noteIdOf(annotation)}
-            aria-pressed={mark === undefined ? undefined : Boolean(selected)}
+            aria-pressed={mark !== undefined || linked ? Boolean(selected) : undefined}
             style={style} className={className}
             {...hover}
             {...tooltip.focusProps([annotation])}

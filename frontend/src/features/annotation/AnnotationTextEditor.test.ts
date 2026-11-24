@@ -104,7 +104,7 @@ describe("the span editor", () => {
     const range = document.createRange();
     range.selectNodeContents(source?.firstChild ?? document.createTextNode(""));
     const lines = [...range.getClientRects()];
-    const bars = [...host.querySelectorAll<HTMLElement>("button[aria-pressed]")];
+    const bars = [...host.querySelectorAll<HTMLElement>("button[aria-pressed]")].sort((a, b) => Number.parseFloat(a.style.top) - Number.parseFloat(b.style.top));
     expect(bars).toHaveLength(4);
     for (let i = 0; i < lines.length - 1; i++) {
       // A mark's strip is 20 px high (`.app-mark`).

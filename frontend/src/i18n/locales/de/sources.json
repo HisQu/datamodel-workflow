@@ -71,6 +71,8 @@
       "othersHidden_other": "{{count}} Vorschläge und abgeschlossene Ergebnisse ausgeblendet",
       "proposeEdits": "Änderungen vorschlagen",
       "questions": "Fragen",
+      "questionFromPart": "Beispiel aus {{part}}",
+      "questionFromText": "Beispiel aus diesem Text",
       "questionsBeside": "Mit diesem Dokument verbundene Kompetenzfragen",
       "representation": "Neben dem Text",
       "showInText": "Im Text zeigen",

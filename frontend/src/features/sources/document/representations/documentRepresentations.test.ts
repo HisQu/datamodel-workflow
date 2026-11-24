@@ -6,6 +6,7 @@ describe("the representation a document opens with", () => {
     expect(openingRepresentation(["statements", "annotations"], null, null)).toBe("statements");
     expect(openingRepresentation(["annotations", "questions"], null, null)).toBe("annotations");
     expect(openingRepresentation([], null, null)).toBeNull();
+    expect(openingRepresentation(["questions"], null, null)).toBeNull();
   });
 
   it("is the remembered choice where this document has it", () => {

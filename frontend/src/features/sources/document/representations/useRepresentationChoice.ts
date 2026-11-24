@@ -34,7 +34,7 @@ export function useRepresentationChoice(projectId: string, available: readonly R
   }, [setSearch]);
   const choose = useCallback((representation: Representation) => {
     setStoredString(storageKey, representation);
-    setTarget({ shown: representation, statement: null });
+    setTarget({ shown: representation, statement: null, span: null });
   }, [storageKey, setTarget]);
   return { shown: openingRepresentation(available, target.shown, remembered), target, choose, setTarget };
 }

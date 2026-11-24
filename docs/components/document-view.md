@@ -210,17 +210,25 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
 
 ## As built: package 2, the document page (in progress, 2026-11-24)
 
-- **One representation beside the text.** Statements, else annotations, else the text alone; one shared
-  `SegmentedControl` switches them, first in the reading's one control row, followed by that representation's own
-  actions and counts; the level and entity marks stand there with Statements only. The choice is kept in the
-  browser per signed-in person and project (`representations/useRepresentationChoice.ts`); a choice a document lacks
-  falls back to the rule and stays kept. The address keeps `?shown=`, `?statement=<result>#<n>` and `?set=`.
+- **One representation beside the text.** Statements, else annotations, else the text alone; the connected
+  competency questions open only when chosen. One shared `SegmentedControl` switches them, first in the reading's one
+  control row, followed by that representation's own actions and counts; the level and entity marks stand there with
+  Statements only. The choice is kept in the browser per signed-in person and project
+  (`representations/useRepresentationChoice.ts`); a choice a document lacks falls back to the rule and stays kept.
+  The address keeps `?shown=`, `?statement=<result>#<n>`, `?set=` and `?span=`; choosing a record writes its
+  representation too, so a shared address opens it whatever the reader chose before.
 - **The text keeps its column** (decided on 24 Nov by the orchestrator, open to Johannes's correction): its width and
   line breaks are the same whichever representation shows. Beside it, Annotations lists the shown set's spans per
-  part, grouped by label (the label as its marks show it, then the marked words; a click shows the words). It is the
-  set already loaded; the set chooser and Edit stay in the control row.
-- **Marks.** One renderer and one look for statement and annotation marks (label at the start of the words, same
-  height). A statement's mark reads as its card: its kind, with `#k` counted within the kind only where the kind
-  repeats; "Statement n" where no kind is known. Labels stay as their source gives them. The text flows as one
-  paragraph; the lanes' room is its line spacing. Line breaks between parts are no part of their own.
-- **Open:** connected competency questions, the keyboard walk, retro and English pictures.
+  part, grouped by label (the label's chip, then the marked words). A span's words there and its mark lead to each
+  other, keyboard focus included; the set chooser and Edit stay in the control row.
+- **Marks, as Daniel's viewer draws them** (Johannes, 24 Nov, on boxed labels: "why is it not followign the style gudieance i asked for"). A 20 px
+  strip as wide as the words holds a 4 px line in the kind's colour, broken by a chip naming the kind whole
+  (600 11px/16px), centred and kept within the text at its edges. Pointed at or chosen, the chip and the words take
+  the highlight. Lanes stack narrowest first where marks, chips included, would meet. One renderer and one style
+  for statements, annotations and the editor (`theme/base/marks.css`). A statement's mark reads as its card: its kind,
+  with `#k` counted within the kind only where the kind repeats; "Statement n" where no kind is known. Labels stay as
+  their source gives them. The lanes' room is one line spacing for the whole part, not per line as Daniel's.
+- **Connected competency questions.** A question counts where its `test_data` example's source is a version or a
+  segment of the document; nothing is inferred (`DocumentQuestions`, `GET …/documents/{document}/questions`). Each
+  opens its item, and its example's source opens that version at its part. The read fails on its own, in the row.
+- **Detail level.** The page starts in Essentials, as this spec says; a line chosen from its words keeps its fold.

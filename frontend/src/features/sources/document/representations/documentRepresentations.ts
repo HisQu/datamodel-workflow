@@ -20,12 +20,12 @@ export function availableRepresentations(has: Readonly<Record<Representation, bo
 /**
  * Which representation shows (Johannes, 24 Nov: "text plus the one with the most content (statements if any, else
  * annotations), the rest one click away, your choice remembered"): the one the address names, else the remembered
- * one, each only where this document has it; else the first available; `null`: the text on its own. A remembered
- * choice this document lacks is skipped, not forgotten.
+ * one, each only where this document has it; else statements or annotations, the first available; `null`: the text
+ * on its own. Questions open only when chosen. A remembered choice this document lacks is skipped, not forgotten.
  */
 export function openingRepresentation(available: readonly Representation[], addressed: Representation | null, remembered: Representation | null): Representation | null {
   for (const wanted of [addressed, remembered]) {
     if (wanted !== null && available.includes(wanted)) return wanted;
   }
-  return available[0] ?? null;
+  return available.find((each) => each !== "questions") ?? null;
 }

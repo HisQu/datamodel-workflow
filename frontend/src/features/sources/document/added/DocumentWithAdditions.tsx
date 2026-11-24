@@ -62,16 +62,17 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const shown = formatDocumentVersionRef(document.ref);
   const { documentId } = document.ref;
   const load = useCallback(async (signal: AbortSignal) => {
-    const [sets, results, projection, questions] = await Promise.all([
+    const [sets, results, projection] = await Promise.all([
       listDocumentAnnotationSets(projectId, documentId, signal),
       listDocumentResults(projectId, documentId, signal),
       getRegest(projectId, shown, signal),
-      listDocumentQuestions(projectId, documentId, signal),
     ]);
-    return { ...addedToDocument(sets, results), projection, questions };
+    return { ...addedToDocument(sets, results), projection };
   }, [projectId, documentId, shown]);
   const { state, reload, refresh } = useLoad(load);
   // The project's own page for the document, apart: a failure there leaves DMW's own view.
+  // The questions apart too: a failure there leaves the text and its data (it says so in the control row).
+  const questionsLoad = useLoad(useCallback((signal: AbortSignal) => listDocumentQuestions(projectId, documentId, signal), [projectId, documentId]));
   const presentation = useLoad(useCallback((signal: AbortSignal) => loadPresentation(projectId, shown, signal), [projectId, shown]));
   const refreshPresentation = presentation.refresh;
   // A Thread about this document moved (a render, an acceptance): read what it shows again.
@@ -99,7 +100,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     [annotations, shown, showAll],
   );
   const accepted = loaded?.projection.results ?? NO_RESULTS;
-  const questions = loaded?.questions ?? NO_QUESTIONS;
+  const questions = questionsLoad.state.status === "loaded" ? questionsLoad.state.value : NO_QUESTIONS;
   // Statements where there are any, else annotations, the other one click away, the choice remembered (document-view.md §1).
   const available = availableRepresentations({ statements: accepted.length > 0, annotations: drawable.length > 0, questions: questions.length > 0 });
   const representation = useRepresentationChoice(projectId, available);
@@ -164,13 +165,14 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   ));
   const label = (key: Representation) => t(`sources.document.added.${key}`);
   // One control for what shows beside the text, then what belongs to it; with one representation, its name.
-  const controls = showing === null ? null : (
+  const controls = available.length === 0 && questionsLoad.state.status !== "failed" ? null : (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      {available.length > 1
+      {available.length > 1 || (showing === null && available.length > 0)
         ? <SegmentedControl<Representation> label={t("sources.document.added.representation")} size="small" options={available.map((key) => ({ key, label: label(key) }))} selected={showing} onSelect={representation.choose} />
-        : <span className="app-label text-xs">{label(showing)}</span>}
+        : showing === null ? null : <span className="app-label text-xs">{label(showing)}</span>}
       {setControls}
       {resultLinks}
+      {questionsLoad.state.status === "failed" ? <LoadStatus state={questionsLoad.state} loadingLabel={t("sources.document.added.loading")} onRetry={questionsLoad.reload} compact /> : null}
     </div>
   );
   const textView = loaded === null || projected === null ? null : <TextWithStatements
@@ -182,7 +184,10 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     representation={showing ?? "annotations"}
     beside={showing === "questions" ? <ConnectedQuestions questions={questions} /> : undefined}
     target={address.statement}
-    onTarget={(statement) => { setTarget({ statement }); }}
+    // A chosen record writes its representation too, so a shared address opens it whatever the reader chose before.
+    onTarget={(statement) => { setTarget({ shown: "statements", statement }); }}
+    span={address.span}
+    onSpan={(span) => { setTarget({ shown: "annotations", span }); }}
     anchors={loaded.projection.anchors}
     controls={controls}
     askInProject={projectId}

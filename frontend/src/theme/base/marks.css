@@ -23,7 +23,8 @@
   padding: 0 5px;
   border: 1px solid var(--mark-color);
   border-radius: 5px;
-  color: var(--mark-color);
+  /* The kind's colour, drawn toward the theme's text so 11 px lettering reads on every surface. */
+  color: color-mix(in srgb, var(--mark-color) 60%, var(--app-text));
   background: var(--app-surface);
   white-space: nowrap;
 }

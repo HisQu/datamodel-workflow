@@ -57,8 +57,8 @@ describe("annotation span utilities", () => {
       { annotation: outer, top: 40, bottom: 56, left: 0, right: 40, label: "#1", chip: 10 },
     ];
     const packed = assignAnnotationSpanLanes(pieces);
-    expect(packed.map(({ annotation, top, lane }) => [annotation.type, top, lane])).toEqual([
-      ["Person", 0, 0], ["Office", 0, 0], ["Claim", 0, 0], ["Petition", 0, 1], ["Petition", 40, 0],
+    expect(packed.map(({ annotation, top, lane }) => `${annotation.type} ${String(top)}: ${String(lane)}`).sort()).toEqual([
+      "Claim 0: 0", "Office 0: 0", "Person 0: 0", "Petition 0: 1", "Petition 40: 0",
     ]);
     for (const left of packed) for (const right of packed) {
       if (left === right || left.top !== right.top || left.lane !== right.lane) continue;

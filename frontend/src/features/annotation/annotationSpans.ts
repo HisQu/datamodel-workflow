@@ -116,7 +116,7 @@ function reachOf(piece: { left: number; right: number; chip: number; shift?: num
 }
 
 /**
- * Pack each rendered line shortest-first, as Daniel's viewer does: a mark takes the lowest lane where no mark on its
+ * Pack each rendered line narrowest-first, as Daniel's viewer does: a mark takes the lowest lane where no mark on its
  * line reaches where it reaches, its whole chip included, so no chip covers another.
  */
 export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
@@ -124,7 +124,7 @@ export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
 ): Array<AnnotationSpanLane<T>> {
   const placed: Array<AnnotationSpanLane<T>> = [];
   for (const piece of [...pieces].sort((a, b) =>
-    (a.annotation.end - a.annotation.start) - (b.annotation.end - b.annotation.start)
+    (a.right - a.left) - (b.right - b.left)
     || a.left - b.left || a.annotation.type.localeCompare(b.annotation.type))) {
     const [left, right] = reachOf(piece);
     let lane = 0;
