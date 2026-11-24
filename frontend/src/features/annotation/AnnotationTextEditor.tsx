@@ -162,7 +162,8 @@ export default function AnnotationTextEditor({
       // The text's own leading (`leading-8`) where the style reads none, as in a test's document.
       const leading = Number.parseFloat(style.lineHeight) || 32;
       const context = document.createElement("canvas").getContext("2d");
-      if (context) context.font = `600 ${ANNOTATION_LABEL_FONT_PX}px ${style.fontFamily}`;
+      // The chip's own font (`.app-mark-chip`), as Daniel's viewer sets it.
+      if (context) context.font = `600 ${ANNOTATION_LABEL_FONT_PX}px system-ui, sans-serif`;
       const measure = context === null ? null : (text: string) => context.measureText(text).width;
       // The lanes' room is reserved once for the whole text, as its line spacing, so the text flows as one paragraph
       // and no piece of it is pushed to a line of its own (document-view.md §1). Reserving changes only vertical
