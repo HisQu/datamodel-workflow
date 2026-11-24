@@ -7,7 +7,7 @@ import WorkflowsIndexPage from "./WorkflowsIndexPage";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
-vi.mock("../../threads/prepare", () => ({ useHerePath: () => "/workflows", useThreadPreparation: () => ({ prepare: vi.fn() }) }));
+vi.mock("../../threads/prepare", () => ({ useHerePath: () => "/workflows", useThreadPreparation: () => ({ prepare: vi.fn() }), useNewThread: () => ({ status: "may", decision: { refusal: null, concern: null, remedy: null, projectId: "fictional-project" } }) }));
 
 // Spec: WA-10 and ADR-0039 allow two Workflows tabs together; each New section must
 // have its own accessible heading, so its reference cannot resolve into the other pane.

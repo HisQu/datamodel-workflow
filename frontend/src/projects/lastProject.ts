@@ -12,7 +12,7 @@ export function readLastProject(): string | null {
   return readStoredString(LAST_PROJECT_STORAGE_KEY);
 }
 
-/** Only `ProjectProvider` keeps it, from the tab worked in (`check-project-routes.mjs`). */
-export function rememberLastProject(projectId: string): void {
+/** Only `ProjectProvider` keeps it, from the tab worked in, and drops one the list doesn't confirm (`null`; `check-project-routes.mjs`). */
+export function rememberLastProject(projectId: string | null): void {
   writeStoredString(LAST_PROJECT_STORAGE_KEY, projectId);
 }

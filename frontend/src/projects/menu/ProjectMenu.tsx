@@ -15,7 +15,7 @@ import { useProjects } from "../projectContext";
  * The project menu in the top bar (web-app.md WA-5), as Linear's and Vercel's: the current
  * project with its settings, the other projects with a gear each, then "All projects…" and
  * "New project…". No flyout submenus. The DMW core shows, with a lock, to administrators
- * only (F62). It names the project of the tab worked in, and choosing another moves that tab
+ * only (F62), and the trigger carries the same lock while a tab is in it. It names the project of the tab worked in, and choosing another moves that tab
  * there (`moveTo`); the other tabs stay in their projects (Q-37).
  */
 export default function ProjectMenu({ className, moveTo }: { className?: string; moveTo: (projectId: string) => void }) {
@@ -81,6 +81,7 @@ export default function ProjectMenu({ className, moveTo }: { className?: string;
         renderTrigger={(trigger, open) => (
           <TopbarControl {...trigger} className="max-w-[14rem] gap-1 px-2" title={t("projects.menu.label")}>
             <span className="sr-only">{t("projects.menu.label")}: </span>
+            {current?.installationOwned === true ? <LockClosedIcon className="h-4 w-4 shrink-0" aria-label={t("projects.basis.core")} /> : null}
             <span className="truncate">{current?.name ?? t("projects.picker.choose")}</span>
             <DropdownChevron open={open} />
           </TopbarControl>
