@@ -19,6 +19,9 @@
           "shot": "en-03-first-upload-done",
           "wait": 5000
         },
+        {"goto": "@import", "wait": 2000},
+        {"until": "Ingest text documents", "within": 60000},
+        {"label": "Corpus", "select": "Letters"},
         {
           "attach": "import-self-service/letters.jsonl",
           "selector": "input[type=file]:not([webkitdirectory])"
