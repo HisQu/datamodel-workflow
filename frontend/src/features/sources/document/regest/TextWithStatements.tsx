@@ -99,8 +99,12 @@ export default function TextWithStatements({ document, project, results, annotat
   }, [byPart, unplaced, conclusions]);
   // Statements are numbered in reading order, as in Daniel's viewer. Where the profile shapes a card, only a line
   // that reads as one is a statement; one that only names an entity is not numbered (usability round 3).
-  const lines = useMemo(() => [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)].filter((item) => item.layout.said.length > 0
-    && (profile?.statements == null || statementCard(nestSaid(item.layout.said)[0], profile.statements) !== null)), [sectionLines, conclusions, profile]);
+  // Each line is numbered and labelled by the view of its own release (DV-4).
+  const viewAt = useCallback((commit: string) => profileOf(views.get(commit)), [views]);
+  const lines = useMemo(() => [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)].filter((item) => {
+    const shape = viewAt(item.shown.modelCommit).statements;
+    return item.layout.said.length > 0 && (shape === null || statementCard(nestSaid(item.layout.said)[0], shape) !== null);
+  }), [sectionLines, conclusions, viewAt]);
   const numbers = useMemo(() => new Map(lines.map((item, index) => [item.shown.key, index + 1])), [lines]);
   // "#n kind" by statement key: the bars on the text and the references in the sections after it read the same label.
   // Each bar's colour follows its kind's class, the same in every language (usability round 4).
@@ -112,7 +116,7 @@ export default function TextWithStatements({ document, project, results, annotat
     const keysOfAbout = new Map<string, readonly string[]>();
     lines.forEach((item, index) => {
       const terms = cards.get(item.shown.modelCommit) ?? null;
-      const about = statementCard(nestSaid(item.layout.said)[0], profile?.statements ?? null)?.about.individual;
+      const about = statementCard(nestSaid(item.layout.said)[0], viewAt(item.shown.modelCommit).statements)?.about.individual;
       const classes = about === undefined ? [] : mostSpecificClasses(about.classes, (iri) => terms?.get(iri)?.parents ?? []);
       const label = [`#${String(index + 1)}`, ...classes.map((iri) => termName(iri, terms, language))].join(" ");
       for (const key of itemKeys(item)) {
@@ -125,7 +129,7 @@ export default function TextWithStatements({ document, project, results, annotat
       }
     });
     return { statementLabels: labelOf, statementTones: toneOf, aboutLabels: labelOfAbout, aboutKeys: keysOfAbout };
-  }, [lines, cards, profile, language]);
+  }, [lines, cards, viewAt, language]);
   const marks = useMemo((): EvidenceMark[] => {
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
       .filter((span) => span.segment.split("#")[0] === shown)
@@ -177,7 +181,7 @@ export default function TextWithStatements({ document, project, results, annotat
   const summary = useMemo(() => regestSummary(Math.max(sourceTextCount(document.segments), 1), lines, facts), [document.segments, lines, facts]);
   const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
   const references = { labelOf: aboutLabels, onChoose: (about: string) => { focus.onSelect(aboutKeys.get(about) ?? []); } };
-  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} />;
+  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} views={viewAt} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
       <DetailLevelContext.Provider value={readability.level}>

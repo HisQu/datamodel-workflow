@@ -169,21 +169,26 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
 - **DV-2.** Project Settings › General shows **Document view** (de: **Dokumentansicht**) to people who may propose
   changes, once the project has a view artifact or a binding: **Generic** (de: **Allgemein**) or one of the project's
   `dmw-abox-view/1` artifacts by name. A changed choice shows the shared "add to a change set" part; the commit writes or
-  clears `roles.abox_view` in the project's `dmw-bindings/1` artifact, read at the change set's head, and keeps every other
-  binding (`features/knowledgeData/abox/documentView/`). A project without bindings gets its first. No other store.
+  clears `roles.abox_view` in the `dmw-bindings/1` artifact found by its schema at the change set's head, and keeps every
+  other binding (`features/knowledgeData/abox/documentView/`). Where that tree has none, the project gets its first. No
+  other store.
 - **DV-3.** A merge admission (`content/services/change_sets/document_view_admission.py`) judges the tree the merge would
   make: the item bound to `abox_view` must be a `dmw-abox-view/1` artifact, and every term the view names
   (`AboxView.named_terms`) must be a class or a property of the merged data model with its pinned libraries, by the terms
-  gate's rule (`shape_term_references.unresolved_terms`, the one checker the shapes use). A problem names its field and
-  term (`definition_invalid`, `details.problems[].path` such as `abox_view.evidence.classes.0`). As with shapes
-  violations, only a problem the change brings blocks; one the target already has does not. The check reads nothing for a
+  gate's rule (`shape_term_references.unresolved_terms`, the one checker the shapes use, over the inventory the terms
+  gate reads); a term the model names as the super-property or super-class of its own terms counts as declared, as
+  RDFS reads `rdfs:subPropertyOf` and `rdfs:subClassOf`. A problem names its field and term (`definition_invalid`,
+  `details.problems[].path` such as `abox_view.conclusions.premises`). As with shapes violations, only a problem the
+  change brings blocks; one the target already has, the same bound item, field and term, does not. The check reads nothing for a
   change set that touches no artifact and no ontology module. Not yet shown on the review page before Merge.
 - **DV-4.** The reader asks for the view at each result's own content version (`GET …/content/roles/abox_view?version=`),
-  once per version (`aboxViewProfile.ts`). Each statement is laid out by its own release's view; a page's shared parts use
-  the view all its results' releases bind, and the generic one where they differ. A release that binds no view reads
+  once per version (`aboxViewProfile.ts`). Each statement is laid out, numbered and drawn as a card by its own release's
+  view; a page's shared parts (header, text heads, entity sections) use the view all its results' releases bind, and the
+  generic one where they differ. Showing each result's release on a mixed page is left to package 2. A release that binds no view reads
   generically.
 - **DV-5.** No binding is the generic reading, without a notice. A bound item that is no document view, or a view that
   cannot be read, reads generically with one compact warning above the text.
-- RG: its current view names `prov:wasDerivedFrom` (`conclusions.premises`), which its seeded modules use but never
-  declare. The check reports it, but it blocks nothing until a change brings it; declaring the property belongs in
-  RG's own data model.
+- RG: its view names `prov:wasDerivedFrom` (`conclusions.premises`), which its modules declare only as the
+  super-property of `fco:hasSource`; by the rule above it resolves, so RG's items change nothing.
+- Open: the check is not yet shown on the review page before Merge, and a review preview with the candidate view is not
+  built; a stored view whose terms the data model has lost reads without a warning.

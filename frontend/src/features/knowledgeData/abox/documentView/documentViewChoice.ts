@@ -1,7 +1,6 @@
 import { readAuthoredItem } from "../../../../api/content/authoring/processAuthoringApi";
 import type { ArtifactContent } from "../../../../api/content/authoring/processContentDecoders";
-import { itemReferenceAt } from "../../../../api/content/changeSetsApi";
-import { artifactDefinitions, BINDINGS_SCHEMA, readItemListing } from "../../../../api/content/processItemsApi";
+import { artifactDefinitions, BINDINGS_SCHEMA, bindingRolesOf, readItemListing, readRoleBindings } from "../../../../api/content/processItemsApi";
 import { isJsonObject } from "../../../../api/http/jsonDecoding";
 import type { CommitBuilder } from "../../../changeSets";
 import { itemEditAt } from "../../../processAuthoring";
@@ -16,15 +15,10 @@ export interface EligibleView {
   readonly name: string;
 }
 
-/**
- * What the Document view setting shows (DV-2): the view the project binds now (`null`: the generic
- * view), the artifacts it may bind, and its bindings artifact, which the choice writes (`null`: it
- * has none yet).
- */
+/** What the Document view setting shows (DV-2): the view the project binds now (`null`: the generic view) and the artifacts it may bind. */
 export interface DocumentViewChoice {
   readonly bound: string | null;
   readonly views: readonly EligibleView[];
-  readonly bindings: string | null;
 }
 
 /** The project's latest content read for the setting: its artifacts, by schema. */
@@ -32,20 +26,14 @@ export async function readDocumentViewChoice(projectId: string, signal: AbortSig
   const artifacts = [...(await readItemListing(projectId, signal)).entries()].filter(([, item]) => item.kind === "artifact");
   const names = new Map(artifacts.map(([itemId, item]) => [item.reference, { itemId, name: item.name }] as const));
   const views: EligibleView[] = [];
-  let bindings: string | null = null;
   let bound: string | null = null;
   for await (const [reference, definition] of artifactDefinitions([...names.keys()], signal)) {
     const listed = names.get(reference);
     if (listed === undefined || definition === null) continue;
     if (definition["schema"] === ABOX_VIEW_SCHEMA) views.push(listed);
-    if (definition["schema"] === BINDINGS_SCHEMA) {
-      bindings = listed.itemId;
-      const roles = isJsonObject(definition["content"]) ? definition["content"]["roles"] : null;
-      const target = isJsonObject(roles) ? roles[ABOX_VIEW_ROLE] : null;
-      bound = typeof target === "string" ? target : null;
-    }
+    bound = bindingRolesOf(definition)?.get(ABOX_VIEW_ROLE) ?? bound;
   }
-  return { bound, views, bindings };
+  return { bound, views };
 }
 
 /**
@@ -60,17 +48,19 @@ export function withDocumentView(bindings: ArtifactContent | null, view: string 
 }
 
 /**
- * The commit that binds `view` (DV-2), built on the change set's head: the bindings item there,
- * replaced, or created as `bindingsId` where the project has none. Saved through the ordinary
- * change set, it is reviewed and merged like any edit; nothing else stores the choice.
+ * The commit that binds `view` (DV-2), built on the change set's head: the bindings artifact found
+ * there by its schema, replaced, or, where that tree has none, created as `newBindingsId`. Saved
+ * through the ordinary change set, it is reviewed and merged like any edit; nothing else stores it.
  */
-export function documentViewCommit(projectId: string, bindingsId: string, view: string | null, name: string): CommitBuilder {
+export function documentViewCommit(projectId: string, newBindingsId: string, view: string | null, name: string): CommitBuilder {
   return async (head) => {
-    const reference = await itemReferenceAt(projectId, head, bindingsId);
+    const listed = await readItemListing(projectId, undefined, head);
+    const { reference } = await readRoleBindings([...listed.values()].filter((item) => item.kind === "artifact").map((item) => item.reference));
     if (reference === null && view === null) return [];
     const stored = reference === null ? null : (await readAuthoredItem(reference)).content;
     const bindings = stored?.kind === "artifact" ? stored.definition : null;
-    const target = reference === null ? { itemId: bindingsId, base: null } : { itemId: bindingsId, base: reference, derivation: null };
+    const itemId = reference?.split("@")[0] ?? newBindingsId;
+    const target = reference === null ? { itemId, base: null } : { itemId, base: reference, derivation: null };
     return [await itemEditAt(projectId, head, target, withDocumentView(bindings, view, name))];
   };
 }

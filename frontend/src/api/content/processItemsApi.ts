@@ -75,7 +75,7 @@ const BINDINGS_READ_BATCH = 8;
  */
 export async function readRoleBindings(artifacts: readonly string[], signal?: AbortSignal): Promise<RoleBindings> {
   for await (const [reference, definition] of artifactDefinitions(artifacts, signal)) {
-    const roles = rolesOf(definition);
+    const roles = bindingRolesOf(definition);
     if (roles !== null) return { reference, roles };
   }
   return NO_ROLE_BINDINGS;
@@ -104,8 +104,8 @@ function decodeDefinition(body: unknown): JsonObject | null {
   return isJsonObject(definition) ? definition : null;
 }
 
-/** The roles of a bindings artifact's definition; `null` for any other item. */
-function rolesOf(definition: JsonObject | null): ReadonlyMap<string, string> | null {
+/** The roles of a bindings artifact's definition (role name → item ID); `null` for any other item. */
+export function bindingRolesOf(definition: JsonObject | null): ReadonlyMap<string, string> | null {
   if (definition === null || definition["schema"] !== BINDINGS_SCHEMA || !isJsonObject(definition["content"])) {
     return null;
   }

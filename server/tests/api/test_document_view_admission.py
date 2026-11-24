@@ -38,7 +38,8 @@ def _module(person: str) -> str:
 
 
 def _view(person: str) -> dict[str, JsonValue]:
-    return {"evidence": {"classes": [f"{EX}{person}"], "properties": [f"{EX}name"]}}
+    """`ex:label` is declared only as the super-property of `ex:name`: a property by RDFS."""
+    return {"evidence": {"classes": [f"{EX}{person}"], "properties": [f"{EX}name", f"{EX}label"]}}
 
 
 @pytest.fixture
@@ -61,18 +62,27 @@ def _item_id(view: dict[str, JsonValue], kind: str) -> tuple[str, str]:
 def _merge(
     client: TestClient, headers: dict[str, str], project_id: str, edits: list[JsonValue]
 ) -> httpx.Response:
-    """Propose `edits` and try to merge them; the merge's response."""
+    """Propose `edits` and try to merge them, acknowledging what the review leaves open (a
+    renamed term is a conflict finding), so only what blocks outright refuses; the response."""
     proposed = client.post(
         f"/api/projects/{project_id}/content/change-sets",
         json={"title": "Fictional change", "edits": edits},
         headers=headers,
     )
     assert proposed.status_code == 201, proposed.text
-    change_set = proposed.json()["change_set"]["change_set_id"]
+    change_set = f"/api/content/change-sets/{proposed.json()['change_set']['change_set_id']}"
+    merge: dict[str, JsonValue] = {"reviewed_head": proposed.json()["head"], "reason": "Fictional."}
+    merged = client.post(f"{change_set}/merge", json=merge, headers=headers)
+    if merged.status_code != 409 or merged.json()["code"] != "review_acknowledgement_required":
+        return merged
+    review = client.get(f"{change_set}/review", headers=headers).json()
+    acknowledgement: dict[str, JsonValue] = {
+        "check_run_id": review["review"]["checks"]["check_run_id"],
+        "conflict_check_id": review["conflict_check"]["conflict_check_id"],
+        "note": "The fictional rename is intended.",
+    }
     return client.post(
-        f"/api/content/change-sets/{change_set}/merge",
-        json={"reviewed_head": proposed.json()["head"], "reason": "Fictional."},
-        headers=headers,
+        f"{change_set}/merge", json={**merge, "acknowledgement": acknowledgement}, headers=headers
     )
 
 

@@ -27,10 +27,10 @@ export default function DocumentViewField({ projectId }: { projectId: string }) 
 function DocumentViewChooser({ projectId, choice }: { projectId: string; choice: DocumentViewChoice }) {
   const { t } = useTranslation();
   const [chosen, setChosen] = useState<string | null>(choice.bound);
-  // A project's first bindings get their ID once, so a save tried again commits the same item.
-  const [bindingsId] = useState(() => choice.bindings ?? newItemId());
+  // Bindings made for a project without any get their ID once, so a save tried again commits the same item.
+  const [newBindingsId] = useState(() => newItemId());
   const name = chosen === null ? t("projects.settings.documentView.generic") : (choice.views.find((view) => view.itemId === chosen)?.name ?? chosen);
-  const commits = useCallback(() => [documentViewCommit(projectId, bindingsId, chosen, t("projects.settings.documentView.bindingsName"))], [projectId, bindingsId, chosen, t]);
+  const commits = useCallback(() => [documentViewCommit(projectId, newBindingsId, chosen, t("projects.settings.documentView.bindingsName"))], [projectId, newBindingsId, chosen, t]);
   return (
     <section className="space-y-3">
       <Field label={t("projects.settings.documentView.label")}>

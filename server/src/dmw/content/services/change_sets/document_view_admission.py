@@ -4,10 +4,11 @@ model, with its pinned libraries, lacks in the role the view uses it, is refused
 field and the term, so the change set is fixed in the same change (a renamed term with its view).
 
 Only what the change brings blocks: a problem the target already has is not this change's, as
-shapes violations are judged (reviews.md R-3). Judged on the tree the merge makes from
-`target_head`, the head the merge moves from. Terms resolve by the terms gate's rule
-(`shape_term_references.unresolved_terms`), the one checker the shapes use too. A project that
-binds no view reads its documents generically: nothing to check.
+shapes violations are judged (reviews.md R-3). A term the model makes the super-property or
+super-class of its own terms counts as declared (`_with_super_terms`). Judged on the tree the
+merge makes from `target_head`, the head the merge moves from. Terms resolve by the terms
+gate's rule (`shape_term_references.unresolved_terms`), the one checker the shapes use too. A
+project that binds no view reads its documents generically: nothing to check.
 """
 
 from __future__ import annotations
@@ -15,11 +16,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.ontology.model_graph import RDFS_SUBCLASS_OF, RDFS_SUBPROPERTY_OF
 from dmw.content.process.abox_view import ABOX_VIEW_ROLE, ABOX_VIEW_SCHEMA, AboxView
 from dmw.content.process.artifacts import artifact_content_as
 from dmw.content.process.definition_context import DefinitionProblem
 from dmw.content.process.definition_rules import invalid_definitions
 from dmw.content.process.definition_values import RoleItemSelector
+from dmw.content.process.selectors import OntologyTermKind
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.terms import Iri
 from dmw.content.services.change_sets.change_set_heads import touched_items
@@ -35,6 +38,7 @@ from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.services.project.ontology import OntologyService
@@ -86,20 +90,18 @@ class DocumentViewAdmission:
         if after is None:
             return
         collection = record.collection_id
-        before = {
-            problem.message
-            for problem in await self.problems(CollectionVersionRef(collection, target_head))
-        }
-        brought = [
-            problem
-            for problem in await self.problems(CollectionVersionRef(collection, after))
-            if problem.message not in before
-        ]
+        before = await self.problems(CollectionVersionRef(collection, target_head))
+        after_problems = await self.problems(CollectionVersionRef(collection, after))
+        brought = [problem for key, problem in after_problems.items() if key not in before]
         if brought:
             raise invalid_definitions(brought)
 
-    async def problems(self, version: CollectionVersionRef) -> tuple[DefinitionProblem, ...]:
-        """What is wrong with the document view the project binds at `version`: none unbound."""
+    async def problems(
+        self, version: CollectionVersionRef
+    ) -> dict[tuple[str, ...], DefinitionProblem]:
+        """What is wrong with the document view the project binds at `version`, none unbound;
+        each by what it is: the bound item, the field without list positions, the term and its
+        role, so a reordered list keeps its problems and a moved term is a new one."""
         try:
             reference = await self._items.item_reference(
                 version, RoleItemSelector(role=ABOX_VIEW_ROLE)
@@ -109,16 +111,18 @@ class DocumentViewAdmission:
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
             if error.details.get("resource_kind") == "role":
-                return ()
-            return (DefinitionProblem(_BINDING, "The bound item is no artifact of the project."),)
+                return {}
+            message = "The bound item is no artifact of the project."
+            return {(_BINDING, message): DefinitionProblem(_BINDING, message)}
+        item = str(reference.item_id)
         if artifact.schema_name != ABOX_VIEW_SCHEMA:
             message = f"The artifact '{artifact.name}' is no document view ({ABOX_VIEW_SCHEMA})."
-            return (DefinitionProblem(_BINDING, message),)
+            return {(_BINDING, item): DefinitionProblem(_BINDING, message)}
         view = artifact_content_as(artifact, ABOX_VIEW_SCHEMA, AboxView)
         model = await self._ontology.model_graph(version)
-        kinds = {iri: term.kind for iri, term in model.terms.items()}
-        return tuple(
-            DefinitionProblem(
+        kinds = _with_super_terms({iri: term.kind for iri, term in model.terms.items()}, model)
+        return {
+            (item, named.place, named.iri, named.role): DefinitionProblem(
                 f"{ABOX_VIEW_ROLE}.{named.field}",
                 f"<{unresolved.iri}> is no {unresolved.role} of the data model.",
             )
@@ -126,4 +130,26 @@ class DocumentViewAdmission:
             for unresolved in unresolved_terms(
                 (Iri(named.iri),), ShapeTermRole(named.role), named.field, kinds
             )
+        }
+
+
+def _with_super_terms(
+    kinds: dict[str, OntologyTermKind], model: ModelGraph
+) -> dict[str, OntologyTermKind]:
+    """`kinds` with each term the model names as the super-property of one of its properties,
+    or the super-class of one of its classes, of that kind: RDFS relates only properties by
+    `rdfs:subPropertyOf` and classes by `rdfs:subClassOf`, so the model declares them by its own
+    axioms (such as an imported `prov:wasDerivedFrom` above a module's own property). A
+    declaration wins."""
+    supers = dict(kinds)
+    for triple in model.triples:
+        below = kinds.get(triple.subject.value) if isinstance(triple.subject, Iri) else None
+        if below is None or not isinstance(triple.object, Iri):
+            continue
+        is_super_property = triple.predicate == RDFS_SUBPROPERTY_OF and below is not (
+            OntologyTermKind.CLASS
         )
+        is_super_class = triple.predicate == RDFS_SUBCLASS_OF and below is OntologyTermKind.CLASS
+        if is_super_property or is_super_class:
+            supers.setdefault(triple.object.value, below)
+    return supers

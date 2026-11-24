@@ -43,9 +43,11 @@ type TermRole = Literal["class", "property"]
 
 @dataclass(frozen=True, slots=True)
 class NamedTerm:
-    """A term a view names in `field` (such as `dates.year`), as a class or a property."""
+    """A term a view names in `field` (such as `dates.year`), as a class or a property;
+    `place` is the field without list positions, which stays when a list is reordered."""
 
     field: str
+    place: str
     iri: str
     role: TermRole
 
@@ -243,54 +245,65 @@ class AboxView(DefinitionModel):
         property: what the data model the view is read with must declare (document-view.md)."""
         named: list[NamedTerm] = []
 
-        def add(field: str, role: TermRole, iris: Iterable[str | None]) -> None:
+        def listed(field: str, role: TermRole, iris: Iterable[str], at: str = "") -> None:
             named.extend(
-                NamedTerm(f"{field}.{index}", iri, role)
+                NamedTerm(f"{field}.{index}{at}", f"{field}{at}", iri, role)
                 for index, iri in enumerate(iris)
+            )
+
+        def single(field: str, role: TermRole, /, **iris: str | None) -> None:
+            named.extend(
+                NamedTerm(f"{field}.{name}", f"{field}.{name}", iri, role)
+                for name, iri in iris.items()
                 if iri is not None
             )
 
-        add("evidence.classes", "class", self.evidence.classes)
-        add("evidence.properties", "property", self.evidence.properties)
+        listed("evidence.classes", "class", self.evidence.classes)
+        listed("evidence.properties", "property", self.evidence.properties)
         for role, classes in (self.roles or {}).items():
-            add(f"roles.{role}", "class", classes)
-        if self.statements is not None:
-            add("statements.content", "property", self.statements.content)
-            participation = self.statements.participation
-            if participation is not None:
-                add(
+            listed(f"roles.{role}", "class", classes)
+        card = self.statements
+        if card is not None:
+            listed("statements.content", "property", card.content)
+            taking = card.participation
+            if taking is not None:
+                single(
                     "statements.participation",
                     "property",
-                    (participation.property, participation.actor, participation.role),
+                    property=taking.property,
+                    actor=taking.actor,
+                    role=taking.role,
                 )
-                for index, word in enumerate(
-                    () if participation.role_words is None else participation.role_words.words
-                ):
-                    add(
-                        f"statements.participation.role_words.{index}",
-                        "class",
-                        (word.event, word.role_class),
-                    )
+                words = () if taking.role_words is None else taking.role_words.words
+                field = "statements.participation.role_words.words"
+                listed(field, "class", (word.event for word in words), ".event")
+                listed(field, "class", (word.role_class for word in words), ".role_class")
         for index, group in enumerate(self.entities):
-            add(f"entities.{index}.classes", "class", group.classes)
-        add("entity_links", "property", self.entity_links)
+            named.extend(
+                NamedTerm(f"entities.{index}.classes.{at}", "entities.classes", iri, "class")
+                for at, iri in enumerate(group.classes)
+            )
+        listed("entity_links", "property", self.entity_links)
         if self.conclusions is not None:
-            add("conclusions", "property", (self.conclusions.premises,))
+            single("conclusions", "property", premises=self.conclusions.premises)
         if self.texts is not None:
-            add("texts.classes", "class", self.texts.classes)
-            add("texts.date", "property", self.texts.date)
-            add("texts.archive", "property", self.texts.archive)
-        if self.dates is not None:
-            add("dates.classes", "class", self.dates.classes)
-            dates = self.dates
-            add(
+            listed("texts.classes", "class", self.texts.classes)
+            listed("texts.date", "property", self.texts.date)
+            listed("texts.archive", "property", self.texts.archive)
+        if (dates := self.dates) is not None:
+            listed("dates.classes", "class", dates.classes)
+            single(
                 "dates",
                 "property",
-                (dates.year, dates.month, dates.day, dates.calendar, dates.expression),
+                year=dates.year,
+                month=dates.month,
+                day=dates.day,
+                calendar=dates.calendar,
+                expression=dates.expression,
             )
-        if self.amounts is not None:
-            add("amounts.classes", "class", self.amounts.classes)
-            add("amounts", "property", (self.amounts.value, self.amounts.unit))
+        if (amounts := self.amounts) is not None:
+            listed("amounts.classes", "class", amounts.classes)
+            single("amounts", "property", value=amounts.value, unit=amounts.unit)
         return tuple(named)
 
     @model_validator(mode="after")
