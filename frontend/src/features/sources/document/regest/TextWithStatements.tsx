@@ -134,10 +134,9 @@ export default function TextWithStatements({ document, project, results, annotat
     const shape = viewAt(item.shown.modelCommit).statements;
     return item.layout.said.length > 0 && (shape === null || statementCard(nestSaid(item.layout.said)[0], shape) !== null);
   }), [sectionLines, conclusions, viewAt]);
-  // A mark and its card read alike: the card's kind, with a number counted within that kind only where the kind
-  // repeats, as the card's head shows it ("#2 Provision"; a single "Provision"); never a bare number (document-view.md
-  // §1, "Text, layers and links"). A line of no known kind reads "Statement n" in reading order. Each line is numbered
-  // and labelled by the view of its own release (DV-4). Each bar's colour follows its kind's class, the same in every
+  // A mark and its card read alike: its number across the whole document, then the card's kind ("#2 Vakanz"), as in
+  // Daniel's viewer (corrected 25 Nov against his page); never a bare number. A line of no known kind reads
+  // "Statement n". Each line is numbered and labelled by the view of its own release (DV-4). Each bar's colour follows its kind's class, the same in every
   // language (usability round 4). A value in one statement that names what another is about reads as that one's label
   // and chooses its line.
   const { numbers, statementLabels, statementTones, aboutIn } = useMemo(() => {
@@ -150,21 +149,16 @@ export default function TextWithStatements({ document, project, results, annotat
       const classes = shown === undefined ? [] : mostSpecificClasses(shown.classes, (iri) => terms?.get(iri)?.parents ?? []);
       return { about, classes, kind: classes.map((iri) => termName(iri, terms, language)).join(" ") };
     });
-    const perKind = new Map<string, number>();
-    for (const { kind } of kinds) perKind.set(kind, (perKind.get(kind) ?? 0) + 1);
-    const counted = new Map<string, number>();
-    // The number each line's card shows by statement key; `null`: the only one of its kind, shown by its kind alone.
-    const numberOf = new Map<string, number | null>();
+    // The number each line's card shows, by statement key.
+    const numberOf = new Map<string, number>();
     const labelOf = new Map<string, string>();
     const toneOf = new Map<string, string>();
     // What each line is about, by the view group it reads with; `null`: the page's, for the shared sections after it.
     const aboutIn = new Map<string | null, { readonly labelOf: Map<string, string>; readonly keysOf: Map<string, readonly string[]> }>();
     lines.forEach((item, index) => {
       const { about, classes, kind } = kinds[index] ?? { about: undefined, classes: [], kind: "" };
-      const withinKind = (counted.get(kind) ?? 0) + 1;
-      counted.set(kind, withinKind);
-      const number = kind === "" ? index + 1 : (perKind.get(kind) ?? 0) > 1 ? withinKind : null;
-      const label = kind === "" ? t("sources.document.regest.statementNumbered", { number: index + 1 }) : number === null ? kind : `#${String(number)} ${kind}`;
+      const number = index + 1;
+      const label = kind === "" ? t("sources.document.regest.statementNumbered", { number }) : `#${String(number)} ${kind}`;
       numberOf.set(item.shown.key, number);
       for (const key of itemKeys(item)) {
         if (!labelOf.has(key)) labelOf.set(key, label);
@@ -181,7 +175,9 @@ export default function TextWithStatements({ document, project, results, annotat
     return { numbers: numberOf, statementLabels: labelOf, statementTones: toneOf, aboutIn };
   }, [lines, cards, viewAt, groupOf, language, t]);
   const marks = useMemo((): EvidenceMark[] => {
-    const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
+    // A conclusion has no words of its own: its premises' marks stand for it, as in Daniel's viewer.
+    const concluded = new Set(conclusions.flatMap((conclusion) => itemKeys(conclusion.line)));
+    const drawn = results.flatMap((result) => result.statements.flatMap((statement) => concluded.has(`${result.source}#${String(statement.number)}`) ? [] : statement.evidence
       .filter((span) => span.segment.split("#")[0] === shown)
       .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
     // Each span of a numbered statement is drawn as the annotations' labelled bar, its card's label (Johannes, 4 Nov 06:51:
@@ -194,7 +190,7 @@ export default function TextWithStatements({ document, project, results, annotat
       const tone = statementTones.get(mark.key);
       return { ...mark, label, ...(tone === undefined ? {} : { tone }) };
     });
-  }, [results, shown, statementLabels, statementTones, numbers]);
+  }, [results, shown, statementLabels, statementTones, numbers, conclusions]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {

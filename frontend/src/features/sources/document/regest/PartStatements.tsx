@@ -23,9 +23,8 @@ interface PartStatementsProps {
   readonly askInProject: string | undefined;
   /** What a statement's line also shows. */
   readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
-  /** Each statement line's number, which its mark in the text also carries, by its statement's key; `null` for the
-   * only one of its kind, which its kind names alone. */
-  readonly numbers: ReadonlyMap<string, number | null>;
+  /** Each line's number in reading order, by its statement's key, which its words in the text also carry. */
+  readonly numbers: ReadonlyMap<string, number>;
   /** How the project's profile reads one statement (Daniel's card); `null` shows it as written. */
   readonly shape: StatementCardShape | null;
   /** How its dates and amounts read as one value; without, as written. */
