@@ -99,6 +99,13 @@ def with_attached_files(walk: object, folder: Path) -> object:
         action["files"] = {
             name: base64.b64encode(content).decode("ascii") for name, content in files.items()
         }
+    # A respond's answer, JSON, travels as its text ("answer"): the fleet refuses long base64.
+    for segment in segments if isinstance(segments, list) else []:
+        for action in segment.get("actions", []) if isinstance(segment, dict) else []:
+            if isinstance(action, dict) and "respond" in action:
+                answer = _attached(root, action.get("with"))
+                total += len(answer)
+                action["answer"] = answer.decode("utf-8")
     if total > MOST_ATTACHED_BYTES:
         message = f"a walk attaches at most {MOST_ATTACHED_BYTES} bytes in all, not {total}"
         raise SandboxError(message)

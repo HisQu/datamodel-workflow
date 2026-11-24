@@ -9,7 +9,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import ButtonLink from "../../ui/buttons/ButtonLink";
 import CopyButton from "../../ui/content/CopyButton";
 import CommandLine from "./CommandLine";
-import { browserSystem, connectorPairingLink, installCommand, offerFor, otherSystemsInstallers } from "./connectorLinks";
+import { browserSystem, connectorPairingLink, installCommand, offerFor, otherSystemsInstallers, type SystemOffer } from "./connectorLinks";
 
 const SYSTEM_NAMES: Readonly<Record<string, string>> = { windows: "Windows", darwin: "macOS", linux: "Linux" };
 
@@ -48,9 +48,7 @@ export default function GetTheConnector({ downloads, reload }: { downloads: Load
   const commandElsewhere = offer.kind !== "command" && installScript !== null && offered.some((download) => download.kind === "package");
   return (
     <div className="space-y-3">
-      {offer.kind === "command" ? <InstallCommand command={offer.command} />
-        : offer.kind === "installer" ? <Installer download={offer.download} version={version} />
-        : <p className="app-text text-sm">{t("connectors.download.noneForSystem")}</p>}
+      <ReleaseOffer offer={offer} version={version} commandNote={t("connectors.download.commandNote")} noneText={t("connectors.download.noneForSystem")} />
       {others.length === 0 ? null : (
         <p className="app-text-muted text-xs">
           {t("connectors.download.otherSystems")}{" "}
@@ -72,6 +70,24 @@ export default function GetTheConnector({ downloads, reload }: { downloads: Load
   );
 }
 
+interface ReleaseOfferProps {
+  readonly offer: SystemOffer;
+  readonly version: string;
+  /** Where the command is pasted: this PC while setting up, the named PC for its update. */
+  readonly commandNote: string;
+  readonly noneText: string;
+}
+
+/**
+ * What to run to get one release on one system (F47, #232): its install command, its
+ * installer, or that it has none. The one view of an offer, for the setup and for a PC's update.
+ */
+export function ReleaseOffer({ offer, version, commandNote, noneText }: ReleaseOfferProps) {
+  if (offer.kind === "command") return <InstallCommand command={offer.command} note={commandNote} />;
+  if (offer.kind === "installer") return <Installer download={offer.download} version={version} />;
+  return <p className="app-text text-sm">{noneText}</p>;
+}
+
 function Installer({ download, version }: { download: ConnectorDownload; version: string }) {
   const { t } = useTranslation();
   return (
@@ -89,12 +105,11 @@ function Installer({ download, version }: { download: ConnectorDownload; version
 }
 
 /** The line that installs, starts and pairs the connector on Linux and macOS, to copy into a terminal. */
-function InstallCommand({ command }: { command: string }) {
-  const { t } = useTranslation();
+function InstallCommand({ command, note }: { command: string; note: string }) {
   return (
     <div className="space-y-1">
       <CommandWithCopy command={command} />
-      <p className="app-help-text text-xs">{t("connectors.download.commandNote")}</p>
+      <p className="app-help-text text-xs">{note}</p>
     </div>
   );
 }

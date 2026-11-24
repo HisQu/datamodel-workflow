@@ -61,7 +61,7 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
   const { session } = useSession();
   // The server's offered release: a PC that runs an older one offers Update (F159).
   const { downloads } = useConnectorDownloads();
-  const offeredVersion = downloads.status === "loaded" ? downloads.value.version : null;
+  const offered = downloads.status === "loaded" ? downloads.value : null;
   const userId = session.status === "signedIn" ? session.session.account.userId : "";
   const [mark, setMark] = useState<ThisPcMark>(() => readThisPcMark(userId));
   const remember = useCallback((next: ThisPcMark) => { writeThisPcMark(userId, next); setMark(next); }, [userId]);
@@ -71,7 +71,7 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
   const hosts = connectors.filter((connector) => connector.state === "active" && connector.hostedByServer);
   const view = thisPcViewOf(pcs, mark);
   const line = (connector: ListedConnector, thisPcAction?: PcLineAction, rowAction?: PcLineAction) => {
-    const offer = updateOffer(connector, offeredVersion);
+    const offer = updateOffer(connector, offered);
     return (
       <ConnectorPcLine
         key={connector.connectorId}

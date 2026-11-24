@@ -48,6 +48,7 @@
     "lastSeen": "Zuletzt gesehen {{when}}",
     "loadFailed": "Ihre PC-Liste konnte nicht geladen werden",
     "neverSeen": "Noch nicht verbunden",
+    "noPackageFor": "Version {{version}} hat kein Paket für {{pc}}.",
     "noPc": "Mit Ihrem Konto ist noch kein PC verbunden.",
     "online": "Verbunden",
     "pairedAt": "Gekoppelt",
@@ -72,6 +73,7 @@
       "otherSetting": "Was jeder Agent ohne Rückfrage darf, ist sein Berechtigungsmodus, eingestellt auf der Connector-Seite „DMW auf diesem PC“. Solange hier in der App gefragt wird, folgen ihm die Werkzeuge, die der Agent ausführt."
     },
     "update": "Auf {{version}} aktualisieren",
+    "updateCommandNote": "Fügen Sie ihn in ein Terminal auf {{pc}} ein. Er aktualisiert den DMW Connector dort und behält die Kopplung.",
     "updating": "Wird aktualisiert …",
     "useComputerName": "Den Computernamen verwenden ({{name}})",
     "yourPcs": "Ihre PCs"
@@ -151,6 +153,21 @@
       "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um seine Seite von hier zu öffnen."
     },
     "asking": "{{pc}} wird gefragt …"
+  },
+  "presence": {
+    "aria": "{{status}}. Connectors öffnen",
+    "explanation": {
+      "connected": "Der DMW Connector auf {{pc}} ist verbunden.",
+      "noneConnected": "Keiner Ihrer PCs ist verbunden.",
+      "offline": "Der DMW Connector auf {{pc}} ist nicht verbunden.",
+      "outdated": "Auf {{pc}} läuft DMW Connector {{running}}. Version {{version}} ist verfügbar.",
+      "someConnected": "Einer Ihrer PCs ist verbunden. Auf welchem dieser Browser läuft, ist noch nicht bekannt."
+    },
+    "status": {
+      "connected": "Connector verbunden",
+      "offline": "Connector nicht verbunden",
+      "outdated": "Connector veraltet"
+    }
   },
   "providers": {
     "addKeyOn": "Schlüssel auf {{pc}} hinterlegen",
