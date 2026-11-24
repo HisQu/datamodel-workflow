@@ -3277,6 +3277,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/documents/{document_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The competency questions on `main` whose test-data example comes from any version of one document */
+        get: operations["list_document_questions_api_projects__project_id__content_documents__document_id__questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/items": {
         parameters: {
             query?: never;
@@ -9703,6 +9720,29 @@ export interface components {
              * @description The key as the corpus version's first key form writes it short, such as `3/58` for `10300058` (`key_forms`); null if no form writes it.
              */
             short_key: string | null;
+        };
+        /** DocumentQuestionBody */
+        DocumentQuestionBody: {
+            /** Question */
+            question: string;
+            /**
+             * Reference
+             * @description The question's version on `main`: `<item id>@<blob id>`.
+             */
+            reference: string;
+            /**
+             * Source
+             * @description Its example's source: a version (`<item id>@<blob id>`) or a segment (`<item id>@<blob id>#<segment path>`) of the document.
+             */
+            source: string;
+        };
+        /** DocumentQuestionListBody */
+        DocumentQuestionListBody: {
+            /**
+             * Items
+             * @description The merged questions whose test-data example comes from the document.
+             */
+            items: components["schemas"]["DocumentQuestionBody"][];
         };
         /**
          * DocumentResultBody
@@ -37897,6 +37937,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentAnnotationSetListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_document_questions_api_projects__project_id__content_documents__document_id__questions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentQuestionListBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
