@@ -7,6 +7,7 @@ clients can store and compare them as strings.
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field, Json
@@ -56,6 +57,32 @@ class JsonLinesImportQuery(_Body):
         default=None,
         description="A new segmentation configuration as JSON text, applied in the same new "
         "corpus version as the documents; omit it to keep the current one.",
+    )
+    proposal_title: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+        description="Propose the import as a corpus change set with this title instead, "
+        "planned on the latest version, for the corpus's curators to merge or scrap: "
+        "`propose_change` is enough. Omit it to import directly.",
+    )
+
+
+class CorpusImportRoute(StrEnum):
+    """How the caller's import into a corpus is written (Q-30): `direct` into a corpus
+    without documents or by its curator, else as a `proposal` its curators decide."""
+
+    DIRECT = "direct"
+    PROPOSAL = "proposal"
+
+
+class CorpusImportRouteBody(_Body):
+    route: CorpusImportRoute
+
+
+class CorpusImportProposalBody(_Body):
+    proposed_change_set_id: str | None = Field(
+        description="The corpus change set holding the import; null if it would change nothing."
     )
 
 

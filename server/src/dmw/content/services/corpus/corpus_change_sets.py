@@ -139,11 +139,12 @@ class CorpusChangeSetService:
         title: str,
         actor: UserId,
         origin: ChangeSetOrigin,
-        provenance: CorpusImportProvenance,
+        provenance: CorpusImportProvenance | None,
         record_unchanged: bool = False,
         client_key: str | None = None,
     ) -> CorpusChangeSetView | None:
-        """Open a change set holding the import; `None` if it would change nothing. With
+        """Open a change set holding the import; `None` if it would change nothing. Without
+        `provenance`, a person proposed the file themselves: no tool made it. With
         `client_key`, repeating the call resumes the change set it opened, so a tool turn's
         result recorded again after a stop proposes once (ADR-0026, option A)."""
         await self._context.collection(corpus_id, CollectionKind.CORPUS)
@@ -190,7 +191,7 @@ class CorpusChangeSetService:
         record: ChangeSetRecord,
         request: CorpusImportRequest,
         title: str,
-        provenance: CorpusImportProvenance,
+        provenance: CorpusImportProvenance | None,
         actor: UserId,
         *,
         planned: tuple[GitObjectId, CorpusImportPlan] | None = None,
@@ -208,7 +209,8 @@ class CorpusChangeSetService:
                 else await in_worker_thread(lambda: self._plan(corpus_id, request, base))
             )
             await self._context.records.item_locations.register(corpus_id, plan.added_item_ids)
-            message = (_import_message(title, plan), "", *provenance.commit_message_lines())
+            told = () if provenance is None else ("", *provenance.commit_message_lines())
+            message = (_import_message(title, plan), *told)
             commit = FirstCommit(
                 plan.changes, CommitDescription(message="\n".join(message), author=actor)
             )
