@@ -27,9 +27,7 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action, ExternalConnectionId
-from dmw.api.dmw_library import installed_dmw_library
 from dmw.api.request_body import bounded_streamed_body
-from dmw.api.resources import resources_of
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
@@ -189,7 +187,7 @@ async def upload_documents(
     record = await caller.content.corpora.corpus(corpus)
     await caller.require(Action.PROPOSE_CHANGE, record.project_id)
 
-    basis = installed_dmw_library(resources_of(request))
+    basis = await caller.accounts.installation.dmw_project()
 
     async def authorize_creation() -> None:
         if workflow is None:
@@ -232,10 +230,11 @@ async def upload_documents(
 async def _ships_import_workflow(
     caller: ContentCaller, project: ProjectId, workflow: str, basis: ProjectId | None
 ) -> bool:
-    """`workflow` is an import Workflow DMW ships: from the DMW library the server installs
-    (`basis`, the listing's `from_basis`), at the version the project offers and runs, reading
-    the bound source version and able to start a Run. A first upload with it binds nothing the
-    project did not take from DMW; a project's own Workflow, even one of the same name, does."""
+    """`workflow` is an import Workflow DMW ships: from DMW's own project, which holds the
+    library (`basis`, the listing's `from_basis`), at the version the project offers and
+    runs, reading the bound source version and able to start a Run. A first upload with it
+    binds nothing the project did not take from DMW; a project's own Workflow, even one of
+    the same name, does."""
     if basis is None:
         return False
     version = await caller.model_version(project, None)
