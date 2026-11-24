@@ -34,10 +34,9 @@ from dmw.content.git_host.source_imports import (
     SourceUpload,
 )
 from dmw.content.git_host.source_versions import SourceVersionReads, SourceVersionTree
+from dmw.content.git_host.upload_admission import DiskHeadroom, UploadLimits
 from dmw.content.git_host.uploads import (
-    DiskHeadroom,
     UploadedFile,
-    UploadLimits,
     UploadManifest,
     parse_upload_archive,
     read_upload_archive,

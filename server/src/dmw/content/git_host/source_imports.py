@@ -24,7 +24,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.connection_records import UpdatePolicy
 from dmw.content.git_host.host import MAXIMUM_NAME_LENGTH
 from dmw.content.git_host.model import MirrorIn
-from dmw.content.git_host.uploads import DiskHeadroom, publication_bytes
+from dmw.content.git_host.upload_admission import DiskHeadroom, publication_bytes
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -36,7 +36,8 @@ if TYPE_CHECKING:
     from dmw.content.git_host.connection_records import ConnectionState, SourceConnection
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.source_connections import SourceConnectionService
-    from dmw.content.git_host.uploads import UploadedFile, UploadLimits, UploadManifest
+    from dmw.content.git_host.upload_admission import UploadLimits
+    from dmw.content.git_host.uploads import UploadedFile, UploadManifest
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 

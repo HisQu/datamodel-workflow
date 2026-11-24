@@ -16,7 +16,7 @@ from dmw.content.git_host.ref_events import RefEventLogs
 from dmw.content.git_host.source_connections import SourceConnectionService
 from dmw.content.git_host.source_imports import SourceImports
 from dmw.content.git_host.source_versions import SourceVersionReads
-from dmw.content.git_host.uploads import UploadLimits
+from dmw.content.git_host.upload_admission import UploadLimits
 from dmw.content.git_host.upstream_git import FetchLimits
 from dmw.content.git_host.workspaces import WorkspaceService
 from dmw.content.persistence.mongo import MongoContentRecords

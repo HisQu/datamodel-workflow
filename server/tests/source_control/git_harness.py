@@ -12,7 +12,7 @@ from dmw.content.git_host.host import GitRepositoryHost
 from dmw.content.git_host.mirror_jobs import MirrorJobs
 from dmw.content.git_host.ref_events import RefEventLogs
 from dmw.content.git_host.source_connections import SourceConnectionService
-from dmw.content.git_host.uploads import UploadLimits
+from dmw.content.git_host.upload_admission import UploadLimits
 from dmw.content.git_host.upstream_git import FetchLimits
 from dmw.content.versioning.ports import (
     CommitDescription,
