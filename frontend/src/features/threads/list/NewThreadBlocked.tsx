@@ -37,8 +37,9 @@ export default function NewThreadBlocked({ status, decision, onChoose }: NewThre
       <Trans i18nKey="threads.start.coreReadOnly" components={{ projects: <Link to={appPaths.projects()} className="app-link underline" /> }} />
     </p>
   );
-  const others = projects.projects.status === "loaded" ? projects.projects.value.filter((project) => !project.installationOwned && projects.mayChoose(project)) : [];
-  if (onChoose === undefined || others.length === 0) return toProjects;
+  if (onChoose === undefined || projects.projects.status !== "loaded") return toProjects;
+  const others = projects.projects.value.filter((project) => !project.installationOwned && projects.mayChoose(project));
+  if (others.length === 0) return toProjects;
   return (
     <RefusalWords need={t("refusals.dmw_core")} who={t("threads.start.chooseProject")}>
       <ProjectList projects={others} onChoose={onChoose} />
