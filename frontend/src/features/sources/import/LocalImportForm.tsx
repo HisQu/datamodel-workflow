@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ImportMode } from "../../../api/content/corporaApi";
 import { uploadDocuments } from "../../../api/content/hostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import type { UiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import Field from "../../../ui/forms/Field";
 import FileDropzone from "../../../ui/forms/FileDropzone";
@@ -95,9 +96,17 @@ export default function LocalImportForm({ projectId, corpusId, onStarted }: Impo
           </Field>
         ) : <ImportWorkflowField projectId={projectId} choice={update} pinned={pinned.state.status === "loaded" ? pinned.state.value : null} />}
       </fieldset>
-      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      {state.status === "failed" ? (
+        // A body that arrived too slowly is not too large: it gets its own reason, not "split it".
+        isReceiveDeadline(state.error) ? <ErrorNotice error={state.error} title={t("sources.import.uploadTimedOut.title")} message={t("sources.import.uploadTimedOut.message")} /> : <ErrorNotice error={state.error} />
+      ) : null}
       {outcome?.kind === "jsonLines" ? <ImportResultSummary outcome={outcome.result} /> : outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} onStarted={onStarted} />}
       <ImportSubmit label={state.status === "submitting" ? t("sources.import.importing") : t(jsonLines ? "sources.import.submit" : "sources.import.submitRun")} blocker={blocker} submitting={state.status === "submitting"} />
     </form>
   );
+}
+
+/** The server refused the upload because its body did not arrive within its receive deadline. */
+function isReceiveDeadline(error: UiError): boolean {
+  return error.kind === "problem" && error.problem.details["rule"] === "receive_deadline";
 }

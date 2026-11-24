@@ -223,6 +223,10 @@
     },
     "title": "Import documents",
     "tool": "Tool: {{name}}",
+    "uploadTimedOut": {
+      "message": "The files did not finish arriving in the time the server allows. A slow or interrupted connection is the usual cause: try again from a faster one, or ask the person who runs DMW to allow more time.",
+      "title": "The upload took too long"
+    },
     "workflow": "Import process schema",
     "workflowHint": "Runs in a Run: you review what it found there, and a curator merges the result.",
     "workflowPinned": "Uploads into this corpus run the process schema its first upload chose, in a Run."

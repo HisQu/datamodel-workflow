@@ -17,9 +17,11 @@ if TYPE_CHECKING:
     from dmw.content.git_host.uploads import UploadManifest
 
 _ALLOCATION_PER_FILE: Final = 8192
-"""A file's loose object and its share of the trees, rounded up to file-system blocks."""
-_ALLOCATION_PER_COMMIT: Final = 65_536
-"""The commit, its ref and its log entries."""
+"""A file's loose object, rounded up to file-system blocks, and its tree entry."""
+_ALLOCATION_PER_FOLDER: Final = 8192
+"""A folder's tree object, rounded up to file-system blocks, and its entry in its parent."""
+_REPOSITORY_SETUP: Final = 1024 * 1024
+"""A first upload's new repository, the commit, its ref and its log entries."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,11 +91,13 @@ def _existing(directory: Path) -> Path:
 
 def publication_bytes(manifest: UploadManifest) -> int:
     """An upper bound of what publishing `manifest` writes: every file stored loose (zlib adds
-    well under 1 % to incompressible data), its blocks, the trees and the commit."""
+    well under 1 % to incompressible data), a tree for every folder its paths imply, and the
+    repository a first upload creates."""
     content = sum(entry.size for entry in manifest.entries)
     return (
         content
         + content // 100
         + len(manifest.entries) * _ALLOCATION_PER_FILE
-        + _ALLOCATION_PER_COMMIT
+        + manifest.folder_count * _ALLOCATION_PER_FOLDER
+        + _REPOSITORY_SETUP
     )

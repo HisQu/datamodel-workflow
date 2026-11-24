@@ -26,6 +26,7 @@ from dmw.content.git_host.host import MAXIMUM_NAME_LENGTH
 from dmw.content.git_host.model import MirrorIn
 from dmw.content.git_host.upload_admission import DiskHeadroom, publication_bytes
 from dmw.content.versioning.ports import CommitDescription
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -174,11 +175,15 @@ class SourceImports:
         promised = publication_bytes(manifest)
         self._disk.claim(promised)
         try:
-            source, created = await self._ensure_upload_source(
-                corpus_id=corpus_id,
-                workflow=workflow,
-                actor=actor,
-                authorize_creation=authorize_creation,
+            # A first upload's repository is made in a thread a cancellation cannot stop: the
+            # claim stays until it and its clean-up have finished.
+            source, created = await finish_despite_cancellation(
+                self._ensure_upload_source(
+                    corpus_id=corpus_id,
+                    workflow=workflow,
+                    actor=actor,
+                    authorize_creation=authorize_creation,
+                )
             )
             description = CommitDescription(
                 message=f"Upload {len(manifest.entries)} files", author=actor

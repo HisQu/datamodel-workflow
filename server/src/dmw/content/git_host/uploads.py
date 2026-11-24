@@ -66,6 +66,8 @@ class UploadManifest:
     """Validated, sorted, collision-free entries of one tar archive."""
 
     entries: tuple[UploadEntry, ...]
+    folder_count: int
+    """The folders the entries' paths imply: the trees a publication writes."""
 
 
 def read_upload_archive(body: bytes, limits: UploadLimits) -> tuple[UploadedFile, ...]:
@@ -170,14 +172,15 @@ def _finalized_manifest(entries: list[UploadEntry], limits: UploadLimits) -> Upl
         raise _refused(_Refusal.EMPTY)
     ordered = sorted(entries, key=lambda entry: entry.path.text)
     names = [entry.path.text for entry in ordered]
-    if _folder_count(names) > limits.maximum_folders:
+    folders = _folder_count(names)
+    if folders > limits.maximum_folders:
         raise _refused(_Refusal.FOLDER_COUNT, limits.maximum_folders)
     for index, name in enumerate(names):
         prefix = f"{name}/"
         pos = bisect_left(names, prefix, lo=index + 1)
         if pos < len(names) and names[pos].startswith(prefix):
             raise _refused(_Refusal.PATH_CONFLICT)
-    return UploadManifest(tuple(ordered))
+    return UploadManifest(tuple(ordered), folders)
 
 
 def _folder_count(sorted_names: Sequence[str]) -> int:
