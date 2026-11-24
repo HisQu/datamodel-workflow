@@ -53,8 +53,8 @@ export function useCorpusTarget(projectId: string, corpusId: string | null, temp
  * The import Workflows (F16): the Workflows the project runs that read the bound source
  * version (content.md D-18), its own and those of the libraries it pins, the ones it runs
  * first. A project without content has none, which the form says beside its button, and it
- * looks again while the project can still gain them (#215). The chosen one is the first unless
- * the person picks another.
+ * looks again while the project can still gain them (#215). The chosen one is the first DMW
+ * ships (`shipsImport`) unless the person picks another; else the first.
  */
 export function useImportWorkflow(projectId: string) {
   const load = useCallback(async (signal: AbortSignal): Promise<ImportWorkflows> => {
@@ -79,7 +79,7 @@ export function useImportWorkflow(projectId: string) {
   useRefreshWhileVisible(loaded.refresh, loaded.state.status === "loaded" ? recheckAfter(loaded.state.value) : null);
   const [choice, setChoice] = useState("");
   const candidates = loaded.state.status === "loaded" ? loaded.state.value.candidates : [];
-  const workflow = candidates.find((candidate) => candidate.reference === choice) ?? candidates[0] ?? null;
+  const workflow = candidates.find((candidate) => candidate.reference === choice) ?? candidates.find(shipsImport) ?? candidates[0] ?? null;
   return { loaded, candidates, workflow, choose: setChoice };
 }
 
@@ -119,6 +119,15 @@ export function recheckAfter(workflows: ImportWorkflows): number | null {
 }
 
 export type ImportWorkflowChoice = ReturnType<typeof useImportWorkflow>;
+
+/**
+ * An import Workflow DMW ships: from the DMW library the server installs, run by the project. A
+ * corpus's first upload with it needs only Propose; with any other it binds a custom import,
+ * which needs Manage people (module B, `POST /corpora/{id}/source-imports`).
+ */
+export function shipsImport(workflow: WorkflowSummary): boolean {
+  return workflow.fromBasis && workflow.runsInProject;
+}
 
 /**
  * The import Workflow uploads into an existing corpus run: the one its first upload pinned

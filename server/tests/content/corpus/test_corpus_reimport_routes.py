@@ -174,13 +174,38 @@ def test_a_contributor_proposes_a_reimport_that_the_corpus_curator_decides(
     unchanged = client.get(f"/api/corpora/{corpus}/versions", headers=contributor).json()
     assert len(unchanged) == 2, "the proposal leaves the corpus as it was"
 
-    # Direct overwrite stays with the curators: the contributor's direct import is refused.
+    # Direct overwrite stays with the curators: the contributor's direct import is refused,
+    # and so is the combination of a proposal with a version of the caller's own.
     direct = client.post(
         lines, params={"mode": "upsert"}, content=LINE, headers={**contributor, **JSON_LINES}
     )
     assert direct.status_code == 403, direct.text
+    pinned = client.post(
+        lines,
+        params={"mode": "upsert", "proposal_title": "x", "expected_version": "0" * 40},
+        content=LINE,
+        headers={**contributor, **JSON_LINES},
+    )
+    assert pinned.status_code == 422, pinned.text
+
+    # The curators decide: the contributor may not merge it, the corpus's curator does.
+    merge = f"{seen}/merge"
+    decision = {"reviewed_head": as_contributor["head"], "reason": "The deacon, as written."}
+    assert client.post(merge, json=decision, headers=contributor).status_code == 403
+    merged = client.post(merge, json=decision, headers=administrator)
+    assert merged.status_code == 200, merged.text
+    again = client.post(
+        lines,
+        params={"mode": "upsert", "proposal_title": "Import letters.jsonl"},
+        content=LINE,
+        headers={**contributor, **JSON_LINES},
+    )
+    assert again.json() == {"proposed_change_set_id": None}, "the corpus holds the text now"
     curated = client.post(
-        lines, params={"mode": "upsert"}, content=LINE, headers={**administrator, **JSON_LINES}
+        lines,
+        params={"mode": "upsert"},
+        content=b'{"key": "1/1", "text": "Ortwin Fabelmann, priest.", "metadata": {}}\n',
+        headers={**administrator, **JSON_LINES},
     )
     assert (curated.status_code, curated.json()["created_version"]) == (200, True), curated.text
 

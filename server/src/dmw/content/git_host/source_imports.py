@@ -206,6 +206,14 @@ class SourceImports:
         async with self._host.write_lock(corpus_id):
             source = await self.upload_source(corpus_id)
             created = source is None
+            if source is not None and workflow not in {None, source.connection.workflow}:
+                # Another upload created the source meanwhile, with another Workflow: the
+                # person chose one this upload would not run.
+                raise DmwError(
+                    ErrorCode.RESOURCE_ALREADY_EXISTS,
+                    "This corpus's uploads run another Workflow now. Reload the form.",
+                    details={"resource_kind": "upload_source", "field": "workflow"},
+                )
             if source is None:
                 await authorize_creation()
                 if workflow is None:

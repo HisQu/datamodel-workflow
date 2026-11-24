@@ -1,15 +1,17 @@
-"""A contributor imports documents without asking anyone (permission usability audit E4;
-Johannes, 24 Nov 2026: "lift the permission blockers for actual users wanting to create
-processes"): the first local upload into a corpus, with the import Workflow the project runs
-(the DMW library's "Ingest text documents"), creates the corpus's upload source with only
-`propose_change`. Binding another Workflow, or connecting a Cloud source, still needs
-`manage_curators`; a reader stays refused. Fictional people and texts only."""
+"""A contributor imports documents without asking (permission usability audit E4; Johannes,
+24 Nov 2026: "lift the permission blockers for actual users wanting to create processes"): the
+first local upload into a corpus, with the import Workflow DMW ships (the installed DMW
+library's "Ingest text documents"), creates the corpus's upload source with only
+`propose_change`. Binding any other Workflow, even one reading a source version from another
+library the project runs, or connecting a Cloud source, still needs `manage_curators`; a reader
+stays refused. Fictional people and texts only."""
 
 from __future__ import annotations
 
 import io
 import tarfile
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -17,22 +19,24 @@ import pytest
 from dmw.accounts import SystemGroup
 from tests.api.account_signup import signed_in_invitee
 from tests.api.project_groups import project_group_id
+from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP
+from tests.api.test_dmw_library import _log_in_headers, _wait_for
 from tests.api.threads_setup import SEGMENTATION
 from tests.e2e.library_project import pinned_project
 from tests.support import at
 
 if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
     from httpx2 import Response
 
     from tests.api.companion_captures_setup import SeededLibrary
+    from tests.api.shipped_library import ShippedLibraryWorld
     from tests.api.threads_setup import ApiWorld
 
 pytestmark = pytest.mark.mongo_integration
 
 INGEST: Final = "01a17af9-081d-72ed-bd7f-bcf87be71537"
-"""The DMW library's "Ingest text documents": an import Workflow the pinned project runs."""
-KEEP: Final = "01a17d13-e68d-74dd-9105-661253d469cb"
-"""The library's "Keep a memory": a Workflow that imports nothing."""
+"""The library's "Ingest text documents": an import Workflow, reading the bound source."""
 TAR: Final = {"content-type": "application/x-tar"}
 
 
@@ -46,16 +50,22 @@ def _tar(files: dict[str, bytes]) -> bytes:
     return buffer.getvalue()
 
 
-def _member(world: ApiWorld, email: str, name: str, system: SystemGroup) -> dict[str, str]:
-    group = project_group_id(world.client, world.headers, world.project_id, system)
-    headers, _ = signed_in_invitee(world.client, world.headers, email, name, (group,))
+LETTER: Final = _tar({"letters/ortwin-1.txt": b"Ortwin Fabelmann, cleric, asks.\n"})
+
+
+def _member(
+    client: TestClient, admin: dict[str, str], project: str, person: str, system: SystemGroup
+) -> dict[str, str]:
+    group = project_group_id(client, admin, project, system)
+    email = f"{person.lower()}.{project[-8:]}@example.invalid"
+    headers, _ = signed_in_invitee(client, admin, email, f"{person} Fictional", (group,))
     return headers
 
 
-def _corpus(world: ApiWorld, headers: dict[str, str], name: str) -> str:
-    created = world.client.post(
-        f"/api/projects/{world.project_id}/corpora",
-        json={"name": name, "segmentation": SEGMENTATION},
+def _corpus(client: TestClient, headers: dict[str, str], project: str) -> str:
+    created = client.post(
+        f"/api/projects/{project}/corpora",
+        json={"name": "Fictional letters", "segmentation": SEGMENTATION},
         headers=headers,
     )
     assert created.status_code == 201, created.text
@@ -63,85 +73,101 @@ def _corpus(world: ApiWorld, headers: dict[str, str], name: str) -> str:
 
 
 def _upload(
-    world: ApiWorld, headers: dict[str, str], corpus: str, files: bytes, workflow: str | None
+    client: TestClient, headers: dict[str, str], corpus: str, files: bytes, workflow: str | None
 ) -> Response:
     params = {} if workflow is None else {"workflow": workflow}
-    return world.client.post(
-        f"/api/corpora/{corpus}/source-imports",
-        params=params,
-        headers={**headers, **TAR},
-        content=files,
-    )
+    path = f"/api/corpora/{corpus}/source-imports"
+    return client.post(path, params=params, headers={**headers, **TAR}, content=files)
 
 
-def _sources(world: ApiWorld) -> list[object]:
-    listed = world.client.get(f"/api/projects/{world.project_id}/sources", headers=world.headers)
+def _sources(client: TestClient, headers: dict[str, str], project: str) -> list[object]:
+    listed = client.get(f"/api/projects/{project}/sources", headers=headers)
     assert listed.status_code == 200, listed.text
     return list(listed.json())
 
 
-def test_a_contributor_uploads_first_and_later_with_the_projects_import_workflow(
-    library_world: ApiWorld, seeded_library: SeededLibrary
-) -> None:
-    project = pinned_project(library_world, seeded_library.library_project_id)
-    ingest = project.library_reference(INGEST)
-    contributor = _member(
-        library_world, "cy.fictional@example.invalid", "Cy Fictional", SystemGroup.CONTRIBUTORS
+def _shipped_import(client: TestClient, headers: dict[str, str], project: str) -> str | None:
+    """The reference of the DMW library's import Workflow the project offers, once it runs it."""
+    listed = client.get(f"/api/projects/{project}/content/workflows", headers=headers)
+    if listed.status_code != 200:
+        return None
+    return next(
+        (
+            str(workflow["reference"])
+            for workflow in listed.json()["workflows"]
+            if str(workflow["reference"]).startswith(f"{INGEST}@")
+            and workflow["from_basis"]
+            and workflow["runs_in_project"]
+        ),
+        None,
     )
-    reader = _member(
-        library_world, "bo.fictional@example.invalid", "Bo Fictional", SystemGroup.READERS
-    )
-    corpus = _corpus(library_world, contributor, "Fictional letters")
-    letters = _tar({"letters/ortwin-1.txt": b"Ortwin Fabelmann, cleric, asks.\n"})
 
-    refused = _upload(library_world, reader, corpus, letters, ingest)
-    assert (refused.status_code, refused.json()["details"]["refusal"]) == (
+
+@pytest.mark.library_install
+@pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP)
+def test_a_contributor_uploads_first_and_later_with_the_import_workflow_dmw_ships(
+    shipped_library_world: ShippedLibraryWorld,
+) -> None:
+    client = shipped_library_world.client
+    admin = _log_in_headers(client)
+    created = client.post("/api/projects", json={"name": "Fictional uploads"}, headers=admin)
+    assert created.status_code == 201, created.text
+    project = str(created.json()["id"])
+    ingest = _wait_for(partial(_shipped_import, client, admin, project))
+    contributor = _member(client, admin, project, "Cy", SystemGroup.CONTRIBUTORS)
+    reader = _member(client, admin, project, "Bo", SystemGroup.READERS)
+    corpus = _corpus(client, contributor, project)
+
+    refused = _upload(client, reader, corpus, LETTER, ingest)
+    assert (refused.status_code, at(refused.json(), "details", "action")) == (
         403,
-        "missing_permission",
+        "propose_change",
     )
-    assert _sources(library_world) == []
+    assert _sources(client, admin, project) == []
 
     # Two first uploads at once: the corpus gets one upload source, which both commit to.
+    second = _tar({"letters/ortwin-2.txt": b"Ortwin Fabelmann, again.\n"})
     with ThreadPoolExecutor(max_workers=2) as pool:
         both = list(
             pool.map(
-                lambda files: _upload(library_world, contributor, corpus, files, ingest),
-                (letters, _tar({"letters/ortwin-2.txt": b"Ortwin Fabelmann, again.\n"})),
+                lambda files: _upload(client, contributor, corpus, files, ingest), (LETTER, second)
             )
         )
     assert [response.status_code for response in both] == [200, 200], [r.text for r in both]
     assert sorted(response.json()["created_source"] for response in both) == [False, True]
-    assert len(_sources(library_world)) == 1
-    pinned = library_world.client.get(f"/api/corpora/{corpus}/source-imports", headers=contributor)
+    assert len(_sources(client, admin, project)) == 1
+    pinned = client.get(f"/api/corpora/{corpus}/source-imports", headers=contributor)
     assert pinned.json()["workflow"] == ingest
 
     later = _upload(
-        library_world,
-        contributor,
-        corpus,
-        _tar({"letters/ortwin-3.txt": b"Ortwin Fabelmann, a third time.\n"}),
-        None,
+        client, contributor, corpus, _tar({"letters/ortwin-3.txt": b"A third time.\n"}), None
     )
     assert later.status_code == 200, later.text
     assert (later.json()["created_source"], later.json()["commit"] is not None) == (False, True)
-    assert len(_sources(library_world)) == 1
+    assert len(_sources(client, admin, project)) == 1
 
 
-def test_binding_another_workflow_or_a_cloud_source_still_needs_manage_curators(
+def test_another_import_workflow_or_a_cloud_source_still_needs_manage_curators(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
+    # The project runs "Ingest text documents" from a library of its own choosing, which reads
+    # a source version but is not the DMW library the server installs: a custom binding.
     project = pinned_project(library_world, seeded_library.library_project_id)
-    contributor = _member(
-        library_world, "cy.fictional@example.invalid", "Cy Fictional", SystemGroup.CONTRIBUTORS
+    client, admin, project_id = (
+        library_world.client,
+        library_world.headers,
+        library_world.project_id,
     )
-    corpus = _corpus(library_world, contributor, "Fictional letters")
-    letters = _tar({"letters/ortwin-1.txt": b"Ortwin Fabelmann, cleric, asks.\n"})
+    contributor = _member(client, admin, project_id, "Cy", SystemGroup.CONTRIBUTORS)
+    corpus = _corpus(client, contributor, project_id)
 
-    custom = _upload(library_world, contributor, corpus, letters, project.library_reference(KEEP))
-    assert custom.status_code == 403, custom.text
-    assert at(custom.json(), "details", "action") == "manage_curators"
-    cloud = library_world.client.post(
-        f"/api/projects/{library_world.project_id}/source-imports",
+    custom = _upload(client, contributor, corpus, LETTER, project.library_reference(INGEST))
+    assert (custom.status_code, at(custom.json(), "details", "action")) == (
+        403,
+        "manage_curators",
+    )
+    cloud = client.post(
+        f"/api/projects/{project_id}/source-imports",
         headers=contributor,
         json={
             "remote": "https://example.invalid/fictional/letters.git",
@@ -150,4 +176,4 @@ def test_binding_another_workflow_or_a_cloud_source_still_needs_manage_curators(
         },
     )
     assert (cloud.status_code, at(cloud.json(), "details", "action")) == (403, "manage_curators")
-    assert _sources(library_world) == []
+    assert _sources(client, admin, project_id) == []

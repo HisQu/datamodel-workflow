@@ -108,7 +108,7 @@
     "advanced": "Erweitert",
     "asDocuments": "Die Dateien werden hochgeladen, und ein Durchlauf des Import-Prozessschemas wandelt sie um. Das Ergebnis geht zum Review an Kuratierende.",
     "asJsonLines": "Eine JSON-Lines-Datei wird direkt importiert, als neue Korpusversion.",
-    "asProposal": "Dieses Korpus enthält bereits Dokumente, und Sie kuratieren es nicht. Ihre Datei wird deshalb ein Vorschlag, den die Kuratorinnen und Kuratoren des Korpus prüfen und entscheiden.",
+    "asProposal": "Dieses Korpus enthält bereits Dokumente, und Sie kuratieren es nicht. Ihre Datei wird deshalb ein Vorschlag, den die Kuratorinnen und Kuratoren des Korpus prüfen und über dessen Übernahme sie entscheiden.",
     "blockers": {
       "chooseFiles": "Wählen Sie zuerst eine Datei oder einen Ordner.",
       "connectRepository": "Verbinden Sie sich zuerst mit dem Dienst des Repositorys.",
@@ -161,6 +161,7 @@
     },
     "corpus": "Korpus",
     "corpusName": "Name des Korpus",
+    "customImport": "DMW liefert dieses Prozessschema nicht mit. Der erste Upload in ein Korpus richtet damit einen eigenen Import ein, und der braucht das Recht, Personen zu verwalten. Wählen Sie eines, das DMW mitliefert, etwa „Textdokumente einlesen“, um ohne dieses Recht hochzuladen.",
     "files": "Datei oder Ordner",
     "filesHint": "Eine JSON-Lines-Datei oder Textdokumente: TXT, Markdown, HTML, DOCX, PDF.",
     "importing": "Wird importiert…",

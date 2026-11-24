@@ -36,6 +36,7 @@ from dmw.api.routes.content.dependencies import (
 )
 from dmw.content.public.corpus import CorpusImportRequest, EntryOrder
 from dmw.content.public.versioning import ChangeSetOrigin
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -113,13 +114,13 @@ async def read_corpus(corpus_id: str, caller: Caller) -> CorpusBody:
 async def import_documents(
     corpus_id: str, body: CorpusImportBody, caller: Caller
 ) -> CorpusImportResultBody:
-    corpus = await _permitted_import(corpus_id, caller)
+    corpus, head = await _permitted_import(corpus_id, caller)
     result = await caller.content.corpora.import_documents(
         corpus_id=corpus,
         request=CorpusImportRequest(
             records=tuple(body.documents), mode=body.mode, segmentation=body.segmentation
         ),
-        expected_version=_optional_commit(body.expected_version),
+        expected_version=_optional_commit(body.expected_version) or head,
         actor=caller.principal.user_id,
     )
     return CorpusImportResultBody.of(result)
@@ -145,7 +146,14 @@ async def import_json_lines(
     caller: Caller,
 ) -> CorpusImportResultBody | CorpusImportProposalBody:
     if query.proposal_title is None:
-        corpus = await _permitted_import(corpus_id, caller)
+        corpus, head = await _permitted_import(corpus_id, caller)
+    elif query.expected_version is not None:
+        # A proposal is planned on the latest version; its merge checks that it still is.
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A proposed import is planned on the corpus's latest version: omit expected_version.",
+            details={"field": "expected_version", "rule": "not_with_proposal_title"},
+        )
     else:
         corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
     corpora = caller.content.corpora
@@ -170,7 +178,7 @@ async def import_json_lines(
     result = await corpora.import_documents(
         corpus_id=corpus,
         request=imported,
-        expected_version=_optional_commit(query.expected_version),
+        expected_version=_optional_commit(query.expected_version) or head,
         actor=caller.principal.user_id,
     )
     return CorpusImportResultBody.of(result)
@@ -183,7 +191,7 @@ async def import_json_lines(
 )
 async def read_import_route(corpus_id: str, caller: Caller) -> CorpusImportRouteBody:
     corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
-    curated = await _curation_needed(corpus, caller)
+    _, curated = await _import_head(corpus, caller)
     direct = curated is None or await caller.curates_corpus(curated, corpus)
     return CorpusImportRouteBody(
         route=CorpusImportRoute.DIRECT if direct else CorpusImportRoute.PROPOSAL
@@ -238,25 +246,30 @@ async def _permitted_corpus(corpus_id: str, caller: ContentCaller, action: Actio
     return corpus
 
 
-async def _permitted_import(corpus_id: str, caller: ContentCaller) -> CollectionId:
+async def _permitted_import(
+    corpus_id: str, caller: ContentCaller
+) -> tuple[CollectionId, GitObjectId]:
     """A first import needs `propose_change`; once the corpus holds documents, importing
     directly replaces what annotations and data read, so it needs a curator of the corpus
-    (Q-30, security review M-4). Others propose a corpus change set instead."""
+    (Q-30, security review M-4). Others propose a corpus change set instead. The head this
+    was decided on, which a write without its own expected version must still find."""
     corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
-    curated = await _curation_needed(corpus, caller)
+    head, curated = await _import_head(corpus, caller)
     if curated is not None:
         await caller.require_corpus_curation(curated, corpus)
-    return corpus
+    return corpus, head
 
 
-async def _curation_needed(corpus: CollectionId, caller: ContentCaller) -> ProjectId | None:
-    """The corpus's project when importing into it directly needs its curator: it holds
-    documents. `None` for a corpus without any."""
+async def _import_head(
+    corpus: CollectionId, caller: ContentCaller
+) -> tuple[GitObjectId, ProjectId | None]:
+    """The corpus's latest commit, and its project when importing into it directly needs its
+    curator there: it holds documents. `None` for a corpus without any."""
     corpora = caller.content.corpora
     latest = await corpora.latest_version(corpus)
     if (await corpora.list_documents(latest, offset=0, limit=1)).total_document_count == 0:
-        return None
-    return (await corpora.corpus(corpus)).project_id
+        return latest.commit, None
+    return latest.commit, (await corpora.corpus(corpus)).project_id
 
 
 def _optional_commit(text: str | None) -> GitObjectId | None:

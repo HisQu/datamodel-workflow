@@ -10,11 +10,11 @@ awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update T
   import dialog shows it (F16); needs `read_project`.
 - `POST /corpora/{id}/source-imports`: Local. An uncompressed tar of the uploaded files
   becomes the next commit of the corpus's upload source; needs `propose_change`. The
-  first upload creates that source and its connection: with an import Workflow the
-  project runs, as the form offers it, that is part of uploading; with any other Workflow
-  it binds a custom import and needs `manage_curators` (permission usability audit E4;
-  built provisionally, awaiting acceptance). Files the source holds already ask for their
-  import again, as "Update now" does.
+  first upload creates that source and its connection: with an import Workflow of the
+  DMW library the server installs, which the project runs, that is part of uploading;
+  any other Workflow binds a custom import and needs `manage_curators` (permission
+  usability audit E4; built provisionally, awaiting acceptance). Files the source holds
+  already ask for their import again, as "Update now" does.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -27,7 +27,9 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action, ExternalConnectionId
+from dmw.api.dmw_library import installed_dmw_library
 from dmw.api.request_body import bounded_streamed_body
+from dmw.api.resources import resources_of
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
@@ -187,6 +189,8 @@ async def upload_documents(
     record = await caller.content.corpora.corpus(corpus)
     await caller.require(Action.PROPOSE_CHANGE, record.project_id)
 
+    basis = installed_dmw_library(resources_of(request))
+
     async def authorize_creation() -> None:
         if workflow is None:
             raise DmwError(
@@ -194,7 +198,9 @@ async def upload_documents(
                 "The first upload names the Workflow that imports it.",
                 details={"field": "workflow", "rule": "required"},
             )
-        if not await _runs_import_workflow(caller, record.project_id, workflow):
+        # Again under the corpus's lock: access may have changed while the body arrived.
+        await caller.require(Action.PROPOSE_CHANGE, record.project_id)
+        if not await _ships_import_workflow(caller, record.project_id, workflow, basis):
             await caller.require(Action.MANAGE_CURATORS, record.project_id)
 
     # Check first-upload authority and workflow before spooling up to 1 GiB to disk;
@@ -223,14 +229,20 @@ async def upload_documents(
     )
 
 
-async def _runs_import_workflow(caller: ContentCaller, project: ProjectId, workflow: str) -> bool:
-    """`workflow` is an import Workflow the project runs, at the version it offers: one of
-    its own or one its bindings name, which reads the bound source version and can start
-    a Run. The project chose it already, so a first upload with it binds nothing new."""
+async def _ships_import_workflow(
+    caller: ContentCaller, project: ProjectId, workflow: str, basis: ProjectId | None
+) -> bool:
+    """`workflow` is an import Workflow DMW ships: from the DMW library the server installs
+    (`basis`, the listing's `from_basis`), at the version the project offers and runs, reading
+    the bound source version and able to start a Run. A first upload with it binds nothing the
+    project did not take from DMW; a project's own Workflow, even one of the same name, does."""
+    if basis is None:
+        return False
     version = await caller.model_version(project, None)
     listing = await caller.content.process_contracts.list_workflows(version, text_filter=None)
     return any(
         str(entry.reference) == workflow
+        and entry.library == basis
         and entry.runs_in_project
         and entry.reads_source_version
         and not entry.abstract
