@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
+import { listDocumentQuestions, type DocumentQuestion } from "../../../../api/content/documentQuestionsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
 import { getRegest, type RecordedResult, type RegestAnchor } from "../../../../api/knowledgeData/regestApi";
@@ -29,6 +30,7 @@ import { regestDocument } from "../regest/regestProjection";
 import TextWithStatements from "../regest/TextWithStatements";
 import { DocumentPresentation, loadPresentation } from "../../../presentation";
 import { DetailLevelContext } from "../../../knowledgeData";
+import ConnectedQuestions from "../representations/ConnectedQuestions";
 import { availableRepresentations, type Representation } from "../representations/documentRepresentations";
 import { useRepresentationChoice } from "../representations/useRepresentationChoice";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
@@ -60,12 +62,13 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const shown = formatDocumentVersionRef(document.ref);
   const { documentId } = document.ref;
   const load = useCallback(async (signal: AbortSignal) => {
-    const [sets, results, projection] = await Promise.all([
+    const [sets, results, projection, questions] = await Promise.all([
       listDocumentAnnotationSets(projectId, documentId, signal),
       listDocumentResults(projectId, documentId, signal),
       getRegest(projectId, shown, signal),
+      listDocumentQuestions(projectId, documentId, signal),
     ]);
-    return { ...addedToDocument(sets, results), projection };
+    return { ...addedToDocument(sets, results), projection, questions };
   }, [projectId, documentId, shown]);
   const { state, reload, refresh } = useLoad(load);
   // The project's own page for the document, apart: a failure there leaves DMW's own view.
@@ -96,8 +99,9 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     [annotations, shown, showAll],
   );
   const accepted = loaded?.projection.results ?? NO_RESULTS;
+  const questions = loaded?.questions ?? NO_QUESTIONS;
   // Statements where there are any, else annotations, the other one click away, the choice remembered (document-view.md §1).
-  const available = availableRepresentations({ statements: accepted.length > 0, annotations: drawable.length > 0, questions: false });
+  const available = availableRepresentations({ statements: accepted.length > 0, annotations: drawable.length > 0, questions: questions.length > 0 });
   const representation = useRepresentationChoice(projectId, available);
   const { shown: showing, target: address, setTarget } = representation;
   // The set on screen is the address's, so a shared address opens the same one.
@@ -175,7 +179,8 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     project={projectId}
     results={accepted}
     annotations={drawn}
-    representation={showing === "statements" ? "statements" : "annotations"}
+    representation={showing ?? "annotations"}
+    beside={showing === "questions" ? <ConnectedQuestions questions={questions} /> : undefined}
     target={address.statement}
     onTarget={(statement) => { setTarget({ statement }); }}
     anchors={loaded.projection.anchors}
@@ -214,6 +219,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
 
 const NO_ANNOTATIONS: readonly AddedAnnotations[] = [];
 const NO_RESULTS: readonly RecordedResult[] = [];
+const NO_QUESTIONS: readonly DocumentQuestion[] = [];
 const NO_STATEMENTS: readonly AddedStatements[] = [];
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_LABEL_OPTIONS: AnnotationLabelOption[] = [];

@@ -88,6 +88,7 @@ from dmw.content.services.project.document_annotations import (
     DocumentAnnotationSet,
     DocumentAnnotationSets,
 )
+from dmw.content.services.project.document_questions import DocumentQuestion
 from dmw.content.services.project.item_usage import (
     ItemUsageReport,
     ItemUsageService,
@@ -165,6 +166,7 @@ __all__ = [
     "DocumentAnnotationSet",
     "DocumentAnnotationSets",
     "DocumentChangeKind",
+    "DocumentQuestion",
     "DraftWorkflow",
     "HistoricalAccount",
     "HistoricalActorAccounts",

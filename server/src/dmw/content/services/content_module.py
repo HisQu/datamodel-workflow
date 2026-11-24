@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from dmw.content.services.process.project_starts import ProjectStartService
     from dmw.content.services.process.type_contracts import TypeContractService
     from dmw.content.services.project.document_annotations import DocumentAnnotationSets
+    from dmw.content.services.project.document_questions import DocumentQuestions
     from dmw.content.services.project.example_eligibility import ExampleEligibility
     from dmw.content.services.project.item_usage import ItemUsageService
     from dmw.content.services.project.ontology import OntologyService
@@ -105,6 +106,8 @@ class ContentModule:
     """A project's pin of the DMW library, kept at the version a release ships (ADR-0037 D3)."""
     item_usage: ItemUsageService
     document_annotations: DocumentAnnotationSets
+    document_questions: DocumentQuestions
+    """The competency questions connected to a document through their example (document-view.md)."""
     document_attachments: DocumentAttachmentsService
     """What is attached to documents, for the search's and the lists' filters (F88)."""
     ontology: OntologyService

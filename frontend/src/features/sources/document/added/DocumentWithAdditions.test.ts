@@ -23,6 +23,7 @@ import { proposalPath } from "../../../knowledgeData";
 import DocumentWithAdditions from "./DocumentWithAdditions";
 
 vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
+vi.mock("../../../../api/content/documentQuestionsApi", () => ({ listDocumentQuestions: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), listDocumentResults: vi.fn() }));
 vi.mock("../../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
 vi.mock("../../../threads/data/useProjectThreads", () => ({ useProjectThreads: () => ({ state: { status: "loaded", value: [] } }) }));

@@ -69,6 +69,7 @@ from dmw.content.services.process.project_libraries import ProjectLibraryService
 from dmw.content.services.process.project_starts import ProjectStartService
 from dmw.content.services.process.type_contracts import TypeContractService
 from dmw.content.services.project.document_annotations import DocumentAnnotationSets
+from dmw.content.services.project.document_questions import DocumentQuestions
 from dmw.content.services.project.example_eligibility import ExampleEligibility
 from dmw.content.services.project.item_usage import ItemUsageService
 from dmw.content.services.project.ontology import OntologyService
@@ -401,6 +402,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         ),
         item_usage=ItemUsageService(context, project_content, process_items),
         document_annotations=document_annotations,
+        document_questions=DocumentQuestions(project_content),
         document_attachments=document_attachments,
         ontology=ontology,
         ontology_releases=OntologyReleaseService(

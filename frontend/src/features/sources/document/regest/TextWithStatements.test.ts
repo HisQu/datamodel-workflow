@@ -81,8 +81,8 @@ it("lays out a project's statements by its own profile, whichever project the me
 it("numbers only the statements a card reads, not a line that only names someone", async () => {
   // Spec: usability round 3 (4 Nov), P2: "Number only statements. Show entities inside them"; Daniel's viewer numbers
   // statements about events and states (render_vita). Where the profile shapes a card, a line that names no event or
-  // state by its content properties carries no number, in its card or in the text.
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  // state by its content properties carries no number, in its card or in the text, at Details where the fold shows.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); window.localStorage.setItem("dmw.regest.detailLevel", "details");
   await i18n.changeLanguage("en");
   Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
@@ -114,7 +114,7 @@ it("numbers only the statements a card reads, not a line that only names someone
     const bars = [...container.querySelectorAll("button[data-annotation-id][aria-pressed]")];
     expect(bars.map((bar) => bar.getAttribute("aria-label"))).toEqual(["Petition: Ada"]);
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => { root.unmount(); await Promise.resolve(); }); window.localStorage.removeItem("dmw.regest.detailLevel");
   }
 });
 

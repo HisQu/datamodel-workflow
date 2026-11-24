@@ -44,10 +44,13 @@ interface TextWithStatementsProps {
   /** Part names for a text read from its graph, whose part keys are not addresses to show or open. */
   readonly partNames?: ReadonlyMap<string, string>;
   /**
-   * What shows with the text: the statements (their marks and cards), or the annotation set alone on the text, as
-   * the Documents page switches them (document-view.md §1). The text stays mounted either way, so it keeps its place.
+   * What shows with the text: the statements (their marks and cards), the annotation set alone on the text, or
+   * `beside` beside it, as the Documents page switches them (document-view.md §1). The text stays mounted either way,
+   * so it keeps its place.
    */
-  readonly representation?: "statements" | "annotations";
+  readonly representation?: "statements" | "annotations" | "questions";
+  /** What stands beside the text's first part where neither statements nor annotations do, such as its questions. */
+  readonly beside?: ReactNode;
   /** The statement the address names (its key), chosen and revealed once laid out; `onTarget` follows each choice. */
   readonly target?: string | null;
   readonly onTarget?: (key: string | null) => void;
@@ -65,7 +68,7 @@ interface TextWithStatementsProps {
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
  */
-export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, representation = "statements", target = null, onTarget, anchors, controls = null }: TextWithStatementsProps) {
+export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, representation = "statements", beside, target = null, onTarget, anchors, controls = null }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -279,12 +282,13 @@ export default function TextWithStatements({ document, project, results, annotat
         heads={heads}
         document={document}
         annotations={annotations}
-        showEntityAnnotations={!withStatements || readability.entities}
+        showEntityAnnotations={representation === "annotations" || (withStatements && readability.entities)}
         evidence={marks.length === 0 || !withStatements ? null : { marks, ...focus }}
-        asides={withStatements ? new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)])) : undefined}
-        annotationsBeside={!withStatements}
+        asides={withStatements ? new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)]))
+          : beside === undefined ? undefined : new Map([[document.segments[0]?.segmentPath ?? "", beside]])}
+        annotationsBeside={representation === "annotations"}
         // The text keeps its column whichever representation stands in it, so a switch moves no word (the orchestrator, 24 Nov).
-        column={results.length > 0 || (annotations?.annotations.length ?? 0) > 0}
+        column={results.length > 0 || (annotations?.annotations.length ?? 0) > 0 || beside !== undefined}
         askInProject={askInProject}
         askWith={askWith}
       />
