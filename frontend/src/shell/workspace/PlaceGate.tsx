@@ -11,7 +11,7 @@ import { isOutsideProjects, thingNamedBy, type ThingKind, type ThingNamed } from
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { currentPlaceOf } from "./legacyLinks";
 import ProjectChooser from "./ProjectChooser";
-import { askThingProjects, projectForPlace, ThingProjectsContext, type PlaceProject } from "./thingProjects";
+import { askThingProjects, projectForPlace, sectionProjects, ThingProjectsContext, type PlaceProject } from "./thingProjects";
 import { useWorkspace } from "./useWorkspace";
 import { pathParts } from "./workspaceAddress";
 
@@ -54,6 +54,10 @@ function useProjectOfPlace(asked: PlaceAsked | null): ReactElement | null {
   const cache = useContext(ThingProjectsContext);
   const { projects, mayChoose, reloadProjects } = useProjectList();
   const readable = useMemo(() => (projects.status === "loaded" ? projects.value.filter(mayChoose).map(({ projectId }) => projectId) : null), [projects, mayChoose]);
+  // DMW's own project is read-only: a section opens there only when it is the one project the person can open (IM-PROJECTS, 24 Nov).
+  const sections = useMemo(() => (projects.status === "loaded" ? sectionProjects(projects.value.filter(mayChoose)) : null), [projects, mayChoose]);
+  const sectionsNow = useRef(sections);
+  useEffect(() => { if (sections !== null) sectionsNow.current = sections; });
   // The decision reads the list as it was last read, but runs again only when the thing does: a list
   // read again (a project renamed) keeps the tab's place, its page and its sidebar.
   const readableNow = useRef(readable);
@@ -67,10 +71,12 @@ function useProjectOfPlace(asked: PlaceAsked | null): ReactElement | null {
   const decide = useCallback(async (signal: AbortSignal): Promise<PlaceProject | null> => {
     const choices = readableNow.current;
     if (!isAsked || !listLoaded || choices === null || cache === null) return null;
-    const lastProject = readLastProject();
+    // The saved default only where the list confirms it (IM-PROJECTS, 24 Nov): never DMW's own beside another, nor a project gone.
+    const saved = readLastProject();
+    const lastProject = saved !== null && sectionsNow.current?.includes(saved) === true ? saved : null;
     const thing: ThingNamed | null = thingKind === null ? null : { kind: thingKind, id: thingId };
     const answer = thing === null ? null : await askThingProjects(cache, thing, tabProject ?? lastProject, choices, signal);
-    return projectForPlace(answer, tabProject, lastProject, choices);
+    return projectForPlace(answer, tabProject, lastProject, answer === null ? sectionsNow.current ?? choices : choices);
   }, [isAsked, listLoaded, cache, tabProject, thingKind, thingId]);
   const { state, reload } = useLoad(decide);
   const verdict = state.status === "loaded" ? state.value : null;

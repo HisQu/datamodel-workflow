@@ -746,7 +746,9 @@
     "titleMatch": "Title"
   },
   "start": {
-    "coreReadOnly": "This is DMW's own project. For now it can only be read, so nothing can be started here. Start your work in <projects>one of your projects</projects>."
+    "chooseProject": "Work in one of your projects instead:",
+    "coreReadOnly": "This is DMW's own project. For now it can only be read, so nothing can be started here. Start your work in <projects>one of your projects</projects>.",
+    "noProject": "You have no project of your own yet."
   },
   "status": {
     "approval": {

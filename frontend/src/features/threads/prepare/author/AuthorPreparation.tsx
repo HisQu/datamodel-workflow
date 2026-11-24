@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useState }
 import { useTranslation } from "react-i18next";
 import { itemKindClass, requireProcessTerms } from "../../../../api/content/processTermWords";
 import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
+import { refusalOfProblem } from "../../../../api/access/decisions";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { parseCollectionVersionRef } from "../../../../shared/references/contentReferences";
@@ -16,10 +17,13 @@ import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { ChangeSetStepContext, type ChangeSetStep } from "../../../processAuthoring/draft/changeSetStep";
 import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
+import NewThreadBlocked from "../../list/NewThreadBlocked";
 import EditedItemEditor from "../../page/currentStep/EditedItemEditor";
 import type { PreparationViewProps } from "../preparationView";
 import { shippedWorkflowOf } from "../shippedWorkflow";
 import { startAuthoring } from "../startCommands";
+import { useNewThread } from "../useNewThread";
+import { useThreadPreparation } from "../useThreadPreparation";
 import type { EditIntent } from "../threadIntent";
 import { authoringTitle, editedItemOfIntent, newItemFormPath, preparedMessage, type ItemIntent } from "./authorChoices";
 import { useStepBeforeThread } from "./editStep";
@@ -47,7 +51,10 @@ async function makingWorkflows(projectId: string, itemKind: ItemIntent["itemKind
  * prepared message names the item at its exact version; it is sent in a free Thread, or
  * answers the Workflow's first person step. An edit by hand shows the "Edit an item" step's
  * view right here: its save starts the Thread (ADR-0031 D2, WA-11). Asked for by hand
- * ("Bearbeiten …", F116), it is all the view shows.
+ * ("Bearbeiten …", F116), it is all the view shows. Where no Thread can start, it says why
+ * before any choice (`useNewThread`, the tab's served decision); in DMW's own project a new
+ * item is offered in a project the person names, where this preparation moves and starts.
+ * The server's refusal, for an address or a tab older than the decision, says the same.
  */
 export default function AuthorPreparation({ intent, requestKey, onStarted }: PreparationViewProps<ItemIntent>) {
   const { t } = useTranslation();
@@ -63,9 +70,17 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     if (way === BY_HAND && next !== BY_HAND) requestClose(() => { setWay(next); });
     else setWay(next);
   };
-  const [message, setMessage] = useState(() => preparedMessage(intent, t));
+  const [message, setMessage] = useState(() => (intent.kind === "author" ? intent.message : undefined) ?? preparedMessage(intent, t));
   const { state: submission, submit } = useSubmission();
   const starting = submission.status === "submitting" || submission.status === "succeeded";
+  const newThread = useNewThread(projectId);
+  const preparation = useThreadPreparation();
+  const startIn = intent.kind === "author" ? (target: string) => { preparation.prepare({ ...intent, projectId: target, message }, { inPlace: true }); } : undefined;
+  const refused = submission.status === "failed" && submission.error.kind === "problem" ? refusalOfProblem(submission.error.problem.details) : null;
+
+  if (newThread.status === "checking") return <LoadStatus state={{ status: "loading" }} loadingLabel={t("common.loading")} />;
+  if (newThread.status !== "may") return <NewThreadBlocked status={newThread.status} decision={newThread.decision} onChoose={startIn} />;
+  if (refused?.refusal === "dmw_core") return <NewThreadBlocked status="coreReadOnly" decision={refused} onChoose={startIn} />;
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.

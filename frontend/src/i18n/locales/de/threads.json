@@ -746,7 +746,9 @@
     "titleMatch": "Titel"
   },
   "start": {
-    "coreReadOnly": "Dies ist DMWs eigenes Projekt. Vorerst kann es nur gelesen werden, deshalb lässt sich hier nichts starten. Beginnen Sie Ihre Arbeit in <projects>einem Ihrer Projekte</projects>."
+    "chooseProject": "Arbeiten Sie stattdessen in einem Ihrer Projekte:",
+    "coreReadOnly": "Dies ist DMWs eigenes Projekt. Vorerst kann es nur gelesen werden, deshalb lässt sich hier nichts starten. Beginnen Sie Ihre Arbeit in <projects>einem Ihrer Projekte</projects>.",
+    "noProject": "Sie haben noch kein eigenes Projekt."
   },
   "status": {
     "approval": {

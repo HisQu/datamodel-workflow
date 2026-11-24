@@ -125,3 +125,26 @@ it("says the PC the Run runs on where the connector isn't the reader's own", asy
   ownConnectors.splice(0, ownConnectors.length);
   expect(await shownLoaded("en", outdated())).toContain("Update the DMW Connector on the PC this Run runs on, then run the step again.");
 });
+
+/** A write Accounts refused, as `AccessControl.require` sends it: the refusal's code and no remedy. */
+const accessRefusal = (refusal: string): ProblemDetails => ({
+  type: "urn:dmw:error:permission_denied", title: "", status: 403, instance: "/", code: "permission_denied", requestId: "fictional-request", detail: "",
+  details: { action: "propose_change", resource_kind: "project", refusal, concern: refusal === "missing_permission" ? "viewer" : "state", remedy: null },
+});
+const refusedNotice = (refusal: string) => createElement(MemoryRouter, null, createElement(ErrorNotice, { error: { kind: "problem", problem: accessRefusal(refusal) } }));
+
+// Spec: GS-8 and IM-PROJECTS (24 Nov): a refusal says its true reason; DMW's own project is read-only for
+// everyone, so no administrator is named as the way to open it.
+it("says DMW's own project is read-only, in English and German, never to ask an administrator", async () => {
+  const english = await show("en", refusedNotice("dmw_core"));
+  expect(english).toContain("DMW's own project is read-only.");
+  expect(english).not.toContain("administrator");
+  const german = await show("de", refusedNotice("dmw_core"));
+  expect(german).toContain("Das eigene Projekt von DMW ist schreibgeschützt.");
+  expect(german).not.toContain("Projektadministration");
+});
+
+it("asks for a project administrator only when a grant is really missing", async () => {
+  expect(await show("en", refusedNotice("missing_permission"))).toContain("Ask a project administrator");
+  expect(await show("en", refusedNotice("project_not_active"))).toContain("This project isn't active.");
+});
