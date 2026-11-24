@@ -5230,6 +5230,22 @@
         "title": "CorpusImportBody",
         "type": "object"
       },
+      "CorpusImportProposalBody": {
+        "additionalProperties": false,
+        "properties": {
+          "proposed_change_set_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The corpus change set holding the import; null if it would change nothing.",
+            "title": "Proposed Change Set Id"
+          }
+        },
+        "required": ["proposed_change_set_id"],
+        "title": "CorpusImportProposalBody",
+        "type": "object"
+      },
       "CorpusImportProvenanceBody": {
         "additionalProperties": false,
         "properties": {
@@ -5332,6 +5348,21 @@
           "segmentation_changed"
         ],
         "title": "CorpusImportResultBody",
+        "type": "object"
+      },
+      "CorpusImportRoute": {
+        "description": "How the caller's import into a corpus is written (Q-30): `direct` into a corpus\nwithout documents or by its curator, else as a `proposal` its curators decide.",
+        "enum": ["direct", "proposal"],
+        "title": "CorpusImportRoute",
+        "type": "string"
+      },
+      "CorpusImportRouteBody": {
+        "additionalProperties": false,
+        "properties": {
+          "route": {"$ref": "#/components/schemas/CorpusImportRoute"}
+        },
+        "required": ["route"],
+        "title": "CorpusImportRouteBody",
         "type": "object"
       },
       "CorpusMergeBody": {
@@ -38041,6 +38072,84 @@
         "tags": ["corpora"]
       }
     },
+    "/api/corpora/{corpus_id}/import-route": {
+      "get": {
+        "operationId": "read_import_route_api_corpora__corpus_id__import_route_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corpus_id",
+            "required": true,
+            "schema": {"title": "Corpus Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/CorpusImportRouteBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Whether the caller's import into the corpus is written directly or proposed",
+        "tags": ["corpora"]
+      }
+    },
     "/api/corpora/{corpus_id}/imports": {
       "post": {
         "operationId": "import_documents_api_corpora__corpus_id__imports_post",
@@ -38193,6 +38302,20 @@
               "description": "A new segmentation configuration as JSON text, applied in the same new corpus version as the documents; omit it to keep the current one.",
               "title": "Segmentation"
             }
+          },
+          {
+            "description": "Propose the import as a corpus change set with this title instead, planned on the latest version, for the corpus's curators to merge or scrap: `propose_change` is enough. Omit it to import directly.",
+            "in": "query",
+            "name": "proposal_title",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "minLength": 1, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Propose the import as a corpus change set with this title instead, planned on the latest version, for the corpus's curators to merge or scrap: `propose_change` is enough. Omit it to import directly.",
+              "title": "Proposal Title"
+            }
           }
         ],
         "requestBody": {
@@ -38207,7 +38330,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/CorpusImportResultBody"}
+                "schema": {
+                  "anyOf": [
+                    {"$ref": "#/components/schemas/CorpusImportResultBody"},
+                    {"$ref": "#/components/schemas/CorpusImportProposalBody"}
+                  ],
+                  "title": "Response Import Json Lines Api Corpora  Corpus Id  Imports Json Lines Post"
+                }
               }
             },
             "description": "Successful Response"
@@ -38285,7 +38414,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version",
+        "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators",
         "tags": ["corpora"]
       }
     },

@@ -2391,6 +2391,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/corpora/{corpus_id}/import-route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the caller's import into the corpus is written directly or proposed */
+        get: operations["read_import_route_api_corpora__corpus_id__import_route_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/corpora/{corpus_id}/imports": {
         parameters: {
             query?: never;
@@ -2417,7 +2434,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version */
+        /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version, or with `proposal_title` propose it for the corpus's curators */
         post: operations["import_json_lines_api_corpora__corpus_id__imports_json_lines_post"];
         delete?: never;
         options?: never;
@@ -8591,6 +8608,14 @@ export interface components {
             /** @description A new segmentation configuration, or null to keep the current one. */
             segmentation: components["schemas"]["SegmentationConfiguration"] | null;
         };
+        /** CorpusImportProposalBody */
+        CorpusImportProposalBody: {
+            /**
+             * Proposed Change Set Id
+             * @description The corpus change set holding the import; null if it would change nothing.
+             */
+            proposed_change_set_id: string | null;
+        };
         /** CorpusImportProvenanceBody */
         CorpusImportProvenanceBody: {
             /** Environment Digest */
@@ -8644,6 +8669,17 @@ export interface components {
             unchanged_item_ids: string[];
             /** Version */
             version: string;
+        };
+        /**
+         * CorpusImportRoute
+         * @description How the caller's import into a corpus is written (Q-30): `direct` into a corpus
+         *     without documents or by its curator, else as a `proposal` its curators decide.
+         * @enum {string}
+         */
+        CorpusImportRoute: "direct" | "proposal";
+        /** CorpusImportRouteBody */
+        CorpusImportRouteBody: {
+            route: components["schemas"]["CorpusImportRoute"];
         };
         /** CorpusMergeBody */
         CorpusMergeBody: {
@@ -33194,6 +33230,87 @@ export interface operations {
             };
         };
     };
+    read_import_route_api_corpora__corpus_id__import_route_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corpus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpusImportRouteBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     import_documents_api_corpora__corpus_id__imports_post: {
         parameters: {
             query?: never;
@@ -33308,6 +33425,8 @@ export interface operations {
                 expected_version?: string | null;
                 /** @description A new segmentation configuration as JSON text, applied in the same new corpus version as the documents; omit it to keep the current one. */
                 segmentation?: string | null;
+                /** @description Propose the import as a corpus change set with this title instead, planned on the latest version, for the corpus's curators to merge or scrap: `propose_change` is enough. Omit it to import directly. */
+                proposal_title?: string | null;
             };
             header?: never;
             path: {
@@ -33327,7 +33446,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CorpusImportResultBody"];
+                    "application/json": components["schemas"]["CorpusImportResultBody"] | components["schemas"]["CorpusImportProposalBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

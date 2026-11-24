@@ -38,7 +38,7 @@ __all__ = ["world"]
 FILES: Final = ((SourceFilePath("rg_json/rg1.json"), compact_json_text(ENTRIES_A).encode()),)
 
 
-async def _allowed() -> None:
+async def _allowed(_source: object) -> None:
     return None
 
 
@@ -52,7 +52,7 @@ async def _upload(world: World, workflow: str | None = None) -> SourceUpload:
         files=FILES,
         workflow=workflow,
         actor=world.host,
-        authorize_creation=_allowed,
+        authorize=_allowed,
     )
 
 

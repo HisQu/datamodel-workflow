@@ -1,7 +1,7 @@
 import type { CollectionVersionRef } from "../../shared/references/contentReferences";
-import type { ApiSchema } from "../apiSchema";
+import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readObject, readString, type JsonObject } from "../http/jsonDecoding";
+import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readCollectionVersionRef, readCollectionVersionSummary, readStringList, type CollectionVersionSummary } from "./contentDecoders";
 
 /**
@@ -113,6 +113,48 @@ export function importJsonLines(
     }),
     body: { kind: "file", content: file, contentType: JSON_LINES_MEDIA_TYPE },
     decodeResponse: decodeImportResult,
+  });
+}
+
+/**
+ * How the person's import into a corpus is written (Q-30): `direct` into a corpus without
+ * documents or by its curator; else a `proposal` the corpus's curators decide.
+ */
+export type CorpusImportRoute = ApiSchema<"CorpusImportRoute">;
+const CORPUS_IMPORT_ROUTES = enumMembers<CorpusImportRoute>({ direct: true, proposal: true });
+
+export function readImportRoute(corpusId: string, signal?: AbortSignal): Promise<CorpusImportRoute> {
+  return requestJson({
+    method: "GET",
+    path: `/corpora/${encodeURIComponent(corpusId)}/import-route`,
+    signal,
+    decodeResponse: (body) => readOneOf(readObject(body, "import route"), "route", CORPUS_IMPORT_ROUTES),
+  });
+}
+
+/**
+ * Propose a JSON Lines file as a corpus change set the corpus's curators merge or scrap, planned
+ * on its latest version: the proposal's change set ID, or `null` if the file would change nothing.
+ */
+export function proposeJsonLines(
+  corpusId: string,
+  file: Blob,
+  mode: ImportMode,
+  title: string,
+  newSegmentation: SegmentationConfigurationInput | null,
+): Promise<string | null> {
+  return requestJson({
+    method: "POST",
+    path: withQuery(`/corpora/${encodeURIComponent(corpusId)}/imports/json-lines`, {
+      mode,
+      proposal_title: title,
+      segmentation: newSegmentation === null ? null : JSON.stringify(newSegmentation),
+    }),
+    body: { kind: "file", content: file, contentType: JSON_LINES_MEDIA_TYPE },
+    decodeResponse: (body) => {
+      const proposal = readObject(body, "import proposal");
+      return proposal["proposed_change_set_id"] === null ? null : readString(proposal, "proposed_change_set_id");
+    },
   });
 }
 
