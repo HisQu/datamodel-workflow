@@ -84,7 +84,7 @@ def with_attached_files(walk: object, folder: Path) -> object:
         for segment in (segments if isinstance(segments, list) else [])
         if isinstance(segment, dict) and isinstance(segment.get("actions"), list)
         for action in segment["actions"]
-        if isinstance(action, dict) and "attach" in action
+        if isinstance(action, dict) and ("attach" in action or "respond" in action)
     ]
     root = folder.resolve()
     total = 0
@@ -92,7 +92,8 @@ def with_attached_files(walk: object, folder: Path) -> object:
         if "files" in action:
             message = "`attach` names the files; their `files` are read from the walk's folder"
             raise SandboxError(message)
-        given = action["attach"]
+        # A respond's answer travels as an attach's files do, named by its "with".
+        given = action["attach"] if "attach" in action else action.get("with")
         names = given if isinstance(given, list) else [given]
         files = {name: _attached(root, name) for name in names}
         total += sum(len(content) for content in files.values())

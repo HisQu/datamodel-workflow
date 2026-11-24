@@ -35,6 +35,10 @@
 //    dropped connection loses it (a retry's walk). "first": just before it reaches the server, an
 //    API call as the segment's person, which the seed names as JSON text {"method", "path",
 //    "body"}: what someone else did meanwhile; the walk fails unless that call succeeds
+//   {"respond": "text or /regex/i", "with": "file", "method"?: "GET", "status"?: 200}: from now on,
+//    every matching request is answered with that JSON file (beside the walk, carried as "attach"
+//    carries its files), never reaching the server; a later respond to the same address wins. A
+//    staged answer shows the web app, never the server: the log says STAGED, walk.json "staged"
 // Only what walks use is here; README.md says how to add an action.
 import fs from "node:fs";
 import path from "node:path";
@@ -105,7 +109,8 @@ type Step =
   | { readonly kind: "select"; readonly option: string; readonly field: Field }
   | { readonly kind: "attach"; readonly files: readonly Attached[]; readonly field: Field; readonly optional: boolean }
   | { readonly kind: "until"; readonly aim: Aim; readonly within: number; readonly gone: boolean; readonly clicking: string | undefined }
-  | { readonly kind: "drop"; readonly address: string; readonly method: string | undefined; readonly first: string | undefined };
+  | { readonly kind: "drop"; readonly address: string; readonly method: string | undefined; readonly first: string | undefined }
+  | { readonly kind: "respond"; readonly address: string; readonly method: string | undefined; readonly status: number; readonly body: Buffer };
 interface Action {
   readonly step: Step;
   // Milliseconds to wait after the step, before its dump and shot.
@@ -192,9 +197,9 @@ function aim(fields: Fields, key: string): Aim {
   return { by: "text", text: text(fields, key), role: ariaRole(fields), exact: flag(fields, "exact"), nth };
 }
 
-/** The files an attach names, by the contents its "files" carry for each name. */
-function attached(fields: Fields): Attached[] {
-  const given = fields["attach"];
+/** The files an attach names (a respond, its "with"), by the contents its "files" carry for each name. */
+function attached(fields: Fields, key = "attach"): Attached[] {
+  const given = fields[key];
   const names: unknown[] = Array.isArray(given) ? given : [given];
   const carried = fieldsOf(fields["files"] ?? {}, `"files"`);
   if (names.length === 0) throw new Error(`"attach" names at least one file`);
@@ -207,7 +212,7 @@ function attached(fields: Fields): Attached[] {
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "attach", "until", "drop"] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "attach", "until", "drop", "respond"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
@@ -221,6 +226,11 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "select": return { kind, option: text(fields, kind), field: field(fields) };
     case "attach": return { kind, files: attached(fields), field: field(fields), optional: flag(fields, "optional") };
     case "drop": return { kind, address: text(fields, kind), method: optionalText(fields, "method"), first: optionalText(fields, "first") };
+    case "respond": {
+      const [file] = attached(fields, "with");
+      if (file === undefined) throw new Error(`"with" names the file that answers`);
+      return { kind, address: text(fields, kind), method: optionalText(fields, "method"), status: count(fields, "status", 200), body: file.content };
+    }
     case "until": {
       const within = count(fields, "within", 0);
       if (within === 0) throw new Error(`"within" is the most milliseconds it waits`);
@@ -432,7 +442,26 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       return;
     case "until": await until(page, todo); return;
     case "drop": await dropAnswer(page, todo, async () => { if (todo.first !== undefined) await request(page, origin, named, todo.first); }); return;
+    case "respond": await respond(page, todo); return;
   }
+}
+
+// The addresses a respond answered in this walk: a staged picture is never read as the server's.
+const staged = new Set<string>();
+
+/** Answers every matching request with the walk's file from now on, without the server. */
+async function respond(page: Page, todo: Extract<Step, { kind: "respond" }>): Promise<void> {
+  const address = matcher(todo.address);
+  const matches = (url: URL): boolean => (typeof address === "string" ? url.href.includes(address) : address.test(url.href));
+  await page.route(matches, async (route) => {
+    if (todo.method !== undefined && route.request().method() !== todo.method) {
+      await route.fallback();
+      return;
+    }
+    if (!staged.has(todo.address)) say(`STAGED the answer to ${route.request().method()} ${route.request().url()}: ${String(todo.status)}, not the server's`);
+    staged.add(todo.address);
+    await route.fulfill({ status: todo.status, contentType: "application/json", body: todo.body });
+  });
 }
 
 /** Lets the next matching request reach the server, after `first`, and loses its answer, once. */
@@ -607,6 +636,6 @@ try {
   walkFailure = firstLine(error);
   say(`WALK FAILED: ${walkFailure}`);
 }
-fs.writeFileSync(path.join(values.out, "walk.json"), JSON.stringify({ segments: results, ...(walkFailure === undefined ? {} : { failed: walkFailure }) }));
+fs.writeFileSync(path.join(values.out, "walk.json"), JSON.stringify({ segments: results, ...(staged.size === 0 ? {} : { staged: [...staged] }), ...(walkFailure === undefined ? {} : { failed: walkFailure }) }));
 const passed = walkFailure === undefined && results.length > 0 && results.every((result) => result.failed === undefined);
 process.exit(passed ? 0 : 1);
