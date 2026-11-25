@@ -21,6 +21,8 @@
   --flexlayout-color-tab-unselected: var(--app-text-inverse);
   --flexlayout-color-tab-unselected-background: var(--app-topbar-bg);
   --flexlayout-color-icon: var(--app-text-muted);
+  /* The hidden-tabs count sits on the strip's band, as the top bar's controls do. */
+  --flexlayout-color-overflow: var(--app-topbar-control-text);
   --flexlayout-color-focus: var(--app-accent);
   --flexlayout-splitter-size: 5px;
   --flexlayout-splitter-active-size: 5px;
@@ -124,6 +126,15 @@
 @media (max-width: 639px) {
   .app-tabs .flexlayout__tab_button:not(.flexlayout__tab_button--selected) {
     display: none;
+  }
+
+  /* That one tab takes the room beside the strip's buttons and shortens its title with "…" (TabLayoutView). */
+  .app-tabs .flexlayout__tabset_tabbar_inner,
+  .app-tabs .flexlayout__tabset_tabbar_inner_tab_container,
+  .app-tabs .flexlayout__tab_button--selected,
+  .app-tabs .flexlayout__tab_button_content {
+    min-width: 0;
+    max-width: 100%;
   }
 }
 
