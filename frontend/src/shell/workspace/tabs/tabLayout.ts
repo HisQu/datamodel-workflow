@@ -1,7 +1,6 @@
 import { Actions, DockLocation, Model, TabNode, TabSetNode, type Action, type IJsonModel, type IJsonTabNode } from "flexlayout-react";
-import { placeAddress } from "../../../shared/routing/appPaths";
-import { isOutsideProjects } from "../../../shared/routing/routeScopes";
-import { isAppPath, pathnameOf, projectOfAddress } from "../workspaceAddress";
+import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
+import { isAppPath, pathnameOf, placeIn, projectOfAddress } from "../workspaceAddress";
 import type { AppPath, TabId } from "../workspaceTypes";
 
 /**
@@ -192,12 +191,20 @@ export function tabShowing(model: Model, route: AppPath): TabNode | null {
 
 /**
  * The tab already on the place `route` opens. An address that names no project (typed, a bookmark, a link from a tab
- * outside every project) is looked for first in `lastProject`: `PlaceGate` opens a section there, and a thing a tab
- * there shows lives there. One place, one tab (IM-SHELL), decided before any tab opens.
+ * outside every project) is that place in a project: a thing's page in whichever project a tab shows it (its ID names
+ * one thing), a section's in `lastProject`, where `PlaceGate` opens it. One place, one tab (IM-SHELL), decided before
+ * any tab opens.
  */
 export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null): TabNode | null {
-  const inLastProject = lastProject === null || projectOfAddress(route) !== null || isOutsideProjects(pathnameOf(route)) ? null : tabShowing(model, placeAddress(lastProject, route));
-  return inLastProject ?? tabShowing(model, route);
+  const { pathname, search } = new URL(route, "http://app.invalid");
+  if (projectOfAddress(route) !== null || isOutsideProjects(pathname)) return tabShowing(model, route);
+  const inProjects = tabsOf(model).filter((tab) => {
+    const shown = tabPlace(tab)?.route ?? route;
+    return projectOfAddress(shown) !== null && placeIn(shown) === route;
+  });
+  const inLastProject = inProjects.find((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") === lastProject);
+  const thing = thingNamedBy(pathname, search) === null ? undefined : inProjects[0];
+  return inLastProject ?? thing ?? tabShowing(model, route);
 }
 
 /** The newest open tab whose route `matches` (Q3). */

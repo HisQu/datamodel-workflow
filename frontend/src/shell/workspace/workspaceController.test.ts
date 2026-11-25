@@ -292,6 +292,19 @@ describe("the workspace owner (F90)", () => {
     expect(second.address()).toBe("/p/fictional-project/threads");
   });
 
+  // Spec: a thing's ID names one thing, so a project-less link to it finds its tab in any project, not only the last one.
+  it("focuses a thing's tab in another project than the last one, adding none", () => {
+    rememberLastProject("fictional-other");
+    const first = start("/p/fictional-project/threads/t-1");
+    const run = first.active();
+    first.controller.open(run, "/p/fictional-other/workflows", "newTab");
+    first.detach();
+
+    const second = start("/threads/t-1");
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/threads/t-1", "/p/fictional-other/workflows"]);
+    expect(second.active()).toBe(run);
+  });
+
   it("restores the saved layout, opens a link as a tab in it, and starts fresh from a layout it can't read", () => {
     const first = start("/threads/t-1");
     first.controller.open(first.active(), "/items/guideline@v1", "beside");
