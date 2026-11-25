@@ -85,12 +85,14 @@ def _merge_own_workflow(
     read = administrator.json("GET", f"/content/items/{text_at(workflow, 'reference')}")
     definition = at(read, "definition")
     assert isinstance(definition, dict), read
+    # One name in every language: the copy's library translations would name it otherwise.
+    own = {**definition, "name": OWN_WORKFLOW, "translations": None}
     proposed = contributor.json(
         "POST",
         f"/projects/{project}/content/change-sets",
         json_body={
             "title": "Add the project's own reading Workflow",
-            "edits": [{"operation": "create", "content": {**definition, "name": OWN_WORKFLOW}}],
+            "edits": [{"operation": "create", "content": own}],
         },
     )
     head = text_at(proposed, "head")

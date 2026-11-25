@@ -19,7 +19,7 @@
           "wait": 1500
         },
         {
-          "full": true,
+          "clip": ".app-workflow-editor-pair",
           "shot": "en-01-save-panel",
           "until": "Included process schemas keep",
           "wait": 1000,
@@ -27,7 +27,7 @@
         },
         {"click": "Add to change set", "nth": 0, "role": "button"},
         {
-          "full": true,
+          "clip": ".app-workflow-editor-pair",
           "shot": "en-02-name-refused",
           "until": "This name is taken",
           "wait": 1500,
@@ -57,7 +57,7 @@
           "wait": 1500
         },
         {
-          "full": true,
+          "clip": ".app-workflow-editor-pair",
           "shot": "de-01-save-panel",
           "until": "Eingebundene Prozessschemata behalten",
           "wait": 1000,
@@ -65,7 +65,7 @@
         },
         {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
         {
-          "full": true,
+          "clip": ".app-workflow-editor-pair",
           "shot": "de-02-name-refused",
           "until": "Dieser Name ist vergeben",
           "wait": 1500,
