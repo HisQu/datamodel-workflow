@@ -102,13 +102,6 @@ def step_values(  # noqa: PLR0913 - the step and its values, then what fills the
     )
 
 
-def run_value_inputs(
-    definition: StepDefinition, inputs: tuple[InputDeclaration, ...], types: TypeModel
-) -> frozenset[str]:
-    """The declared inputs a step run's value fills: `step_values` refuses one for another."""
-    return frozenset(item.name for item in inputs if _takes_values(definition, item, types))
-
-
 def _takes_values(
     definition: StepDefinition, declaration: InputDeclaration, types: TypeModel
 ) -> bool:

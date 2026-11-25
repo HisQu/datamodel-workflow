@@ -243,7 +243,6 @@ class LogBuilder:
         required: bool = False,
         destination: AnnotationDestination | None = None,
         supersedes: int | None = None,
-        input_values: dict[str, JsonValue] | None = None,
     ) -> int:
         """With `supersedes`, a rerun that withdraws that waiting human step request."""
         blocks = (InputBlock(purpose=InputPurpose.TURN_NOTE, text="A fictional note."),)
@@ -289,7 +288,6 @@ class LogBuilder:
                 ),
                 requested_by=None,
                 supersedes=supersedes,
-                input_values=input_values or {},
             ),
             SYSTEM_AUTHOR,
         )

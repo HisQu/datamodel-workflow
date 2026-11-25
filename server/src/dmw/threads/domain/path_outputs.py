@@ -14,21 +14,16 @@ step 2, W-11, F126).
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import FORK_POINT_STEP, OutputPartName, ValueKind
 from dmw.threads.domain.human_answers import answer_outputs
 from dmw.threads.domain.path_rules import output_value_kind
-from dmw.threads.domain.path_types import PartOutput, StepRequest
+from dmw.threads.domain.path_types import PartOutput
 from dmw.threads.domain.workflow_switch import carried_outputs, step_outputs_of
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
-    from pydantic import JsonValue
-
     from dmw.threads.domain.entries import ForkOriginPayload, HumanInputPayload
     from dmw.threads.domain.path_types import EarlierOutput
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnFinishedPayload
@@ -50,23 +45,17 @@ class PathOutputs:
     """What the Workflows the Thread followed before made, oldest first."""
     carried: dict[str, EarlierOutput] = field(default_factory=dict)
     """Destination → the output the latest switch carried into it."""
-    step_requests: dict[str, StepRequest] = field(default_factory=dict)
+    step_requests: dict[str, int] = field(default_factory=dict)
     """Step key → its latest request entry: its current attempt's start (W-22)."""
 
     def requested(
-        self,
-        request: str | int,
-        step: str | None,
-        *,
-        key: str | None,
-        entry: int,
-        values: Mapping[str, JsonValue] | None = None,
+        self, request: str | int, step: str | None, *, key: str | None, entry: int
     ) -> None:
         """A turn (by ID) or a human step (by request entry) runs the step version `step`, at
-        entry `entry`, for the step `key` if it runs one, with the turn's `values`."""
+        entry `entry`, for the step `key` if it runs one."""
         self.made_by[request] = step
         if key is not None:
-            self.step_requests[key] = StepRequest(entry, MappingProxyType(dict(values or {})))
+            self.step_requests[key] = entry
 
     def output_submitted(
         self, turn_id: str, part: str, number: int, output: StructuredOutput
@@ -145,7 +134,7 @@ class PathOutputs:
             return
         kept = {step.step_key for step in payload.retained_steps or ()}
         self.step_requests = {
-            key: request for key, request in self.step_requests.items() if key in kept
+            key: entry for key, entry in self.step_requests.items() if key in kept
         }
 
     def switched(self, left: str | None, carried: tuple[CarriedOutput, ...]) -> None:

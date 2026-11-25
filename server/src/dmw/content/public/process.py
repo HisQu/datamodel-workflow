@@ -79,7 +79,7 @@ from dmw.content.process.declarations.step_declarations import (
     step_declarations,
 )
 from dmw.content.process.declarations.step_needs import NOTHING_NEEDED, NeededSteps, needed_steps
-from dmw.content.process.declarations.step_values import run_value_inputs, step_values
+from dmw.content.process.declarations.step_values import step_values
 from dmw.content.process.declarations.value_sources import ValueSource, handed_on
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_rules import DefinitionProblem
@@ -483,7 +483,6 @@ __all__ = [
     "proposed_item_kinds",
     "read_dmw_term",
     "released_ontology",
-    "run_value_inputs",
     "search_dmw_vocabularies",
     "source_version_selectors",
     "step_declarations",
