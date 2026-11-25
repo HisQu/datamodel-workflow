@@ -69,9 +69,6 @@
     "filled": "Automatisch ausgefüllt ({{count}})",
     "goTo": "Zum aktuellen Schritt",
     "handedOn": "Seine Eingabe kam ungeprüft, darum startet der Schritt erst, wenn Sie ihn ausführen.",
-    "noOutput": "Dieser Versuch endete ohne das Ergebnis des Schritts. Versuchen Sie es erneut oder ändern Sie den Schritt.",
-    "noOutputStopped": "Dieser Versuch endete ohne das Ergebnis des Schritts.",
-    "stopped": "Dieser Versuch wurde gestoppt, bevor er fertig war. Nichts wird von selbst wiederholt.",
     "inputs": {
       "changed": "Für diesen Durchlauf geändert",
       "choose": "Auswählen …",
@@ -88,6 +85,8 @@
     },
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt …",
+    "noOutput": "Dieser Versuch endete ohne das Ergebnis des Schritts. Versuchen Sie es erneut oder ändern Sie den Schritt.",
+    "noOutputStopped": "Dieser Versuch endete ohne das Ergebnis des Schritts.",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden …",
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
@@ -96,6 +95,7 @@
     "runSavedNotHost": "Solange dieser Durchlauf nicht verbunden ist, kann nur die Person, auf deren PC er läuft, diesen Schritt ausführen. Führen Sie ihn auf Ihrem PC aus, um den Schritt selbst auszuführen.",
     "runTakeOver": "Nur {{host}} kann diese Schritte ausführen. Übernehmen Sie diesen Durchlauf, um sie selbst auszuführen.",
     "skip": "Überspringen",
+    "stopped": "Dieser Versuch wurde gestoppt, bevor er fertig war. Nichts wird von selbst wiederholt.",
     "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"
   },

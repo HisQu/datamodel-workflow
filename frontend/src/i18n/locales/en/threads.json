@@ -69,9 +69,6 @@
     "filled": "Filled automatically ({{count}})",
     "goTo": "To the current step",
     "handedOn": "Its input was handed on unreviewed, so it starts only when you run it.",
-    "noOutput": "This attempt finished without the step's result. Try again, or change the step.",
-    "noOutputStopped": "This attempt finished without the step's result.",
-    "stopped": "This attempt was stopped before it finished. Nothing is tried again on its own.",
     "inputs": {
       "changed": "Changed for this run",
       "choose": "Choose…",
@@ -88,6 +85,8 @@
     },
     "label": "Current step",
     "newStep": "New step…",
+    "noOutput": "This attempt finished without the step's result. Try again, or change the step.",
+    "noOutputStopped": "This attempt finished without the step's result.",
     "recoveryStep": "Use a recovery step…",
     "run": "Run",
     "runAgain": "Run again from…",
@@ -96,6 +95,7 @@
     "runSavedNotHost": "While this Run is not connected, only the person on whose PC it runs can run this step. Run it on your PC to run the step yourself.",
     "runTakeOver": "Only {{host}} can run these steps. Take over this Run to run them yourself.",
     "skip": "Skip",
+    "stopped": "This attempt was stopped before it finished. Nothing is tried again on its own.",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
