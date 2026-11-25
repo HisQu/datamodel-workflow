@@ -32,7 +32,10 @@
           "wait": 2500,
           "within": 60000
         },
-        {"respond": "/content.workflows/", "with": "hand-authoring/no-edit-workflow.json"},
+        {
+          "respond": "/\\/projects\\/[^/]+\\/content\\/workflows(\\?|$)/",
+          "with": "hand-authoring/no-edit-workflow.json"
+        },
         {"goto": "@library-tool-edit"},
         {
           "shot": "en-07-no-edit-workflow",
