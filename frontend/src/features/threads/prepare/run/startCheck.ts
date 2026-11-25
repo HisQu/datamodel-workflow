@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import type { Decision } from "../../../../api/access/decisions";
 import type { ThreadBindings } from "../../../../api/threads/liveMessages";
 import { readStartDecision } from "../../../../api/threads/startDecisionApi";
+import { servedProjectDecision, useProjects } from "../../../../projects/projectContext";
 import type { UiError } from "../../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../../shared/loading/useLoad";
 
@@ -41,4 +42,21 @@ export function useStartCheck(projectId: string, bindings: ThreadBindings | null
   );
   const { state, reload } = useLoad(load);
   return startCheck(workflow, state, reload);
+}
+
+/**
+ * A free Thread's check (no Workflow chosen in a Run's preparation): the project's served decision on proposing a
+ * change, which its start needs (`_start_action`; audit C4); `checking` until the project is read, `failed` with its
+ * retry where that read failed.
+ */
+export function freeStartCheck(project: LoadState<unknown> | null, decision: Decision | null, retry: () => void): StartCheck {
+  if (project?.status === "failed") return { status: "failed", error: project.error, retry };
+  return decisionCheck({ status: "loaded", value: decision }, retry);
+}
+
+/** The check of a free Thread's start in `projectId`, from the page's project. */
+export function useFreeStartCheck(projectId: string): StartCheck {
+  const projects = useProjects();
+  const project = projects.selectedProjectId === projectId ? projects.selectedProject : null;
+  return freeStartCheck(project, servedProjectDecision(projects, projectId, "propose_change"), projects.refreshSelectedProject);
 }

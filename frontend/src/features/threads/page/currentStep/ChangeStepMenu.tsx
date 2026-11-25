@@ -8,8 +8,8 @@ interface ChangeStepMenuProps {
   busy: boolean;
   /** Skip, as module C offers it to this viewer (W-22 slice 2): `null` when not offered; `unavailable`, why not. */
   skip: { readonly unavailable?: string } | null;
-  /** Edit, swap and a new step: the host's. */
-  hostChanges: boolean;
+  /** Edit, swap and a new step: the host's, each a new Thread; `null` when not offered; `unavailable`, why not. */
+  hostChanges: { readonly unavailable?: string | undefined } | null;
   /** Earlier steps that ran, by key, to run again from. */
   earlier: readonly string[];
   stepName: (stepKey: string) => string;
@@ -29,13 +29,13 @@ export default function ChangeStepMenu({ failed, busy, skip, hostChanges, earlie
   const { t } = useTranslation();
   const items: ActionMenuItem[] = [
     ...(skip === null ? [] : [{ id: "skip", label: t("threads.current.skip"), onSelect: onSkip, disabled: busy, unavailable: skip.unavailable }]),
-    ...(hostChanges
-      ? [
-          { id: "edit", label: t(failed ? "threads.current.editAndTryAgain" : "threads.current.edit"), onSelect: onEdit },
-          { id: "swap", label: t(failed ? "threads.current.recoveryStep" : "threads.current.swap"), onSelect: onSwap },
-          { id: "newStep", label: t("threads.current.newStep"), onSelect: onNewStep },
-        ]
-      : []),
+    ...(hostChanges === null
+      ? []
+      : [
+          { id: "edit", label: t(failed ? "threads.current.editAndTryAgain" : "threads.current.edit"), onSelect: onEdit, unavailable: hostChanges.unavailable },
+          { id: "swap", label: t(failed ? "threads.current.recoveryStep" : "threads.current.swap"), onSelect: onSwap, unavailable: hostChanges.unavailable },
+          { id: "newStep", label: t("threads.current.newStep"), onSelect: onNewStep, unavailable: hostChanges.unavailable },
+        ]),
     ...runAgainItems(earlier, stepName, busy, onRunAgainFrom, t),
   ];
   return <ActionMenu label={t("threads.current.change")} items={items} />;

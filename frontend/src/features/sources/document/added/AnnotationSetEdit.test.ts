@@ -6,6 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "../../../../i18n";
 import { readAuthoredItem, type AuthoredItem } from "../../../../api/content/authoring/processAuthoringApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
+import { allowing } from "../../../../api/access/decisionFixtures";
+import { inChosenProject } from "../../../../projects/projectContextFixture";
 import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
 import { withLabel } from "../../../annotation/annotationEditing";
 import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
@@ -42,7 +44,8 @@ const STORED: AuthoredItem = {
 
 let host: HTMLDivElement;
 let root: Root;
-const page = (children: ReactNode) => withWorkspace(createElement(MemoryRouter, null, children));
+// The person may propose changes in the project, so Propose is offered.
+const page = (children: ReactNode) => withWorkspace(createElement(MemoryRouter, null, inChosenProject(children, "project", allowing(["propose_change"], "project"))));
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   host = document.createElement("div");

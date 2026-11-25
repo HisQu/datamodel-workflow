@@ -14,8 +14,10 @@ import { decisionReason, needText, remedyGroupName } from "./refusalWords";
  * `docs/sources/johannes-intent-2026-10-27-frontend.md`), and Ask where one may; for any other
  * refusal, its words. `children` are what the decision opens, such as a form or a page:
  * shown in its place once it is allowed, so a screen never branches on the decision itself.
+ * `action` names what the person tried where the permission's own name would not say it,
+ * such as renaming a project, which needs "Delete the project".
  */
-export default function BlockedState({ decision, children = null }: { decision: Decision; children?: ReactNode }) {
+export default function BlockedState({ decision, action, children = null }: { decision: Decision; action?: string; children?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const { remedy } = decision;
   if (decision.refusal === null) return children;
@@ -28,7 +30,7 @@ export default function BlockedState({ decision, children = null }: { decision: 
       : t("refusals.blocked.canAdd", { count: remedy.deciders.length, names: list(remedy.deciders, "disjunction") }),
   ].filter((line) => line !== null);
   return (
-    <RefusalWords need={t("refusals.blocked.need", { permission: needText(t, remedy.needs) })} who={who.join(" ")}>
+    <RefusalWords need={action === undefined ? t("refusals.blocked.need", { permission: needText(t, remedy.needs) }) : t("refusals.blocked.needFor", { action, permission: needText(t, remedy.needs) })} who={who.join(" ")}>
       {decision.projectId === null ? null : <AccessPageLink projectId={decision.projectId} />}
       {remedy.canRequest ? <AskForAccess projectId={decision.projectId} needs={remedy.needs} /> : null}
     </RefusalWords>

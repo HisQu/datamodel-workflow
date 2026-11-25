@@ -3,7 +3,7 @@ import { ALLOWED, refused } from "../../../../api/access/decisionFixtures";
 import type { Decision } from "../../../../api/access/decisions";
 import type { UiError } from "../../../../errors/uiError";
 import type { LoadState } from "../../../../shared/loading/useLoad";
-import { startCheck } from "./startCheck";
+import { freeStartCheck, startCheck } from "./startCheck";
 
 const REFUSED = refused({ needs: "release", holders: [], deciders: [], canRequest: false }, "fictional-project");
 const OUTAGE: UiError = { kind: "serverUnreachable" };
@@ -23,4 +23,16 @@ it("holds the start while the decision is unknown, and offers a retry when it co
   expect(startCheck("release@1", { status: "loading" }, retry).status).toBe("checking");
   expect(startCheck("release@1", loaded(null), retry).status).toBe("checking");
   expect(startCheck("release@1", { status: "failed", error: OUTAGE }, retry)).toEqual({ status: "failed", error: OUTAGE, retry });
+});
+
+// Spec: audit C4 and IM-PROJECTS 24 Nov: a free Run needs `propose_change` (`_start_action`), so its Start follows the
+// project's served decision on it, before anything is typed, rather than failing late; a project that couldn't be read
+// says so with its retry (Sol r1 S3 of E2).
+it("checks a free Run's start against the project's decision on proposing a change", () => {
+  const MAY_NOT_PROPOSE = refused({ needs: "propose", holders: [], deciders: [], canRequest: true }, "fictional-project");
+  const project = { status: "loaded", value: null } as const;
+  expect(freeStartCheck(project, MAY_NOT_PROPOSE, retry)).toEqual({ status: "refused", decision: MAY_NOT_PROPOSE });
+  expect(freeStartCheck(project, ALLOWED, retry).status).toBe("clear");
+  expect(freeStartCheck({ status: "loading" }, null, retry).status).toBe("checking");
+  expect(freeStartCheck({ status: "failed", error: OUTAGE }, null, retry)).toEqual({ status: "failed", error: OUTAGE, retry });
 });

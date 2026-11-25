@@ -31,8 +31,12 @@ vi.mock("../../../search", () => ({
 const draftPlan = vi.fn<(values: Readonly<Record<string, unknown>>) => ThreadStepPlan | null>(() => null);
 vi.mock("./useDraftStepPlan", () => ({ useDraftStepPlan: (_thread: string, _step: string | null, values: Readonly<Record<string, unknown>>) => draftPlan(values) }));
 const prepare = vi.fn();
+// The project's decision on a new Thread, which every edit starts (`useNewThread`): allowed unless a test refuses it.
+const ALLOWED = { status: "may", decision: { refusal: null, concern: null, remedy: null, projectId: "fictional-project" } };
+const writing = vi.hoisted((): { current: unknown } => ({ current: null }));
 vi.mock("../../prepare", () => ({
   useThreadPreparation: () => ({ prepare }),
+  useNewThread: () => writing.current,
   useHerePath: () => "/threads/thread-1",
   editIntent: (projectId: string, item: unknown, _returnTo: unknown, request: unknown = null) => ({ kind: "edit", projectId, item, ...(request === null ? {} : { request }) }),
   // The start's entry field; picking here makes the entry the Thread's subject.
@@ -110,6 +114,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   draftPlan.mockImplementation(() => null);
+  writing.current = ALLOWED;
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -267,6 +272,28 @@ it("lets a run's chosen item fill a required item input, so Run waits no longer 
   expect(button("threads.current.run")?.disabled).toBe(false);
   await act(async () => { button("threads.current.run")?.click(); await Promise.resolve(); });
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", { guide: GUIDE });
+});
+
+// Spec: P-B (intent-map.md:41) and IM-PROJECTS 24 Nov: a host who may no longer propose changes sees Edit, Swap and
+// New step unavailable with the permission they need, and an input card offers no Edit that would be refused.
+it("says why the host's edits are unavailable once the project refuses them a new Thread (GS-8)", async () => {
+  writing.current = {
+    status: "notPermitted",
+    // No project named and no Ask here: the Access page link and Ask are BlockedState's own, tested with it.
+    decision: { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: false }, projectId: null },
+  };
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "workflow_default", value: GUIDE, default: GUIDE, wiredFrom: null, made: null, takesValue: true, takesItem: true, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false };
+  const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [guide], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
+  await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, plans: new Map([["extract", plan]]) });
+  expect(labels()).not.toContain("workflows.inputCard.edit");
+  await click("threads.current.change");
+  const edit = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent.startsWith("threads.current.editAndTryAgain"));
+  expect(edit?.getAttribute("aria-disabled")).toBe("true");
+  expect(edit?.textContent).toContain("refusals.blocked.need");
+  // Who can give it, once beside the menu (Sol r2 S1 of E2).
+  expect(container.textContent).toContain("refusals.blocked.administrator");
+  edit?.click();
+  expect(prepare).not.toHaveBeenCalled();
 });
 
 it("shows a prefilled item by its class, version and origin, with Edit opening its Thread (F61)", async () => {
