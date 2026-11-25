@@ -12,14 +12,15 @@
           "wait": 1000
         },
         {
-          "click": "Im Chat nach Aussagen fragen",
+          "click": "Mit dem Agenten korrigieren",
           "dump": true,
           "exact": true,
           "nth": 0,
           "role": "button",
-          "shot": "03-asked-in-chat",
+          "shot": "03-correct-with-the-agent",
           "wait": 1500
         },
+        {"click": "Abbrechen", "exact": true, "nth": 0, "role": "button", "wait": 500},
         {
           "fill": "Der Name ist unvollständig: Er heißt Ortwin Fabelmann, nicht nur Ortwin.",
           "nth": 0,

@@ -3,6 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
+import { StatementCorrectionContext } from "../../../chatReferences";
 import { DetailLevelContext, type DetailLevel } from "../../../knowledgeData";
 import PartStatements from "./PartStatements";
 
@@ -109,6 +110,32 @@ it("keeps only statements in the column where the profile shapes cards; a line t
     const top = [...container.querySelectorAll(":scope > ul > li")];
     expect(top[0]?.getAttribute("data-statements")).toBe("r#9");
     expect(top[1]?.querySelector(":scope > details li[data-statements]")?.getAttribute("data-statements")).toBe("r#1");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("offers a chosen statement's correction with the agent where a waiting result's talk is open, else asks in chat", async () => {
+  // Spec: Johannes, 25 Nov 15:16 (N-A, "Yes!"): on a result waiting for acceptance the statement's action becomes "Mit dem
+  // Agenten korrigieren" and goes to the review's talk, named by its words; elsewhere it stays "Im Chat fragen".
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const attested = { ...item, shown: { ...item.shown, statement: { ...statement, evidence: [{ segment: "s", segmentIri: "urn:fictional:s", start: 0, end: 6, quote: "Ortwin" }] } } };
+  const focus = { highlighted: new Set<string>(), selected: new Set<string>(["r#1"]), onPoint: vi.fn(), onSelect: vi.fn() };
+  const statements = createElement(PartStatements, { items: [attested], cards: new Map(), askInProject: "project", extra: undefined, numbers: new Map(), shape: null, focus });
+  const correct = vi.fn();
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const buttons = () => [...container.querySelectorAll("button")].map((button) => button.textContent);
+  try {
+    await act(async () => { root.render(statements); await Promise.resolve(); });
+    expect(buttons()).toContain("chatReferences.ask");
+    expect(buttons()).not.toContain("chatReferences.correct");
+
+    await act(async () => { root.render(createElement(StatementCorrectionContext.Provider, { value: { correct } }, statements)); await Promise.resolve(); });
+    expect(buttons()).not.toContain("chatReferences.ask");
+    const button = [...container.querySelectorAll("button")].find((found) => found.textContent === "chatReferences.correct");
+    await act(async () => { button?.click(); await Promise.resolve(); });
+    expect(correct).toHaveBeenCalledExactlyOnceWith("chatReferences.correctQuoted");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
