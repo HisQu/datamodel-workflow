@@ -127,8 +127,8 @@
       "message": "Prozessschema, Schritt oder Prompt passen nicht zu ihrem Format. Die Details sagen, was zu ändern ist.",
       "reasons": {
         "process_ontology_upgrade": {
-          "message": "Dieses Projekt wechselt zu einer neuen Version der DMW-Prozessontologie. Bis diese Änderung übernommen ist und seine Kuratierenden die genannten Elemente angepasst haben, geht hier nur diese Arbeit weiter. Die Details sagen, worauf es wartet.",
-          "title": "Wartet auf die neue Prozessontologie"
+          "message": "Das wartet auf die Umstellung des Projekts auf die neue DMW-Prozessontologie: auf die Änderung, die es umstellt, oder auf Elemente, die noch angepasst werden müssen. Die Erklärung des Servers sagt, worauf.",
+          "title": "Wartet auf die Umstellung der DMW-Prozessontologie"
         }
       },
       "title": "Definition ungültig"

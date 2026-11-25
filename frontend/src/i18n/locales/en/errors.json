@@ -127,8 +127,8 @@
       "message": "The process schema, step or prompt does not fit its format. The details say what to fix.",
       "reasons": {
         "process_ontology_upgrade": {
-          "message": "This project is moving to a new version of the DMW process ontology. Until that change is merged, and its curators have fixed the items it names, only that work goes ahead here. The details say what it waits for.",
-          "title": "Waiting for the new process ontology"
+          "message": "This waits on the project's move to the new DMW process ontology: the change that moves it, or items that still need fixing. The server's explanation names which.",
+          "title": "Held for the DMW process ontology update"
         }
       },
       "title": "Definition not valid"

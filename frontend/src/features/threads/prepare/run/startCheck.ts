@@ -23,10 +23,17 @@ export type StartCheck =
 const CLEAR: StartCheck = { status: "clear" };
 const CHECKING: StartCheck = { status: "checking" };
 
-/** The check for `workflow` from the server's decision (`null`: not asked yet); a free Thread's from `freeStart`,
- * the project's decision on proposing a change (`null`: not known yet). */
-export function startCheck(workflow: string | null, decision: LoadState<Decision | null>, retry: () => void, freeStart: Decision | null): StartCheck {
-  return decisionCheck(workflow === null ? { status: "loaded", value: freeStart } : decision, retry);
+/** A decision as read (`null`: not asked yet), and how to read it again. */
+export interface AskedDecision {
+  readonly state: LoadState<Decision | null>;
+  readonly retry: () => void;
+}
+
+/** The check for `workflow` from the server's decision on its start; a free Thread's from `freeStart`, the project's
+ * decision on proposing a change. */
+export function startCheck(workflow: string | null, workflowStart: AskedDecision, freeStart: AskedDecision): StartCheck {
+  const asked = workflow === null ? freeStart : workflowStart;
+  return decisionCheck(asked.state, asked.retry);
 }
 
 /** The check from the server's decision on one start, as read (`null`: not asked yet), such as a fork preview's. */
@@ -43,6 +50,9 @@ export function useStartCheck(projectId: string, bindings: ThreadBindings | null
     [projectId, workflow, bindings],
   );
   const { state, reload } = useLoad(load);
-  const freeStart = servedProjectDecision(useProjects(), projectId, "propose_change");
-  return startCheck(workflow, state, reload, freeStart);
+  const projects = useProjects();
+  // The project's own read failed: the free start says so, with the project's retry, rather than checking for ever.
+  const overview = projects.selectedProjectId === projectId ? projects.selectedProject : null;
+  const free: LoadState<Decision | null> = overview?.status === "failed" ? overview : { status: "loaded", value: servedProjectDecision(projects, projectId, "propose_change") };
+  return startCheck(workflow, { state, retry: reload }, { state: free, retry: projects.refreshSelectedProject });
 }

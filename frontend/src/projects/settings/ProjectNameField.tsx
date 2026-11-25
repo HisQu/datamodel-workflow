@@ -38,17 +38,17 @@ export default function ProjectNameField({ projectId, projectName, renaming, onC
       onChanged();
     });
   };
+  // Refused, the field shows the saved name, and the refusal, whose Ask is a form of its own, stands outside this one.
   return (
-    <form onSubmit={save} className="space-y-3">
-      <Field label={t("projects.settings.name")}>
-        {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={name} required readOnly={!mayRename} disabled={saving} onChange={(event) => { setName(event.target.value); reset(); }} />}
-      </Field>
-      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      {requirement.shown ? (
-        <BlockedState decision={renaming} action={t("projects.settings.renaming")}>
-          <AppButton type="submit" disabled={saving || name.trim() === "" || name.trim() === projectName}>{t("common.settings.save")}</AppButton>
-        </BlockedState>
-      ) : null}
-    </form>
+    <div className="space-y-3">
+      <form onSubmit={save} className="space-y-3">
+        <Field label={t("projects.settings.name")}>
+          {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={mayRename ? name : projectName} required readOnly={!mayRename} disabled={saving} onChange={(event) => { setName(event.target.value); reset(); }} />}
+        </Field>
+        {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+        {mayRename ? <AppButton type="submit" disabled={saving || name.trim() === "" || name.trim() === projectName}>{t("common.settings.save")}</AppButton> : null}
+      </form>
+      {requirement.shown ? <BlockedState decision={renaming} action={t("projects.settings.renaming")} /> : null}
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AccessDecisions, AccessRefusal, Decision } from "../../../api/access/decisions";
 import type { ProjectSummary } from "../../../api/projectsApi";
 import { chosenProject, inProjects } from "../../../projects/projectContextFixture";
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import WorkflowActions from "./WorkflowActions";
 
 const dialogs = vi.hoisted(() => ({
@@ -32,7 +33,7 @@ async function show(proposing: Decision<AccessRefusal>, core = false): Promise<v
     : chosen;
   await act(async () => {
     await Promise.resolve();
-    root.render(createElement(MemoryRouter, null, inProjects(createElement(WorkflowActions, { projectId: "fictional-project", reference: REFERENCE, name: "Fictional Workflow" }), projects)));
+    root.render(withWorkspace(createElement(MemoryRouter, null, inProjects(createElement(WorkflowActions, { projectId: "fictional-project", reference: REFERENCE, name: "Fictional Workflow" }), projects))));
   });
 }
 
