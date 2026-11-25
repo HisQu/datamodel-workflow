@@ -62,7 +62,8 @@ function IssueReportForm({ reference }: { reference: string | null }) {
   };
   const pastePictures = (event: ClipboardEvent<HTMLFormElement>) => {
     const files = [...event.clipboardData.files];
-    if (files.length === 0) return;
+    // While sending, a picture would miss the report: the send has its list already.
+    if (pending || files.length === 0) return;
     event.preventDefault();
     pictures.add(files);
   };

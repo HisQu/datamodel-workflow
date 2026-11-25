@@ -129,6 +129,21 @@ it("takes pictures by drop or by a paste on the focused drop area, and opens no 
   expect(addReportImage).toHaveBeenCalledTimes(2);
 });
 
+it("takes no picture while the report is being sent, so none is left out unseen", async () => {
+  await write("Saving froze", "It froze.");
+  let reported: (id: string) => void = () => undefined;
+  vi.mocked(reportIssue).mockReturnValueOnce(new Promise((resolve) => { reported = resolve; }));
+  await click("Send report");
+  // A paste can still reach the form through selected text in some browsers.
+  await paste([picture("late.png")]);
+  // The send took its list at the click: a picture listed now would show and never be sent.
+  expect(button("Picture 1")).toBeUndefined();
+  await act(async () => { reported("fictional-issue"); await Promise.resolve(); });
+  await settle();
+  expect(container.textContent).toContain("Thank you. Your report was sent.");
+  expect(addReportImage).not.toHaveBeenCalled();
+});
+
 it("refuses in place what can't be read and what is past the limit", async () => {
   await write("Saving froze", "It froze.");
   // A file that can't be read leaves its place to the next one.
