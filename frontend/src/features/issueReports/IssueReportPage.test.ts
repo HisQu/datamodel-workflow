@@ -8,7 +8,7 @@ import i18n from "../../i18n";
 import IssueReportPage from "./IssueReportPage";
 
 /**
- * A problem report's pictures (F13): pasted, dropped or chosen, sent after the report, so the
+ * A problem report's pictures (F13): pasted or dropped, sent after the report, so the
  * report is whole whatever happens to a picture; a picture that failed is named and sent
  * again, alone. Fictional data only.
  */
@@ -63,6 +63,22 @@ async function paste(...pastes: File[][]) {
   await settle();
 }
 
+/** The pictures' drop area, found by the name it gives assistive technology. */
+function dropArea() {
+  const area = [...container.querySelectorAll<HTMLElement>('[role="group"]')]
+    .find((element) => document.getElementById(element.getAttribute("aria-labelledby") ?? "")?.textContent === "Drop files here");
+  if (area === undefined) throw new Error("no drop area named 'Drop files here'");
+  return area;
+}
+
+async function drop(files: File[]) {
+  await act(async () => {
+    dropArea().dispatchEvent(Object.assign(new Event("drop", { bubbles: true, cancelable: true }), { dataTransfer: { files } }));
+    await Promise.resolve();
+  });
+  await settle();
+}
+
 const button = (name: string) => [...container.querySelectorAll("button")].find((element) => element.textContent === name || element.getAttribute("aria-label") === name);
 const click = async (name: string) => { await act(async () => { button(name)?.click(); await Promise.resolve(); }); await settle(); };
 
@@ -86,6 +102,29 @@ it("sends the report first, then each picture; a picture that failed is named an
   expect(vi.mocked(addReportImage).mock.calls).toEqual([["fictional-issue", second]]);
   expect(container.textContent).toContain("Thank you. Your report was sent.");
   expect(container.querySelector('[role="alert"]')).toBeNull();
+});
+
+it("takes pictures by drop or by a paste on the focused drop area, and opens no file dialog (#225)", async () => {
+  await write("Saving froze", "It froze.");
+  expect(container.querySelector("input[type=file]")).toBeNull();
+  await drop([picture("dropped.png")]);
+  expect(button("Picture 1")).toBeDefined();
+
+  // Keyboard only: the area is reached with Tab, and a paste there adds the picture.
+  const area = dropArea();
+  expect(area.tabIndex).toBe(0);
+  area.focus();
+  expect(document.activeElement).toBe(area);
+  await act(async () => {
+    area.dispatchEvent(Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { files: [picture("pasted.png")] } }));
+    await Promise.resolve();
+  });
+  await settle();
+  expect(button("Picture 2")).toBeDefined();
+
+  await click("Send report");
+  expect(reportIssue).toHaveBeenCalledOnce();
+  expect(addReportImage).toHaveBeenCalledTimes(2);
 });
 
 it("refuses in place what can't be read and what is past the limit", async () => {
