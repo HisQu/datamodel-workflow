@@ -256,7 +256,14 @@ class ServerTurnRunner:
                 timeout_seconds=turn.limits.timeout_seconds,
             )
         except TimeoutError:
-            run.fail(DmwError(ErrorCode.TURN_TIMED_OUT, "The turn ran past its time limit."))
+            # The limit, so the Run says it and what to do (CN-11), as the connector's turns do.
+            run.fail(
+                DmwError(
+                    ErrorCode.TURN_TIMED_OUT,
+                    "The turn ran past its time limit.",
+                    details={"timeout_seconds": turn.limits.timeout_seconds},
+                )
+            )
             return
         except DmwError as error:
             # GTA could not start (no contact), or exited with the request (contact possible).

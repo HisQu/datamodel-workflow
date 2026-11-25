@@ -1,9 +1,10 @@
 import { useCallback, useMemo } from "react";
 import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import { readEntries } from "../../../../api/threads/threadsApi";
-import type { ProjectedStep, ThreadEntry } from "../../../../api/threads/liveMessages";
+import type { ProjectedStep, StepDetail, ThreadEntry } from "../../../../api/threads/liveMessages";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import type { LoadedProcess } from "../../../workflows/data/processCatalogue";
+import { failedAttemptOf, type FailedAttempt } from "../../entries/turnEnding";
 import { stepFocus, type StepFocus } from "./stepFocus";
 import { stepsInWorkflow, type StepInWorkflow } from "./stepUses";
 
@@ -16,6 +17,8 @@ export interface StepFocusView extends StepFocus {
   readonly waitingRequest: ThreadEntry | null;
   /** The project's bindings artifact the Workflow's roles resolved through; `null` without one. */
   readonly bindings: string | null;
+  /** How the failed current step's latest attempt ended, so it says why; `null` otherwise or while not held. */
+  readonly failedAttempt: FailedAttempt | null;
 }
 
 interface StepFocusInput {
@@ -25,6 +28,8 @@ interface StepFocusInput {
   readonly order: readonly string[];
   /** The step the Run is at, as module C publishes it (W-22). */
   readonly current: ProjectedStep | null;
+  /** Each step with its latest attempt, as module C publishes them (WD-4). */
+  readonly attempts: readonly StepDetail[];
   readonly entries: readonly ThreadEntry[];
   readonly openHumanStepEntry: number | null;
   readonly plans: ReadonlyMap<string, ThreadStepPlan>;
@@ -33,14 +38,16 @@ interface StepFocusInput {
 const NO_STEPS: ReadonlyMap<string, StepInWorkflow> = new Map();
 
 /** The current step, every step of the Workflow and its plan, from module C's projection and module B's step plans. */
-export function useStepFocus({ threadId, process, order, current, entries, openHumanStepEntry, plans }: StepFocusInput): StepFocusView {
+export function useStepFocus({ threadId, process, order, current, attempts, entries, openHumanStepEntry, plans }: StepFocusInput): StepFocusView {
   const steps = useMemo(() => (process === null ? NO_STEPS : stepsInWorkflow(process)), [process]);
   const waitingRequest = useWaitingRequest(threadId, entries, openHumanStepEntry);
+  const failedRequest = current?.display_state === "failed" ? (attempts.find((step) => step.step_key === current.step_key)?.attempt?.request_entry ?? null) : null;
+  const failedAttempt = useMemo(() => failedAttemptOf(entries, failedRequest), [entries, failedRequest]);
   return useMemo(() => {
     // Module B names a reason a value does not fit: Run waits, though C says Ready.
     const focus = stepFocus({ order, current, planLacksInput: (stepKey) => (plans.get(stepKey)?.reasons.length ?? 0) > 0 });
-    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null };
-  }, [order, current, waitingRequest, steps, plans, process]);
+    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null, failedAttempt };
+  }, [order, current, waitingRequest, steps, plans, process, failedAttempt]);
 }
 
 /** The waiting request's entry by its exact number: the log held has it, or one read of that entry. */

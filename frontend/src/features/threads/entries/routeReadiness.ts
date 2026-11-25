@@ -1,19 +1,35 @@
 import type { ProblemPayload } from "../../../api/threads/liveMessages";
 
-/** Why the host's agent can't run on its PC now, where the fix is on that PC (connector.md CP-11). */
+/** Why the host's agent can't run on its PC now, where the fix is on that PC (connector.md CP-11, CN-8). */
 export interface RouteNotReadyProblem {
-  readonly reason: "not_logged_in" | "not_installed";
+  readonly reason: RouteNotReadyReason;
   readonly agentId: string;
   /** The connector of the PC it happened on, which may no longer host the Thread. */
   readonly connectorId: string;
 }
 
-/** A problem module C records when the Thread's agent isn't signed in or installed on the host's PC (CW-1); else `null`. */
-export function routeNotReadyOf(problem: ProblemPayload["problem"]): RouteNotReadyProblem | null {
-  if (problem.code !== "capability_mismatch") return null;
-  const missing: unknown = problem.details["missing"];
-  const agentId: unknown = problem.details["agent_id"];
-  const connectorId: unknown = problem.details["connector_id"];
-  const reason: unknown = Array.isArray(missing) ? (missing as unknown[])[0] : undefined;
-  return (reason === "not_logged_in" || reason === "not_installed") && typeof agentId === "string" && typeof connectorId === "string" ? { reason, agentId, connectorId } : null;
+const REASONS = ["not_logged_in", "not_installed", "permission_mode_unavailable"] as const;
+type RouteNotReadyReason = (typeof REASONS)[number];
+
+/**
+ * The agent that isn't ready on a PC, and why, from a recorded problem; else `null`. Module C records it before a turn
+ * (CW-1: `capability_mismatch`, naming the PC); the connector, when a turn finds it (`agent_unavailable`, its reason
+ * and agent), on the PC of `turnConnectorId`, the turn's own. A record that names no agent keeps its generic words.
+ */
+export function routeNotReadyOf(problem: ProblemPayload["problem"], turnConnectorId: string | null = null): RouteNotReadyProblem | null {
+  const { details } = problem;
+  const agentId: unknown = details["agent_id"];
+  if (typeof agentId !== "string") return null;
+  if (problem.code === "capability_mismatch") {
+    const missing: unknown = details["missing"];
+    const reason: unknown = Array.isArray(missing) ? (missing as unknown[])[0] : undefined;
+    const connectorId: unknown = details["connector_id"];
+    return (reason === "not_logged_in" || reason === "not_installed") && typeof connectorId === "string" ? { reason, agentId, connectorId } : null;
+  }
+  const reason: unknown = details["reason"];
+  return problem.code === "agent_unavailable" && turnConnectorId !== null && isReason(reason) ? { reason, agentId, connectorId: turnConnectorId } : null;
+}
+
+function isReason(value: unknown): value is RouteNotReadyReason {
+  return (REASONS as readonly unknown[]).includes(value);
 }

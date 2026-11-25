@@ -97,7 +97,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(focus: Partial<StepFocusView>, value: ThreadContextValue = context): Promise<void> {
-  const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, ...focus };
+  const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, failedAttempt: null, ...focus };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value }, createElement(WithDraft, { focus: view, runner })));
     await Promise.resolve();
@@ -122,6 +122,20 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   vi.unstubAllGlobals();
+});
+
+// Spec: F133 (Johannes, 25 Nov 14:16): a step that failed for want of its result, or was stopped, says that beside
+// Try again, never "its problem is in the log" when its attempt recorded none.
+it("says why its latest attempt failed when it recorded no problem", async () => {
+  const failed = { stepKey: "extract", position: 1, state: "failed", shown: "failed" } as const;
+  await show({ current: failed, failedAttempt: { kind: "noOutput", incomplete: "max_tokens" } });
+  expect(container.textContent).toContain("threads.current.noOutputStopped");
+  expect(container.textContent).not.toContain("threads.current.failed");
+  expect(labels()).toContain("threads.current.tryAgain");
+  await show({ current: failed, failedAttempt: { kind: "stopped" } });
+  expect(container.textContent).toContain("threads.current.stopped");
+  await show({ current: failed, failedAttempt: null });
+  expect(container.textContent).toContain("threads.current.failed");
 });
 
 it("offers a failed step's recovery under Change step, and tries again only when asked", async () => {

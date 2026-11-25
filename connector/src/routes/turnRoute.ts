@@ -1,4 +1,5 @@
 import type { ProgressEvent, TurnStart } from "../protocol/messages.js";
+import { createProblem } from "../protocol/problems.js";
 import type { TurnResultBuilder } from "./turnResultBuilder.js";
 
 /** Why a running turn is being stopped (CN-11). */
@@ -37,4 +38,17 @@ export interface TurnRoute {
 
 export function stopReasonOf(signal: AbortSignal): TurnStopReason {
   return signal.reason === "timeout" ? "timeout" : "cancel";
+}
+
+/**
+ * A turn that stopped before its answer: past its time limit it failed, naming the limit so the Run can say it and
+ * what to do (CN-11); stopped by a person or the server, it was cancelled.
+ */
+export function concludeStopped(execution: TurnExecution): void {
+  if (execution.stopSignal.aborted && stopReasonOf(execution.stopSignal) === "timeout") {
+    const details = { timeout_seconds: execution.turn.limits.timeout_seconds };
+    execution.result.conclude({ outcome: "failed", problem: createProblem("turn_timed_out", "The turn ran past its time limit.", execution.startMessageId, details) });
+  } else {
+    execution.result.conclude({ outcome: "cancelled" });
+  }
 }

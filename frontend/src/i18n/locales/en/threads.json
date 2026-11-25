@@ -85,6 +85,8 @@
     },
     "label": "Current step",
     "newStep": "New step…",
+    "noOutput": "This attempt finished without the step's result. Try again, or change the step.",
+    "noOutputStopped": "This attempt stopped before it gave the step's result; its turn above says why. Try again, or change the step.",
     "recoveryStep": "Use a recovery step…",
     "run": "Run",
     "runAgain": "Run again from…",
@@ -93,6 +95,7 @@
     "runSavedNotHost": "While this Run is not connected, only the person on whose PC it runs can run this step. Run it on your PC to run the step yourself.",
     "runTakeOver": "Only {{host}} can run these steps. Take over this Run to run them yourself.",
     "skip": "Skip",
+    "stopped": "This attempt was stopped before it finished. Nothing is tried again on its own.",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
@@ -716,7 +719,8 @@
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "routeNotReady": {
     "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
-    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there."
+    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there.",
+    "permission_mode_unavailable": "{{agent}} no longer offers the permission mode chosen for it on {{pc}}, so it doesn't run. Choose one of its current modes there."
   },
   "runGraph": {
     "count": {
@@ -1026,6 +1030,7 @@
     "defaultModel": "the agent's default LLM",
     "details": "Details",
     "downloadRequest": "Download the request as text",
+    "incomplete": "Incomplete answer",
     "inputPurposes": {
       "agent_instructions": "Agent instructions",
       "history_preamble": "History so far",
@@ -1050,6 +1055,11 @@
       "fresh": "fresh",
       "isolated": "isolated",
       "resume": "resumed"
+    },
+    "stopReasons": {
+      "max_tokens": "The agent stopped at its LLM's output limit before it finished its answer. Run it again with less to do at once, or with an LLM that writes longer answers.",
+      "max_turn_requests": "The agent stopped at its limit of LLM requests for one turn before it finished. Run it again, or give it less to do at once.",
+      "refusal": "The LLM refused to answer. Change the request, or run it with another LLM."
     },
     "talkContinuations": {
       "rebuilt": "The agent's session couldn't be continued; it was given the earlier exchange instead.",

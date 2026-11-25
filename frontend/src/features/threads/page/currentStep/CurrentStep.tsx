@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
@@ -29,6 +30,7 @@ import EntryQuestion from "./EntryQuestion";
 import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
+import type { FailedAttempt } from "../../entries/turnEnding";
 import WaitingStepView from "./WaitingStepView";
 import { actionOffer } from "../viewerActions";
 import StepReads from "../steps/StepReads";
@@ -181,7 +183,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}
-          {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}
+          {current.state === "failed" ? <p className="text-sm">{failedText(focus.failedAttempt, summary?.kind === "agent", t)}</p> : null}
           {current.state === "running" || current.state === "waitingForApproval" || current.state === "waitingForYou" || plan === undefined || inputs === null ? null : (
             // Module B plans the step's inputs and takes this run's values for its slots and tool
             // parameters (ADR-0032 D7, built provisionally, awaiting acceptance); a person step's come from earlier steps.
@@ -246,4 +248,14 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
       {runner.state.status === "failed" ? <ErrorNotice error={runner.state.error} compact={true} /> : null}
     </section>
   );
+}
+
+/**
+ * Why the step failed, by how its latest attempt ended (F133): stopped, or finished without the step's result, perhaps
+ * at a limit its turn in the log names (said once there, IM-THREAD); else its problem in the log. Try again sits beside it.
+ */
+function failedText(attempt: FailedAttempt | null, agent: boolean, t: TFunction): string {
+  if (attempt?.kind === "stopped") return t("threads.current.stopped");
+  if (attempt?.kind === "noOutput") return t(attempt.incomplete === null ? "threads.current.noOutput" : "threads.current.noOutputStopped");
+  return t(agent ? "threads.current.failedAgent" : "threads.current.failed");
 }

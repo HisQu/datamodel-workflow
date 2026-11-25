@@ -22,3 +22,23 @@ describe("an agent that isn't ready on the host's PC", () => {
     expect(routeNotReadyOf(problem("agent_unavailable", { missing: ["not_logged_in"], agent_id: "codex" }))).toBeNull();
   });
 });
+
+// Spec: F122, F133 (Johannes, 25 Nov 14:16): a turn that found its agent not signed in, not installed or without its
+// chosen permission mode says which agent, on the turn's PC, so the fix there is offered as before a turn.
+describe("an agent a turn found not ready on its PC", () => {
+  const found = (details: ProblemPayload["problem"]["details"]) => ({ ...problem("agent_unavailable", details), status: 503 });
+
+  it("is named with the turn's PC and the connector's reason", () => {
+    expect(routeNotReadyOf(found({ reason: "not_logged_in", agent_id: "claude-code", agent_error_code: -32000 }), "pc-a")).toEqual({ reason: "not_logged_in", agentId: "claude-code", connectorId: "pc-a" });
+    expect(routeNotReadyOf(found({ reason: "not_installed", agent_id: "codex" }), "pc-a")).toEqual({ reason: "not_installed", agentId: "codex", connectorId: "pc-a" });
+    expect(routeNotReadyOf(found({ reason: "permission_mode_unavailable", agent_id: "codex" }), "pc-a")).toEqual({ reason: "permission_mode_unavailable", agentId: "codex", connectorId: "pc-a" });
+  });
+
+  it("keeps the general words for a record that names no agent or PC, and for any other reason", () => {
+    // A connector from before it named the agent.
+    expect(routeNotReadyOf(found({ reason: "not_logged_in", agent_error_code: -32000 }), "pc-a")).toBeNull();
+    expect(routeNotReadyOf(found({ reason: "not_logged_in", agent_id: "codex" }))).toBeNull();
+    expect(routeNotReadyOf(found({ reason: "exited", agent_id: "codex" }), "pc-a")).toBeNull();
+    expect(routeNotReadyOf(problem("agent_failed", { reason: "not_logged_in", agent_id: "codex" }), "pc-a")).toBeNull();
+  });
+});
