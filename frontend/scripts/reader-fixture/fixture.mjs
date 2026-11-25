@@ -39,11 +39,14 @@ const workspace = {
   close: noop, setTitle: noop, confirmLeave: (then) => { then(); }, back: noop,
 };
 const fullText = example.texts.join("\n");
+// The parts' paths as DMW's corpus import names an entry's lines (`input_segments.py`): its head, then subentry.n.
+const paths = example.texts.map((_, index) => (index === 0 ? "head" : `subentry.${String(index)}`));
 const document_ = {
   ref: { documentId: "doc", version: "v" }, fullText, metadata: {},
-  segments: example.texts.map((text, index) => ({ segmentPath: String(index), segmentType: "part", start: example.offsets[index], end: example.offsets[index] + text.length, text })),
+  segments: example.texts.map((text, index) => ({ segmentPath: paths[index], segmentType: index === 0 ? "head" : "subentry", start: example.offsets[index], end: example.offsets[index] + text.length, text })),
 };
-const statements = options.statements === undefined ? example.statements : example.statements.slice(0, options.statements);
+const onPath = (statement) => ({ ...statement, evidence: statement.evidence.map((span) => ({ ...span, segment: span.segment.replace(/#(\d+)$/, (_, index) => `#${paths[Number(index)]}`) })) });
+const statements = (options.statements === undefined ? example.statements : example.statements.slice(0, options.statements)).map(onPath);
 const results = [{ source: "fixture", model: `fixture@${"a".repeat(40)}`, accepted: true, statements }];
 
 document.documentElement.setAttribute("data-theme", options.theme);
