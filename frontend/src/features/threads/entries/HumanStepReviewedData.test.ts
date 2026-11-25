@@ -17,7 +17,7 @@ vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selec
 vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 // The project binds no view profile (AB-5): every row shows.
 vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
-vi.mock("../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
+vi.mock("../../chatReferences", async (original) => ({ ...await original(), SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
 
 // A fictional register entry; no real person or source.
 const TEXT = "Ortwin Fabelmann, cleric of Sonstwo.";
