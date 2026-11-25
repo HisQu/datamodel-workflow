@@ -269,6 +269,24 @@ describe("the workspace owner (F90)", () => {
     expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads/t-1"]);
   });
 
+  // Spec: one place, one tab (IM-SHELL, tab titles). An address that names no project opens a tab whose page then finds
+  // the project (`PlaceGate`, replacing the tab's place); where a tab already shows that place, it is focused instead.
+  it("focuses the tab already on a place when a project-less address finds its project, and keeps no second tab", async () => {
+    const first = start("/p/fictional-project/workflows");
+    const schemas = first.active();
+    first.controller.open(schemas, "/p/fictional-project/threads", "newTab");
+    first.detach();
+
+    const second = start("/workflows");
+    const placed = second.active();
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/workflows", "/p/fictional-project/threads", "/workflows"]);
+    second.controller.workspaceOf(placed, true).open("/p/fictional-project/workflows", { placement: "active", replace: true });
+    await settle();
+
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/workflows", "/p/fictional-project/threads"]);
+    expect([second.active(), second.address()]).toEqual([schemas, "/p/fictional-project/workflows"]);
+  });
+
   it("restores the saved layout, opens a link as a tab in it, and starts fresh from a layout it can't read", () => {
     const first = start("/threads/t-1");
     first.controller.open(first.active(), "/items/guideline@v1", "beside");
