@@ -7,7 +7,7 @@ resolves them. Synchronous, for worker threads.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
@@ -27,7 +27,11 @@ from dmw.content.process.graph.item_terms import version_class
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.translations import every_text
-from dmw.content.process.workflow_offers import ListedWorkflow, offered_workflows
+from dmw.content.process.workflow_offers import (
+    ListedWorkflow,
+    offered_workflows,
+    workflow_name_key,
+)
 from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
@@ -184,6 +188,17 @@ class WorkflowListing:
 
     version: CollectionVersionRef
     workflows: tuple[WorkflowListingEntry, ...]
+
+    def named(self, name: str | None) -> WorkflowListing:
+        """Only the Workflow offered under `name` as Content compares names (WN-1): the one a
+        new Workflow saved under it continues (WN-4), so no client compares names itself;
+        `None` keeps them all."""
+        if name is None:
+            return self
+        key = workflow_name_key(name)
+        return replace(
+            self, workflows=tuple(w for w in self.workflows if workflow_name_key(w.name) == key)
+        )
 
 
 @dataclass(frozen=True, slots=True)

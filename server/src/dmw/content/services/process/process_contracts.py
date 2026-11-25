@@ -53,7 +53,6 @@ from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_declarations import draft_declared_inputs
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.steps import StepContent
-from dmw.content.process.workflow_offers import workflow_name_key
 from dmw.content.process.workflow_rules import InputFill, slot_fills
 from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.services.context import in_worker_thread
@@ -138,19 +137,8 @@ class ProcessContractService:
     async def list_workflows(
         self, version: CollectionVersionRef, *, text_filter: str | None, named: str | None = None
     ) -> WorkflowListing:
-        """The Workflows a version offers (one per name, WN-5) matching the filter, any case;
-        with `named`, only the one offered under that name as Content compares names (WN-1):
-        the Workflow a save under it continues (WN-4), so no client compares names itself."""
-        listing = await self._listing(version, _needle(text_filter), offered_only=True)
-        if named is None:
-            return listing
-        key = workflow_name_key(named)
-        return replace(
-            listing,
-            workflows=tuple(
-                entry for entry in listing.workflows if workflow_name_key(entry.name) == key
-            ),
-        )
+        """The Workflows a version offers (one per name, WN-5) matching the filter, or `named`."""
+        return (await self._listing(version, _needle(text_filter), offered_only=True)).named(named)
 
     async def _listing(
         self, version: CollectionVersionRef, needle: str, *, offered_only: bool
