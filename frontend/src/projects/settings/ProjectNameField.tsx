@@ -43,7 +43,7 @@ export default function ProjectNameField({ projectId, projectName, renaming, onC
     <div className="space-y-3">
       <form onSubmit={save} className="space-y-3">
         <Field label={t("projects.settings.name")}>
-          {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={mayRename ? name : projectName} required readOnly={!mayRename} disabled={saving} onChange={(event) => { setName(event.target.value); reset(); }} />}
+          {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={mayRename ? name : projectName} required disabled={saving || !mayRename} onChange={(event) => { setName(event.target.value); reset(); }} />}
         </Field>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         {mayRename ? <AppButton type="submit" disabled={saving || name.trim() === "" || name.trim() === projectName}>{t("common.settings.save")}</AppButton> : null}
