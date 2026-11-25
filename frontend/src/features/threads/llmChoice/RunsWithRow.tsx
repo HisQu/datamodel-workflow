@@ -66,13 +66,16 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
       }, setClaimed),
     [opener],
   );
+  const canPick = mayPick && choices.length > 0;
+  // Claimed only while this row can show the picker; meanwhile the header's row keeps it (Sol r3 N1).
+  const claiming = canPick ? claims : null;
   useEffect(
     () =>
-      claims?.claim(() => {
+      claiming?.claim(() => {
         rowRef.current?.scrollIntoView({ block: "nearest" });
         setPicking(true);
       }),
-    [claims],
+    [claiming],
   );
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
@@ -81,8 +84,8 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
   const offered = unavailable === null;
   const fit = route === null ? null : routeFitOf(shown?.listing.options ?? null, withoutEffort(route));
   const gaps = fit !== null && (fit.kind === "lacks" || fit.kind === "uncertain") ? gapsText(t, fit.gaps) : null;
-  const canPick = mayPick && choices.length > 0;
-  const open = canPick && (picking || (!offered && !claimed));
+  // While a failed step holds the picker, this row shows none, even one opened before (Sol r3 S4).
+  const open = canPick && !claimed && (picking || !offered);
   const choose = (choice: LlmChoice | null) => {
     onChoose(choice);
     setPicking(false);
@@ -127,7 +130,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
                 {own ? (
                   <AppButton variant="secondary" size="xs" disabled={busy} onClick={() => { choose(null); }}>{t("threads.llm.useThreadDefault")}</AppButton>
                 ) : null}
-                {offered || claimed ? <AppButton variant="secondary" size="xs" onClick={() => { setPicking(false); }}>{t("common.cancel")}</AppButton> : null}
+                {offered ? <AppButton variant="secondary" size="xs" onClick={() => { setPicking(false); }}>{t("common.cancel")}</AppButton> : null}
               </div>
             }
           />

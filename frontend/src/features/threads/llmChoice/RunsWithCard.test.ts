@@ -392,3 +392,23 @@ it("opens one picker for the Run's default, at the failed step, not a second in 
   await act(async () => { button("Change")?.click(); await Promise.resolve(); });
   expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
 });
+
+// Spec: Sol r3 S4 and N1: the failed step holds the default's picker only while it can show it: a header picker opened
+// before closes once it does, and while the step's own read is pending the header's Change still opens the header's.
+it("hands the default's picker to the failed step only once the step can show it", async () => {
+  threadAs("live", "pc-b", modelA);
+  vi.mocked(listConnectors).mockResolvedValue([pcBReporting(["model-a", "model-b"])]);
+  let answer: (listing: RouteOptionListing) => void = () => undefined;
+  // The step's row reads as the default too (Sol r1 S1): every read after the header's first waits.
+  let reads = 0;
+  vi.mocked(listRouteOptions).mockImplementation(() => (reads++ === 0 ? Promise.resolve(servedWithModelB(null)) : new Promise((resolve) => { answer = resolve; })));
+  await render(createElement(WithOpener, null, createElement(ThreadDefaultRunsWith), createElement(RunsWithCard, { plan: plan(false), failed: true })));
+
+  await act(async () => { button("Change")?.click(); await Promise.resolve(); });
+  expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+
+  await act(async () => { answer(servedWithModelB("model_unavailable")); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); });
+  expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+  expect(container.textContent).toContain("Run default");
+});
