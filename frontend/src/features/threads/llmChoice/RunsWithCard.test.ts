@@ -28,6 +28,7 @@ const thread = vi.hoisted(() => ({
     threadId: "thread-1",
     state: "live",
     attachedConnector: "pc-b",
+    needs: { connector: true, llm: true },
     lastEntryNumber: 4,
     bindings: {},
     settings: { route: null, step_routes: {}, permission_profile: "reviewed-b", fallback_routes: [], reply_tools: { dmw: [], skill_servers: [], agent_skills: [] } },
@@ -409,4 +410,37 @@ it("keeps the default's open picker through the handoff to a failed step", async
 
   expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
   expect(container.querySelector('#step [role="listbox"]')).not.toBeNull();
+});
+
+// Spec: review R2-04: the default's read, once settled, is read again when a step fails on the default, so a turn that
+// failed because its PC no longer runs the LLM says so at the step without a reload.
+it("reads the Run's LLMs again when a step fails on the default after the read settled", async () => {
+  threadAs("live", "pc-b", modelA);
+  await render(inRun(createElement(ThreadDefaultRunsWith)));
+  expect(container.textContent).not.toContain("Choose another");
+  const reads = vi.mocked(listRouteOptions).mock.calls.length;
+
+  vi.mocked(listRouteOptions).mockResolvedValue(served("model_unavailable"));
+  await render(inRun(createElement(ThreadDefaultRunsWith), createElement(RunsWithCard, { plan: plan(false), failed: true })));
+  await act(async () => { await Promise.resolve(); });
+
+  expect(listRouteOptions).toHaveBeenCalledTimes(reads + 1);
+  expect(container.textContent).toContain("Choose another");
+});
+
+// Spec: review R2-07: a Run that needs no LLM (tool steps only) reads nothing of the host's PCs, not even the list, and
+// reads nothing again later.
+it("reads nothing of the host's PCs for a Run that needs no LLM", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  Object.assign(thread.overview, { needs: { connector: true, llm: false } });
+  try {
+    await render(inRun(createElement(ThreadDefaultRunsWith)));
+    await act(async () => { vi.advanceTimersByTime(60_000); await Promise.resolve(); });
+
+    expect(listConnectors).not.toHaveBeenCalled();
+    expect(listRouteOptions).not.toHaveBeenCalled();
+  } finally {
+    Object.assign(thread.overview, { needs: { connector: true, llm: true } });
+    vi.useRealTimers();
+  }
 });

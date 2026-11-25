@@ -19,7 +19,9 @@ export function useLlmChoices(connectorIds: readonly string[] | "online", option
   const ids = connectorIds === "online" ? connectorIds : connectorIds.join(",");
   const load = useCallback(
     async (signal: AbortSignal): Promise<readonly ConnectorOptions[]> => {
-      const named = ids === "online" || ids === "" ? [] : ids.split(",");
+      // No PC asked about: nothing is read, not even the PC list (review R2-07).
+      if (ids === "") return [];
+      const named = ids === "online" ? [] : ids.split(",");
       const [connectors, ...namedListings] = await Promise.all([listConnectors(signal), ...named.map((id) => optionsOf(id, signal))]);
       const wanted = ids === "online" ? onlineConnectors(connectors).map((connector) => connector.connectorId) : named;
       const listings = ids === "online" ? await Promise.all(wanted.map((id) => optionsOf(id, signal))) : namedListings;

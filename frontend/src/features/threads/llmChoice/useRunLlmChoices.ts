@@ -18,6 +18,8 @@ export interface RunLlmChoices {
   readonly reload: () => void;
   readonly choosing: boolean;
   readonly choices: readonly ConnectorOptions[];
+  /** The Run's PC, while it runs on one: where a retry runs; `null` while it runs nowhere. */
+  readonly runsOn: string | null;
   /** The PC the route is judged on: the Run's, else one that offers it, else the first. */
   readonly shownOn: string | null;
 }
@@ -27,12 +29,13 @@ export interface RunLlmChoices {
  * agent step's own: the server's route options on the PC it runs on, or, while it runs nowhere,
  * on every PC of the host's that is online, so a saved Run's host may choose ahead (Sol R1 S3).
  * Only the host may choose (module C's `change_settings`, W-22 slice 4), and only the host's PCs
- * answer: for anyone else nothing is read. Until a PC offers `route` (a PC went away, #234), or
- * while the read failed, it reads again; an answer that offers it ends that.
+ * answer: for anyone else nothing is read, and nothing for a Run that needs no LLM (review
+ * R2-07). Until a PC offers `route` (a PC went away, #234), or while the read failed, it reads
+ * again; an answer that offers it ends that.
  */
 export function useRunLlmChoices(stepKey: string | null, route: TurnRoute | null): RunLlmChoices {
   const { threadId, overview } = useThreadContext();
-  const choosing = allows(overview.viewer, "change_settings");
+  const choosing = allows(overview.viewer, "change_settings") && overview.needs.llm;
   const connectorId = overview.state === "live" ? overview.attachedConnector : null;
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listRouteOptions(threadId, id, signal, stepKey), [threadId, stepKey]);
   const { state, refresh, reload } = useLlmChoices(!choosing ? [] : connectorId === null ? "online" : [connectorId], optionsOf);
@@ -42,5 +45,5 @@ export function useRunLlmChoices(stepKey: string | null, route: TurnRoute | null
   useRefreshWhileVisible(refresh, choosing && !settled ? RECHECK_MILLISECONDS : null);
   // Saved, the route is judged on a PC that offers it, never on whichever PC came first (Sol R1 S3).
   const shownOn = connectorId ?? offeredBy?.connector.connectorId ?? choices[0]?.connector.connectorId ?? null;
-  return { state, refresh, reload, choosing, choices, shownOn };
+  return { state, refresh, reload, choosing, choices, runsOn: connectorId, shownOn };
 }

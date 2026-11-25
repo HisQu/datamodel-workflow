@@ -24,6 +24,7 @@ export interface RunDefaultRoute {
   readonly open: () => void;
   readonly choose: (choice: LlmChoice) => void;
   readonly saving: boolean;
+  /** Why the last choice wasn't saved, until the route changes: the retry waits meanwhile (review R2-02). */
   readonly saveError: UiError | null;
   /** A row says where it is, to be scrolled to; the returned function takes that back. */
   readonly place: (surface: DefaultRouteSurface, scroll: () => void) => () => void;

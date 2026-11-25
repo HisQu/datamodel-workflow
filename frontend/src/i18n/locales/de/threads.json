@@ -86,6 +86,7 @@
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt …",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden …",
+    "retryNotRunning": "Dieser Durchlauf läuft auf keinem PC. Wählen Sie zuerst oben im Durchlauf, wo er läuft.",
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
@@ -426,6 +427,7 @@
     "unread": "Neue Einträge"
   },
   "llm": {
+    "choiceNotSaved": "Das gewählte LLM wurde nicht gespeichert. Wählen Sie es noch einmal.",
     "choose": "Wählen",
     "chooseUnderRunsWith": "Unter „Läuft mit“ wählen",
     "chosen": "Gewählt",

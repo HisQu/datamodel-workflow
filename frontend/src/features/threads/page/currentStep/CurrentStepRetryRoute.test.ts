@@ -36,7 +36,7 @@ vi.mock("../../prepare", () => ({
 
 const modelA = { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const;
 const modelB = { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const;
-const pc = { connectorId: "pc-b", state: "active", name: "Fictional PC B", device: { label: "Fictional PC B" }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } } as unknown as ListedConnector;
+const pc = { connectorId: "pc-b", state: "active", name: "Fictional PC B", device: { label: "Fictional PC B" }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } } as unknown as ListedConnector;
 /** The server's options on PC B: model A no longer runs there, model B does. */
 const served: RouteOptionListing = {
   reportReceivedAt: null, overridesUsed: [], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b", needsRoute: true,
@@ -45,13 +45,15 @@ const served: RouteOptionListing = {
     { route: modelB, available: true, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn: true, dropsDefaultReplyTools: false },
   ],
 };
+/** The server's options on PC B while both LLMs run there. */
+const bothRun: RouteOptionListing = { ...served, options: served.options.map((option) => ({ ...option, available: true, unavailableReason: null, runsEveryTurn: true })) };
 const plan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] }, needsPerson: false, usesLlm: true, runsWith: { route: modelA, own: false } } as unknown as ThreadStepPlan;
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
 
-/** The live Run on PC B, its default LLM `route`, as its overview says after each settings entry. */
-function overviewWith(route: typeof modelA | typeof modelB): ThreadOverview {
+/** The Run, live on `runsOn` or saved off every PC (`null`), its default LLM `route`, as its overview says after each settings entry. */
+function overviewWith(route: typeof modelA | typeof modelB, runsOn: string | null): ThreadOverview {
   return {
-    threadId: "thread-1", workflow: "workflow@1", state: "live", attachedConnector: "pc-b", host: "owner", projectId: "fictional-project",
+    threadId: "thread-1", workflow: "workflow@1", state: runsOn === null ? "saved" : "live", attachedConnector: runsOn, host: "owner", projectId: "fictional-project",
     needs: { connector: true, llm: true }, bindings: {}, lastEntryNumber: 12,
     settings: { route, step_routes: {}, permission_profile: "reviewed-b", fallback_routes: [], reply_tools: { dmw: [], skill_servers: [], agent_skills: [] } },
     viewer: { actions: [{ action: "run_step", target: "extract", refusal: null }, { action: "change_settings", target: null, refusal: null }] },
@@ -61,8 +63,8 @@ function overviewWith(route: typeof modelA | typeof modelB): ThreadOverview {
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(route: typeof modelA | typeof modelB): Promise<void> {
-  const overview = overviewWith(route);
+async function show(route: typeof modelA | typeof modelB, runsOn: string | null = "pc-b"): Promise<void> {
+  const overview = overviewWith(route, runsOn);
   const context = { threadId: "thread-1", overview, viewerIsHost: true, openTurn: null, stepName: () => "Extract", currentStep: { current: null }, highlightedEntry: null } as unknown as ThreadContextValue;
   const focus: StepFocusView = { current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, steps: new Map(), plans: new Map([["extract", { ...plan, runsWith: { route, own: false } }]]), waitingRequest: null, bindings: null } as unknown as StepFocusView;
   const draft = { current: focus.current, values: {}, plan: null, pending: false, change: () => undefined };
@@ -75,7 +77,10 @@ async function show(route: typeof modelA | typeof modelB): Promise<void> {
   await act(async () => { await Promise.resolve(); });
 }
 
-const tryAgain = () => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === "Try again");
+const button = (text: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === text);
+const tryAgain = () => button("Try again");
+/** What an unavailable button says on hover and to a screen reader. */
+const reasonOf = (unavailable: HTMLButtonElement | undefined) => document.getElementById(unavailable?.getAttribute("aria-describedby")?.split(" ").at(-1) ?? "")?.textContent;
 async function pick(name: string): Promise<void> {
   const option = [...container.querySelectorAll('[role="option"]')].find((candidate) => candidate.textContent.includes(name));
   await act(async () => { option?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); await Promise.resolve(); });
@@ -121,14 +126,43 @@ it("holds Try again while the step's LLM isn't run, and while its replacement is
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", {});
 });
 
-it("keeps Try again held when the replacement couldn't be saved, as the Run still has the LLM its PC doesn't run", async () => {
+// Spec: review R2-02: a replacement that wasn't saved holds Try again even while the Run's LLM still runs, as the host
+// chose not to run with it; a later change of the Run's LLM, from anywhere, supersedes the refusal.
+it("holds Try again after a refused save, though the Run's LLM still runs, until the Run's LLM changes", async () => {
+  vi.mocked(listRouteOptions).mockResolvedValue(bothRun);
   vi.mocked(changeThreadSettings).mockRejectedValueOnce(new Error("fictional refused save"));
   await show(modelA);
+  expect(tryAgain()?.getAttribute("aria-disabled")).toBeNull();
 
+  await act(async () => { button("Change")?.click(); await Promise.resolve(); });
   await pick("Model B");
   await act(async () => { await Promise.resolve(); });
   await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
+  expect(tryAgain()?.getAttribute("aria-disabled")).toBe("true");
+  expect(reasonOf(tryAgain())).toBe("The chosen LLM wasn't saved. Choose it again.");
+  expect(runner.run).not.toHaveBeenCalled();
+
+  await show(modelB);
+  await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
+  expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", {});
+});
+
+// Spec: review R2-01: the Try again of a Run saved off every PC doesn't look as if it would run, though a PC of the
+// host's runs its LLM: it says what is missing.
+it("holds Try again of a Run that runs on no PC, and says it must run somewhere first", async () => {
+  await show(modelB, null);
 
   expect(tryAgain()?.getAttribute("aria-disabled")).toBe("true");
+  expect(reasonOf(tryAgain())).toContain("This Run isn't running on a PC.");
+  await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
   expect(runner.run).not.toHaveBeenCalled();
+});
+
+// Spec: review R2-01: until the PC's answer is read, nothing confirms the LLM runs, so Try again waits for it.
+it("holds Try again while the PC's LLMs are read", async () => {
+  vi.mocked(listRouteOptions).mockReturnValue(new Promise<RouteOptionListing>(() => undefined));
+  await show(modelB);
+
+  expect(tryAgain()?.getAttribute("aria-disabled")).toBe("true");
+  expect(reasonOf(tryAgain())).toBe("Loading LLMs…");
 });

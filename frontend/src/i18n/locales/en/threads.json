@@ -86,6 +86,7 @@
     "label": "Current step",
     "newStep": "New step…",
     "recoveryStep": "Use a recovery step…",
+    "retryNotRunning": "This Run isn't running on a PC. Choose where it runs, at the top of the Run, first.",
     "run": "Run",
     "runAgain": "Run again from…",
     "runAgainFrom": "Run again from “{{step}}”",
@@ -426,6 +427,7 @@
     "unread": "New entries"
   },
   "llm": {
+    "choiceNotSaved": "The chosen LLM wasn't saved. Choose it again.",
     "choose": "Choose",
     "chooseUnderRunsWith": "Choose under Runs with",
     "chosen": "Chosen",

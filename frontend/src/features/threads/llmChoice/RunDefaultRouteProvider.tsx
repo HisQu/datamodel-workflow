@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useSubmission } from "../../../shared/state/useSubmission";
 import { changeThreadSettings } from "../data/settingsChanges";
 import { useThreadContext } from "../page/threadPageContext";
 import type { LlmChoice } from "./LlmPicker";
 import { RunDefaultRouteContext, type DefaultRouteSurface, type RunDefaultRoute } from "./runDefaultRoute";
 import { settingsWithDefaultRoute } from "./stepRoutes";
+import { useRouteSave } from "./useRouteSave";
 import { useRunLlmChoices } from "./useRunLlmChoices";
 
 /** The Run view's default route, under its `ThreadContext`. */
@@ -27,16 +27,16 @@ export default function RunDefaultRouteProvider({ children }: { children: ReactN
   const [holders, setHolders] = useState(0);
   const surface: DefaultRouteSurface = holders > 0 ? "step" : "header";
   const scrolls = useRef(new Map<DefaultRouteSurface, () => void>());
-  const { state: saving, submit } = useSubmission();
+  const { saving, refused, save } = useRouteSave(route);
   const choose = useCallback(
     (choice: LlmChoice) => {
       const changed = settingsWithDefaultRoute(settings, choice, read.choices);
       setPicking(false);
       if (changed === null) return;
       // The owner of settings writes, which sends once more if the log moved on (Sol R3 S8).
-      submit(async () => { await changeThreadSettings(threadId, lastEntryNumber, changed, bindings); });
+      save(async () => { await changeThreadSettings(threadId, lastEntryNumber, changed, bindings); });
     },
-    [settings, read.choices, submit, threadId, lastEntryNumber, bindings],
+    [settings, read.choices, save, threadId, lastEntryNumber, bindings],
   );
   const open = useCallback(() => {
     setPicking(true);
@@ -60,11 +60,10 @@ export default function RunDefaultRouteProvider({ children }: { children: ReactN
     setPicking,
     open,
     choose,
-    saving: saving.status === "submitting",
-    saveError: saving.status === "failed" ? saving.error : null,
+    saving,
+    saveError: refused,
     place,
     hold,
   };
   return <RunDefaultRouteContext.Provider value={value}>{children}</RunDefaultRouteContext.Provider>;
 }
-
