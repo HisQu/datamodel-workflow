@@ -14,7 +14,6 @@
     "unknownConcept": "No bound reference vocabulary declares this concept.",
     "unreadable": "Could not read a reference vocabulary: {{problem}}"
   },
-  "changes": {"added": "new", "modified": "changed", "removed": "removed"},
   "checks": {
     "findingCounts": "{{shown}} shown · {{listed}} listed · {{total}} in total",
     "findings_one": "{{count}} finding",
@@ -31,6 +30,8 @@
       "test_data": "Test data",
       "unsatisfiable_classes": "Unsatisfiable classes"
     },
+    "moreFindings_one": "{{count}} more finding",
+    "moreFindings_other": "{{count}} more findings",
     "notRun": "This version has not been checked.",
     "process": "Process checks",
     "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement.",
@@ -38,6 +39,15 @@
     "questionCoverage_other": "{{count}} questions: {{checked}} checked, {{notChecked}} not checked.",
     "ruleSet_one": "Ran the {{name}}: {{count}} rule. A pass means only that this rule found nothing.",
     "ruleSet_other": "Ran the {{name}}: {{count}} rules. A pass means only that these rules found nothing.",
+    "severity": {"info": "Info", "violation": "Violation", "warning": "Warning"},
+    "severityCounts": {
+      "info_one": "{{count}} info",
+      "info_other": "{{count}} info",
+      "violation_one": "{{count}} violation",
+      "violation_other": "{{count}} violations",
+      "warning_one": "{{count}} warning",
+      "warning_other": "{{count}} warnings"
+    },
     "status": {
       "cannot_run": "Could not run",
       "fail": "Fail",
@@ -241,11 +251,6 @@
     },
     "fieldsCaption": "{{name}}, field by field, before and after",
     "focusLabel": "Section in focus",
-    "itemSentence": {
-      "added": "Adds {{name}}.",
-      "modified": "Changes {{name}}.",
-      "removed": "Removes {{name}}."
-    },
     "keep": {
       "module": "Ontology module",
       "moduleUnchanged": "Stays in {{name}}",

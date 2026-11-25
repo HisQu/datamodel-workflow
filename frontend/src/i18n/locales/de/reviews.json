@@ -14,7 +14,6 @@
     "unknownConcept": "Kein gebundenes Referenzvokabular enthält dieses Konzept.",
     "unreadable": "Ein Referenzvokabular ließ sich nicht lesen: {{problem}}"
   },
-  "changes": {"added": "neu", "modified": "geändert", "removed": "entfernt"},
   "checks": {
     "findingCounts": "{{shown}} angezeigt · {{listed}} aufgeführt · {{total}} insgesamt",
     "findings_one": "{{count}} Befund",
@@ -31,6 +30,8 @@
       "test_data": "Testdaten",
       "unsatisfiable_classes": "Unerfüllbare Klassen"
     },
+    "moreFindings_one": "{{count}} weiterer Befund",
+    "moreFindings_other": "{{count}} weitere Befunde",
     "notRun": "Diese Version wurde nicht geprüft.",
     "process": "Prozessprüfungen",
     "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Neue Shapes-Verletzungen müssen vor dem Übernehmen behoben werden; bereits bestehende Befunde müssen Sie bestätigen.",
@@ -38,6 +39,15 @@
     "questionCoverage_other": "{{count}} Fragen: {{checked}} geprüft, {{notChecked}} nicht geprüft.",
     "ruleSet_one": "Gelaufen: {{name}}, {{count}} Regel. Bestanden heißt nur, dass diese Regel nichts gefunden hat.",
     "ruleSet_other": "Gelaufen: {{name}}, {{count}} Regeln. Bestanden heißt nur, dass diese Regeln nichts gefunden haben.",
+    "severity": {"info": "Hinweis", "violation": "Verletzung", "warning": "Warnung"},
+    "severityCounts": {
+      "info_one": "{{count}} Hinweis",
+      "info_other": "{{count}} Hinweise",
+      "violation_one": "{{count}} Verletzung",
+      "violation_other": "{{count}} Verletzungen",
+      "warning_one": "{{count}} Warnung",
+      "warning_other": "{{count}} Warnungen"
+    },
     "status": {
       "cannot_run": "Nicht ausführbar",
       "fail": "Fehlgeschlagen",
@@ -246,11 +256,6 @@
     },
     "fieldsCaption": "{{name}}, Feld für Feld, vorher und nachher",
     "focusLabel": "Abschnitt im Fokus",
-    "itemSentence": {
-      "added": "Fügt {{name}} hinzu.",
-      "modified": "Ändert {{name}}.",
-      "removed": "Entfernt {{name}}."
-    },
     "keep": {
       "module": "Ontologiemodul",
       "moduleUnchanged": "Bleibt in {{name}}",

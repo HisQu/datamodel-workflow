@@ -10,7 +10,7 @@ const result = (checkId: string, status: CheckStatus): CheckResult => ({
   kind: "shapes",
   status,
   summary: "",
-  findingMessages: [],
+  findings: [],
   findingCount: 0,
   ruleSet: null,
   consolidation: null,

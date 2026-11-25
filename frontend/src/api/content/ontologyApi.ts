@@ -345,7 +345,8 @@ export function readModelVersionChecksBody(body: unknown): ModelVersionChecks {
           status: readOneOf(readinessCase, "status", CHECK_STATUSES),
           title: readNullableString(readinessCase, "title"),
           summary: readString(readinessCase, "summary"),
-          findingMessages: readStringList(readinessCase, "findings"),
+          // A readiness case lists its problems as text, without a severity.
+          findings: readStringList(readinessCase, "findings").map((message) => ({ message, severity: null })),
           findingCount: readInteger(readinessCase, "finding_count"),
           ruleSet: null,
           consolidation: null,

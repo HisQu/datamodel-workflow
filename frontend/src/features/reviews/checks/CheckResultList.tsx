@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { CheckResult } from "../../../api/content/reviewDecoders";
 import Chip from "../../../ui/feedback/Chip";
-import { CHECK_STATUS_TONE } from "./checkStatusTone";
+import { severityCounts, statusTone } from "./checkRollup";
 import CheckFindingView from "./CheckFindingView";
 import { checkKindText } from "./checkKinds";
 
@@ -25,7 +25,8 @@ function shownTitle(result: CheckResult): string | null {
 /**
  * The results of one check run (FR-MODEL-2 to 5): each check's status, kind, what it checked
  * (a question's text, a shapes item's or test data's name, H-01), its summary, the exact rule
- * set of a reasoning check, and first findings, with how many are shown, listed and found;
+ * set of a reasoning check, and first findings, each with its severity (violation, warning or
+ * info, #236; only a violation fails a check), with how many are shown, listed and found;
  * above them, how many of the questions were checked. The one rendering of a check run, in
  * the review, in the Thread, on the Data model page and in a dataset version's release checks.
  */
@@ -43,14 +44,14 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
       ) : null}
       <ul className="space-y-1">
         {results.map((result) => {
-          // Several focus nodes can violate the same rule; the message-only list groups them.
-          const messages = [...new Set(result.findingMessages)];
-          const shown = Math.min(messages.length, SHOWN_FINDINGS);
+          // Several focus nodes can break the same rule: the list groups equal findings, a warning apart from a violation.
+          const findings = [...new Map(result.findings.map((finding) => [`${finding.severity ?? ""}:${finding.message}`, finding])).entries()];
+          const shown = Math.min(findings.length, SHOWN_FINDINGS);
           const title = shownTitle(result);
           return (
           // A readiness example and its evidence share the example's ID; kind and ID name one row.
           <li key={`${result.kind}:${result.checkId}`} className="flex flex-wrap items-start gap-2">
-            <Chip tone={CHECK_STATUS_TONE[result.status]}>{t(`reviews.checks.status.${result.status}`)}</Chip>
+            <Chip tone={statusTone(result.status, severityCounts([result]))}>{t(`reviews.checks.status.${result.status}`)}</Chip>
             <span className="min-w-0 flex-1">
               <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}
               {title !== null ? <span className="font-medium">{title}</span> : null}
@@ -65,10 +66,10 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
                   </details>
                 </span>
               ) : null}
-              {result.findingMessages.length > 0 ? (
+              {findings.length > 0 ? (
                 <ul className="app-text-muted list-disc pl-5 text-xs">
-                  {messages.slice(0, SHOWN_FINDINGS).map((message) => (
-                    <li key={message}><CheckFindingView finding={{ message }} /></li>
+                  {findings.slice(0, SHOWN_FINDINGS).map(([key, finding]) => (
+                    <li key={key}><CheckFindingView finding={{ message: finding.message }} severity={finding.severity} /></li>
                   ))}
                 </ul>
               ) : null}
@@ -76,7 +77,7 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
                 <span className="app-text-muted block text-xs">
                   {t("reviews.checks.findingCounts", {
                     shown,
-                    listed: result.findingMessages.length,
+                    listed: result.findings.length,
                     total: result.findingCount,
                   })}
                 </span>
