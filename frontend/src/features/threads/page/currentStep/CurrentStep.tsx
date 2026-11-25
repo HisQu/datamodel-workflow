@@ -18,6 +18,7 @@ import { requirementOf } from "../../../../ui/feedback/requirement";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import { namesText, reasonText } from "../../stepPlans/planText";
 import { usePromptParts } from "../../stepPlans/usePromptParts";
+import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { useThreadContext } from "../threadPageContext";
 import { useRunRefusalText } from "../useRunRefusal";
 import type { StepRunner } from "../useStepRunner";
@@ -155,8 +156,11 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const instructions = asks !== null && asks !== "" ? <RunMarkdown content={asks} className="app-markdown text-sm" />
     : summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>;
   const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.input === null && part.text !== null).length ?? 0;
-  // Stopped before this agent step (O4), it waits for Run: what it will send is shown open, to review first.
-  const stopped = agentStep && overview.settings.stop_before_agent_steps === true && current.state === "ready";
+  // Stopped before this agent step (O4), it waits for Run: its prompt comes first, with what is asked; the context it
+  // was given stays folded, on demand (#231).
+  const promptFirst = agentStep && overview.settings.stop_before_agent_steps === true && current.state === "ready" && plan?.prompt != null;
+  // Each item the prompt reads shows once, as its part's preview (#231).
+  const previewed = new Set(parts?.parts.flatMap((part) => part.referencesRead.map(itemIdOf)) ?? []);
 
   return (
     <section
@@ -177,7 +181,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               {instructions}
             </details>
           ) : instructions}
-          {step === undefined ? null : <StepReads reads={step.reads} node={step} bindings={focus.bindings} />}
+          {step === undefined ? null : <StepReads reads={step.reads} node={step} bindings={focus.bindings} previewed={previewed} />}
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}
@@ -192,16 +196,16 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
                   <EntryQuestion input={inputs.entry} />
                 </ul>
               )}
-              <PlannedInputsList inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
+              <PlannedInputsList prompt={promptFirst ? plan.prompt : null} contextParts={false} inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
               {inputs.otherReasons.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{inputs.otherReasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>}
               {plan.waitsFor.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map((key) => stepName(key)), t) })}</p>}
               {/* Only a passed-over review's hand-on fills it: it waits to be run, like a step on request (#100 cut 1b). */}
               {plan.stepKind !== "human" && plan.inputs.some((input) => input.required && input.source === "handed_on") ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.handedOn")}</p> : null}
               {inputs.folded.length === 0 && plan.prompt === null && parts === null ? null : (
-                <details open={stopped}>
-                  <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount + filledParts })}</summary>
+                <details>
+                  <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount - (promptFirst ? 1 : 0) + filledParts })}</summary>
                   <div className="mt-2">
-                    <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
+                    <PlannedInputsList prompt={promptFirst ? null : plan.prompt} contextParts={true} parts={parts} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
                   </div>
                 </details>
               )}

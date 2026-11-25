@@ -74,6 +74,12 @@
       "choose": "Auswählen …",
       "chooseFor": "Element für {{name}} auswählen",
       "chooseSearch": "Element in der Bibliothek finden",
+      "limits": {
+        "atLeast": "Mindestens {{minimum}}",
+        "atMost": "Höchstens {{maximum}}",
+        "between": "Von {{minimum}} bis {{maximum}}"
+      },
+      "notTyped": "Das Ergebnis eines früheren Schritts füllt es; es lässt sich hier nicht eintippen.",
       "optional": "optional",
       "required": "erforderlich",
       "reset": "Zurücksetzen",

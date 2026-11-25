@@ -113,7 +113,10 @@ def _json_type(declaration: InputDeclaration, types: TypeModel) -> dict[str, Jso
     }
     if len(json_types) != 1 or None in json_types:
         return {}
-    scalar: dict[str, JsonValue] = {"type": json_types.pop(), **_constraints(declaration.parameter)}
+    scalar: dict[str, JsonValue] = {
+        "type": json_types.pop(),
+        **parameter_constraints(declaration.parameter),
+    }
     if all(reference.many for reference in declaration.accepts):
         return {"type": "array", "items": scalar}
     return scalar
@@ -125,8 +128,10 @@ def _scalar_json_type(base: BaseType | None) -> str | None:
     return REPRESENTATIONS[base].parameter_type
 
 
-def _constraints(parameter: ToolParameter | None) -> dict[str, JsonValue]:
-    """The tool parameter's bounds, pattern or values as JSON Schema keywords (P-2)."""
+def parameter_constraints(parameter: ToolParameter | None) -> dict[str, JsonValue]:
+    """The tool parameter's bounds, pattern or values as JSON Schema keywords (P-2): what
+    the start form and each planned input's field offer, so a person picks a declared value
+    rather than typing one the server refuses."""
     match parameter:
         case IntegerParameter() | NumberParameter():
             bounds: dict[str, JsonValue] = {}

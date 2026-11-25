@@ -3,7 +3,7 @@ import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { literalType, processTerm } from "../../../api/content/processTerms";
-import type { PlannedInput } from "../../../api/content/stepPlans";
+import { OPEN_DOMAIN, type PlannedInput } from "../../../api/content/stepPlans";
 import type { PromptParts } from "../../../api/threads/promptPartsApi";
 import i18n from "../../../i18n";
 import PlannedInputsList, { type GivenValues } from "./PlannedInputsList";
@@ -36,7 +36,7 @@ const LABEL_LIST = { type: processTerm("LabelList"), many: false, segmentType: n
 const DEFAULT_GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const missing = (name: string, accepts: PlannedInput["accepts"], takesItem: boolean): PlannedInput => ({
   name, label: name, description: "", accepts, required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null,
-  takesValue: true, takesItem, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false,
+  takesValue: true, takesItem, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN,
 });
 
 let container: HTMLDivElement;
@@ -153,6 +153,31 @@ it("shows each part the prompt fills itself as a card that expands to the text t
   const prompt = cardOf(i18n.t("threads.plan.prompt.label"));
   expect(prompt).toContain(`Labels:\n${LABELS}`);
   expect(prompt).not.toContain("{labels}");
+});
+
+// Spec: #231 (the orchestrator's brief of 25 Nov): each document and example collection the step receives shows once.
+// A part that shows an input's content (module C names that input) opens under the input's card, never as a second card.
+it("shows a part that holds an input's content under that input's card, once", () => {
+  const ranked: PromptParts = {
+    prompt: null,
+    parts: [{ name: "few_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: [], problem: null }],
+  };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [examplesInput], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "{few_shots}", parts: ranked }));
+  });
+
+  expect(expandedIn("examples")).toContain(EXAMPLES);
+  expect(container.textContent).not.toContain(i18n.t("workflows.node.selectors.few_shot_examples"));
+  expect(container.textContent.split(EXAMPLES)).toHaveLength(2);
+});
+
+it("leaves the context parts to the list that shows them, so the prompt can come first without them", () => {
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "Labels: {labels}", parts: filledParts(LABELS), contextParts: false }));
+  });
+
+  expect(cardOf(i18n.t("threads.plan.prompt.label"))).toContain(LABELS);
+  expect(expandedIn(i18n.t("workflows.node.selectors.label_list"))).toBe("");
 });
 
 it("says a part isn't filled yet, and then shows the prompt as its template", () => {

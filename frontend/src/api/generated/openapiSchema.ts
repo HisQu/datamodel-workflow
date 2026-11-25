@@ -6442,6 +6442,13 @@ export interface components {
              * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.
              */
             asks_person: boolean;
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -9217,6 +9224,13 @@ export interface components {
              * @description One or more data types: it takes a value of any of them.
              */
             accepts: components["schemas"]["TypeRef"][];
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -9245,6 +9259,13 @@ export interface components {
              * @description One or more data types: it takes a value of any of them.
              */
             accepts: components["schemas"]["TypeRef"][];
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -14346,6 +14367,13 @@ export interface components {
              * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.
              */
             asks_person: boolean;
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -14464,6 +14492,13 @@ export interface components {
              * @description A context input's Thread binding: what the start binds to fill it, such as `subject`, the entries it works on (F99); `null` for an input a value fills.
              */
             binding?: ("subject" | "corpus" | "source_version") | null;
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -15276,7 +15311,7 @@ export interface components {
         PromptPartBody: {
             /**
              * Input
-             * @description The step input an `input` placeholder reads; `null` for a selector.
+             * @description The step input whose content it shows: the one an `input` placeholder or an item read takes, the subject's binding for its text, the ranking's input for its examples; `null` for another selector.
              */
             input: string | null;
             /** @description Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output. */

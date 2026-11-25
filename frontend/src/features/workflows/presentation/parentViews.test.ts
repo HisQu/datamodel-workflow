@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { decodeWorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import { literalType } from "../../../api/content/processTerms";
-import type { PlannedInput } from "../../../api/content/stepPlans";
+import { OPEN_DOMAIN, type PlannedInput } from "../../../api/content/stepPlans";
 import type { TypeLineage } from "../../../api/content/typeLineage";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import { processVocabulary } from "../../../api/generated/processVocabulary";
@@ -45,7 +45,7 @@ const FISCAL_YEAR: TypeLineage = {
 };
 
 function planned(changes: Partial<PlannedInput>): PlannedInput {
-  return { name: "report", label: "Report", description: "", accepts: [ref(`${EX}AnnualReport`)], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: false, takesItem: false, lineages: [ANNUAL_REPORT], itemKinds: [], asksPerson: false, asksEntry: false, ...changes };
+  return { name: "report", label: "Report", description: "", accepts: [ref(`${EX}AnnualReport`)], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: false, takesItem: false, lineages: [ANNUAL_REPORT], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN, ...changes };
 }
 
 let container: HTMLDivElement;

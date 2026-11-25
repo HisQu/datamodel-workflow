@@ -1,10 +1,12 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { OPEN_DOMAIN, type ValueDomain } from "../../../api/content/stepPlans";
 import type { TypeLineage } from "../../../api/content/typeLineage";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { typesHint } from "../../workflows";
+import { spaced, typesHint } from "../../workflows";
 import TextArea from "../../../ui/forms/TextArea";
-import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { valueControlOf } from "./valueControl";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { typedNumber, valueControlOf } from "./valueControl";
 
 interface ValueEditorProps {
   label: string;
@@ -12,6 +14,8 @@ interface ValueEditorProps {
   accepts: readonly DataTypeRef[];
   /** Each accepted type's lineage from module B: a project's subtype of `xsd:integer` takes the whole-number field. */
   lineages?: readonly TypeLineage[];
+  /** What its tool parameter declares: the values to pick from, or a number's bounds (#230). */
+  domain?: ValueDomain;
   value: unknown;
   disabled?: boolean;
   onChange: (value: string | number | boolean) => void;
@@ -22,14 +26,27 @@ interface ValueEditorProps {
  * this only picks the control, each type's own or its nearest ancestor's (D8), and hints
  * the types in plain words on hover and, in an empty field, on focus (V23). Text starts on one
  * line and grows with what is typed, so a short code stays short and a research question is
- * read back whole (IM-THREAD, Inputs, 19 Nov).
+ * read back whole (IM-THREAD, Inputs, 19 Nov). What a tool parameter declares decides first
+ * (#230): its values are picked, never typed, and a number shows its bounds; a structured
+ * value is never typed as text.
  */
-export default function ValueEditor({ label, accepts, lineages = [], value, disabled = false, onChange }: ValueEditorProps) {
+export default function ValueEditor({ label, accepts, lineages = [], domain = OPEN_DOMAIN, value, disabled = false, onChange }: ValueEditorProps) {
   const { t } = useTranslation();
-  const control = valueControlOf(accepts, lineages);
+  const control = valueControlOf(accepts, lineages, domain);
   const hint = typesHint(accepts, t) ?? undefined;
+  if (control === "none") return <p className="app-text-muted text-xs">{t("threads.current.inputs.notTyped")}</p>;
   if (control === "checkbox") {
     return <input type="checkbox" aria-label={label} title={hint} checked={value === true} disabled={disabled} onChange={(event) => { onChange(event.target.checked); }} />;
+  }
+  if (control === "choice") {
+    const picked = typeof value === "string" && domain.choices.includes(value) ? value : "";
+    return (
+      <select aria-label={label} className={`${FORM_SELECT_CLASS} max-w-xs`} title={hint} disabled={disabled} value={picked} onChange={(event) => { onChange(event.target.value); }}>
+        {/* Until one is picked, the field says so; a declared value is never typed (#230). */}
+        {picked === "" ? <option value="" disabled={true}>{t("threads.current.inputs.choose")}</option> : null}
+        {domain.choices.map((choice) => <option key={choice} value={choice}>{spaced(choice)}</option>)}
+      </select>
+    );
   }
   const shown = value === null || value === undefined ? "" : typeof value === "string" || typeof value === "number" ? value : JSON.stringify(value);
   if (control === "text" || control === "line") {
@@ -38,18 +55,32 @@ export default function ValueEditor({ label, accepts, lineages = [], value, disa
         disabled={disabled} value={shown} onChange={(event) => { onChange(event.target.value); }} />
     );
   }
+  const limits = limitsText(domain, t);
   return (
-    <input
-      aria-label={label}
-      className={`${FORM_COMPACT_CONTROL_CLASS} w-48`}
-      type="number"
-      // A decimal takes any fraction; the browser's default step of 1 would refuse 0.5.
-      step={control === "number" ? "any" : 1}
-      title={hint}
-      placeholder={hint}
-      disabled={disabled}
-      value={shown}
-      onChange={(event) => { onChange(event.target.value !== "" ? Number(event.target.value) : event.target.value); }}
-    />
+    <>
+      <input
+        aria-label={label}
+        className={`${FORM_COMPACT_CONTROL_CLASS} w-48`}
+        type="number"
+        // A decimal takes any fraction; the browser's default step of 1 would refuse 0.5.
+        step={control === "number" ? "any" : 1}
+        min={domain.minimum ?? undefined}
+        max={domain.maximum ?? undefined}
+        inputMode={control === "integer" ? "numeric" : "decimal"}
+        title={hint}
+        placeholder={hint}
+        disabled={disabled}
+        value={shown}
+        onChange={(event) => { onChange(typedNumber(event.target.value, control)); }}
+      />
+      {limits === null ? null : <p className="app-text-muted text-xs">{limits}</p>}
+    </>
   );
+}
+
+/** A number's declared bounds in words; `null` where it declares none. */
+function limitsText({ minimum, maximum }: ValueDomain, t: TFunction): string | null {
+  if (minimum !== null && maximum !== null) return t("threads.current.inputs.limits.between", { minimum, maximum });
+  if (minimum !== null) return t("threads.current.inputs.limits.atLeast", { minimum });
+  return maximum === null ? null : t("threads.current.inputs.limits.atMost", { maximum });
 }

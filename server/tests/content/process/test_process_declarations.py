@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import JsonValue, ValidationError
 
+from dmw.api.routes.content.project_content.declaration_bodies import DeclaredInputBody
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
@@ -269,6 +270,23 @@ def test_a_parameter_input_keeps_the_pinned_parameters_bounds() -> None:
     assert [reason.code for reason in prepared.reasons] == [DisabledCode.INVALID_VALUE]
     limit = at(form_schema(prepared.inputs, TYPES), "properties", "limit")
     assert (at(limit, "minimum"), at(limit, "maximum")) == (1, 10)
+
+
+def test_every_field_reads_a_parameters_bounds_and_values_from_its_declared_body() -> None:
+    """Spec: #230 (the orchestrator's brief of 25 Nov): a field offers what the parameter
+    declares, its bounds or the values to pick, from the body a step plan and a start share,
+    so a person picks instead of typing what the server refuses."""
+    pool = EnumParameter(type="enum", values=("annotation", "modelling"), default="modelling")
+    count = IntegerParameter(type="integer", minimum=1, maximum=100, default=5)
+    tool = replace(_TOOL, parameters=MappingProxyType({"pool": pool, "count": count}))
+    declared = {
+        item.name: DeclaredInputBody.of(item).constraints
+        for item in step_declarations(_tool_step({}).definition, tool).inputs
+    }
+    assert declared["pool"] == {"enum": ["annotation", "modelling"]}
+    assert declared["count"] == {"minimum": 1, "maximum": 100}
+    others = [found for name, found in declared.items() if name not in {"pool", "count"}]
+    assert all(found == {} for found in others)
 
 
 def test_the_exported_pattern_matches_whole_values_as_the_tool_does() -> None:

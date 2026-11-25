@@ -37,6 +37,7 @@ from dmw.api.routes.content.project_content.process_listing_bodies import (
     StepListingBody,
     WorkflowListingBody,
 )
+from dmw.content.public.form_schema import titled_form_schema
 from dmw.content.public.process import (
     DMWP,
     GivenType,
@@ -46,7 +47,6 @@ from dmw.content.public.process import (
     TypeRef,
     ValueSource,
     WiringFacts,
-    titled_form_schema,
     translated_label,
 )
 from dmw.content.public.project import ProjectItemKind

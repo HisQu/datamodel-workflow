@@ -24,7 +24,9 @@ class PromptPart:
     use: PlaceholderUse
     """How it is filled: by which selector or input, reading what, at which reduction level."""
     input: str | None
-    """The step input an `input` placeholder reads; `None` for a selector."""
+    """The step input whose content it shows: the one an `input` placeholder or an item read
+    takes, the subject's binding for its text, the ranking's input for its examples
+    (`selector_inputs`); `None` for another selector."""
     text: str | None
     """Its text as the prompt would hold it; `None` while it can't be filled."""
     problem: RecordedProblem | None

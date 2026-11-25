@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { literalType } from "../../../../api/content/processTerms";
-import type { PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
+import { OPEN_DOMAIN, type PlannedInput, type StepPlan } from "../../../../api/content/stepPlans";
 import { stepInputs } from "./stepInputs";
 
 const TEXT = { type: literalType("string"), many: false, segmentType: null, holds: [] };
-const missingNotes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false };
+const missingNotes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
 const optionalTone: PlannedInput = { ...missingNotes, name: "tone", label: "Tone", required: false, asksPerson: false };
 const base: StepPlan = {
   stepKey: "draft",

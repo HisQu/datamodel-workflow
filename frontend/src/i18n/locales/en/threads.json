@@ -74,6 +74,12 @@
       "choose": "Choose…",
       "chooseFor": "Choose an item for {{name}}",
       "chooseSearch": "Find an item in the library",
+      "limits": {
+        "atLeast": "At least {{minimum}}",
+        "atMost": "At most {{maximum}}",
+        "between": "From {{minimum}} to {{maximum}}"
+      },
+      "notTyped": "An earlier step's result fills it; it can't be typed here.",
       "optional": "optional",
       "required": "required",
       "reset": "Reset",

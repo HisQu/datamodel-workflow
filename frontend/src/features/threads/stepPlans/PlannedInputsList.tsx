@@ -41,6 +41,11 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
    */
   parts?: PromptParts | null;
   /**
+   * The list shows a card for each part a selector fills on its own, the context the step was given: by default the
+   * list that shows the prompt does. An input's part opens under its input's card wherever the list shows it.
+   */
+  contextParts?: boolean;
+  /**
    * The project whose library an editable `item` input picks from (F38), and whose items the
    * cards show by class, version and origin (F61); none where items are not picked, as at a start.
    */
@@ -62,7 +67,7 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
  * A recorded result is picked among those the person may decide, never typed (A8).
  * Required ones first (R-5).
  */
-export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, pickItemsIn, pickResultsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
+export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, contextParts = prompt !== null, pickItemsIn, pickResultsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
   const { t } = useTranslation();
   // An input an earlier step's output fills shows what that step made (`made`), never its default (Sol c1, C1-01).
   // A part the step reads from the project (Q1 option A) holds the version its prompt read: the one the card shows.
@@ -74,8 +79,8 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
     const held = values?.[keyOf(input)] ?? prefilledOf(input);
     return input.takesItem && typeof held === "string" ? held : null;
   };
-  // The parts a selector fills go with the prompt, in the list that shows it.
-  const selectorParts = prompt === null ? [] : (parts?.parts ?? []).filter((part) => part.source === "selector" && part.input === null);
+  // The parts a selector fills on its own go with the context; one that shows an input's content opens under its card (#231).
+  const selectorParts = contextParts ? (parts?.parts ?? []).filter((part) => part.source === "selector" && part.input === null) : [];
   const items = useItemFacts(pickItemsIn, [...inputs.flatMap((input) => itemReferenceOf(input) ?? []), ...selectorParts.flatMap((part) => partItemReference(part) ?? [])]);
   // The text an input part puts in the prompt, by the input it reads.
   const filledOf = (input: Input): string | null => parts?.parts.find((part) => part.input === input.name)?.text ?? null;
@@ -118,7 +123,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const item = reference === null ? null : (items.get(reference) ?? null);
         const unfilled = unfilledOf(input);
         // Prose gets the full row, a short code keeps its compact card, by what the input declares (19 Nov).
-        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages) === "text" && textNeedsRow(input.default);
+        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages, input.domain) === "text" && textNeedsRow(input.default);
         return (
           <InputCard
             key={key}

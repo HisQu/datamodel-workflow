@@ -15,7 +15,11 @@ from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.declarations.input_sources import WiringFacts, step_plans
 from dmw.content.process.declarations.item_references import item_read_selector
 from dmw.content.process.declarations.model import WorkflowInputDeclaration
-from dmw.content.process.declarations.step_declarations import item_read_inputs, step_declarations
+from dmw.content.process.declarations.step_declarations import (
+    item_read_inputs,
+    selector_inputs,
+    step_declarations,
+)
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
@@ -237,3 +241,34 @@ def test_a_long_placeholder_name_that_a_slot_has_still_makes_a_key_name() -> Non
     ]
     assert name != long_name
     assert len(name) <= 63
+
+
+def test_a_part_that_shows_an_inputs_content_names_that_input() -> None:
+    """Spec: #231 (the orchestrator's brief of 25 Nov): each document and example collection
+    an agent step receives shows once. The entries' text belongs to the subject's binding, and
+    the examples a ranking names to the ranking's input; a part that reads one item by itself
+    (the label list) names none, so it keeps its own preview."""
+    definition = _step().model_dump(mode="json")
+    ranked = {
+        "source": "selector",
+        "selector": {
+            "kind": "few_shot_examples",
+            "version": 1,
+            "examples": {"source": "ranking", "input": "similar"},
+            "maximum_examples": 3,
+            "include_notes": False,
+        },
+    }
+    step = AgentStepDefinition.model_validate(
+        {
+            **definition,
+            "inputs": {"similar": {"accepts": ["item_refs"], "required": False}},
+            "placeholders": {**definition["placeholders"], "examples": ranked},
+        }
+    )
+    subject = next(
+        item.name
+        for item in step_declarations(step, None).inputs
+        if item.name.startswith("subject")
+    )
+    assert selector_inputs(step) == {"document": subject, "examples": "similar"}

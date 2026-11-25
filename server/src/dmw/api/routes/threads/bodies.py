@@ -129,7 +129,9 @@ class PromptPartsRequestBody(_Body):
 class PromptPartBody(_Body):
     use: PlaceholderUse
     input: str | None = Field(
-        description="The step input an `input` placeholder reads; `null` for a selector."
+        description="The step input whose content it shows: the one an `input` placeholder "
+        "or an item read takes, the subject's binding for its text, the ranking's input for "
+        "its examples; `null` for another selector."
     )
     text: str | None = Field(
         description="Its text as the prompt would hold it; `null` while it can't be filled."
