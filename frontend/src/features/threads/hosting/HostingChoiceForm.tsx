@@ -37,9 +37,13 @@ interface HostingChoiceFormProps {
   moveRefused?: string;
   /** Why the choice can't be sent now (module C's decision on what it submits): its button stays, unavailable, and says why. */
   submitRefused?: string;
-  onSubmit: (choice: HostingChoice) => void;
+  /** `chosenFrom`: the Run's values the choice was made from, so only what the host changed from them is applied (Sol r3 on the settings writer). */
+  onSubmit: (choice: HostingChoice, chosenFrom: HostingChosenFrom) => void;
   onCancel: () => void;
 }
+
+/** What a hosting choice was made from: the route and profile as shown, the fallbacks as their draft started. */
+export type HostingChosenFrom = Pick<HostingChoice, "route" | "permissionProfile" | "fallbackRoutes">;
 
 /**
  * Choose where a Thread runs (W-07, F55): the connector and the permission profile on it
@@ -150,7 +154,9 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
   // for an LLM: without one, the "Runs with" row asks for it (W-07). A Run that needs no LLM
   // carries none, so its LLM settings and reply tools stay as they are (Sol on a7efba949).
   const sentRoute = needs.llm && route !== null && offered && fit.kind !== "lacks" ? route : null;
-  const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
+  // The draft and what it started from, together: a PC switch starts both over from the Run's values then.
+  const [fallbacksFrom] = useState(current.fallbackRoutes);
+  const [fallbackRoutes, setFallbackRoutes] = useState(fallbacksFrom);
 
   return (
     <>
@@ -188,7 +194,7 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
           disabled={submitting || profile === null}
           unavailable={submitRefused}
           onClick={() => {
-            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools });
+            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools }, { route: current.route, permissionProfile: current.permissionProfile, fallbackRoutes: fallbacksFrom });
           }}
         >
           {submitLabel}
