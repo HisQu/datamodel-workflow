@@ -246,8 +246,12 @@ it("shows a stopped agent step's prompt first and leaves the context it was give
   expect(fold?.open).toBe(false);
   expect(fold?.textContent).not.toContain("Summarise Three points.");
   expect(fold?.textContent).toContain("workflows.node.selectors.label_list");
+  // The prompt first, as written: as it will be sent, it repeats the context, so it opens on request (Sol r1 S1).
   const firstCard = container.querySelector("section > ul");
-  expect(firstCard?.textContent).toContain("Summarise Three points. with the invented labels.");
+  expect(firstCard?.querySelector("p")?.textContent).toBe("Summarise {outline} with {labels}.");
+  const sent = firstCard?.querySelector("details");
+  expect(sent?.open).toBe(false);
+  expect(sent?.textContent).toContain("Summarise Three points. with the invented labels.");
 });
 
 it("asks Which entry? when the Thread works on none, and makes the picked one its subject (F56)", async () => {

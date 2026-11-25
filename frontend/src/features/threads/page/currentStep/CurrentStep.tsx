@@ -159,8 +159,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // Stopped before this agent step (O4), it waits for Run: its prompt comes first, with what is asked; the context it
   // was given stays folded, on demand (#231).
   const promptFirst = agentStep && overview.settings.stop_before_agent_steps === true && current.state === "ready" && plan?.prompt != null;
-  // Each item the prompt reads shows once, as its part's preview (#231).
-  const previewed = new Set(parts?.parts.flatMap((part) => part.referencesRead.map(itemIdOf)) ?? []);
+  // Each item the prompt reads shows once, as its part's preview (#231), while the step's inputs, and so the previews, show.
+  const previewing = current.state !== "running" && current.state !== "waitingForApproval" && current.state !== "waitingForYou";
+  const previewed = new Set(previewing ? (parts?.parts.flatMap((part) => part.referencesRead.map(itemIdOf)) ?? []) : []);
 
   return (
     <section

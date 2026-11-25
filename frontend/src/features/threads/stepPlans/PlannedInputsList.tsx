@@ -82,8 +82,11 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
   // The parts a selector fills on its own go with the context; one that shows an input's content opens under its card (#231).
   const selectorParts = contextParts ? (parts?.parts ?? []).filter((part) => part.source === "selector" && part.input === null) : [];
   const items = useItemFacts(pickItemsIn, [...inputs.flatMap((input) => itemReferenceOf(input) ?? []), ...selectorParts.flatMap((part) => partItemReference(part) ?? [])]);
-  // The text an input part puts in the prompt, by the input it reads.
-  const filledOf = (input: Input): string | null => parts?.parts.find((part) => part.input === input.name)?.text ?? null;
+  // The text the input's parts put in the prompt, each distinct one once (#231): the entry as a whole and as selected.
+  const filledOf = (input: Input): string | null => {
+    const texts = [...new Set((parts?.parts ?? []).flatMap((part) => (part.input === input.name && part.text !== null ? [part.text] : [])))];
+    return texts.length === 0 ? null : texts.join("\n\n");
+  };
   // An input's part that isn't filled says why under its card (Sol r1 S2): the problem its run would fail with, and, for a
   // part read from the project, whose source otherwise reads as filled, that it isn't filled yet; other sources say their wait.
   const unfilledOf = (input: Input): PromptPart | null => {
@@ -97,8 +100,9 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
     <ul className="grid gap-2 sm:grid-cols-2">
       {prompt === null ? null : (
         <InputCard title={t("threads.plan.prompt.label")} facts={{ type: itemTypeText({ kind: "prompt", many: false }, t), version: null, origin: null, edit: null }} onEdit={null} className="sm:col-span-2">
-          <p className={`${VALUE_PREVIEW_CLASS} max-h-48`}>{filledPrompt ?? prompt}</p>
-          {filledPrompt === null ? <p className="app-text-muted text-xs">{t("threads.plan.prompt.source")}</p> : null}
+          {/* Away from its context, the prompt shows as written; as it will be sent, it repeats that context, so it opens on request (#231). */}
+          <p className={`${VALUE_PREVIEW_CLASS} max-h-48`}>{contextParts ? (filledPrompt ?? prompt) : prompt}</p>
+          {filledPrompt === null ? <p className="app-text-muted text-xs">{t("threads.plan.prompt.source")}</p> : contextParts ? null : <FilledText summary={t("threads.plan.prompt.filled")} text={filledPrompt} />}
         </InputCard>
       )}
       {selectorParts.map((part) => {

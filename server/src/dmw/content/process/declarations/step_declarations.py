@@ -54,8 +54,6 @@ from dmw.content.process.selectors import (
     AcceptedInstanceDataSelector,
     CorpusDocumentsSelector,
     DerivedRecordsSelector,
-    FewShotExamplesSelector,
-    RankedExamples,
     SegmentTypeScope,
     SourceScopeSelector,
     SourceVersionSelector,
@@ -265,29 +263,6 @@ def item_read_inputs(definition: StepDefinition) -> Mapping[str, ItemRead]:
         return reads
     declared = {declaration.name for declaration in definition.declared_inputs}
     return {name: read for name, read in reads.items() if name in declared}
-
-
-def selector_inputs(definition: StepDefinition) -> Mapping[str, str]:
-    """The step input each of an agent step's selector placeholders shows the content of, by
-    placeholder: the subject's binding for the text of the entries the Thread works on, and the
-    ranking's input for the few-shot examples a ranking names. A person sees each such part
-    under its input, once (#231); what the part reads stays the selector's."""
-    if not isinstance(definition, AgentStepDefinition):
-        return {}
-    bindings = _binding_inputs(definition, set(definition.slots()))
-    subject = next((found.name for found in bindings if binding_of(found) == SUBJECT_INPUT), None)
-    shown: dict[str, str] = {}
-    for name, source in definition.placeholders.items():
-        selector = source.selector if isinstance(source, SelectorSource) else None
-        examples = selector.examples if isinstance(selector, FewShotExamplesSelector) else None
-        if isinstance(selector, SubjectTextSelector) and subject is not None:
-            shown[name] = subject
-        elif isinstance(examples, RankedExamples):
-            shown[name] = examples.input
-    if definition.declared_inputs is None:
-        return shown
-    declared = {declaration.name for declaration in definition.declared_inputs}
-    return {name: found for name, found in shown.items() if found in declared}
 
 
 def derived_outputs(

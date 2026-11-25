@@ -15,11 +15,8 @@ from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.declarations.input_sources import WiringFacts, step_plans
 from dmw.content.process.declarations.item_references import item_read_selector
 from dmw.content.process.declarations.model import WorkflowInputDeclaration
-from dmw.content.process.declarations.step_declarations import (
-    item_read_inputs,
-    selector_inputs,
-    step_declarations,
-)
+from dmw.content.process.declarations.part_inputs import selector_inputs
+from dmw.content.process.declarations.step_declarations import item_read_inputs, step_declarations
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
@@ -272,3 +269,11 @@ def test_a_part_that_shows_an_inputs_content_names_that_input() -> None:
         if item.name.startswith("subject")
     )
     assert selector_inputs(step) == {"document": subject, "examples": "similar"}
+
+    # A step that stores its declarations names its binding itself: the entries' text shows there.
+    stored = tuple(
+        item.model_copy(update={"name": "entry"}) if item.name == subject else item
+        for item in step_declarations(step, None).inputs
+    )
+    named = step.model_copy(update={"declared_inputs": stored})
+    assert selector_inputs(named) == {"document": "entry", "examples": "similar"}

@@ -171,26 +171,25 @@ it("shows a part that holds an input's content under that input's card, once", (
   expect(container.textContent.split(EXAMPLES)).toHaveLength(2);
 });
 
-it("keeps two parts that share a name but read different items as two previews", () => {
-  const first = `0192f0c6-8888-7000-8000-000000000004@${"a".repeat(40)}`;
-  const second = `0192f0c6-8888-7000-8000-000000000005@${"a".repeat(40)}`;
-  looked.names.set(first, "Fictional guide");
-  looked.names.set(second, "Fictional guide");
+// Sol r1 S5: the entry the Thread works on, given to the prompt as a whole and as selected, is one input with two texts.
+it("shows each distinct text an input gives the prompt under its one card", () => {
+  const subject: PlannedInput = { ...missing("subject", [TEXT], false), label: "Document or selection", required: true, source: "context", takesValue: false, asksPerson: false };
   const parts: PromptParts = {
     prompt: null,
     parts: [
-      { name: "guide", source: "selector", selectorKind: "item", input: null, text: "The first invented guide.", referencesRead: [first], problem: null },
-      { name: "older_guide", source: "selector", selectorKind: "item", input: null, text: "The second invented guide.", referencesRead: [second], problem: null },
+      { name: "document", source: "selector", selectorKind: "subject_text", input: "subject", text: ENTRY, referencesRead: [], problem: null },
+      { name: "entries", source: "selector", selectorKind: "subject_text", input: "subject", text: "[1] Ortwin Fabelmann", referencesRead: [], problem: null },
+      { name: "again", source: "selector", selectorKind: "subject_text", input: "subject", text: ENTRY, referencesRead: [], problem: null },
     ],
   };
   act(() => {
-    root.render(createElement(PlannedInputsList, { inputs: [], stepName: (key: string) => key, values: null, onChange: () => undefined, pickItemsIn: "fictional-project", prompt: "{guide} {older_guide}", parts }));
+    root.render(createElement(PlannedInputsList, { inputs: [subject], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "{document} {entries} {again}", parts }));
   });
 
-  const previews = [...container.querySelectorAll("li details")].map((details) => details.textContent);
-  expect(previews.filter((text) => text.startsWith("Fictional guide"))).toHaveLength(2);
-  expect(previews.join("\n")).toContain("The first invented guide.");
-  expect(previews.join("\n")).toContain("The second invented guide.");
+  const shown = expandedIn("Document or selection");
+  expect(shown).toContain("[1] Ortwin Fabelmann");
+  expect(shown.split(ENTRY)).toHaveLength(2);
+  expect(container.textContent).not.toContain(i18n.t("workflows.details.entry"));
 });
 
 it("leaves the context parts to the list that shows them, so the prompt can come first without them", () => {

@@ -517,7 +517,7 @@
       "waitingForApproval": "„{{step}}“ wartet auf die Freigabe seines Werkzeugs",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
-    "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
+    "prompt": {"filled": "Wie er gesendet wird", "label": "Prompt", "source": "Im Schritt vorgeschrieben."},
     "reasons": {
       "abstract_workflow": "Dieses Prozessschema wird nur in einem Prozessschema verwendet, das seine abstrakten Schritte füllt",
       "does_not_resolve": "Die Schritte des Prozessschemas lassen sich nicht auflösen",
