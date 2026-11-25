@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../../api/connectorsApi";
 import { listRouteOptions, type RouteOptionListing } from "../../../../api/threads/routeOptions";
@@ -56,7 +57,7 @@ function overviewWith(route: typeof modelA | typeof modelB, runsOn: string | nul
     threadId: "thread-1", workflow: "workflow@1", state: runsOn === null ? "saved" : "live", attachedConnector: runsOn, host: "owner", projectId: "fictional-project",
     needs: { connector: true, llm: true }, bindings: {}, lastEntryNumber: 12,
     settings: { route, step_routes: {}, permission_profile: "reviewed-b", fallback_routes: [], reply_tools: { dmw: [], skill_servers: [], agent_skills: [] } },
-    viewer: { actions: [{ action: "run_step", target: "extract", refusal: null }, { action: "change_settings", target: null, refusal: null }] },
+    viewer: { actions: [{ action: "run_step", target: "extract", refusal: null }, { action: "change_settings", target: null, refusal: null }, { action: "attach", target: null, refusal: null }] },
   } as unknown as ThreadOverview;
 }
 
@@ -66,12 +67,12 @@ let root: Root;
 async function show(route: typeof modelA | typeof modelB, runsOn: string | null = "pc-b"): Promise<void> {
   const overview = overviewWith(route, runsOn);
   const context = { threadId: "thread-1", overview, viewerIsHost: true, openTurn: null, stepName: () => "Extract", currentStep: { current: null }, highlightedEntry: null } as unknown as ThreadContextValue;
-  const focus: StepFocusView = { current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, steps: new Map(), plans: new Map([["extract", { ...plan, runsWith: { route, own: false } }]]), waitingRequest: null, bindings: null } as unknown as StepFocusView;
+  const focus: StepFocusView = { current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, steps: new Map(), plans: new Map([["extract", { ...plan, runsWith: { route, own: false } }]]), waitingRequest: null, bindings: null, failedAttempt: 4 } as unknown as StepFocusView;
   const draft = { current: focus.current, values: {}, plan: null, pending: false, change: () => undefined };
   await act(async () => {
     // Signed out: the picker reads no one's stars.
     const session = { session: { status: "signedOut" } } as unknown as SessionContextValue;
-    root.render(createElement(SessionContext.Provider, { value: session }, createElement(ThreadContext.Provider, { value: context }, createElement(RunDefaultRouteProvider, null, createElement(CurrentStep, { focus, runner, draft, earlier: [] } as unknown as Parameters<typeof CurrentStep>[0])))));
+    root.render(createElement(MemoryRouter, null, createElement(SessionContext.Provider, { value: session }, createElement(ThreadContext.Provider, { value: context }, createElement(RunDefaultRouteProvider, null, createElement(CurrentStep, { focus, runner, draft, earlier: [] } as unknown as Parameters<typeof CurrentStep>[0]))))));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -79,8 +80,8 @@ async function show(route: typeof modelA | typeof modelB, runsOn: string | null 
 
 const button = (text: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === text);
 const tryAgain = () => button("Try again");
-/** What an unavailable button says on hover and to a screen reader. */
-const reasonOf = (unavailable: HTMLButtonElement | undefined) => document.getElementById(unavailable?.getAttribute("aria-describedby")?.split(" ").at(-1) ?? "")?.textContent;
+/** Why Try again waits: said beside it at rest, and named as its description (the visual review of b54e79ecc, V234-1). */
+const reasonOf = (held: HTMLButtonElement | undefined) => document.getElementById(held?.getAttribute("aria-describedby") ?? "")?.textContent;
 async function pick(name: string): Promise<void> {
   const option = [...container.querySelectorAll('[role="option"]')].find((candidate) => candidate.textContent.includes(name));
   await act(async () => { option?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); await Promise.resolve(); });
@@ -108,7 +109,7 @@ it("holds Try again while the step's LLM isn't run, and while its replacement is
   vi.mocked(changeThreadSettings).mockReturnValueOnce(new Promise<void>((resolve) => { saved = resolve; }));
   await show(modelA);
 
-  expect(tryAgain()?.getAttribute("aria-disabled")).toBe("true");
+  expect(tryAgain()?.disabled).toBe(true);
   await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
   expect(runner.run).not.toHaveBeenCalled();
 
@@ -120,7 +121,7 @@ it("holds Try again while the step's LLM isn't run, and while its replacement is
   // The save lands and the Run's settings entry brings the new default.
   await act(async () => { saved(); await Promise.resolve(); });
   await show(modelB);
-  expect(tryAgain()?.getAttribute("aria-disabled")).toBeNull();
+  expect(tryAgain()?.disabled).toBe(false);
   await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
 
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", {});
@@ -132,13 +133,13 @@ it("holds Try again after a refused save, though the Run's LLM still runs, until
   vi.mocked(listRouteOptions).mockResolvedValue(bothRun);
   vi.mocked(changeThreadSettings).mockRejectedValueOnce(new Error("fictional refused save"));
   await show(modelA);
-  expect(tryAgain()?.getAttribute("aria-disabled")).toBeNull();
+  expect(tryAgain()?.disabled).toBe(false);
 
   await act(async () => { button("Change")?.click(); await Promise.resolve(); });
   await pick("Model B");
   await act(async () => { await Promise.resolve(); });
   await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
-  expect(tryAgain()?.getAttribute("aria-disabled")).toBe("true");
+  expect(tryAgain()?.disabled).toBe(true);
   expect(reasonOf(tryAgain())).toBe("The chosen LLM wasn't saved. Choose it again.");
   expect(runner.run).not.toHaveBeenCalled();
 
@@ -152,8 +153,9 @@ it("holds Try again after a refused save, though the Run's LLM still runs, until
 it("holds Try again of a Run that runs on no PC, and says it must run somewhere first", async () => {
   await show(modelB, null);
 
-  expect(tryAgain()?.getAttribute("aria-disabled")).toBe("true");
-  expect(reasonOf(tryAgain())).toContain("This Run isn't running on a PC.");
+  expect(tryAgain()?.disabled).toBe(true);
+  expect(reasonOf(tryAgain())).toBe("This Run isn't running on a PC. Choose where it runs first.");
+  expect(button("Choose where it runs…")).toBeDefined();
   await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
   expect(runner.run).not.toHaveBeenCalled();
 });
@@ -163,6 +165,20 @@ it("holds Try again while the PC's LLMs are read", async () => {
   vi.mocked(listRouteOptions).mockReturnValue(new Promise<RouteOptionListing>(() => undefined));
   await show(modelB);
 
-  expect(tryAgain()?.getAttribute("aria-disabled")).toBe("true");
+  expect(tryAgain()?.disabled).toBe(true);
   expect(reasonOf(tryAgain())).toBe("Loading LLMs…");
+});
+
+// Spec: the visual review of b54e79ecc (V234-2, V234-3): the failed step leads to its attempt in the log, which says
+// what went wrong, instead of repeating it; before anything is chosen, the picker says a choice there changes the Run's
+// default, not this step alone; the LLM that no longer runs is named whole, with its reason.
+it("leads a failed step to its attempt in the log, and says before choosing that the choice changes the Run's default", async () => {
+  await show(modelA);
+
+  expect(container.querySelector('a[href$="#4"]')?.textContent).toBe("See why in the log");
+  expect(container.textContent).not.toContain("reached the provider");
+  expect(container.textContent).toContain("Your choice changes the Run's default: every step without its own LLM runs with it.");
+  const gone = [...container.querySelectorAll('[role="option"]')].find((option) => option.getAttribute("aria-disabled") === "true");
+  expect(gone?.textContent).toContain("Model A");
+  expect(gone?.textContent).toContain("this LLM is not offered");
 });

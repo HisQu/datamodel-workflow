@@ -33,8 +33,9 @@ export function ThreadDefaultRunsWith() {
 /**
  * Why a failed step's Try again would not run with a usable LLM now: its new LLM is being saved,
  * or its PC doesn't run the one it has (the server's answer); `null` where nothing known stops it.
+ * `choosePc`: the Run runs on no PC, so where it runs is chosen first.
  */
-export type RetryBlock = string | null;
+export type RetryBlock = { readonly reason: string; readonly choosePc: boolean } | null;
 
 interface RunsWithCardProps {
   plan: ThreadStepPlan;
@@ -92,6 +93,8 @@ function DefaultRow({ run, surface, note }: { run: RunDefaultRoute; surface: Def
       own={false}
       onChoose={(choice) => { if (choice !== null) run.choose(choice); }}
       noChoices={surface === "header" ? <ConnectorSetupButton inline={true} /> : null}
+      // At a step the Run's default looks like the step's own: said plainly before choosing (V234-2).
+      scope={surface === "step" ? t("threads.llm.changesDefault") : null}
       shared={shared}
       busy={run.saving}
       error={run.saveError}
@@ -155,16 +158,17 @@ function unavailableText(unavailable: ReturnType<typeof routeUnavailability>, t:
  */
 function useRetryBlock(onRetryBlock: RunsWithCardProps["onRetryBlock"], save: Pick<RouteSave, "saving" | "refused">, route: TurnRoute | null, read: RunLlmChoices): void {
   const { t } = useTranslation();
-  const block = save.saving ? t("editing.saving") : save.refused !== null ? t("threads.llm.choiceNotSaved") : read.choosing ? readiness(route, read, t) : null;
+  const reason = save.saving ? t("editing.saving") : save.refused !== null ? t("threads.llm.choiceNotSaved") : read.choosing ? readiness(route, read, t) : null;
+  const choosePc = !save.saving && save.refused === null && read.choosing && read.runsOn === null;
   useEffect(() => {
     if (onRetryBlock === undefined) return undefined;
-    onRetryBlock(block);
+    onRetryBlock(reason === null ? null : { reason, choosePc });
     return () => { onRetryBlock(null); };
-  }, [onRetryBlock, block]);
+  }, [onRetryBlock, reason, choosePc]);
 }
 
 /** What is missing before the step's LLM runs where the Run runs, or `null` once the server confirmed it there. */
-function readiness(route: TurnRoute | null, read: RunLlmChoices, t: ReturnType<typeof useTranslation>["t"]): RetryBlock {
+function readiness(route: TurnRoute | null, read: RunLlmChoices, t: ReturnType<typeof useTranslation>["t"]): string | null {
   if (read.runsOn === null) return t("threads.current.retryNotRunning");
   if (read.state.status !== "loaded") return t("threads.llm.loading");
   if (route === null) return t("threads.llm.notChosen");

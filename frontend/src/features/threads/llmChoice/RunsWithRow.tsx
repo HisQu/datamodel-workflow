@@ -57,6 +57,8 @@ interface RunsWithRowProps {
   shared?: SharedPicker | null;
   /** Why "Use the Run's default" can't be taken now (it isn't offered for this step); `null` when it can. */
   defaultUnavailable?: string | null;
+  /** Said over the open picker, before anything is chosen: what a choice changes, where that isn't this row alone. */
+  scope?: string | null;
   busy: boolean;
   error: UiError | null;
 }
@@ -67,7 +69,7 @@ interface RunsWithRowProps {
  * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, shared = null, defaultUnavailable = null, busy, error }: RunsWithRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, shared = null, defaultUnavailable = null, scope = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
   const [ownPicking, setOwnPicking] = useState(false);
   const picking = shared?.picking ?? ownPicking;
@@ -100,7 +102,8 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
         <span className="app-label">{classText(processTerm("runsWith"), t)}</span>
         <span className="min-w-0 flex-1">
           {route === null ? t("threads.llm.notChosen") : llmLabel(route, connector, t)}
-          {note === null || route === null ? null : <span className={`${FORM_HELP_TEXT_CLASS} ml-2 whitespace-nowrap`}>{note}</span>}
+          {/* Its own word, so a narrow row breaks before it, never inside the LLM's name (V234-2). */}
+          {note === null || route === null ? null : <> <span className={`${FORM_HELP_TEXT_CLASS} ml-1 whitespace-nowrap`}>{note}</span></>}
         </span>
         {canPick && !open ? (
           // A chosen LLM shows the app's edit mark on its Change (#209 3.4).
@@ -119,6 +122,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
       {error === null || !here ? null : <ErrorNotice error={error} compact />}
       {open ? (
         <div className="app-card space-y-2 p-3">
+          {scope === null ? null : <p className="text-sm">{scope}</p>}
           <LlmPicker
             choices={choices}
             onRefresh={onRefresh}

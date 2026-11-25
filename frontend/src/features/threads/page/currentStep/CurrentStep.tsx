@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
@@ -23,9 +23,11 @@ import { useRunRefusalText } from "../useRunRefusal";
 import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
 import RunsWithCard, { type RetryBlock } from "../../llmChoice/RunsWithCard";
+import EntryLink from "../../entries/EntryLink";
 import RunMarkdown from "../../entries/RunMarkdown";
 import { requestTranslation, responseDefinition } from "../../entries/humanStepResponse";
 import EntryQuestion from "./EntryQuestion";
+import RetryBlockLine from "./RetryBlockLine";
 import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
@@ -67,6 +69,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // What stops a failed step's retry from running with a usable LLM: its new LLM being saved, or one its PC doesn't run
   // (#234). Try again waits, saying why, until a usable LLM is saved.
   const [routeBlock, setRouteBlock] = useState<RetryBlock>(null);
+  const routeBlockId = useId();
   const { current: focused } = focus;
   const [query] = usePaneQuery();
   const addressedStep = query.get(THREAD_STEP_PARAMETER);
@@ -184,7 +187,12 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}
-          {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}
+          {/* The cause, and whether a call may have reached the provider, are the log's to say; here a line leads there (V234-3). */}
+          {current.state !== "failed" ? null : focus.failedAttempt === null ? (
+            <p className="text-sm">{t("threads.current.failed")}</p>
+          ) : (
+            <p className="text-sm">{t("threads.current.attemptFailed")} <EntryLink entry={focus.failedAttempt}>{t("threads.current.seeWhy")}</EntryLink></p>
+          )}
           {current.state === "running" || current.state === "waitingForApproval" || current.state === "waitingForYou" || plan === undefined || inputs === null ? null : (
             // Module B plans the step's inputs and takes this run's values for its slots and tool
             // parameters (ADR-0032 D7, built provisionally, awaiting acceptance); a person step's come from earlier steps.
@@ -213,7 +221,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           {actionRowShown ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || routeBlock !== null} unavailable={runUnavailable ?? routeBlock ?? undefined} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
+                // What its LLM or PC still lacks is said beside it, at rest (V234-1); a refusal of the person keeps the button's own hint.
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || routeBlock !== null} unavailable={runUnavailable} aria-describedby={routeBlock === null || runUnavailable !== undefined ? undefined : routeBlockId} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>
                   {t("threads.current.run")}
@@ -236,6 +245,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               ) : null}
             </div>
           ) : null}
+          {actionRowShown && current.state === "failed" && routeBlock !== null && runUnavailable === undefined ? <RetryBlockLine id={routeBlockId} block={routeBlock} /> : null}
           {/* Edit, Swap and New step say what they need in the menu; who can give it, and Ask, once here (GS-8). */}
           {!actionRowShown || hostChanges === null || !changing.shown || changing.blocked === null ? null : <BlockedState decision={changing.blocked} />}
           {editing && step !== undefined ? (
