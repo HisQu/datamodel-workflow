@@ -119,14 +119,14 @@ export function EntryTools({ entry }: { entry: ThreadEntry }) {
     </span>
   );
   const meta = (
-    <span className="app-text-muted flex shrink-0 items-center gap-1.5 text-[11px]">
+    <span className="app-text-muted flex flex-wrap items-center justify-end gap-x-1.5 text-[11px]">
       <time dateTime={entry.at}>{formatDateTime(entry.at, i18n.resolvedLanguage)}</time>
       <span className="font-mono" title={reference}>#{entry.number}</span>
       <span role="status">{copyOutcome}</span>
     </span>
   );
   return (
-    <span className="ml-auto flex shrink-0 items-center gap-2">
+    <span className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-x-2">
       {actions}
       {meta}
     </span>

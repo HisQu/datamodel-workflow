@@ -72,7 +72,7 @@ export function ThreadDefaultRunsWith() {
       mayPick={choosing}
       own={false}
       onChoose={(choice) => { if (choice !== null) choose(choice); }}
-      // Without a PC online, the hosting line just above offers "Connect this PC" once.
+      // Without a PC online, the hosting line just above offers "Connect this PC", once (F32).
       opener={opener}
       busy={saving.status === "submitting"}
       error={saving.status === "failed" ? saving.error : null}

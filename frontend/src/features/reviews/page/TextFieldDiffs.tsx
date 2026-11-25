@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ItemChange } from "../../../api/content/reviewDecoders";
+import { comparedVersions, type ItemChange } from "../../../api/content/reviewDecoders";
 import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
 import SourceDiff from "../../../ui/content/source/SourceDiff";
 import { definitionFieldText } from "../diff/textFields";
@@ -11,7 +11,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
  */
 export default function TextFieldDiffs({ item, fields }: { item: ItemChange; fields: readonly string[] }) {
   const { t } = useTranslation();
-  const { state, reload } = useItemVersionPair(item);
+  const { state, reload } = useItemVersionPair(comparedVersions(item));
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingText")} onRetry={reload} compact />;
   const { before: oldVersion, after: newVersion } = state.value;
   return (

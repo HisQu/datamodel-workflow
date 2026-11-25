@@ -36,8 +36,6 @@ interface RunsWithRowProps {
    * picker is open, so Cancel brings the button back (Sol R2 S1).
    */
   askLabel?: string | null;
-  /** Said under it when the person may choose but no PC offers anything yet, such as "Connect this PC". */
-  noChoices?: React.ReactNode;
   /** Where it registers how to open it, for places elsewhere that lead here (the Thread's default, S12). */
   opener?: RunsWithOpener | null;
   busy: boolean;
@@ -50,7 +48,7 @@ interface RunsWithRowProps {
  * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, opener = null, busy, error }: RunsWithRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, opener = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -95,7 +93,6 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
           </AppButton>
         ) : null}
       </div>
-      {mayPick && read && choices.length === 0 ? noChoices : null}
       {unavailable !== null ? (
         <p className="app-status-text-warning text-xs">{notOfferedText(connector?.name ?? t("threads.header.yourPc"), unavailable, t)}</p>
       ) : gaps !== null ? (

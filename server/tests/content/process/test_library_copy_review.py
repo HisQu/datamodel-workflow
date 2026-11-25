@@ -8,9 +8,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.public.project import DeriveItem, ProjectItemKind
+from dmw.content.public.project import DeriveItem, ItemLocation, ProjectItemKind
 from dmw.content.public.reviews import UnitChange, UnitKind
 from dmw.content.public.versioning import FileChangeKind
+from dmw.content.reviews.units import OtherItemChange, UnitInputs, review_units
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import GitObjectId
 from tests.content.process.library_derivation_support import (
     changed_step,
     library_with_root,
@@ -68,3 +71,27 @@ async def test_a_library_copy_reads_as_a_change_of_the_library_item_it_derives_f
         if unit.kind is UnitKind.ITEM and unit.items and unit.items[0].item_id in copies
     }
     assert unit_changes == dict.fromkeys(copies, UnitChange.CHANGED)
+
+
+def test_a_library_copy_keeps_the_digest_its_marks_were_given_on() -> None:
+    """Spec: a unit's digest names its content at the head, so a mark keeps counting while it
+    stays the same (curation-ui.md CU-5). Reading a copy as a change says only how it reads; a
+    curator's mark on it given before still counts."""
+    copy = ItemLocation(ProjectItemKind.STEP, ItemId.generate())
+    blob = GitObjectId("1" * 40)
+
+    def unit(*, library_copy: bool):  # noqa: ANN202 - the unit, read twice
+        inputs = UnitInputs(
+            modules=(),
+            other_items=(OtherItemChange(copy, None, blob, library_copy=library_copy),),
+            base_terms=frozenset(),
+            head_terms=frozenset(),
+            findings=(),
+            check_results=(),
+            maximum_listed_triples=10,
+        )
+        return next(u for u in review_units(inputs) if u.kind is UnitKind.ITEM)
+
+    as_copy, as_new = unit(library_copy=True), unit(library_copy=False)
+    assert (as_copy.change, as_new.change) == (UnitChange.CHANGED, UnitChange.ADDED)
+    assert as_copy.digest == as_new.digest

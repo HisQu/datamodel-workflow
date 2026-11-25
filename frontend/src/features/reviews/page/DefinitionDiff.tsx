@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { decodeWorkflowContent } from "../../../api/content/authoring/processContentDecoders";
-import type { ItemChange } from "../../../api/content/reviewDecoders";
+import { comparedVersions, type ItemChange } from "../../../api/content/reviewDecoders";
 import type { JsonObject } from "../../../api/http/jsonDecoding";
 import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
 import FieldChangeList from "../../items/changes/FieldChangeList";
@@ -15,11 +15,13 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
  */
 export default function DefinitionDiff({ item }: { item: ItemChange }) {
   const { t } = useTranslation();
-  const { state, reload } = useItemVersionPair(item);
+  const { state, reload } = useItemVersionPair(comparedVersions(item));
   const versions = state.status === "loaded" ? state.value : null;
   const before = versions?.before?.definition ?? null;
   const after = versions?.after?.definition ?? null;
-  const changes = useMemo(() => fieldDiff(before ?? undefined, after ?? undefined), [before, after]);
+  // A library copy records its source: that is what makes it a copy, not part of the change (D7).
+  const copy = item.librarySource !== null;
+  const changes = useMemo(() => fieldDiff(before ?? undefined, after ?? undefined).filter((change) => !copy || !LINEAGE.test(change.path)), [before, after, copy]);
   const workflows = useMemo(() => (item.kind === "workflow" ? workflowPair(before, after) : null), [item.kind, before, after]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingDefinition")} onRetry={reload} compact />;
   return (
@@ -38,6 +40,8 @@ export default function DefinitionDiff({ item }: { item: ItemChange }) {
     </div>
   );
 }
+
+const LINEAGE = /(^|\.)derived_from(\[|$)/;
 
 /** Both versions as Workflows; an added Workflow diffs against an empty one. */
 function workflowPair(before: JsonObject | null, after: JsonObject | null) {

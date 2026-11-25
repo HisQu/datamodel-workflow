@@ -159,18 +159,15 @@ class ReviewMarkService:
                 old, new = base_files.get(item), head_files.get(item)
                 if item.kind is not ProjectItemKind.ONTOLOGY_MODULE:
                     # The project's own version of a library item changes that item (D7).
-                    source = (
-                        library_source(
+                    copy = (
+                        old is None
+                        and new is not None
+                        and library_source(
                             store, required_blob(store, new), libraries.read_blob, kind=item.kind
                         )
-                        if old is None and new is not None
-                        else None
+                        is not None
                     )
-                    others.append(
-                        OtherItemChange(
-                            item=item, old=old if source is None else source[0].version, new=new
-                        )
-                    )
+                    others.append(OtherItemChange(item=item, old=old, new=new, library_copy=copy))
                     continue
                 old_triples = (
                     codec.parse(required_blob(store, old)).graph.triples if old else frozenset()
