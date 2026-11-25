@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration
@@ -67,3 +68,11 @@ def test_a_value_the_input_takes_anyway_is_not_given_back() -> None:
     assert _given(defaulted, "The start's.", feedback="The start's.") is None
     assert _given(defaulted, "The default.", feedback="The start's.") == "The default."
     assert _given(defaulted, "Typed for the run.") == "Typed for the run."
+
+
+def test_a_value_equal_only_in_python_is_given_back() -> None:
+    """Review round 2, S6: as JSON, `0` is not the start's `false`."""
+    either = ONE_ITEM.model_copy(
+        update={"accepts": (TypeRef.of_base(BaseType.BOOLEAN), TypeRef.of_base(BaseType.INTEGER))}
+    )
+    assert _given(either, 0, feedback=False) == 0

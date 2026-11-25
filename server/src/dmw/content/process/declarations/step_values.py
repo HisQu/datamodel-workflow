@@ -20,6 +20,7 @@ from dmw.content.process.declarations.step_declarations import (
     takes_run_value,
 )
 from dmw.content.process.declarations.value_sources import GIVEN_SOURCES, default_of
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -124,4 +125,6 @@ def as_given(  # noqa: PLR0913 - the input and its value, then what it takes oth
         if declaration.name in earlier
         else default_of(workflow_default, declaration.default)[1]
     )
-    return None if given == otherwise else given
+    # As JSON, so `false` is not `0` (review round 2, S6).
+    same = compact_json_text(given, sort_keys=True) == compact_json_text(otherwise, sort_keys=True)
+    return None if same else given

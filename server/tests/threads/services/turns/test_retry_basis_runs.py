@@ -175,7 +175,8 @@ async def test_a_tool_steps_try_again_keeps_its_parameter_and_its_slots_value(
         tool_step(
             tool,
             inputs={"units": {"source": "input", "input": "passage"}},
-            input_slots={"passage": {"accepts": ["text"], "required": True}},
+            # Optional, so no wire must fill it (W-7); the run gives its value.
+            input_slots={"passage": {"accepts": ["text"], "required": False}},
         )
     )
     pipeline = await proposal.add(workflow([use("expand", step, start="on_request")]))
