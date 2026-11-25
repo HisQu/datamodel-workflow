@@ -255,9 +255,9 @@ seed-rg-conventions-update email project_id *flags:
 seed-rg-extension-namespace email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-extension-namespace {{flags}}
 
-# Move one RG project's "Render the regests" tool, step and Workflow to the RG seed's, over exactly the versions F63 first shipped (e3c404cbd, as the live server holds them), and nothing else (seed/rg/rg-derived/rg-render-update): `just seed-rg-render-update <email> <RG project ID>`. The tool change waits in Reviews for a second curator (reviews.md R-2); run it again after that approval to merge; asks for the password.
-seed-rg-render-update email project_id *flags:
-    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-render-update {{flags}}
+# Remove one RG project's "Render the regests" Workflow, step and tool, and nothing else (seed/rg/render-retirement, document-view.md package 4): `just seed-rg-render-retirement <email> <RG project ID>`. The tool's removal waits in Reviews for a second curator (reviews.md R-2); run it again after that approval to merge; asks for the password.
+seed-rg-render-retirement email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/render-retirement {{flags}}
 
 # Walk the app headless on disposable, seeded DMW stacks as fleet jobs: `just sandbox walk <walk.json>...` submits one job per walk file (`--commit REV`, default HEAD; `--dry-run` prints the jobs), waits, and copies each job's shots, logs and summary into .local/sandbox.results (scripts/sandbox_runner/README.md).
 [windows]

@@ -1,0 +1,10 @@
+{
+  "format": "dmw-seed/2",
+  "items": ["../items"],
+  "replaces": {},
+  "retired": [
+    {"item_id": "01a17e05-15ef-720c-a5f8-015f9240d418", "kind": "workflow"},
+    {"item_id": "01a17e05-1489-7423-9af4-b66ced44ced2", "kind": "step"},
+    {"item_id": "01a17e05-1359-74dd-8b90-55c3032147a8", "kind": "tool"}
+  ]
+}

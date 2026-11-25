@@ -143,7 +143,7 @@ ranking, "Embed the candidate examples" and "Rank the examples by vector similar
 **The extraction stays here, generic:** its mechanism is DMW's engine (`builtin:plan_batches@1`,
 `run_plan_units@1`, `assemble_vita_abox@1`) on generic Document/Segment/CorpusEntry inputs, and
 a project says what its documents are through `corpus_description`, which RG binds. RG's own
-process schemas, "Update the source", "Render the regests" and the demo, are in `seed/rg`.
+process schemas, "Update the source" and the demo, are in `seed/rg`.
 
 The redesigned process schemas, marked `"proven": false` (O4: their Runs start with "Stop
 before agent steps"); every agent reads the raw entries, never written-out abbreviations

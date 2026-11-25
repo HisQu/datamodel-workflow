@@ -12,6 +12,7 @@ import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import CheckResultList from "../../reviews/checks/CheckResultList";
 import { useThreadContext } from "../page/threadPageContext";
+import { htmlPageUrl } from "../../../api/threads/htmlPagesApi";
 import RecordedProblemNotice from "./RecordedProblemNotice";
 import { checkCounts, formatDuration, hasUsage, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
 import { CostLine, UsageLine } from "./VersionsUsedList";
@@ -211,6 +212,7 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
       {preview.kind === "text" && output.value_kind === "text" ? <LongTextFold text={preview.text} show={(text) => <RunMarkdown content={text} className="app-markdown text-xs" />} /> : null}
       {preview.kind === "text" && output.value_kind !== "text" ? <LongTextFold text={preview.text} show={(text) => <p className="whitespace-pre-wrap text-xs">{text}</p>} /> : null}
       {preview.kind === "documents" ? <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p> : null}
+      {preview.kind === "page" ? <RecordedPage title={preview.title} entry={entry} /> : null}
       {output.value_kind === "release" ? <ReleaseMade value={output.value} /> : null}
       {output.value_kind === "term_cards" && entry !== undefined ? <SliceLink value={output.value} entry={entry} /> : null}
       {preview.kind === "units" ? (
@@ -282,3 +284,14 @@ const CHECK_COUNT_KEYS: Record<CheckStatus, string> = {
   pass: "threads.toolStep.checks.passed",
   not_checked: "threads.toolStep.checks.notChecked",
 };
+
+/**
+ * A page the tool rendered, opened from the output entry that names it (document-view.md I1, I4):
+ * the server serves it under its own sandboxing content policy, in a tab of its own. In a step's
+ * summary, without that entry, its title.
+ */
+function RecordedPage({ title, entry }: { title: string; entry: number | undefined }) {
+  const { threadId } = useThreadContext();
+  if (entry === undefined) return <p className="text-xs">{title}</p>;
+  return <a className="app-link text-xs" href={htmlPageUrl({ threadId, entryNumber: entry })} target="_blank" rel="noopener noreferrer">{title}</a>;
+}

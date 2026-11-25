@@ -28,7 +28,6 @@ import { useProjectThreads } from "../../../threads";
 import DocumentVersionName from "../DocumentVersionName";
 import { regestDocument } from "../regest/regestProjection";
 import TextWithStatements from "../regest/TextWithStatements";
-import { DocumentPresentation, loadPresentation } from "../../../presentation";
 import { DetailLevelContext } from "../../../knowledgeData";
 import ConnectedQuestions from "../representations/ConnectedQuestions";
 import { availableRepresentations, type Representation } from "../representations/documentRepresentations";
@@ -70,12 +69,9 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     return { ...addedToDocument(sets, results), projection };
   }, [projectId, documentId, shown]);
   const { state, reload, refresh } = useLoad(load);
-  // The project's own page for the document, apart: a failure there leaves DMW's own view.
-  // The questions apart too: a failure there leaves the text and its data (it says so in the control row).
+  // The questions apart: a failure there leaves the text and its data (it says so in the control row).
   const questionsLoad = useLoad(useCallback((signal: AbortSignal) => listDocumentQuestions(projectId, documentId, signal), [projectId, documentId]));
-  const presentation = useLoad(useCallback((signal: AbortSignal) => loadPresentation(projectId, shown, signal), [projectId, shown]));
-  const refreshPresentation = presentation.refresh;
-  // A Thread about this document moved (a render, an acceptance): read what it shows again.
+  // A Thread about this document moved (an acceptance): read what it shows again.
   // The live list, read over HTTP while the socket's list is not current.
   const projectThreads = useProjectThreads(projectId).state;
   const threads = projectThreads.status === "loaded" ? projectThreads.value : null;
@@ -85,8 +81,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     if (activity === seenActivity.current) return;
     seenActivity.current = activity;
     refresh();
-    refreshPresentation();
-  }, [activity, refresh, refreshPresentation]);
+  }, [activity, refresh]);
   const [showAll, setShowAll] = useState(false);
   const [opened, setOpened] = useState<OpenedSet | null>(null);
   const projects = useProjects();
@@ -213,11 +208,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
           {otherResults.map((item) => <StatementsItem key={item.source} item={item} shown={shown} />)}
         </ul>
       )}
-      {presentation.state.status === "failed" ? <LoadStatus state={presentation.state} loadingLabel={t("sources.document.added.loading")} onRetry={presentation.reload} compact /> : null}
-      {/* Until it is known whether the project has its own page, neither view shows: no flash of the other. */}
-      {presentation.state.status === "loading" ? null : presentation.state.status === "loaded" && presentation.state.value !== null ? (
-        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose && loaded !== null} onRendered={refreshPresentation} ownView={textView} />
-      ) : textView}
+      {textView}
     </div>
   );
 }

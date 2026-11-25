@@ -23,8 +23,7 @@ version someone made on the server; it stops before writing anything if one diff
   http://www.w3.org/2006/time serves (CC BY 4.0), not the editors' draft.
 - The pins artifact names all seven.
 
-RG's regest rendering moves by its own load (`../rg-render-update`), whose tool change waits
-for a second curator; this one merges under one curator's curation.
+It merges under one curator's curation.
 
 Load it into one project by its ID (a server may hold two projects named "RG"):
 

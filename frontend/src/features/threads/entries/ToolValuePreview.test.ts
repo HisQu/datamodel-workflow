@@ -7,7 +7,7 @@ import type { ToolValueOutput } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import { ToolValuePreview } from "./ToolTurnEntries";
 
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ overview: { bindings: { content_version: "project@model" } } }) }));
+vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadId: "fictional-run", overview: { bindings: { content_version: "project@model" } } }) }));
 const documentName = vi.hoisted((): { value: string | null } => ({ value: "Charter 7" }));
 vi.mock("../../sources/document/useSourceDocument", () => ({ useDocumentName: () => documentName.value }));
 
@@ -50,3 +50,13 @@ it("leaves a short text output open", () => {
   expect(markup).toContain("Picked 3 terms.");
 });
 
+// Spec: document-view.md I1 and I4: once Documents reads natively, a page a tool recorded opens only from its Run, from the
+// output entry that names it, in its own sandboxed tab; a step's summary without that entry names it.
+it("opens a recorded page from its output entry and names it where no entry is known", () => {
+  const output = { output_kind: "value", value_kind: "html_page", value: { title: "Fictional entry page" }, digest: "fictional" } as const;
+  const markup = (entry?: number) => renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ToolValuePreview, { output, entry }))));
+  const link = /<a [^>]*href="([^"]+)"[^>]*target="_blank"[^>]*>Fictional entry page<\/a>/u.exec(markup(7));
+  expect(link?.[1]).toMatch(/\/threads\/fictional-run\/entries\/7\/html-page$/u);
+  expect(markup()).toContain("Fictional entry page");
+  expect(markup()).not.toContain("<a ");
+});
