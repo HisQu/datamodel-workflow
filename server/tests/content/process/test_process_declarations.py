@@ -375,7 +375,8 @@ def test_a_stored_input_offers_and_admits_only_what_its_pinned_parameter_takes(c
         )
     (mode,) = [item for item in declared.inputs if item.destination == f"{key}.mode"]
 
-    for refused in ("slow", ["quick"]):
+    refusals: tuple[JsonValue, ...] = ("slow", ["quick"])
+    for refused in refusals:
         prepared = readiness((mode,), (), {"mode": refused}, {}, {}, types=TYPES)
         assert [reason.code for reason in prepared.reasons] == [DisabledCode.INVALID_VALUE]
     offered = at(form_schema(prepared.inputs, TYPES), "properties", "mode", "enum")
