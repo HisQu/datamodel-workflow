@@ -4,10 +4,11 @@ import { systemGroupName } from "../../../features/access";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { ruleName } from "../settingsTexts";
 
 interface SecondCuratorRuleProps {
-  /** The own-change rule of tools and skills with code. */
+  /** What the rule asks, as the Rules tab names it. */
+  label: string;
+  /** One own-change row of the merge rules. */
   rule: MergeRule;
   /** Omitted: shown read-only. */
   onChange?: (rule: MergeRule) => void;
@@ -19,9 +20,8 @@ interface SecondCuratorRuleProps {
  * author: one choice sets both while they agree, and each shows on its own only when they
  * differ (revision 2's PV-1). Unequal values are never merged silently.
  */
-export default function SecondCuratorRule({ rule, onChange }: SecondCuratorRuleProps) {
+export default function SecondCuratorRule({ label: name, rule, onChange }: SecondCuratorRuleProps) {
   const { t } = useTranslation();
-  const name = ruleName(t, "merge_rules");
   if (rule.contributor === rule.projectAdministrator) {
     return <Choice label={name} value={rule.contributor} onChange={onChange && ((value) => { onChange({ contributor: value, projectAdministrator: value }); })} />;
   }

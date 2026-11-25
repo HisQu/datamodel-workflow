@@ -115,6 +115,7 @@
         "publish_to_researchspace": "Publish data releases to ResearchSpace"
       },
       "newMembersOnAccess": "The group new members join is set on the Access page.",
+      "ownRoutineWork": "Own changes to Workflows, steps and artifacts need a curator",
       "otherAuthors": "Other authors",
       "pinningProjectOther": "Unavailable project",
       "pinningProjectsDefaultsHint": "On: a new project starts with an empty list, so nobody can pin it as a library until its administrators list projects.",

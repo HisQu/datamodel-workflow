@@ -115,6 +115,7 @@
         "publish_to_researchspace": "Datenveröffentlichungen in ResearchSpace veröffentlichen"
       },
       "newMembersOnAccess": "Die Gruppe für neue Mitglieder wird auf der Seite „Zugriff“ festgelegt.",
+      "ownRoutineWork": "Eigene Änderungen an Workflows, Schritten und Artefakten brauchen eine Freigabe",
       "otherAuthors": "Andere Autorinnen und Autoren",
       "pinningProjectOther": "Nicht verfügbares Projekt",
       "pinningProjectsDefaultsHint": "An: Ein neues Projekt beginnt mit einer leeren Liste. Niemand kann es als Bibliothek festlegen, bis seine Administration Projekte aufführt.",
