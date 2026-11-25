@@ -14,6 +14,7 @@ import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext 
 import {
   AgentNotInstalledError,
   currentModelIdOf,
+  currentReasoningEffortOf,
   isAuthenticationRequired,
   modeConfigOption,
   modelConfigOption,
@@ -168,15 +169,16 @@ export class AcpTurnRoute implements TurnRoute {
       // The agent's answer says which model it selected, perhaps under its own ID.
       if (modelOption.currentValue !== route.model_id) await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id, limit);
     }
-    if (route.reasoning_effort != null) {
-      // Model selection can change which efforts the agent offers.
-      const effortOption = thoughtLevelConfigOption(session.configOptions);
-      if (effortOption === undefined || !selectOptionsOf(effortOption).some((choice) => choice.value === route.reasoning_effort)) {
-        this.fail(execution, "model_unavailable", `The agent does not offer the requested reasoning effort "${route.reasoning_effort}".`, { reasoning_effort: route.reasoning_effort });
-        return false;
-      }
-      if (effortOption.currentValue !== route.reasoning_effort) await connection.setConfigOption(acpSessionId, effortOption.id, route.reasoning_effort, limit);
+    // Model selection can change which efforts the agent offers: read them only now.
+    const effortOption = thoughtLevelConfigOption(session.configOptions);
+    const offeredEfforts = effortOption === undefined ? [] : selectOptionsOf(effortOption).map((choice) => choice.value);
+    if (route.reasoning_effort != null && !offeredEfforts.includes(route.reasoning_effort)) {
+      this.fail(execution, "model_unavailable", `The agent does not offer the requested reasoning effort "${route.reasoning_effort}".`, { reasoning_effort: route.reasoning_effort });
+      return false;
     }
+    // The Run's own level, else "Standard"'s first level this session offers, else the agent's own (F106).
+    const effort = route.reasoning_effort ?? route.preferred_reasoning_efforts?.find((level) => offeredEfforts.includes(level));
+    if (effortOption !== undefined && effort !== undefined && effortOption.currentValue !== effort) await connection.setConfigOption(acpSessionId, effortOption.id, effort, limit);
     const permissionMode = this.dependencies.configuration.agents[session.agentId]?.permission_mode;
     if (permissionMode !== undefined) {
       const modeOption = modeConfigOption(session.configOptions);
@@ -201,7 +203,8 @@ export class AcpTurnRoute implements TurnRoute {
 
   /** What the Run is told of the agent that ran, its usage too: checked identity (D-4); the agent's own text goes to the PC's log. */
   private setAgentRan(execution: TurnExecution, session: AcpLiveSession, reported: ReportedAgentIdentity): void {
-    const { identity, unchecked } = checkedAgentIdentity(reported, session.agentId);
+    // The level that runs, as the agent confirms it: "Standard" may have run a lower one (F106).
+    const { identity, unchecked } = checkedAgentIdentity({ ...reported, reasoningEffort: currentReasoningEffortOf(session.configOptions) }, session.agentId);
     if (Object.keys(unchecked).length > 0) this.dependencies.logger.log("info", "acp_agent_identity_unchecked", { turn_id: execution.turn.turn_id, agent_id: session.agentId, ...unchecked });
     execution.result.setAgent(identity);
   }

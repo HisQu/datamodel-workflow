@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { LogFields } from "../../src/logging/logger.js";
+import type { PreferredReasoningEfforts } from "../../src/protocol/generated/serverToConnector.js";
 import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
 import { eventually, isProcessAlive, required } from "../support/fixtures.js";
 import { closeAcpRoutes, setUp } from "./acpRouteHarness.js";
@@ -205,9 +206,31 @@ describe("the ACP route against a scripted fake agent", () => {
     for (const effort of ["high", undefined, "medium"]) {
       const test = setUp("reasoning_efforts", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b", ...(effort === undefined ? {} : { reasoning_effort: effort }) } });
       await test.run();
-      expect(test.result.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
+      expect(test.result.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b", reasoning_effort: effort ?? "medium" } });
       expect(test.readRecord().promptSelection).toEqual({ model: "fake-model-b", effort: effort ?? "medium" });
     }
+  });
+
+  // Spec: F106 "Standard" is a preference: the first of its levels the session offers runs, else the agent's own; the turn
+  // records the level that ran and is never refused for it (live 25 Nov: a default "xhigh" the session lacked failed the Run).
+  const standardLevels: [PreferredReasoningEfforts, string][] = [
+    [["xhigh", "high", "medium"], "high"],
+    [["xhigh"], "medium"],
+  ];
+  it.each(standardLevels)("runs Standard's levels %j on the first one the session offers, here %s", async (preferred, ran) => {
+    const test = setUp("reasoning_efforts", { route: { kind: "agent", agent_id: "fake", model_id: null, preferred_reasoning_efforts: preferred } });
+    await test.run();
+    expect(test.result.build()).toMatchObject({ outcome: "completed", agent: { reasoning_effort: ran } });
+    expect(test.readRecord().promptSelection).toMatchObject({ effort: ran });
+  });
+
+  // Spec: F106 an agent without thought_level runs Standard on its own terms, and records no level.
+  it("runs Standard on an agent that offers no levels, recording none", async () => {
+    const test = setUp("complete", { route: { kind: "agent", agent_id: "fake", model_id: null, preferred_reasoning_efforts: ["high"] } });
+    await test.run();
+    const result = test.result.build();
+    expect(result).toMatchObject({ outcome: "completed" });
+    expect(result.agent).not.toHaveProperty("reasoning_effort");
   });
 
   // Spec: F106 reports the model a new session starts with; continuing a chosen model must not replace that default.

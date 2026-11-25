@@ -15,6 +15,7 @@ from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.threads.capabilities.reasoning_levels import require_offered_efforts
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     HostingChange,
@@ -47,6 +48,7 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import DecidedEntry, EntryDraft, log_conflict
+from dmw.threads.services.turns.sessions import stored_report
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -245,6 +247,9 @@ class Hosting:
         if loaded.view.state is ThreadState.CLOSED:
             raise DmwError(ErrorCode.THREAD_NOT_LIVE, "The Thread is closed.")
         check_preamble_method(settings.history_preamble)
+        stored = await stored_report(self._context.storage, loaded.view)
+        report = None if stored is None else stored.report
+        require_offered_efforts(loaded.view.settings, settings, report)
         await self._starts.check_references(loaded.thread.project_id, settings=settings)
         if bindings != loaded.view.bindings:
             await self._starts.check_bindings(loaded.thread.project_id, bindings)

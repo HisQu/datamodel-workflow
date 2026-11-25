@@ -155,6 +155,15 @@ export const connectorToServerSchema: object = {
           "title": "Model Id"
         },
         "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
+        "reasoning_effort": {
+          "anyOf": [
+            {"maxLength": 200, "minLength": 1, "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The reasoning effort the session ran with, as the agent states it; `null` where it\noffers none, or from connectors that predate it.",
+          "title": "Reasoning Effort"
+        },
         "version": {
           "anyOf": [
             {"maxLength": 200, "minLength": 1, "type": "string"},

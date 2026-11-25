@@ -195,6 +195,11 @@ class ThreadSettings(ThreadsModel):
     def step_route(self, step_key: str) -> StepRoute:
         return StepRoute(route=self.route_for(step_key), own=step_key in self.step_routes)
 
+    def every_route(self) -> tuple[TurnRoute, ...]:
+        """Every route the settings name: the default, the steps' own and the fallbacks."""
+        named = (self.route, *self.step_routes.values(), *self.fallback_routes)
+        return tuple(route for route in named if route is not None)
+
     def routes_for(self, step_key: str | None) -> tuple[TurnRoute, ...]:
         """Every route a turn of `step_key` may run on, in order: its own, then the
         fallbacks."""

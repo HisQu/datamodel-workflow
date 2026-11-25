@@ -256,7 +256,12 @@ cancel_grace_seconds = 10
    offered fails the turn with `model_unavailable` before any prompt.
    The optional `reasoning_effort` selects the agent's `thought_level` after the LLM
    and before any prompt (absent keeps its own effort); an unoffered effort fails with
-   `model_unavailable` naming it in the problem detail.
+   `model_unavailable` naming it in the problem detail. "Standard" comes instead as
+   `preferred_reasoning_efforts`, the preferred level and the reported levels below it:
+   the first one the session offers is selected, else the agent keeps its own, and the
+   turn never fails for it. The report's list is a probe session's, and a turn's session
+   may offer fewer. `turn.finished`'s `agent.reasoning_effort` is the level the session
+   ran with, as the agent states it.
 5. `session/prompt` with the turn's input blocks as text content blocks, in order.
 6. Map `session/update` to `turn.progress` (lossy, numbered):
 
