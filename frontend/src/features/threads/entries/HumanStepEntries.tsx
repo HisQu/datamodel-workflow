@@ -31,6 +31,7 @@ import { actionDecision } from "../page/viewerActions";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
+import { useClosedWorkspace } from "../hosting/useClosedWorkspace";
 import WorkspaceAccessLine from "../hosting/WorkspaceAccessLine";
 import { requestTranslation, responseDefinition, reviewedInputOf, reviewPartOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import EntryLink from "./EntryLink";
@@ -232,10 +233,12 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   const commentRequired = definition.kind === "text" || (definition.kind === "review_output" && definition.commentRequired);
   const commentMissing = commentRequired && comment.trim() === "";
   const fileMissing = definition.kind === "workspace_file" && !fitsSuffixes(workspaceFile.trim(), definition.suffixes);
+  // A path the Run's file access can't open waits, kept, until the host changes it (Sol r1 on e4e54e4ba, R4).
+  const closedOn = useClosedWorkspace(definition.kind === "workspace_file");
   // What the step shows as the thing confirmed is fully shown first (the orchestrator, 17 Nov).
   const shown = useShownReports();
   const waitsForShown = shown.shown === "shown" ? undefined : t(`common.shownToConfirm.${shown.shown}`);
-  const ready = shown.shown === "shown" && !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
+  const ready = shown.shown === "shown" && !commentMissing && !fileMissing && closedOn === null && (definition.kind !== "choice" || choice !== null);
   const settled = state.status === "submitting" || state.status === "succeeded";
 
   const send = () => {
@@ -277,7 +280,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         {definition.kind === "review_output" ? (
           <p className="app-text text-xs">{t(review === null ? "threads.humanStep.reviewHint" : "threads.humanStep.reviewAnnotationsHint")}</p>
         ) : null}
-        {definition.kind === "workspace_file" ? <WorkspaceAccessLine /> : null}
+        {closedOn === null ? null : <WorkspaceAccessLine closedOn={closedOn} />}
         {definition.kind === "workspace_file" ? (
           <Field label={t("threads.humanStep.workspaceFile", { suffixes: definition.suffixes.join(", ") })} hint={t("threads.humanStep.workspaceFileHint")}>
             {(control) => (

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
+import { useClosedWorkspace } from "./useClosedWorkspace";
 import WorkspaceAccessLine from "./WorkspaceAccessLine";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
@@ -34,13 +35,19 @@ const officePc = {
   status: { permissionProfiles: [{ name: "dmw_tools_only", itemToolsWorkspace: "none" }, { name: "reports-read", itemToolsWorkspace: "read" }] },
 } as unknown as ListedConnector;
 
+/** The part of the step card that asks for the path: the notice where the workspace is closed, else Send may go. */
+function Step() {
+  const closedOn = useClosedWorkspace(true);
+  return closedOn === null ? "send-ready" : createElement(WorkspaceAccessLine, { closedOn });
+}
+
 /** The host's live Run on their office PC with `profile`, at a step that asks for a file in the workspace. */
 async function show(profile: string): Promise<void> {
   vi.mocked(listConnectors).mockResolvedValue([officePc]);
   const overview = { threadId: "thread-1", state: "live", attachedConnector: "office-pc", viewer: { actions: [{ action: "attach", target: null, ...ALLOWED }] }, settings: { permission_profile: profile } };
   const context = { threadId: "thread-1", overview } as unknown as ThreadContextValue;
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WorkspaceAccessLine)));
+    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(Step)));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -55,6 +62,9 @@ it("shows the missing file access with the way to change it, and nothing once th
   await act(async () => { change?.click(); await Promise.resolve(); });
   expect(container.textContent).toContain("hosting-form");
 
+  await show("gone-from-this-pc");
+  expect(container.textContent).toContain("threads.humanStep.workspaceClosed");
+
   await show("reports-read");
-  expect(container.textContent).toBe("");
+  expect(container.textContent).toBe("send-ready");
 });

@@ -318,7 +318,7 @@ class AttachBody(_Body):
         description="The settings the host chose for it, written before it goes live there.",
     )
     expected_last_entry_number: int | None = Field(
-        default=None, description="With `settings`: the last entry the host saw."
+        default=None, description="The last entry the host saw: the attach is conditional on it."
     )
 
 

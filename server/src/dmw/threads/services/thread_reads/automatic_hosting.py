@@ -228,9 +228,6 @@ class AutomaticHosting:
                 "permission_profile": suggested_profile(
                     listing.permission_profiles, profile, listing.workspace_file_steps
                 ),
-                "fallback_routes": tuple(
-                    fallback for fallback in settings.fallback_routes if fallback != route
-                ),
                 "reply_tools": (
                     settings.reply_tools.model_copy(update={"dmw": []})
                     if drops_tools

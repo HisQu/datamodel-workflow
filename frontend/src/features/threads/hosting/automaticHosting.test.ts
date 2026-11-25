@@ -93,11 +93,25 @@ it("takes over with the chosen route and profile in the acceptance itself", asyn
   const theirs = { threadId: "thread-1", state: "live", lastEntryNumber: 9, bindings: {}, settings: { ...settings, fallback_routes: [], reply_tools: { dmw: [] } } } as unknown as ThreadOverview;
   const desk = { kind: "agent", agent_id: "codex", model_id: "fictional-luna" } as const;
 
-  await takeOver("offer-1", theirs, { connectorId: "desk-pc", route: desk, permissionProfile: "mine", fallbackRoutes: [], dropsDefaultReplyTools: false }, 9);
+  await takeOver("offer-1", theirs, { connectorId: "desk-pc", route: desk, permissionProfile: "mine", fallbackRoutes: [], dropsDefaultReplyTools: false });
   vi.mocked(readAutomaticHost).mockResolvedValue({ connectorId: "office-pc", route, settings, lastEntryNumber: null });
   await expect(takeOverAutomatically("offer-2", theirs, 9)).resolves.toBe(true);
 
   expect(changeThreadSettings).not.toHaveBeenCalled();
   expect(acceptHostOffer).toHaveBeenNthCalledWith(1, "offer-1", "desk-pc", 9, expect.objectContaining({ route: desk, permission_profile: "mine" }));
   expect(acceptHostOffer).toHaveBeenNthCalledWith(2, "offer-2", "office-pc", 9, settings);
+});
+
+// Spec: Sol r1 on e4e54e4ba, R2 and R6: a server choice made on another entry than the taker confirmed is no choice, and
+// going live with no settings change is still conditional on the entry the server chose at.
+it("takes no automatic choice made on another entry and attaches conditionally without a settings change", async () => {
+  const theirs = { threadId: "thread-1", state: "live", lastEntryNumber: 9, bindings: {}, settings } as unknown as ThreadOverview;
+  vi.mocked(readAutomaticHost).mockResolvedValue({ connectorId: "office-pc", route, settings, lastEntryNumber: 10 });
+  await expect(takeOverAutomatically("offer-3", theirs, 9)).resolves.toBe(false);
+  expect(acceptHostOffer).not.toHaveBeenCalled();
+
+  vi.mocked(readThread).mockResolvedValue(saved);
+  vi.mocked(readAutomaticHost).mockResolvedValue({ connectorId: "office-pc", route, settings: null, lastEntryNumber: 4 });
+  await runOnOwnConnector("thread-1");
+  expect(attachConnector).toHaveBeenCalledExactlyOnceWith("thread-1", "office-pc", { settings: null, lastEntryNumber: 4 });
 });

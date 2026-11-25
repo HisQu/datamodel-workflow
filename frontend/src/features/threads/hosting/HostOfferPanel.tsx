@@ -71,7 +71,7 @@ export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress
   };
   const takeOverWith = (choice: HostingChoice) => {
     submit(async () => {
-      await takeOver(offerId, overview, choice, lastEntryNumber);
+      await takeOver(offerId, overview, choice);
       leave();
     });
   };

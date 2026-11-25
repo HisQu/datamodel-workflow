@@ -125,6 +125,10 @@ class Hosting:
             # One decision (Sol S3): any entry after the settings, a close too, voids it.
             if written is not None and view.last_number != written.number:
                 raise log_conflict(view.last_number)
+            # Without settings, the host's choice holds only on the log they saw (Sol r1 on
+            # e4e54e4ba, R6): another tab's attach or change meanwhile refuses it.
+            if written is None and expected_last_entry not in {None, view.last_number}:
+                raise log_conflict(view.last_number)
             require_host(view, actor)
             if _live_on(view) == connector_id:
                 return None

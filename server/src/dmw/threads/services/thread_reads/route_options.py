@@ -335,14 +335,14 @@ def _opens_workspace_to_tools(profile: ProfileReport | None) -> bool:
 async def require_workspace_open_to_tools(storage: ThreadsStorage, view: PathView) -> None:
     """A path in the host's workspace is taken only while the Run's permission profile, as the
     host's connector last reported it, opens the workspace to tools (Q-81): else the tool that
-    reads it is refused later. With no PC or report, or a profile the PC doesn't list, the
-    turn's own checks decide (`ensure_capable`, the connector's admission)."""
+    reads it is refused later; a profile the PC no longer lists opens nothing. With no PC or
+    report, the turn's own checks decide (`ensure_capable`, the connector's admission)."""
     stored = await stored_report(storage, view)
     if stored is None:
         return
     name = view.settings.permission_profile
     profile = next((p for p in stored.report.permission_profiles if p.name == name), None)
-    if profile is None or _opens_workspace_to_tools(profile):
+    if _opens_workspace_to_tools(profile):
         return
     raise DmwError(
         ErrorCode.CAPABILITY_MISMATCH,

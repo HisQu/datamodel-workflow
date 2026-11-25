@@ -93,6 +93,26 @@ async def test_the_host_moves_a_live_thread_to_another_of_their_pcs(world: World
     )
 
 
+async def test_an_attach_without_settings_holds_only_on_the_entry_the_host_saw(
+    world: World,
+) -> None:
+    """Sol r1 on e4e54e4ba, R6: the host's choice of PC, with no settings change, is made on
+    the log they saw; another tab's attach meanwhile refuses it instead of moving the Run."""
+    thread_id = await _start(world, with_workflow=False)
+    laptop = _second_pc(world)
+    seen = (await world.threads.runner.load(thread_id)).view.last_number
+
+    async with connected(world), connected(world, connector_id=laptop):
+        await world.threads.hosting.attach(thread_id, laptop, world.host)
+        with pytest.raises(DmwError) as refused:
+            await world.threads.hosting.attach(
+                thread_id, world.connector_id, world.host, expected_last_entry=seen
+            )
+    assert refused.value.code is ErrorCode.THREAD_LOG_CONFLICT
+    after = await world.threads.runner.load(thread_id)
+    assert after.view.attached_connector == str(laptop)
+
+
 async def test_a_turn_open_on_the_pc_it_leaves_holds_the_move(world: World) -> None:
     thread_id = await _start(world, with_workflow=True)
     laptop = _second_pc(world)

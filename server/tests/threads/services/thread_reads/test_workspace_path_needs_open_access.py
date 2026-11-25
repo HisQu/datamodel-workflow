@@ -1,7 +1,7 @@
 """Spec: Q-81 with the Sol audit at 18dcf7e58, item 4: a step's path in the host's workspace is
 taken only while the Run's permission profile, as its PC last reported it, opens the workspace
 to tools; otherwise the tool that reads it would be refused later. The refusal names what is
-missing. With no report, or a profile the PC doesn't list, the turn's own checks decide.
+missing; a profile the PC no longer lists opens nothing. With no report, the turn decides.
 Fictional data, a stand-in for the report store."""
 
 from __future__ import annotations
@@ -60,6 +60,7 @@ async def test_a_workspace_path_is_refused_while_the_runs_profile_keeps_the_work
     assert refused.value.details["missing"] == ["item_tools_workspace"]
 
     await require_workspace_open_to_tools(_storage("read"), _view())
-    # No report, or a profile the PC doesn't list: the turn's own checks decide.
+    # No report: the turn's own checks decide. A profile the PC no longer lists: refused.
     await require_workspace_open_to_tools(_storage(None), _view())
-    await require_workspace_open_to_tools(_storage("none"), _view("not-on-this-pc"))
+    with pytest.raises(DmwError):
+        await require_workspace_open_to_tools(_storage("read"), _view("not-on-this-pc"))

@@ -1725,7 +1725,7 @@
               {"type": "integer"},
               {"type": "null"}
             ],
-            "description": "With `settings`: the last entry the host saw.",
+            "description": "The last entry the host saw: the attach is conditional on it.",
             "title": "Expected Last Entry Number"
           },
           "settings": {
