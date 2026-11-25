@@ -31,10 +31,17 @@ function reportedModels(route: TurnRoute, connector: ListedConnector): readonly 
     : connector.status.apiRoutes.find((api) => api.routeId === route.route_id)?.models;
 }
 
-/** The PC that knows the route's names: one that names its LLM, else one that has its agent or API route. */
-function reportingConnector(route: TurnRoute, connectors: readonly ListedConnector[]): ListedConnector | undefined {
+/**
+ * The PC that knows the route's names: the one the Run runs on, as the "Runs with" row reads it
+ * there; else one that names its LLM; else one that has its agent or API route.
+ */
+function reportingConnector(route: TurnRoute, connectors: readonly ListedConnector[], runsOn: string | null): ListedConnector | undefined {
   const reporting = connectors.filter((connector) => reportedModels(route, connector) !== undefined);
-  return reporting.find((connector) => reportedModels(route, connector)?.some((model) => model.modelId === route.model_id) === true) ?? reporting[0];
+  return (
+    reporting.find((connector) => connector.connectorId === runsOn) ??
+    reporting.find((connector) => reportedModels(route, connector)?.some((model) => model.modelId === route.model_id) === true) ??
+    reporting[0]
+  );
 }
 
 /**
@@ -43,9 +50,10 @@ function reportingConnector(route: TurnRoute, connectors: readonly ListedConnect
  */
 export function useRouteName(route: TurnRoute | null): string | null {
   const { t } = useTranslation();
-  const { currentUserId } = useThreadContext();
+  const { currentUserId, overview } = useThreadContext();
   const load = useCallback(() => connectorsNamingRoutes(currentUserId), [currentUserId]);
   const { state } = useLoad(load);
   if (route === null) return null;
-  return llmLabel(route, state.status === "loaded" ? reportingConnector(route, state.value) : undefined, t);
+  const runsOn = overview.state === "live" ? overview.attachedConnector : null;
+  return llmLabel(route, state.status === "loaded" ? reportingConnector(route, state.value, runsOn) : undefined, t);
 }
