@@ -187,11 +187,11 @@
 }
 
 .app-action-link {
-  color: var(--app-accent);
+  color: var(--app-link-color);
 }
 
 .app-action-link:hover:not(:disabled) {
-  color: var(--app-accent-hover);
+  color: var(--app-link-hover-color);
 }
 
 .app-action-link-muted {
@@ -223,7 +223,7 @@
 }
 
 .app-text-accent {
-  color: var(--app-accent);
+  color: var(--app-link-color);
 }
 
 .app-change-added {

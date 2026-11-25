@@ -12,10 +12,13 @@
   --app-border-strong: #9f9476;
   --app-overlay: rgba(58, 49, 31, 0.45);
 
-  /* Links read in the accent: drawn toward the text so they keep 4.5:1 on every retro surface (cutover walk of 25 Nov:
-     #768f59 measured 3.2:1 on the card, 3.0:1 on the page). */
-  --app-accent: #5d6844;
-  --app-accent-hover: #52563b;
+  --app-accent: #768f59;
+  --app-accent-hover: #667b4d;
+  /* Text in the accent, drawn toward the text so it keeps 4.5:1 on every retro surface; the accent itself still fills
+     the controls, whose dark labels need it light (cutover walk of 25 Nov: links in #768f59 measured 3.2:1 on the card,
+     3.0:1 on the page). */
+  --app-link-color: #5d6844;
+  --app-link-hover-color: #52563b;
   --app-accent-soft: #e3ebd7;
   --app-accent-contrast: #f7f4e8;
 

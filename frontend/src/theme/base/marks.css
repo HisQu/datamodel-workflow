@@ -83,7 +83,7 @@
 }
 
 /* A statement card's kind as Daniel's card head shows it: filled in its family's colour; a conclusion's dashed. The
-   fill is the colour a fifth darker, so its white lettering keeps 4.5:1 in every theme (cutover walk of 25 Nov: RG's
+   fill is the colour a fifth darker, so its white lettering keeps 4.5:1 in every theme (cutover walk of 25 Nov: a project's
    green, grey, amber and orange measured 3.5 to 4.4:1 undarkened; 5.1:1 at worst now). */
 .app-mark-chip-filled,
 .app-mark-chip-filled * {
@@ -118,7 +118,7 @@
 }
 
 /* A card of a kind takes its colour on the leading edge as the theme draws a mark's line, so the edge keeps 3:1 on dark
-   surfaces too (cutover walk of 25 Nov: RG's purple measured 2.6:1 on dark and neon). The colour comes as the card's
+   surfaces too (cutover walk of 25 Nov: a project's purple measured 2.6:1 on dark and neon). The colour comes as the card's
    own `--mark-color`; a card without one keeps the border's. */
 .app-statement-card[style*="--mark-color"] {
   border-inline-start-color: color-mix(in srgb, var(--mark-color) var(--app-mark-stroke), var(--app-text));
