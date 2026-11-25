@@ -73,6 +73,20 @@ describe("the agents' models before the first turn (CN-4)", () => {
     expect(offered()).toEqual(["fake-model-a", "fake-model-b", "fake-model-c"]);
   });
 
+  // Spec: Sol R1 S1: an unattended check never takes a working agent out of use.
+  it("stay as last seen, the agent ready, when such a check's probe session fails", async () => {
+    const hour = 60 * 60_000;
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    await reporter.observeUnknownModels();
+    useFakeAgent("session_new_refused");
+
+    await reporter.observeStaleModels(hour, Date.now() + hour);
+
+    expect(reporter.agentIsReady("fake")).toBe(true);
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000011").agents[0]?.models.map((model) => model.model_id)).toEqual(["fake-model-a", "fake-model-b"]);
+  });
+
   it("count an agent that opens sessions signed out as not logged in, by its own login report (F86)", async () => {
     const statusAfterStart = async (scenario: string) => {
       const { reporter } = reporterFor("", listed, {});

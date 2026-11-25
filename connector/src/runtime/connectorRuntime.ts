@@ -272,9 +272,10 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const stopWatchingFacts = reporter.watchFactStore(factStoreCheckMilliseconds);
     const stopWatchingPrograms = reporter.watchAgentPrograms(agentProgramCheckMilliseconds);
     // LLMs released while it runs reach the pickers without a refresh: idle agents probed again,
-    // and GTA asked, which lists a route anew once its own recheck time passed.
+    // and GTA asked, which lists a route anew once its own recheck time passed. Half the interval
+    // as the age, so a probe that ended just after one check is due at the next (Sol R1 S4).
     const stopWatchingModels = repeatWithoutOverlap(modelCheckMilliseconds, async () => {
-      await reporter.observeStaleModels(modelCheckMilliseconds);
+      await reporter.observeStaleModels(modelCheckMilliseconds / 2);
       await reporter.refreshApiRoutes();
     }, () => { logger.log("warn", "model_check_failed", {}); });
     let hubState: HubConnectionState = "idle";

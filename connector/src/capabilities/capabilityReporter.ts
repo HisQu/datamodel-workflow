@@ -170,24 +170,23 @@ export class CapabilityReporter implements AgentObservations {
   }
 
   /**
-   * For LLMs released while the connector runs (discover-provider-facts; Johannes, 25 Nov): one probe
-   * session, as at start, for each ready agent whose LLMs no session showed for `olderThanMilliseconds`.
-   * An agent in use costs nothing: its turns' sessions keep them current.
+   * For LLMs released while the connector runs (discover-provider-facts; Johannes, 25 Nov): one unattended probe
+   * session, as at start, per ready agent no session (a turn's included) showed LLMs of for `olderThanMilliseconds`.
    */
   async observeStaleModels(olderThanMilliseconds: number, now: number = Date.now()): Promise<void> {
     const stale = [...this.agents].filter(([id, state]) => this.agentIsReady(id) && (state.modelsObservedAt === null || now - Date.parse(state.modelsObservedAt) >= olderThanMilliseconds));
-    for (const [id] of stale) await this.refreshAgent(id);
+    for (const [id] of stale) await this.refreshAgent(id, true, true);
   }
 
-  /** One probe session, and with `readingCatalogue` the agent's model catalogue beside it. */
-  private async refreshAgent(id: string, readingCatalogue = true): Promise<void> {
+  /** One probe session, the agent's catalogue beside it with `readingCatalogue`; an `unattended` one that fails changes nothing. */
+  private async refreshAgent(id: string, readingCatalogue = true, unattended = false): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
     // The catalogue is reported as soon as it is read, whatever the probe session does.
     const catalogueRead = readingCatalogue
       ? this.readCatalogue(id, agent).then((catalogue) => {
           const known = this.agents.get(id);
-          if (known === undefined) return;
+          if (known === undefined || (unattended && catalogue.kind === "failed")) return;
           known.catalogue = catalogue;
           this.notifyChange();
         })
@@ -204,7 +203,8 @@ export class CapabilityReporter implements AgentObservations {
       const state = this.agents.get(id);
       if (state !== undefined) state.observedStatus = null;
       this.observeFreshSession(id, refreshed.configOptions);
-    } else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
+    } else if (unattended) this.dependencies.probeOptions.logger?.log("warn", "model_check_failed", { agent_id: id, outcome: refreshed.kind });
+    else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
     else this.observeStatus(id, "failed", refreshed.detail);
   }
 
