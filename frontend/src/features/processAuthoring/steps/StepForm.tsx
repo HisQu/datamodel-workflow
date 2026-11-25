@@ -20,7 +20,7 @@ import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import AgentStepFields from "./AgentStepFields";
 import Section from "../../../ui/forms/Section";
 import HumanStepFields from "./HumanStepFields";
-import { newPromptEdit, NO_PROMPT, promptDraftOf, type PromptDraft } from "./promptDraft";
+import { newPromptEdit, NO_PROMPT, promptDraftOf, stepAsWritten, type PromptDraft } from "./promptDraft";
 import { newStepDefinition, STEP_FORM_KINDS, stepContentOf, withAgentInstructions, withKind } from "./stepDefinitions";
 import ToolStepFields from "./ToolStepFields";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
@@ -123,7 +123,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
             size="regular"
           />
           <span className="app-text-muted flex-1 text-xs">{t(`authoring.step.kindHints.${step.kind}`)}</span>
-          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "step", step.name, base?.reference ?? null, content)); }}>
+          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "step", step.name, base?.reference ?? null, stepAsWritten(step, prompt, instructions, { prompt: step.name, instructions: instructionsName }))); }}>
             {t("authoring.step.withAgent")}
           </AppButton>
         </div>

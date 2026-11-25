@@ -1,5 +1,5 @@
 {
-  "connectors": ["contributor"],
+  "connectors": ["administrator"],
   "minutes": 40,
   "seed": "staged-over-api:tests.e2e.hand_authoring_world",
   "segments": [
@@ -20,7 +20,7 @@
           "within": 60000
         }
       ],
-      "as": "contributor"
+      "as": "administrator"
     },
     {
       "actions": [
@@ -61,7 +61,7 @@
           "within": 1800000
         }
       ],
-      "as": "contributor",
+      "as": "administrator",
       "locale": "en-GB"
     }
   ]

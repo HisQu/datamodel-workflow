@@ -135,6 +135,38 @@ def test_improve_this_process_merges_the_described_label_list_change(
     assert project.own("label_list") == at(item, "new"), "the next Run reads the new label list"
 
 
+def test_ask_the_agent_finds_improve_this_process_for_the_kinds_it_proposes(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """Spec: F37, ADR-0031 D3 and authoring-ui AU-2: "Ask the agent" starts the project's
+    "Improve this process", found by its purpose `change_process`, wherever its proposal step
+    can propose the item's kind. The web asks the server which Workflows give that kind; the
+    answer reads the Workflow's exports, so the proposal's change set must be one of them, or
+    the agent is never offered (Sol R1 S1)."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    improve = project.library_reference(IMPROVE)
+    listed = demo.get(f"/projects/{demo.project_id}/content/workflows")
+    assert [
+        at(entry, "purpose")
+        for entry in each(listed, "workflows")
+        if at(entry, "reference") == improve
+    ] == ["change_process"]
+    for kind in ("StepDefinition", "Artifact", "Skill", "Tool", "Workflow", "LabelList"):
+        prepared = demo.post(
+            f"/projects/{demo.project_id}/content/prepare",
+            {
+                "version": None,
+                "wanted_output": {"type": f"https://w3id.org/hisqu/dmw/process#{kind}"},
+            },
+            status=200,
+        )
+        offered = [
+            at(entry, "reference") for entry in each(at(prepared, "preparation"), "workflows")
+        ]
+        assert improve in offered, kind
+
+
 def test_edit_an_item_merges_the_persons_edit(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:

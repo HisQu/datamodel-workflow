@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { newPromptEdit } from "./promptDraft";
+import { newPromptEdit, promptDraftOf, stepAsWritten } from "./promptDraft";
+import { newStepDefinition } from "./stepDefinitions";
 
 // Spec: reviews.md R-3, B6. An empty description is no description: the server's shapes say
 // what that means for the merge, instead of a refused save.
@@ -16,5 +17,21 @@ describe("newPromptEdit", () => {
     expect(newPromptEdit({ ...draft, description: "Reads one fictional document." }, "fallback")).toMatchObject({
       content: { description: "Reads one fictional document." },
     });
+  });
+});
+
+// Spec: "Ask the agent" carries what the person is editing now, unsaved edits included (the 25 Nov brief; Sol R1 S3):
+// a stored agent step's task written in the form, not yet saved as a prompt, is part of the step the agent is asked about.
+describe("stepAsWritten", () => {
+  const step = { ...newStepDefinition("agent", "Annotate"), prompt: "prompt-1@a" };
+  const names = { prompt: "Annotate", instructions: "Annotate: instructions" };
+
+  it("puts a prompt written in the form in the step, where its version will be pinned", () => {
+    const written = { kind: "new", itemId: "01a18800-0000-7000-8000-000000000002", name: "", description: "", text: "Mark every fictional place." } as const;
+    expect(stepAsWritten(step, written, null, names)).toMatchObject({ kind: "step", definition: { prompt: { kind: "prompt", name: "Annotate", text: "Mark every fictional place." } } });
+  });
+
+  it("keeps a chosen prompt's version", () => {
+    expect(stepAsWritten(step, promptDraftOf("prompt-1@a"), null, names)).toMatchObject({ definition: { prompt: "prompt-1@a" } });
   });
 });
