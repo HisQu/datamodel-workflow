@@ -276,7 +276,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // as the age, so a probe that ended just after one check is due at the next (Sol R1 S4).
     const stopWatchingModels = repeatWithoutOverlap(modelCheckMilliseconds, async () => {
       await reporter.observeStaleModels(modelCheckMilliseconds / 2);
-      await reporter.refreshApiRoutes();
+      await reporter.refreshApiRoutes(false, true);
     }, () => { logger.log("warn", "model_check_failed", {}); });
     let hubState: HubConnectionState = "idle";
     hub.onStateChange((state) => {

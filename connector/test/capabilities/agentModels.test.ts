@@ -3,8 +3,12 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { useFakeAgent } from "../support/fixtures.js";
-import { listed, reporterFor } from "../support/reporterFixtures.js";
+import { ApiRouteReports } from "../../src/capabilities/apiRouteReports.js";
+import { JsonRpcError } from "../../src/gta/jsonRpcConnection.js";
+import { LocalFirstApiKeyResolver } from "../../src/secrets/apiKeyResolver.js";
+import { testConfiguration, useFakeAgent } from "../support/fixtures.js";
+import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
+import { fakeGta, listed, reporterFor } from "../support/reporterFixtures.js";
 
 describe("the agents' models before the first turn (CN-4)", () => {
   // Spec: F106 Design C reports the default model and offered efforts from the same probe/session, with no invented values.
@@ -112,5 +116,25 @@ describe("the agents' models before the first turn (CN-4)", () => {
 
     const agent = reporter.buildReport("0192f0d0-0000-7000-8000-000000000007").agents[0];
     expect(agent).toMatchObject({ status: "failed", problem: { detail: "the probe session failed unexpectedly" } });
+  });
+});
+
+// Spec: Sol R2 N1: an unattended check that GTA fails keeps a route as last discovered.
+describe("the API routes' LLMs between checks", () => {
+  it("stay as last discovered when GTA fails an unattended check, and an attended one reports the failure", async () => {
+    let failing = false;
+    const gta = { ...fakeGta(listed), discover: () => (failing ? Promise.reject(new JsonRpcError(-32001, "refused", { gta_code: "authentication" })) : Promise.resolve(listed)) };
+    const store = new InMemorySecretStore();
+    store.write("fictional-key", "fictional-key-value-not-real");
+    const routes = new ApiRouteReports({ configuration: testConfiguration(""), apiKeys: new LocalFirstApiKeyResolver(store), gta });
+    await routes.discoverAll();
+    const before = routes.reports("0192f0d0-0000-7000-8000-000000000012");
+    failing = true;
+
+    await routes.discoverAll(false, true);
+    expect(routes.reports("0192f0d0-0000-7000-8000-000000000012")).toEqual(before);
+
+    await routes.discoverAll(false);
+    expect(routes.reports("0192f0d0-0000-7000-8000-000000000012")[0]?.problem).not.toBeNull();
   });
 });

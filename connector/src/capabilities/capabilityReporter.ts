@@ -199,9 +199,9 @@ export class CapabilityReporter implements AgentObservations {
       ),
     ]);
     if (refreshed.kind === "observed") {
-      // A session opened, so an earlier login request or failure no longer holds.
+      // A session opened, so an earlier status no longer holds; one set during an unattended probe, which started ready, stands.
       const state = this.agents.get(id);
-      if (state !== undefined) state.observedStatus = null;
+      if (state !== undefined && !unattended) state.observedStatus = null;
       this.observeFreshSession(id, refreshed.configOptions);
     } else if (unattended) this.dependencies.probeOptions.logger?.log("warn", "model_check_failed", { agent_id: id, outcome: refreshed.kind });
     else if (refreshed.kind === "not_logged_in") this.observeStatus(id, "not_logged_in", "The agent asks for a login.");
@@ -209,8 +209,8 @@ export class CapabilityReporter implements AgentObservations {
   }
 
   /** Every API route from GTA, reported when changed; `force` lists again past GTA's cache, as after a new key. */
-  async refreshApiRoutes(force = false): Promise<void> {
-    await this.reportIfChanged(() => this.apiRoutes.discoverAll(force));
+  async refreshApiRoutes(force = false, unattended = false): Promise<void> {
+    await this.reportIfChanged(() => this.apiRoutes.discoverAll(force, unattended));
   }
 
   /**
