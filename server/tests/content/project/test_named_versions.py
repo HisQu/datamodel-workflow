@@ -117,7 +117,8 @@ def test_a_new_workflow_under_a_pinned_librarys_name_is_the_projects_own_version
     """Spec: WN-3c. A project can't write the library: the creation stays one, of the
     project's own version, with the library version added to its `derived_from` where it
     derives from nothing else; one Save as Workflow made keeps the Thread entry it was saved
-    at as its only source."""
+    at as its only source. Both are recorded as changing that library version, which their
+    review compares them with (ADR-0037 D7)."""
     reviewing, modelling = _held("Review annotations", LIBRARY), _held("Model the domain", LIBRARY)
     item_id = ItemId.generate()
     saved = _workflow("Model the domain", derived_from=f"{ItemId.generate()}#7")
@@ -129,9 +130,11 @@ def test_a_new_workflow_under_a_pinned_librarys_name_is_the_projects_own_version
 
     assert edits == (
         CreateItem(
-            _workflow("Review annotations", derived_from=[str(reviewing.reference)]), item_id
+            _workflow("Review annotations", derived_from=[str(reviewing.reference)]),
+            item_id,
+            library_source=reviewing.reference,
         ),
-        CreateItem(saved),
+        CreateItem(saved, library_source=modelling.reference),
     )
 
 

@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
     from dmw.content.domain.collections import CollectionRecord
+    from dmw.content.process.definition_context import BlobReader
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
@@ -69,10 +70,12 @@ class ProjectChangeSetReads:
             store = self._context.open_store(collection.collection_id)
             head = displayed_head_of(store, record)
             base = diff_base(store, record, head, self._context.main_branch)
-            # What a library edit is compared with, in the libraries pinned at the head (D7).
-            libraries = searched_modules(
-                self._context, CollectionVersionRef(collection.collection_id, head), store
-            )
+
+            def read_library_blob_at(commit: GitObjectId) -> BlobReader:
+                # What a library edit is compared with, as its commit's pins find it (D7).
+                at = CollectionVersionRef(collection.collection_id, commit)
+                return searched_modules(self._context, at, store).read_blob
+
             return ChangeSetDiff(
                 base=base,
                 head=head,
@@ -83,7 +86,7 @@ class ProjectChangeSetReads:
                     codec=self._context.item_files.rdf,
                     maximum_listed_triples=self._context.maximum_listed_diff_triples,
                     library_edits=library_edits(
-                        store, base=base, head=head, read_library_blob=libraries.read_blob
+                        store, base=base, head=head, read_library_blob_at=read_library_blob_at
                     ),
                 ),
             )

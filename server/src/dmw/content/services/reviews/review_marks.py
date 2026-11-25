@@ -150,11 +150,15 @@ class ReviewMarkService:
             base_files = {f.location: f.file.blob for f in list_item_files(store, versions.base)}
             head_files = {f.location: f.file.blob for f in list_item_files(store, versions.head)}
             touched = set(touched_items(store, versions.base, versions.head))
-            libraries = searched_modules(
-                self._context, CollectionVersionRef(collection_id, versions.head), store
-            )
             copies = library_edits(
-                store, base=versions.base, head=versions.head, read_library_blob=libraries.read_blob
+                store,
+                base=versions.base,
+                head=versions.head,
+                read_library_blob_at=lambda commit: (
+                    searched_modules(
+                        self._context, CollectionVersionRef(collection_id, commit), store
+                    ).read_blob
+                ),
             )
             modules: list[ModuleDiff] = []
             others: list[OtherItemChange] = []

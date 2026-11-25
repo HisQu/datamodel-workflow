@@ -103,12 +103,14 @@ def named_edits(
         holder = own.get(key)
         if holder is None:
             library = libraries().get(key)
-            if library is None or content.derivation_sources:
+            if library is None:
                 return edit
-            sources = (str(library.reference),)
+            # The project's own version of it, recorded so (`library_edits.py`), recording the
+            # library version where it derives from nothing else.
+            recorded = content.model_copy(update={"derived_from": (str(library.reference),)})
             return replace(
                 edit,
-                content=content.model_copy(update={"derived_from": sources}),
+                content=content if content.derivation_sources else recorded,
                 library_source=library.reference,
             )
         if edit.item_id is not None and any(
