@@ -66,8 +66,15 @@ def _preference(route: AgentRoute, report: CapabilityReport | None) -> list[str]
 def test_the_report_never_vetoes_a_preferred_level() -> None:
     """The report is a probe session's: a level it lacks goes alone, for the turn's session
     to offer or not (Sol r1 S1); one it lists brings the levels below it."""
-    assert _preference(STANDARD, _report("high", "xhigh")) == ["medium", "high"]
-    assert _preference(STANDARD, _report("low", "medium", "high")) == ["medium", "low", "high"]
+    assert _preference(STANDARD, _report("high", "xhigh")) == ["medium"]
+    assert _preference(STANDARD, _report("low", "medium", "high")) == ["medium", "low"]
+
+
+def test_standard_never_asks_for_more_than_the_persons_level() -> None:
+    """The installation's level applies only to a person without one: it never comes after
+    the person's ladder, where a session lacking theirs would run a higher one (Sol r2 R2-1)."""
+    for report in (_report("low", "medium", "high"), _report("high"), None):
+        assert "high" not in _preference(STANDARD, report)
 
 
 def test_standard_asks_for_the_preferred_level_then_the_reported_ones_below_it() -> None:
@@ -119,17 +126,17 @@ def test_a_chosen_level_whose_offer_is_unknown_is_left_to_the_pc() -> None:
 def test_without_reported_levels_the_preferred_ones_go_alone() -> None:
     """No report, an agent that lists none, or an LLM other than the default (whose levels
     the report does not list): the preferred levels go, for the PC to run where offered."""
-    assert _preference(STANDARD, _report()) == ["medium", "high"]
-    assert _preference(STANDARD, None) == ["medium", "high"]
+    assert _preference(STANDARD, _report()) == ["medium"]
+    assert _preference(STANDARD, None) == ["medium"]
     other_llm = STANDARD.model_copy(update={"model_id": "fake-model-b"})
-    assert _preference(other_llm, _report("low", "medium", "high")) == ["medium", "high"]
+    assert _preference(other_llm, _report("low", "medium", "high")) == ["medium"]
     default_llm = STANDARD.model_copy(update={"model_id": DEFAULT_LLM})
-    assert _preference(default_llm, _report("low", "medium")) == ["medium", "low", "high"]
+    assert _preference(default_llm, _report("low", "medium")) == ["medium", "low"]
 
 
 def test_the_picker_shows_the_first_preferred_level_the_report_lists() -> None:
-    assert standard_reasoning_effort(STANDARD, _report("high"), BOTH) == "high"
-    assert standard_reasoning_effort(STANDARD, _report(), BOTH) is None
+    assert standard_reasoning_effort(STANDARD, _report("low", "medium"), BOTH) == "medium"
+    assert standard_reasoning_effort(STANDARD, _report("high"), BOTH) is None
 
 
 def test_a_resumed_session_keeps_its_own_level() -> None:

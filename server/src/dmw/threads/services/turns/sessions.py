@@ -131,6 +131,14 @@ class StoredReport:
     received_at: datetime
 
 
+async def connector_report(
+    storage: ThreadsStorage, connector: str | None
+) -> CapabilityReport | None:
+    """The latest report of `connector`, if any: what a settings change is checked against."""
+    stored = None if connector is None else await storage.reports.find(ConnectorId.parse(connector))
+    return None if stored is None else stored.capability_report()
+
+
 async def stored_report(storage: ThreadsStorage, view: PathView) -> StoredReport | None:
     """The latest report of the Thread's attached connector, if any, read once per turn."""
     if view.attached_connector is None:
