@@ -27,6 +27,8 @@ vi.mock("./draft/FieldProblems", () => ({ default: () => null }));
 vi.mock("./similar/SimilarItemsPanel", () => ({ default: (props: Record<string, unknown>) => { observed.similar = props; return null; } }));
 vi.mock("./steps/AgentStepBehaviour", () => ({ default: () => null }));
 vi.mock("./steps/ToolStepFields", () => ({ default: () => null }));
+// The edited item is the project's own: it is replaced, not copied (`GET /content/items/{ref}/projects`).
+vi.mock("../../api/content/itemsApi", async (original) => ({ ...await original(), readItemProjects: vi.fn().mockResolvedValue(["fictional-project"]) }));
 vi.mock("./draft/AddToChangeSet", () => ({ default: (props: { commits: () => readonly CommitBuilder[] }) => { observed.commits = props.commits; return null; } }));
 
 const ITEM_ID = "0192f0e2-aaaa-7000-8000-000000000001";
@@ -38,13 +40,8 @@ const ARTIFACT: ArtifactContent = { kind: "artifact", name: "Fictional letters",
 let root: Root;
 let container: HTMLDivElement;
 
-/** The project's item listing, a fresh response per request: a form reads it more than once. */
-const listing = (items: { item_id: string; reference: string }[]) => vi.fn().mockImplementation(() => Promise.resolve(Response.json({ total_item_count: items.length, items })));
-
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  // The edited item is the project's own, on main as the form read it; a library's item is `itemEdits.test.ts`'s.
-  vi.stubGlobal("fetch", listing([{ item_id: ITEM_ID, reference: BASE.reference }]));
   observed.commits = null;
   observed.similar = null;
   container = document.createElement("div");
@@ -174,6 +171,9 @@ describe("authoring round trips", () => {
     if (step.kind !== "agent") throw new Error("fixture");
     const decoded = decodeProcessItemContent("step", { kind: "step", definition: { ...step, prompt: "prompt@1", agent_instructions: "instructions@1" } });
     if (decoded?.kind !== "step") throw new Error("fixture");
+    // A fresh response per request: the form reads the listing more than once.
+    const listing = (items: { item_id: string; reference: string }[]) => vi.fn().mockImplementation(() => Promise.resolve(Response.json({ total_item_count: items.length, items })));
+    vi.stubGlobal("fetch", listing([{ item_id: ITEM_ID, reference: BASE.reference }]));
     await mount(createElement(StepForm, { projectId: "fictional-project", options: OPTIONS, base: { ...BASE, definition: decoded.definition } }));
     await change("authoring.step.name · English", "Changed name");
     expect(await savedEdit()).toMatchObject({ operation: "replace", content: { definition: { name: "Changed name", agent_instructions: "instructions@1" } } });

@@ -1,11 +1,13 @@
 import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { itemKindClass, requireProcessTerms } from "../../../../api/content/processTermWords";
+import { getItemVersionById } from "../../../../api/content/itemsApi";
 import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
 import { refusalOfProblem } from "../../../../api/access/decisions";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
-import { parseCollectionVersionRef } from "../../../../shared/references/contentReferences";
+import { useProjects } from "../../../../projects/projectContext";
+import { parseCollectionVersionRef, parseDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import { WorkspaceLink, useWorkspace } from "../../../../shell/workspace";
@@ -46,6 +48,22 @@ async function makingWorkflows(projectId: string, itemKind: ItemIntent["itemKind
 }
 
 /**
+ * The version of the item `reference` names that `projectId` shows now: a change moved out of
+ * DMW's own project edits the version that project's pins hold, which may be older than the
+ * core's (Sol R1 S2). Where it shows none, or the read fails, the named version, which the save
+ * then refuses with its own reason.
+ */
+async function versionShownIn(projectId: string, reference: string): Promise<string> {
+  const itemId = parseDocumentVersionRef(reference)?.documentId;
+  if (itemId === undefined) return reference;
+  try {
+    return (await getItemVersionById(projectId, itemId, null)).reference;
+  } catch {
+    return reference;
+  }
+}
+
+/**
  * Making a new item or working on one (F37; SB-10 to SB-12, SB-16): one view for "New … with
  * the agent", "Ask the agent", "Write with the agent" and Edit. It offers the item's form (by
  * hand), the agent, and the Workflows module B would start that make the item's kind. The
@@ -78,7 +96,12 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const newThread = useNewThread(projectId);
   const preparation = useThreadPreparation();
   // The same work moves to the project the person names; an edit there makes that project's copy (IM-PROJECTS, 24 Nov).
-  const startIn = (target: string) => { preparation.prepare(intent.kind === "author" ? { ...intent, projectId: target, message } : { ...intent, projectId: target }, { inPlace: true }); };
+  const startIn = (target: string) => {
+    if (intent.kind === "author") preparation.prepare({ ...intent, projectId: target, message }, { inPlace: true });
+    else void versionShownIn(target, intent.item).then((item) => { preparation.prepare({ ...intent, projectId: target, item }, { inPlace: true }); });
+  };
+  const { selectedProject } = useProjects();
+  const basis = selectedProject?.status === "loaded" && selectedProject.value.project.projectId === projectId ? selectedProject.value.project.basis : null;
   const refused = submission.status === "failed" && submission.error.kind === "problem" ? refusalOfProblem(submission.error.problem.details) : null;
 
   if (newThread.status === "checking") return <LoadStatus state={{ status: "loading" }} loadingLabel={t("common.loading")} />;
@@ -88,15 +111,18 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
   const workflows = listing.value.workflows.filter((candidate) => candidate.purpose === null && listing.value.making.has(candidate.reference));
-  // An edit by hand is a Thread of the DMW library's "Edit an item" (ADR-0031 D2), which every
-  // project pins (ADR-0037 D6); where its pinned version lacks it, the edit goes straight to review. A new item by hand opens its form.
+  // An edit by hand is always a Thread of the DMW library's "Edit an item" (ADR-0031 D2), which
+  // every project pins (ADR-0037 D6), for a kind with an editor; a new item by hand opens its form.
   const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listing.value.workflows, "edit_item") : null;
-  const byHandOffered = intent.kind === "edit" ? hasHandEditor(intent.itemKind) : handPath !== null;
-  const workflow = workflows.find((candidate) => candidate.reference === way) ?? null;
-  const byHand = way === BY_HAND && byHandOffered;
+  const byHandOffered = intent.kind === "edit" ? editWorkflow !== null && hasHandEditor(intent.itemKind) : handPath !== null;
+  // A pinned DMW basis without it says so and offers the agent and the basis update (audit E3: a recovery, not a dead end).
+  const editWorkflowMissing = intent.kind === "edit" && editWorkflow === null && hasHandEditor(intent.itemKind);
+  const chosenWay = way === BY_HAND && !byHandOffered ? WITH_THE_AGENT : way;
+  const workflow = workflows.find((candidate) => candidate.reference === chosenWay) ?? null;
+  const byHand = chosenWay === BY_HAND;
   // "Bearbeiten …" (F116): the Thread view is the item's editor, with no choice of how before it.
   if (intent.kind === "edit" && intent.way === "by_hand" && byHandOffered) {
-    return <EditByHand intent={intent} title={authoringTitle(intent, t)} contentVersion={listing.value.version} inRun={editWorkflow !== null} requestKey={requestKey} onStarted={onStarted} />;
+    return <EditByHand intent={intent} title={authoringTitle(intent, t)} contentVersion={listing.value.version} requestKey={requestKey} onStarted={onStarted} />;
   }
 
   const start = () => {
@@ -125,12 +151,23 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           <WorkspaceLink route={appPaths.item(intent.item)} className="app-link" title={intent.item}>{intent.name}</WorkspaceLink>
         </p>
       ) : null}
+      {editWorkflowMissing ? (
+        <p className="text-sm" role="status">
+          {t("threads.prepare.author.noEditWorkflow")}
+          {basis?.updateChangeSetId == null ? null : (
+            <>
+              {" "}
+              <WorkspaceLink route={appPaths.review(basis.updateChangeSetId)} className="app-link">{t("projects.basis.update")}</WorkspaceLink>
+            </>
+          )}
+        </p>
+      ) : null}
       {/* "Bearbeiten im Thread" (F116) asks for the agent: no choice of how, no list of Workflows. */}
       {intent.kind === "edit" && intent.way === "with_the_agent" ? null : (
       <FieldGroup legend={t("threads.prepare.author.how")} className="space-y-2" disabled={starting}>
         <ChoiceCard
           name={`${requestKey}-way`}
-          checked={way === WITH_THE_AGENT}
+          checked={chosenWay === WITH_THE_AGENT}
           onChoose={() => { choose(WITH_THE_AGENT); }}
           title={t("threads.prepare.author.agent")}
           description={t("threads.prepare.author.agentHint")}
@@ -138,7 +175,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
         {byHandOffered ? (
           <ChoiceCard
             name={`${requestKey}-way`}
-            checked={way === BY_HAND}
+            checked={chosenWay === BY_HAND}
             onChoose={() => { choose(BY_HAND); }}
             title={t("threads.prepare.author.byHand")}
             description={t("threads.prepare.author.byHandHint")}
@@ -148,7 +185,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           <ChoiceCard
             key={candidate.reference}
             name={`${requestKey}-way`}
-            checked={way === candidate.reference}
+            checked={chosenWay === candidate.reference}
             onChoose={() => { choose(candidate.reference); }}
             title={candidate.name}
             description={candidate.description}
@@ -157,7 +194,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       </FieldGroup>
       )}
       {byHand && intent.kind === "edit" ? (
-        <EditByHand intent={intent} title={authoringTitle(intent, t)} contentVersion={listing.value.version} inRun={editWorkflow !== null} requestKey={requestKey} onStarted={onStarted} />
+        <EditByHand intent={intent} title={authoringTitle(intent, t)} contentVersion={listing.value.version} requestKey={requestKey} onStarted={onStarted} />
       ) : null}
       {byHand ? null : (
         <Field label={t("threads.prepare.author.message")} hint={workflow === null ? t("threads.prepare.author.messageHint") : t("threads.prepare.author.answerHint")}>
@@ -188,35 +225,15 @@ interface EditByHandProps {
   readonly title: string;
   /** The model version the preparation lists, which the Thread binds. */
   readonly contentVersion: string;
-  /** Whether the project runs the "Edit an item" Workflow; without it the edit goes straight into a change set for review. */
-  readonly inRun: boolean;
   readonly requestKey: string;
   readonly onStarted: (threadId: string) => void;
-}
-
-/**
- * The edit by hand: the item's editor, saved through the "Edit an item" step, or, in a project
- * whose pinned DMW library lacks that Workflow, straight into a change set, whose review then
- * decides it as any other (audit E3: a recovery, not a dead end).
- */
-function EditByHand(props: EditByHandProps) {
-  const { t } = useTranslation();
-  const commit = parseCollectionVersionRef(props.contentVersion)?.commit ?? null;
-  if (commit === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("threads.editStep.noItem")}</p>;
-  if (props.inRun) return <EditInRun {...props} contentCommit={commit} />;
-  return (
-    <div className="space-y-3">
-      <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.author.byHandWithoutRun")}</p>
-      <EditedItemEditor edited={editedItemOfIntent(props.intent)} projectId={props.intent.projectId} contentCommit={commit} carry={props.intent.carry ?? null} />
-    </div>
-  );
 }
 
 /**
  * The "Edit an item" step's view before its Thread: the save starts it, then the Thread opens in
  * place of the preparation, once the saved editor has left, so its draft guard has nothing to ask.
  */
-function EditInRun({ intent, title, contentCommit, requestKey, onStarted }: EditByHandProps & { readonly contentCommit: string }) {
+function EditByHand({ intent, title, contentVersion, requestKey, onStarted }: EditByHandProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState<string | null>(null);
   const beforeThread = useStepBeforeThread({ projectId: intent.projectId, title, edited: editedItemOfIntent(intent), requestKey });
@@ -234,10 +251,12 @@ function EditInRun({ intent, title, contentCommit, requestKey, onStarted }: Edit
   // Once per Thread: the page's own `onStarted` is new on each of its renders.
   const open = useEffectEvent((threadId: string) => { onStarted(threadId); });
   useEffect(() => { if (opened !== null) open(opened); }, [opened]);
+  const commit = parseCollectionVersionRef(contentVersion)?.commit ?? null;
   if (opened !== null) return <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.starting")}</p>;
+  if (commit === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("threads.editStep.noItem")}</p>;
   return (
     <ChangeSetStepContext.Provider value={step}>
-      <EditedItemEditor edited={editedItemOfIntent(intent)} projectId={intent.projectId} contentCommit={contentCommit} carry={intent.carry ?? null} />
+      <EditedItemEditor edited={editedItemOfIntent(intent)} projectId={intent.projectId} contentCommit={commit} carry={intent.carry ?? null} />
     </ChangeSetStepContext.Provider>
   );
 }

@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { ApiSchema } from "../../../api/apiSchema";
 import { itemReferenceAt, readChangeSetHead, type ItemEdit } from "../../../api/content/changeSetsApi";
+import { readItemProjects } from "../../../api/content/itemsApi";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import { newItemId } from "../../../shared/references/itemIds";
 
@@ -75,6 +76,8 @@ export function derivationOf(chosenWithin: string | null, otherwiseWithin: strin
  * the target derives is derived: where the person chose it, or where the project holds the
  * item neither at that head nor on `main`. Saved again, as after a save whose answer failed,
  * it is derived again under the same copy ID, which the server continues (ADR-0037 D7).
+ * Another kind's draft of a library's item, which the project can't replace, is created as
+ * the project's copy under `copyAs`; a later save changes that copy.
  */
 export async function itemEditAt(projectId: string, head: string | null, target: ItemTarget, content: ApiSchema<"ItemContent">): Promise<ItemEdit> {
   const atHead = head === null ? null : await itemReferenceAt(projectId, head, target.itemId);
@@ -85,15 +88,31 @@ export async function itemEditAt(projectId: string, head: string | null, target:
   if (target.base !== null && target.derivation !== null && (target.derivation.chosen || (await heldNowhere()))) {
     return { operation: "derive", source: target.base, content, within: target.derivation.within, item_id: target.derivation.itemId };
   }
-  if (target.base !== null && target.derivation === null && target.copyAs !== undefined && (await heldNowhere())) {
+  if (target.base !== null && target.derivation === null && target.copyAs !== undefined && atHead === null && !(await isOwnItem(projectId, target.base))) {
     // Saved again, the copy is the change set's or, once merged, main's: its next version.
     const copy = (head === null ? null : await itemReferenceAt(projectId, head, target.copyAs)) ?? (await itemReferenceAt(projectId, null, target.copyAs));
-    if (copy === null) return { operation: "create", item_id: target.copyAs, content };
-    return { operation: "replace", item_id: target.copyAs, content, based_on: parseDocumentVersionRef(copy)?.version ?? null };
+    if (copy !== null) return { operation: "replace", item_id: target.copyAs, content, based_on: parseDocumentVersionRef(copy)?.version ?? null };
+    return { operation: "create", item_id: target.copyAs, content: copiedFrom(content, target.base) };
   }
   const shown = target.base === null ? null : parseDocumentVersionRef(target.base)?.version ?? null;
   const basedOn = (atHead === null ? null : parseDocumentVersionRef(atHead)?.version) ?? shown;
   return { operation: "replace", item_id: target.itemId, content, based_on: basedOn };
+}
+
+/**
+ * Whether `reference` is this project's own item, merged or still in a change set, rather than
+ * one of a library it pins: Content names an item's own project first among those that show it
+ * (`GET /content/items/{reference}/projects`, Q-37).
+ */
+export async function isOwnItem(projectId: string, reference: string, signal?: AbortSignal): Promise<boolean> {
+  return (await readItemProjects(reference, signal))[0] === projectId;
+}
+
+/** A copy's content: an artifact lists the exact version it was made from in `derived_from` (processes.md, the artifact item kind). */
+function copiedFrom(content: ApiSchema<"ItemContent">, source: string): ApiSchema<"ItemContent"> {
+  if (content.kind !== "artifact") return content;
+  const sources = content.derived_from;
+  return sources.includes(source) ? content : { ...content, derived_from: [...sources, source] };
 }
 
 /** The version an item has at a change set's head now, such as the step a form just saved. */

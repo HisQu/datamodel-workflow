@@ -180,10 +180,10 @@ it("offers for a new prompt the Workflows module B would start that make one, af
   }
 });
 
-// Spec: audit E3, "A project lacking its edit Workflow gets an explicit recovery, not a dead end": an edit by hand in a
-// project whose pinned DMW library has no "Edit an item" still shows the item's editor, saved straight into a change
-// set for review, and says so; it never falls through to the agent's Thread.
-it("offers the editor with a straight-to-review save where the project runs no \"Edit an item\" Workflow", async () => {
+// Spec: audit E3, "A project lacking its edit Workflow gets an explicit recovery, not a dead end", within ADR-0031 D2
+// (every edit is a step of a Run) and ADR-0037 D6 (no bare form outside a Thread): an edit by hand in a project whose
+// pinned DMW basis has no "Edit an item" says why, shows no editor, and leaves the agent chosen with its message.
+it("says why an edit by hand is missing and offers the agent where the project runs no \"Edit an item\" Workflow", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.mocked(listWorkflows).mockResolvedValueOnce({ version: "project@model", workflows: [] });
   const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "tool", item: "tool-1@a", name: "Fictional tool", way: "by_hand" } as const;
@@ -194,9 +194,10 @@ it("offers the editor with a straight-to-review save where the project runs no \
   const root = createRoot(container);
   try {
     await act(async () => { root.render(inChosenProject(withWorkspace(createElement(RouterProvider, { router }), router), "fictional-project", MAY_PROPOSE)); await new Promise((resolve) => setTimeout(resolve, 0)); });
-    expect(container.textContent).toContain("threads.prepare.author.byHandWithoutRun");
-    expect(button(container, "type")).toBeTruthy();
-    expect(container.textContent).not.toContain("threads.prepare.author.message");
+    expect(container.textContent).toContain("threads.prepare.author.noEditWorkflow");
+    expect([...container.querySelectorAll("button")].some((candidate) => candidate.textContent === "type")).toBe(false);
+    expect(container.textContent).not.toContain("threads.prepare.author.byHand");
+    expect(container.textContent).toContain("threads.prepare.author.message");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();

@@ -560,12 +560,12 @@
       "byHandHint": "Open the item's form here. Saving proposes a change set for review.",
       "byHandNote": "The form opens in this pane.",
       "byHandThread": "Fill in the form, then submit it for review.",
-      "byHandWithoutRun": "This project has no “Edit an item” process schema, so your change goes straight into a change set for review.",
       "editTitle": "Improve: {{name}}",
       "how": "How",
       "message": "First message",
       "messageHint": "Sent as the Run's first message.",
       "newTitle": "New: {{name}}",
+      "noEditWorkflow": "This project’s DMW basis has no “Edit an item” process schema, so this item can’t be edited by hand here. Ask the agent below instead.",
       "openForm": "Open the form"
     },
     "documents": {

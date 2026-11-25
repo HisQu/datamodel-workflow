@@ -56,7 +56,7 @@ function ItemEditorOf({ reference, projectId, carry }: { reference: string; proj
   }
   return (
     <div className="space-y-2">
-      <CopyDestination projectId={projectId} itemId={item.itemId} />
+      <CopyDestination projectId={projectId} reference={item.reference} />
       {kind === "workflow" ? <WorkflowEditorOf reference={item.reference} projectId={projectId} carry={carry} /> : <FormWithOptions item={item} projectId={projectId} />}
     </div>
   );

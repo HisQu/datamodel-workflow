@@ -33,7 +33,9 @@ export interface ToolBase {
 export default function ToolForm({ projectId, base }: { projectId: string; base: ToolBase | null }) {
   const { t } = useTranslation();
   const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
-  const load = useCallback((signal: AbortSignal) => (base === null ? readStarterToolFile(projectId, target.itemId, signal) : readItemFile(base.reference, signal)), [projectId, base, target]);
+  // Keyed on the reference, not on `base`: a refresh of the same item keeps the draft (Sol R1 S5).
+  const reference = base?.reference ?? null;
+  const load = useCallback((signal: AbortSignal) => (reference === null ? readStarterToolFile(projectId, target.itemId, signal) : readItemFile(reference, signal)), [projectId, reference, target]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.toolPage.loading")} onRetry={reload} />;
   return <ToolFileEditor projectId={projectId} base={base} target={target} initial={state.value} />;
@@ -55,7 +57,10 @@ function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProp
   const here = useHerePath();
   const tool = reading.status === "loaded" && reading.value.kind === "tool" ? reading.value.content : null;
   const problems = reading.status === "loaded" && reading.value.kind === "problems" ? reading.value.problems : null;
-  const name = tool?.name ?? "";
+  // The save stays while the text is read again, so the change set chosen stays too (Sol R1 S1); it saves only the current text's tool.
+  const [lastTool, setLastTool] = useState<ToolContent | null>(null);
+  if (tool !== null && tool !== lastTool) setLastTool(tool);
+  const name = tool?.name ?? lastTool?.name ?? "";
   return (
     // One column: code needs the width, in a Run's preparation as on its own page; the checks and the save follow it.
     <div className="space-y-4">
@@ -78,11 +83,19 @@ function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProp
         />
       </Section>
       {reading.status === "failed" ? <LoadStatus state={reading} loadingLabel={t("authoring.check.checking")} /> : null}
-      {tool === null ? (
+      {lastTool === null ? (
         <p className="app-help-text text-xs" aria-live="polite">{reading.status === "loading" ? t("authoring.check.checking") : t("authoring.tool.blocked")}</p>
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
-          <ToolSave projectId={projectId} base={base} target={target} tool={tool} connectSaver={connectSaver} onSaved={markSaved} />
+          <ToolSave
+            projectId={projectId}
+            base={base}
+            target={target}
+            tool={lastTool}
+            blockedBy={tool !== null ? null : reading.status === "loading" ? t("authoring.check.checking") : t("authoring.tool.blocked")}
+            connectSaver={connectSaver}
+            onSaved={markSaved}
+          />
         </div>
       )}
     </div>
@@ -94,12 +107,14 @@ interface ToolSaveProps {
   readonly base: ToolBase | null;
   readonly target: ItemTarget;
   readonly tool: ToolContent;
+  /** Why the current text can't be saved yet; the tool shown is the last one it read into. */
+  readonly blockedBy: string | null;
   readonly connectSaver: (handle: DraftSaveHandle | null) => void;
   readonly onSaved: () => void;
 }
 
 /** The server's checks of the tool the file holds, and its save into a change set. */
-function ToolSave({ projectId, base, target, tool, connectSaver, onSaved }: ToolSaveProps) {
+function ToolSave({ projectId, base, target, tool, blockedBy, connectSaver, onSaved }: ToolSaveProps) {
   const { t } = useTranslation();
   const check = useDefinitionCheck(projectId, tool, base === null ? null : target.itemId);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, tool)]], [projectId, target, tool]);
@@ -111,7 +126,7 @@ function ToolSave({ projectId, base, target, tool, connectSaver, onSaved }: Tool
         projectId={projectId}
         defaultTitle={t(base === null ? "authoring.tool.addTitle" : "authoring.tool.editTitle", { name: tool.name })}
         commits={commits}
-        blockedBy={null}
+        blockedBy={blockedBy}
         onSaved={onSaved}
         notice={<p className="app-help-text text-xs">{t("authoring.tool.reviewNotice")}</p>}
       />

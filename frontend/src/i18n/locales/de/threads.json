@@ -560,12 +560,12 @@
       "byHandHint": "Öffnet das Formular des Elements hier. Speichern schlägt einen Änderungssatz zum Review vor.",
       "byHandNote": "Das Formular öffnet sich in diesem Bereich.",
       "byHandThread": "Füllen Sie das Formular aus und reichen Sie es zum Review ein.",
-      "byHandWithoutRun": "Dieses Projekt hat kein Prozessschema „Element bearbeiten“, daher geht Ihre Änderung direkt als Änderungssatz ins Review.",
       "editTitle": "Verbessern: {{name}}",
       "how": "Wie",
       "message": "Erste Nachricht",
       "messageHint": "Wird als erste Nachricht des Durchlaufs gesendet.",
       "newTitle": "Neu: {{name}}",
+      "noEditWorkflow": "Die DMW-Basis dieses Projekts hat kein Prozessschema „Element bearbeiten“, daher lässt sich dieses Element hier nicht von Hand bearbeiten. Fragen Sie stattdessen unten den Agenten.",
       "openForm": "Formular öffnen"
     },
     "documents": {

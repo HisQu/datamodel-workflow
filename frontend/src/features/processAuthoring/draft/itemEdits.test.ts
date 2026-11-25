@@ -9,6 +9,11 @@ vi.mock("../../../api/content/changeSetsApi", () => ({
   itemReferenceAt: (_project: string, commit: string | null, itemId: string) => Promise.resolve(held.get(commit)?.get(itemId) ?? null),
   readChangeSetHead: () => Promise.resolve("head"),
 }));
+/** The project each item version is its own in (`GET /content/items/{ref}/projects`, its own first); others are the library's. */
+const owners = new Map<string, string>();
+vi.mock("../../../api/content/itemsApi", () => ({
+  readItemProjects: (reference: string) => Promise.resolve([owners.get(reference) ?? "dmw-core", "project"]),
+}));
 
 const CONTENT = { kind: "prompt", name: "Fictional prompt", description: "Asks a fictional question.", text: "Ask." } as unknown as ApiSchema<"ItemContent">;
 const WORKFLOW = { kind: "workflow", name: "Fictional Workflow", description: "Runs a fictional step.", structure: { kind: "sequence" }, steps: [], exports: {}, derived_from: null } as unknown as ApiSchema<"ItemContent">;
@@ -17,6 +22,7 @@ const CHOSEN: ItemTarget = { itemId: "own-workflow", base: "own-workflow@aaa", d
 
 beforeEach(() => {
   held.clear();
+  owners.clear();
 });
 
 it("derives a version the project holds neither in the change set nor on main, within the Workflow it is changed in (ADR-0037 D7)", async () => {
@@ -51,6 +57,9 @@ it("saves a library item of another kind as the project's own copy, and changes 
   const artifact = replacingTargetOf({ itemId: "library-artifact", reference: "library-artifact@aaa" });
   const copy = artifact.base === null ? "" : (artifact.copyAs ?? "");
   expect(await itemEditAt("project", null, artifact, CONTENT)).toEqual({ operation: "create", item_id: copy, content: CONTENT });
+  // An artifact's copy names its source among the artifacts it derives from (Sol R1 S4).
+  const sourced = { kind: "artifact", derived_from: ["other@bbb"] } as unknown as ApiSchema<"ItemContent">;
+  expect(await itemEditAt("project", null, artifact, sourced)).toMatchObject({ operation: "create", content: { derived_from: ["other@bbb", "library-artifact@aaa"] } });
   held.set("head", new Map([[copy, `${copy}@ddd`]]));
   expect(await itemEditAt("project", "head", artifact, CONTENT)).toEqual({ operation: "replace", item_id: copy, content: CONTENT, based_on: "ddd" });
   held.set("head", new Map());
@@ -58,8 +67,9 @@ it("saves a library item of another kind as the project's own copy, and changes 
   expect(await itemEditAt("project", "head", artifact, CONTENT)).toEqual({ operation: "replace", item_id: copy, content: CONTENT, based_on: "eee" });
 });
 
+// Its own item is replaced even while it waits unmerged in another change set, never copied (Sol R1 S3).
 it("replaces an item of another kind the project holds itself", async () => {
-  held.set(null, new Map([["own-artifact", "own-artifact@aaa"]]));
+  owners.set("own-artifact@aaa", "project");
   const artifact = replacingTargetOf({ itemId: "own-artifact", reference: "own-artifact@aaa" });
   expect(await itemEditAt("project", null, artifact, CONTENT)).toEqual({ operation: "replace", item_id: "own-artifact", content: CONTENT, based_on: "aaa" });
 });

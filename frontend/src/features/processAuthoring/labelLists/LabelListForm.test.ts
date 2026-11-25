@@ -23,6 +23,8 @@ const observed = vi.hoisted<ObservedForm>(() => ({
   blockedBy: null,
 }));
 
+// The edited item is the project's own: it is replaced, not copied (`GET /content/items/{ref}/projects`).
+vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), readItemProjects: vi.fn().mockResolvedValue(["fictional-project"]) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../draft/useDefinitionCheck", () => ({
   useDefinitionCheck: (_project: string, content: unknown, itemId: string | null) => {
@@ -89,8 +91,6 @@ describe("label-list authoring", () => {
     expect(html).toContain("https://example.invalid/Actor");
     expect(html).toContain("authoring.labelList.moveUp");
     expect(html).toContain("authoring.labelList.removeLabel");
-    // The project holds the label list on main, as opened: its next version, not a copy.
-    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: `${ITEM_ID}@${BLOB}` }] }))));
     const build = observed.commits?.()[0];
     expect(await build?.(null)).toEqual([{ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: CONTENT }]);
   });

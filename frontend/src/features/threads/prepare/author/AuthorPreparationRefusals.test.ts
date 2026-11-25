@@ -38,6 +38,8 @@ vi.mock("../../../../api/content/workflowsApi", () => ({ listWorkflows: vi.fn().
 vi.mock("../../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: vi.fn().mockResolvedValue(undefined), itemKindClass: () => null }));
 vi.mock("../../../../api/threads/threadsApi", () => ({ newClientKey: () => "fresh-key", startThread: vi.fn(), postMessage: vi.fn().mockResolvedValue({}) }));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+// The project chosen pins an older version of the DMW item than DMW's own project shows.
+vi.mock("../../../../api/content/itemsApi", async (original) => ({ ...await original(), getItemVersionById: vi.fn().mockResolvedValue({ reference: "step-1@pinned" }) }));
 
 const CORE: ProjectSummary = { projectId: "dmw", name: "DMW", installationOwned: true, basis: null };
 const WORKSHOP: ProjectSummary = { projectId: "workshop", name: "Fictional workshop", installationOwned: false, basis: null };
@@ -168,12 +170,12 @@ it("follows each tab's own project: DMW's own offers the choice while a writable
 
 // Spec: IM-PROJECTS (Johannes, 24 Nov 17:43: "man kann DMW items aber nehmen und davon ausgehen neue items erstellen"),
 // audit E3: changing a DMW item from DMW's own project is not a dead end. The same change moves, item and way kept,
-// to the project the person names, where its save makes that project's copy.
-it("moves a change to a DMW item from DMW's own project to the project chosen, keeping the item and the way", async () => {
+// to the project the person names, where its save makes that project's copy of the version that project pins (Sol R1 S2).
+it("moves a change to a DMW item from DMW's own project to the project chosen, at the version it pins, keeping the way", async () => {
   const edit = { kind: "edit", projectId: CORE.projectId, returnTo: null, itemKind: "step", item: "step-1@a", name: "Fictional step", way: "by_hand" } as const;
   await show(tabIn(CORE, [CORE, WORKSHOP], createElement(AuthorPreparation, { intent: edit, requestKey: "request-edit", onStarted: () => undefined })));
   expect(host.textContent).toContain("refusals.dmw_core");
-  await act(async () => { buttons("Fictional workshop")[0]?.click(); await Promise.resolve(); });
-  expect(prepare).toHaveBeenCalledExactlyOnceWith({ ...edit, projectId: WORKSHOP.projectId }, { inPlace: true });
+  await act(async () => { buttons("Fictional workshop")[0]?.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+  expect(prepare).toHaveBeenCalledExactlyOnceWith({ ...edit, projectId: WORKSHOP.projectId, item: "step-1@pinned" }, { inPlace: true });
   expect(startThread).not.toHaveBeenCalled();
 });
