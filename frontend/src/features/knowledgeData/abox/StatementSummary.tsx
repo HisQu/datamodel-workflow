@@ -1,4 +1,4 @@
-import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
+import { createContext, Fragment, useContext, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
@@ -51,6 +51,10 @@ export interface StatementReferences {
   readonly onChoose: (about: string) => void;
   /** The kind of an entity the page has a card for ("Pfründe"), by its IRI; absent for one it has none for. */
   readonly entityKind?: (iri: string) => string | undefined;
+  /** Leads to an entity's card, by its IRI; with `entityKind`, its name reads as a link. */
+  readonly onEntity?: (iri: string) => void;
+  /** Leads to a part of the text by the name a card gives it ("genannt in: …"). */
+  readonly onPart?: (name: string) => void;
 }
 
 const NO_REFERENCES: StatementReferences = { labelOf: new Map(), onChoose: () => undefined };
@@ -178,7 +182,7 @@ function Card({ card, number, participation, cards, commit, colour, inferred, na
               return (
                 <div key={index}>
                   {actor === null ? "?" : <Participant value={actor} cards={cards} commit={commit} />}
-                  {elsewhere.length === 0 ? null : <span className="app-text-muted"> ({t("data.abox.namedIn", { texts: elsewhere.join(", ") })})</span>}
+                  {elsewhere.length === 0 ? null : <span className="app-text-muted"> (<NamedIn texts={elsewhere} />)</span>}
                   {participant.role === null ? null : <Role role={participant.role} cards={cards} commit={commit} asRole={t("data.abox.asRole")} event={card.about.individual.classes} roleWords={level === "essentials" ? [] : participation.roleWords ?? []} />}
                 </div>
               );
@@ -214,7 +218,7 @@ function Role({ role, cards, commit, asRole, event, roleWords }: Named & { role:
   // person (Daniel's "Pfründe: …", S3); a role only named reads "as <its name>".
   // Without the page's entity cards, a role the data types is taken for one.
   const entity = references.entityKind === undefined ? (kind === "" ? undefined : kind) : references.entityKind(individual.iri);
-  if (entity !== undefined) return <div><span className="app-text-muted">{entity}: </span><NameOf individual={individual} /></div>;
+  if (entity !== undefined) return <div><span className="app-text-muted">{entity}: </span><EntityName individual={individual} /></div>;
   return <><span className="app-text-muted"> {asRole} </span>{individual.name === null ? kind : <NameOf individual={individual} />}</>;
 }
 
@@ -315,7 +319,22 @@ function NestedValue({ description, cards, commit, number = null, top = false }:
 /** A participant as Daniel writes one: the name alone, the kind left to its entity's card; else as any value. */
 function Participant({ value, cards, commit }: Named & { value: StatementValue | { readonly kind: "nested"; readonly description: NestedDescription } }) {
   const individual = value.kind === "nested" ? value.description.individual : value.kind === "individual" ? value.individual : null;
-  return individual?.name == null ? <Value value={value} cards={cards} commit={commit} /> : <NameOf individual={individual} />;
+  return individual?.name == null ? <Value value={value} cards={cards} commit={commit} /> : <EntityName individual={individual} />;
+}
+
+/** A name with its own card on the page reads as a link to it, underlined as in Daniel's viewer; else plain. */
+function EntityName({ individual }: { individual: Individual }) {
+  const { entityKind, onEntity } = useContext(ReferencesContext);
+  if (onEntity === undefined || entityKind?.(individual.iri) === undefined) return <NameOf individual={individual} />;
+  return <button type="button" className="app-link text-left underline underline-offset-2" onClick={() => { onEntity(individual.iri); }}><NameOf individual={individual} /></button>;
+}
+
+/** "genannt in: …", each part named a link to it where the page can lead there. */
+function NamedIn({ texts }: { texts: readonly string[] }) {
+  const { t } = useTranslation();
+  const { onPart } = useContext(ReferencesContext);
+  const [before = "", after = ""] = t("data.abox.namedIn", { texts: "\u0001" }).split("\u0001");
+  return <>{before}{texts.map((text, index) => <Fragment key={text}>{index === 0 ? null : ", "}{onPart === undefined ? text : <button type="button" className="app-link underline underline-offset-2" onClick={() => { onPart(text); }}>{text}</button>}</Fragment>)}{after}</>;
 }
 
 function Value({ value, cards, commit }: Named & { value: StatementValue | { readonly kind: "nested"; readonly description: NestedDescription } }) {
