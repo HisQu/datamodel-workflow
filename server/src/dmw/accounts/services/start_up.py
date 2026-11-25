@@ -1,7 +1,7 @@
 """Module A's one-time preparation before its first use (`AccountsModule.ensure_storage_ready`):
 indexes, the refusal of a database that never moved to groups as permission sets, the repair of
 history lines a failed write left out, the first start's settings, the installation's account and
-its groups."""
+its groups, and the permission defaults of 25 Nov for existing projects."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.services.installation import InstallationService
     from dmw.accounts.services.installation_settings import InstalledSettings
+    from dmw.accounts.services.permission_defaults_update import PermissionDefaultsUpdate
     from dmw.accounts.services.permission_groups.installation_start import InstallationStart
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.project_settings import ProjectSettingsService
@@ -23,12 +24,14 @@ class OneTimePreparation:
     permission sets that never moved (permissions revision 3), before anything is written; then
     the project lifecycle lines a failed write left out (F121), then the first start's
     installation settings and the first rules of projects that have none (ST-1), then the
-    installation's account and, at a first start, its groups; all once. A failure is tried
+    installation's account and, at a first start, its groups, then the permission defaults of
+    25 Nov where nobody set them by hand (G); all once. A failure is tried
     again by the next request. Every database the refusal lets through either moved under
     7957a4150, whose start reconstructed the history of older records and backfilled their
     email proof before the move, or holds no one's work yet: neither runs here any more."""
 
     __slots__ = (
+        "_defaults_update",
         "_done",
         "_history",
         "_installation",
@@ -48,6 +51,7 @@ class OneTimePreparation:
         *,
         installation: InstallationService,
         start: InstallationStart,
+        defaults_update: PermissionDefaultsUpdate,
     ) -> None:
         self._storage = storage
         self._history = history
@@ -55,6 +59,7 @@ class OneTimePreparation:
         self._project_settings = project_settings
         self._installation = installation
         self._start = start
+        self._defaults_update = defaults_update
         self._lock = asyncio.Lock()
         self._done = False
 
@@ -70,5 +75,7 @@ class OneTimePreparation:
                 await self._installed.record_first_start()
                 await self._project_settings.record_older_projects()
                 installation = await self._installation.account()
+                first_start = not await self._start.moved()
                 await self._start.make_on_first_start(installation.id)
+                await self._defaults_update.apply_once(installation.id, first_start=first_start)
                 self._done = True
