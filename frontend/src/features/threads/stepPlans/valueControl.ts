@@ -26,15 +26,20 @@ export function valueControlOf(accepts: readonly DataTypeRef[], lineages: readon
   return accepts.length > 0 && accepts.every((reference) => reference.many) ? "none" : "line";
 }
 
+/** Digits only, signed: a whole number as typed, which a decimal point or an exponent never is. */
+const WHOLE_NUMBER = /^[+-]?\d+$/;
+
 /**
- * The value a number field forwards for what was typed (#230): a number its control takes, or else the text as
- * typed, which the server refuses as not fitting, so Run says why rather than sending a value rounded here. A
- * whole-number field forwards no fraction.
+ * The number typed into a number field (#230; review P2-01): `null` for text its control can't take as typed. A
+ * whole number is digits only and exactly representable, so "2.5" and "5.0000000000000001" are refused, never
+ * rounded to a number they don't say; nothing is forwarded as text for the server to read.
  */
-export function typedNumber(text: string, control: "number" | "integer"): number | string {
-  if (text.trim() === "") return text;
-  const parsed = Number(text);
-  return Number.isFinite(parsed) && (control === "number" || Number.isInteger(parsed)) ? parsed : text;
+export function typedNumber(text: string, control: "number" | "integer"): number | null {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  const parsed = Number(trimmed);
+  if (control === "integer") return WHOLE_NUMBER.test(trimmed) && Number.isSafeInteger(parsed) ? parsed : null;
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 /** Longer than this, a declared default is prose, not a code or a name: half a card's line at desktop width. */

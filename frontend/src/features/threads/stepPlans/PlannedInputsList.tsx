@@ -89,9 +89,15 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
   };
   // An input's part that isn't filled says why under its card (Sol r1 S2): the problem its run would fail with, and, for a
   // part read from the project, whose source otherwise reads as filled, that it isn't filled yet; other sources say their wait.
-  const unfilledOf = (input: Input): PromptPart | null => {
-    const part = parts?.parts.find((candidate) => candidate.input === input.name) ?? null;
-    return part === null || part.text !== null || (part.problem === null && input.source !== "project_item") ? null : part;
+  // Each distinct problem of the input's parts shows once: one part may fill while another fails (review P3-02).
+  const unfilledOf = (input: Input): PromptPart[] => {
+    const shown = (parts?.parts ?? []).filter((part) => part.input === input.name && part.text === null && (part.problem !== null || input.source === "project_item"));
+    return shown.filter((part, index) => shown.findIndex((other) => JSON.stringify(other.problem) === JSON.stringify(part.problem)) === index);
+  };
+  // The examples the agent receives of a ranking, as its parts read them after their limits, not the ranking's own count (P2-05).
+  const receivedOf = (input: Input): number | null => {
+    const examples = (parts?.parts ?? []).filter((part) => part.input === input.name && part.selectorKind === "few_shot_examples" && part.text !== null);
+    return examples.length === 0 ? null : new Set(examples.flatMap((part) => part.referencesRead)).size;
   };
   if (inputs.length === 0 && prompt === null && selectorParts.length === 0) return null;
   const ordered = [...inputs.filter((input) => input.required), ...inputs.filter((input) => !input.required)];
@@ -125,7 +131,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const prefilled = prefilledOf(input);
         const reference = itemReferenceOf(input);
         const item = reference === null ? null : (items.get(reference) ?? null);
-        const unfilled = unfilledOf(input);
+        const received = receivedOf(input);
         // Prose gets the full row, a short code keeps its compact card, by what the input declares (19 Nov).
         const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages, input.domain) === "text" && textNeedsRow(input.default);
         return (
@@ -153,7 +159,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             ) : input.made !== null ? (
               // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value; it opens to
               // the text the prompt reads from it (F148).
-              <Preview summary={valueText(input.made, t)} filled={filledOf(input)} />
+              <Preview summary={received === null ? valueText(input.made, t) : t("threads.plan.parts.examples", { count: received })} filled={filledOf(input)} />
             ) : prefilled === null ? (
               filledText(input.label, filledOf(input))
             ) : typeof prefilled === "boolean" ? (
@@ -161,7 +167,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             ) : (
               <Preview summary={item === null ? shownValue(prefilled) : item.name} filled={filledOf(input)} />
             )}
-            {unfilled === null ? null : <Unfilled part={unfilled} />}
+            {unfilledOf(input).map((part) => <Unfilled key={part.name} part={part} />)}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {given === undefined ? (
                 ownEditor && input.source === "missing" ? null : <SourceLabel input={input} stepName={stepName} />

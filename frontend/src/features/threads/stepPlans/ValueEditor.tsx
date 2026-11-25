@@ -1,12 +1,13 @@
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import type { TFunction } from "i18next";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OPEN_DOMAIN, type ValueDomain } from "../../../api/content/stepPlans";
 import type { TypeLineage } from "../../../api/content/typeLineage";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import { spaced, typesHint } from "../../workflows";
 import TextArea from "../../../ui/forms/TextArea";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_ERROR_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { typedNumber, valueControlOf } from "./valueControl";
 
 interface ValueEditorProps {
@@ -19,7 +20,8 @@ interface ValueEditorProps {
   domain?: ValueDomain;
   value: unknown;
   disabled?: boolean;
-  onChange: (value: string | number | boolean) => void;
+  /** `null` where a number field holds text it can't take: the plan refuses it, so nothing runs with it. */
+  onChange: (value: string | number | boolean | null) => void;
 }
 
 /**
@@ -33,6 +35,8 @@ interface ValueEditorProps {
  */
 export default function ValueEditor({ label, accepts, lineages = [], domain = OPEN_DOMAIN, value, disabled = false, onChange }: ValueEditorProps) {
   const { t } = useTranslation();
+  // Text a number field can't take stays in view, with why, while the value forwarded is `null` (review P2-01).
+  const [unread, setUnread] = useState<string | null>(null);
   const control = valueControlOf(accepts, lineages, domain);
   const hint = typesHint(accepts, t) ?? undefined;
   if (control === "none") return <p className="app-text-muted text-xs">{t("threads.current.inputs.notTyped")}</p>;
@@ -61,6 +65,7 @@ export default function ValueEditor({ label, accepts, lineages = [], domain = OP
     );
   }
   const limits = limitsText(domain, t);
+  const refused = value === null && unread !== null && unread.trim() !== "";
   return (
     <>
       <input
@@ -75,9 +80,15 @@ export default function ValueEditor({ label, accepts, lineages = [], domain = OP
         title={hint}
         placeholder={hint}
         disabled={disabled}
-        value={shown}
-        onChange={(event) => { onChange(typedNumber(event.target.value, control)); }}
+        aria-invalid={refused}
+        value={value === null && unread !== null ? unread : shown}
+        onChange={(event) => {
+          const typed = typedNumber(event.target.value, control);
+          setUnread(typed === null ? event.target.value : null);
+          onChange(typed);
+        }}
       />
+      {refused ? <p className={`${FORM_ERROR_TEXT_CLASS} text-xs`}>{t(`threads.current.inputs.notNumber.${control}`)}</p> : null}
       {limits === null ? null : <p className="app-text-muted text-xs">{limits}</p>}
     </>
   );

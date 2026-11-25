@@ -155,9 +155,12 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const instructions = asks !== null && asks !== "" ? <RunMarkdown content={asks} className="app-markdown text-sm" />
     : summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>;
   const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.input === null && part.text !== null).length ?? 0;
-  // Stopped before this agent step (O4), it waits for Run: its prompt comes first, with what is asked; the context it
-  // was given stays folded, on demand (#231).
-  const promptFirst = agentStep && overview.settings.stop_before_agent_steps === true && current.state === "ready" && plan?.prompt != null;
+  // Stopped before this agent step (O4), or waiting for what it needs, its prompt comes first, with what is asked; the
+  // context it was given stays folded, on demand (#231; review P2-03).
+  const stopped = (current.state === "ready" && overview.settings.stop_before_agent_steps === true) || current.state === "needsInput";
+  const promptFirst = agentStep && stopped && plan?.prompt != null;
+  // Try again sends what Run would, so it waits for the same plan: none while it is read, none it refuses (review P2-01).
+  const retryRefused = draftPending || (plan?.reasons.length ?? 0) > 0;
 
   return (
     <section
@@ -211,7 +214,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           {actionRowShown ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || retryRefused} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>
                   {t("threads.current.run")}

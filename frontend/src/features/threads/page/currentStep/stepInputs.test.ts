@@ -21,20 +21,31 @@ const base: StepPlan = {
   usesLlm: true,
 };
 
+const fitting: StepPlan = { ...base, reasons: base.reasons.filter((reason) => reason.code !== "invalid_value") };
+
 describe("stepInputs (F56)", () => {
   it("asks what the plan says a person gives, folds the rest, and says only the reasons the question does not", () => {
-    const split = stepInputs(base, base);
+    const split = stepInputs(fitting, fitting);
     expect(split.asked.map((input) => input.name)).toEqual(["notes"]);
     expect(split.folded.map((input) => input.name)).toEqual(["tone"]);
     // The prompt is filled; an optional input nothing fills is not.
     expect(split.filledCount).toBe(1);
+    expect(split.otherReasons).toEqual([]);
+  });
+
+  // Spec: the #230/#231 review of 25 Nov, P2-03: a value that doesn't fit, such as one an older process schema gave,
+  // is corrected in the open, never folded under "Filled automatically"; the reason still says what is wrong.
+  it("asks for an input whose value doesn't fit, beside what a person gives", () => {
+    const split = stepInputs(base, base);
+    expect(split.asked.map((input) => input.name)).toEqual(["notes", "tone"]);
+    expect(split.folded).toEqual([]);
     expect(split.otherReasons.map((reason) => reason.code)).toEqual(["invalid_value"]);
   });
 
   it("keeps an answered input where it was asked while the person types, with the plan's new value", () => {
     const typed: PlannedInput = { ...missingNotes, source: "run_value", value: "Fictional notes.", asksPerson: false };
     const answered: StepPlan = { ...base, ready: true, reasons: [], inputs: [typed, optionalTone] };
-    const split = stepInputs(base, answered);
+    const split = stepInputs(fitting, answered);
     expect(split.asked).toEqual([typed]);
     expect(split.folded.map((input) => input.name)).toEqual(["tone"]);
   });

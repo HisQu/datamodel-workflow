@@ -9,9 +9,10 @@ import i18n from "../../../i18n";
 import ValueEditor from "./ValueEditor";
 
 /**
- * Spec: #230 (made provisionally; the orchestrator's brief of 25 Nov). A value field takes only what its input
- * accepts: a whole number never forwards a fraction, a tool parameter's bounds show, its declared values are
- * picked, never typed, and a structured value such as annotations is never a text box. Fictional data only.
+ * Spec: #230 (made provisionally; the orchestrator's brief of 25 Nov, and the review's P2-01). A value field takes
+ * only what its input accepts: a whole number never forwards a fraction, nor text for the server to read, and
+ * says why it refuses it; a tool parameter's bounds show, its declared values are picked, never typed, and a
+ * structured value such as annotations is never a text box. Fictional data only.
  */
 
 const INTEGER: DataTypeRef = { type: literalType("integer"), many: false, segmentType: null, holds: [] };
@@ -50,13 +51,19 @@ function type(field: HTMLInputElement, text: string): void {
   });
 }
 
-it("forwards a whole number as a number and a fraction as typed, which the server refuses, never rounded", () => {
+it("forwards a whole number as a number, and refuses a fraction where it is typed, never rounding it", () => {
   const onChange = show([INTEGER]);
   const field = container.querySelector<HTMLInputElement>('input[type="number"]');
   if (field === null) throw new Error("no number field");
   type(field, "3");
   type(field, "2.5");
-  expect(onChange.mock.calls.map(([given]: unknown[]) => given)).toEqual([3, "2.5"]);
+  type(field, "5.0000000000000001");
+  expect(onChange.mock.calls.map(([given]: unknown[]) => given)).toEqual([3, null, null]);
+  // The forwarded value is null, as the field's holder keeps it; the text stays in view with why.
+  act(() => { root.render(createElement(ValueEditor, { label: "Count", accepts: [INTEGER], domain: OPEN_DOMAIN, value: null, onChange: () => undefined })); });
+  expect(field.value).toBe("5.0000000000000001");
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  expect(container.textContent).toContain(i18n.t("threads.current.inputs.notNumber.integer"));
 });
 
 it("lets a decimal take a fraction", () => {

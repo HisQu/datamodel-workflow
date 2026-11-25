@@ -37,7 +37,7 @@ afterEach(() => {
   container.remove();
 });
 
-function field(name: LiteralTypeName, value: unknown, onChange: (value: string | number | boolean) => void = () => undefined): HTMLInputElement {
+function field(name: LiteralTypeName, value: unknown, onChange: (value: string | number | boolean | null) => void = () => undefined): HTMLInputElement {
   act(() => {
     root.render(createElement(ValueEditor, { label: "Value", accepts: [ref(name)], lineages: LINEAGES, value, onChange }));
   });

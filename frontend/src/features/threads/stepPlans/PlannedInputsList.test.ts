@@ -171,6 +171,28 @@ it("shows a part that holds an input's content under that input's card, once", (
   expect(container.textContent.split(EXAMPLES)).toHaveLength(2);
 });
 
+// Spec: the #230/#231 review of 25 Nov, P2-05: the examples card counts the examples the agent receives, as the
+// prompt parts read them after their limits, never the ranking's own count; P3-02: each part's problem shows.
+it("counts the examples the agent receives, not the ranking's rows, and shows each part's problem", () => {
+  const ranking: PlannedInput = { ...examplesInput, made: { name: "examples", kind: "item_refs", entry: 5, count: 20 } };
+  const unavailable = { code: "example_unavailable", title: "An example is no longer available", detail: "Fictional.", details: {}, status: 409 };
+  const ranked: PromptParts = {
+    prompt: null,
+    parts: [
+      { name: "one_shot", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: ["ex-1@a"], problem: null },
+      { name: "few_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: ["ex-1@a", "ex-2@a", "ex-3@a", "ex-4@a", "ex-5@a"], problem: null },
+      { name: "more_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: null, referencesRead: [], problem: unavailable },
+    ],
+  };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [ranking], stepName: (key: string) => key, values: null, onChange: () => undefined, parts: ranked }));
+  });
+
+  expect(container.textContent).toContain(i18n.t("threads.plan.parts.examples", { count: 5 }));
+  expect(container.textContent).not.toContain(i18n.t("threads.runGraph.count.other", { count: 20 }));
+  expect(container.textContent).toContain(unavailable.code);
+});
+
 // Sol r1 S5: the entry the Thread works on, given to the prompt as a whole and as selected, is one input with two texts.
 it("shows each distinct text an input gives the prompt under its one card", () => {
   const subject: PlannedInput = { ...missing("subject", [TEXT], false), label: "Document or selection", required: true, source: "context", takesValue: false, asksPerson: false };

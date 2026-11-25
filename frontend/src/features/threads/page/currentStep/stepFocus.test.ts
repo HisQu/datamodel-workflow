@@ -41,4 +41,6 @@ it("lets changed values make a step Ready or Needs input only as module B answer
   expect(withDraft({ ...ready, state: "needsInput" }, true, 0)).toEqual({ current: ready, pending: false });
   const failed = { ...ready, state: "failed" as const, shown: "failed" as const };
   expect(withDraft(failed, true, 1)).toEqual({ current: failed, pending: false });
+  // Review P2-01: Try again waits for the plan of the values changed for it, as Run does.
+  expect(withDraft(failed, true, null)).toEqual({ current: failed, pending: true });
 });

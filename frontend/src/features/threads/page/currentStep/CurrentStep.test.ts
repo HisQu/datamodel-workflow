@@ -206,6 +206,29 @@ it.each([
   expect(labels()).toEqual([]);
 });
 
+// Spec: the #230/#231 review of 25 Nov, P2-01: Try again sends what Run would, so a value the plan refuses, such as
+// a fraction typed for a whole number, keeps it from sending, as it keeps Run and Start.
+it("offers no Try again while the plan refuses the step's values", async () => {
+  const count: PlannedInput = { name: "count", label: "Count", description: "", accepts: [TEXT], required: false, source: "run_value", value: null, default: 5, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN };
+  const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "tool", ready: false, waitsFor: [], reasons: [{ code: "invalid_value", input: "count", accepts: [TEXT] }], inputs: [count], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: false, runsWith: null };
+  await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, plans: new Map([["extract", plan]]) });
+  expect(button("threads.current.tryAgain")?.disabled).toBe(true);
+  await click("threads.current.tryAgain");
+  expect(runner.run).not.toHaveBeenCalled();
+});
+
+// Spec: the #230/#231 review of 25 Nov, P2-03: an agent step waiting for what a person gives shows its prompt with
+// the question, never inside the fold.
+it("shows the prompt of an agent step that needs input beside its question, outside the fold", async () => {
+  const notes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+  const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "notes", accepts: [TEXT] }], inputs: [notes], asked: [], prompt: "Summarise {notes}.", llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
+  await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "ready" }, plans: new Map([["extract", plan]]) });
+  const asked = container.querySelector("section > ul");
+  expect(asked?.textContent).toContain("Summarise {notes}.");
+  expect(asked?.querySelector('textarea[aria-label="Notes"]')).not.toBeNull();
+  expect(container.querySelector(":scope section > details")?.textContent ?? "").not.toContain("Summarise {notes}.");
+});
+
 it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {
   const notes: PlannedInput = { name: "notes", label: "Interview notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "notes", accepts: [TEXT] }], inputs: [notes], asked: [], prompt: null, llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
