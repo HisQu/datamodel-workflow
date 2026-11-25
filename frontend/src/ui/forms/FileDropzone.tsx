@@ -15,8 +15,6 @@ interface FileDropzoneProps {
   onPick: (picked: PickedFiles | null) => void;
   /** What may be dropped, such as the formats; under the prompt. */
   hint?: string;
-  /** The file input's `accept`, such as `image/*`; a drop is not filtered. */
-  accept?: string;
   /** Offer a whole folder too; off where only loose files make sense. */
   folders?: boolean;
   /**
@@ -32,9 +30,10 @@ interface FileDropzoneProps {
  * (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/OntologyImportDialog.tsx`).
  * What was chosen shows as one line with its file count and a button to remove it.
  */
-export default function FileDropzone({ control, picked, onPick, hint, accept, folders = true, chooser = true, disabled = false }: FileDropzoneProps) {
+export default function FileDropzone({ control, picked, onPick, hint, folders = true, chooser = true, disabled = false }: FileDropzoneProps) {
   const { t } = useTranslation();
   const promptId = useId();
+  const hintId = useId();
   const filesInput = useRef<HTMLInputElement | null>(null);
   const folderInput = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -75,12 +74,24 @@ export default function FileDropzone({ control, picked, onPick, hint, accept, fo
   const content = (
     <>
       <span id={promptId} className="app-text-muted block text-sm">{t(!chooser ? "fileDropzone.promptDrop" : folders ? "fileDropzone.prompt" : "fileDropzone.promptFiles")}</span>
-      {hint === undefined ? null : <span className="app-help-text mt-1 block">{hint}</span>}
+      {hint === undefined ? null : <span id={hintId} className="app-help-text mt-1 block">{hint}</span>}
     </>
   );
   if (!chooser) {
+    // Disabled, it leaves the focus order altogether, as a disabled button does: a click
+    // can't focus it, so no paste lands there meanwhile.
+    const describedBy = [control["aria-describedby"], hint === undefined ? undefined : hintId].filter((id) => id !== undefined).join(" ");
     return (
-      <div {...control} {...dropTarget} role="group" aria-labelledby={promptId} aria-disabled={disabled || undefined} tabIndex={disabled ? -1 : 0} className={area}>
+      <div
+        {...control}
+        {...dropTarget}
+        role="group"
+        aria-labelledby={promptId}
+        aria-describedby={describedBy === "" ? undefined : describedBy}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? undefined : 0}
+        className={area}
+      >
         {content}
       </div>
     );
@@ -99,7 +110,6 @@ export default function FileDropzone({ control, picked, onPick, hint, accept, fo
       <input
         ref={filesInput}
         type="file"
-        accept={accept}
         multiple
         hidden
         tabIndex={-1}

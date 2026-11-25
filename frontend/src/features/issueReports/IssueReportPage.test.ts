@@ -110,9 +110,11 @@ it("takes pictures by drop or by a paste on the focused drop area, and opens no 
   await drop([picture("dropped.png")]);
   expect(button("Picture 1")).toBeDefined();
 
-  // Keyboard only: the area is reached with Tab, and a paste there adds the picture.
+  // Keyboard only: the area is reached with Tab, says a paste works, and a paste there adds the picture.
   const area = dropArea();
   expect(area.tabIndex).toBe(0);
+  const description = (area.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent).join(" ");
+  expect(description).toContain("You can also paste them.");
   area.focus();
   expect(document.activeElement).toBe(area);
   await act(async () => {
@@ -133,6 +135,9 @@ it("refuses in place what can't be read and what is past the limit", async () =>
   await paste([picture("notes.txt", "text/plain"), ...["1", "2", "3", "4", "5"].map((name) => picture(`${name}.png`))]);
   expect(button("Picture 5")).toBeDefined();
   expect(container.textContent).toContain("notes.txt wasn't added: it can't be read as a picture.");
+  // A full report's drop area takes no focus, so nothing is pasted into it.
+  expect(dropArea().getAttribute("aria-disabled")).toBe("true");
+  expect(dropArea().hasAttribute("tabindex")).toBe(false);
 
   await click("Remove Picture 1");
   expect(button("Picture 5")).toBeUndefined();
