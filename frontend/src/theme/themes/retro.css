@@ -65,6 +65,8 @@
   --app-step-agent: #7b6799;
   --app-step-person: #ad6a3b;
   --app-step-tint: 9%;
+  /* Retro's faint text is about 4.2:1 on its fields; a placeholder needs 4.5:1. */
+  --app-placeholder: var(--app-text-muted);
 }
 
 [data-theme="retro"] .app-button,

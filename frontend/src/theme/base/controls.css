@@ -1,3 +1,9 @@
+/* Every field's placeholder takes the theme's token instead of the reset's grey (about 2.5:1 on white). `:root` ranks it
+   above Tailwind's reset, which loads after the theme. */
+:root :is(input, textarea)::placeholder {
+  color: var(--app-placeholder);
+}
+
 .app-status {
   border-radius: var(--app-radius-md);
   border: var(--app-border-width) solid var(--app-border);

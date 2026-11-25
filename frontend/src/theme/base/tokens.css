@@ -13,6 +13,8 @@
   --app-font-size-md: 1rem;
   --app-border-width: 1px;
   --app-transition: 180ms ease;
+  /* A field's placeholder is text: at least 4.5:1 on the field in every theme (controls.css). */
+  --app-placeholder: var(--app-text-faint);
   --app-heading-color: var(--app-text);
   --app-heading-muted-color: var(--app-text-muted);
   --app-heading-letter-spacing: 0.01em;
