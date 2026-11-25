@@ -44,11 +44,21 @@ export function settingsChange(edit: (settings: ThreadSettings) => ThreadSetting
   };
 }
 
-/** The top-level fields `chosen` sets apart from `from`, as a change: a whole setup chosen elsewhere (the server's automatic host) meant only those. */
+/**
+ * The top-level fields `chosen` sets apart from `from`, as a change: a whole setup chosen elsewhere (the hosting form, the
+ * server's automatic host) meant only those. A field another write changed since `from` keeps that write's value: the
+ * choice was made on what it replaced (Sol on 44488c0f0, item 6: a suggested profile never overwrites a profile saved
+ * meanwhile).
+ */
 export function changeToSettings(from: ThreadSettings, chosen: ThreadSettings): SettingsChange {
+  const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
   const before = new Map<string, unknown>(Object.entries(from));
-  const fields = Object.fromEntries(Object.entries(chosen).filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before.get(field))));
-  return settingsChange((settings) => (Object.keys(fields).length === 0 ? null : { ...settings, ...fields }));
+  const fields = Object.entries(chosen).filter(([field, value]) => !same(value, before.get(field)));
+  return settingsChange((settings) => {
+    const now = new Map<string, unknown>(Object.entries(settings));
+    const applied = fields.filter(([field, value]) => same(now.get(field), before.get(field)) && !same(now.get(field), value));
+    return applied.length === 0 ? null : { ...settings, ...Object.fromEntries(applied) };
+  });
 }
 
 /** Rename the Thread (host only, F68): the title is all it sends, so it goes once more on the server's newest if the log moved on. */

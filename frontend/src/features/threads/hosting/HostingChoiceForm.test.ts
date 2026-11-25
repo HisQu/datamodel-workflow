@@ -347,3 +347,44 @@ it("hands over a removed fallback as a change from the list shown", async () => 
   expect(made[0]?.choice.fallbackRoutes).toEqual([]);
   expect(made[0]?.from).toMatchObject({ fallbackRoutes: [modelB] });
 });
+
+/** Renders the form on the Run's own PC B and saves it after `edit`. */
+async function savedOnOwnPc(current: Parameters<typeof HostingChoiceForm>[0]["current"], edit: () => Promise<void> = () => Promise.resolve()) {
+  const made: { choice: HostingChoice; from: unknown }[] = [];
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Save", submitting: false, onSubmit: (choice, from) => made.push({ choice, from }), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  await edit();
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Save")?.click(); await Promise.resolve(); });
+  return made[0];
+}
+
+// Spec: Q-81 with Sol on 44488c0f0, item 5: on the Run's own PC, a profile it still lists but that can't open the workspace a
+// step reads a file from is no baseline; the server's suggested repair is the change a save makes, untouched.
+it("saves the server's workspace repair over the Run's profile that can't open the workspace", async () => {
+  const locked = { ...pcB, status: { ...pcB.status, permissionProfiles: [{ name: "locked", itemToolsWorkspace: "none" }, ...pcB.status.permissionProfiles] } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([locked]);
+  vi.mocked(listRouteOptions).mockResolvedValue({ ...listing, workspaceFileSteps: ["choose-file"], suggestedPermissionProfile: "reviewed-b" });
+
+  const saved = await savedOnOwnPc({ route: null, fallbackRoutes: [], permissionProfile: "locked", connectorId: "pc-b" });
+
+  expect(saved?.choice.permissionProfile).toBe("reviewed-b");
+  expect(saved?.from).toMatchObject({ permissionProfile: "locked" });
+});
+
+// Spec: Q-93 with Sol on 44488c0f0, item 7: the fallbacks are saved in the order shown; moving the Run's own LLM below
+// another keeps both.
+it("saves a reordered fallback list as shown, the Run's own LLM included", async () => {
+  const modelA = { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const;
+  const modelB = { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const;
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(running("model-a", "model-b"));
+
+  const saved = await savedOnOwnPc({ route: modelA, fallbackRoutes: [modelA, modelB], permissionProfile: "reviewed-b", connectorId: "pc-b" }, async () => {
+    await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="Move fallback 1 down"]')?.click(); await Promise.resolve(); });
+  });
+
+  expect(saved?.choice.fallbackRoutes).toEqual([modelB, modelA]);
+});
