@@ -12,6 +12,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { ENGLISH, GERMAN } from "../../../i18n/localeResources";
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { ItemNameContext, type ItemNameCache } from "../../items";
 import { READ_THROUGH, SourceDocumentContext } from "../../sources";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
@@ -55,7 +56,7 @@ async function rendered(element: ReactElement, language: string): Promise<{ text
   await i18n.init({ lng: language, resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } }, interpolation: { escapeValue: false } });
   const container = document.createElement("div");
   const root = createRoot(container);
-  const tree = createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names }, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadContext.Provider, { value: context }, element)))));
+  const tree = withWorkspace(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names }, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadContext.Provider, { value: context }, element))))));
   await act(async () => { root.render(tree); await Promise.resolve(); await Promise.resolve(); });
   return { text: container.textContent, container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };
 }

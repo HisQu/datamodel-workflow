@@ -21,6 +21,7 @@ const QUESTION: ItemChange = {
   newReference: null,
   triples: null,
   changedFields: ["inference", "question", "tags"],
+  librarySource: null,
 } as unknown as ItemChange;
 
 beforeAll(async () => {
