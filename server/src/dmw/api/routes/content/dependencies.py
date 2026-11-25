@@ -157,17 +157,6 @@ class ContentCaller(ContentReads):
             item for item in routine if counts(user, ItemKindName(item.kind.value), item.item_id)
         )
 
-    async def change_set_coverage(
-        self,
-        project_id: ProjectId,
-        change_set_id: ChangeSetId | None,
-        items: Sequence[ItemLocation],
-    ) -> frozenset[ItemLocation]:
-        """What the caller covers of a change set's `items`: what they curate, and their own
-        routine work in it (`own_work`). Every review page, decision and merge asks this."""
-        own = await self.own_work(project_id, change_set_id)
-        return await self.coverage_of(project_id, items) | own.intersection(items)
-
     async def covered_for_decision(
         self,
         project_id: ProjectId,
@@ -175,14 +164,18 @@ class ContentCaller(ContentReads):
         kind: ReviewDecisionKind,
         change_set_id: ChangeSetId | None,
     ) -> frozenset[ItemLocation]:
-        """The touched items the caller covers (`change_set_coverage`), for a review decision
-        of `kind`; `PERMISSION_DENIED` if none. Scrapping a change set that touches nothing
-        needs `propose_change` instead. The review routes and a Thread's review step both ask
-        this (ADR-0026-D7)."""
+        """The touched items the caller covers for a review decision of `kind`: what they
+        curate, and for a merge also their own routine work in `change_set_id` (`own_work`),
+        which no approval records; `PERMISSION_DENIED` if none. Scrapping a change set that
+        touches nothing needs `propose_change` instead. The review routes and a Thread's
+        review step both ask this (ADR-0026-D7)."""
         if not touched and kind is ReviewDecisionKind.SCRAP:
             await self.require(Action.PROPOSE_CHANGE, project_id)
             return frozenset()
-        covered = await self.change_set_coverage(project_id, change_set_id, touched)
+        covered = await self.coverage_of(project_id, touched)
+        if kind is ReviewDecisionKind.MERGE:
+            own = await self.own_work(project_id, change_set_id)
+            covered |= own.intersection(touched)
         if not covered:
             # The refusal the review's own decision serves (`review_actions`), so the web words it
             # as it words that one, not as a missing grant (audit C2).

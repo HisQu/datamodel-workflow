@@ -85,6 +85,14 @@ def test_a_contributor_merges_their_own_workflow_alone(client: TestClient) -> No
     review = client.get(f"{change_set}/review", headers=contributor)
     assert review.status_code == 200, review.text
     assert at(review.json(), "summary", "caller_can_merge") is True
+    # Own work is a merge's alone: no approval or mark of the author's records it.
+    assert at(review.json(), "summary", "caller_curates") == []
+    approving = client.post(
+        f"{change_set}/decisions",
+        headers=contributor,
+        json={"kind": "approve", "reviewed_head": head, "comment": ""},
+    )
+    _assert_problem(approving, 403, "permission_denied")
     merged = _merge(client, contributor, change_set, head)
     assert merged.status_code == 200, merged.text
     reference = str(at(merged.json(), "review", "items", 0, "new"))

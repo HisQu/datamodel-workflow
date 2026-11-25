@@ -205,9 +205,12 @@ def review_summary(  # noqa: PLR0913 - the review, and the caller with what they
     *,
     curates: frozenset[ItemLocation],
     restrictions: ReviewRestrictions = _NO_RESTRICTIONS,
+    own_work: frozenset[ItemLocation] = frozenset(),
 ) -> ReviewSummary:
     """`curates`: the touched items `caller` curates, module A's answer. Four eyes limits
-    what their approval counts for, not what they may decide on (R-2)."""
+    what their approval counts for, not what they may decide on (R-2). `own_work`: the
+    touched items the caller's merge covers as their own routine work (F-A); only a merge
+    counts it."""
     counted = counted_coverage(curates, caller, restrictions=restrictions)
     coverage = tuple(
         ItemCoverage(
@@ -240,14 +243,15 @@ def review_summary(  # noqa: PLR0913 - the review, and the caller with what they
         latest_by_reviewer=tuple(latest.values()),
         caller_curates=curates,
         caller_covered=counted,
-        caller_can_merge=bool(curates)
+        caller_can_merge=bool(curates | own_work)
         and not uncovered_items(
             touched,
             decisions,
             head,
-            merger_covered=counted,
+            merger_covered=counted | own_work,
             restrictions=restrictions,
         ),
+        caller_own_work=own_work,
     )
 
 

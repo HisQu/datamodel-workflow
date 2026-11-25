@@ -97,7 +97,7 @@ class ReviewService:
         self._review_requests = review_requests
         self._version_labels = version_labels
 
-    async def review_view(
+    async def review_view(  # noqa: PLR0913 - one review page, by keyword
         self,
         change_set_id: ChangeSetId,
         *,
@@ -105,9 +105,11 @@ class ReviewService:
         caller: UserId | None = None,
         second_reviewer_required: SecondReviewerRequired = every_author,
         merge_blocks: bool = True,
+        caller_own_work: frozenset[ItemLocation] = frozenset(),
     ) -> ReviewView:
         """The review page. `caller_covered`: the touched items `caller` curates, module A's
-        answer; what of it counts is the rules' (R-2). Without `merge_blocks`, for a reader
+        answer; what of it counts is the rules' (R-2). `caller_own_work`: what their merge
+        covers as their own routine work (F-A). Without `merge_blocks`, for a reader
         that will not show them, the head is not compared with its base (R-3)."""
         view = await self._project_change_sets.change_set_view(change_set_id)
         head = view.diff.head
@@ -126,7 +128,13 @@ class ReviewService:
             conflict_check=conflict_check,
             decisions=tuple(reversed(decisions)),
             summary=review_summary(
-                touched, decisions, head, caller, curates=caller_covered, restrictions=restrictions
+                touched,
+                decisions,
+                head,
+                caller,
+                curates=caller_covered,
+                restrictions=restrictions,
+                own_work=caller_own_work,
             ),
             open_findings=findings,
             maximum_comment_characters=self._context.maximum_comment_characters,

@@ -230,7 +230,8 @@ async def _review_view(
 ) -> ReviewView:
     return await caller.content.reviews.review_view(
         change_set,
-        caller_covered=await caller.change_set_coverage(project_id, change_set, touched),
+        caller_covered=await caller.coverage_of(project_id, touched),
+        caller_own_work=await caller.own_work(project_id, change_set),
         caller=caller.principal.user_id,
         second_reviewer_required=await caller.second_reviewer_required(project_id),
         merge_blocks=merge_blocks,

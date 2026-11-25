@@ -75,7 +75,8 @@ class OneTimePreparation:
                 await self._installed.record_first_start()
                 await self._project_settings.record_older_projects()
                 installation = await self._installation.account()
+                # Before the groups: a first start interrupted after them is still one (G).
                 first_start = not await self._start.moved()
-                await self._start.make_on_first_start(installation.id)
                 await self._defaults_update.apply_once(installation.id, first_start=first_start)
+                await self._start.make_on_first_start(installation.id)
                 self._done = True

@@ -148,10 +148,10 @@ creator_curates = true
 # for a merge, per kind of change and the author's project role (ADR-0028): "allowed",
 # "only_without_other_curator", "only_when_alone" (while the project has one member) or
 # "never". Applied today: the executable row (four eyes on tools, reviews.md R-2), and the
-# editorial and process rows for an author's own routine process work, which they then cover
-# without curating unless someone else curates that item by an item-specific assignment
-# (Johannes, 25 Nov, F-A: "Yes ofc that is minimum!"; built provisionally, awaiting
-# acceptance). An existing project moves to the process row's new value once, where nobody
+# process row for an author's own routine work on Workflows, steps and artifacts, which their
+# merge then covers without curating unless someone else curates that item by an item-specific
+# assignment (Johannes, 25 Nov, F-A: "Yes ofc that is minimum!"; built provisionally,
+# awaiting acceptance). An existing project moves to the process row's new value once, where nobody
 # set it by hand (G, permission_defaults_2026_11_25).
 [accounts.project_defaults]
 new_member_role = "contributor"

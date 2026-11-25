@@ -103,6 +103,10 @@ def review_actions(
         None if view.summary.caller_can_merge else ReviewRefusal.APPROVALS_MISSING,
         None if blocks is not None and not blocks.any else ReviewRefusal.MERGE_BLOCKED,
     )
+    # A merge also covers the caller's own routine work (F-A); approving and marking do not.
+    merge_coverage = (
+        None if view.summary.caller_curates or view.summary.caller_own_work else curating
+    )
     scrapping = curating if touched else proposing
     empty = None if touched else ReviewRefusal.NOTHING_TO_REVIEW
     # Commits, review requests and possible duplicates: while it takes commits
@@ -114,7 +118,9 @@ def review_actions(
         _decided(name.APPROVE, answering, curating, _taken(state, None)),
         _decided(name.REQUEST_CHANGES, answering, curating, _taken(state, event.SEND_BACK)),
         _decided(name.SCRAP, answering, scrapping, _taken(state, event.SCRAP)),
-        _decided(name.MERGE, empty, answering, curating, _taken(state, event.MERGE), *merging),
+        _decided(
+            name.MERGE, empty, answering, merge_coverage, _taken(state, event.MERGE), *merging
+        ),
         _decided(name.RESUBMIT, proposing, _taken(state, event.RESUBMIT)),
         _decided(name.EDIT, proposing, reviewed),
         _decided(name.REQUEST_REVIEW, commenting, reviewed),
