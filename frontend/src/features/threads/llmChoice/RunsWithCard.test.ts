@@ -221,3 +221,91 @@ it("shows the default row once and opens its own picker from the composer's acti
 
   expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
 });
+
+const modelB = { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const;
+
+/** Fictional PC B, online, whose agent reports these LLMs now. */
+function pcBReporting(models: readonly string[]): ListedConnector {
+  return { connectorId: "pc-b", state: "active", name: "Fictional PC B", device: { label: "Fictional PC B" }, status: { online: true, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: models.map((modelId) => ({ modelId, displayName: modelId === "model-a" ? "Model A" : "Model B" })), reasoningEfforts: [] }], apiRoutes: [], permissionProfiles: [] } } as unknown as ListedConnector;
+}
+
+/** The server's options on PC B: model A as `modelA` says (it runs, or why not), model B runs. */
+function servedWithModelB(modelA: RouteUnavailability | null): RouteOptionListing {
+  const listing = served(modelA);
+  const [optionA] = listing.options;
+  return optionA === undefined ? listing : { ...listing, options: [optionA, { ...optionA, route: modelB, available: true, unavailableReason: null, runsEveryTurn: true }] };
+}
+
+async function pick(name: string): Promise<void> {
+  const option = [...container.querySelectorAll('[role="option"]')].find((candidate) => candidate.textContent.includes(name));
+  await act(async () => { option?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); await Promise.resolve(); });
+}
+
+// Spec: #234 (disappeared LLM): a failed step whose own LLM no PC offers any more offers the replacement right at the
+// step, also on a Run saved when its PC went away, which runs on no PC now; the replacement is the step's own, stored in
+// the Run's settings, and nothing else of the Run changes, so Try again runs the same step of the same pinned schema.
+it("offers a replacement right at a failed step whose own LLM is gone, and stores only that step's new LLM", async () => {
+  threadAs("saved", null, modelA);
+  vi.mocked(listConnectors).mockResolvedValue([pcBReporting(["model-b"])]);
+  vi.mocked(listRouteOptions).mockResolvedValue(servedWithModelB("model_unavailable"));
+  const before = structuredClone(thread.overview.settings);
+  await render(createElement(RunsWithCard, { plan: plan(true), failed: true }));
+
+  expect(container.textContent).toContain("Fictional PC B: this LLM is not offered. Choose another.");
+  await pick("Model B");
+
+  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, { ...before, step_routes: { annotate: modelB } }, {});
+});
+
+// Spec: #234 with F106 ("the LLM is chosen per Run"): a failed step that ran with the Run's default says so and replaces
+// the default there, so the agent steps after it run with the new LLM too; the steps' own LLMs stay as they are.
+it("replaces the Run's default at a failed step that ran with it", async () => {
+  threadAs("live", "pc-b", modelA);
+  vi.mocked(listConnectors).mockResolvedValue([pcBReporting(["model-b"])]);
+  vi.mocked(listRouteOptions).mockResolvedValue(servedWithModelB("model_unavailable"));
+  await render(createElement(RunsWithCard, { plan: plan(false), failed: true }));
+
+  expect(container.textContent).toContain("Run default");
+  expect(button("Own LLM for this step")).toBeUndefined();
+  await pick("Model B");
+
+  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: modelB, step_routes: {} }) as unknown, {});
+});
+
+// Spec: #234 (reconnect to the same PC): while the PC doesn't offer the step's LLM, its LLMs are read again without a
+// reload; once it is back the step says nothing more about it, and the reading stops.
+it("reads the PC's LLMs again while the step's LLM is gone, and stops once it is back", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  try {
+    threadAs("live", "pc-b", modelA);
+    vi.mocked(listRouteOptions).mockResolvedValue(served("not_logged_in"));
+    await render(createElement(RunsWithCard, { plan: plan(true), failed: true }));
+    expect(container.textContent).toContain("Choose another");
+
+    vi.mocked(listRouteOptions).mockResolvedValue(served(null));
+    await act(async () => { vi.advanceTimersByTime(15_000); await Promise.resolve(); });
+    await act(async () => { await Promise.resolve(); });
+    expect(container.textContent).not.toContain("Choose another");
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+
+    const reads = vi.mocked(listRouteOptions).mock.calls.length;
+    await act(async () => { vi.advanceTimersByTime(45_000); await Promise.resolve(); });
+    expect(listRouteOptions).toHaveBeenCalledTimes(reads);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+// Spec: #234 with W-22 slice 4: only the host chooses the Run's LLM; another viewer of a failed step sees what it ran
+// with, is offered no choice, and nothing of the host's PCs is read for them.
+it("names a failed step's LLM to a viewer who isn't the host, without a choice or a read of the host's PCs", async () => {
+  thread.mayChoose = false;
+  threadAs("live", "pc-b", modelA);
+  await render(createElement(RunsWithCard, { plan: plan(false), failed: true }));
+  thread.mayChoose = true;
+
+  expect(container.textContent).toContain("model-a");
+  expect(button("Change")).toBeUndefined();
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
+  expect(listRouteOptions).not.toHaveBeenCalled();
+});

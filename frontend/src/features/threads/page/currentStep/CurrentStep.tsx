@@ -186,7 +186,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
             // Module B plans the step's inputs and takes this run's values for its slots and tool
             // parameters (ADR-0032 D7, built provisionally, awaiting acceptance); a person step's come from earlier steps.
             <>
-              <RunsWithCard plan={plan} />
+              <RunsWithCard plan={plan} failed={current.state === "failed"} />
               {inputs.entry === null ? null : (
                 <ul className="grid gap-2">
                   <EntryQuestion input={inputs.entry} />
