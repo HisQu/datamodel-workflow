@@ -18,6 +18,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
+from dmw.threads.preparation.retry_basis import NOTHING_RETRIED
 from dmw.threads.preparation.wiring_facts import needed_by_later_steps, person_inputs
 from dmw.threads.protocol.turns import TurnOutcome
 from dmw.threads.services.thread_log.guards import require_deferrable, require_skippable
@@ -79,7 +80,7 @@ def test_skipping_or_deferring_a_step_a_later_step_needs_is_refused() -> None:
     workflow = _fed_by_outline(FEEDBACK)
     log = LogBuilder().started(workflow=True).attached()
     view = fold_path(log.entries, workflow.outline, first_own_number=log.first)
-    needed = needed_by_later_steps(workflow.planner, view)
+    needed = needed_by_later_steps(workflow.planner, view, NOTHING_RETRIED)
 
     with pytest.raises(DmwError) as refused:
         require_skippable(view, "outline", needed)
@@ -105,12 +106,16 @@ def test_a_needed_step_that_failed_may_be_skipped_and_a_person_gives_the_later_i
     failed = fold_path(log.entries, workflow.outline, first_own_number=log.first)
     assert failed.step_progress["outline"].state is StepProgressState.FAILED
 
-    require_skippable(failed, "outline", needed_by_later_steps(workflow.planner, failed))
+    require_skippable(
+        failed, "outline", needed_by_later_steps(workflow.planner, failed, NOTHING_RETRIED)
+    )
 
     log.skipped("outline")
     skipped = fold_path(log.entries, workflow.outline, first_own_number=log.first)
     assert skipped.step_progress["draft"].state is StepProgressState.DUE
-    assert person_inputs(workflow.planner, skipped)["draft"] == frozenset({"feedback"})
+    assert person_inputs(workflow.planner, skipped, NOTHING_RETRIED)["draft"] == frozenset(
+        {"feedback"}
+    )
 
 
 def test_a_run_that_skipped_a_needed_step_keeps_its_history() -> None:
@@ -122,4 +127,6 @@ def test_a_run_that_skipped_a_needed_step_keeps_its_history() -> None:
     view = fold_path(log.entries, workflow.outline, first_own_number=log.first)
 
     assert view.step_progress["outline"].state is StepProgressState.SKIPPED
-    assert person_inputs(workflow.planner, view)["draft"] == frozenset({"feedback"})
+    assert person_inputs(workflow.planner, view, NOTHING_RETRIED)["draft"] == frozenset(
+        {"feedback"}
+    )
