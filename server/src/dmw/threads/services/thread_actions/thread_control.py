@@ -114,8 +114,10 @@ class Hosting:
             # Checked before anything is written (W's finding on 6b1e86b78).
             _require_attachable(loaded.view, leaves)
         if settings is not None:
-            report = await connector_report(self._context.storage, str(connector_id))
-            require_offered_efforts(loaded.view.settings, settings, report)
+            stored = await connector_report(self._context.storage, str(connector_id))
+            require_offered_efforts(
+                loaded.view.settings, settings, None if stored is None else stored.report
+            )
         chosen = (
             settings
             if settings is not None
@@ -226,8 +228,10 @@ class Hosting:
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         if not efforts_checked:
-            report = await connector_report(self._context.storage, loaded.view.attached_connector)
-            require_offered_efforts(loaded.view.settings, settings, report)
+            stored = await connector_report(self._context.storage, loaded.view.attached_connector)
+            require_offered_efforts(
+                loaded.view.settings, settings, None if stored is None else stored.report
+            )
         entry = await self._append_settings(
             loaded,
             expected_last_entry=expected_last_entry,
