@@ -157,6 +157,14 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
   // The draft and what it started from, together: a PC switch starts both over from the Run's values then.
   const [fallbacksFrom] = useState(current.fallbackRoutes);
   const [fallbackRoutes, setFallbackRoutes] = useState(fallbacksFrom);
+  const withoutOwn = (routes: readonly TurnRoute[]) => (sentRoute === null ? routes : routes.filter((fallback) => !sameRoute(fallback, sentRoute)));
+  // What the choice is made from, as the host left it (Sol r4 S9, S10): the fallbacks' start put the same way as the
+  // draft, and on the Run's own PC a profile the host didn't pick, so only the host's edits change the Run.
+  const chosenFrom = (shown: string): HostingChosenFrom => ({
+    route: current.route,
+    permissionProfile: chosenProfile === null && listed.connectorId === current.connectorId ? shown : current.permissionProfile,
+    fallbackRoutes: withoutOwn(fallbacksFrom),
+  });
 
   return (
     <>
@@ -194,7 +202,7 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
           disabled={submitting || profile === null}
           unavailable={submitRefused}
           onClick={() => {
-            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: sentRoute === null ? fallbackRoutes : fallbackRoutes.filter((fallback) => !sameRoute(fallback, sentRoute)), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools }, { route: current.route, permissionProfile: current.permissionProfile, fallbackRoutes: fallbacksFrom });
+            if (profile !== null) onSubmit({ connectorId: connector.connectorId, route: sentRoute, permissionProfile: profile, fallbackRoutes: withoutOwn(fallbackRoutes), dropsDefaultReplyTools: sentRoute !== null && dropsDefaultTools }, chosenFrom(profile));
           }}
         >
           {submitLabel}

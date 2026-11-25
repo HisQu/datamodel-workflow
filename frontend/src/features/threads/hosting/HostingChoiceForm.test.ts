@@ -289,3 +289,22 @@ it("leaves the LLM settings and reply tools of a Run that needs no LLM as they a
 
   expect(submitted.map((choice) => settingsWithChoice(settings, choice) ?? settings)).toEqual([settings]);
 });
+
+// Spec: Sol r4 S9, S10 on the Run settings writer: on the Run's own PC, a profile the host didn't pick and fallbacks the
+// host didn't touch are no edit: the choice is made from them as shown, so a save changes neither.
+it("hands over an untouched profile and fallback list as what the choice was made from", async () => {
+  const modelB = { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const;
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(running("model-b"));
+  const made: { choice: HostingChoice; from: unknown }[] = [];
+  const current = { route: modelB, fallbackRoutes: [modelB], permissionProfile: "custom-a", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Save", submitting: false, onSubmit: (choice, from) => made.push({ choice, from }), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Save")?.click(); await Promise.resolve(); });
+
+  const [first] = made;
+  expect(first?.from).toEqual({ route: modelB, permissionProfile: first?.choice.permissionProfile, fallbackRoutes: first?.choice.fallbackRoutes });
+});
