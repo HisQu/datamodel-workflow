@@ -299,6 +299,7 @@
     "loading": "Opening the editor…",
     "moveEarlier": "Move earlier",
     "moveLater": "Move later",
+    "nameTaken": "This project already has a process schema named “{{name}}”. Give this one another name, or edit that one.",
     "newChangeSetTitle": "Add process schema: {{name}}",
     "newIntro": "Add steps, connect what fits, then add it to a change set for review.",
     "newStep": "New step…",

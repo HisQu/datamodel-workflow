@@ -299,6 +299,7 @@
     "loading": "Editor wird geöffnet…",
     "moveEarlier": "Nach vorn",
     "moveLater": "Nach hinten",
+    "nameTaken": "Dieses Projekt hat schon ein Prozessschema namens „{{name}}“. Geben Sie diesem einen anderen Namen, oder bearbeiten Sie jenes.",
     "newChangeSetTitle": "Prozessschema hinzufügen: {{name}}",
     "newIntro": "Fügen Sie Schritte hinzu, verbinden Sie, was passt, und fügen Sie es dann einem Änderungssatz zum Review hinzu.",
     "newStep": "Neuer Schritt …",

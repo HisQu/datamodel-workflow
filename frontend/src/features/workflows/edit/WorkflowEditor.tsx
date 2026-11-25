@@ -4,7 +4,10 @@ import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
+import { listWorkflows } from "../../../api/content/workflowsApi";
 import { definitionProblemText } from "../../../errors/definitionProblems";
+import { useLoad } from "../../../shared/loading/useLoad";
+import { takenName } from "./takenName";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -183,9 +186,15 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
   // Derived within the Run's Workflow where the person chose Derive; a Workflow this project doesn't hold is derived as the root itself.
   const chosenWithin = useDerivationRoot();
   const [target] = useState<ItemTarget>(() => (base.reference === null ? { itemId: base.itemId, base: null } : { itemId: base.itemId, base: base.reference, derivation: derivationOf(chosenWithin, base.reference) }));
+  // A Workflow this save creates, new or a library's copy, under a name another of the project's own holds would become
+  // that one's next version (named versions, WN-4): the save names the clash instead (Sol E3 P2-1, P2-2).
+  const loadOffered = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
+  const { state: offered } = useLoad(loadOffered);
+  const nameTaken = offered.status === "loaded" ? takenName(offered.value.workflows, draft.name, target) : null;
   const commits = useCallback((): readonly CommitBuilder[] => {
     sending.current = placementsOf(draft);
-    return [async (head) => [carrying(await itemEditAt(projectId, head, target, draft), copySession)]];
+    // A new Workflow's first save creates it, which carries nothing; so none of its saves carries the drawer's copies deeper, only its own placements take them (Sol E3 P2-4).
+    return [async (head) => { const edit = await itemEditAt(projectId, head, target, draft); return [target.base === null ? edit : carrying(edit, copySession)]; }];
   }, [projectId, target, draft, copySession]);
   const workflowAdded = (changeSetId: string) => {
     setSessionChangeSetId(changeSetId);
@@ -262,7 +271,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
             {problems.general.length > 0 ? (
               <ul className="app-error-text space-y-0.5 text-xs">
                 {/* A new process schema has no step yet: said as what to do, never as the validator's words. */}
-                {problems.general.map((problem, index) => <li key={index}>{definitionPath(problem) === "steps" ? t("workflows.edit.noSteps") : definitionProblemText(problem, t)}</li>)}
+                {problems.general.map((problem, index) => <li key={index}>{definitionPath(problem) === "steps" && problem.check === "too_short" ? t("workflows.edit.noSteps") : definitionProblemText(problem, t)}</li>)}
               </ul>
             ) : null}
           </section>
@@ -276,7 +285,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           projectId={projectId}
           defaultTitle={t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: draft.name })}
           commits={commits}
-          blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : null}
+          blockedBy={nameTaken !== null ? t("workflows.edit.nameTaken", { name: nameTaken }) : changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : null}
           onSaved={markSaved}
           onAdded={workflowAdded}
           initialChangeSetId={stepChangeSetId}

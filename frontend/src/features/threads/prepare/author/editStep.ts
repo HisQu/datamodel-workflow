@@ -32,28 +32,38 @@ export interface EditBeforeThread {
  * The "Edit an item" step before its Thread exists (ADR-0031 D2, WA-11): an editor shown in
  * place or in the preparation saves through it. Opening the editor creates nothing; its save
  * starts the edit's Thread, asks the edit step and answers it with the change set, and the
- * Thread's review tail decides it. A save tried again finds the same Thread by the edit's key,
- * so it starts with what the first try read: the same Workflow and model version.
+ * Thread's review tail decides it. The Thread starts before anything is committed, so a start
+ * that fails leaves no proposal behind. A save tried again finds the same Thread by the edit's
+ * key, so it starts with what the first try read: the same Workflow and model version.
  */
 export function useStepBeforeThread({ projectId, title, edited, requestKey }: EditBeforeThread): ChangeSetStep {
   const [ownKey, setOwnKey] = useState(newClientKey);
   const key = requestKey ?? ownKey;
   const item = edited === null ? null : formatEditedItem(edited);
   return useMemo(() => {
-    // Read once for this edit's key: the memo is made again for a new key.
-    const shipped: { read: Promise<ShippedWorkflow> | null } = { read: null };
-    return answeringStep(async (changeSetId) => {
-      if (item === null) throw new Error("There is nothing here this project can edit.");
-      shipped.read ??= readShippedWorkflow(projectId, "edit_item");
-      const { workflow, contentVersion } = await shipped.read.catch((caught: unknown) => {
-        shipped.read = null;
+    // Read and started once for this edit's key: the memo is made again for a new key. A failed try is forgotten, to try again.
+    const shipped: { read: Promise<ShippedWorkflow> | null; started: ReturnType<typeof startEdit> | null } = { read: null, started: null };
+    const start = (): ReturnType<typeof startEdit> => {
+      shipped.started ??= (async () => {
+        if (item === null) throw new Error("There is nothing here this project can edit.");
+        shipped.read ??= readShippedWorkflow(projectId, "edit_item");
+        const { workflow, contentVersion } = await shipped.read.catch((caught: unknown) => {
+          shipped.read = null;
+          throw caught;
+        });
+        if (workflow === null) throw new Error("This project runs no \"Edit an item\" Workflow; it pins no DMW library.");
+        return startEdit({ projectId, title, workflow: workflow.reference, contentVersion, item, requestKey: key });
+      })().catch((caught: unknown) => {
+        shipped.started = null;
         throw caught;
       });
-      if (workflow === null) throw new Error("This project runs no \"Edit an item\" Workflow; it pins no DMW library.");
-      const started = await startEdit({ projectId, title, workflow: workflow.reference, contentVersion, item, requestKey: key });
+      return shipped.started;
+    };
+    return answeringStep(async (changeSetId) => {
+      const started = await start();
       await answerWithChangeSet(started.threadId, started.entry, changeSetId, `${key}-answer`);
       if (requestKey === undefined) setOwnKey(newClientKey());
       return started.threadId;
-    }, null);
+    }, null, async () => { await start(); });
   }, [projectId, title, item, key, requestKey]);
 }

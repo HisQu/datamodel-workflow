@@ -29,15 +29,17 @@ export interface ChangeSetStep {
  * change set. An open change set chosen for the edit that a Thread already reviews takes the
  * edit into that Thread's review, since a change set has one review subject (ADR-0026 D3):
  * the step then answers nothing. A save whose answer failed made its change set, so the next
- * save commits into it and answers with it, never a second one.
+ * save commits into it and answers with it, never a second one. `before` runs ahead of the
+ * commit, such as starting the step's Thread, so a save that can't be answered commits nothing.
  */
-export function answeringStep(answer: (changeSetId: string) => Promise<string>, shownIn: string | null): ChangeSetStep {
+export function answeringStep(answer: (changeSetId: string) => Promise<string>, shownIn: string | null, before: () => Promise<void> = () => Promise.resolve()): ChangeSetStep {
   let unanswered: string | null = null;
   return {
     shownIn,
     save: async (projectId, choice, builders) => {
       const target: ChangeSetChoice = unanswered === null ? choice : { kind: "existing", changeSetId: unanswered };
       const reviewedIn = unanswered === null && target.kind === "existing" ? ((await getReview(target.changeSetId)).reviewSubject?.threadId ?? null) : null;
+      if (unanswered === null && (reviewedIn === null || reviewedIn === shownIn)) await before();
       const outcome = await commitToChangeSet(projectId, target, builders);
       const changeSetId = outcome.kind === "proposed" ? outcome.changeSetId : unanswered;
       if (changeSetId === null) return { kind: "nothingToChange" };

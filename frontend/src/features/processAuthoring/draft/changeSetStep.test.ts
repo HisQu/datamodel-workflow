@@ -50,3 +50,14 @@ it("answers with its own Thread's change set after a send-back, which that Threa
   await answeringStep(answer, "thread-b").save("fictional-project", { kind: "existing", changeSetId: "cs-b" }, []);
   expect(answer).toHaveBeenCalledExactlyOnceWith("cs-b");
 });
+
+// Spec: ADR-0031 D2, review of E3 (P2-3): an edit is a step of its Run, so the Run starts before the save commits; a
+// start that fails leaves no proposal outside any Run, and the next try commits once it has started.
+it("commits nothing while the step's Thread can't start, and commits once it has", async () => {
+  vi.mocked(commitToChangeSet).mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-1" });
+  const before = vi.fn().mockRejectedValueOnce(new Error("no Edit an item")).mockResolvedValueOnce(undefined);
+  const step = answeringStep(vi.fn().mockResolvedValue("thread-1"), null, before);
+  await expect(step.save("fictional-project", NEW, [])).rejects.toThrow("no Edit an item");
+  expect(commitToChangeSet).not.toHaveBeenCalled();
+  expect(await step.save("fictional-project", NEW, [])).toEqual({ kind: "answered", changeSetId: "cs-1", threadId: "thread-1" });
+});
