@@ -2,12 +2,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import { attachConnector, readAutomaticHost } from "../../../api/threads/threadHostingApi";
+import { acceptHostOffer, attachConnector, readAutomaticHost } from "../../../api/threads/threadHostingApi";
 import { readThread } from "../../../api/threads/threadsApi";
 import { changeThreadSettings } from "../data/settingsChanges";
-import { applyHostingChoice, runOnOwnConnector } from "./automaticHosting";
+import { applyHostingChoice, runOnOwnConnector, takeOver, takeOverAutomatically } from "./automaticHosting";
 
-vi.mock("../../../api/threads/threadHostingApi", () => ({ readAutomaticHost: vi.fn(), attachConnector: vi.fn() }));
+vi.mock("../../../api/threads/threadHostingApi", () => ({ readAutomaticHost: vi.fn(), attachConnector: vi.fn(), acceptHostOffer: vi.fn() }));
 vi.mock("../../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
 vi.mock("../data/settingsChanges", () => ({ changeThreadSettings: vi.fn() }));
 afterEach(() => { vi.clearAllMocks(); });
@@ -48,4 +48,19 @@ it("moves a live Thread with the host's choice in one step", async () => {
 
   expect(changeThreadSettings).not.toHaveBeenCalled();
   expect(attachConnector).toHaveBeenCalledExactlyOnceWith("thread-1", "desk-pc", { settings: expect.objectContaining({ route: desk }) as unknown, lastEntryNumber: 7 });
+});
+
+// Spec: T-9 with the Sol audit at 18dcf7e58, item 1: taking over sends the taker's route and profile with the acceptance, so
+// nothing waiting runs with the previous host's; no second write can fail after the hand-off.
+it("takes over with the chosen route and profile in the acceptance itself", async () => {
+  const theirs = { threadId: "thread-1", state: "live", lastEntryNumber: 9, bindings: {}, settings: { ...settings, fallback_routes: [], reply_tools: { dmw: [] } } } as unknown as ThreadOverview;
+  const desk = { kind: "agent", agent_id: "codex", model_id: "fictional-luna" } as const;
+
+  await takeOver("offer-1", theirs, { connectorId: "desk-pc", route: desk, permissionProfile: "mine", fallbackRoutes: [], dropsDefaultReplyTools: false }, 9);
+  vi.mocked(readAutomaticHost).mockResolvedValue({ connectorId: "office-pc", route, settings });
+  await expect(takeOverAutomatically("offer-2", theirs, 9)).resolves.toBe(true);
+
+  expect(changeThreadSettings).not.toHaveBeenCalled();
+  expect(acceptHostOffer).toHaveBeenNthCalledWith(1, "offer-1", "desk-pc", 9, expect.objectContaining({ route: desk, permission_profile: "mine" }));
+  expect(acceptHostOffer).toHaveBeenNthCalledWith(2, "offer-2", "office-pc", 9, settings);
 });

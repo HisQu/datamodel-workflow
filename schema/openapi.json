@@ -133,7 +133,14 @@
         "additionalProperties": false,
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
-          "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"}
+          "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadSettings"},
+              {"type": "null"}
+            ],
+            "description": "The settings the taker runs it with, set with the hand-off (left out: as they are)."
+          }
         },
         "required": ["connector_id", "expected_last_entry_number"],
         "title": "AcceptHostOfferBody",

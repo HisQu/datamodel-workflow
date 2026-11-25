@@ -329,6 +329,11 @@ class HostOfferRequestBody(_Body):
 class AcceptHostOfferBody(_Body):
     connector_id: str
     expected_last_entry_number: int
+    settings: ThreadSettings | None = Field(
+        default=None,
+        description="The settings the taker runs it with, set with the hand-off (left out: as "
+        "they are).",
+    )
 
 
 class HostRequestBody(_Body):

@@ -96,11 +96,15 @@ export function listThreadHostOffers(threadId: string, signal?: AbortSignal): Pr
   return requestJson({ method: "GET", path: threadPath(threadId, "/host-offers"), signal, decodeResponse: decodeHostOffers });
 }
 
-/** Take the host role with one of the user's online connectors; conditional on the log. */
-export function acceptHostOffer(offerId: string, connectorId: string, expectedLastEntryNumber: number): Promise<ThreadOverview> {
+/**
+ * Take the host role with one of the user's online connectors; conditional on the log. The
+ * server sets `settings` (`null`: as they are) with the hand-off, before anything runs.
+ */
+export function acceptHostOffer(offerId: string, connectorId: string, expectedLastEntryNumber: number, settings: ThreadSettings | null): Promise<ThreadOverview> {
   const body = {
     connector_id: connectorId,
     expected_last_entry_number: expectedLastEntryNumber,
+    settings: settings === null ? null : completeSettings(settings),
   } satisfies ApiSchema<"AcceptHostOfferBody">;
   return requestJson({
     method: "POST",

@@ -322,6 +322,57 @@ async def test_an_approved_request_sets_the_askers_settings_before_anything_runs
     assert kinds[handed_over + 1] == "settings_changed", kinds
 
 
+@pytest.mark.asyncio
+async def test_an_accepted_offer_sets_the_takers_settings_before_anything_runs(
+    world: World,
+) -> None:
+    """T-9, F55 (Sol audit at 18dcf7e58, item 1): the taker accepts with the route and profile
+    they chose, in one step; a message waiting for the agent then runs with them, never the
+    previous host's. Settings that would not be kept refuse the acceptance and write nothing."""
+    offers = world.threads.offers
+    loaded = await _start(world)
+    thread_id = loaded.thread.thread_id
+    await world.threads.conversation.append_message(
+        thread_id,
+        text="Who petitioned for the benefice in Sonstwo?",
+        mentions=(),
+        client_key="pending-ask",
+        actor=world.host,
+    )
+    taker = UserId.generate()
+    taker_connector = ConnectorId.generate()
+    world.identity.connectors[taker_connector] = taker
+    offer = await offers.offer_host(thread_id, taker, world.host)
+    chosen = world.settings().model_copy(update={"permission_profile": "taker-profile"})
+    unusable = chosen.model_copy(update={"history_preamble": "fictional-unknown-method"})
+    async with connected(world, connector_id=taker_connector):
+        last = (await world.threads.reads.overview(thread_id)).loaded.view.last_number
+        with pytest.raises(DmwError) as refused:
+            await offers.accept(
+                _key(offer),
+                connector_id=taker_connector,
+                expected_last_entry=last,
+                actor=taker,
+                settings=unusable,
+            )
+        assert refused.value.code is ErrorCode.INVALID_VALUE
+        assert await _open_to(world, taker) == [str(offer.offer_id)], "nothing was decided"
+        async with asyncio.timeout(APPROVED_WITHIN):
+            taken = await offers.accept(
+                _key(offer),
+                connector_id=taker_connector,
+                expected_last_entry=last,
+                actor=taker,
+                settings=chosen,
+            )
+        entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
+    assert taken.view.host == str(taker)
+    assert taken.view.settings.permission_profile == "taker-profile"
+    kinds = [entry.kind.value for entry in entries]
+    handed_over = kinds.index("host_changed")
+    assert kinds[handed_over + 1] == "settings_changed", kinds
+
+
 def _report_with_unlisted_agent() -> CapabilityReport:
     report = capability_report()
     agents = report["agents"]

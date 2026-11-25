@@ -56,6 +56,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.kernel.ids import ProjectId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.persistence.thread_records import ThreadRecord
@@ -119,15 +120,21 @@ class Offers:
         connector_id: ConnectorId,
         expected_last_entry: int,
         actor: UserId,
+        settings: ThreadSettings | None = None,
     ) -> LoadedThread:
+        """The taker accepts on `connector_id`, with `settings` (`None`: as they are) set in
+        the same step, so no turn starts on the previous host's route and profile."""
         offer = await self._own_offer(offer_id, actor)
+        if settings is not None:
+            thread = (await self._context.runner.load(self._thread_of(offer))).thread
+            await self._check_settings(thread.project_id, settings)
         return await self._hand_off(
             offer,
             HostOfferEvent.ACCEPT,
             connector_id=connector_id,
             expected_last_entry=expected_last_entry,
             actor=actor,
-            settings=None,
+            settings=settings,
         )
 
     async def request_host(
@@ -154,8 +161,7 @@ class Offers:
         require_open_for_hosting(loaded.view)
         await RunAdmission(context.run_permissions).require_taking_part(loaded, actor)
         if settings is not None:
-            check_preamble_method(settings.history_preamble)
-            await self._starts.check_references(loaded.thread.project_id, settings=settings)
+            await self._check_settings(loaded.thread.project_id, settings)
         self._require_online(
             connector_id, actor, "Ask with one of your connectors while it is online."
         )
@@ -297,6 +303,11 @@ class Offers:
                 actor=taker,
                 advance=False,
             )
+
+    async def _check_settings(self, project_id: ProjectId, settings: ThreadSettings) -> None:
+        """What a taker's settings must pass before they are kept or applied."""
+        check_preamble_method(settings.history_preamble)
+        await self._starts.check_references(project_id, settings=settings)
 
     def _require_online(self, connector_id: ConnectorId, owner: UserId, message: str) -> None:
         online = self._context.presence.online(connector_id)

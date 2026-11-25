@@ -43,27 +43,21 @@ export async function runOnOwnConnector(threadId: string, connectorId: string | 
 }
 
 /**
- * Take over someone else's Thread (T-9): accept the host's offer with `choice`, then set the
- * route and profile it runs with. The acceptance is conditional on the entry the person saw.
+ * Take over someone else's Thread (T-9): accept the host's offer with `choice`, its route and
+ * profile set in the same step, so nothing runs with the previous host's. The acceptance is
+ * conditional on the entry the person saw.
  */
-export async function takeOver(offerId: string, choice: HostingChoice, lastEntryNumber: number): Promise<void> {
-  const taken = await acceptHostOffer(offerId, choice.connectorId, lastEntryNumber);
+export async function takeOver(offerId: string, thread: ThreadOverview, choice: HostingChoice, lastEntryNumber: number): Promise<void> {
+  await acceptHostOffer(offerId, choice.connectorId, lastEntryNumber, settingsWithChoice(thread.settings, choice));
   hostOfferDecided(offerId);
-  const changed = settingsWithChoice(taken.settings, choice);
-  if (changed !== null) {
-    await changeThreadSettings(taken.threadId, taken.lastEntryNumber, changed, taken.bindings);
-  }
 }
 
 /** Take over where the server says; `false` when that needs your choice. */
 export async function takeOverAutomatically(offerId: string, thread: ThreadOverview, lastEntryNumber: number): Promise<boolean> {
   const host = await readAutomaticHost(thread.threadId);
   if (host === null) return false;
-  const taken = await acceptHostOffer(offerId, host.connectorId, lastEntryNumber);
+  await acceptHostOffer(offerId, host.connectorId, lastEntryNumber, host.settings);
   hostOfferDecided(offerId);
-  if (host.settings !== null) {
-    await changeThreadSettings(taken.threadId, taken.lastEntryNumber, host.settings, taken.bindings);
-  }
   return true;
 }
 
