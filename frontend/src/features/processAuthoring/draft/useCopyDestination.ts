@@ -1,12 +1,12 @@
-import { useCallback } from "react";
-import { useProjects } from "../../../projects/projectContext";
+import { useCallback, useContext } from "react";
+import { ProjectContext } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { isOwnItem } from "./itemEdits";
 
-/** The name of `projectId` as the person's projects list it; `undefined` until that is read. */
+/** The name of `projectId` as the person's projects list it; `undefined` until that is read, and where no list is (a form shown alone). */
 export function useProjectName(projectId: string): string | undefined {
-  const { projects } = useProjects();
-  return projects.status === "loaded" ? projects.value.find((project) => project.projectId === projectId)?.name : undefined;
+  const projects = useContext(ProjectContext)?.projects;
+  return projects?.status === "loaded" ? projects.value.find((project) => project.projectId === projectId)?.name : undefined;
 }
 
 /**

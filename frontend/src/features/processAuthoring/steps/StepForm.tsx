@@ -7,6 +7,7 @@ import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
+import { useCopyDestination } from "../draft/useCopyDestination";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import { incompleteLanguages } from "../draft/bilingualTexts";
@@ -50,6 +51,7 @@ interface StepFormProps {
  */
 export default function StepForm({ projectId, options, base, onAdded, closeRef, changeSetId = null }: StepFormProps) {
   const { t } = useTranslation();
+  const copyIn = useCopyDestination(projectId, base?.reference ?? null);
   const [step, setStep] = useState<StepDefinition>(() => base?.definition ?? newStepDefinition("tool"));
   const [prompt, setPrompt] = useState<PromptDraft>(() => (base?.definition.kind === "agent" ? promptDraftOf(base.definition.prompt) : NO_PROMPT));
   const [instructions, setInstructions] = useState<PromptDraft | null>(() => (base?.definition.kind === "agent" && typeof base.definition.agent_instructions === "string" ? promptDraftOf(base.definition.agent_instructions) : null));
@@ -146,7 +148,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={t(base === null ? "authoring.step.addTitle" : "authoring.step.editTitle", { name: step.name.trim() || t("authoring.step.unnamed") })}
+          defaultTitle={copyIn !== null ? t("authoring.step.copyTitle", { name: step.name.trim() || t("authoring.step.unnamed"), project: copyIn }) : t(base === null ? "authoring.step.addTitle" : "authoring.step.editTitle", { name: step.name.trim() || t("authoring.step.unnamed") })}
           commits={commits}
           blockedBy={blockedBy}
           onSaved={markSaved}

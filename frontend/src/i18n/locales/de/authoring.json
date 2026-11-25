@@ -18,6 +18,8 @@
       "hint": "Labels mit „;“ trennen. Anforderungen umschreiben und ihren Absatz nennen."
     },
     "content": "Inhalt",
+    "copyNotice": "Nach dem Übernehmen hat dieses Projekt seine eigene Kopie; das Artefakt der Bibliothek bleibt, wie es ist.",
+    "copyTitle": "Artefakt nach {{project}} kopieren: {{name}}",
     "description": "Beschreibung",
     "editPageTitle": "Neue Version von „{{name}}“",
     "editTitle": "Artefakt ändern: {{name}}",
@@ -419,6 +421,7 @@
       "prompt": "Wählen Sie einen Prompt oder schreiben Sie einen neuen.",
       "tool": "Wählen Sie das Werkzeug, das er ausführt."
     },
+    "copyTitle": "Schritt nach {{project}} kopieren: {{name}}",
     "description": "Beschreibung (ein Satz)",
     "editPageTitle": "Neue Version von „{{name}}“",
     "editTitle": "Schritt ändern: {{name}}",

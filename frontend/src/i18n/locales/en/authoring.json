@@ -18,6 +18,8 @@
       "hint": "Separate labels with “;”. Paraphrase requirements and cite their paragraph."
     },
     "content": "Content",
+    "copyNotice": "After merge this project holds its own copy; the library’s artifact stays as it is.",
+    "copyTitle": "Copy artifact into {{project}}: {{name}}",
     "description": "Description",
     "editPageTitle": "New version of “{{name}}”",
     "editTitle": "Change artifact: {{name}}",
@@ -419,6 +421,7 @@
       "prompt": "Choose a prompt or write a new one.",
       "tool": "Choose the tool it runs."
     },
+    "copyTitle": "Copy step into {{project}}: {{name}}",
     "description": "Description (one sentence)",
     "editPageTitle": "New version of “{{name}}”",
     "editTitle": "Change step: {{name}}",
