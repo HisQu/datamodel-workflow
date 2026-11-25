@@ -1,7 +1,7 @@
 import type { HostOffer, ThreadOverview } from "../../../api/threads/threadDecoders";
 import { acceptHostOffer, attachConnector, readAutomaticHost, requestHostRole } from "../../../api/threads/threadHostingApi";
 import { readThread } from "../../../api/threads/threadsApi";
-import { changeThreadSettings } from "../data/settingsChanges";
+import { changeThreadSettings, changeToSettings, settingsChange } from "../data/settingsChanges";
 import { hostOfferDecided } from "./incomingHostOffers";
 import { settingsWithChoice, type HostingChoice } from "./routeChoices";
 
@@ -25,7 +25,7 @@ export async function applyHostingChoice(thread: ThreadOverview, choice: Hosting
   if (thread.attachedConnector !== choice.connectorId || thread.state !== "live") {
     await attachConnector(thread.threadId, choice.connectorId, changed === null ? null : { settings: changed, lastEntryNumber: thread.lastEntryNumber });
   } else if (changed !== null) {
-    await changeThreadSettings(thread.threadId, thread.lastEntryNumber, changed, thread.bindings);
+    await changeThreadSettings(thread, settingsChange((settings) => settingsWithChoice(settings, choice)));
   }
 }
 
@@ -49,10 +49,7 @@ export async function runOnOwnConnector(threadId: string, connectorId: string | 
 export async function takeOver(offerId: string, choice: HostingChoice, lastEntryNumber: number): Promise<void> {
   const taken = await acceptHostOffer(offerId, choice.connectorId, lastEntryNumber);
   hostOfferDecided(offerId);
-  const changed = settingsWithChoice(taken.settings, choice);
-  if (changed !== null) {
-    await changeThreadSettings(taken.threadId, taken.lastEntryNumber, changed, taken.bindings);
-  }
+  await changeThreadSettings(taken, settingsChange((settings) => settingsWithChoice(settings, choice)));
 }
 
 /** Take over where the server says; `false` when that needs your choice. */
@@ -62,7 +59,7 @@ export async function takeOverAutomatically(offerId: string, thread: ThreadOverv
   const taken = await acceptHostOffer(offerId, host.connectorId, lastEntryNumber);
   hostOfferDecided(offerId);
   if (host.settings !== null) {
-    await changeThreadSettings(taken.threadId, taken.lastEntryNumber, host.settings, taken.bindings);
+    await changeThreadSettings(taken, changeToSettings(taken.settings, host.settings));
   }
   return true;
 }

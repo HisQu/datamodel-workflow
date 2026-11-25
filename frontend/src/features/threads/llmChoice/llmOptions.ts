@@ -6,6 +6,7 @@ import type { OfferedEffort, RouteUnavailability } from "../../../api/connectorS
 import type { RouteOptionListing } from "../../../api/threads/routeOptions";
 import { sameStarredLlm, type StarredLlm } from "../../../api/userPreferencesApi";
 import { resolvePresentation } from "../../workflows/presentation/resolvePresentation";
+import { gapsText } from "../hosting/routeFitText";
 import { optionOf, routeChoicesOf, routeFitOf, type RouteChoice, type RouteFit, type TurnRoute } from "../hosting/routeChoices";
 
 /**
@@ -143,6 +144,24 @@ export function routeUnavailability(route: TurnRoute | null, choices: readonly C
   if (route === null || shown === undefined) return null;
   const reason = unavailabilityOn(route, shown);
   return reason === null ? null : { pc: shown.connector.name, reason };
+}
+
+/**
+ * Why the PC can't run `route` for the one step its options were read for, with the PC's name:
+ * it doesn't run the LLM now, or the LLM lacks a capability the step requires, as the server's
+ * `runsEveryTurn` answers it for that step, not for the Run's default (review R2-05); `null` when it can.
+ */
+export function stepRouteBlocked(route: TurnRoute, options: ConnectorOptions, t: TFunction): string | null {
+  const notRun = notRunText(route, options, t);
+  if (notRun !== null) return notRun;
+  const fit = routeFitOf(options.listing.options, withoutEffort(route));
+  return fit.kind === "lacks" ? t("threads.llm.notOffered", { pc: options.connector.name, reason: gapsText(t, fit.gaps) }) : null;
+}
+
+/** Why the PC doesn't run `route` now, with its name (`notOfferedText`); `null` while it does. */
+export function notRunText(route: TurnRoute, options: ConnectorOptions, t: TFunction): string | null {
+  const reason = unavailabilityOn(route, options);
+  return reason === null ? null : notOfferedText(options.connector.name, reason, t);
 }
 
 /** "‹PC›: not logged in. Choose another.": an LLM the PC doesn't run, by module C's reason. */

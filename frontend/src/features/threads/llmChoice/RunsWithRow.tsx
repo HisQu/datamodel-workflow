@@ -67,7 +67,8 @@ interface RunsWithRowProps {
  * "Runs with" (F106, Design C): what an agent step, or a Thread by default, runs with, labelled
  * by the ontology (`dmwp:runsWith`), with the one LLM picker behind Change. Its owner holds the
  * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
- * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
+ * chosen PC no longer offers stops it: the row says so and opens the picker, which the person may
+ * close and open again; nothing falls back.
  */
 export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, shared = null, defaultUnavailable = null, scope = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
@@ -86,7 +87,14 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
   const offered = unavailable === null;
   const fit = route === null ? null : routeFitOf(shown?.listing.options ?? null, withoutEffort(route));
   const gaps = fit !== null && (fit.kind === "lacks" || fit.kind === "uncertain") ? gapsText(t, fit.gaps) : null;
-  const open = here && canPick && (picking || !offered);
+  // A gone LLM opens the picker by itself; Cancel closes it, the warning stays and Change opens it again, until another LLM is gone (review R2-06).
+  const gone = unavailable === null ? null : JSON.stringify([route, connectorId, unavailable.reason]);
+  const [closedWhileGone, setClosedWhileGone] = useState<string | null>(null);
+  const open = here && canPick && (picking || (!offered && closedWhileGone !== gone));
+  const cancel = () => {
+    setPicking(false);
+    setClosedWhileGone(gone);
+  };
   const choose = (choice: LlmChoice | null) => {
     onChoose(choice);
     setPicking(false);
@@ -133,7 +141,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
                 {own ? (
                   <AppButton variant="secondary" size="xs" disabled={busy || defaultUnavailable !== null} unavailable={defaultUnavailable ?? undefined} onClick={() => { choose(null); }}>{t("threads.llm.useThreadDefault")}</AppButton>
                 ) : null}
-                {offered ? <AppButton variant="secondary" size="xs" onClick={() => { setPicking(false); }}>{t("common.cancel")}</AppButton> : null}
+                <AppButton variant="secondary" size="xs" onClick={cancel}>{t("common.cancel")}</AppButton>
               </div>
             }
           />
