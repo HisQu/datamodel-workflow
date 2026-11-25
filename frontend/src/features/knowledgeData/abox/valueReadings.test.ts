@@ -25,7 +25,7 @@ describe("dates and amounts read as one value (Daniel's viewer, the bar, 4 Nov; 
   it("reads a date record as one date in the reader's language, with its calendar and the source's own words", () => {
     // Spec: usability round 3, P2: "Show 26 Aug 1455 (Julian) · terminal date ... with the structure on request".
     const read = readDate(dateRecord, DATES, isOf(dateRecord), "en");
-    expect(read?.text).toBe("Aug 26, 1455");
+    expect(read?.text).toBe("26 Aug 1455");
     expect(readDate(dateRecord, DATES, isOf(dateRecord), "de")?.text).toBe("26. Aug. 1455");
     expect(read?.year).toBe(1455);
     expect(read?.calendar).toEqual({ kind: "term", iri: `${M}julian` });

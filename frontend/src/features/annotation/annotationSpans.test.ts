@@ -13,7 +13,7 @@ describe("annotation span utilities", () => {
       { type: "Person", value: "Ada", start: 0, end: 3 },
       { type: "Post", value: "a post", start: 13, end: 19 },
     ];
-    const lanes = assignAnnotationSpanLanes(spans.map((annotation) => ({ annotation, top: 0, bottom: 16, left: annotation.start * 10, right: annotation.end * 10, label: annotation.type })));
+    const lanes = assignAnnotationSpanLanes(spans.map((annotation) => ({ annotation, top: 0, bottom: 16, left: annotation.start * 10, right: annotation.end * 10, label: annotation.type, chip: 0 })));
     const outer = lanes.find((piece) => piece.annotation.type === "Petition");
     expect(lanes.find((piece) => piece.annotation.type === "Person")?.lane).toBeLessThan(outer?.lane ?? 0);
     expect(lanes.find((piece) => piece.annotation.type === "Post")?.lane).toBeLessThan(outer?.lane ?? 0);
@@ -43,22 +43,22 @@ describe("annotation span utilities", () => {
     ]);
   });
 
-  it("packs nested and crossing spans per line, a lane apart only where they share text", () => {
-    // Spec: #209 5.1 replaces P3's label bounds: another lane only where spans overlap; a label fits its bar.
+  it("packs nested and crossing spans per line, a lane apart only where they reach over each other", () => {
+    // Spec: Daniel's viewer (orchestrator, 24 Nov): another lane only where marks, their chips included, would meet.
     const outer = { type: "Petition", value: "Ada asks for a post in Utopia", start: 0, end: 30 };
     const inner = { type: "Person", value: "Ada", start: 0, end: 3 };
     const crossing = { type: "Claim", value: "asks for a post in", start: 4, end: 25 };
     const beside = { type: "Office", value: "a post", start: 31, end: 37 };
     const pieces = [
-      { annotation: outer, top: 0, bottom: 16, left: 0, right: 200, label: "#1" },
-      { annotation: inner, top: 0, bottom: 16, left: 0, right: 20, label: "P" },
-      { annotation: crossing, top: 0, bottom: 16, left: 25, right: 165, label: "Claim" },
-      { annotation: beside, top: 0, bottom: 16, left: 205, right: 245, label: "Of" },
-      { annotation: outer, top: 40, bottom: 56, left: 0, right: 40, label: "#1" },
+      { annotation: outer, top: 0, bottom: 16, left: 0, right: 200, label: "#1", chip: 10 },
+      { annotation: inner, top: 0, bottom: 16, left: 0, right: 20, label: "P", chip: 10 },
+      { annotation: crossing, top: 0, bottom: 16, left: 25, right: 165, label: "Claim", chip: 10 },
+      { annotation: beside, top: 0, bottom: 16, left: 205, right: 245, label: "Of", chip: 10 },
+      { annotation: outer, top: 40, bottom: 56, left: 0, right: 40, label: "#1", chip: 10 },
     ];
     const packed = assignAnnotationSpanLanes(pieces);
-    expect(packed.map(({ annotation, top, lane }) => [annotation.type, top, lane])).toEqual([
-      ["Person", 0, 0], ["Office", 0, 0], ["Claim", 0, 0], ["Petition", 0, 1], ["Petition", 40, 0],
+    expect(packed.map(({ annotation, top, lane }) => `${annotation.type} ${String(top)}: ${String(lane)}`).sort()).toEqual([
+      "Claim 0: 0", "Office 0: 0", "Person 0: 0", "Petition 0: 1", "Petition 40: 0",
     ]);
     for (const left of packed) for (const right of packed) {
       if (left === right || left.top !== right.top || left.lane !== right.lane) continue;
@@ -66,15 +66,17 @@ describe("annotation span utilities", () => {
     }
   });
 
-  it("keeps neighbouring spans that share no text in one lane, however wide their labels were measured", () => {
-    // Spec: #209 5.1 (tester): two Institution bars side by side were pushed into a second lane by their labels' width.
-    const first = { type: "Institution", value: "Mill Abbey", start: 0, end: 10 };
-    const second = { type: "Institution", value: "Hall", start: 15, end: 19 };
-    // As the editor measured them before: each label, centred on its bar, wider than its words.
+  it("shows a chip wider than its words whole, a neighbour it would cover in the next lane", () => {
+    // Spec: Daniel's viewer (orchestrator, 24 Nov): a label wider than its words shows whole, centred; lanes stack as his.
+    const first = { type: "Place", value: "Utopia", start: 0, end: 6 };
+    const near = { type: "Institution", value: "Hall", start: 9, end: 13 };
+    const far = { type: "Institution", value: "Mill", start: 30, end: 34 };
     const pieces = [
-      { annotation: first, top: 0, bottom: 16, left: 0, right: 70, label: "Institution", labelLeft: 0, labelWidth: 80 },
-      { annotation: second, top: 0, bottom: 16, left: 105, right: 133, label: "Institution", labelLeft: 79, labelWidth: 80 },
+      { annotation: first, top: 0, bottom: 16, left: 0, right: 40, label: "Place", chip: 40 },
+      { annotation: near, top: 0, bottom: 16, left: 60, right: 90, label: "Institution", chip: 80 },
+      { annotation: far, top: 0, bottom: 16, left: 200, right: 230, label: "Institution", chip: 80 },
     ];
-    expect(assignAnnotationSpanLanes(pieces).map((piece) => piece.lane)).toEqual([0, 0]);
+    const lanes = Object.fromEntries(assignAnnotationSpanLanes(pieces).map((piece) => [piece.annotation.value, piece.lane]));
+    expect(lanes).toEqual({ Hall: 0, Mill: 0, Utopia: 1 });
   });
 });

@@ -125,6 +125,12 @@
     },
     "definition_invalid": {
       "message": "The process schema, step or prompt does not fit its format. The details say what to fix.",
+      "reasons": {
+        "process_ontology_upgrade": {
+          "message": "This waits on the project's move to the new DMW process ontology: the change that moves it, or items that still need fixing. The server's explanation names which.",
+          "title": "Held for the DMW process ontology update"
+        }
+      },
       "title": "Definition not valid"
     },
     "dependency_unavailable": {
@@ -177,6 +183,16 @@
     },
     "invalid_value": {
       "message": "One of the values does not meet the server's rules. Correct it and try again.",
+      "reasons": {
+        "scope": {
+          "message": "Nothing matches the documents you chose. Choose others.",
+          "title": "No document to run on"
+        },
+        "thread_settings_route": {
+          "message": "Choose an LLM route for this Run's agent steps, then start the batch again.",
+          "title": "No LLM route for the agent steps"
+        }
+      },
       "title": "A value was not accepted"
     },
     "invalid_version_reference": {
@@ -234,6 +250,10 @@
     "permission_denied": {
       "message": "Your permissions do not allow this in this project. Ask a project administrator if you need it.",
       "reasons": {
+        "curates_none": {
+          "message": "Only a curator of the changed items can decide on this change set. You can still discuss it.",
+          "title": "You don't curate what this changes"
+        },
         "project_access_ended": {
           "message": "The turn ended because the person on whose PC this Run runs may no longer read this project. A project administrator can give the access back.",
           "title": "The person running this Run lost access to this project"

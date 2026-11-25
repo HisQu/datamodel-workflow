@@ -100,6 +100,7 @@
     },
     "members": {"person": "Person", "throughGroup": "über {{group}}"},
     "name": "Projektname",
+    "renaming": "Das Umbenennen des Projekts",
     "rules": {
       "fromDefaults": "Vorgaben der Installation beim Anlegen des Projekts ({{at}}): {{rules}}",
       "history": "Regelverlauf",

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listChangeSets } from "../../api/content/changeSetsApi";
 import type { ChangeSetSummary } from "../../api/content/reviewDecoders";
 import { isAllowed } from "../../api/access/decisions";
-import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
+import { servedProjectDecision, useProjects } from "../../projects/projectContext";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
@@ -11,6 +11,7 @@ import type { ChangeSetChoice } from "./changeSetChoice";
 import { readableChangeSetTitle } from "./changeSetTitle";
 import FieldGroup from "../../ui/forms/FieldGroup";
 import OptionLabel from "../../ui/forms/OptionLabel";
+import BlockedState from "../../ui/feedback/BlockedState";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /**
@@ -41,12 +42,14 @@ interface ChangeSetPickerProps {
 }
 
 /** Where a proposal goes: a new change set, the user's open one, or (for a curator)
- * someone else's open one. */
+ * someone else's open one. Opening one and committing to one both need `propose_change`
+ * (`change_sets.py`): where the project refuses it, the picker says why in their place (GS-8). */
 export default function ChangeSetPicker({ projectId, choice, onChange, defaultTitle }: ChangeSetPickerProps) {
   const { t } = useTranslation();
   const { session } = useSession();
   const projects = useProjects();
-  const mayPropose = isAllowed(chosenProjectDecision(projects, "propose_change"));
+  const proposing = servedProjectDecision(projects, projectId, "propose_change");
+  const mayPropose = proposing !== null && isAllowed(proposing);
   const userId = session.status === "signedIn" ? session.session.account.userId : null;
   const load = useCallback((signal: AbortSignal) => editableChangeSets(projectId, userId, mayPropose, signal), [projectId, userId, mayPropose]);
   const { state, reload } = useLoad(load);
@@ -54,6 +57,7 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
   const others = state.status === "loaded" ? state.value.others : [];
   const available = [...own, ...others];
 
+  if (proposing !== null && !mayPropose) return <BlockedState decision={proposing} />;
   return (
     <FieldGroup legend={t("ontologyViewer.proposals.target")} className="space-y-2">
       <OptionLabel>

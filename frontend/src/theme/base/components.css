@@ -131,9 +131,11 @@
   background: var(--app-accent-soft);
 }
 
-/* O-1: words that support a statement, faintly marked at rest (R1-02), so the link can be found without trying. */
+/* O-1: words that support a statement. At rest the text stays clear: the slim labelled line under the words marks
+   them (document-view.md A2); the words colour only while pointed at or chosen. Revealed, they stay clear of sticky
+   parts. */
 .app-evidence {
-  background: color-mix(in srgb, var(--app-accent) 7%, transparent);
+  scroll-margin-block: 4rem 2rem;
 }
 
 .app-evidence:focus-visible {

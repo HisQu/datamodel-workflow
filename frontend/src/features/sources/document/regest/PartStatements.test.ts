@@ -68,9 +68,9 @@ it("puts a part's lines that are only evidence under one fold, after the lines t
   }
 });
 
-it("opens the evidence fold again for a chosen line when the level returns to details", async () => {
-  // Spec: Sol review R11 (4 Nov), with R7: a line chosen from its words stays in view; leaving and coming back to a level
-  // that shows the evidence fold opens it again for that line.
+it("keeps a line chosen from its words in view at every level, its fold open", async () => {
+  // Spec: Sol review R11 (4 Nov), with R7 and O-1: a line chosen from its words stays in view; the essentials, which
+  // leave the evidence fold out (document-view.md, "Start in Essentials"), keep it for that line, open.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const evidenceOnly = { ...item, shown: { ...item.shown, key: "result#2" }, layout: { said: [], evidence: item.layout.evidence } };
   const container = document.createElement("div");
@@ -85,7 +85,7 @@ it("opens the evidence fold again for a chosen line when the level returns to de
     await show("details");
     expect(container.querySelector(":scope > ul > li > details")?.hasAttribute("open")).toBe(true);
     await show("essentials");
-    expect(container.querySelector(":scope > ul > li > details")).toBeNull();
+    expect(container.querySelector(":scope > ul > li > details")?.hasAttribute("open")).toBe(true);
     await show("details");
     expect(container.querySelector(":scope > ul > li > details")?.hasAttribute("open")).toBe(true);
   } finally {

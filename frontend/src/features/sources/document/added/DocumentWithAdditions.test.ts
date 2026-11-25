@@ -23,6 +23,7 @@ import { proposalPath } from "../../../knowledgeData";
 import DocumentWithAdditions from "./DocumentWithAdditions";
 
 vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
+vi.mock("../../../../api/content/documentQuestionsApi", () => ({ listDocumentQuestions: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), listDocumentResults: vi.fn() }));
 vi.mock("../../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
 vi.mock("../../../threads/data/useProjectThreads", () => ({ useProjectThreads: () => ({ state: { status: "loaded", value: [] } }) }));
@@ -150,7 +151,7 @@ it("hides only entity annotations until their readability checkbox is switched o
   await render();
   expect(host.textContent).not.toContain("Fictional entity note");
   const toggle = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
-  expect(toggle?.closest("label")?.textContent).toBe("Entity annotations");
+  expect(toggle?.closest("label")?.textContent).toBe("Entities");
   expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
   act(() => { toggle?.click(); });
   expect(host.textContent).toContain("Fictional entity note");

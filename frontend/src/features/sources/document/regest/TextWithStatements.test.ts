@@ -81,10 +81,9 @@ it("lays out a project's statements by its own profile, whichever project the me
 it("numbers only the statements a card reads, not a line that only names someone", async () => {
   // Spec: usability round 3 (4 Nov), P2: "Number only statements. Show entities inside them"; Daniel's viewer numbers
   // statements about events and states (render_vita). Where the profile shapes a card, a line that names no event or
-  // state by its content properties carries no number, in its card or in the text.
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  await i18n.changeLanguage("en");
-  Element.prototype.scrollIntoView = vi.fn();
+  // state by its content properties carries no number, in its card or in the text, at Details where the fold shows.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); window.localStorage.setItem("dmw.regest.detailLevel", "details");
+  await i18n.changeLanguage("en"); Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
   const claim = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}petition>`), triple("petition", TYPE, `<${MODEL}Petition>`)]);
   const person = { ...named, number: 2 };
@@ -101,20 +100,21 @@ it("numbers only the statements a card reads, not a line that only names someone
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const lines = [...container.querySelectorAll("li[data-statements]")].map((line) => line.textContent);
+    // Its number and kind (25 Nov, as Daniel's page); below the text, its card leads with its words (Johannes, 25 Nov 02:23).
     expect(lines.find((line) => line.includes("Petition"))).toContain("#1");
+    expect(container.querySelector("li[data-statements] blockquote")?.textContent).toBe("Ada");
     expect(lines.find((line) => line.includes("Ada Fictional"))).not.toContain("#");
     // Usability round 5 (4 Nov), P3: "'4 more' … reads as part of that card, and it doesn't say more of what · Set it
     // apart from the cards and name what it holds": the fold says what it holds and is no card's part.
     const fold = container.querySelector("li > details > summary");
     expect(fold?.textContent).toBe("1 more line: evidence and names");
     expect(fold?.closest("li[data-statements]")).toBeNull();
-    // Its words are drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 10:46: "I don'T see the spans"):
-    // one interactive bar on the text, for the numbered statement only.
-    const tags = [...container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")];
-    expect(tags).toHaveLength(1);
-    expect(tags[0]?.textContent.startsWith("#")).toBe(true);
+    // Its words are drawn as the annotations' labelled bar, read as its card (Johannes, 4 Nov 10:46: "I don'T see the
+    // spans"): one interactive bar on the text, for the statement only, named in full by its kind, however cramped.
+    const bars = [...container.querySelectorAll("button[data-annotation-id][aria-pressed]")];
+    expect(bars.map((bar) => bar.getAttribute("aria-label"))).toEqual(["#1 Petition: Ada"]);
   } finally {
-    await act(async () => { root.unmount(); await Promise.resolve(); });
+    await act(async () => { root.unmount(); await Promise.resolve(); }); window.localStorage.removeItem("dmw.regest.detailLevel");
   }
 });
 
@@ -143,7 +143,7 @@ it("draws no bar on the words of a name-only record that a numbered line shows a
     // The person's line is absorbed into the petition's: one line, one number.
     expect(container.querySelector("li[data-statements]")?.getAttribute("data-statements")).toBe("result-d#1 result-d#2");
     const tags = [...container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")];
-    expect(tags.map((tag) => tag.textContent.startsWith("#1"))).toEqual([true]);
+    expect(tags.map((tag) => tag.textContent)).toEqual(["#1 Petition"]);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -199,7 +199,7 @@ it.each([false, true])("shows entity cards with original source names (split par
     const section = container.querySelector("#regest-entities");
     expect(section).not.toBeNull();
     expect(section?.textContent).toContain("Ada Fictional");
-    expect(section?.querySelector("dd button .app-text-muted")?.textContent.trim()).toBe("Paragraph 1");
+    expect(section?.querySelector("dd button .app-link")?.textContent.trim()).toBe("Paragraph 1");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -233,9 +233,9 @@ it.each([false, true])("heads each source once with its date and archive (split 
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    expect(container.querySelector("p")?.textContent).toBe(`${split ? "2 texts" : "1 text"} · dated 1455 · 1 statement · 1 accepted`);
+    expect(container.querySelector("p")?.textContent).toBe(`${split ? "2 source texts" : "1 source text"} · sources dated 1455 · 1 statement`); // Daniel's facts line (25 Nov)
     const head = container.querySelector('section[aria-label="Paragraph 1"] p');
-    expect(head?.textContent).toContain("Aug 26, 1455");
+    expect(head?.textContent).toContain("26 Aug 1455");
     expect(head?.textContent).toContain("S 484 184vs.");
     expect([...container.querySelectorAll('section[aria-label="Paragraph 1"] > div:first-child > p')].filter((part) => part.textContent.includes("S 484 184vs."))).toHaveLength(1);
   } finally {
@@ -304,7 +304,7 @@ it("colours a statement's bars by its kind's class, the same in every language, 
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] button[data-annotation-id][aria-pressed] > span:last-child`)] as HTMLElement[];
+    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] button[data-annotation-id][aria-pressed]`)] as HTMLElement[];
     return { first: tags("Paragraph 1"), second: tags("Paragraph 2") };
   };
   try {
@@ -312,11 +312,11 @@ it("colours a statement's bars by its kind's class, the same in every language, 
     expect(english.first).toHaveLength(1);
     expect(english.second).toHaveLength(2);
     // Read now: the German render updates these same elements (Sol review 5, P3: the comparison was with itself).
-    const englishColour = english.second[0]?.style.backgroundColor;
+    const englishColour = english.second[0]?.style.getPropertyValue("--mark-color");
     expect(englishColour).toBeTruthy();
     const german = await show("de");
     expect(german.second).toHaveLength(2);
-    expect(german.second[0]?.style.backgroundColor).toBe(englishColour);
+    expect(german.second[0]?.style.getPropertyValue("--mark-color")).toBe(englishColour);
   } finally {
     termsShown.list = [];
     await act(async () => { root.unmount(); await Promise.resolve(); });
@@ -346,7 +346,7 @@ it("gives two kinds on one text colours far apart, not two near-identical greens
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    const hues = [...container.querySelectorAll<HTMLElement>("button[data-annotation-id][aria-pressed] > span:last-child")].map((tag) => Number(/hsl\((\d+)/.exec(tag.style.backgroundColor)?.[1]));
+    const hues = [...container.querySelectorAll<HTMLElement>("button[data-annotation-id][aria-pressed]")].map((mark) => Number(/hsl\((\d+)/.exec(mark.style.getPropertyValue("--mark-color"))?.[1]));
     expect(hues).toHaveLength(2);
     const [first = 0, second = 0] = hues;
     const apart = Math.min(Math.abs(first - second), 360 - Math.abs(first - second));
@@ -381,8 +381,8 @@ it("draws a statement's bars where its words are shown, when its evidence names 
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    expect(container.querySelector("li[data-statements]")?.textContent).toContain("#1");
-    expect(container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")).toHaveLength(1);
+    expect(container.querySelector("li[data-statements]")?.textContent).toContain("Petition");
+    expect([...container.querySelectorAll("button[data-annotation-id][aria-pressed]")].map((bar) => bar.getAttribute("aria-label")?.split(":")[0])).toEqual(["#1 Petition"]);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -413,8 +413,8 @@ it("names a statement another one points to by its number and kind, and chooses 
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const lines = [...container.querySelectorAll<HTMLElement>("li[data-statements]")];
     const pointing = lines.find((line) => line.textContent.includes("Provision"));
-    const pointedAt = lines.find((line) => line.textContent.includes("#2") && !line.textContent.includes("Provision"));
-    const reference = [...(pointing?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "#2 Vacancy");
+    const pointedAt = lines.find((line) => line.textContent.includes("Vacancy") && !line.textContent.includes("Provision"));
+    const reference = [...(pointing?.querySelectorAll("button") ?? [])].find((button) => /^#\d+ Vacancy$/.test(button.textContent));
     expect(reference).toBeDefined();
     expect(pointedAt?.classList.contains("app-evidence-focused")).toBe(false);
     await act(async () => { reference?.click(); await Promise.resolve(); });
@@ -453,7 +453,7 @@ it("names a statement a conclusion points to by its number and kind too, and cho
     const acknowledges = [...(section?.querySelectorAll("dt") ?? [])].find((term) => term.textContent === "acknowledges")?.nextElementSibling;
     const reference = [...(acknowledges?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "#1 Vacancy");
     expect(reference).toBeDefined();
-    const pointedAt = [...container.querySelectorAll<HTMLElement>("li[data-statements]")].find((line) => line.textContent.includes("#1") && !line.textContent.includes("Provision"));
+    const pointedAt = [...container.querySelectorAll<HTMLElement>("li[data-statements]")].find((line) => line.textContent.includes("Vacancy") && !line.textContent.includes("Provision"));
     await act(async () => { reference?.click(); await Promise.resolve(); });
     expect(pointedAt?.classList.contains("app-evidence-focused")).toBe(true);
   } finally {

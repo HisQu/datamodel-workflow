@@ -97,11 +97,32 @@ describe("a tool step's block", () => {
     expect(expanded).toContain('id="entry-46"');
   });
 
+  // Spec: #236 review round 1 (S2): a pass whose shapes found a warning shows it in the step's summary, by its
+  // severity, not only behind Details; a clean pass stays a count.
+  it("lists a passing check that found a warning in the step's summary", () => {
+    const results = [
+      { check_id: "clean", kind: "consistency", status: "pass", summary: "Fictional clean check", findings: [], finding_count: 0 },
+      { check_id: "warned", kind: "shapes", status: "pass", summary: "Fictional warned check", findings: [{ message: "A fictional label is long.", severity: "warning" }], finding_count: 1 },
+    ];
+    const output = entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
+      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "pass", results },
+    } });
+    const markup = render([toolRequested(44, "t1"), output, toolFinished(46, "t1", "completed", [45])]);
+    const visible = text(markup.slice(0, markup.indexOf("<details")));
+    expect(visible).toContain(`${i18n.t("reviews.checks.severity.warning")} A fictional label is long.`);
+    expect(visible).not.toContain("Fictional clean check");
+  });
+
   // Spec: P3: absent or malformed reports cannot replace the recorded summary.
   it.each([
     { outputs: [] },
     { outputs: [entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
       output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "pass" },
+    } })] },
+    // #236 review round 2 (N1): instance data the terms gate refused before any check ran (check_tool.py).
+    { outputs: [entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
+      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional",
+      value: { status: "fail", version: "fictional-model@1", results: [], problems: [{ index: 0, reason: "Fictional unknown term." }] },
     } })] },
   ])("keeps the supplied line without a usable report ($outputs)", ({ outputs }) => {
     const result = toolFinished(46, "t1", "completed", outputs.map((output) => output.number));

@@ -56,7 +56,7 @@ describe("readModelVersionChecksBody", () => {
       { kind: "shape_terms", status: "fail", title: null, summary: "1 term the shapes name is not in the data model." },
     ]);
     // Its problems are its findings, which the one list shows by their terms' names (P-F).
-    expect(read.readiness.cases[1]?.findingMessages).toEqual(["<https://example.invalid/fictional#source> (sh:path, no property of the data model)"]);
+    expect(read.readiness.cases[1]?.findings).toEqual([{ message: "<https://example.invalid/fictional#source> (sh:path, no property of the data model)", severity: null }]);
     expect(read.readiness.cases[1]?.findingCount).toBe(3);
   });
 });

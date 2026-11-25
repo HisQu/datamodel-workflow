@@ -30,7 +30,7 @@ const parents = (iri: string) => (iri === `${M}Regest` ? [`${M}StructuralElement
 it("gives each text its date and archive reference from the profile's texts, through the data model's parents", () => {
   // Spec: Daniel's viewer, the bar (4 Nov; render_source): a text's head carries its date and its archive reference.
   const facts = partFacts(new Map([["subentry.1", [regestLine]]]), profile, parents, "en");
-  expect(facts.get("subentry.1")?.date?.text).toBe("Aug 26, 1455");
+  expect(facts.get("subentry.1")?.date?.text).toBe("26 Aug 1455");
   expect(facts.get("subentry.1")?.archive).toEqual({ text: "S 484 184vs.", property: `${M}inArchive` });
   expect(partFacts(new Map([["subentry.1", [regestLine]]]), NO_VIEW_PROFILE, parents, "en").size).toBe(0);
 });

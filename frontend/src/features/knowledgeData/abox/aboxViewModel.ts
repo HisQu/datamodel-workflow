@@ -6,7 +6,7 @@ import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeData
 import type { InstanceDataSet } from "../../../api/threads/liveMessages";
 import { readableTriple } from "../../../shared/formatting/triples";
 import { parseNTriple, RDF_TYPE } from "../../../shared/rdf/nTriples";
-import { amountReadingOf, dateReadingOf, textFactsOf, type AmountReadingShape, type DateReadingShape, type TextFactsShape } from "./valueReadings";
+import { amountReadingOf, dateReadingOf, textFactsOf, titlesOf, type AmountReadingShape, type DateReadingShape, type TextFactsShape } from "./valueReadings";
 import { orderedLabels } from "../../ontology/viewer/ontologyModel";
 
 /** Predicates that name an individual: its name, not a row. */
@@ -32,7 +32,7 @@ export interface Individual {
  * one grouping of instance data, for the result's view and a document's regest. Keep the
  * server's claim numbers: one statement may describe several individuals.
  */
-export function groupIndividuals(statements: readonly InstanceStatement[], language: string): Individual[] {
+export function groupIndividuals(statements: readonly InstanceStatement[], language: string, nameNotes: readonly string[] = []): Individual[] {
   const groups = new Map<string, Individual & { classes: string[]; lines: Individual["lines"][number][]; labels: TermLabel[]; words: string | null }>();
   // Its name is a label the data gives it; its words, those of the first statement that types it.
   for (const statement of statements) {
@@ -54,8 +54,14 @@ export function groupIndividuals(statements: readonly InstanceStatement[], langu
   }
   const firstOffset = (group: Individual) => Math.min(...group.lines.flatMap(({ statement }) => statement.evidence.map((span) => span.start)));
   return [...groups.values()]
-    .map(({ iri, classes, lines, labels, words }) => ({ iri, name: orderedLabels(labels, language)[0]?.value ?? null, words, classes, lines }))
+    .map(({ iri, classes, lines, labels, words }) => ({ iri, name: withoutNotes(orderedLabels(labels, language)[0]?.value ?? null, nameNotes), words, classes, lines }))
     .sort((a, b) => firstOffset(a) - firstOffset(b));
+}
+
+/** A name without a closing parenthesis that holds one of the view's note words ("(proxy, vita …)"), the project's bookkeeping. */
+function withoutNotes(name: string | null, notes: readonly string[]): string | null {
+  const note = name?.match(/\s*\(([^()]*)\)$/);
+  return name === null || note?.index === undefined || !notes.some((word) => note[1]?.includes(word) === true) ? name : name.slice(0, note.index);
 }
 
 /** A value a statement gives a property: an individual the data describes, a model term, or text. */
@@ -76,9 +82,12 @@ export interface StatementDescription {
  * individual, a term of the data model (`isTerm`, the term owner's answer) as the term, and
  * any other IRI as an individual the data only names. `individuals` is `groupIndividuals`' answer.
  */
-export function describeStatement(statement: InstanceStatement, individuals: readonly Individual[], isTerm: (iri: string) => boolean): StatementDescription[] {
+export function describeStatement(statement: InstanceStatement, individuals: readonly Individual[], isTerm: (iri: string) => boolean, language?: string): StatementDescription[] {
   const byIri = new Map(individuals.map((individual) => [individual.iri, individual]));
   const descriptions = new Map<string, Map<string, StatementValue[]>>();
+  // A text given in several languages reads in one, the reader's where it has it (document-view.md: two languages never
+  // run together); `language` absent keeps every one.
+  const tagged = new Map<StatementValue, string>();
   for (const triple of statement.triples) {
     const parsed = parseNTriple(triple);
     if (parsed?.subject.kind !== "iri") continue;
@@ -90,6 +99,7 @@ export function describeStatement(statement: InstanceStatement, individuals: rea
     let value: StatementValue;
     if (object.kind !== "iri") {
       value = { kind: "text", text: object.kind === "literal" ? object.text : object.label };
+      if (object.kind === "literal" && object.language !== null) tagged.set(value, object.language);
     } else {
       const described = byIri.get(`<${object.iri}>`);
       value = described !== undefined ? { kind: "individual", individual: described }
@@ -98,9 +108,14 @@ export function describeStatement(statement: InstanceStatement, individuals: rea
     }
     rows.set(predicate, [...(rows.get(predicate) ?? []), value]);
   }
+  const inOneLanguage = (values: readonly StatementValue[]) => {
+    const labels = values.flatMap((value) => { const tag = tagged.get(value); return tag === undefined ? [] : [{ language: tag, text: "" }]; });
+    const chosen = language === undefined ? undefined : orderedLabels(labels, language)[0]?.language;
+    return chosen === undefined ? values : values.filter((value) => !tagged.has(value) || tagged.get(value) === chosen);
+  };
   return [...descriptions].flatMap(([iri, rows]) => {
     const individual = byIri.get(iri);
-    return individual === undefined ? [] : [{ individual, rows: [...rows].map(([property, values]) => ({ property, values })) }];
+    return individual === undefined ? [] : [{ individual, rows: [...rows].map(([property, values]) => ({ property, values: inOneLanguage(values) })) }];
   });
 }
 
@@ -126,12 +141,28 @@ export interface AboxViewProfile {
   readonly dates: DateReadingShape | null;
   /** How an amount reads as one amount; `null` shows amounts as written. */
   readonly amounts: AmountReadingShape | null;
+  /** The classes of a mention, whose record gives its words to the entity it stands for; absent: a record that says nothing else does. */
+  readonly mentions?: readonly string[];
+  /** Words marking a name's closing parenthesis as bookkeeping, left out of the name shown. */
+  readonly nameNotes?: readonly string[];
+  /** The name of the entities' mark layer, its switch's label, by language; absent: DMW's own word. */
+  readonly entityLayer?: readonly TermLabel[];
+  /** The colours of statement kinds by family, the first that fits counting; `[]`: DMW's own per kind. */
+  readonly families?: readonly FamilyShape[];
+}
+
+/** Statements about an individual of `classes`, or of a class under one, and their marks, in `colour` (`#rrggbb`). */
+export interface FamilyShape {
+  readonly classes: readonly string[];
+  readonly colour: string;
 }
 
 /** One group of entity cards (Daniel's viewer): the individuals of `classes`, or of a class under one, under `title`. */
 export interface EntityGroupShape {
   readonly classes: readonly string[];
   readonly title: readonly TermLabel[];
+  /** Its mentions' marks; `null`: DMW's own. */
+  readonly colour?: string | null;
 }
 
 /**
@@ -142,6 +173,10 @@ export interface EntityGroupShape {
 export interface StatementCardShape {
   readonly content: ReadonlySet<string>;
   readonly participation: ParticipationShape | null;
+  /** The rows that show at the Essentials level beside its participants and links; `null`: every row. */
+  readonly essentials?: ReadonlySet<string> | null;
+  /** The property by which what it is about names a clause a passage reads as a whole; `null` for none. */
+  readonly clause?: string | null;
 }
 
 /** Who takes part, in which role; `roleWords` words a role the data gives as an individual (interim, below). */
@@ -165,6 +200,9 @@ export interface RoleWordShape {
 /** A project without a profile: nothing is evidence, every row shows (AB-5's neutral fallback). */
 export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
 
+/** A `#rrggbb` colour as the view gives it; anything else is none. */
+const colourOf = (value: unknown): string | null => (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : null);
+
 /** A view profile from the definition of the artifact a project binds to `abox_view`; `null` for anything that is no document view. */
 export function viewProfileOf(definition: JsonObject | null): AboxViewProfile | null {
   const content = definition?.["schema"] === "dmw-abox-view/1" ? definition["content"] : null;
@@ -184,14 +222,22 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile | 
     statements: isJsonObject(card) ? {
       content: iris(card["content"]),
       participation: typeof property === "string" && typeof actor === "string" && typeof role === "string" ? { property, actor, role, roleWords } : null,
+      ...(Array.isArray(card["essentials"]) ? { essentials: iris(card["essentials"]) } : {}),
+      ...(typeof card["clause"] === "string" ? { clause: card["clause"] } : {}),
     } : null,
     entities: Array.isArray(groups) ? groups.filter(isJsonObject).map((group) => ({
       classes: [...iris(group["classes"])],
-      title: (Array.isArray(group["title"]) ? group["title"] : []).filter(isJsonObject).flatMap((title) => {
-        const { language, text } = title;
-        return typeof language === "string" && typeof text === "string" ? [{ language, text }] : [];
-      }),
+      title: titlesOf(group["title"]),
+      ...(colourOf(group["colour"]) === null ? {} : { colour: colourOf(group["colour"]) }),
     })) : [],
+    // Fields added after the first release are read only where an item gives them (document-view.md DV-3).
+    ...(Array.isArray(content["mentions"]) ? { mentions: [...iris(content["mentions"])] } : {}),
+    ...(Array.isArray(content["entity_layer"]) ? { entityLayer: titlesOf(content["entity_layer"]) } : {}),
+    ...(Array.isArray(content["name_notes"]) ? { nameNotes: content["name_notes"].filter((note): note is string => typeof note === "string" && note !== "") } : {}),
+    ...(Array.isArray(content["families"]) ? { families: content["families"].filter(isJsonObject).flatMap((family) => {
+      const colour = colourOf(family["colour"]);
+      return colour === null ? [] : [{ classes: [...iris(family["classes"])], colour }];
+    }) } : {}),
     entityLinks: iris(content["entity_links"]),
     conclusions: typeof premises === "string" ? { premises } : null,
     texts: textFactsOf(content["texts"]),

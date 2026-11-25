@@ -28,7 +28,9 @@ export function formatCalendarDate(year: number, month: number | null, day: numb
     return [day, month, year].filter((part) => part !== null).join(".");
   }
   const options: Intl.DateTimeFormatOptions = { timeZone: "UTC", year: "numeric", ...(month === null ? {} : { month: "short" }), ...(month === null || day === null ? {} : { day: "numeric" }) };
-  return new Intl.DateTimeFormat(language, options).formatToParts(probe).map((part) => (part.type === "year" ? String(year) : part.value)).join("");
+  // English as editions date a source, day before month ("29 Jul 1413"), not the American "Jul 29, 1413".
+  const locale = language === "en" ? "en-GB" : language;
+  return new Intl.DateTimeFormat(locale, options).formatToParts(probe).map((part) => (part.type === "year" ? String(year) : part.value)).join("");
 }
 
 function formatIso(isoText: string, language: string | undefined, options: Intl.DateTimeFormatOptions): string {

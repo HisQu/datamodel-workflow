@@ -1,5 +1,5 @@
 import type { AnnotationLabelOption } from "./annotationLabels";
-import { getAnnotationLabelColorStyle } from "./annotationLabelLayout";
+import { markColorStyle } from "./annotationLabelLayout";
 import type { SpannedAnnotationEntity } from "./annotationSpans";
 import type { EditableAnnotationEntity } from "./AnnotationTextEditor";
 import { classNames } from "../../ui/styles/classNames";
@@ -35,7 +35,7 @@ export default function AnnotationSpanList({ entities, nameOf, optionOf, label, 
     <ul aria-label={label} className={inTextOrder.some(shown) ? "mt-2 space-y-1 text-xs" : "sr-only"}>
       {inTextOrder.map((span) => (
         <li key={span.id} className={classNames(!shown(span) && "sr-only")}>
-          <span className="rounded-sm border px-1 py-px text-[10px] font-semibold" style={getAnnotationLabelColorStyle(optionOf(span.type))}>
+          <span className="app-mark-chip" style={markColorStyle(optionOf(span.type))}>
             {nameOf(span.type)}
           </span>
           <span className="sr-only">: </span>

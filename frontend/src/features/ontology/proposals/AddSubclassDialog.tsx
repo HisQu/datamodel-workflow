@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TermDetails } from "../../../api/content/ontologyApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { servedProjectDecision, useProjects } from "../../../projects/projectContext";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
@@ -41,6 +42,8 @@ export default function AddSubclassDialog({ projectId, details, knownIris, ownMo
   const [draft, setDraft] = useState<TermEditDraft>({ text: "", language: i18n.language.split("-")[0] ?? "en", iri: null });
   const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title });
   const submission = useSubmission();
+  // The picker says why where proposing is refused; Propose follows the same decision (GS-8).
+  const proposing = servedProjectDecision(useProjects(), projectId, "propose_change") ?? undefined;
   const [unchanged, setUnchanged] = useState<StepSave | null>(null);
   const { edit, problem, subclassIri } = readDraft(REQUEST, draft, details.term.iri, new Set(knownIris));
   const patch = problem === null ? patchOfTermEdit(details.term.iri, edit) : null;
@@ -68,6 +71,7 @@ export default function AddSubclassDialog({ projectId, details, knownIris, ownMo
           <AppButton
             variant="primary"
             size="sm"
+            requires={proposing}
             disabled={problem !== null || submission.state.status === "submitting" || (choice.kind === "new" && choice.title.trim() === "")}
             onClick={submit}
           >

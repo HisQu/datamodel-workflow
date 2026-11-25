@@ -31,13 +31,14 @@ export function statementCard(main: NestedDescription | undefined, shape: Statem
   const about = contentRow?.values.find((value) => value.kind === "nested");
   if (contentRow === undefined || about?.kind !== "nested") return null;
   const participation = shape.participation;
-  // A participation reads as one line only when it says no more than its actor and its role, each once and not
-  // described further; any other stays a row as written, so the card drops nothing the statement says (Sol R6).
+  // A participation reads as one line only when it says no more than its actor and its role, each once; any other stays
+  // a row as written, so the card drops nothing the statement says (Sol R6). What the data says about the actor or the
+  // role themselves belongs to their entity's card, not to each statement they take part in (contract of 25 Nov:
+  // participants as Daniel writes them, "nothing appears twice").
   const asLine = (value: Value): Participant | null => {
     if (participation === null || value.kind !== "nested") return null;
     const { rows } = value.description;
-    const plain = (inner: Row) => inner.values.length === 1 && (inner.values[0]?.kind !== "nested" || inner.values[0].description.rows.length === 0);
-    if (!rows.every((inner) => (inner.property === participation.actor || inner.property === participation.role) && plain(inner))) return null;
+    if (!rows.every((inner) => (inner.property === participation.actor || inner.property === participation.role) && inner.values.length === 1)) return null;
     const valueOf = (property: string) => rows.find((inner) => inner.property === property)?.values[0] ?? null;
     return { actor: valueOf(participation.actor), role: valueOf(participation.role) };
   };

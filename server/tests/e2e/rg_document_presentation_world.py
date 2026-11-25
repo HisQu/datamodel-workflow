@@ -8,8 +8,10 @@ HTML back through a test connector. No live data or LLM is needed.
 from __future__ import annotations
 
 import base64
+import json
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -29,7 +31,9 @@ from dmw.seeding.hosted_sources import MAIN_REFERENCE, _carried_commit
 from dmw.threads.protocol.features import SERVER_FEATURES
 from tests.api.connector_runs import stage_file_sets
 from tests.api.library_extraction import connected_connector, upload_output
-from tests.api.threads_setup import ApiWorld, accept_turn, message, receive_until
+from tests.api.test_pinned_library_reads import _merged
+from tests.api.test_role_item_reads import _created
+from tests.api.threads_setup import ApiWorld, accept_turn, message
 from tests.content.mongo_support import SETUP_TOKEN
 from tests.data.knowledge.fictional_facts import agent_facts
 from tests.e2e.acceptance_demo import Demo, as_object, completed, go_live, step_outputs
@@ -43,6 +47,7 @@ from tests.e2e.sandbox_seed import (
     staged_in_process,
     text_at,
 )
+from tests.e2e.tool_run_world import _beating_until_answered, _receive_until
 from tests.seed.rg_worked_examples import WORKED_EXAMPLES, worked_example
 from tests.seed.seed_files import run_seed_tool
 from tests.seeding.in_process import TestClientTransport
@@ -52,6 +57,7 @@ from tests.threads.tool_run_support import input_value, run_finished, run_of
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
+    from pydantic import JsonValue
 
     from dmw.seeding import ProcessSeed
     from tests.e2e.sandbox_seed import Account
@@ -135,6 +141,7 @@ def _stage(client: TestClient) -> Seed:
     corpus_path = f"/corpora/{report.corpus.corpus_id}/versions/{version.split('@')[1]}"
     _host_viewer(api, resources, report.project_id, shipped)
     world = _pair(client, api, report.project_id, ada)
+    _bind_view(world, ada)
     documents = {}
     for entry in each(api.json("GET", f"{corpus_path}/documents"), "documents"):
         document = text_at(entry, "reference")
@@ -243,6 +250,22 @@ def _accept(
     )
 
 
+def _bind_view(world: ApiWorld, ada: Account) -> None:
+    """RG's own document view, bound as the RG project binds it, so its results read as RG's
+    do. The rest of RG's bindings name items this world leaves out."""
+    view = json.loads((RG / "items/artifacts/abox-view.json").read_bytes())
+    shown = {"name": view["name"], "schema": view["schema"], "content": view["content"]}
+    merged = _merged(world.client, world.headers, world.project_id, ada.user_id, [_created(shown)])
+    reference = text_at(each(merged, "items")[0], "new")
+    roles: JsonValue = {"abox_view": reference.split("@")[0]}
+    bindings: dict[str, JsonValue] = {
+        "name": "RG bindings",
+        "schema": "dmw-bindings/1",
+        "content": {"module": "project", "libraries": {}, "roles": roles},
+    }
+    _merged(world.client, world.headers, world.project_id, ada.user_id, [_created(bindings)])
+
+
 def _pair(client: TestClient, api: DmwApiClient, project: str, ada: Account) -> ApiWorld:
     private = Ed25519PrivateKey.generate()
     key = base64.urlsafe_b64encode(private.public_key().public_bytes_raw()).rstrip(b"=").decode()
@@ -288,38 +311,49 @@ def _present(demo: Demo, statement_count: int, key: str) -> None:
         assert at(input_value(start, "statements"), "unit_count") == statement_count
         assert run_of(start).tool.text == (RG / "items/tools" / TOOL).read_text(encoding="utf-8")
         accept_turn(connector, start)
-        with TemporaryDirectory(prefix="rg-presentation-tool-") as scratch:
-            folder = Path(scratch)
-            files = stage_file_sets(demo.world.client, start, folder)
-            output = run_seed_tool(
-                TOOL,
-                {},
-                folder,
-                RG / "items",
-                request_text=run_of(start).request.text,
-                file_sets=files,
-            )
-            page = (folder / "out/page/regest.html").read_bytes()
-            assert b'<article data-dmw-statement="' in page, "the viewer rendered statement cards"
-            stored = upload_output(demo.world, start, "page", page)
-        rendered = as_object(output["page"])
-        rendered["page"] = stored
+        # The hub closes a connector silent for its heartbeat timeout: while the page is staged,
+        # rendered and uploaded, the fake connector beats as a PC's does (tool_run_world).
+        seen: list[str] = []
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            call = pool.submit(_render, demo, start)
+            outputs = _beating_until_answered(connector, call, [text_at(start, "turn_id")], seen)
         connector.send_text(
             message(
                 "turn.finished",
                 run_finished(
                     start,
-                    {"page": rendered},
+                    outputs,
                     runtime=python_runtime(start),
                 ),
             )
         )
-        receive_until(connector, "turn.finished.ack")
+        _receive_until(connector, "turn.finished.ack", seen)
         assert at(step_outputs(demo, thread, "render"), "page", "value_kind") == "html_page"
         completed(demo, thread)
     print(  # noqa: T201 - the seed log records the accepted count and completed presentation
         f"RG {key}: {statement_count} accepted statements; presentation {thread} completed."
     )
+
+
+def _render(demo: Demo, start: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """RG's tool run on the turn's staged inputs, its page uploaded: the turn's `page` output."""
+    with TemporaryDirectory(prefix="rg-presentation-tool-") as scratch:
+        folder = Path(scratch)
+        files = stage_file_sets(demo.world.client, start, folder)
+        output = run_seed_tool(
+            TOOL,
+            {},
+            folder,
+            RG / "items",
+            request_text=run_of(start).request.text,
+            file_sets=files,
+        )
+        page = (folder / "out/page/regest.html").read_bytes()
+        assert b'<article data-dmw-statement="' in page, "the viewer rendered statement cards"
+        stored = upload_output(demo.world, start, "page", page)
+    rendered = as_object(output["page"])
+    rendered["page"] = stored
+    return {"page": rendered}
 
 
 if __name__ == "__main__":

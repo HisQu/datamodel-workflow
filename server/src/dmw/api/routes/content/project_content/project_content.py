@@ -23,6 +23,8 @@ from dmw.api.routes.content.dependencies import (
 from dmw.api.routes.content.project_content.document_annotation_bodies import (
     DocumentAnnotationSetBody,
     DocumentAnnotationSetListBody,
+    DocumentQuestionBody,
+    DocumentQuestionListBody,
 )
 from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
 from dmw.api.routes.content.project_content.project_bodies import (
@@ -272,6 +274,21 @@ async def list_document_annotation_sets(
     return DocumentAnnotationSetListBody(
         items=[DocumentAnnotationSetBody.of(annotation_set) for annotation_set in found]
     )
+
+
+@project_content_router.get(
+    "/projects/{project_id}/content/documents/{document_id}/questions",
+    summary="The competency questions on `main` whose test-data example comes from any version "
+    "of one document",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def list_document_questions(
+    project_id: str, document_id: str, caller: Caller
+) -> DocumentQuestionListBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    found = await caller.content.document_questions.of_document(project, ItemId.parse(document_id))
+    return DocumentQuestionListBody(items=[DocumentQuestionBody.of(question) for question in found])
 
 
 async def _item_version_body(

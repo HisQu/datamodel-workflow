@@ -1,6 +1,48 @@
-import type { Individual, ShownStatement } from "../../../../knowledgeData";
+import { classesAbove, isEvidenceIndividual, type AboxViewProfile, type EntityGroupShape, type Individual, type ShownStatement } from "../../../../knowledgeData";
 import { parseNTriple, RDF_TYPE, type RdfTriple } from "../../../../../shared/rdf/nTriples";
-import type { PlacedStatement } from "../regestParts";
+import type { PlacedStatement, RegestPlacement } from "../regestParts";
+
+/** The focus key of an entity's card and of all its marks, so each mention leads to its one card. */
+export const entityKey = (iri: string): string => `entity:${iri}`;
+
+/**
+ * A document's entity groups by its view (Daniel's `render_entities`), from every line shown: as `entityGroups`, but a
+ * text's archive reference stands in its head, so no card names it again (usability round 5: "keep each archive
+ * reference once"), and a line that describes a text (an individual of the view's text classes, such as a part or
+ * the vita) names the entities in it, never mentions them.
+ */
+export function documentEntities({ document, lines, individuals, placement, profile, parentsOf }: {
+  readonly document: string;
+  readonly lines: readonly ShownStatement<PlacedStatement>[];
+  readonly individuals: readonly Individual[];
+  readonly placement: RegestPlacement;
+  readonly profile: AboxViewProfile;
+  readonly parentsOf: (iri: string) => readonly string[];
+}): EntityGroup<EntityGroupShape>[] {
+  const archive = profile.texts?.archive ?? new Set<string>();
+  const archived = new Set(lines.flatMap((line) => [...line.layout.said, ...line.layout.evidence].flatMap((description) => description.rows
+    .filter((row) => archive.has(row.property))
+    .flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : []))))));
+  const above = (classes: readonly string[]) => classesAbove(classes, parentsOf);
+  const textClasses = [...(profile.texts?.classes ?? []), ...(profile.texts?.document ?? [])];
+  const mentionClasses = profile.mentions;
+  const card = profile.statements;
+  const isText = (line: ShownStatement<PlacedStatement>) => [...line.layout.said, ...line.layout.evidence]
+    .some(({ individual }) => [...individual.classes, ...above(individual.classes)].some((iri) => textClasses.includes(iri)));
+  return entityGroups({
+    document,
+    lines: lines.filter((line) => !isText(line)),
+    individuals: individuals.filter((individual) => !archived.has(individual.iri)),
+    isEvidence: (individual) => isEvidenceIndividual(individual, profile, parentsOf),
+    classesAbove: above,
+    links: profile.entityLinks,
+    partOf: new Map([...placement.parts].flatMap(([key, placed]) => placed.map((statement) => [statement.key, placement.sourcePaths.get(key) ?? key] as const))),
+    ...(card?.participation == null ? {} : { involvement: { content: card.content, participation: card.participation.property, parties: new Set([card.participation.actor, card.participation.role]) } }),
+    ...(mentionClasses === undefined ? {} : {
+      isMention: (line: ShownStatement<PlacedStatement>) => [...line.layout.said, ...line.layout.evidence].some(({ individual }) => [...individual.classes, ...above(individual.classes)].some((iri) => mentionClasses.includes(iri))),
+    }),
+  }, profile.entities);
+}
 
 /** A group of entities as the project's view profile names it (C-B7 AB-5): the classes it gathers, in order. */
 export interface EntityClasses {
@@ -26,6 +68,8 @@ export interface EntityCard {
   readonly mentions: readonly EntityMention[];
   /** The lines (`shown.key`) that say something about it, in the order given. */
   readonly statements: readonly string[];
+  /** Every span of its mentions in this text, each once: its marks when entity annotation is on. */
+  readonly spans: readonly { readonly start: number; readonly end: number }[];
 }
 
 /** A profile group with its cards; `shape` is `null` for the entities of no group (Daniel's "Other"). */
@@ -49,6 +93,14 @@ export interface EntitySource {
   readonly links: ReadonlySet<string>;
   /** The part each statement sits in, by its key (`regestParts`). */
   readonly partOf: ReadonlyMap<string, string>;
+  /**
+   * How a statement takes part what it is about (the view's statement card): then a statement touches only the actors
+   * and roles of its own content's participations, as Daniel's `involved`, not what those name in turn or what a clause
+   * it reads names; absent, everything its triples name.
+   */
+  readonly involvement?: { readonly content: ReadonlySet<string>; readonly participation: string; readonly parties: ReadonlySet<string> };
+  /** Whether a line is a mention, whose words go to its entity; absent, a line that says nothing else is. */
+  readonly isMention?: (line: ShownStatement<PlacedStatement>) => boolean;
 }
 
 /**
@@ -56,7 +108,7 @@ export interface EntitySource {
  * card for each individual of a profile group's class, and for each other individual a statement
  * introduces by its class and words alone, as his attested entities are, under "Other". A group
  * takes an individual of one of its classes before one of a class above it; groups keep the
- * profile's order. A statement touches an entity when its triples name it, or name what stands for
+ * profile's order, and its cards follow their IRIs, as Daniel's follow his attestations'. A statement touches an entity when its triples name it, or name what stands for
  * it by one of the profile's entity links (a mention's attestation, a claim's evidence set), as
  * Daniel's paths do; never through the source text the statements are anchored in, which may name
  * other things, such as its archive. A statement that says nothing else gives the entity its words,
@@ -66,7 +118,7 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
   if (groups.length === 0) return [];
   // Every statement once, with the line that shows it; one absorbed into a line names only what that line shows.
   const statements = source.lines.flatMap((line) => [
-    { placed: line.shown, line: line.shown.key, says: line.layout.said.some((description) => description.rows.length > 0) },
+    { placed: line.shown, line: line.shown.key, says: source.isMention === undefined ? line.layout.said.some((description) => description.rows.length > 0) : !source.isMention(line) },
     ...line.absorbed.map((placed) => ({ placed, line: line.shown.key, says: false })),
   ]).map((statement) => ({ ...statement, triples: statement.placed.statement.triples.flatMap((line) => parseNTriple(line) ?? []) }));
 
@@ -93,10 +145,15 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
   }
 
   const mentions = new Map<string, EntityMention[]>();
+  const spansOf = new Map<string, Map<string, { start: number; end: number }>>();
   const lines = new Map<string, string[]>();
   for (const statement of statements) {
     const named = new Set(statement.triples.flatMap(namedIris));
-    const touched = new Set([...named].flatMap((iri) => [iri, ...(standsFor.get(iri) ?? [])]).filter((iri) => groupOf.has(iri)));
+    // A declared mention is of the entity it stands for alone, not of what that entity's own description names (a
+    // benefice's institution, its place): Daniel's mention -> attestation -> entity.
+    const byLink = [...named].flatMap((iri) => [...(standsFor.get(iri) ?? [])]);
+    const reached = source.isMention !== undefined && !statement.says ? byLink : [...(statement.says && source.involvement !== undefined ? involved(statement.triples, source.involvement) : named), ...byLink];
+    const touched = new Set(reached.filter((iri) => groupOf.has(iri)));
     for (const entity of touched) {
       if (statement.says) {
         const listed = lines.get(entity) ?? [];
@@ -105,11 +162,14 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
       }
       const spans = statement.placed.statement.evidence.filter((span) => span.segment.split("#")[0] === source.document);
       if (spans.length === 0) continue;
+      const marked = spansOf.get(entity) ?? new Map<string, { start: number; end: number }>();
+      for (const { start, end } of spans) marked.set(`${String(start)}-${String(end)}`, { start, end });
+      spansOf.set(entity, marked);
       // `regestParts` places everything in a text without parts under the path "": no part to name.
       const part = source.partOf.get(statement.placed.key);
       const mention = {
         key: statement.placed.key,
-        words: spans.map((span) => span.quote).join(" … "),
+        words: spans.map((span) => span.quote).join(" "),
         segmentPath: part === undefined || part === "" ? null : part,
         start: Math.min(...spans.map((span) => span.start)),
       };
@@ -121,12 +181,25 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
 
   const cardOf = (individual: Individual): EntityCard => {
     const words = [...(mentions.get(individual.iri) ?? [])].sort((a, b) => a.start - b.start);
-    return { individual, name: individual.name ?? words[0]?.words ?? individual.words, mentions: words, statements: lines.get(individual.iri) ?? [] };
+    return { individual, name: individual.name ?? words[0]?.words ?? individual.words, mentions: words, statements: lines.get(individual.iri) ?? [], spans: [...(spansOf.get(individual.iri)?.values() ?? [])] };
   };
-  const inGroup = (shape: G | null) => source.individuals.filter((individual) => groupOf.has(individual.iri) && groupOf.get(individual.iri) === shape).map(cardOf);
+  const inGroup = (shape: G | null) => source.individuals.filter((individual) => groupOf.has(individual.iri) && groupOf.get(individual.iri) === shape)
+    .sort((a, b) => (a.iri < b.iri ? -1 : a.iri > b.iri ? 1 : 0)).map(cardOf);
   return [...groups, null]
     .map((shape) => ({ shape, cards: inGroup(shape) }))
     .filter((group) => group.cards.length > 0);
+}
+
+/** The actors and roles of the participations of what a statement's own subject is about. */
+function involved(triples: readonly RdfTriple[], { content, participation, parties }: NonNullable<EntitySource["involvement"]>): string[] {
+  const objectsOf = (subjects: ReadonlySet<string>, predicates: ReadonlySet<string>) => new Set(triples
+    .filter((triple) => predicates.has(triple.predicate) && triple.subject.kind === "iri" && subjects.has(triple.subject.iri) && triple.object.kind === "iri")
+    .flatMap((triple) => (triple.object.kind === "iri" ? [triple.object.iri] : [])));
+  // Its own subject is the one that asserts content and that nothing else in it names (not a premise it rests on).
+  const named = new Set(triples.flatMap((triple) => (triple.object.kind === "iri" ? [triple.object.iri] : [])));
+  const subjects = new Set(triples.flatMap((triple) => (content.has(triple.predicate) && triple.subject.kind === "iri" && !named.has(triple.subject.iri) ? [triple.subject.iri] : [])));
+  const contents = objectsOf(subjects, content);
+  return [...objectsOf(objectsOf(contents, new Set([participation])), parties)].map((iri) => `<${iri}>`);
 }
 
 /** The individuals a triple names, by IRI as N-Triples writes them; not the classes it gives. */

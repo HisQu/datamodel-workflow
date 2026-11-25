@@ -3,7 +3,7 @@ import { appPaths } from "../../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import { spaced } from "../../../workflows/inputCards/typeWords";
-import { editIntent, useHerePath, useThreadPreparation } from "../../prepare";
+import { editIntent, useHerePath, useNewThread, useThreadPreparation } from "../../prepare";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRead } from "../currentStep/stepUses";
 import type { StepGraphNode } from "../../../workflows/model/workflowGraph";
@@ -20,13 +20,15 @@ interface StepReadsProps {
  * What a step reads from the project (F103): the guideline, the label list, the corpus
  * description, each opening beside the Thread in the split view, so it can be read while the
  * step's result is reviewed (F104). Items the project's bindings choose (PG-5) are changed
- * in the bindings' edit Thread, the one place that choice is made.
+ * in the bindings' edit Thread, the one place that choice is made, as the project's decision on
+ * a new Thread allows (`useNewThread`).
  */
 export default function StepReads({ reads, node, bindings }: StepReadsProps) {
   const { t, i18n } = useTranslation();
   const { overview } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
+  const changing = useNewThread(overview.projectId).decision;
   if (reads.length === 0) return null;
   const bound = reads.filter((read) => read.role !== null);
   return (
@@ -51,6 +53,7 @@ export default function StepReads({ reads, node, bindings }: StepReadsProps) {
         <AppButton
           variant="ghost"
           size="xs"
+          requires={changing}
           title={t("threads.steps.changeBoundHint", { items: bound.map((read) => read.name).join(", ") })}
           onClick={() => { preparation.prepare(editIntent(overview.projectId, { itemKind: "artifact", name: t("threads.steps.bindingsName"), reference: bindings }, here)); }}
         >

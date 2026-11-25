@@ -19,6 +19,9 @@ export interface ItemEdits {
   readonly onChanged: () => void;
 }
 
+/** An item's change in the outline's words (P-E), which name a file's modification a change. */
+const CHANGE_WORD: Readonly<Record<ItemChange["change"], "added" | "changed" | "removed">> = { added: "added", modified: "changed", removed: "removed" };
+
 /** A shown-only unit writes nothing, so nothing reloads. */
 const NO_CHANGE = () => undefined;
 
@@ -37,10 +40,14 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
   const textFields = changedTextFields(item);
   return (
     <div className="space-y-3">
-      <p className="text-base">
-        <Chip className="mr-2">{itemKindText(item.kind, t)}</Chip>
-        {t(`reviews.curation.itemSentence.${item.change}`, { name: item.name })}
-      </p>
+      {/* The change beside the kind, the name on its own line as written: run into one sentence, "Adds" read as part of a question (#235). */}
+      <div className="space-y-1">
+        <p className="flex flex-wrap gap-2">
+          <Chip>{itemKindText(item.kind, t)}</Chip>
+          <Chip>{t(`reviews.curation.changes.${CHANGE_WORD[item.change]}`)}</Chip>
+        </p>
+        <p className="text-base [overflow-wrap:anywhere]">{item.name}</p>
+      </div>
       {item.triples !== null ? (
         <>
           <TripleList title={t("reviews.item.added", { count: item.triples.addedCount })} lines={item.triples.added} labels={labels} tone="added" />

@@ -119,9 +119,9 @@ in plain TypeScript with tests, next to the existing `reviewPageState.ts`.
 | Unit | Shows |
 |---|---|
 | `term` | a sentence ("Adds the class **Abbey**, a kind of **Religious house**: …"); a before → after table of label, definition, parents, domain, range, restrictions; possible duplicates (CU-6); "Used by" (connected items and their findings); for new individuals in an example, a link into the ABox view |
-| `item` | the kind's own diff: fields for questions, prompts and steps (W-1 kinds); for an example, the ABox view; for a label list, the label diff and the decisions it needs (CU-4) |
+| `item` | its kind and its change (new, changed, removed) as two chips, its name on its own line exactly as written (#235); the kind's own diff: fields for questions, prompts and steps (W-1 kinds); for an example, the ABox view; for a label list, the label diff and the decisions it needs (CU-4) |
 | `affected` | the finding: which term changed how, and how this item uses it; open the item; comment |
-| `check` | the check's result and message; for SHACL, the focus nodes in plain language |
+| `check` | the check's result and message; for SHACL, the focus nodes in plain language; each finding's severity (violation, warning, info), a pass with warnings in the warning tone and one with info only in the info tone, and, where findings fold away, their counts by severity (#236) |
 
 "Technical details" (`t`) shows the N-Triples and Turtle of the unit, as Daniel's viewer
 does with "Technische Details" (issue #115). It stays off by default.

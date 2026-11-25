@@ -50,7 +50,7 @@ from dmw.content.impact.model import (
     ImpactDecisionKind,
     ImpactDecisionRequest,
 )
-from dmw.content.reviews.actions import ReviewAction, review_actions
+from dmw.content.reviews.actions import ReviewAction, ReviewRefusal, review_actions
 from dmw.content.reviews.bulk import BulkRefusal
 from dmw.content.reviews.history import (
     ActorMapping,
@@ -170,6 +170,7 @@ __all__ = [
     "ReviewListEntry",
     "ReviewListView",
     "ReviewMark",
+    "ReviewRefusal",
     "ReviewRequest",
     "ReviewRequestId",
     "ReviewRequestState",

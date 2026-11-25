@@ -19,7 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from dmw.content.ontology.model_graph import RDFS_SUBCLASS_OF
 from dmw.content.process.definition_values import DefinitionModel, is_unset
@@ -128,10 +128,18 @@ class Participation(DefinitionModel):
 class StatementCard(DefinitionModel):
     """How one statement reads (Daniel's statement card): `content` names the properties by which
     a statement says what it is about, an event or a state, whose class is the statement's kind;
-    `participation` reads its participants as "actor as role"."""
+    `participation` reads its participants as "actor as role". `essentials` names the properties
+    of what it is about that show at the Essentials level beside its participants and links; without
+    it every row shows there. `clause` is the property by which what it is about names a clause
+    that a passage of the text reads as a whole: that passage is marked as the clause of this
+    statement, and the statements drawn from it link to it as their part (document-view.md)."""
 
     content: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
     participation: Participation | None = None
+    essentials: tuple[AbsoluteIri, ...] | None = Field(
+        default=None, max_length=MAXIMUM_EVIDENCE_TERMS, exclude_if=is_unset
+    )
+    clause: AbsoluteIri | None = Field(default=None, exclude_if=is_unset)
 
     @model_validator(mode="after")
     def _names_each_content_property_once(self) -> Self:
@@ -141,6 +149,21 @@ class StatementCard(DefinitionModel):
         return self
 
 
+Colour = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
+"""A colour a project gives a family of marks, as `#rrggbb`."""
+NameNote = Annotated[str, StringConstraints(min_length=1, max_length=40, pattern=r"^[^()\r\n]+$")]
+"""A word that marks a name's closing parenthesis as bookkeeping; plain words, no pattern."""
+
+
+class Family(DefinitionModel):
+    """A family of statement kinds that share one colour (Daniel's viewer: events in one, states
+    in another): a statement about an individual of `classes`, or of a class under one, and a
+    clause of one, are marked in `colour`. The first family that fits counts."""
+
+    classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    colour: Colour
+
+
 class EntityGroup(DefinitionModel):
     """A group of the cards of persons, places and the like after the texts (Daniel's viewer):
     the individuals of `classes`, or of a class under one, under `title` in the reader's
@@ -148,6 +171,8 @@ class EntityGroup(DefinitionModel):
 
     classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
     title: tuple[GroupTitle, ...] = Field(default=(), max_length=MAXIMUM_TITLE_LANGUAGES)
+    colour: Colour | None = Field(default=None, exclude_if=is_unset)
+    """Its mentions' marks and its cards' edge; without, DMW's own."""
 
     @model_validator(mode="after")
     def _names_each_class_and_language_once(self) -> Self:
@@ -171,11 +196,20 @@ class Conclusions(DefinitionModel):
 class TextFacts(DefinitionModel):
     """What heads each text of a document (Daniel's viewer): an individual of `classes` described
     in a part's statements is that part's text; its `date` and `archive` rows are its date and
-    its archive reference."""
+    its archive reference. An individual of `document` is the whole document, such as a vita: its
+    name heads the page."""
 
     classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
     date: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_EVIDENCE_TERMS)
     archive: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_EVIDENCE_TERMS)
+    document: tuple[AbsoluteIri, ...] | None = Field(
+        default=None, max_length=MAXIMUM_EVIDENCE_TERMS, exclude_if=is_unset
+    )
+    archive_title: tuple[GroupTitle, ...] | None = Field(
+        default=None, max_length=MAXIMUM_TITLE_LANGUAGES, exclude_if=is_unset
+    )
+    """The archive reference's key in the reader's language ("Archiv"); without, its property's
+    label."""
 
 
 class DateReading(DefinitionModel):
@@ -219,6 +253,24 @@ class AboxView(DefinitionModel):
     """The properties by which an evidence individual (an attestation, an evidence set) stands
     for one entity: how a mention, or a claim that names only its evidence, reaches the entity."""
     conclusions: Conclusions | None = None
+    families: tuple[Family, ...] | None = Field(
+        default=None, max_length=MAXIMUM_ENTITY_GROUPS, exclude_if=is_unset
+    )
+    mentions: tuple[AbsoluteIri, ...] | None = Field(
+        default=None, max_length=MAXIMUM_EVIDENCE_TERMS, exclude_if=is_unset
+    )
+    """The classes of a mention: a record of one of them gives its words to the entity it stands
+    for by `entity_links`, as that entity's mark; without, a record that says nothing else does."""
+    entity_layer: tuple[GroupTitle, ...] | None = Field(
+        default=None, max_length=MAXIMUM_TITLE_LANGUAGES, exclude_if=is_unset
+    )
+    """The project's name for the layer of entity marks, its switch's label in the reader's
+    language ("Entitätsannotation"); without, DMW's own word."""
+    name_notes: tuple[NameNote, ...] | None = Field(
+        default=None, max_length=MAXIMUM_TITLE_LANGUAGES, exclude_if=is_unset
+    )
+    """Words that mark a closing parenthesis of a recorded name as the project's own bookkeeping,
+    such as "(proxy, vita …)": the reader shows the name without it."""
 
     def classify(
         self, class_iris: Iterable[str], ontology: ModelGraph
@@ -278,18 +330,27 @@ class AboxView(DefinitionModel):
                 field = "statements.participation.role_words.words"
                 listed(field, "class", (word.event for word in words), ".event")
                 listed(field, "class", (word.role_class for word in words), ".role_class")
+            listed("statements.essentials", "property", card.essentials or ())
+            single("statements", "property", clause=card.clause)
+        for index, family in enumerate(self.families or ()):
+            named.extend(
+                NamedTerm(f"families.{index}.classes.{at}", "families.classes", iri, "class")
+                for at, iri in enumerate(family.classes)
+            )
         for index, group in enumerate(self.entities):
             named.extend(
                 NamedTerm(f"entities.{index}.classes.{at}", "entities.classes", iri, "class")
                 for at, iri in enumerate(group.classes)
             )
         listed("entity_links", "property", self.entity_links)
+        listed("mentions", "class", self.mentions or ())
         if self.conclusions is not None:
             single("conclusions", "property", premises=self.conclusions.premises)
         if self.texts is not None:
             listed("texts.classes", "class", self.texts.classes)
             listed("texts.date", "property", self.texts.date)
             listed("texts.archive", "property", self.texts.archive)
+            listed("texts.document", "class", self.texts.document or ())
         if (dates := self.dates) is not None:
             listed("dates.classes", "class", dates.classes)
             single(

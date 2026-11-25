@@ -1,4 +1,4 @@
-"""A document's content annotation sets, for its page (F84 D-02).
+"""A document's content annotation sets (F84 D-02) and connected competency questions, for its page.
 
 No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """
@@ -7,7 +7,7 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from dmw.content.public.services import AnnotationSetState, DocumentAnnotationSet
+from dmw.content.public.services import AnnotationSetState, DocumentAnnotationSet, DocumentQuestion
 
 
 class DocumentAnnotationSetBody(BaseModel):
@@ -41,4 +41,27 @@ class DocumentAnnotationSetListBody(BaseModel):
 
     items: list[DocumentAnnotationSetBody] = Field(
         description="The merged sets, then the proposed ones."
+    )
+
+
+class DocumentQuestionBody(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    reference: str = Field(description="The question's version on `main`: `<item id>@<blob id>`.")
+    question: str
+    source: str = Field(
+        description="Its example's source: a version (`<item id>@<blob id>`) or a segment "
+        "(`<item id>@<blob id>#<segment path>`) of the document."
+    )
+
+    @classmethod
+    def of(cls, found: DocumentQuestion) -> Self:
+        return cls(reference=str(found.reference), question=found.question, source=found.source)
+
+
+class DocumentQuestionListBody(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    items: list[DocumentQuestionBody] = Field(
+        description="The merged questions whose test-data example comes from the document."
     )
