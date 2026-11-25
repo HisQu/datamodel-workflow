@@ -309,3 +309,15 @@ it("names a failed step's LLM to a viewer who isn't the host, without a choice o
   expect(container.querySelector('[role="listbox"]')).toBeNull();
   expect(listRouteOptions).not.toHaveBeenCalled();
 });
+
+// Spec: #234 (the issue's screenshot): a Run saved when its PC went away, with no PC of the host's online, judges its
+// LLM against nothing: it says no "not offered" it can't know and opens no empty picker; the hosting line says the PC.
+it("says nothing of a failed step's LLM being offered while no PC of the host's is online", async () => {
+  threadAs("saved", null, modelA);
+  vi.mocked(listConnectors).mockResolvedValue([{ ...pcBReporting(["model-a"]), status: { ...pcBReporting(["model-a"]).status, online: false } }]);
+  await render(createElement(RunsWithCard, { plan: plan(true), failed: true }));
+
+  expect(container.textContent).toContain("model-a");
+  expect(container.textContent).not.toContain("Choose another");
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
+});

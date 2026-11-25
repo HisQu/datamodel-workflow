@@ -1,6 +1,5 @@
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import { optionOf, settingsWithChoice, type TurnRoute } from "../hosting/routeChoices";
-import type { LlmChoice } from "./LlmPicker";
 import { withoutEffort, type ConnectorOptions } from "./llmOptions";
 
 /**
@@ -8,7 +7,7 @@ import { withoutEffort, type ConnectorOptions } from "./llmOptions";
  * the server's options for the chosen PC say what it means for the reply tools; `null` where
  * nothing changes.
  */
-export function settingsWithDefaultRoute(settings: ThreadSettings, choice: LlmChoice, choices: readonly ConnectorOptions[]): ThreadSettings | null {
+export function settingsWithDefaultRoute(settings: ThreadSettings, choice: { readonly connectorId: string; readonly route: TurnRoute }, choices: readonly ConnectorOptions[]): ThreadSettings | null {
   const listing = choices.find((candidate) => candidate.connector.connectorId === choice.connectorId)?.listing;
   const drops = optionOf(listing?.options ?? null, withoutEffort(choice.route))?.dropsDefaultReplyTools ?? false;
   return settingsWithChoice(settings, { connectorId: choice.connectorId, route: choice.route, permissionProfile: settings.permission_profile, fallbackRoutes: settings.fallback_routes ?? [], dropsDefaultReplyTools: drops });

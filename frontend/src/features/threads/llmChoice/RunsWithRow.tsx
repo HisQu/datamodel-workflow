@@ -64,7 +64,8 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
   );
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
-  const unavailable = route === null || !read ? null : unavailabilityOn(route, shown);
+  // Judged only on a PC that answered: with none online there is nothing to choose from, which the hosting line says (#234).
+  const unavailable = route === null || !read || shown === undefined ? null : unavailabilityOn(route, shown);
   const offered = unavailable === null;
   const fit = route === null ? null : routeFitOf(shown?.listing.options ?? null, withoutEffort(route));
   const gaps = fit !== null && (fit.kind === "lacks" || fit.kind === "uncertain") ? gapsText(t, fit.gaps) : null;
