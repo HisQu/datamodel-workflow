@@ -15,7 +15,7 @@ from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.capabilities.reasoning_levels import require_offered_efforts
+from dmw.threads.capabilities.reasoning_levels import require_offered_efforts as require_offered
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     HostingChange,
@@ -48,7 +48,6 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import DecidedEntry, EntryDraft, log_conflict
-from dmw.threads.services.turns.sessions import stored_report
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -113,6 +112,8 @@ class Hosting:
         if leaves != connector_id:
             # Checked before anything is written (W's finding on 6b1e86b78).
             _require_attachable(loaded.view, leaves)
+        if settings is not None:
+            await self.require_offered_efforts(loaded.view, settings, str(connector_id))
         chosen = (
             settings
             if settings is not None
@@ -220,6 +221,7 @@ class Hosting:
         `advance=False` the caller holds the Thread and advances it once it lets go (F162)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
+        await self.require_offered_efforts(loaded.view, settings, loaded.view.attached_connector)
         entry = await self._append_settings(
             loaded,
             expected_last_entry=expected_last_entry,
@@ -234,6 +236,16 @@ class Hosting:
             await self._context.runner.advance(thread_id)
         return entry
 
+    async def require_offered_efforts(
+        self, view: PathView, settings: ThreadSettings, connector: str | None
+    ) -> None:
+        """Before anything is written: a reasoning level newly chosen in `settings` is one
+        the PC that will run them reports (`require_offered_efforts`)."""
+        reports = self._context.storage.reports
+        stored = None if connector is None else await reports.find(ConnectorId.parse(connector))
+        report = None if stored is None else stored.capability_report()
+        require_offered(view.settings, settings, report)
+
     async def _append_settings(
         self,
         loaded: LoadedThread,
@@ -247,9 +259,6 @@ class Hosting:
         if loaded.view.state is ThreadState.CLOSED:
             raise DmwError(ErrorCode.THREAD_NOT_LIVE, "The Thread is closed.")
         check_preamble_method(settings.history_preamble)
-        stored = await stored_report(self._context.storage, loaded.view)
-        report = None if stored is None else stored.report
-        require_offered_efforts(loaded.view.settings, settings, report)
         await self._starts.check_references(loaded.thread.project_id, settings=settings)
         if bindings != loaded.view.bindings:
             await self._starts.check_bindings(loaded.thread.project_id, bindings)

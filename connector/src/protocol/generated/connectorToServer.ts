@@ -559,8 +559,8 @@ export type Payload = TurnFinished | ToolRunFinished;
 export type ModelId2 = string | null;
 export type Name2 = string;
 /**
- * The reasoning effort the session ran with, as the agent states it; `null` where it
- * offers none, or from connectors that predate it.
+ * The reasoning effort the session ran with, as the agent states it; absent where it
+ * offers none, or from connectors that predate it, so earlier turns keep their bytes.
  */
 export type ReasoningEffort = string | null;
 export type Version5 = string | null;

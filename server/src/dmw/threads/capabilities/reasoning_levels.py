@@ -1,14 +1,15 @@
 """Which reasoning level an agent turn runs with (Johannes, 3 Nov 16:51; F106): the Run's own
 choice; for "Standard", the host's preferred level for the agent, else the installation's
-(module A's settings); each only where the agent offers it, as its PC reported at run time,
-else the agent's own.
+(module A's settings); each only where the agent's session offers it, else the nearest level
+below it, else the agent's own.
 
 The report lists the levels of the LLM an agent's session starts with (`AgentReport.
 reasoning_efforts`), in the agent's own order, lowest first, as the pinned adapters list them.
-That list is the latest probe session's, and a turn's own session may offer fewer: so
-"Standard" is a preference, never a demand. It goes to the PC as the preferred level and the
-reported levels below it (`AgentRoute.preferred_reasoning_efforts`); the PC runs the first its
-session offers, else the agent's own, and reports the level that ran (`AgentRan`). A level the
+That list is the latest probe session's, and a turn's own session may offer other ones: so
+"Standard" is a preference, never a demand, and the report never vetoes it. It goes to the PC
+as the preferred levels with the reported ones below them (`AgentRoute.
+preferred_reasoning_efforts`); the PC runs the first its session offers, else the agent's own,
+and reports the level that ran (`AgentRan`). A level the
 Run chose itself is a demand: the PC refuses a turn whose session does not offer it, and a
 settings change refuses one the report does not list (`require_offered_efforts`). Pure: the turn
 builder, the route options and the settings change call it with their own report.
@@ -42,25 +43,33 @@ def _default_llm_agent(route: AgentRoute, report: CapabilityReport | None) -> Ag
 def standard_effort_preference(
     route: AgentRoute, report: CapabilityReport | None, preferred: PreferredReasoningLevels
 ) -> tuple[str, ...]:
-    """What "Standard" asks `route` to run with: the first preferred level the agent reports
-    for its default LLM, then the reported levels below it, nearest first. Empty keeps the
-    agent's own: no preferred level is reported, so none has a known place among the levels."""
+    """What "Standard" asks `route` to run with, in order: the person's preferred level, then
+    the installation's, each followed by the levels the report lists below it for the agent's
+    default LLM, nearest first. A level the report does not list goes alone: the turn's
+    session may still offer it, and nothing tells its place. Empty keeps the agent's own."""
     agent = _default_llm_agent(route, report)
-    if agent is None:
-        return ()
-    offered = [effort.effort_id for effort in agent.reasoning_efforts]
-    levels = (preferred.personal.get(route.agent_id), preferred.installation.get(route.agent_id))
-    level = next((level for level in levels if level is not None and level in offered), None)
-    if level is None:
-        return ()
-    return tuple(reversed(offered[: offered.index(level) + 1]))
+    reported = [] if agent is None else [effort.effort_id for effort in agent.reasoning_efforts]
+    preference: list[str] = []
+    for level in (
+        preferred.personal.get(route.agent_id),
+        preferred.installation.get(route.agent_id),
+    ):
+        if level is None:
+            continue
+        ladder = reversed(reported[: reported.index(level) + 1]) if level in reported else [level]
+        preference.extend(step for step in ladder if step not in preference)
+    return tuple(preference)
 
 
 def standard_reasoning_effort(
     route: AgentRoute, report: CapabilityReport | None, preferred: PreferredReasoningLevels
 ) -> str | None:
-    """The level "Standard" asks `route` to run with first; `None` keeps the agent's own."""
-    return next(iter(standard_effort_preference(route, report, preferred)), None)
+    """The level "Standard" is expected to run with, for the LLM picker: the first of its
+    preference the report lists; `None`: the agent's own, as far as the report tells."""
+    agent = _default_llm_agent(route, report)
+    reported = {effort.effort_id for effort in agent.reasoning_efforts} if agent else set()
+    preference = standard_effort_preference(route, report, preferred)
+    return next((level for level in preference if level in reported), None)
 
 
 def unoffered_effort(

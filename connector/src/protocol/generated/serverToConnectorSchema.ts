@@ -67,9 +67,8 @@ export const serverToConnectorSchema: object = {
           "title": "Model Id"
         },
         "preferred_reasoning_efforts": {
-          "description": "\"Standard\"'s levels when `reasoning_effort` is unset: the preferred one, then those the\nagent reported below it, nearest first (`standard_effort_preference`). The PC runs the\nfirst its session offers, else the agent's own, and never refuses the turn for it. Set by\nthe turn builder only; absent from stored settings.",
+          "description": "\"Standard\"'s levels when `reasoning_effort` is unset: the preferred ones, each with\nthose the agent reported below it, nearest first (`standard_effort_preference`). The PC runs the\nfirst its session offers, else the agent's own, and never refuses the turn for it. Set by\nthe turn builder only; absent from stored settings.",
           "items": {"maxLength": 200, "minLength": 1, "type": "string"},
-          "maxItems": 20,
           "title": "Preferred Reasoning Efforts",
           "type": "array"
         },

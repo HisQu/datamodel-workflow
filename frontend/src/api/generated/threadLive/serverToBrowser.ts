@@ -146,175 +146,12 @@ export type Kind4 = "agent";
  */
 export type ModelId = string | null;
 /**
- * "Standard"'s levels when `reasoning_effort` is unset: the preferred one, then those the
- * agent reported below it, nearest first (`standard_effort_preference`). The PC runs the
+ * "Standard"'s levels when `reasoning_effort` is unset: the preferred ones, each with
+ * those the agent reported below it, nearest first (`standard_effort_preference`). The PC runs the
  * first its session offers, else the agent's own, and never refuses the turn for it. Set by
  * the turn builder only; absent from stored settings.
- *
- * @maxItems 20
  */
-export type PreferredReasoningEfforts =
-  | []
-  | [string]
-  | [string, string]
-  | [string, string, string]
-  | [string, string, string, string]
-  | [string, string, string, string, string]
-  | [string, string, string, string, string, string]
-  | [string, string, string, string, string, string, string]
-  | [string, string, string, string, string, string, string, string]
-  | [string, string, string, string, string, string, string, string, string]
-  | [string, string, string, string, string, string, string, string, string, string]
-  | [string, string, string, string, string, string, string, string, string, string, string]
-  | [string, string, string, string, string, string, string, string, string, string, string, string]
-  | [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string
-    ]
-  | [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string
-    ]
-  | [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string
-    ]
-  | [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string
-    ]
-  | [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string
-    ]
-  | [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string
-    ]
-  | [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string
-    ]
-  | [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string
-    ];
+export type PreferredReasoningEfforts = string[];
 /**
  * One of the reasoning efforts the agent reported (`AgentReport.reasoning_efforts`), set
  * before the first prompt like the model (F106); left out keeps the agent's own. Absent
@@ -711,8 +548,8 @@ export type Version1 = string | null;
 export type ModelId2 = string | null;
 export type Name1 = string;
 /**
- * The reasoning effort the session ran with, as the agent states it; `null` where it
- * offers none, or from connectors that predate it.
+ * The reasoning effort the session ran with, as the agent states it; absent where it
+ * offers none, or from connectors that predate it, so earlier turns keep their bytes.
  */
 export type ReasoningEffort1 = string | null;
 export type Version2 = string | null;

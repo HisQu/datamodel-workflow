@@ -11,7 +11,11 @@ from types import MappingProxyType
 from typing import Final
 
 from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport, PreferredReasoningLevels
-from dmw.threads.capabilities.reasoning_levels import unoffered_effort, with_preferred_effort
+from dmw.threads.capabilities.reasoning_levels import (
+    standard_reasoning_effort,
+    unoffered_effort,
+    with_preferred_effort,
+)
 from dmw.threads.protocol.turns import AgentSessionMode
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 
@@ -53,13 +57,17 @@ def test_standard_takes_the_persons_level_before_the_installations() -> None:
     assert _effort(STANDARD, _report("low", "medium", "high")) == "medium"
 
 
-def test_a_level_the_agent_does_not_offer_falls_through_to_the_next() -> None:
-    assert _effort(STANDARD, _report("high", "xhigh")) == "high"
-    assert _effort(STANDARD, _report("low", "xhigh")) is None
-    only_installation = PreferredReasoningLevels(installation=MappingProxyType({AGENT_ID: "high"}))
-    chosen = with_preferred_effort(STANDARD, _report("high"), only_installation)
+def _preference(route: AgentRoute, report: CapabilityReport | None) -> list[str]:
+    chosen = with_preferred_effort(route, report, BOTH)
     assert isinstance(chosen, AgentRoute)
-    assert chosen.preferred_reasoning_efforts == ["high"]
+    return chosen.preferred_reasoning_efforts
+
+
+def test_the_report_never_vetoes_a_preferred_level() -> None:
+    """The report is a probe session's: a level it lacks goes alone, for the turn's session
+    to offer or not (Sol r1 S1); one it lists brings the levels below it."""
+    assert _preference(STANDARD, _report("high", "xhigh")) == ["medium", "high"]
+    assert _preference(STANDARD, _report("low", "medium", "high")) == ["medium", "low", "high"]
 
 
 def test_standard_asks_for_the_preferred_level_then_the_reported_ones_below_it() -> None:
@@ -85,7 +93,7 @@ def test_the_runs_own_level_is_a_demand_without_a_preference() -> None:
 def test_a_preference_is_the_turn_builders_alone() -> None:
     """A route that arrives with levels of its own is asked again: none reported, none sent."""
     smuggled = STANDARD.model_copy(update={"preferred_reasoning_efforts": ["xhigh"]})
-    chosen = with_preferred_effort(smuggled, _report(), BOTH)
+    chosen = with_preferred_effort(smuggled, _report(), PreferredReasoningLevels())
     assert isinstance(chosen, AgentRoute)
     assert chosen.preferred_reasoning_efforts == []
 
@@ -108,17 +116,20 @@ def test_a_chosen_level_whose_offer_is_unknown_is_left_to_the_pc() -> None:
     assert unoffered_effort(other_llm, _report("medium")) is None
 
 
-def test_an_agent_that_offers_no_levels_or_no_report_keeps_its_own() -> None:
-    assert _effort(STANDARD, _report()) is None
-    assert _effort(STANDARD, None) is None
+def test_without_reported_levels_the_preferred_ones_go_alone() -> None:
+    """No report, an agent that lists none, or an LLM other than the default (whose levels
+    the report does not list): the preferred levels go, for the PC to run where offered."""
+    assert _preference(STANDARD, _report()) == ["medium", "high"]
+    assert _preference(STANDARD, None) == ["medium", "high"]
+    other_llm = STANDARD.model_copy(update={"model_id": "fake-model-b"})
+    assert _preference(other_llm, _report("low", "medium", "high")) == ["medium", "high"]
+    default_llm = STANDARD.model_copy(update={"model_id": DEFAULT_LLM})
+    assert _preference(default_llm, _report("low", "medium")) == ["medium", "low", "high"]
 
 
-def test_the_offer_is_known_for_the_agents_default_llm_only() -> None:
-    """The report lists the levels of the LLM a session starts with; another LLM may offer
-    others, and the PC refuses a turn whose level it doesn't offer."""
-    report = _report("medium", "high")
-    assert _effort(STANDARD.model_copy(update={"model_id": DEFAULT_LLM}), report) == "medium"
-    assert _effort(STANDARD.model_copy(update={"model_id": "fake-model-b"}), report) is None
+def test_the_picker_shows_the_first_preferred_level_the_report_lists() -> None:
+    assert standard_reasoning_effort(STANDARD, _report("high"), BOTH) == "high"
+    assert standard_reasoning_effort(STANDARD, _report(), BOTH) is None
 
 
 def test_a_resumed_session_keeps_its_own_level() -> None:

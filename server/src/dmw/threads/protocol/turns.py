@@ -106,10 +106,10 @@ class AgentRoute(ProtocolModel):
     before the first prompt like the model (F106); left out keeps the agent's own. Absent
     from routes stored before it, so their bytes stay as they are."""
     preferred_reasoning_efforts: list[ModelIdentifier] = Field(
-        default_factory=list, max_length=20, exclude_if=lambda value: not value
+        default_factory=list, exclude_if=lambda value: not value
     )
-    """"Standard"'s levels when `reasoning_effort` is unset: the preferred one, then those the
-    agent reported below it, nearest first (`standard_effort_preference`). The PC runs the
+    """"Standard"'s levels when `reasoning_effort` is unset: the preferred ones, each with
+    those the agent reported below it, nearest first (`standard_effort_preference`). The PC runs the
     first its session offers, else the agent's own, and never refuses the turn for it. Set by
     the turn builder only; absent from stored settings."""
 
@@ -327,9 +327,11 @@ class AgentRan(ProtocolModel):
     name: ShortText
     version: ShortText | None
     model_id: ModelIdentifier | None
-    reasoning_effort: ModelIdentifier | None = None
-    """The reasoning effort the session ran with, as the agent states it; `null` where it
-    offers none, or from connectors that predate it."""
+    reasoning_effort: ModelIdentifier | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """The reasoning effort the session ran with, as the agent states it; absent where it
+    offers none, or from connectors that predate it, so earlier turns keep their bytes."""
     gta: GtaComponent | None = None
     """API-key turns: the GTA that called the provider (ADR-0020)."""
 

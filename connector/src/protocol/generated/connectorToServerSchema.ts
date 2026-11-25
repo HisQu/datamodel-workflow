@@ -161,7 +161,7 @@ export const connectorToServerSchema: object = {
             {"type": "null"}
           ],
           "default": null,
-          "description": "The reasoning effort the session ran with, as the agent states it; `null` where it\noffers none, or from connectors that predate it.",
+          "description": "The reasoning effort the session ran with, as the agent states it; absent where it\noffers none, or from connectors that predate it, so earlier turns keep their bytes.",
           "title": "Reasoning Effort"
         },
         "version": {

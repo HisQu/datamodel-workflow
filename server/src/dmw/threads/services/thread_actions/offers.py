@@ -227,6 +227,8 @@ class Offers:
         taker = UserId(offer.to_user)
         await RunAdmission(context.run_permissions).require_host(loaded, taker)
         self._require_online(connector_id, taker, "The connector that would run it is not online.")
+        if settings is not None:  # refused before the hand-off writes anything
+            await self._hosting.require_offered_efforts(loaded.view, settings, str(connector_id))
         source = offer.observed_state(context.now())
         decided = await self._decide(offer, event, connector_id)
         previous_thread = loaded.thread.thread_id
