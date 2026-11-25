@@ -322,6 +322,27 @@ it("says under a part's input card why it isn't filled", () => {
   expect(card?.querySelector("[role='alert']")).not.toBeNull();
 });
 
+// Spec: the #230/#231 review of 25 Nov, P2-01, as its walk showed: a fraction typed over a prefilled whole number stays
+// in the field with why it is refused, never replaced by the prefill, while the value given is null.
+it("keeps a refused fraction in view over the prefilled whole number", () => {
+  const given: GivenValues[] = [];
+  function Host() {
+    const [values, setValues] = useState<GivenValues>({});
+    const count: PlannedInput = { ...missing("count", [{ type: literalType("integer"), many: false, segmentType: null, holds: [] }], false), required: false, source: "workflow_default", default: 5, value: 5, domain: { minimum: 1, maximum: 100, choices: [] } };
+    return createElement(PlannedInputsList, { inputs: [count], stepName: (key: string) => key, values, onChange: (next: GivenValues) => { given.push(next); setValues(next); } });
+  }
+  act(() => { root.render(createElement(Host)); });
+  const field = container.querySelector<HTMLInputElement>('input[aria-label="count"]');
+  if (field === null) throw new Error("no count field");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "2.5");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(given.at(-1)).toEqual({ count: null });
+  expect(field.value).toBe("2.5");
+  expect(container.textContent).toContain(i18n.t("threads.current.inputs.notNumber.integer"));
+});
+
 // Johannes, 19 Nov: a field that takes sentences is bigger. The review of 19 Nov and the orchestrator: a short code
 // keeps its compact card, by what the input declares alone, so neither typing, a prefill nor a re-plan moves a card.
 const SHORT = "de";

@@ -148,13 +148,14 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
               <>
                 <PlannedValueField
                   input={input}
-                  value={given ?? prefilled}
+                  // A value given as `null`, text a number field can't take, stays given: never the prefill again (P2-01).
+                  value={given === undefined ? prefilled : given}
                   onChange={(value) => { onChange({ ...values, [key]: value }); }}
                   pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
                   itemName={item?.name ?? null}
                 />
                 {/* What the prompt reads of the value given here, where that is more than the field shows: a picked item's text. */}
-                {filledOf(input) === (given ?? prefilled) ? null : filledText(item?.name ?? input.label, filledOf(input))}
+                {filledOf(input) === (given === undefined ? prefilled : given) ? null : filledText(item?.name ?? input.label, filledOf(input))}
               </>
             ) : input.made !== null ? (
               // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value; it opens to
