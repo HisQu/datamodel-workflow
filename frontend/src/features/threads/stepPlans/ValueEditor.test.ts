@@ -44,9 +44,8 @@ function show(accepts: DataTypeRef[], domain: ValueDomain = OPEN_DOMAIN, value: 
 
 /** Types `text` into the field as a person would, through React's own value tracker. */
 function type(field: HTMLInputElement, text: string): void {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
   act(() => {
-    setter?.call(field, text);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, text);
     field.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
