@@ -28,6 +28,7 @@ import itertools
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.datatypes.base_types import parameter_base
 from dmw.content.process.declarations.model import (
     DESTINATION_SEPARATOR,
     OutputDeclaration,
@@ -79,11 +80,36 @@ def workflow_declarations(
             inputs=stored or (), outputs=(), inputs_derived=stored is None, resolved=False
         )
     return WorkflowDeclarations(
-        inputs=stored if stored is not None else derived_workflow_inputs(flat, steps, read),
+        inputs=tuple(_effective(item, steps) for item in stored)
+        if stored is not None
+        else derived_workflow_inputs(flat, steps, read),
         outputs=_exports(flat, steps),
         inputs_derived=stored is None,
         resolved=True,
     )
+
+
+def _effective(
+    exposed: WorkflowInputDeclaration, steps: Mapping[str, StepDeclarations]
+) -> WorkflowInputDeclaration:
+    """A stored input as it fills its destination: with the contract of the tool parameter
+    there (P-2), its bounds or values, whatever the Workflow stored when it was saved, so
+    the start offers and checks what the step's run will (#230 review P2-02)."""
+    declarations = steps.get(exposed.destination_step)
+    destination = next(
+        (
+            item
+            for item in (() if declarations is None else declarations.inputs)
+            if item.name == exposed.destination_input
+        ),
+        None,
+    )
+    parameter = None if destination is None else destination.parameter
+    if parameter is None or parameter == exposed.parameter:
+        return exposed
+    base = parameter_base(parameter.type).value
+    fits = any(reference.type == base for reference in exposed.accepts)
+    return exposed.model_copy(update={"parameter": parameter}) if fits else exposed
 
 
 def derived_workflow_inputs(
