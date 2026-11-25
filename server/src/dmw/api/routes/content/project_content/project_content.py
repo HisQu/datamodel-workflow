@@ -155,12 +155,10 @@ async def item_projects(reference: str, caller: Caller) -> ItemProjectsBody:
     # The item's own read first, in its order: refused, or not found, before other projects.
     await caller.require_readable_item(version_reference)
     await caller.content.project_content.open_item(version_reference)
-    projects = await caller.projects_showing_item(version_reference)
-    holder = await caller.content.project_content.collection_of_item(version_reference.item_id)
-    own = projects[0] if projects and projects[0] == holder.project_id else None
+    showing = await caller.projects_showing_item(version_reference)
     return ItemProjectsBody(
-        project_ids=[str(project) for project in projects],
-        own_project_id=None if own is None else str(own),
+        project_ids=[str(project) for project in showing.projects],
+        own_project_id=None if showing.holder is None else str(showing.holder),
     )
 
 

@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { itemKindClass, requireProcessTerms } from "../../../../api/content/processTermWords";
 import { getItemVersionById } from "../../../../api/content/itemsApi";
@@ -96,9 +96,9 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const newThread = useNewThread(projectId);
   const preparation = useThreadPreparation();
   // The same work moves to the project the person names; an edit there makes that project's copy (IM-PROJECTS, 24 Nov).
-  // Only the latest choice moves, and none once the view has gone (Sol R2-4).
+  // Only the latest choice moves, and none once the view has gone: invalidated as the view leaves, before any later effect (Sol R2-4, R3-1).
   const latestMove = useRef(0);
-  useEffect(() => () => { latestMove.current = -1; }, []);
+  useLayoutEffect(() => () => { latestMove.current = -1; }, []);
   const startIn = (target: string) => {
     if (intent.kind === "author") {
       preparation.prepare({ ...intent, projectId: target, message }, { inPlace: true });
