@@ -158,12 +158,14 @@ function RouteFields({ threadId, needs, connector: listed, current, submitLabel,
   const [fallbacksFrom] = useState(current.fallbackRoutes);
   const [fallbackRoutes, setFallbackRoutes] = useState(fallbacksFrom);
   const withoutOwn = (routes: readonly TurnRoute[]) => (sentRoute === null ? routes : routes.filter((fallback) => !sameRoute(fallback, sentRoute)));
-  // What the choice is made from, as the host left it (Sol r4 S9, S10): the fallbacks' start put the same way as the
-  // draft, and on the Run's own PC a profile the host didn't pick, so only the host's edits change the Run.
+  // What the choice is made from, as the host left it (Sol r4 S9, S10; r5 S11, S12): fallbacks the host didn't touch
+  // (as shown) are no edit, a removal is; on the Run's own PC a profile the host didn't pick is no edit while the PC
+  // still offers the Run's, so only the host's edits change the Run.
+  const keepsProfile = chosenProfile === null && listed.connectorId === current.connectorId && profiles.some((candidate) => candidate.name === current.permissionProfile);
   const chosenFrom = (shown: string): HostingChosenFrom => ({
     route: current.route,
-    permissionProfile: chosenProfile === null && listed.connectorId === current.connectorId ? shown : current.permissionProfile,
-    fallbackRoutes: withoutOwn(fallbacksFrom),
+    permissionProfile: keepsProfile ? shown : current.permissionProfile,
+    fallbackRoutes: JSON.stringify(fallbackRoutes) === JSON.stringify(fallbacksFrom) ? withoutOwn(fallbackRoutes) : fallbacksFrom,
   });
 
   return (
