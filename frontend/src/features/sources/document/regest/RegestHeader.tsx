@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import Chip from "../../../../ui/feedback/Chip";
 import OptionLabel from "../../../../ui/forms/OptionLabel";
 import SegmentedControl from "../../../../ui/navigation/SegmentedControl";
 import { DETAIL_LEVELS, type DetailLevel } from "../../../knowledgeData";
@@ -31,7 +32,8 @@ export function RegestCounts({ summary }: Pick<RegestHeaderProps, "summary">) {
     t("sources.document.regest.textCount", { count: summary.texts }),
     first === null ? null : t("sources.document.regest.dated", { years: first === last ? String(first) : `${String(first)}–${String(last)}` }),
     t("sources.document.added.statementCount", { count: summary.statements }),
-    summary.accepted === 0 ? null : t("sources.document.regest.acceptedCount", { count: summary.accepted }),
+    // How far it is reviewed, only where it is not all accepted: "11 accepted" of 11 says nothing new.
+    summary.accepted === 0 || summary.proposed === 0 ? null : t("sources.document.regest.acceptedCount", { count: summary.accepted }),
     summary.proposed === 0 ? null : t("sources.document.regest.proposedCount", { count: summary.proposed }),
   ].filter((fact) => fact !== null);
   return <p className="app-text-muted text-xs">{facts.join(" · ")}</p>;
@@ -68,14 +70,40 @@ export default function RegestHeader({ leading, statements, summary, level, onLe
   );
 }
 
-/** A text's date and archive reference in its head (Daniel's render_source): the date, its calendar, the reference. */
-export function TextHead({ facts, nameOf }: { facts: TextFacts; nameOf: (iri: string) => string }) {
-  const { date, archive } = facts;
+/**
+ * The page's opening where the view names the whole document (Daniel's vita head): its name, the counts, and a jump to
+ * each text and section that exists.
+ */
+export function RegestOpening({ title, summary, jumps, onJump }: { title: string; summary: RegestSummary; jumps: readonly { readonly target: string; readonly name: string }[]; onJump: (target: string) => void }) {
+  const { t } = useTranslation();
   return (
-    <span className="app-text-muted">
-      {date === null ? null : <span title={date.original ?? undefined}>{date.text}{date.calendar === null ? null : ` (${date.calendar.kind === "term" ? nameOf(date.calendar.iri) : date.calendar.kind === "individual" ? (date.calendar.individual.name ?? nameOf(date.calendar.individual.iri)) : date.calendar.text})`}</span>}
+    <header className="space-y-1 pb-2">
+      <h3 className="app-title text-2xl font-semibold">{title}</h3>
+      <RegestCounts summary={summary} />
+      {jumps.length === 0 ? null : (
+        <nav aria-label={t("sources.document.regest.jumpTo")} className="flex flex-wrap items-baseline gap-x-3 text-xs">
+          <span className="app-text-muted">{t("sources.document.regest.jumpTo")}:</span>
+          {jumps.map((jump) => <button key={jump.target} type="button" className="app-link" onClick={() => { onJump(jump.target); }}>{jump.name}</button>)}
+        </nav>
+      )}
+    </header>
+  );
+}
+
+/** A text's kind, date and archive reference in its head (Daniel's render_source): its class, the date, its calendar, the reference. */
+export function TextHead({ facts, nameOf }: { facts: TextFacts; nameOf: (iri: string) => string }) {
+  const { t } = useTranslation();
+  const { date, archive, kind } = facts;
+  return (
+    <>
+      {kind === null ? null : <Chip>{nameOf(kind)}</Chip>}
+      {/* Its date and archive on a line of their own under its name, the date tagged as the source's (Daniel's meta line). */}
+      {date === null && archive === null ? null : <span className="app-text-muted basis-full text-sm">
+      {date === null ? null : <span className="app-source-tag mr-1">{t("sources.document.regest.sourceTag")}</span>}
+      {date === null ? null : <span title={date.original ?? undefined}>{[date, ...(facts.alternatives ?? [])].map((each) => each.text).join(` ${t("sources.document.regest.or")} `)}{date.calendar === null ? null : ` (${date.calendar.kind === "term" ? nameOf(date.calendar.iri) : date.calendar.kind === "individual" ? (date.calendar.individual.name ?? nameOf(date.calendar.individual.iri)) : date.calendar.text})`}</span>}
       {date === null || archive === null ? null : " · "}
-      {archive === null ? null : <span>{nameOf(archive.property)}: {archive.text}</span>}
-    </span>
+      {archive === null ? null : <span>{archive.title ?? nameOf(archive.property)} {archive.text}</span>}
+      </span>}
+    </>
   );
 }

@@ -158,6 +158,7 @@ export default function AnnotationTextEditor({
       if (!active) return;
       width = container.clientWidth;
       const sources = [...container.querySelectorAll<HTMLElement>("[data-annotation-source]")];
+      for (const source of sources) source.style.removeProperty("--line-room");
       container.style.lineHeight = "";
       container.style.marginTop = "";
       container.style.paddingBottom = "";
@@ -168,9 +169,11 @@ export default function AnnotationTextEditor({
       // The chip's own font (`.app-mark-chip`), as Daniel's viewer sets it.
       if (context) context.font = `600 ${ANNOTATION_LABEL_FONT_PX}px system-ui, sans-serif`;
       const measure = context === null ? null : (text: string) => context.measureText(text).width;
-      // The lanes' room is reserved once for the whole text, as its line spacing, so the text flows as one paragraph
-      // and no piece of it is pushed to a line of its own (document-view.md §1). Reserving changes only vertical
-      // positions: the lanes are measured again after it.
+      // Each line takes the room its own lanes need, as in Daniel's viewer (contract of 25 Nov): the first piece of the
+      // line carries a zero-width strut as tall as the line and its lanes (`marks.css`), so the text still flows as one
+      // paragraph and no word moves sideways. Where a line starts inside a word that wraps, no piece can carry it: then
+      // the room is reserved once for the whole text, as its line spacing. Reserving changes only vertical positions:
+      // the lanes are measured again after it.
       for (let pass = 0; pass < 2; pass++) {
         const box = container.getBoundingClientRect();
         const measured: Array<Omit<AnnotationSpanLane<EditableAnnotationEntity>, "lane">> = [];
@@ -220,7 +223,21 @@ export default function AnnotationTextEditor({
           setPieces(packed);
           break;
         }
-        const reserve = (Math.max(...packed.map((piece) => piece.lane)) + 1) * MARK_LANE_PX + MARK_OFFSET_PX;
+        const lanesAt = new Map<number, number>();
+        for (const piece of packed) lanesAt.set(piece.top, Math.max(lanesAt.get(piece.top) ?? 0, piece.lane + 1));
+        const starts = new Map<number, HTMLElement>();
+        for (const source of sources) {
+          const rect = source.getClientRects()[0];
+          if (rect === undefined || rect.width <= 0) continue;
+          const top = Math.round(rect.top - box.top);
+          if (!starts.has(top)) starts.set(top, source);
+        }
+        const firsts = [...lanesAt].map(([top, lanes]) => ({ lanes, first: [...starts].find(([start]) => Math.abs(start - top) < 2)?.[1] }));
+        if (firsts.every(({ first }) => first !== undefined)) {
+          for (const { lanes, first } of firsts) first?.style.setProperty("--line-room", `${String(leading + lanes * MARK_LANE_PX + MARK_OFFSET_PX)}px`);
+          continue;
+        }
+        const reserve = Math.max(...lanesAt.values()) * MARK_LANE_PX + MARK_OFFSET_PX;
         container.style.lineHeight = `${String(leading + reserve)}px`;
         // A line's added room sits half above its words: the first line's half goes, the last line's lanes get theirs.
         container.style.marginTop = `${String(-reserve / 2)}px`;
@@ -337,7 +354,7 @@ export default function AnnotationTextEditor({
         onClick={(event) => { onSelectAnnotation?.(null); textEvidence.select(event.target); }}
         {...textEvidence.followProps}
         onMouseUp={handleMouseUp}
-        className={classNames("app-text relative whitespace-pre-wrap break-words text-sm leading-8", framed ? "app-card-muted min-h-20 p-4" : "py-1")}
+        className={classNames("app-text relative whitespace-pre-wrap break-words text-base leading-8", framed ? "app-card-muted min-h-20 p-4" : "py-1")}
       >
         {segments.length > 0 ? (
           renderSegments.map((segment) => {

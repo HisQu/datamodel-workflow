@@ -29,6 +29,11 @@
   white-space: nowrap;
 }
 
+/* A term named in a chip reads in the chip's colour, not a link's. */
+.app-mark-chip a {
+  color: inherit;
+}
+
 .app-mark > .app-mark-chip {
   position: absolute;
   left: 50%;
@@ -49,4 +54,69 @@
 
 .app-mark-refused > .app-mark-chip {
   outline: 2px solid var(--app-danger);
+}
+
+/* A line's room for its own marks' lanes (AnnotationTextEditor): a zero-width strut, as tall as the line and its lanes,
+   after the line's first piece, so a line without marks keeps the text's own spacing. */
+[data-annotation-source][style*="--line-room"]::after {
+  content: "";
+  display: inline-block;
+  width: 0;
+  height: var(--line-room);
+  vertical-align: top;
+}
+
+/* A statement card's kind as Daniel's card head shows it: filled in its family's colour; a conclusion's dashed. */
+.app-mark-chip-filled,
+.app-mark-chip-filled * {
+  background: var(--mark-color);
+  border-color: var(--mark-color);
+  color: #fff;
+}
+
+.app-mark-chip-inferred {
+  border-style: dashed;
+}
+
+/* A statement card (Daniel's `.stmt`): a box edged on its leading side in its family's colour; a conclusion's dashed. */
+.app-statement-card {
+  border: 1px solid var(--app-border);
+  border-inline-start: 3px solid var(--mark-color, var(--app-border));
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: var(--app-surface);
+}
+
+.app-statement-card-inferred {
+  border-inline-start-style: dashed;
+}
+
+/* A row's key starts with a capital (Daniel's `key`: the data model's label, capitalized). */
+.app-row-key::first-letter {
+  text-transform: uppercase;
+}
+
+.app-row-key a {
+  color: inherit;
+}
+
+/* The tag before a text's own date (Daniel's "Quelle"). */
+.app-source-tag {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--app-border);
+  border-radius: 3px;
+  padding: 0 5px;
+}
+
+/* A card's own "more", at the end of its head (Daniel's `.more`). */
+.app-more-button {
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  color: var(--app-text-muted);
+  background: var(--app-surface);
 }

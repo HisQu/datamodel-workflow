@@ -1,23 +1,27 @@
+import { sentenceCase } from "../../../../api/content/processTermWords";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import type { RegestAnchor } from "../../../../api/knowledgeData/regestApi";
 import { useReportShown } from "../../../../shared/loading/shownToConfirm";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
+import { displayKeyOf } from "../../../../api/content/documentSegments";
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
+import { absorbNamedIndividuals, classesAbove, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type EntityGroupShape, type Individual, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import { profileOf, sharedProfile, useAboxViews, viewGroup } from "../../../knowledgeData/abox/aboxViewProfile";
 import { statementCard } from "../../../knowledgeData/abox/statementCard";
 import { DetailLevelContext } from "../../../knowledgeData";
-import { termName, useTermCardsByCommit } from "../../../ontology";
+import { orderedLabels, termName, useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import AnchorWarning, { RecordedWords } from "./AnchorWarning";
 import { conclusionsOf } from "./conclusions/regestConclusions";
 import PartStatements from "./PartStatements";
 import { partFacts, regestSummary, sourceTextCount, type TextFacts } from "./regestFacts";
-import RegestHeader, { TextHead } from "./RegestHeader";
+import RegestHeader, { RegestOpening, TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
+import { documentEntities, entityKey } from "./entities/regestEntities";
+import { clauseLinks, clauseReadings } from "./clauseReadings";
 import { useRegestReadability } from "./useRegestReadability";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
 
@@ -78,7 +82,6 @@ export default function TextWithStatements({ document, project, results, annotat
   const container = useRef<HTMLDivElement>(null);
   const shown = formatDocumentVersionRef(document.ref);
   const language = i18n.resolvedLanguage ?? "en";
-  const individuals = useMemo(() => groupIndividuals(results.flatMap((result) => result.statements), language), [results, language]);
   const placement = useMemo(() => regestParts(shown, document.segments, results), [shown, document.segments, results]);
   const commits = useMemo(() => [...new Set([...placement.parts.values(), placement.unplaced].flat().map((placed) => placed.modelCommit))].filter((commit) => commit !== ""), [placement]);
   const cards = useTermCardsByCommit(project, commits);
@@ -88,14 +91,17 @@ export default function TextWithStatements({ document, project, results, annotat
   // Both always settle: a view or terms that can't be read fall back to none.
   const laidOut = aboxViews.current !== undefined && commits.every((commit) => cards.has(commit) && views.has(commit));
   const profile = laidOut ? sharedProfile(aboxViews, commits) : null;
+  // Names read without the project's bookkeeping notes its view names ("(proxy, vita …)").
+  const notes = profile?.nameNotes ?? NO_NOTES;
+  const individuals = useMemo(() => groupIndividuals(results.flatMap((result) => result.statements), language, notes), [results, language, notes]);
   const viewUnreadable = commits.some((commit) => views.get(commit)?.kind === "unreadable");
   // Results that read with the same view form one group and pool their names, types, name-only statements and links,
   // as before views had releases; a result whose view differs shares nothing with the others (document-view.md).
   const groupOf = useCallback((commit: string) => viewGroup(views.get(commit)), [views]);
   const individualsOf = useMemo(() => {
     const groupOfResult = (result: RegestResult) => groupOf(result.model.slice(result.model.indexOf("@") + 1));
-    return new Map(grouped(results, groupOfResult).map((own) => [groupOfResult(own[0] as RegestResult), groupIndividuals(own.flatMap((result) => result.statements), language)] as const));
-  }, [results, groupOf, language]);
+    return new Map(grouped(results, groupOfResult).map((own) => [groupOfResult(own[0] as RegestResult), groupIndividuals(own.flatMap((result) => result.statements), language, profileOf(views.get(own[0]?.model.slice(own[0].model.indexOf("@") + 1) ?? "")).nameNotes ?? NO_NOTES)] as const));
+  }, [results, groupOf, language, views]);
   // A step that asks to confirm these statements waits until they are laid out.
   useReportShown({ status: laidOut ? "loaded" : "loading" });
   const { byPart, unplaced } = useMemo(() => {
@@ -104,7 +110,7 @@ export default function TextWithStatements({ document, project, results, annotat
     if (!laidOut) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
     const layOut = (placed: PlacedStatement) => {
       const terms = cards.get(placed.modelCommit) ?? null;
-      const descriptions = describeStatement(placed.statement, individualsOf.get(groupOf(placed.modelCommit)) ?? individuals, (iri) => terms?.has(iri) === true);
+      const descriptions = describeStatement(placed.statement, individualsOf.get(groupOf(placed.modelCommit)) ?? individuals, (iri) => terms?.has(iri) === true, language);
       return layOutStatement(descriptions, profileOf(views.get(placed.modelCommit)), (iri) => terms?.get(iri)?.parents ?? []);
     };
     const absorbed = (statements: readonly PlacedStatement[]) => grouped(statements, (placed) => groupOf(placed.modelCommit)).flatMap((own) => absorbNamedIndividuals(own, layOut));
@@ -112,34 +118,47 @@ export default function TextWithStatements({ document, project, results, annotat
       byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbed(statements))])),
       unplaced: saidFirst(absorbed(placement.unplaced)),
     };
-  }, [placement, laidOut, individuals, individualsOf, groupOf, cards, views]);
-  // Every statement key leads to all the keys of the line that shows it.
+  }, [placement, laidOut, individuals, individualsOf, groupOf, cards, views, language]);
   const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
-  const lineKeys = useMemo(() => new Map(allLines.flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [allLines]);
+  // Where the profile shapes a card, only a line that reads as one is a statement; one that only names an entity is not
+  // numbered (usability round 3). Each line reads by the view of its own release (DV-4).
+  const viewAt = useCallback((commit: string) => profileOf(views.get(commit)), [views]);
+  const isStatement = useCallback((item: ShownStatement<PlacedStatement>) => {
+    const shape = viewAt(item.shown.modelCommit).statements;
+    return item.layout.said.length > 0 && (shape === null || statementCard(nestSaid(item.layout.said)[0], shape) !== null);
+  }, [viewAt]);
   // Conclusions (Daniel's "erschlossen") leave the parts for their own section after the texts, by the entities
-  // coder's one rule (`conclusionsOf`), numbered after the text's statements as in his viewer.
-  const conclusions = useMemo(() => (profile === null ? [] : conclusionsOf(allLines, profile.conclusions)), [allLines, profile]);
+  // coder's one rule (`conclusionsOf`), numbered after the text's statements as in his viewer. A passage read as a
+  // clause leaves them too: it is a mark and its statements' link rows, never a card (`clauseReadings`).
+  const conclusions = useMemo(() => (profile === null ? [] : conclusionsOf(allLines, profile.conclusions, isStatement)), [allLines, profile, isStatement]);
+  const clauses = useMemo(() => (profile === null ? [] : clauseReadings(allLines, isStatement, profile.statements?.clause ?? null, profile.conclusions?.premises ?? null)), [allLines, profile, isStatement]);
+  // Every statement key leads to all the keys of the line that shows it; a clause's passage to its owners first.
+  const lineKeys = useMemo(() => new Map<string, readonly string[]>([
+    ...allLines.flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const)),
+    ...clauses.map((reading) => [reading.line.shown.key, [...reading.owners, reading.line.shown.key]] as const),
+  ]), [allLines, clauses]);
   const { partLines, unplacedLines, sectionLines } = useMemo(() => {
-    const concluded = new Set(conclusions.map((conclusion) => conclusion.line));
-    const kept = (items: readonly ShownStatement<PlacedStatement>[]) => items.filter((item) => !concluded.has(item));
+    const apart = new Set([...conclusions, ...clauses].map((each) => each.line));
+    const kept = (items: readonly ShownStatement<PlacedStatement>[]) => items.filter((item) => !apart.has(item));
     const parts = new Map([...byPart].map(([segmentPath, items]) => [segmentPath, kept(items)] as const));
     const rest = kept(unplaced);
     return { partLines: parts, unplacedLines: rest, sectionLines: [...parts.values(), rest].flat() };
-  }, [byPart, unplaced, conclusions]);
-  // Statements are numbered in reading order, as in Daniel's viewer. Where the profile shapes a card, only a line
-  // that reads as one is a statement; one that only names an entity is not numbered (usability round 3).
-  // Each line is numbered and labelled by the view of its own release (DV-4).
-  const viewAt = useCallback((commit: string) => profileOf(views.get(commit)), [views]);
-  const lines = useMemo(() => [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)].filter((item) => {
-    const shape = viewAt(item.shown.modelCommit).statements;
-    return item.layout.said.length > 0 && (shape === null || statementCard(nestSaid(item.layout.said)[0], shape) !== null);
-  }), [sectionLines, conclusions, viewAt]);
+  }, [byPart, unplaced, conclusions, clauses]);
+  // Statements are numbered in reading order, as in Daniel's viewer.
+  const lines = useMemo(() => [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)].filter(isStatement), [sectionLines, conclusions, isStatement]);
+  // A class's parents from the first model version shown that knows it.
+  const parentsOf = useCallback((iri: string) => [...cards.values()].find((terms) => terms?.has(iri) === true)?.get(iri)?.parents ?? [], [cards]);
+  // The colour of a family the view gives a kind (Daniel's: events in one, states in another); none, DMW's own per kind.
+  const familyColour = useCallback((classes: readonly string[]) => {
+    const all = [...classes, ...classesAbove(classes, parentsOf)];
+    return profile?.families?.find((family) => family.classes.some((iri) => all.includes(iri)))?.colour;
+  }, [profile, parentsOf]);
   // A mark and its card read alike: its number across the whole document, then the card's kind ("#2 Vakanz"), as in
   // Daniel's viewer (corrected 25 Nov against his page); never a bare number. A line of no known kind reads
   // "Statement n". Each line is numbered and labelled by the view of its own release (DV-4). Each bar's colour follows its kind's class, the same in every
   // language (usability round 4). A value in one statement that names what another is about reads as that one's label
   // and chooses its line.
-  const { numbers, statementLabels, statementTones, aboutIn } = useMemo(() => {
+  const { numbers, statementLabels, statementKinds, statementTones, statementColours, aboutIn } = useMemo(() => {
     const kinds = lines.map((item) => {
       const terms = cards.get(item.shown.modelCommit) ?? null;
       const main = nestSaid(item.layout.said)[0];
@@ -147,22 +166,27 @@ export default function TextWithStatements({ document, project, results, annotat
       // The kind its card shows: what a shaped card is about, else what the line's first description describes.
       const shown = about ?? main?.individual;
       const classes = shown === undefined ? [] : mostSpecificClasses(shown.classes, (iri) => terms?.get(iri)?.parents ?? []);
-      return { about, classes, kind: classes.map((iri) => termName(iri, terms, language)).join(" ") };
+      // A kind is named with a capital, as Daniel's viewer names every kind (`cap`).
+      return { about, classes, kind: sentenceCase(classes.map((iri) => termName(iri, terms, language)).join(" ")), colour: shown === undefined ? undefined : familyColour(shown.classes) };
     });
     // The number each line's card shows, by statement key.
     const numberOf = new Map<string, number>();
     const labelOf = new Map<string, string>();
+    const kindOf = new Map<string, string>();
     const toneOf = new Map<string, string>();
+    const colourOf = new Map<string, string>();
     // What each line is about, by the view group it reads with; `null`: the page's, for the shared sections after it.
     const aboutIn = new Map<string | null, { readonly labelOf: Map<string, string>; readonly keysOf: Map<string, readonly string[]> }>();
     lines.forEach((item, index) => {
-      const { about, classes, kind } = kinds[index] ?? { about: undefined, classes: [], kind: "" };
+      const { about, classes, kind, colour } = kinds[index] ?? { about: undefined, classes: [], kind: "", colour: undefined };
       const number = index + 1;
       const label = kind === "" ? t("sources.document.regest.statementNumbered", { number }) : `#${String(number)} ${kind}`;
       numberOf.set(item.shown.key, number);
+      if (kind !== "") kindOf.set(item.shown.key, kind);
       for (const key of itemKeys(item)) {
         if (!labelOf.has(key)) labelOf.set(key, label);
         if (!toneOf.has(key) && classes[0] !== undefined) toneOf.set(key, classes[0]);
+        if (!colourOf.has(key) && colour !== undefined) colourOf.set(key, colour);
       }
       for (const scope of about === undefined ? [] : [null, groupOf(item.shown.modelCommit)]) {
         const own = aboutIn.get(scope) ?? { labelOf: new Map<string, string>(), keysOf: new Map<string, readonly string[]>() };
@@ -172,11 +196,27 @@ export default function TextWithStatements({ document, project, results, annotat
         own.keysOf.set(about.iri, itemKeys(item));
       }
     });
-    return { numbers: numberOf, statementLabels: labelOf, statementTones: toneOf, aboutIn };
-  }, [lines, cards, viewAt, groupOf, language, t]);
+    return { numbers: numberOf, statementLabels: labelOf, statementKinds: kindOf, statementTones: toneOf, statementColours: colourOf, aboutIn };
+  }, [lines, cards, viewAt, groupOf, language, t, familyColour]);
+  // A clause's kind, as its passage's mark and its link rows name it ("Non-Obstanz").
+  const clauseKind = useCallback((clause: Individual) => sentenceCase(mostSpecificClasses(clause.classes, parentsOf).map((iri) => termName(iri, [...cards.values()].find((terms) => terms?.has(iri) === true) ?? null, language)).join(" ")), [parentsOf, cards, language]);
+  // An entity's kind as its marks name it: the class its group gathers it by ("Pfründe"), as Daniel's marks do.
+  const entityKind = useCallback((individual: Individual, shape: EntityGroupShape | null) => {
+    const all = [...individual.classes, ...classesAbove(individual.classes, parentsOf)];
+    const by = shape?.classes.find((iri) => all.includes(iri));
+    return by === undefined ? clauseKind(individual) : sentenceCase(termName(by, [...cards.values()].find((terms) => terms?.has(by) === true) ?? null, language));
+  }, [parentsOf, clauseKind, cards, language]);
+  const links = useMemo(() => clauseLinks(clauses, clauseKind, { partOf: t("sources.document.regest.partOf"), of: t("sources.document.regest.of") }), [clauses, clauseKind, t]);
+  const readability = useRegestReadability();
+  // The document's entities, each listing the numbered statements about it; one with neither words here nor such a
+  // statement, such as a record's identification target, has no card (Daniel's cards are of attested entities).
+  const entityGroupsShown = useMemo(() => (profile === null ? [] : documentEntities({ document: shown, lines: [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)], individuals, placement, profile, parentsOf }))
+    .map((group) => ({ ...group, cards: group.cards.map((card) => ({ ...card, statements: card.statements.filter((key) => numbers.has(key)) })).filter((card) => card.mentions.length + card.statements.length > 0) }))
+    .filter((group) => group.cards.length > 0), [shown, sectionLines, conclusions, individuals, placement, profile, parentsOf, numbers]);
   const marks = useMemo((): EvidenceMark[] => {
     // A conclusion has no words of its own: its premises' marks stand for it, as in Daniel's viewer.
     const concluded = new Set(conclusions.flatMap((conclusion) => itemKeys(conclusion.line)));
+    const read = new Map(clauses.map((reading) => [reading.line.shown.key, reading]));
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => concluded.has(`${result.source}#${String(statement.number)}`) ? [] : statement.evidence
       .filter((span) => span.segment.split("#")[0] === shown)
       .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
@@ -184,13 +224,27 @@ export default function TextWithStatements({ document, project, results, annotat
     // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans"), in
     // every part its words cross. Packing and identity belong to the shared annotation layout.
     // Only a numbered statement's own words carry its bar; a name-only record its line absorbs does not (#202 step 2).
-    return drawn.map((mark) => {
+    // A clause's passage carries its own, naming its statements ("Non-Obstanz zu Aussage #1").
+    const statementMarks = drawn.map((mark): EvidenceMark => {
+      const reading = read.get(mark.key);
+      if (reading !== undefined) {
+        const label = t("sources.document.regest.clauseOf", { kind: clauseKind(reading.clause), numbers: reading.owners.map((owner) => `#${String(numbers.get(owner) ?? "")}`).join(", ") });
+        const colour = familyColour(reading.clause.classes);
+        return { ...mark, label, tone: reading.clause.iri, ...(colour === undefined ? {} : { colour }) };
+      }
       const label = numbers.has(mark.key) ? statementLabels.get(mark.key) : undefined;
       if (label === undefined) return mark;
       const tone = statementTones.get(mark.key);
-      return { ...mark, label, ...(tone === undefined ? {} : { tone }) };
+      const colour = statementColours.get(mark.key);
+      return { ...mark, label, ...(tone === undefined ? {} : { tone }), ...(colour === undefined ? {} : { colour }) };
     });
-  }, [results, shown, statementLabels, statementTones, numbers, conclusions]);
+    // With entity annotation on, each mention of an entity carries its kind's mark in its group's colour, alongside
+    // the statements' (A4); every mention of one entity leads to its one card.
+    const entityMarks = !readability.entities ? [] : entityGroupsShown.flatMap((group) => group.cards.flatMap((card) => card.spans.map((span): EvidenceMark => ({
+      key: entityKey(card.individual.iri), start: span.start, end: span.end, label: entityKind(card.individual, group.shape), tone: entityKind(card.individual, group.shape), ...(group.shape?.colour == null ? {} : { colour: group.shape.colour }),
+    }))));
+    return [...statementMarks, ...entityMarks];
+  }, [results, shown, statementLabels, statementTones, statementColours, numbers, conclusions, clauses, clauseKind, entityKind, familyColour, t, readability.entities, entityGroupsShown]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -241,7 +295,6 @@ export default function TextWithStatements({ document, project, results, annotat
   useEffect(() => {
     if (targetKey !== null) reveal(targetKey.split(" "));
   }, [targetKey, reveal]);
-  const readability = useRegestReadability();
   const readings = useMemo(() => ({ dates: profile?.dates ?? null, amounts: profile?.amounts ?? null }), [profile]);
   // The regest's header and each text's head (Daniel's render_vita and render_source), from the profile's `texts`.
   const nameOf = useCallback((iri: string) => {
@@ -258,11 +311,37 @@ export default function TextWithStatements({ document, project, results, annotat
   }, [byPart, placement, profile, cards, language]);
   const summary = useMemo(() => regestSummary(Math.max(sourceTextCount(document.segments), 1), lines, facts), [document.segments, lines, facts]);
   const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
+  // Each text named as the data names it, where the view says which individuals are texts (Daniel's source heads).
+  const textNames = useMemo(() => partNames ?? new Map([...facts].flatMap(([segmentPath, fact]) => (fact.name === null ? [] : [[segmentPath, fact.name] as const]))), [partNames, facts]);
+  // The whole document's name heads the page where the view names its class (a vita); with it, the counts and the jumps.
+  const documentName = useMemo(() => {
+    const classes = profile?.texts?.document ?? [];
+    return individuals.find((individual) => [...individual.classes, ...classesAbove(individual.classes, parentsOf)].some((iri) => classes.includes(iri)))?.name ?? null;
+  }, [profile, individuals, parentsOf]);
   // A value names a line of its own view's group; the shared sections after the text name any line of the page.
   const labelsIn = (scope: string | null) => aboutIn.get(scope)?.labelOf ?? new Map<string, string>();
   const choose = (scope: string | null, about: string) => { focus.onSelect(aboutIn.get(scope)?.keysOf.get(about) ?? []); };
-  const references = { labelOf: labelsIn(null), onChoose: (about: string) => { choose(null, about); } };
-  const statementsOf = (key: string, items: typeof unplaced, extra = statementExtra) => <PartStatements key={key} items={items} cards={cards} focus={focus} onRevealWords={revealWords} askInProject={askInProject} extra={extra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { choose(groupOf(commit), about); } } })} />;
+  const entityKinds = new Map(entityGroupsShown.flatMap((group) => group.cards.map((card) => [card.individual.iri, entityKind(card.individual, group.shape)] as const)));
+  const entityKindOf = (iri: string) => entityKinds.get(iri);
+  const references = { labelOf: labelsIn(null), onChoose: (about: string) => { choose(null, about); }, entityKind: entityKindOf };
+  // Where each entity is mentioned, by part, and where each statement stands: a participant its own text doesn't name
+  // says which other texts do (S6).
+  const mentionedIn = new Map(entityGroupsShown.flatMap((group) => group.cards.map((card) => [card.individual.iri, new Set(card.mentions.flatMap((mention) => (mention.segmentPath === null ? [] : [mention.segmentPath])))] as const)));
+  const partOfStatement = new Map([...placement.parts].flatMap(([key, placed]) => placed.map((statement) => [statement.key, placement.sourcePaths.get(key) ?? key] as const)));
+  const namedIn = (key: string, actor: string) => {
+    const parts = mentionedIn.get(actor), own = partOfStatement.get(key);
+    return parts === undefined || own === undefined || parts.has(own) ? [] : [...parts].flatMap((path) => { const name = textNames.get(path); return name === undefined ? [] : [nameInDocument(name, documentName)]; });
+  };
+  const refOf = (key: string) => { const number = numbers.get(key), kind = statementKinds.get(key); return number === undefined || kind === undefined ? undefined : { number, kind }; };
+  const linked = { rows: (key: string) => links.get(key) ?? [], labelOf: (key: string) => statementLabels.get(key) ?? key, refOf, colourOf: (key: string) => statementColours.get(key), namedIn };
+  const statementsOf = (key: string, items: typeof unplaced, extra = statementExtra) => <PartStatements key={key} items={items} cards={cards} focus={focus} onRevealWords={revealWords} askInProject={askInProject} extra={extra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} links={linked} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { choose(groupOf(commit), about); }, entityKind: entityKindOf } })} />;
+  // A text the view names with no statement says so, as Daniel's page does ("Keine Aussagen.").
+  const asides = new Map(document.segments.filter((segment) => profile?.texts != null && segment.text.trim() !== "").map((segment) => [displayKeyOf(segment), <p key="none" className="app-text-muted text-sm">{t("sources.document.regest.noStatements")}</p>] as const));
+  for (const [segmentPath, items] of partLines) if (items.some(isStatement) || !asides.has(segmentPath)) asides.set(segmentPath, statementsOf(segmentPath, items));
+  const jumps = [...textNames].map(([segmentPath, name]) => ({ target: `segment-${segmentPath}`, name: nameInDocument(name, documentName) }));
+  if (conclusions.length > 0) jumps.push({ target: "regest-conclusions", name: t("sources.document.conclusions.title") });
+  const entityTitles = entityGroupsShown.map(({ shape }) => (shape === null ? t("sources.document.entities.other") : orderedLabels(shape.title, language)[0]?.value ?? nameOf(shape.classes[0] ?? "")));
+  if (entityTitles.length > 0) jumps.push({ target: "regest-entities", name: entityTitles.join(", ") });
   // Annotations: the set alone on the text, without statement marks, cards or their header (document-view.md §1).
   const withStatements = representation === "statements";
   // A card whose words have no place in the text shows the words its anchors recorded (S1).
@@ -270,20 +349,21 @@ export default function TextWithStatements({ document, project, results, annotat
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") { setSelected(null); onTarget?.(null); } }}>
       <DetailLevelContext.Provider value={readability.level}>
-      <RegestHeader leading={controls} statements={withStatements} summary={profile === null || lines.length === 0 ? null : summary} {...readability} />
+      <RegestHeader leading={controls} statements={withStatements} summary={profile === null || lines.length === 0 || documentName !== null ? null : summary} {...readability} />
+      {documentName === null || !withStatements ? null : <RegestOpening title={documentName} summary={summary} jumps={jumps} onJump={(target) => { container.current?.querySelector(`#${target}`)?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />}
       {/* An invalid or unreadable view says so once; the document still reads, generically (DV-5). */}
       {viewUnreadable && withStatements ? <p className="app-notice-warning rounded p-2 text-sm" role="status">{t("sources.document.regest.viewUnreadable")}</p> : null}
       {withStatements && anchors !== undefined ? <AnchorWarning anchors={anchors} labels={statementLabels} onShow={(key) => { show([key]); }} /> : null}
       <DocumentParts
         segmentLinks={segmentLinks}
         projected={partNames !== undefined}
-        names={partNames}
+        names={textNames}
         heads={heads}
         document={document}
         annotations={annotations}
         showEntityAnnotations={representation === "annotations" || (withStatements && readability.entities)}
         evidence={marks.length === 0 || !withStatements ? null : { marks, ...focus }}
-        asides={withStatements ? new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)]))
+        asides={withStatements ? asides
           : beside === undefined ? undefined : new Map([[document.segments[0]?.segmentPath ?? "", beside]])}
         annotationsBeside={representation === "annotations"}
         chosenSpan={span}
@@ -301,7 +381,6 @@ export default function TextWithStatements({ document, project, results, annotat
       )}
       {profile === null || !withStatements ? null : (
         <RegestSections
-          document={shown}
           lines={sectionLines}
           conclusions={conclusions}
           labels={statementLabels}
@@ -309,18 +388,28 @@ export default function TextWithStatements({ document, project, results, annotat
           focus={focus}
           profile={profile}
           cards={cards}
-          individuals={individuals}
-          placement={placement}
+          groups={entityGroupsShown}
           askInProject={askInProject}
           references={references}
           extra={statementExtra}
           readings={readings}
-          partNames={partNames}
+          partNames={partNames ?? (textNames.size > 0 ? textNames : undefined)}
+          links={linked}
         />
       )}
       </DetailLevelContext.Provider>
     </div>
   );
+}
+
+const NO_NOTES: readonly string[] = [];
+
+/** A text's name without the document's own name it starts with ("Register 7/1" in "Register 7 — a vita" reads "/1"). */
+function nameInDocument(name: string, documentName: string | null): string {
+  let shared = 0;
+  while (documentName !== null && shared < name.length && name.charAt(shared) === documentName.charAt(shared)) shared += 1;
+  const rest = name.substring(shared).replace(/^[\s,.;:–—-]+/, "");
+  return shared > 0 && rest !== "" ? rest : name;
 }
 
 /** `items` in groups by `keyOf`, each in its order, the groups in the order they first appear. */

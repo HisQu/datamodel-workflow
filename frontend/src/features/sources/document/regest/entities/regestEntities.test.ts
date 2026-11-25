@@ -111,3 +111,17 @@ it("draws no cards for a project whose profile names no groups", () => {
   // Spec: C-B7 AB-5: "a project without one gets a plain list"; the section is omitted when empty, as Daniel's.
   expect(entityGroups(sourceOf(STATEMENTS), [])).toEqual([]);
 });
+
+it("lists a claim on the cards of its own participants alone, where the view says how statements take part", () => {
+  // Spec: Daniel's `involved` (contract of 25 Nov): a statement is about the actors and roles of its own content's
+  // participations, not about what its content names otherwise, such as a benefice's place.
+  const claim = statement(11, [
+    triple("factoid11", TYPE, "Factoid"), triple("factoid11", "assertsEvent", "event11"), triple("event11", TYPE, "Provision"),
+    triple("event11", "participation", "part11"), triple("part11", "actor", "elsewho"), triple("event11", "inPlace", "sonstwo"),
+  ], [span("subentry.1", 43, "prov.")]);
+  const groups = [{ classes: [`${EX}Person`] }, { classes: [`${EX}Place`] }];
+  const involvement = { content: new Set([`${EX}assertsEvent`]), participation: `${EX}participation`, parties: new Set([`${EX}actor`]) };
+  const listed = (source: EntitySource) => entityGroups(source, groups).flatMap((group) => group.cards).filter((card) => card.statements.includes("r1#11")).map((card) => card.individual.iri);
+  expect(listed(sourceOf([...STATEMENTS, claim]))).toEqual([iri("elsewho"), iri("sonstwo")]);
+  expect(listed({ ...sourceOf([...STATEMENTS, claim]), involvement })).toEqual([iri("elsewho")]);
+});

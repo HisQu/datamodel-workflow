@@ -11,7 +11,7 @@ export { proposalPath } from "./extractions/proposalPath";
 export { default as ABoxView } from "./abox/ABoxView";
 export { proposedStatements, type UnrecordedInstanceData } from "./abox/aboxViewModel";
 /** How the instance-data view lays statements out, for the regest's sections drawn from the same layout (C-B7 AB-5). */
-export { absorbNamedIndividuals, classesAbove, describeStatement, groupIndividuals, isEvidenceIndividual, layOutStatement, mostSpecificClasses, NO_VIEW_PROFILE, type AboxViewProfile, type EntityGroupShape, type Individual, type ShownStatement, type StatementCardShape, type StatementLayout, viewProfileOf } from "./abox/aboxViewModel";
+export { absorbNamedIndividuals, classesAbove, describeStatement, groupIndividuals, isEvidenceIndividual, layOutStatement, mostSpecificClasses, nestSaid, NO_VIEW_PROFILE, type AboxViewProfile, type EntityGroupShape, type Individual, type ShownStatement, type StatementCardShape, type StatementLayout, viewProfileOf } from "./abox/aboxViewModel";
 /** A term a statement uses, opening on the Data model beside (F75). */
 export { default as TermLink } from "./abox/TermLink";
 /** Shared property/value presentation; each data adapter retains its own semantics. */

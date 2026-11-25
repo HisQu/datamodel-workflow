@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
@@ -28,6 +28,14 @@ interface StatementSummaryProps {
   readonly readings?: ValueReadings;
   /** The other statements shown beside it, by what each is about; without, a value names only itself. */
   readonly references?: StatementReferences;
+  /** Its kind's colour, the same as its mark's (the view's family); without, the shared chip. */
+  readonly colour?: string | undefined;
+  /** Concluded from others: its kind's chip outlined, dashed (Daniel's *erschlossen*), not filled. */
+  readonly inferred?: boolean;
+  /** Its number as the control that leads to its words, pressed while they stay highlighted; without, plain. */
+  readonly numberAction?: { readonly pressed: boolean; readonly label: string; readonly onActivate: () => void; readonly onFocus: () => void; readonly onBlur: () => void };
+  /** The other texts that name a participant this statement's own text doesn't, by the participant's IRI. */
+  readonly namedIn?: (actor: string) => readonly string[];
 }
 
 /**
@@ -38,6 +46,8 @@ interface StatementSummaryProps {
 export interface StatementReferences {
   readonly labelOf: ReadonlyMap<string, string>;
   readonly onChoose: (about: string) => void;
+  /** The kind of an entity the page has a card for ("Pfründe"), by its IRI; absent for one it has none for. */
+  readonly entityKind?: (iri: string) => string | undefined;
 }
 
 const NO_REFERENCES: StatementReferences = { labelOf: new Map(), onChoose: () => undefined };
@@ -67,14 +77,20 @@ export default function StatementSummary({ readings = NO_READINGS, references = 
   );
 }
 
-function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<StatementSummaryProps, "readings" | "references">) {
+function Summary({ layout, note, modelCommit, cards, number, shape, colour, inferred = false, namedIn, numberAction }: Omit<StatementSummaryProps, "readings" | "references">) {
   const { t } = useTranslation();
   const globalLevel = useContext(DetailLevelContext);
   const [more, setMore] = useState(false);
   // What it says, as one whole: each part under the value that names it (`nestSaid`).
-  const [main, ...others] = nestSaid(layout.said);
+  // Its card is the first part that reads as one, as the reader numbers it; the rest follows from Details on.
+  const roots = nestSaid(layout.said);
+  const main = roots.find((root) => statementCard(root, shape) !== null) ?? roots[0];
+  const others = roots.filter((root) => root !== main);
   const card = statementCard(main, shape);
-  const numbered = number === null ? null : <b className="app-title tabular-nums">#{number}</b>;
+  const numbered = number === null ? null : numberAction === undefined ? <b className="app-title tabular-nums">#{number}</b> : (
+    <button type="button" className="app-title rounded font-bold tabular-nums" aria-pressed={numberAction.pressed} aria-label={`#${String(number)} ${numberAction.label}`} title={numberAction.label}
+      onClick={numberAction.onActivate} onFocus={numberAction.onFocus} onBlur={numberAction.onBlur}>#{number}</button>
+  );
   const separated = (description: NestedDescription) => (
     <div key={description.individual.iri} className="border-t border-[var(--app-border)] pt-1">
       <Described description={description} cards={cards} commit={modelCommit} />
@@ -87,12 +103,18 @@ function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<State
   const level = globalLevel === "essentials" && more ? "details" : globalLevel;
   const noteText = note === "" || level === "essentials" ? null : <p className="app-text-muted text-xs">{note}</p>;
   const evidence = <>{layout.evidence.map(separated)}{noteText}</>;
+  // The Essentials show the rows the view names for them; More opens this card to the rest (Daniel's per-card fold).
+  const essentials = shape?.essentials ?? null;
+  const hidden = card !== null && level === "essentials" && essentials !== null && card.rows.some((row) => !essentials.has(row.property));
+  const shown = card === null || !hidden ? card : { ...card, rows: card.rows.filter((row) => essentials.has(row.property)) };
+  const moreButton = globalLevel !== "essentials" || (layout.evidence.length === 0 && !hidden && !more) ? null
+    : <button type="button" className="app-more-button ml-auto" aria-expanded={more} onClick={() => { setMore(!more); }}>{t("sources.document.regest.more")}</button>;
   return (
     <DetailLevelContext.Provider value={level}><div className="space-y-1">
-      {card !== null ? <Card card={card} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation ?? null} />
+      {shown !== null ? <Card card={shown} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation ?? null} colour={colour} inferred={inferred} namedIn={namedIn} action={moreButton} />
         : main === undefined ? null : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
-      {others.map(separated)}
-      {globalLevel !== "essentials" || layout.evidence.length === 0 ? null : <button type="button" className="app-link text-xs" aria-expanded={more} onClick={() => { setMore(!more); }}>{t("sources.document.regest.more")}</button>}
+      {card !== null && level === "essentials" ? null : others.map(separated)}
+      {shown === null ? moreButton : null}
       {layout.evidence.length === 0 ? (level === "technical" ? noteText : null) : (level === "essentials" && main !== undefined) ? null : main === undefined ? (
         // A line that is only evidence sits in its part's one evidence fold (PartStatements): shown as it is, no label.
         <div className="space-y-1 text-xs">{evidence}</div>
@@ -130,31 +152,37 @@ function kindsOf(individual: Individual, cards: TermCards | null): string[] {
  * Daniel's statement card: its number and kind, the class of what it is about; who takes part in
  * which role, one line each; then the rest it says under the data model's labels.
  */
-function Card({ card, number, participation, cards, commit }: Named & { card: StatementCard; number: ReactNode; participation: ParticipationShape | null }) {
+function Card({ card, number, participation, cards, commit, colour, inferred, namedIn, action }: Named & { card: StatementCard; number: ReactNode; participation: ParticipationShape | null; colour: string | undefined; inferred: boolean; namedIn: ((actor: string) => readonly string[]) | undefined; action: ReactNode }) {
   const { t } = useTranslation();
-  // Who takes part reads as "X as petitioner", under no property label: "has participation" opened nearly every card
-  // (usability round 5). The technical level names the property, as it shows the structure.
-  const technical = useContext(DetailLevelContext) === "technical";
+  const level = useContext(DetailLevelContext);
+  // Its kind chip carries its mark's colour (contract of 25 Nov); what it is about is named from Details on, the
+  // Essentials keeping to the kind and the short rows (Daniel's summary sits at his level 2).
+  const kinds = kindsOf(card.about.individual, cards).map((iri) => <TermLink key={iri} iri={iri} commit={commit} cards={cards} />);
   return (
     <>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         {number}
-        {kindsOf(card.about.individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} cards={cards} /></Chip>)}
-        {card.about.individual.name === null ? null : <NameOf individual={card.about.individual} className="app-title font-semibold" />}
+        {colour === undefined ? kinds.map((kind) => <Chip key={kind.key}>{kind}</Chip>) : <span className={inferred ? "app-mark-chip app-mark-chip-inferred" : "app-mark-chip app-mark-chip-filled"} style={{ "--mark-color": colour } as CSSProperties}>{kinds}</span>}
+        {card.about.individual.name === null || level === "essentials" ? null : <NameOf individual={card.about.individual} className="app-title font-semibold" />}
+        {action}
       </p>
       <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-0.5">
         {participation === null || card.participants.length === 0 ? null : (
-          <div className="contents">
-            {technical ? <dt className="app-text-muted"><TermLink iri={participation.property} commit={commit} cards={cards} /></dt> : null}
-            <dd className={technical ? "min-w-0" : "col-span-2 min-w-0"}>
-              {card.participants.map((participant, index) => (
+          // Who takes part, one line each, under the data model's own label (Daniel's "Hat Beteiligung").
+          <StatementRow property={<TermLink iri={participation.property} commit={commit} cards={cards} />}>
+            {card.participants.map((participant, index) => {
+              const actor = participant.actor;
+              const iri = actor === null ? null : actor.kind === "individual" ? actor.individual.iri : actor.kind === "nested" ? actor.description.individual.iri : null;
+              const elsewhere = iri === null ? [] : namedIn?.(iri) ?? [];
+              return (
                 <div key={index}>
-                  {participant.actor === null ? "?" : <Value value={participant.actor} cards={cards} commit={commit} />}
-                  {participant.role === null ? null : <Role role={participant.role} cards={cards} commit={commit} asRole={t("data.abox.asRole")} event={card.about.individual.classes} roleWords={participation.roleWords ?? []} />}
+                  {actor === null ? "?" : <Participant value={actor} cards={cards} commit={commit} />}
+                  {elsewhere.length === 0 ? null : <span className="app-text-muted"> ({t("data.abox.namedIn", { texts: elsewhere.join(", ") })})</span>}
+                  {participant.role === null ? null : <Role role={participant.role} cards={cards} commit={commit} asRole={t("data.abox.asRole")} event={card.about.individual.classes} roleWords={level === "essentials" ? [] : participation.roleWords ?? []} />}
                 </div>
-              ))}
-            </dd>
-          </div>
+              );
+            })}
+          </StatementRow>
         )}
         <Rows rows={card.rows} cards={cards} commit={commit} />
       </dl>
@@ -171,6 +199,7 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
 function Role({ role, cards, commit, asRole, event, roleWords }: Named & { role: NonNullable<StatementCard["participants"][number]["role"]>; asRole: string; event: readonly string[]; roleWords: readonly RoleWordShape[] }) {
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
+  const references = useContext(ReferencesContext);
   const individual = role.kind === "individual" ? role.individual : role.kind === "nested" ? role.description.individual : null;
   if (individual === null) return <><span className="app-text-muted"> {asRole} </span><Value value={role} cards={cards} commit={commit} /></>;
   const withParents = (classes: readonly string[]) => new Set([...classes, ...classesAbove(classes, (iri) => cards?.get(iri)?.parents ?? [])]);
@@ -180,12 +209,12 @@ function Role({ role, cards, commit, asRole, event, roleWords }: Named & { role:
   const words = worded === undefined ? undefined : orderedLabels(worded.words, language)[0]?.value;
   if (words !== undefined) return <><span className="app-text-muted"> {asRole} {words} </span><NameOf individual={individual} /></>;
   const kind = kindsOf(individual, cards).map((iri) => termName(iri, cards, language)).join(", ");
-  return (
-    <>
-      <span className="app-text-muted"> · {kind === "" ? asRole : `${kind}:`} </span>
-      <NameOf individual={individual} />
-    </>
-  );
+  // A role that is an entity with its own card, such as a benefice, is named by its kind on a line of its own under the
+  // person (Daniel's "Pfründe: …", S3); a role only named reads "as <its name>".
+  // Without the page's entity cards, a role the data types is taken for one.
+  const entity = references.entityKind === undefined ? (kind === "" ? undefined : kind) : references.entityKind(individual.iri);
+  if (entity !== undefined) return <div><span className="app-text-muted">{entity}: </span><NameOf individual={individual} /></div>;
+  return <><span className="app-text-muted"> {asRole} </span>{individual.name === null ? kind : <NameOf individual={individual} />}</>;
 }
 
 function Described({ description, cards, commit, number = null }: Named & { description: NestedDescription; number?: ReactNode }) {
@@ -210,9 +239,10 @@ function Described({ description, cards, commit, number = null }: Named & { desc
 
 function Rows({ rows, cards, commit }: Named & { rows: NestedDescription["rows"] }) {
   const references = useContext(ReferencesContext);
-  // A part described further stands under its value; one that only names another statement's subject reads as it.
+  // A part described further stands under its value; what another statement is about reads as that statement, never as
+  // its whole card a second time (contract of 25 Nov: "nothing appears twice").
   const described = (value: NestedDescription["rows"][number]["values"][number]) => value.kind === "nested"
-    && (value.description.rows.length > 0 || !references.labelOf.has(value.description.individual.iri));
+    && !references.labelOf.has(value.description.individual.iri);
   return rows.map((row) => (
     <StatementRow key={row.property} property={<TermLink iri={row.property} commit={commit} cards={cards} />}>
       {row.values.map((value, index) => (value.kind === "nested" && described(value) ? (
@@ -274,6 +304,12 @@ function NestedValue({ description, cards, commit, number = null, top = false }:
       )}
     </div>
   );
+}
+
+/** A participant as Daniel writes one: the name alone, the kind left to its entity's card; else as any value. */
+function Participant({ value, cards, commit }: Named & { value: StatementValue | { readonly kind: "nested"; readonly description: NestedDescription } }) {
+  const individual = value.kind === "nested" ? value.description.individual : value.kind === "individual" ? value.individual : null;
+  return individual?.name == null ? <Value value={value} cards={cards} commit={commit} /> : <NameOf individual={individual} />;
 }
 
 function Value({ value, cards, commit }: Named & { value: StatementValue | { readonly kind: "nested"; readonly description: NestedDescription } }) {

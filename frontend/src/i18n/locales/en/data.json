@@ -6,6 +6,7 @@
     "download": "Download N-Quads",
     "evidence": "Evidence",
     "levels": {"details": "Details", "essentials": "Essentials", "technical": "Technical"},
+    "namedIn": "named in: {{texts}}",
     "overview": "Overview",
     "provenance": "Provenance",
     "sourceUnavailable": "This document reference is unavailable.",

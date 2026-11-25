@@ -1,5 +1,6 @@
-import { classesAbove, readDate, type AboxViewProfile, type ReadDate, type ShownStatement, type StatementDescription } from "../../../knowledgeData";
+import { classesAbove, mostSpecificClasses, readDate, type AboxViewProfile, type ReadDate, type ShownStatement, type StatementDescription } from "../../../knowledgeData";
 import type { DocumentSegment } from "../../../../api/content/documentSegments";
+import { orderedLabels } from "../../../ontology";
 import type { PlacedStatement } from "./regestParts";
 
 /** Count source texts once; separator-only pieces remain displayed without adding a text. */
@@ -9,9 +10,16 @@ export function sourceTextCount(parts: readonly Pick<DocumentSegment, "segmentPa
 
 /** What heads one text of the regest (Daniel's render_source): its date and its archive reference. */
 export interface TextFacts {
+  /** The text's name as the data gives it, such as "Register 7/1"; `null` without. */
+  readonly name: string | null;
+  /** Its most specific class, such as a regest's, which its head names; `null` without. */
+  readonly kind: string | null;
   readonly date: ReadDate | null;
-  /** The archive reference as the data names it, with the property that gives it, which names it on screen. */
-  readonly archive: { readonly text: string; readonly property: string } | null;
+  /** Other days the same row gives, read as the editors print them, "or" between. */
+  readonly alternatives?: readonly ReadDate[];
+  /** The archive reference as the data names it, with the property that gives it, which names it on screen unless the
+   * view gives its key (`title`). */
+  readonly archive: { readonly text: string; readonly property: string; readonly title?: string } | null;
 }
 
 /** The regest's header (Daniel's render_vita): how many texts and statements, the years its texts are dated, how far reviewed. */
@@ -37,20 +45,31 @@ export function partFacts(parts: ReadonlyMap<string, readonly ShownStatement<Pla
   for (const [segmentPath, items] of parts) {
     // The text's date and its archive reference may come from different statements: each is taken where it is found.
     const descriptions: StatementDescription[] = items.flatMap((item) => [...item.layout.said, ...item.layout.evidence]);
-    const byIri = new Map(descriptions.map((description) => [description.individual.iri, description]));
-    const rowsOfTexts = descriptions.filter((description) => isOf(description.individual.classes)(texts.classes)).flatMap((description) => description.rows);
+    // What a statement says of an individual wins over its evidence links, which are laid out apart (`layOutStatement`).
+    const byIri = new Map(items.flatMap((item) => [...item.layout.evidence, ...item.layout.said]).map((description) => [description.individual.iri, description]));
+    // The part's own text: an individual of the text classes, but not the whole document (a vita is a text too).
+    const ownTexts = descriptions.filter((description) => isOf(description.individual.classes)(texts.classes) && !isOf(description.individual.classes)(texts.document ?? []));
+    const rowsOfTexts = ownTexts.flatMap((description) => description.rows);
+    const text = ownTexts.find((description) => description.individual.name !== null)?.individual ?? null;
     const valueOf = (properties: ReadonlySet<string>) => {
       const row = rowsOfTexts.find((each) => properties.has(each.property) && each.values[0]?.kind === "individual");
       const value = row?.values[0];
       return row === undefined || value?.kind !== "individual" ? null : { row, individual: value.individual };
     };
+    // Every date the row gives: the editors may print alternative days ("21. Juli 1414 oder 26. Juli 1414").
     const dated = valueOf(texts.date);
-    const described = dated === null ? undefined : byIri.get(dated.individual.iri);
-    const date = described === undefined ? null : readDate(described, profile.dates, isOf(described.individual.classes), language);
+    const [date = null, ...alternatives] = (dated?.row.values ?? []).flatMap((value) => {
+      const described = value.kind === "individual" ? byIri.get(value.individual.iri) : undefined;
+      const read = described === undefined ? null : readDate(described, profile.dates, isOf(described.individual.classes), language);
+      return read === null ? [] : [read];
+    });
     const archived = valueOf(texts.archive);
-    const archiveText = archived === null ? null : archived.individual.name ?? archived.individual.words;
-    const archive = archived === null || archiveText === null ? null : { text: archiveText, property: archived.row.property };
-    if (date !== null || archive !== null) facts.set(segmentPath, { date, archive });
+    // Every reference the row gives, as Daniel's head lists them ("IE II 84, IE II 215").
+    const archiveText = archived === null ? null : archived.row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.name ?? value.individual.words ?? ""] : [])).filter((text) => text !== "").sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(", ") || null;
+    const title = orderedLabels(texts.archiveTitle ?? [], language)[0]?.value;
+    const archive = archived === null || archiveText === null ? null : { text: archiveText, property: archived.row.property, ...(title === undefined ? {} : { title }) };
+    const kind = text === null ? null : mostSpecificClasses(text.classes, parentsOf)[0] ?? null;
+    if (text !== null || date !== null || archive !== null) facts.set(segmentPath, { name: text?.name ?? null, kind, date, alternatives, archive });
   }
   return facts;
 }

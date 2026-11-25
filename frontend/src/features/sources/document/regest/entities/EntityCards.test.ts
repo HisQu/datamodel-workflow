@@ -17,6 +17,7 @@ const card = {
     { key: "r#3", words: "d.", segmentPath: "subentry.1", start: 40 },
   ],
   statements: ["r#7", "r#9"],
+  spans: [],
 };
 const labels = new Map([["r#7", "#2 Provision"], ["r#9", "#1 incardinated in"]]);
 
@@ -25,7 +26,9 @@ async function rendered(groups: Parameters<typeof EntityCards>[0]["groups"], foc
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
-    root.render(createElement(EntityCards, { groups, labelOf: (key: string) => labels.get(key) ?? key, numbered: (key: string) => labels.has(key), focus, terms: { commit: null, cards: null } }));
+    const refOf = (key: string) => { const [number, ...kind] = labels.get(key)?.slice(1).split(" ") ?? []; return number === undefined ? undefined : { number: Number(number), kind: kind.join(" ") }; };
+    const links = { rows: () => [], labelOf: (key: string) => labels.get(key) ?? key, refOf, colourOf: () => undefined };
+    root.render(createElement(EntityCards, { groups, labelOf: links.labelOf, links, classesAbove: () => new Set<string>(), focus, terms: { commit: null, cards: null } }));
     await Promise.resolve();
   });
   return { container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };
@@ -48,9 +51,9 @@ it("follows a card's words and statements into the text: pointing previews, a cl
     await act(async () => { buttons[1]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
     expect(onPoint).toHaveBeenLastCalledWith(["r#3"]);
     expect(buttons[3]?.getAttribute("aria-pressed")).toBe("true");
-    // The group's title names the class; the card doesn't name it again.
+    // Every card names its kind, the class its group gathers it by, as its marks do (Daniel's `entity_kind` chip).
     expect(container.querySelector("h4")?.textContent).toBe("Persons");
-    expect(container.querySelector("li > p .app-chip")).toBeNull();
+    expect(container.querySelector("li > p .app-mark-chip")?.textContent).toBe("Person");
   } finally {
     await unmount();
   }
@@ -66,9 +69,9 @@ it("names a related line without a number as plain words, not as a statement's c
     const buttons = [...container.querySelectorAll("button")];
     const numbered = buttons.find((button) => button.textContent === "#2 Provision");
     const relation = buttons.find((button) => button.textContent === "r#11");
-    expect(numbered?.classList.contains("app-chip")).toBe(true);
+    expect(numbered?.querySelector(".app-chip")?.textContent).toBe("Provision");
     expect(relation).toBeDefined();
-    expect(relation?.classList.contains("app-chip")).toBe(false);
+    expect(relation?.querySelector(".app-chip")).toBeNull();
   } finally {
     await unmount();
   }

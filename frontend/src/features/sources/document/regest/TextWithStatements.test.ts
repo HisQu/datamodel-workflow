@@ -233,7 +233,7 @@ it.each([false, true])("heads each source once with its date and archive (split 
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    expect(container.querySelector("p")?.textContent).toBe(`${split ? "2 texts" : "1 text"} · dated 1455 · 1 statement · 1 accepted`);
+    expect(container.querySelector("p")?.textContent).toBe(`${split ? "2 source texts" : "1 source text"} · sources dated 1455 · 1 statement`); // Daniel's facts line (25 Nov)
     const head = container.querySelector('section[aria-label="Paragraph 1"] p');
     expect(head?.textContent).toContain("Aug 26, 1455");
     expect(head?.textContent).toContain("S 484 184vs.");

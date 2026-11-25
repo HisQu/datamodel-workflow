@@ -33,7 +33,7 @@ interface DocumentPartsProps {
   readonly segmentLinks?: "local";
   /** Graph source keys carry identity, not a human segment name or a content address. */
   readonly projected?: boolean;
-  /** Human part names from projected source facts; source keys remain opaque. */
+  /** Human part names: from projected source facts, whose keys remain opaque; else, where given, over the segment's own. */
   readonly names?: ReadonlyMap<string, string>;
   readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
   /** The spans drawn on the text; `null` draws none. */
@@ -109,10 +109,11 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   // labels do, so no two kinds look alike (usability round 5: hashed, two kinds were near-identical greens).
   const labelOptions = useMemo(() => {
     const drawn = annotations?.labelOptions ?? [];
-    const labelTones = [...new Map((evidenceMarks ?? []).flatMap((mark) => (mark.label === undefined ? [] : [[mark.label, mark.tone ?? mark.label] as const])))];
-    const tones = [...new Set(labelTones.map(([, tone]) => tone))].sort();
+    // A colour the view gives the mark's family wins (document-view.md: families of colour are the project's data).
+    const labelTones = [...new Map((evidenceMarks ?? []).flatMap((mark) => (mark.label === undefined ? [] : [[mark.label, { tone: mark.tone ?? mark.label, colour: mark.colour }] as const])))];
+    const tones = [...new Set(labelTones.map(([, { tone }]) => tone))].sort();
     const toneOptions = new Map(createAnnotationLabelOptions([...drawn.map((option) => option.name), ...tones]).slice(drawn.length).map((option) => [option.name, option] as const));
-    return [...drawn, ...labelTones.map(([label, tone]) => ({ ...(toneOptions.get(tone) ?? getAnnotationLabelOption(tone)), name: label }))];
+    return [...drawn, ...labelTones.map(([label, { tone, colour }]) => ({ ...(toneOptions.get(tone) ?? getAnnotationLabelOption(tone)), ...(colour === undefined ? {} : { color: colour }), name: label }))];
   }, [annotations, evidenceMarks]);
   if (document.fullText === "") {
     return <EmptyState className="px-4 py-6 sm:px-0">{t("sources.document.noFullText")}</EmptyState>;
@@ -123,7 +124,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
     <div ref={root} className="app-divide-y">
       {placement.segments.map((part) => {
         const key = displayKeyOf(part), first = part.continuation !== true;
-        const name = projected ? names.get(part.segmentPath) ?? null : part.segmentPath === "" ? null : segmentDisplayName(part.segmentPath);
+        const name = projected ? names.get(part.segmentPath) ?? null : part.segmentPath === "" ? null : names.get(part.segmentPath) ?? segmentDisplayName(part.segmentPath);
         const listed = annotationsBeside && part.annotations.length > 0 ? (
           <AnnotationGroups spans={part.annotations} nameOf={nameOfLabel} optionOf={(type) => labelOptionIn(labelOptions, type)} label={name === null ? t("threads.output.annotationsInText") : t("threads.output.annotationsInSegment", { segment: name })} onReveal={reveal} chosen={chosen} />
         ) : undefined;
@@ -141,8 +142,8 @@ export default function DocumentParts({ document, annotations, evidence, asides 
             {/* Beside a long list, the part's text stays in view while it is read. */}
             <div className={classNames("min-w-0", beside && "pane-lg:sticky pane-lg:top-2 pane-lg:self-start")}>
               {name === null ? null : (
-                <p className="flex flex-wrap items-baseline gap-x-3 text-xs">
-                  {projected ? <span className="font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, part.segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link font-semibold">{name}</WorkspaceLink>}
+                <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-1 text-xs">
+                  {projected ? <span className="text-base font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, part.segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link text-base font-semibold">{name}</WorkspaceLink>}
                   <SegmentPages pages={pages} sourceUrl={document.metadata[SOURCE_URL_METADATA_KEY]} start={part.start} end={end} />
                   {first ? heads.get(part.segmentPath) : null}
                 </p>
@@ -156,7 +157,6 @@ export default function DocumentParts({ document, annotations, evidence, asides 
                   linked={annotationsBeside}
                   onSelectAnnotation={choose}
                   evidence={evidence === null ? undefined : { ...evidence, marks: evidenceByPart.get(key) ?? NO_MARKS }}
-                  framed={false}
                   labelNames={annotations?.labelNames ?? NO_LABEL_NAMES}
                   labelOptions={labelOptions}
                   selectLabel={t("threads.output.annotationLabel")}

@@ -1,5 +1,5 @@
 import { EyeIcon } from "@heroicons/react/24/outline";
-import { useContext, useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
@@ -10,6 +10,7 @@ import StatementSummary, { type StatementReferences, type ValueReadings } from "
 import IconButton from "../../../../ui/buttons/IconButton";
 import { classNames } from "../../../../ui/styles/classNames";
 import { itemKeys, type PlacedStatement } from "./regestParts";
+import StatementLinks, { type StatementLinking } from "./StatementLinks";
 
 interface PartStatementsProps {
   /** The part's statements, each laid out, with those it shows by a value (`absorbNamedIndividuals`). */
@@ -34,6 +35,10 @@ interface PartStatementsProps {
   /** The view each statement reads with, by its model version, and the links within its view's group (document-view.md
    * DV-4); where given, they take the place of `shape`, `readings` and `references`. */
   readonly views?: (modelCommit: string) => { readonly profile: AboxViewProfile; readonly references: StatementReferences };
+  /** The rows by which a card names other statements, and how it names them; without, none. */
+  readonly links?: StatementLinking;
+  /** Concluded from others (Daniel's *erschlossen*): drawn dashed. */
+  readonly inferred?: boolean;
 }
 
 /**
@@ -43,7 +48,7 @@ interface PartStatementsProps {
  * keeps them highlighted, and a kept statement offers to ask about its result (F96).
  * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, cards, focus, onRevealWords, askInProject, extra, numbers, shape, readings, references, views }: PartStatementsProps) {
+export default function PartStatements({ items, cards, focus, onRevealWords, askInProject, extra, numbers, shape, readings, references, views, links, inferred = false }: PartStatementsProps) {
   const { t } = useTranslation();
   const viewOf = (item: (typeof items)[number]) => {
     const view = views?.(item.shown.modelCommit);
@@ -69,7 +74,11 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
         const kept = keys.some((key) => focus.selected.has(key));
-        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} {...viewOf(item)} />;
+        const colour = links?.colourOf(item.shown.key);
+        const number = numbers.get(item.shown.key) ?? null;
+        // The card's number leads to its words, as the source control; a line without one keeps the eye button.
+        const action = { pressed: kept, label: t("sources.document.added.showInText"), onActivate: () => { (onRevealWords ?? focus.onSelect)(keys); }, onFocus: () => { focus.onPoint(keys); }, onBlur: () => { focus.onPoint(null); } };
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={number} numberAction={action} colour={colour} inferred={inferred} namedIn={(actor) => links?.namedIn?.(item.shown.key, actor) ?? []} {...viewOf(item)} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
         // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {
@@ -83,34 +92,32 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
             onMouseEnter={() => { focus.onPoint(keys); }}
             onMouseLeave={() => { focus.onPoint(null); }}
             onClick={keepOnClick}
-            className={classNames("flex cursor-pointer scroll-mt-16 items-start gap-2 rounded px-2 py-1", !item.shown.accepted && "app-statement-proposed", highlighted && "app-evidence-focused")}
+            style={colour === undefined ? undefined : ({ "--mark-color": colour } as CSSProperties)}
+            className={classNames("app-statement-card flex cursor-pointer scroll-mt-16 items-start gap-2", inferred && "app-statement-card-inferred", !item.shown.accepted && "app-statement-proposed", highlighted && "app-evidence-focused")}
           >
             <div className="min-w-0 flex-1 space-y-1">
               {item.shown.accepted ? null : <span className="sr-only">{t("sources.document.regest.proposed")}</span>}
               {askInProject === undefined ? summary : <SelectionToChat projectId={askInProject} subject={subject}>{summary}</SelectionToChat>}
+              {links === undefined ? null : <StatementLinks rows={links.rows(item.shown.key)} links={links} focus={focus} />}
               {extra?.(item.shown)}
               {kept && askInProject !== undefined ? <AskInChatButton projectId={askInProject} subject={subject} /> : null}
             </div>
-            <IconButton
-              label={t("sources.document.added.showInText")}
-              title={t("sources.document.added.showInText")}
-              aria-pressed={kept}
-              onClick={() => { (onRevealWords ?? focus.onSelect)(keys); }}
-              onFocus={() => { focus.onPoint(keys); }}
-              onBlur={() => { focus.onPoint(null); }}
-              className="h-7 w-7 shrink-0"
-            >
-              <EyeIcon className="h-4 w-4" aria-hidden="true" />
-            </IconButton>
+            {number !== null ? null : (
+              <IconButton label={action.label} title={action.label} aria-pressed={kept} onClick={action.onActivate} onFocus={action.onFocus} onBlur={action.onBlur} className="h-7 w-7 shrink-0">
+                <EyeIcon className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+            )}
           </li>
         );
       });
   return (
-    <ul className="space-y-1 text-sm">
+    // Cards the view shapes are compact, two to a row as Daniel's; a statement read without a view keeps the full width
+    // its nested rows need.
+    <ul className={classNames("grid gap-2 text-sm", items.some((item) => viewOf(item).shape !== null) && "grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))]")}>
       {lines(items.filter(isStatement))}
       {evidenceOnly.length === 0 || (level === "essentials" && !chosenInFold) ? null : (
         // Apart from the cards, under a rule, so it reads as no card's part (usability round 5); it says what it holds.
-        <li className="mt-2 border-t border-[var(--app-border)] pt-1">
+        <li className="col-span-full mt-2 border-t border-[var(--app-border)] pt-1">
           <details ref={evidenceFold} className="space-y-1" open={level === "technical" ? true : undefined}>
             <summary className="app-text-muted w-fit cursor-pointer text-xs">{t("sources.document.regest.moreLines", { count: evidenceOnly.length })}</summary>
             <ul className="space-y-1">{lines(evidenceOnly)}</ul>

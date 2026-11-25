@@ -281,3 +281,49 @@ def test_an_existing_profile_needs_no_roles_and_keeps_its_stored_shape() -> None
     assert (
         profile.classify([MENTION], ModelGraph(modules=(), triples=frozenset(), terms={})) == set()
     )
+
+
+def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> None:
+    # Spec: document-view package 3 (contract of 25 Nov): a view declares its colour families, the
+    # rows its Essentials show, its clause property, its document class, its mention classes, name
+    # notes and the archive key; an older item reads without them, and the data model must declare
+    # each term they name (package 1's term validation).
+    written: JsonValue = {
+        "evidence": {"classes": [MENTION]},
+        "statements": {"content": [ASSERTS], "essentials": [YEAR], "clause": DERIVED},
+        "families": [{"classes": [PLACE], "colour": "#7f8c8d"}],
+        "entities": [{"classes": [PLACE], "colour": "#2c6fb0"}],
+        "texts": {
+            "classes": [PLACE],
+            "document": [AMOUNT],
+            "archive_title": [{"language": "de", "text": "Archiv"}],
+        },
+        "mentions": [MENTION],
+        "name_notes": ["proxy"],
+    }
+    profile = artifact_content_as(_artifact(written), ABOX_VIEW_SCHEMA, AboxView)
+
+    assert _artifact(written).content == written
+    named = {(term.place, term.iri) for term in profile.named_terms()}
+    assert {
+        ("statements.essentials", YEAR),
+        ("statements.clause", DERIVED),
+        ("families.classes", PLACE),
+        ("texts.document", AMOUNT),
+        ("mentions", MENTION),
+    } <= named
+    assert _artifact({"evidence": {"classes": [MENTION]}}).content == {
+        "evidence": {"classes": [MENTION]}
+    }
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        {"evidence": {"classes": [MENTION]}, "families": [{"classes": [PLACE], "colour": "red"}]},
+        {"evidence": {"classes": [MENTION]}, "name_notes": ["(proxy)"]},
+    ],
+)
+def test_a_colour_or_name_note_that_does_not_fit_is_refused(content: JsonValue) -> None:
+    with pytest.raises(ValidationError):
+        _artifact(content)
