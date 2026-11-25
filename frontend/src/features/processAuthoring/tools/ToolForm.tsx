@@ -1,0 +1,128 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { readItemFile } from "../../../api/content/itemsApi";
+import { readStarterToolFile, readToolFile, type ToolContent, type ToolFileReading } from "../../../api/content/authoring/toolFilesApi";
+import { loadAfterTypingPause, type PausedLoadState } from "../../../shared/loading/afterTypingPause";
+import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
+import AppButton from "../../../ui/buttons/AppButton";
+import SourceView from "../../../ui/content/source/SourceView";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import Section from "../../../ui/forms/Section";
+import type { CommitBuilder } from "../../changeSets";
+import { toolLanguage } from "../../items";
+import { editIntent, useHerePath, useThreadPreparation } from "../../threads";
+import AddToChangeSet from "../draft/AddToChangeSet";
+import { CheckSummary } from "../draft/DefinitionPanel";
+import type { DraftSaveHandle } from "../draft/draftGuardContext";
+import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
+import { useDefinitionCheck } from "../draft/useDefinitionCheck";
+import { useUnsavedDraft } from "../draft/useUnsavedDraft";
+
+export interface ToolBase {
+  readonly reference: string;
+  readonly itemId: string;
+}
+
+/**
+ * A tool written by hand (processes.md P-2; IM-WORKFLOW-LISTS "A tool is a script one can
+ * read and edit as code"): its file, header and code, in the shared code view, as the tool's
+ * page shows it. Module B reads the text into the tool, the server checks it as every draft,
+ * and it goes into a change set: code another person runs is reviewed before it runs
+ * (four eyes, ADR-0028's executable row). A new tool starts from module B's starter file.
+ */
+export default function ToolForm({ projectId, base }: { projectId: string; base: ToolBase | null }) {
+  const { t } = useTranslation();
+  const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
+  const load = useCallback((signal: AbortSignal) => (base === null ? readStarterToolFile(projectId, target.itemId, signal) : readItemFile(base.reference, signal)), [projectId, base, target]);
+  const { state, reload } = useLoad(load);
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.toolPage.loading")} onRetry={reload} />;
+  return <ToolFileEditor projectId={projectId} base={base} target={target} initial={state.value} />;
+}
+
+interface ToolFileEditorProps {
+  readonly projectId: string;
+  readonly base: ToolBase | null;
+  readonly target: ItemTarget;
+  readonly initial: string;
+}
+
+function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProps) {
+  const { t } = useTranslation();
+  const [text, setText] = useState(initial);
+  const reading = useToolFileReading(projectId, text);
+  const { connectSaver, markSaved } = useUnsavedDraft(text);
+  const preparation = useThreadPreparation();
+  const here = useHerePath();
+  const tool = reading.status === "loaded" && reading.value.kind === "tool" ? reading.value.content : null;
+  const problems = reading.status === "loaded" && reading.value.kind === "problems" ? reading.value.problems : null;
+  const name = tool?.name ?? "";
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="space-y-4">
+        <div className="flex justify-end">
+          <AppButton variant="ghost" size="sm" onClick={() => {
+            preparation.prepare(base === null
+              ? { kind: "author", projectId, returnTo: here, itemKind: "tool", draft: tool, name }
+              : editIntent(projectId, { itemKind: "tool", name, reference: base.reference }, here));
+          }}>{t("authoring.tool.withAgent")}</AppButton>
+        </div>
+        <Section title={t("authoring.tool.file")}>
+          <p className="app-help-text text-xs">{t("authoring.tool.fileHint")}</p>
+          <SourceView
+            label={t("authoring.tool.file")}
+            language={toolLanguage(tool?.runtime ?? (text.startsWith("//") ? "node" : "python"))}
+            value={text}
+            presentation="full"
+            onChange={setText}
+            error={problems === null ? undefined : t("authoring.tool.notATool", { problems: problems.join(" ") })}
+          />
+        </Section>
+      </div>
+      <div className="space-y-4">
+        {reading.status === "failed" ? <LoadStatus state={reading} loadingLabel={t("authoring.check.checking")} /> : null}
+        {tool === null ? (
+          <p className="app-help-text text-xs" aria-live="polite">{reading.status === "loading" ? t("authoring.check.checking") : t("authoring.tool.blocked")}</p>
+        ) : (
+          <ToolSave projectId={projectId} base={base} target={target} tool={tool} connectSaver={connectSaver} onSaved={markSaved} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface ToolSaveProps {
+  readonly projectId: string;
+  readonly base: ToolBase | null;
+  readonly target: ItemTarget;
+  readonly tool: ToolContent;
+  readonly connectSaver: (handle: DraftSaveHandle | null) => void;
+  readonly onSaved: () => void;
+}
+
+/** The server's checks of the tool the file holds, and its save into a change set. */
+function ToolSave({ projectId, base, target, tool, connectSaver, onSaved }: ToolSaveProps) {
+  const { t } = useTranslation();
+  const check = useDefinitionCheck(projectId, tool, base === null ? null : target.itemId);
+  const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, tool)]], [projectId, target, tool]);
+  return (
+    <>
+      <CheckSummary check={check} />
+      <AddToChangeSet
+        ref={connectSaver}
+        projectId={projectId}
+        defaultTitle={t(base === null ? "authoring.tool.addTitle" : "authoring.tool.editTitle", { name: tool.name })}
+        commits={commits}
+        blockedBy={null}
+        onSaved={onSaved}
+        notice={<p className="app-help-text text-xs">{t("authoring.tool.reviewNotice")}</p>}
+      />
+    </>
+  );
+}
+
+/** Module B's reading of the file as it stands, once typing pauses; a reading of an older text is never shown. */
+function useToolFileReading(projectId: string, text: string): LoadState<ToolFileReading> {
+  const [result, setResult] = useState<{ readonly text: string; readonly state: PausedLoadState<ToolFileReading> } | null>(null);
+  useEffect(() => loadAfterTypingPause((signal) => readToolFile(projectId, text, signal), (state) => { setResult({ text, state }); }), [projectId, text]);
+  return result?.text === text ? result.state : { status: "loading" };
+}

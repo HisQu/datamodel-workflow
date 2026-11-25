@@ -179,3 +179,26 @@ it("offers for a new prompt the Workflows module B would start that make one, af
     vi.unstubAllGlobals();
   }
 });
+
+// Spec: audit E3, "A project lacking its edit Workflow gets an explicit recovery, not a dead end": an edit by hand in a
+// project whose pinned DMW library has no "Edit an item" still shows the item's editor, saved straight into a change
+// set for review, and says so; it never falls through to the agent's Thread.
+it("offers the editor with a straight-to-review save where the project runs no \"Edit an item\" Workflow", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.mocked(listWorkflows).mockResolvedValueOnce({ version: "project@model", workflows: [] });
+  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "tool", item: "tool-1@a", name: "Fictional tool", way: "by_hand" } as const;
+  const router = createMemoryRouter([
+    { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-6", onStarted: () => undefined })) },
+  ], { initialEntries: ["/prepare"] });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(inChosenProject(withWorkspace(createElement(RouterProvider, { router }), router), "fictional-project", MAY_PROPOSE)); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container.textContent).toContain("threads.prepare.author.byHandWithoutRun");
+    expect(button(container, "type")).toBeTruthy();
+    expect(container.textContent).not.toContain("threads.prepare.author.message");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});

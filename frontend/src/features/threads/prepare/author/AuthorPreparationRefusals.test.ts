@@ -165,3 +165,15 @@ it("follows each tab's own project: DMW's own offers the choice while a writable
   expect(host.textContent).toContain("refusals.dmw_core");
   expect(buttons("threads.prepare.run.start")).toHaveLength(1);
 });
+
+// Spec: IM-PROJECTS (Johannes, 24 Nov 17:43: "man kann DMW items aber nehmen und davon ausgehen neue items erstellen"),
+// audit E3: changing a DMW item from DMW's own project is not a dead end. The same change moves, item and way kept,
+// to the project the person names, where its save makes that project's copy.
+it("moves a change to a DMW item from DMW's own project to the project chosen, keeping the item and the way", async () => {
+  const edit = { kind: "edit", projectId: CORE.projectId, returnTo: null, itemKind: "step", item: "step-1@a", name: "Fictional step", way: "by_hand" } as const;
+  await show(tabIn(CORE, [CORE, WORKSHOP], createElement(AuthorPreparation, { intent: edit, requestKey: "request-edit", onStarted: () => undefined })));
+  expect(host.textContent).toContain("refusals.dmw_core");
+  await act(async () => { buttons("Fictional workshop")[0]?.click(); await Promise.resolve(); });
+  expect(prepare).toHaveBeenCalledExactlyOnceWith({ ...edit, projectId: WORKSHOP.projectId }, { inPlace: true });
+  expect(startThread).not.toHaveBeenCalled();
+});

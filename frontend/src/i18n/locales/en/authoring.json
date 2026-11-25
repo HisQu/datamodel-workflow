@@ -215,6 +215,7 @@
     "whole": "(whole)"
   },
   "edit": {
+    "copyInProject": "This item comes from a library. Your changes become a copy in “{{project}}”; the original stays as it is.",
     "inGraph": "A process schema is edited in its graph.",
     "openItem": "Open the item",
     "openWorkflow": "Open the process schema",
@@ -261,8 +262,8 @@
       "prompts": "New prompt with the agent…",
       "skills": "New skill",
       "steps": "New step",
-      "tools": "New tool with the agent…",
-      "workflows": "New process schema with the agent…"
+      "tools": "New tool",
+      "workflows": "New process schema"
     },
     "tabs": {
       "artifacts": "Artifacts",
@@ -513,6 +514,18 @@
       "inWorkflow": "This process schema uses the new version once you save it.",
       "pinned": "Process schemas keep the version they pin until they are updated."
     },
+    "withAgent": "Write it with the agent instead"
+  },
+  "tool": {
+    "addTitle": "Add tool: {{name}}",
+    "blocked": "Save it once the file reads as a tool.",
+    "editTitle": "Change tool: {{name}}",
+    "file": "Tool file",
+    "fileHint": "The header between the /// lines declares what the tool takes, gives and may use; the code follows it.",
+    "intro": "Write the tool as its file. Add it to a change set to save it for review.",
+    "newTitle": "New tool",
+    "notATool": "Not a tool yet: {{problems}}",
+    "reviewNotice": "Code runs only after review: a second person checks it before it runs for others.",
     "withAgent": "Write it with the agent instead"
   },
   "toolPage": {

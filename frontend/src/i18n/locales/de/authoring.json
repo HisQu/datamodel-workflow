@@ -215,6 +215,7 @@
     "whole": "(gesamt)"
   },
   "edit": {
+    "copyInProject": "Dieses Element stammt aus einer Bibliothek. Ihre Änderungen werden zu einer Kopie in „{{project}}“; das Original bleibt, wie es ist.",
     "inGraph": "Ein Prozessschema wird in seinem Graphen bearbeitet.",
     "openItem": "Element öffnen",
     "openWorkflow": "Prozessschema öffnen",
@@ -261,8 +262,8 @@
       "prompts": "Neuer Prompt mit dem Agenten …",
       "skills": "Neuer Skill",
       "steps": "Neuer Schritt",
-      "tools": "Neues Werkzeug mit dem Agenten …",
-      "workflows": "Neues Prozessschema mit dem Agenten …"
+      "tools": "Neues Werkzeug",
+      "workflows": "Neues Prozessschema"
     },
     "tabs": {
       "artifacts": "Artefakte",
@@ -513,6 +514,18 @@
       "inWorkflow": "Dieses Prozessschema nutzt die neue Version, sobald Sie es speichern.",
       "pinned": "Prozessschemata behalten die fixierte Version, bis sie aktualisiert werden."
     },
+    "withAgent": "Stattdessen mit dem Agenten schreiben"
+  },
+  "tool": {
+    "addTitle": "Werkzeug hinzufügen: {{name}}",
+    "blocked": "Speichern Sie es, sobald die Datei als Werkzeug lesbar ist.",
+    "editTitle": "Werkzeug ändern: {{name}}",
+    "file": "Werkzeugdatei",
+    "fileHint": "Der Kopf zwischen den ///-Zeilen legt fest, was das Werkzeug nimmt, gibt und nutzen darf; danach folgt der Code.",
+    "intro": "Schreiben Sie das Werkzeug als seine Datei. Fügen Sie es einem Änderungssatz hinzu, um es zum Review zu speichern.",
+    "newTitle": "Neues Werkzeug",
+    "notATool": "Noch kein Werkzeug: {{problems}}",
+    "reviewNotice": "Code läuft erst nach dem Review: Eine zweite Person prüft ihn, bevor er für andere läuft.",
     "withAgent": "Stattdessen mit dem Agenten schreiben"
   },
   "toolPage": {

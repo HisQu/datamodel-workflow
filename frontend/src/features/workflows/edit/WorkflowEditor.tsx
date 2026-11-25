@@ -17,11 +17,11 @@ import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOpt
 import { formLanguages, incompleteLanguages, translatedText } from "../../processAuthoring/draft/bilingualTexts";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
 import ItemTextFields from "../../processAuthoring/draft/ItemTextFields";
-import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot } from "../../processAuthoring/draft/itemEdits";
+import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot, type ItemTarget } from "../../processAuthoring/draft/itemEdits";
 import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
 import { useDefinitionCheck, type DefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
-import type { LoadedProcess } from "../data/processCatalogue";
+import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { carrying, carrySession, openedSession, placementsOf, type Placements } from "../model/carriedCopies";
 import { workflowChanges } from "../model/workflowChanges";
 import { referenceOf, settledInputs, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
@@ -39,7 +39,8 @@ import StepPicker from "./StepPicker";
 const EditGraph = lazy(() => import("./EditGraph"));
 
 export interface WorkflowBase {
-  readonly reference: string;
+  /** The version the draft starts from; `null` for a new Workflow, made by hand from an empty one. */
+  readonly reference: string | null;
   readonly itemId: string;
   readonly content: WorkflowContent;
 }
@@ -47,7 +48,8 @@ export interface WorkflowBase {
 interface WorkflowEditorProps {
   projectId: string;
   base: WorkflowBase;
-  process: LoadedProcess;
+  /** What the base version pins, read once; empty for a new Workflow. */
+  catalogue: ProcessCatalogue;
   options: AuthoringOptions;
   /** How much the graph's cards show: the density its embedding resolved (F76). */
   density: WorkflowGraphDensity;
@@ -66,7 +68,7 @@ type CheckedDraft = Extract<DefinitionCheck, { readonly status: "checked" }>;
  * draft of the next version, changed by the step picker, ports and the inspector, checked by the
  * server as it changes, and added to a change set like every other draft.
  */
-export default function WorkflowEditor({ projectId, base, process, options, density, onClose, carry = null }: WorkflowEditorProps) {
+export default function WorkflowEditor({ projectId, base, catalogue: pinned, options, density, onClose, carry = null }: WorkflowEditorProps) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const aboutId = useId();
@@ -86,8 +88,8 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
   const { dirty, connectSaver, markSaved, requestClose } = useUnsavedDraft(draft);
   const drawerCloseRef = useRef<{ requestClose: (close: () => void) => void }>(null);
   const stepCatalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
-  const { catalogue, ports, pending } = useEditorCatalogue(draft, process.catalogue, stepCatalogue);
-  const check = useDefinitionCheck(projectId, draft, base.itemId);
+  const { catalogue, ports, pending } = useEditorCatalogue(draft, pinned, stepCatalogue);
+  const check = useDefinitionCheck(projectId, draft, base.reference === null ? null : base.itemId);
   // While the next check runs, the graph's marks and the inspector keep the last answer, so they don't blink at each keystroke.
   const [lastChecked, setLastChecked] = useState<CheckedDraft | null>(null);
   if (check.status === "checked" && check !== lastChecked) {
@@ -179,11 +181,11 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
 
   // Derived within the Run's Workflow where the person chose Derive; a Workflow this project doesn't hold is derived as the root itself.
   const chosenWithin = useDerivationRoot();
-  const [derivation] = useState(() => derivationOf(chosenWithin, base.reference));
+  const [target] = useState<ItemTarget>(() => (base.reference === null ? { itemId: base.itemId, base: null } : { itemId: base.itemId, base: base.reference, derivation: derivationOf(chosenWithin, base.reference) }));
   const commits = useCallback((): readonly CommitBuilder[] => {
     sending.current = placementsOf(draft);
-    return [async (head) => [carrying(await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference, derivation }, draft), copySession)]];
-  }, [projectId, base, draft, derivation, copySession]);
+    return [async (head) => [carrying(await itemEditAt(projectId, head, target, draft), copySession)]];
+  }, [projectId, target, draft, copySession]);
   const workflowAdded = (changeSetId: string) => {
     setSessionChangeSetId(changeSetId);
     dispatchCarry({ type: "workflowSaved", submitted: sending.current });
@@ -194,7 +196,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
       <div className="app-card flex flex-wrap items-center gap-3 p-2 text-sm" role="toolbar" aria-label={t("workflows.edit.toolbar")}>
         <span className="min-w-[12rem] flex-1">
           {[
-            t("workflows.edit.status", { version: shortReference("version", base.reference) }),
+            base.reference === null ? t("workflows.edit.statusNew") : t("workflows.edit.status", { version: shortReference("version", base.reference) }),
             t("authoring.definition.changes", { count: changes.length }),
             t("workflows.edit.problems", { count: problems.count }),
           ].join(" · ")}
@@ -212,7 +214,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
       <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
         <EditGraph
           draft={draft}
-          reference={base.reference}
+          reference={base.reference ?? base.itemId}
           catalogue={catalogue}
           density={density}
           selectedKey={selectedKey}
@@ -266,7 +268,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           ref={connectSaver}
           key={stepChangeSetId ?? "new"}
           projectId={projectId}
-          defaultTitle={t("workflows.edit.changeSetTitle", { name: draft.name })}
+          defaultTitle={t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: draft.name })}
           commits={commits}
           blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : null}
           onSaved={markSaved}

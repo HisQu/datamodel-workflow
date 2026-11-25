@@ -647,10 +647,19 @@ Documents, Threads, Workflows and Data model.
   `purpose: edit_item`, and asks its first step with the item's `VersionRef`. The step's view
   is the item's form (`ItemEditForm`, shared with the item's edit page). `AddToChangeSet`
   answers the step with the change set it saved, through a small context
-  (`processAuthoring/draft/changeSetStep.ts`). There is no other way: every project pins the
-  DMW library, which ships the Workflow, so the bare form outside a Thread is gone (ADR-0037
-  D6, E-1); while none is listed, "by hand" isn't offered. Terms, prompts and skills don't
-  have their step view yet.
+  (`processAuthoring/draft/changeSetStep.ts`). Every project pins the DMW library, which
+  ships the Workflow (ADR-0037 D6, E-1); where the pinned version lists none, the form saves
+  straight into a change set for review and says so (audit E3: a recovery, not a dead end).
+  "By hand" is offered for the kinds with a hand editor: a Workflow in its graph editor, and
+  the forms of steps, artifacts, label lists, capability overrides and tools. A tool is
+  written as its stored file, header and code, in the shared code view; module B reads the
+  text (`POST …/content/tool-files/read`) and a new tool starts from its starter file. Terms,
+  prompts and skills don't have their step view yet.
+- **Library items (audit E3).** A change to an item the project doesn't hold, such as a DMW
+  library item, becomes the project's own copy and the editor names the project: a step or
+  Workflow by `derive`, which module B records; another kind as a new item, whose later
+  saves change that copy. The source and every other pin stay as they are. From DMW's own
+  project, read-only, the same change moves to a project the person names.
 - **Memories (D5).** "Keep as memory" prepares "Keep a memory" beside its Thread (WA-11, no
   modal). Start makes the memory's own Thread and asks its keep step with `passages` (JSON text,
   `features/memories/keep/passageInput.ts`, a seam until ADR-0032's open types) and `origin`.

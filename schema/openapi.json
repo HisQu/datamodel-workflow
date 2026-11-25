@@ -20494,6 +20494,19 @@
         "title": "StarterGroupBody",
         "type": "object"
       },
+      "StarterToolFileBody": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "The file a new tool starts from, under the item ID asked.",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": ["text"],
+        "title": "StarterToolFileBody",
+        "type": "object"
+      },
       "StateChangeBody": {
         "additionalProperties": false,
         "properties": {
@@ -23222,6 +23235,41 @@
         },
         "required": ["requires_python", "dependencies", "exclude_newer"],
         "title": "ToolEnvironmentBody",
+        "type": "object"
+      },
+      "ToolFileReadingBody": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolContent"},
+              {"type": "null"}
+            ],
+            "description": "The tool the file holds, as a change set takes it; null with problems."
+          },
+          "problems": {
+            "description": "Why the text is no tool file yet, in the file format's own words.",
+            "items": {"type": "string"},
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": ["content", "problems"],
+        "title": "ToolFileReadingBody",
+        "type": "object"
+      },
+      "ToolFileTextBody": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "A tool file as it is stored: the `/// dmw-tool` header, then the code.",
+            "maxLength": 1000000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": ["text"],
+        "title": "ToolFileTextBody",
         "type": "object"
       },
       "ToolInput": {
@@ -44670,6 +44718,178 @@
         },
         "summary": "The steps a project can use at a model version (the latest if none is named), its libraries' included, with their inputs and outputs",
         "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/content/tool-files/read": {
+      "post": {
+        "description": "The web's code editor saves the tool it holds through the same change set path as\nevery other form; the file's problems are an answer, not an error.",
+        "operationId": "read_tool_file_api_projects__project_id__content_tool_files_read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ToolFileTextBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ToolFileReadingBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`. Problems with the definition itself are the response's `problems`, not an error."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Read a tool file's text into the tool it holds, or say why it holds none",
+        "tags": ["process authoring"]
+      }
+    },
+    "/api/projects/{project_id}/content/tool-files/starter": {
+      "get": {
+        "operationId": "read_starter_tool_file_api_projects__project_id__content_tool_files_starter_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "item_id",
+            "required": true,
+            "schema": {"maxLength": 36, "minLength": 36, "title": "Item Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/StarterToolFileBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The file a new tool written by hand starts from",
+        "tags": ["process authoring"]
       }
     },
     "/api/projects/{project_id}/content/versions": {
