@@ -6,7 +6,12 @@
         {"goto": "@new-workflow"},
         {"until": "Editing a new process schema", "within": 60000},
         {"until": "Straße lesen", "within": 60000},
-        {"drag": "Straße lesen", "to": ".app-flow-editing", "wait": 2000},
+        {
+          "click": "Add Straße lesen to the main sequence",
+          "exact": true,
+          "role": "button",
+          "wait": 2000
+        },
         {"fill": "STRASSE lesen", "selector": ".app-workflow-editor input[lang='en']"},
         {
           "fill": "Reads the street names of a letter.",
@@ -39,7 +44,12 @@
         {"goto": "@new-workflow"},
         {"until": "Neues Prozessschema in Bearbeitung", "within": 60000},
         {"until": "Straße lesen", "within": 60000},
-        {"drag": "Straße lesen", "to": ".app-flow-editing", "wait": 2000},
+        {
+          "click": "Straße lesen zum Hauptablauf hinzufügen",
+          "exact": true,
+          "role": "button",
+          "wait": 2000
+        },
         {"fill": "STRASSE lesen", "selector": ".app-workflow-editor input[lang='en']"},
         {
           "fill": "Reads the street names of a letter.",

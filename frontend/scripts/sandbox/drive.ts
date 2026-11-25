@@ -22,8 +22,6 @@
 //   {"click": "text or /regex/i", "role"?: "button|link|tab|option|menuitem|checkbox|radio",
 //    "nth"?: 0, "exact"?: false, "optional"?: false}, or {"click": true, "selector": "css", ...}
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
-//   {"drag": "text or /regex/i", "to": "css", "nth"?}: drags it onto the first element the CSS
-//    finds, as a person drags a picker's entry onto the Workflow editor's canvas
 //   {"fill": "value", "label" | "selector", "nth"?}
 //   {"select": "an option's text", "label" | "selector", "nth"?}: picks it in a <select>
 //   {"attach": "file" or ["file", ...], "label" | "selector", "nth"?, "optional"?: false}: sets
@@ -108,7 +106,6 @@ type Step =
   | { readonly kind: "wait"; readonly ms: number }
   | { readonly kind: "click"; readonly aim: Aim; readonly optional: boolean }
   | { readonly kind: "hover"; readonly aim: Aim }
-  | { readonly kind: "drag"; readonly aim: Aim; readonly to: string }
   | { readonly kind: "fill"; readonly value: string; readonly field: Field }
   | { readonly kind: "select"; readonly option: string; readonly field: Field }
   | { readonly kind: "attach"; readonly files: readonly Attached[]; readonly field: Field; readonly optional: boolean }
@@ -218,7 +215,7 @@ function attached(fields: Fields): Attached[] {
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "drag", "fill", "select", "attach", "until", "drop", "respond"] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "attach", "until", "drop", "respond"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
@@ -228,7 +225,6 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "wait": return { kind, ms: count(fields, kind, 0) };
     case "click": return { kind, aim: aim(fields, kind), optional: flag(fields, "optional") };
     case "hover": return { kind, aim: aim(fields, kind) };
-    case "drag": return { kind, aim: aim(fields, kind), to: text(fields, "to") };
     case "fill": return { kind, value: text(fields, kind), field: field(fields) };
     case "select": return { kind, option: text(fields, kind), field: field(fields) };
     case "attach": return { kind, files: attached(fields), field: field(fields), optional: flag(fields, "optional") };
@@ -437,7 +433,6 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       }
       return;
     case "hover": await aimed(page, todo.aim).hover(); return;
-    case "drag": await aimed(page, todo.aim).dragTo(page.locator(todo.to).first(), { timeout: CLICK_TIMEOUT }); return;
     case "fill": await located(page, todo.field).fill(todo.value); return;
     case "select": await located(page, todo.field).selectOption({ label: todo.option }); return;
     case "attach":
