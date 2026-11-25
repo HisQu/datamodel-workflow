@@ -119,6 +119,11 @@ describe("a tool step's block", () => {
     { outputs: [entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
       output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "pass" },
     } })] },
+    // #236 review round 2 (N1): instance data the terms gate refused before any check ran (check_tool.py).
+    { outputs: [entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
+      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional",
+      value: { status: "fail", version: "fictional-model@1", results: [], problems: [{ index: 0, reason: "Fictional unknown term." }] },
+    } })] },
   ])("keeps the supplied line without a usable report ($outputs)", ({ outputs }) => {
     const result = toolFinished(46, "t1", "completed", outputs.map((output) => output.number));
     const finished = { ...result, payload: { ...result.payload, summary: { en: "Recorded check result", de: "Erfasstes Ergebnis" } } };

@@ -111,10 +111,15 @@ function rankedHref(reference: string, refersTo: string | null): string | null {
   return address === null ? null : appPaths.sourceDocument(address.document, address.segmentPath);
 }
 
-/** A check report reads like the review's checks, with or without a check run (a version's checks name none); one that does not fit stays JSON. */
+/**
+ * A check report reads like the review's checks, with or without a check run (a version's checks name none); one that
+ * does not fit stays JSON, and one without a result, as instance data the terms refused before any check ran, keeps
+ * its recorded line.
+ */
 function checksPreview(value: unknown): ValuePreview {
   try {
-    return { kind: "checks", run: readCheckReport(value) };
+    const run = readCheckReport(value);
+    return run.results.length === 0 && (run.processResults ?? []).length === 0 ? { kind: "none" } : { kind: "checks", run };
   } catch (error) {
     if (error instanceof JsonContractError) {
       return { kind: "none" };
