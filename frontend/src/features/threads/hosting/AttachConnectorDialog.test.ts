@@ -8,7 +8,7 @@ import AttachConnectorDialog from "./AttachConnectorDialog";
 
 vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadId: "fictional-thread", overview: { settings: { route: null }, attachedConnector: "pc-a" }, runApprovals: new Map([["tool-turn", { toolName: "expand_abbreviations", stepKey: "prepare" }]]), stepName: () => "Expand abbreviations" }) }));
 vi.mock("./automaticHosting", () => ({ applyHostingChoice: () => Promise.reject(new UiErrorException({ kind: "problem", problem: { type: "urn:dmw:error:thread_busy", code: "thread_busy", title: "Busy", status: 409, detail: "An agent turn is open", instance: "", requestId: "", details: {} } })) }));
-vi.mock("./HostingChoiceForm", () => ({ default: ({ onSubmit }: { onSubmit: (choice: unknown) => void }) => createElement("button", { onClick: () => { onSubmit({ connectorId: "pc-b" }); } }, "Move") }));
+vi.mock("./HostingChoiceForm", () => ({ default: ({ onSubmit }: { onSubmit: (choice: unknown, chosenFrom: unknown) => void }) => createElement("button", { onClick: () => { onSubmit({ connectorId: "pc-b" }, { route: null, permissionProfile: "reviewed", fallbackRoutes: [] }); } }, "Move") }));
 
 // Spec: RL-3: a move refused during tool approval names the tool and says to answer or cancel it.
 it.each([
