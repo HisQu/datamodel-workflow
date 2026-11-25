@@ -114,6 +114,11 @@
   background: var(--app-nav-hover-bg);
 }
 
+/* Hovered, the hidden-tabs count sits on the light hover surface, so it takes the text colour. */
+.app-tabs .flexlayout__tab_button_overflow:hover {
+  color: var(--app-text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-tabs .flexlayout__outline_rect,
   .app-tabs .flexlayout__drag_rect {
