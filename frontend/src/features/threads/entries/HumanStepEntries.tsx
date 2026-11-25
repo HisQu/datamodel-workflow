@@ -29,7 +29,9 @@ import CurrentStepLink from "../page/currentStep/CurrentStepLink";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision } from "../page/viewerActions";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
+import { StatementCorrectionContext } from "../../chatReferences";
 import TalkWithAgent from "../talk/TalkWithAgent";
+import useTalkCorrection from "../talk/useTalkCorrection";
 import { requestTranslation, responseDefinition, reviewedInputOf, reviewPartOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import EntryLink from "./EntryLink";
 import { ProposedInstanceData } from "./InstanceDataOutput";
@@ -235,6 +237,9 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   const waitsForShown = shown.shown === "shown" ? undefined : t(`common.shownToConfirm.${shown.shown}`);
   const ready = shown.shown === "shown" && !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
   const settled = state.status === "submitting" || state.status === "succeeded";
+  // Where it offers the talk, a chosen statement of the result is corrected through it, not asked about in chat (N-A).
+  const talks = definition.kind === "review_output" && definition.talk;
+  const { correction, talkKey, opening } = useTalkCorrection();
 
   const send = () => {
     submit(async () => {
@@ -258,7 +263,9 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   return (
     <>
       <ShownReports.Provider value={shown.report}>
-        <HumanStepInputs payload={payload} edited={editedView} />
+        <StatementCorrectionContext.Provider value={talks && !settled ? correction : null}>
+          <HumanStepInputs payload={payload} edited={editedView} />
+        </StatementCorrectionContext.Provider>
       </ShownReports.Provider>
       <div className="app-surface-muted space-y-2 rounded p-3">
         {definition.kind === "choice" ? (
@@ -297,8 +304,10 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
             </AppButton>
           ) : null}
         </div>
-        {definition.kind === "review_output" && definition.talk ? (
+        {talks ? (
           <TalkWithAgent
+            key={talkKey}
+            opening={opening}
             threadId={threadId}
             reviewEntry={entry.number}
             reviewed={reviewed?.output_kind ?? null}

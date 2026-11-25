@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Decision } from "../../../../api/access/decisions";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
@@ -15,6 +15,7 @@ import { responseDefinition, reviewedChangeSetOf, reviewPartOf } from "../../ent
 import { hostLacksReason, hostLacksText, requestWaitText } from "../../status/requestWaitWords";
 import TalkAnswer from "../../talk/TalkAnswer";
 import TalkWithAgent from "../../talk/TalkWithAgent";
+import useTalkCorrection from "../../talk/useTalkCorrection";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
 import ForkLink from "../ForkLink";
@@ -42,8 +43,7 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   const definition = responseDefinition(payload.response);
   const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
   const waiting = overview.projection.open_human_step;
-  // A chosen statement's correction (N-A) opens the talk anew, begun with it.
-  const [correcting, setCorrecting] = useState<{ readonly opening: string; readonly count: number } | null>(null);
+  const { correction, talkKey, opening } = useTalkCorrection();
   if (!answering.allowed) {
     // A step its host can't answer, as its host or anyone else reads it, says where a fork of the Run went on (walk 4 on
     // 07cdaf562: Konrad, its host, alone wasn't told).
@@ -70,8 +70,8 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   const review = definition.kind === "review_output" ? null : reviewPartOf(definition);
   const talk = review?.talk === true ? (
     <TalkWithAgent
-      key={correcting?.count ?? 0}
-      opening={correcting?.opening}
+      key={talkKey}
+      opening={opening}
       threadId={threadId}
       reviewEntry={entry.number}
       reviewed={payload.inputs.find((input) => input.slot === review.input)?.value?.output_kind ?? null}
@@ -83,12 +83,9 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   ) : null;
   // Where the viewer may talk, a chosen statement of the result is corrected through the talk, not asked about in the
   // chat (Johannes, 25 Nov 15:16, N-A); a question about a selection still goes to the chat.
-  const correction = talk === null || talking.refusal !== null ? null : {
-    correct: (opening: string) => { setCorrecting((last) => ({ opening, count: (last?.count ?? 0) + 1 })); },
-  };
   // A review a talk renewed opens on the person's question and the agent's answer, whatever it reviews (F105, TR-B1b-04).
   return (
-    <StatementCorrectionContext.Provider value={correction}>
+    <StatementCorrectionContext.Provider value={talk === null || talking.refusal !== null ? null : correction}>
       {payload.answered_talk == null ? null : <TalkAnswer talk={payload.answered_talk} />}
       <WaitingAnswer entry={entry} payload={payload} talk={talk} />
     </StatementCorrectionContext.Provider>
