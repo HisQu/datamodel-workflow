@@ -1554,7 +1554,8 @@ reviewed item, after any review step.
   items wait for review.
 - **TA-6 · From the chat** (Johannes, 25 Nov 14:16, "why is that not possible for the agent
   by default"). While a review that offers a talk waits, a reply may call the DMW tool
-  `correct_reviewed_result`; the turn note says when. Once the reply has ended, the runner
+  `correct_reviewed_result`, whatever other reply tools the Run has, unless its route is
+  reported to lack tool calls; the turn note says when. Once the reply has ended, the runner
   requests that review's talk, the person's messages verbatim as its request, planned as
   their own talk is (`turns/talk_plans.planned_talk`): one submit path, one proposal path. A reply
   that only answers calls nothing, and the review keeps waiting. Anything that opens a turn

@@ -71,10 +71,11 @@ class TurnBody:
 
 
 def reply_turn_body(view: PathView, policy: PreparationPolicy, *, correctable: bool) -> TurnBody:
-    """`correctable`: a review waits that offers a talk with the agent that made what it shows;
-    a reply that may call DMW tools may then hand the person's correction to it (F105)."""
+    """`correctable`: a review waits that offers a talk with the agent that made what it shows,
+    on a route that can call tools; the reply may then hand the person's correction to it
+    (F105), whatever other reply tools the Thread has (Johannes, 25 Nov 14:16, "by default")."""
     tools = view.settings.reply_tools
-    if correctable and tools.dmw:
+    if correctable:
         tools = tools.model_copy(update={"dmw": [*tools.dmw, CORRECT_RESULT_TOOL]})
     return TurnBody(
         prompt_block=None,

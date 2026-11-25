@@ -21,6 +21,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.reasoning_levels import with_preferred_effort
+from dmw.threads.capabilities.resolution import route_capabilities
 from dmw.threads.capabilities.route_status import RouteChoice, choose_route
 from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.domain.turn_entries import (
@@ -196,7 +197,9 @@ class TurnBuilder:
         elif plan.turn_kind is TurnKind.STEP:
             body = await self._step_body(view, outline, path, plan)
         else:
-            correctable = correctable_review(view, path) is not None
+            correctable = correctable_review(view, path) is not None and _may_call_tools(
+                choice.route, report
+            )
             body = reply_turn_body(view, self._policy, correctable=correctable)
         # "Standard" runs with the host's preferred level, before the session is chosen: a
         # session continues only on the route it was opened with, level included.
@@ -449,3 +452,12 @@ class TurnBuilder:
                     "setting": "threads.maximum_turn_input_bytes",
                 },
             )
+
+
+def _may_call_tools(route: TurnRoute, report: CapabilityReport | None) -> bool:
+    """The route is not reported to lack tool calls; an unknown one may call them (D17). The
+    report's own facts decide: a project override is not read here, so it never adds a tool."""
+    if report is None:
+        return True
+    tools = route_capabilities(route, report, ()).resolved("tools")
+    return tools is None or tools.value is not False

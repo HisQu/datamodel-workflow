@@ -20,7 +20,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, UserId
 from dmw.threads.domain.entries import HumanInputPayload
 from dmw.threads.domain.turn_entries import AnnotationSet, TurnRequestedPayload
-from dmw.threads.protocol.turns import AgentSetupKind, TurnKind
+from dmw.threads.protocol.turns import AgentSetupKind, TurnKind, TurnTools
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
 from tests.support import at
 from tests.threads.batch_support import annotate_and_finish, finish, settle, started_turns
@@ -40,6 +40,7 @@ from tests.threads.services.thread_actions.review_talk_support import (
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.settings import ThreadSettings
     from tests.threads.support import FakeConnectorSocket, World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -48,7 +49,9 @@ LOCK_WAIT: Final = 10.0
 """Seconds a test waits for work that takes the Thread's lock, so a deadlock fails fast."""
 
 
-async def _waiting_decision(world: World, socket: FakeConnectorSocket) -> ThreadId:
+async def _waiting_decision(
+    world: World, socket: FakeConnectorSocket, settings: ThreadSettings | None = None
+) -> ThreadId:
     """The agent marks a place; the result decision, offering a talk, waits for curators."""
     proposal = Proposal(world)
     prompt = await proposal.add(ANNOTATION_PROMPT)
@@ -67,6 +70,7 @@ async def _waiting_decision(world: World, socket: FakeConnectorSocket) -> Thread
             use("annotate", agent),
             use("accept", accept, {"result": {"from_step": "annotate", "part": "result"}}),
         ],
+        settings,
     )
     await socket.wait_for("turn.start")
     await annotate_and_finish(world, socket, started_turns(socket)[0], place="Nirgendwo")
@@ -163,11 +167,13 @@ async def test_a_correction_asked_in_the_chat_reaches_a_new_reviewed_result(
     F105: a person asks in the Run's chat to correct the result a waiting decision shows; the
     reply hands it on, and the agent that made the result submits a corrected one, decided
     anew, as Talk with the agent gives it."""
+    no_tools = TurnTools(dmw=[], skill_servers=[], agent_skills=[])
+    by_default = world.settings().model_copy(update={"reply_tools": no_tools})
     async with connected(world) as socket:
-        thread_id = await _waiting_decision(world, socket)
+        thread_id = await _waiting_decision(world, socket, by_default)
         review_entry, _ = await waiting_request(world, thread_id)
         start, reply = await _reply_to(world, socket, thread_id)
-        assert CORRECT_TOOL in reply.tools.dmw, "the reply may hand the correction on"
+        assert CORRECT_TOOL in reply.tools.dmw, "a reply with no tools of its own may hand it on"
 
         socket.push("turn.accepted", {"turn_id": start["turn_id"], "attempt": 1})
         await reached(world, start)

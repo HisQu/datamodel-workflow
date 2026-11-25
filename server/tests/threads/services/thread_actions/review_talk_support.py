@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.domain.turn_entries import AnnotationSet, ChangeSetResult
     from tests.threads.process_support import Proposal
     from tests.threads.support import World
@@ -48,9 +49,11 @@ async def talk_step(proposal: Proposal) -> str:
     return await proposal.add(talk_step_content(await proposal.add(TALK_PROMPT)))
 
 
-async def start_run(world: World, proposal: Proposal, steps: list[JsonValue]) -> ThreadId:
-    """Merge `proposal` with a Workflow of `steps`, start a Run of it and attach the
-    connector, so its first step starts."""
+async def start_run(
+    world: World, proposal: Proposal, steps: list[JsonValue], settings: ThreadSettings | None = None
+) -> ThreadId:
+    """Merge `proposal` with a Workflow of `steps`, start a Run of it with `settings` (the
+    world's by default) and attach the connector, so its first step starts."""
     pipeline = await proposal.add(workflow(steps))
     version = await proposal.merge()
     loaded = await world.threads.starts.start(
@@ -58,7 +61,7 @@ async def start_run(world: World, proposal: Proposal, steps: list[JsonValue]) ->
         title="A fictional review with talk",
         workflow=VersionRef.parse(pipeline),
         bindings=world.bindings.model_copy(update={"content_version": str(version)}),
-        settings=world.settings(),
+        settings=settings or world.settings(),
         actor=world.host,
         client_key="start",
     )
