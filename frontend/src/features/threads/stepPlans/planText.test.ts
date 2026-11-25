@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { literalType } from "../../../api/content/processTerms";
-import type { PlannedInput } from "../../../api/content/stepPlans";
+import { OPEN_DOMAIN, type PlannedInput } from "../../../api/content/stepPlans";
 import i18n from "../../../i18n";
 import { namesText, sourceNote, sourceText } from "./planText";
 
@@ -23,7 +23,7 @@ function input(changes: Partial<PlannedInput>): PlannedInput {
     lineages: [],
     itemKinds: [],
     asksPerson: true,
-    asksEntry: false,
+    asksEntry: false, domain: OPEN_DOMAIN,
     ...changes,
   };
 }

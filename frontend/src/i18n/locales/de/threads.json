@@ -74,6 +74,16 @@
       "choose": "Auswählen …",
       "chooseFor": "Element für {{name}} auswählen",
       "chooseSearch": "Element in der Bibliothek finden",
+      "limits": {
+        "atLeast": "Mindestens {{minimum}}",
+        "atMost": "Höchstens {{maximum}}",
+        "between": "Von {{minimum}} bis {{maximum}}"
+      },
+      "notNumber": {
+        "integer": "Geben Sie eine ganze Zahl ein, etwa 5.",
+        "number": "Geben Sie eine Zahl ein, etwa 2,5."
+      },
+      "notTyped": "Das Ergebnis eines früheren Schritts füllt es; es lässt sich hier nicht eintippen.",
       "optional": "optional",
       "required": "erforderlich",
       "reset": "Zurücksetzen",
@@ -85,6 +95,7 @@
     },
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt …",
+    "planReadFailed": "Der Plan für diese Werte ließ sich nicht lesen",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden …",
     "retryNotRunning": "Dieser Durchlauf läuft auf keinem PC. Wählen Sie zuerst, wo er läuft.",
     "run": "Ausführen",
@@ -502,7 +513,11 @@
     "elseDefault": "Falls nichts kommt: {{value}}",
     "gaveNothing": "„{{step}}“ hat nichts geliefert, daher gilt der Standard",
     "list": "{{first}} und {{last}}",
-    "parts": {"notFilled": "Noch nicht ausgefüllt"},
+    "parts": {
+      "examples_one": "{{count}} Beispiel, das der Agent erhält",
+      "examples_other": "{{count}} Beispiele, die der Agent erhält",
+      "notFilled": "Noch nicht ausgefüllt"
+    },
     "producer": {
       "failed": "„{{step}}“ ist fehlgeschlagen und braucht einen neuen Versuch",
       "input": "„{{step}}“ wartet auf eine Antwort",
@@ -515,7 +530,11 @@
       "waitingForApproval": "„{{step}}“ wartet auf die Freigabe seines Werkzeugs",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
-    "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
+    "prompt": {
+      "filled": "Wie er gesendet wird",
+      "label": "Prompt",
+      "source": "Im Schritt vorgeschrieben."
+    },
     "reasons": {
       "abstract_workflow": "Dieses Prozessschema wird nur in einem Prozessschema verwendet, das seine abstrakten Schritte füllt",
       "does_not_resolve": "Die Schritte des Prozessschemas lassen sich nicht auflösen",
@@ -541,6 +560,7 @@
       "context": "Aus diesem Durchlauf",
       "handed_on": "Ungeprüft weitergegeben von „{{step}}“",
       "missing": "Bitte einen Wert eingeben",
+      "missingChoice": "Bitte einen Wert wählen",
       "missingFromThread": "Für diesen Durchlauf nicht gesetzt",
       "projectRole": "{{role}} des Projekts",
       "run_value": "Für diesen Durchlauf eingegeben",

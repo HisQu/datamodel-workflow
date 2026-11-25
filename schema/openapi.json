@@ -1611,6 +1611,12 @@
             "title": "Asks Person",
             "type": "boolean"
           },
+          "constraints": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.",
+            "title": "Constraints",
+            "type": "object"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
@@ -6127,6 +6133,12 @@
             "title": "Accepts",
             "type": "array"
           },
+          "constraints": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.",
+            "title": "Constraints",
+            "type": "object"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
@@ -6163,6 +6175,12 @@
             "items": {"$ref": "#/components/schemas/TypeRef"},
             "title": "Accepts",
             "type": "array"
+          },
+          "constraints": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.",
+            "title": "Constraints",
+            "type": "object"
           },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
@@ -14302,6 +14320,12 @@
             "title": "Asks Person",
             "type": "boolean"
           },
+          "constraints": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.",
+            "title": "Constraints",
+            "type": "object"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
@@ -14489,6 +14513,12 @@
             ],
             "description": "A context input's Thread binding: what the start binds to fill it, such as `subject`, the entries it works on (F99); `null` for an input a value fills.",
             "title": "Binding"
+          },
+          "constraints": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.",
+            "title": "Constraints",
+            "type": "object"
           },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
@@ -15794,7 +15824,7 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The step input an `input` placeholder reads; `null` for a selector.",
+            "description": "The step input whose content it shows: the one an `input` placeholder or an item read takes, the subject's binding for its text, the ranking's input for its examples; `null` for another selector.",
             "title": "Input"
           },
           "problem": {
@@ -15803,6 +15833,12 @@
               {"type": "null"}
             ],
             "description": "Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output."
+          },
+          "references_shown": {
+            "description": "Of the versions it read (`use.references_read`), those its text holds: fewer examples where the prompt had to shrink. What a preview counts.",
+            "items": {"type": "string"},
+            "title": "References Shown",
+            "type": "array"
           },
           "text": {
             "anyOf": [
@@ -15814,7 +15850,7 @@
           },
           "use": {"$ref": "#/components/schemas/PlaceholderUse"}
         },
-        "required": ["use", "input", "text", "problem"],
+        "required": ["use", "input", "text", "problem", "references_shown"],
         "title": "PromptPartBody",
         "type": "object"
       },

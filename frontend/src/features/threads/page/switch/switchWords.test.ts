@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { expect, it } from "vitest";
-import type { DisabledReason, ExposedInput, PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
+import { OPEN_DOMAIN, type DisabledReason, type ExposedInput, type PlannedInput, type StepPlan } from "../../../../api/content/stepPlans";
 import type { MadeOutput, SwitchWorkflow } from "../../../../api/threads/workflowSwitchApi";
 import { inputLabel, stepOfDestination, switchBlocker, switchSummary, switchSummaryLines } from "./switchWords";
 
@@ -17,7 +17,7 @@ const made: MadeOutput[] = [
 ];
 
 function planned(name: string, label: string): PlannedInput {
-  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false };
+  return { name, label, description: "", accepts: [], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
 }
 
 function exposed(name: string, destination: string, label: string): ExposedInput {

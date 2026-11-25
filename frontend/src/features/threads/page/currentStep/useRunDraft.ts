@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
+import type { UiError } from "../../../../errors/uiError";
 import type { GivenValues } from "../../stepPlans/PlannedInputsList";
 import { withDraft, type CurrentStep } from "./stepFocus";
 import { useDraftStepPlan } from "./useDraftStepPlan";
@@ -22,6 +23,10 @@ export interface RunDraft {
   readonly plan: ThreadStepPlan | null;
   /** Module B hasn't answered for the typed values yet: nothing runs with them until it does. */
   readonly pending: boolean;
+  /** Why the plan for the typed values couldn't be read; still pending, so nothing runs with them (R2-01). */
+  readonly readFailed: UiError | null;
+  /** Reads that plan again. */
+  readonly retryRead: () => void;
   readonly change: (values: GivenValues) => void;
 }
 
@@ -37,7 +42,7 @@ export function useRunDraft(threadId: string, focused: CurrentStep | null, lastE
   if (focused?.state === "running" && draft.forStep === focused.stepKey) {
     setDraft(NO_DRAFT);
   }
-  const plan = useDraftStepPlan(threadId, focused?.stepKey ?? null, values, lastEntryNumber);
+  const { plan, failed, retry } = useDraftStepPlan(threadId, focused?.stepKey ?? null, values, lastEntryNumber);
   // Run follows module B's answer for the changed values, and waits while it comes.
   const { current, pending } = withDraft(focused, Object.keys(values).length > 0, plan === null ? null : plan.reasons.length);
   return {
@@ -45,6 +50,8 @@ export function useRunDraft(threadId: string, focused: CurrentStep | null, lastE
     values,
     plan,
     pending,
+    readFailed: failed,
+    retryRead: retry,
     change: (changed) => {
       if (focused !== null) setDraft({ forStep: focused.stepKey, values: changed });
     },

@@ -74,6 +74,16 @@
       "choose": "Choose…",
       "chooseFor": "Choose an item for {{name}}",
       "chooseSearch": "Find an item in the library",
+      "limits": {
+        "atLeast": "At least {{minimum}}",
+        "atMost": "At most {{maximum}}",
+        "between": "From {{minimum}} to {{maximum}}"
+      },
+      "notNumber": {
+        "integer": "Enter a whole number, such as 5.",
+        "number": "Enter a number, such as 2.5."
+      },
+      "notTyped": "An earlier step's result fills it; it can't be typed here.",
       "optional": "optional",
       "required": "required",
       "reset": "Reset",
@@ -85,6 +95,7 @@
     },
     "label": "Current step",
     "newStep": "New step…",
+    "planReadFailed": "The plan for these values couldn't be read",
     "recoveryStep": "Use a recovery step…",
     "retryNotRunning": "This Run isn't running on a PC. Choose where it runs first.",
     "run": "Run",
@@ -502,7 +513,11 @@
     "elseDefault": "If it gives nothing: {{value}}",
     "gaveNothing": "“{{step}}” gave nothing, so the default applies",
     "list": "{{first}} and {{last}}",
-    "parts": {"notFilled": "Not filled yet"},
+    "parts": {
+      "examples_one": "{{count}} example the agent receives",
+      "examples_other": "{{count}} examples the agent receives",
+      "notFilled": "Not filled yet"
+    },
     "producer": {
       "failed": "“{{step}}” failed and needs another try",
       "input": "“{{step}}” waits for an answer",
@@ -515,7 +530,11 @@
       "waitingForApproval": "“{{step}}” waits for its tool’s approval",
       "waits": "“{{step}}” waits for {{steps}}"
     },
-    "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
+    "prompt": {
+      "filled": "As it will be sent",
+      "label": "Prompt",
+      "source": "Prewritten in the step."
+    },
     "reasons": {
       "abstract_workflow": "This process schema is used only inside a process schema that fills its abstract steps",
       "does_not_resolve": "The process schema’s steps do not resolve",
@@ -541,6 +560,7 @@
       "context": "From this Run",
       "handed_on": "Handed on unreviewed from “{{step}}”",
       "missing": "Enter a value",
+      "missingChoice": "Choose a value",
       "missingFromThread": "Not set for this Run",
       "projectRole": "The project's {{role}}",
       "run_value": "Entered for this run",

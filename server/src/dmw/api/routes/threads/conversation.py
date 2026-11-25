@@ -17,8 +17,6 @@ from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
     HumanInputBody,
     PostMessageBody,
-    PromptPartsBody,
-    PromptPartsRequestBody,
     RequestTurnBody,
     SearchHitBody,
     StartPreparationBody,
@@ -42,6 +40,7 @@ from dmw.api.routes.threads.fork_bodies import (
     ForkPreviewBody,
     ForkRequestBody,
 )
+from dmw.api.routes.threads.prompt_part_bodies import PromptPartsBody, PromptPartsRequestBody
 from dmw.api.routes.threads.tool_approval_bodies import (
     ToolApprovalAnswerBody,
     ToolApprovalAnsweredBody,

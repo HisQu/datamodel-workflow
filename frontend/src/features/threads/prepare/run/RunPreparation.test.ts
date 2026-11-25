@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ALLOWED, allowing, refused } from "../../../../api/access/decisionFixtures";
 import { searchCorpora } from "../../../../api/content/searchApi";
-import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
+import { OPEN_DOMAIN, type ExposedInput, type PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
 import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
 import { readStartDecision } from "../../../../api/threads/startDecisionApi";
@@ -83,7 +83,7 @@ vi.mock("../../../profile/preferences/userPreferences", async () => {
   return { useUserPreferences: () => ({ ...stars, preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: starred } }), changePreferences: vi.fn() };
 });
 
-const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, destination: "expand.subject" };
+const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false, domain: OPEN_DOMAIN, destination: "expand.subject" };
 /** The prepared annotation Workflow: it reads the entry; without one the server names it missing. */
 function annotation(subject: string | null): PreparedWorkflow {
   return {

@@ -28,7 +28,7 @@ vi.mock("../switch/WorkflowSwitch", () => ({ default: () => "the-workflow-switch
 // The values typed into the current step (PC-3), as the step list's draft holds them.
 const typed = vi.hoisted((): { values: Record<string, unknown> } => ({ values: {} }));
 vi.mock("../currentStep/useRunDraft", () => ({
-  useRunDraft: (_thread: string, current: unknown) => ({ current, values: typed.values, plan: null, pending: false, change: () => undefined }),
+  useRunDraft: (_thread: string, current: unknown) => ({ current, values: typed.values, plan: null, pending: false, readFailed: null, retryRead: () => undefined, change: () => undefined }),
 }));
 
 // What each opened row asks the prompt parts read with (F148): its step, values and entry.
