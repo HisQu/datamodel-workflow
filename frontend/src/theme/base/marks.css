@@ -15,7 +15,9 @@
   top: 8px;
   height: 4px;
   border-radius: 2px;
-  background: var(--mark-color);
+  /* A declared colour as the theme can draw it: a dark theme mixes it toward its text (`--app-mark-stroke`), so the
+     stroke keeps WCAG's 3:1 for non-text marks on its surface (review of 25 Nov: purple measured 2.42:1 on dark). */
+  background: color-mix(in srgb, var(--mark-color) var(--app-mark-stroke), var(--app-text));
 }
 
 .app-mark-chip {
@@ -85,6 +87,8 @@
   border-radius: 6px;
   padding: 6px 10px;
   background: var(--app-surface);
+  /* A long Latin word or role breaks inside a narrow card rather than crossing its edge (visual review, 25 Nov). */
+  overflow-wrap: anywhere;
 }
 
 .app-statement-card-inferred {
@@ -96,8 +100,11 @@
   text-transform: uppercase;
 }
 
+/* A row's key is a term: it keeps the row's colour and reads as a link by its dotted line (Daniel's term cue). */
 .app-row-key a {
   color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 
 /* The tag before a text's own date (Daniel's "Quelle"). */

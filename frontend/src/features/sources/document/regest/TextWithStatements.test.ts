@@ -199,7 +199,7 @@ it.each([false, true])("shows entity cards with original source names (split par
     const section = container.querySelector("#regest-entities");
     expect(section).not.toBeNull();
     expect(section?.textContent).toContain("Ada Fictional");
-    expect(section?.querySelector("dd button .app-text-muted")?.textContent.trim()).toBe("Paragraph 1");
+    expect(section?.querySelector("dd button .app-link")?.textContent.trim()).toBe("Paragraph 1");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

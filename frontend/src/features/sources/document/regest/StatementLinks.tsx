@@ -50,7 +50,7 @@ export function StatementChip({ statementKey, links, focus }: { statementKey: st
   const chip = colour === undefined ? chipClassName() : "app-mark-chip";
   return (
     <span style={colour === undefined ? undefined : ({ "--mark-color": colour } as CSSProperties)}>
-      <TextFocusButton statementKey={statementKey} focus={focus} className={ref === undefined ? chip : "rounded"}>
+      <TextFocusButton statementKey={statementKey} focus={focus} className={ref === undefined ? chip : "whitespace-nowrap rounded"}>
         {ref === undefined ? links.labelOf(statementKey) : <><b className="tabular-nums">#{ref.number}</b> <span className={chip}>{ref.kind}</span></>}
       </TextFocusButton>
     </span>

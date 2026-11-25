@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../../annotation";
-import { TermLink, type EntityGroupShape } from "../../../../knowledgeData";
+import { DescriptionRows, TermLink, useCardMore, type EntityGroupShape, type NestedDescription } from "../../../../knowledgeData";
 import { orderedLabels, termName, type TermCards } from "../../../../ontology";
 import { segmentDisplayName } from "../../documentNames";
 import { StatementChip, type StatementLinking } from "../StatementLinks";
@@ -23,6 +23,8 @@ interface EntityCardsProps {
   readonly terms: { readonly commit: string | null; readonly cards: TermCards | null };
   /** Part names for a text read from its graph, whose keys are never shown. */
   readonly partNames?: ReadonlyMap<string, string> | undefined;
+  /** What the data says of an entity, which its card's "mehr" opens (Daniel's per-card fold); without, nothing more. */
+  readonly describe?: (iri: string) => NestedDescription | undefined;
 }
 
 /**
@@ -30,7 +32,7 @@ interface EntityCardsProps {
  * profile, a card for each entity with its words in the text and the statements about it. Each
  * follows into the text as the statement's own line does. No entities, no section.
  */
-export default function EntityCards({ groups, labelOf, links, mentionClass, classesAbove, focus, terms, partNames }: EntityCardsProps) {
+export default function EntityCards({ groups, labelOf, links, mentionClass, classesAbove, focus, terms, partNames, describe }: EntityCardsProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   if (groups.length === 0) return null;
@@ -53,7 +55,7 @@ export default function EntityCards({ groups, labelOf, links, mentionClass, clas
         <div key={section.title} className="space-y-1">
           <h4 className="app-label text-xs uppercase tracking-wide">{section.title}</h4>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))] gap-2">
-            {section.groups.flatMap((group) => group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} links={links} mentionClass={mentionClass} classesAbove={classesAbove} focus={focus} terms={terms} partNames={partNames} />))}
+            {section.groups.flatMap((group) => group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} links={links} mentionClass={mentionClass} classesAbove={classesAbove} focus={focus} terms={terms} partNames={partNames} describe={describe} />))}
           </ul>
         </div>
       ))}
@@ -61,8 +63,10 @@ export default function EntityCards({ groups, labelOf, links, mentionClass, clas
   );
 }
 
-function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbove, focus, terms, partNames }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
+function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbove, focus, terms, partNames, describe }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
   const { t } = useTranslation();
+  const description = describe?.(card.individual.iri);
+  const { level, button } = useCardMore(description !== undefined && description.rows.length > 0);
   // Its kind is the class its group gathers it by, as its marks name it (Daniel's `entity_kind`: "Pfründe", "Diözese").
   const all = [...card.individual.classes, ...classesAbove(card.individual.classes)];
   const kind = shape?.classes.find((iri) => all.includes(iri));
@@ -72,6 +76,7 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="app-title font-semibold">{card.name ?? t("sources.document.regest.unnamed")}</span>
         {kind === undefined ? null : <span className="app-mark-chip"><TermLink iri={kind} commit={terms.commit} cards={terms.cards} /></span>}
+        {button}
       </p>
       <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-1">
         {card.mentions.length === 0 ? null : (
@@ -84,7 +89,7 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
                 return (
                   <TextFocusButton key={mention.key} statementKey={mention.key} focus={focus} className="rounded px-0.5">
                     <q>{mention.words}</q>
-                    {where === null ? null : <span className="app-text-muted text-xs"> {where}</span>}
+                    {where === null ? null : <> <span className="app-link whitespace-nowrap text-xs">{where}</span></>}
                   </TextFocusButton>
                 );
               })}
@@ -103,6 +108,7 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
           </div>
         )}
       </dl>
+      {description === undefined || level === "essentials" ? null : <DescriptionRows description={description} cards={terms.cards} commit={terms.commit ?? ""} />}
     </li>
   );
 }

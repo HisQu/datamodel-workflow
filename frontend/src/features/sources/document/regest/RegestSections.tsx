@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation";
-import { classesAbove, type AboxViewProfile, type EntityGroupShape, type ShownStatement, type StatementReferences, type ValueReadings } from "../../../knowledgeData";
+import { classesAbove, type AboxViewProfile, type EntityGroupShape, type ShownStatement, type StatementDescription, type StatementReferences, type ValueReadings } from "../../../knowledgeData";
 import { termName, type TermCards } from "../../../ontology";
 import ConclusionsSection from "./conclusions/ConclusionsSection";
 import type { Conclusion } from "./conclusions/regestConclusions";
@@ -53,6 +53,14 @@ export default function RegestSections({ lines, conclusions, labels, numbers, fo
     return line === undefined || property === undefined ? t("sources.document.regest.unnamed") : termName(property, cards.get(line.shown.modelCommit) ?? null, language);
   };
   const commit = shown[0]?.shown.modelCommit ?? null;
+  // What the data says of each individual, its fullest description in any line: an entity card's "mehr".
+  const descriptions = useMemo(() => {
+    const fullest = new Map<string, StatementDescription>();
+    for (const line of lines) for (const description of [...line.layout.said, ...line.layout.evidence]) {
+      if (description.rows.length > (fullest.get(description.individual.iri)?.rows.length ?? 0)) fullest.set(description.individual.iri, description);
+    }
+    return fullest;
+  }, [lines]);
   return (
     <>
       {profile.conclusions === null ? null : (
@@ -71,7 +79,7 @@ export default function RegestSections({ lines, conclusions, labels, numbers, fo
           links={links}
         />
       )}
-      <EntityCards groups={groups} labelOf={labelOf} links={links} mentionClass={profile.mentions?.[0]} classesAbove={(classes) => classesAbove(classes, (iri) => [...cards.values()].find((terms) => terms?.has(iri) === true)?.get(iri)?.parents ?? [])} focus={focus} terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} partNames={partNames} />
+      <EntityCards groups={groups} labelOf={labelOf} links={links} mentionClass={profile.mentions?.[0]} classesAbove={(classes) => classesAbove(classes, (iri) => [...cards.values()].find((terms) => terms?.has(iri) === true)?.get(iri)?.parents ?? [])} focus={focus} terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} partNames={partNames} describe={(iri) => descriptions.get(iri)} />
     </>
   );
 }

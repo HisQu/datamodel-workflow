@@ -118,3 +118,11 @@
     transition: none;
   }
 }
+
+/* On a phone the strip shows the tab you work in only, never a neighbour cut at the edge (visual review of 25 Nov:
+   "ofil" at 360 px); the top bar's tab switcher lists every tab. */
+@media (max-width: 639px) {
+  .app-tabs .flexlayout__tab_button:not(.flexlayout__tab_button--selected) {
+    display: none;
+  }
+}

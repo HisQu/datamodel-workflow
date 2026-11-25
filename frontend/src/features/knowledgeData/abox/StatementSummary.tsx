@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
@@ -6,6 +6,7 @@ import { orderedLabels } from "../../ontology";
 import { termName, type TermCards } from "../../ontology/terms/termNames";
 import { classesAbove, mostSpecificClasses, nestSaid, type Individual, type NestedDescription, type ParticipationShape, type RoleWordShape, type StatementCardShape, type StatementLayout, type StatementValue } from "./aboxViewModel";
 import { DetailLevelContext } from "./detailLevel";
+import { useCardMore } from "./useCardMore";
 import { statementCard, type StatementCard } from "./statementCard";
 import { readAmount, readDate, type AmountReadingShape, type DateReadingShape } from "./valueReadings";
 import TermLink from "./TermLink";
@@ -82,7 +83,6 @@ export default function StatementSummary({ readings = NO_READINGS, references = 
 function Summary({ layout, note, modelCommit, cards, number, shape, colour, inferred = false, namedIn, numberAction, quote }: Omit<StatementSummaryProps, "readings" | "references">) {
   const { t } = useTranslation();
   const globalLevel = useContext(DetailLevelContext);
-  const [more, setMore] = useState(false);
   // What it says, as one whole: each part under the value that names it (`nestSaid`).
   // Its card is the first part that reads as one, as the reader numbers it; the rest follows from Details on.
   const roots = nestSaid(layout.said);
@@ -102,15 +102,13 @@ function Summary({ layout, note, modelCommit, cards, number, shape, colour, infe
   // it; technical opens the fold. The note is the agent's reasoning, not what the data says, so it never stands open
   // beside the claim (usability round 4: "Move it under Evidence (Details) or Technical"); a statement without evidence
   // shows its note at the technical level only.
-  const level = globalLevel === "essentials" && more ? "details" : globalLevel;
-  const noteText = note === "" || level === "essentials" ? null : <p className="app-text-muted text-xs">{note}</p>;
-  const evidence = <>{layout.evidence.map(separated)}{noteText}</>;
   // The Essentials show the rows the view names for them; More opens this card to the rest (Daniel's per-card fold).
   const essentials = shape?.essentials ?? null;
-  const hidden = card !== null && level === "essentials" && essentials !== null && card.rows.some((row) => !essentials.has(row.property));
-  const shown = card === null || !hidden ? card : { ...card, rows: card.rows.filter((row) => essentials.has(row.property)) };
-  const moreButton = globalLevel !== "essentials" || (layout.evidence.length === 0 && !hidden && !more) ? null
-    : <button type="button" className="app-more-button ml-auto" aria-expanded={more} onClick={() => { setMore(!more); }}>{t("sources.document.regest.more")}</button>;
+  const rowsHidden = card !== null && essentials !== null && card.rows.some((row) => !essentials.has(row.property));
+  const { level, more, button: moreButton } = useCardMore(layout.evidence.length > 0 || rowsHidden);
+  const noteText = note === "" || level === "essentials" ? null : <p className="app-text-muted text-xs">{note}</p>;
+  const evidence = <>{layout.evidence.map(separated)}{noteText}</>;
+  const shown = card === null || essentials === null || !rowsHidden || level !== "essentials" ? card : { ...card, rows: card.rows.filter((row) => essentials.has(row.property)) };
   return (
     <DetailLevelContext.Provider value={level}><div className="space-y-1">
       {shown !== null ? <Card card={shown} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation ?? null} colour={colour} inferred={inferred} namedIn={namedIn} action={moreButton} quote={quote} />
@@ -218,6 +216,11 @@ function Role({ role, cards, commit, asRole, event, roleWords }: Named & { role:
   const entity = references.entityKind === undefined ? (kind === "" ? undefined : kind) : references.entityKind(individual.iri);
   if (entity !== undefined) return <div><span className="app-text-muted">{entity}: </span><NameOf individual={individual} /></div>;
   return <><span className="app-text-muted"> {asRole} </span>{individual.name === null ? kind : <NameOf individual={individual} />}</>;
+}
+
+/** What the data says about one individual, row by row under the data model's labels (an entity card's details). */
+export function DescriptionRows({ description, cards, commit }: Named & { description: NestedDescription }) {
+  return <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-0.5"><Rows rows={description.rows} cards={cards} commit={commit} /></dl>;
 }
 
 function Described({ description, cards, commit, number = null }: Named & { description: NestedDescription; number?: ReactNode }) {

@@ -2,6 +2,8 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import i18n from "../../../../../i18n";
+import { DetailLevelContext } from "../../../../knowledgeData";
 import EntityCards from "./EntityCards";
 
 vi.mock("../../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
@@ -85,5 +87,30 @@ it("draws nothing for a document without entities", async () => {
     expect(container.innerHTML).toBe("");
   } finally {
     await unmount();
+  }
+});
+
+it("opens what the data says of an entity from its card's own more, as a statement card does", async () => {
+  // Spec: the visual review of 25 Nov (VR13): Daniel's entity cards each have "mehr"; one mechanism for both card kinds.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); await i18n.changeLanguage("en");
+  const description = { individual: card.individual, rows: [{ property: `${MODEL}comment`, values: [{ kind: "text" as const, text: "Fictional note" }] }] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(DetailLevelContext.Provider, { value: "essentials" }, createElement(EntityCards, {
+        groups: [{ shape: null, cards: [card] }], labelOf: (key: string) => key, classesAbove: () => new Set<string>(),
+        focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() }, terms: { commit: null, cards: null },
+        describe: (iri: string) => (iri === card.individual.iri ? description : undefined),
+      })));
+      await Promise.resolve();
+    });
+    expect(container.textContent).not.toContain("Fictional note");
+    const more = container.querySelector<HTMLButtonElement>("li > p .app-more-button");
+    await act(async () => { more?.click(); await Promise.resolve(); });
+    expect(more?.getAttribute("aria-expanded")).toBe("true");
+    expect(container.textContent).toContain("Fictional note");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
