@@ -18,6 +18,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
+from dmw.content.project.library_edits import library_edits
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.terms import n_triples_line
 from dmw.content.rdf.triple_diff import diff_graphs
@@ -26,13 +27,12 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable
 
+    from dmw.content.process.definition_context import BlobReader
     from dmw.content.project.item_kinds import ItemLocation
-    from dmw.content.project.library_edits import LibraryEdit
     from dmw.content.project.rdf_item_files import RdfItemCodec
     from dmw.content.versioning.ports import FileChange, VersionStore
-    from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId
 
 _EMPTY_GRAPH = CanonicalGraph(frozenset())
@@ -45,22 +45,31 @@ def diff_items(  # noqa: PLR0913 - one diff, by keyword
     head: GitObjectId,
     codec: RdfItemCodec,
     maximum_listed_triples: int,
-    library_edits: Mapping[ItemId, LibraryEdit] | None = None,
+    read_library_blob_at: Callable[[GitObjectId], BlobReader] | None = None,
 ) -> tuple[ItemDiff, ...]:
-    """`library_edits`: the change set's, by the new item; without them, each is listed as
-    added, against nothing."""
+    """`read_library_blob_at` reads the blobs the libraries a commit pins hold
+    (`library_edits.py`); without it, a library edit is listed as added, against nothing."""
+    changes = [
+        (location, change)
+        for change in store.changed_files(base, head)
+        if (location := item_location_of_path(change.path)) is not None
+    ]
+    edits = (
+        library_edits(
+            store,
+            base=base,
+            head=head,
+            added=[location for location, change in changes if change.old_blob is None],
+            read_library_blob_at=read_library_blob_at,
+        )
+        if read_library_blob_at is not None
+        else {}
+    )
     diffs: list[ItemDiff] = []
-    for change in store.changed_files(base, head):
-        location = item_location_of_path(change.path)
-        if location is None:
-            continue
+    for location, change in changes:
         old = required_blob(store, change.old_blob) if change.old_blob is not None else None
         new = required_blob(store, change.new_blob) if change.new_blob is not None else None
-        source = (
-            library_edits.get(location.item_id)
-            if old is None and new is not None and library_edits is not None
-            else None
-        )
+        source = edits.get(location.item_id) if old is None and new is not None else None
         if source is not None:
             old = source.content
         content_diff: ListedTripleDiff | FieldDiff

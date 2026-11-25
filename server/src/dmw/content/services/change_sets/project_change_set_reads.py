@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, ItemDiff
 from dmw.content.project.item_diffs import diff_items
-from dmw.content.project.library_edits import library_edits
 from dmw.content.services.change_sets.change_set_heads import (
     ComparedVersions,
     displayed_head_of,
@@ -22,16 +21,14 @@ from dmw.content.services.change_sets.change_set_reads import (
     executable_skills_between,
 )
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import searched_modules
+from dmw.content.services.process.project_libraries import library_blob_reader_at
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
     from dmw.content.domain.collections import CollectionRecord
-    from dmw.content.process.definition_context import BlobReader
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
@@ -71,11 +68,6 @@ class ProjectChangeSetReads:
             head = displayed_head_of(store, record)
             base = diff_base(store, record, head, self._context.main_branch)
 
-            def read_library_blob_at(commit: GitObjectId) -> BlobReader:
-                # What a library edit is compared with, as its commit's pins find it (D7).
-                at = CollectionVersionRef(collection.collection_id, commit)
-                return searched_modules(self._context, at, store).read_blob
-
             return ChangeSetDiff(
                 base=base,
                 head=head,
@@ -85,8 +77,8 @@ class ProjectChangeSetReads:
                     head=head,
                     codec=self._context.item_files.rdf,
                     maximum_listed_triples=self._context.maximum_listed_diff_triples,
-                    library_edits=library_edits(
-                        store, base=base, head=head, read_library_blob_at=read_library_blob_at
+                    read_library_blob_at=library_blob_reader_at(
+                        self._context, collection.collection_id, store
                     ),
                 ),
             )

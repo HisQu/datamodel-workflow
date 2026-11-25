@@ -12,17 +12,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.project.item_kinds import item_location_of_path
+from dmw.content.project.item_kinds import item_paths
 from dmw.content.versioning.branch_operations import HISTORY_SEARCH_LIMIT
-from dmw.content.versioning.ports import FileChangeKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Collection, Iterator, Mapping
 
     from dmw.content.process.definition_context import BlobReader
+    from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.versioning.ports import CommitSummary, VersionStore
     from dmw.kernel.refs import GitObjectId
 
@@ -48,68 +48,73 @@ def library_edits(
     *,
     base: GitObjectId,
     head: GitObjectId,
+    added: Collection[ItemLocation],
     read_library_blob_at: Callable[[GitObjectId], BlobReader],
 ) -> dict[ItemId, LibraryEdit]:
-    """The library edits among the items the commits from `base` to `head` add, each with its
-    library version's content. The newest commit that added an item's file decides it, so an
-    item removed and made again under its ID is judged by its own commit. The version is read
-    in the libraries pinned at that commit (`read_library_blob_at`), so a pin the change set
-    adds before or drops after the edit changes nothing; one no library holds any more is left
-    out, compared with nothing, as an added item."""
-    decided: dict[ItemId, LibraryEdit | None] = {}
-    for summary in _commits_since(store, base=base, head=head):
+    """The library edits among `added`, the items the diff from `base` to `head` adds, each with
+    its library version's content. Each is decided by the newest commit on `head`'s line whose
+    first parent holds it at none of its paths: a library edit where that commit's trailer names
+    it, so an item removed and made again under its ID is judged by its own commit. The version
+    is read with the libraries pinned at that commit, else at its parent, as its edit found it
+    (`read_library_blob_at`); one no library holds any more is left out, compared with nothing.
+    The walk ends once every item is decided."""
+    undecided = {location.item_id: location for location in added}
+    edits: dict[ItemId, LibraryEdit] = {}
+    for summary in _commits_since(store, base=base, head=head) if undecided else ():
+        parent = summary.parents[0] if summary.parents else None
         recorded = dict(_trailers(summary.message))
-        read_library_blob: BlobReader | None = None
-        for item_id in _added_items(store, summary):
-            if item_id in decided:
+        for item_id, location in list(undecided.items()):
+            if _holds(store, parent, location):
                 continue
+            del undecided[item_id]
             source = recorded.get(item_id)
-            content = None
-            if source is not None:
-                read_library_blob = read_library_blob or read_library_blob_at(summary.commit)
-                content = read_library_blob(source.version)
-            decided[item_id] = (
-                None if source is None or content is None else (LibraryEdit(source, content))
-            )
-    return {item_id: edit for item_id, edit in decided.items() if edit is not None}
+            content = None if source is None else _source(read_library_blob_at, summary, source)
+            if source is not None and content is not None:
+                edits[item_id] = LibraryEdit(source, content)
+        if not undecided:
+            break
+    return edits
 
 
 def _commits_since(
     store: VersionStore, *, base: GitObjectId, head: GitObjectId
 ) -> Iterator[CommitSummary]:
     """`head`'s first-parent line, newest first, down to the first commit `base` holds; a
-    line longer than `HISTORY_SEARCH_LIMIT` is refused, never read in part."""
+    line of more than `HISTORY_SEARCH_LIMIT` commits is refused, never read in part."""
     commit: GitObjectId | None = head
-    for _ in range(HISTORY_SEARCH_LIMIT):
-        if commit is None or store.merge_base(commit, base) == commit:
-            return
+    read = 0
+    while commit is not None and store.merge_base(commit, base) != commit:
         summary = store.commit_summary(commit)
         if summary is None:
             return
+        if read == HISTORY_SEARCH_LIMIT:
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                "The change set has too many commits to read which items change library items.",
+                details={"base": str(base), "head": str(head)},
+            )
+        read += 1
         yield summary
         commit = summary.parents[0] if summary.parents else None
-    raise DmwError(
-        ErrorCode.CONTENT_LIMIT_EXCEEDED,
-        "The change set has too many commits to read which items change library items.",
-        details={"base": str(base), "head": str(head)},
-    )
 
 
-def _added_items(store: VersionStore, summary: CommitSummary) -> set[ItemId]:
-    """The items whose file `summary`'s commit adds to its first parent's tree; one it only
-    moves to another path is changed, not added."""
-    parent = summary.parents[0] if summary.parents else None
-    added: set[ItemId] = set()
-    removed: set[ItemId] = set()
-    for change in store.changed_files(parent, summary.commit):
-        location = item_location_of_path(change.path)
-        if location is None:
-            continue
-        if change.kind is FileChangeKind.ADDED:
-            added.add(location.item_id)
-        elif change.kind is FileChangeKind.REMOVED:
-            removed.add(location.item_id)
-    return added - removed
+def _holds(store: VersionStore, commit: GitObjectId | None, location: ItemLocation) -> bool:
+    paths = item_paths(location.kind, location.item_id)
+    return commit is not None and any(store.read_file(commit, path) is not None for path in paths)
+
+
+def _source(
+    read_library_blob_at: Callable[[GitObjectId], BlobReader],
+    summary: CommitSummary,
+    source: VersionRef,
+) -> bytes | None:
+    """The library version's content as the libraries pinned at the commit hold it, else at its
+    parent: an edit that drops the pin in the same commit found it there."""
+    for commit in (summary.commit, *summary.parents[:1]):
+        content = read_library_blob_at(commit)(source.version)
+        if content is not None:
+            return content
+    return None
 
 
 def _trailers(message: str) -> list[tuple[ItemId, VersionRef]]:

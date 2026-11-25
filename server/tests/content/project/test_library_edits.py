@@ -7,9 +7,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from dmw.content.project.item_kinds import ProjectItemKind, item_path
+from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind, item_path
 from dmw.content.project.library_edits import library_edit_trailers, library_edits
-from dmw.content.versioning.ports import CommitSummary, FileChange, FileChangeKind
+from dmw.content.versioning.ports import CommitSummary
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
 
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from dmw.content.process.definition_context import BlobReader
-    from dmw.content.versioning.ports import VersionStore
+    from dmw.content.versioning.ports import RepositoryPath, VersionStore
 
 BASE = GitObjectId("b" * 40)
 LIBRARY_STEP = VersionRef(ItemId.generate(), GitObjectId("1" * 40))
@@ -26,38 +26,32 @@ LIBRARY_CONTENT = b"kind: step\n# the fictional library step\n"
 
 @dataclass
 class _History:
-    """A change set's first-parent line on `BASE`: each commit with its message and changes."""
+    """A change set's first-parent line on `BASE`: each commit with its message and the item
+    files its tree holds."""
 
-    commits: list[tuple[GitObjectId, str, list[FileChange]]] = field(default_factory=list)
+    commits: list[tuple[GitObjectId, str, frozenset[RepositoryPath]]] = field(default_factory=list)
 
-    def commit(self, message: str, *changes: FileChange) -> GitObjectId:
+    def commit(self, message: str, *items: ItemId) -> GitObjectId:
         commit = GitObjectId(f"{len(self.commits) + 1:x}".rjust(40, "c"))
-        self.commits.append((commit, message, list(changes)))
+        paths = frozenset(item_path(ProjectItemKind.STEP, item) for item in items)
+        self.commits.append((commit, message, paths))
         return commit
 
-    def parent(self, commit: GitObjectId) -> GitObjectId:
-        index = [entry[0] for entry in self.commits].index(commit)
-        return BASE if index == 0 else self.commits[index - 1][0]
+    def _entry(self, commit: GitObjectId) -> int:
+        return [entry[0] for entry in self.commits].index(commit)
 
     def commit_summary(self, commit: GitObjectId) -> CommitSummary | None:
-        message = next(entry[1] for entry in self.commits if entry[0] == commit)
-        return CommitSummary(commit, (self.parent(commit),), message, None, datetime.now(UTC))
+        index = self._entry(commit)
+        parent = BASE if index == 0 else self.commits[index - 1][0]
+        message = self.commits[index][1]
+        return CommitSummary(commit, (parent,), message, None, datetime.now(UTC))
 
     def merge_base(self, _first: GitObjectId, _second: GitObjectId) -> GitObjectId:
         return BASE  # every commit of the line descends from BASE
 
-    def changed_files(self, _from: GitObjectId | None, to: GitObjectId) -> list[FileChange]:
-        return next(entry[2] for entry in self.commits if entry[0] == to)
-
-
-def _step(item_id: ItemId, kind: FileChangeKind) -> FileChange:
-    blob = GitObjectId("2" * 40)
-    return FileChange(
-        item_path(ProjectItemKind.STEP, item_id),
-        kind,
-        None if kind is FileChangeKind.ADDED else blob,
-        None if kind is FileChangeKind.REMOVED else blob,
-    )
+    def read_file(self, commit: GitObjectId, path: RepositoryPath) -> object | None:
+        held = frozenset() if commit == BASE else self.commits[self._entry(commit)][2]
+        return path if path in held else None
 
 
 def _pinned_at(commits: set[GitObjectId]) -> Callable[[GitObjectId], BlobReader]:
@@ -68,10 +62,22 @@ def _pinned_at(commits: set[GitObjectId]) -> Callable[[GitObjectId], BlobReader]
     )
 
 
-def _edits(history: _History, head: GitObjectId, pinned: set[GitObjectId]) -> dict[ItemId, bytes]:
+def _edits(
+    history: _History, head: GitObjectId, item: ItemId, pinned: set[GitObjectId]
+) -> dict[ItemId, bytes]:
     store: VersionStore = history  # type: ignore[assignment]
-    found = library_edits(store, base=BASE, head=head, read_library_blob_at=_pinned_at(pinned))
+    found = library_edits(
+        store,
+        base=BASE,
+        head=head,
+        added=[ItemLocation(ProjectItemKind.STEP, item)],
+        read_library_blob_at=_pinned_at(pinned),
+    )
     return {item_id: edit.content for item_id, edit in found.items()}
+
+
+def _derived(copy: ItemId) -> str:
+    return f"Edit{library_edit_trailers({copy: LIBRARY_STEP})}"
 
 
 def test_a_copy_reads_as_its_library_version_after_the_pin_is_dropped() -> None:
@@ -79,12 +85,21 @@ def test_a_copy_reads_as_its_library_version_after_the_pin_is_dropped() -> None:
     its commit found it, so a later commit that drops the library's pin leaves it a change."""
     history = _History()
     copy = ItemId.generate()
-    derived = history.commit(
-        f"Edit{library_edit_trailers({copy: LIBRARY_STEP})}", _step(copy, FileChangeKind.ADDED)
-    )
-    head = history.commit("Drop the pin")
+    derived = history.commit(_derived(copy), copy)
+    head = history.commit("Drop the pin", copy)
 
-    assert _edits(history, head, pinned={derived}) == {copy: LIBRARY_CONTENT}
+    assert _edits(history, head, copy, pinned={derived}) == {copy: LIBRARY_CONTENT}
+
+
+def test_a_copy_whose_commit_drops_the_pin_reads_as_its_library_version() -> None:
+    """Spec: the Sol review of 25 Nov (r2): an edit that drops the library's pin in its own
+    commit found the version with the pins it was written on."""
+    history = _History()
+    copy = ItemId.generate()
+    pinned = history.commit("Pin the library")
+    head = history.commit(_derived(copy), copy)
+
+    assert _edits(history, head, copy, pinned={pinned}) == {copy: LIBRARY_CONTENT}
 
 
 def test_an_item_made_again_under_a_copys_id_is_judged_by_its_own_commit() -> None:
@@ -92,10 +107,8 @@ def test_an_item_made_again_under_a_copys_id_is_judged_by_its_own_commit() -> No
     change set is new unless the commit that made it again recorded a library edit."""
     history = _History()
     item = ItemId.generate()
-    derived = history.commit(
-        f"Edit{library_edit_trailers({item: LIBRARY_STEP})}", _step(item, FileChangeKind.ADDED)
-    )
-    history.commit("Remove", _step(item, FileChangeKind.REMOVED))
-    head = history.commit("Create", _step(item, FileChangeKind.ADDED))
+    derived = history.commit(_derived(item), item)
+    history.commit("Remove")
+    head = history.commit("Create", item)
 
-    assert _edits(history, head, pinned={derived, head}) == {}
+    assert _edits(history, head, item, pinned={derived, head}) == {}

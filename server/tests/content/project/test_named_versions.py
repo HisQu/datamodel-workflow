@@ -138,6 +138,21 @@ def test_a_new_workflow_under_a_pinned_librarys_name_is_the_projects_own_version
     )
 
 
+def test_a_derivations_copy_keeps_the_library_version_it_derives() -> None:
+    """Spec: ADR-0037 D7 and the Sol review of 25 Nov (r2): a copy of an older library version,
+    under the name the library's current version holds, stays the change of the version it was
+    derived from, never of the current one."""
+    current = _held("Review annotations", LIBRARY)
+    older = VersionRef(current.reference.item_id, GitObjectId("e" * 40))
+    copy = CreateItem(
+        _workflow("Review annotations", derived_from=[str(older)]),
+        ItemId.generate(),
+        library_source=older,
+    )
+
+    assert named_edits([copy], _tree(libraries=[current])) == (copy,)
+
+
 def test_a_workflow_the_commit_removes_no_longer_holds_its_name() -> None:
     """Spec: WN-1, at most one *current* Workflow holds a name: one this commit removes is not
     current once it applies, so a new one under its name stays new, while one under a name

@@ -33,7 +33,7 @@ from dmw.content.reviews.units import (
 )
 from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import searched_modules
+from dmw.content.services.process.project_libraries import library_blob_reader_at
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
@@ -154,11 +154,8 @@ class ReviewMarkService:
                 store,
                 base=versions.base,
                 head=versions.head,
-                read_library_blob_at=lambda commit: (
-                    searched_modules(
-                        self._context, CollectionVersionRef(collection_id, commit), store
-                    ).read_blob
-                ),
+                added=[item for item in touched if item not in base_files and item in head_files],
+                read_library_blob_at=library_blob_reader_at(self._context, collection_id, store),
             )
             modules: list[ModuleDiff] = []
             others: list[OtherItemChange] = []

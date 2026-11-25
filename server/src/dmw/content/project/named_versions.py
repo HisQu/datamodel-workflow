@@ -103,8 +103,8 @@ def named_edits(
         holder = own.get(key)
         if holder is None:
             library = libraries().get(key)
-            if library is None:
-                return edit
+            if library is None or edit.library_source is not None:
+                return edit  # A derivation's copy keeps the exact version it derives.
             # The project's own version of it, recorded so (`library_edits.py`), recording the
             # library version where it derives from nothing else.
             recorded = content.model_copy(update={"derived_from": (str(library.reference),)})
