@@ -146,7 +146,8 @@ async def open_item(
     summary="The projects in which the caller may see an exact item version",
     description="Its own project, if the caller may read it, then each project they may read "
     "whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project "
-    "they can't read never appears. Refused and not found exactly as the item itself is.",
+    "they can't read never appears; `own_project_id` names the first only where it holds the "
+    "item. Refused and not found exactly as the item itself is.",
     responses=CONTENT_READ_RESPONSES,
 )
 async def item_projects(reference: str, caller: Caller) -> ItemProjectsBody:
@@ -155,7 +156,12 @@ async def item_projects(reference: str, caller: Caller) -> ItemProjectsBody:
     await caller.require_readable_item(version_reference)
     await caller.content.project_content.open_item(version_reference)
     projects = await caller.projects_showing_item(version_reference)
-    return ItemProjectsBody(project_ids=[str(project) for project in projects])
+    holder = await caller.content.project_content.collection_of_item(version_reference.item_id)
+    own = projects[0] if projects and projects[0] == holder.project_id else None
+    return ItemProjectsBody(
+        project_ids=[str(project) for project in projects],
+        own_project_id=None if own is None else str(own),
+    )
 
 
 @project_content_router.get(

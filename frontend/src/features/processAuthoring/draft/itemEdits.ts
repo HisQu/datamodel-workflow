@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { ApiSchema } from "../../../api/apiSchema";
 import { itemReferenceAt, readChangeSetHead, type ItemEdit } from "../../../api/content/changeSetsApi";
-import { readItemProjects } from "../../../api/content/itemsApi";
+import { readItemShowing } from "../../../api/content/itemsApi";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import { newItemId } from "../../../shared/references/itemIds";
 
@@ -91,7 +91,7 @@ export async function itemEditAt(projectId: string, head: string | null, target:
   if (target.base !== null && target.derivation === null && target.copyAs !== undefined && atHead === null && !(await isOwnItem(projectId, target.base))) {
     // Saved again, the copy is the change set's or, once merged, main's: its next version.
     const copy = (head === null ? null : await itemReferenceAt(projectId, head, target.copyAs)) ?? (await itemReferenceAt(projectId, null, target.copyAs));
-    if (copy !== null) return { operation: "replace", item_id: target.copyAs, content, based_on: parseDocumentVersionRef(copy)?.version ?? null };
+    if (copy !== null) return { operation: "replace", item_id: target.copyAs, content: copiedFrom(content, target.base), based_on: parseDocumentVersionRef(copy)?.version ?? null };
     return { operation: "create", item_id: target.copyAs, content: copiedFrom(content, target.base) };
   }
   const shown = target.base === null ? null : parseDocumentVersionRef(target.base)?.version ?? null;
@@ -105,7 +105,7 @@ export async function itemEditAt(projectId: string, head: string | null, target:
  * (`GET /content/items/{reference}/projects`, Q-37).
  */
 export async function isOwnItem(projectId: string, reference: string, signal?: AbortSignal): Promise<boolean> {
-  return (await readItemProjects(reference, signal))[0] === projectId;
+  return (await readItemShowing(reference, signal)).ownProjectId === projectId;
 }
 
 /** A copy's content: an artifact lists the exact version it was made from in `derived_from` (processes.md, the artifact item kind). */

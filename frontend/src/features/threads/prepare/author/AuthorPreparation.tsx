@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { itemKindClass, requireProcessTerms } from "../../../../api/content/processTermWords";
 import { getItemVersionById } from "../../../../api/content/itemsApi";
@@ -96,9 +96,18 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const newThread = useNewThread(projectId);
   const preparation = useThreadPreparation();
   // The same work moves to the project the person names; an edit there makes that project's copy (IM-PROJECTS, 24 Nov).
+  // Only the latest choice moves, and none once the view has gone (Sol R2-4).
+  const latestMove = useRef(0);
+  useEffect(() => () => { latestMove.current = -1; }, []);
   const startIn = (target: string) => {
-    if (intent.kind === "author") preparation.prepare({ ...intent, projectId: target, message }, { inPlace: true });
-    else void versionShownIn(target, intent.item).then((item) => { preparation.prepare({ ...intent, projectId: target, item }, { inPlace: true }); });
+    if (intent.kind === "author") {
+      preparation.prepare({ ...intent, projectId: target, message }, { inPlace: true });
+      return;
+    }
+    const move = ++latestMove.current;
+    void versionShownIn(target, intent.item).then((item) => {
+      if (move === latestMove.current) preparation.prepare({ ...intent, projectId: target, item }, { inPlace: true });
+    });
   };
   const { selectedProject } = useProjects();
   const basis = selectedProject?.status === "loaded" && selectedProject.value.project.projectId === projectId ? selectedProject.value.project.basis : null;

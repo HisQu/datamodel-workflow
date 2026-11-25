@@ -2295,7 +2295,7 @@ export interface paths {
         };
         /**
          * The projects in which the caller may see an exact item version
-         * @description Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears. Refused and not found exactly as the item itself is.
+         * @description Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears; `own_project_id` names the first only where it holds the item. Refused and not found exactly as the item itself is.
          */
         get: operations["item_projects_api_content_items__reference__projects_get"];
         put?: never;
@@ -12233,6 +12233,11 @@ export interface components {
         ItemName: string;
         /** ItemProjectsBody */
         ItemProjectsBody: {
+            /**
+             * Own Project Id
+             * @description The project that holds the item, where the caller may read it, else `null`: a form saves its change there, and as a copy anywhere else (audit E3).
+             */
+            own_project_id: string | null;
             /**
              * Project Ids
              * @description The projects the caller may read that show the item version, its own first.

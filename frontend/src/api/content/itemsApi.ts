@@ -45,12 +45,25 @@ export function getItemVersion(reference: string, signal?: AbortSignal): Promise
 }
 
 /** The projects the person may read that show an exact item version, its own first (Q-37); refused or not found as the item is. */
-export function readItemProjects(reference: string, signal?: AbortSignal): Promise<readonly string[]> {
+export async function readItemProjects(reference: string, signal?: AbortSignal): Promise<readonly string[]> {
+  return (await readItemShowing(reference, signal)).projectIds;
+}
+
+/** Where an item version shows (`GET /content/items/{version ref}/projects`): `ownProjectId` holds it, where the person may read that project. */
+export interface ItemShowing {
+  readonly projectIds: readonly string[];
+  readonly ownProjectId: string | null;
+}
+
+export function readItemShowing(reference: string, signal?: AbortSignal): Promise<ItemShowing> {
   return requestJson({
     method: "GET",
     path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}/projects`,
     signal,
-    decodeResponse: (body) => readStrings(readObject(body, "item projects")["project_ids"], "item projects"),
+    decodeResponse: (body) => {
+      const showing = readObject(body, "item projects");
+      return { projectIds: readStrings(showing["project_ids"], "item projects"), ownProjectId: readNullableString(showing, "own_project_id") };
+    },
   });
 }
 

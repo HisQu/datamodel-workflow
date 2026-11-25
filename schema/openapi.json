@@ -10946,6 +10946,14 @@
       "ItemProjectsBody": {
         "additionalProperties": false,
         "properties": {
+          "own_project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project that holds the item, where the caller may read it, else `null`: a form saves its change there, and as a copy anywhere else (audit E3).",
+            "title": "Own Project Id"
+          },
           "project_ids": {
             "description": "The projects the caller may read that show the item version, its own first.",
             "items": {"type": "string"},
@@ -10953,7 +10961,7 @@
             "type": "array"
           }
         },
-        "required": ["project_ids"],
+        "required": ["project_ids", "own_project_id"],
         "title": "ItemProjectsBody",
         "type": "object"
       },
@@ -37568,7 +37576,7 @@
     },
     "/api/content/items/{reference}/projects": {
       "get": {
-        "description": "Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears. Refused and not found exactly as the item itself is.",
+        "description": "Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears; `own_project_id` names the first only where it holds the item. Refused and not found exactly as the item itself is.",
         "operationId": "item_projects_api_content_items__reference__projects_get",
         "parameters": [
           {

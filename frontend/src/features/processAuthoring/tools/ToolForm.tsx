@@ -120,7 +120,8 @@ function ToolSave({ projectId, base, target, tool, blockedBy, connectSaver, onSa
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, tool)]], [projectId, target, tool]);
   return (
     <>
-      <CheckSummary check={check} />
+      {/* The verdict is the last tool's: hidden while the current text isn't one (Sol R2-5). */}
+      {blockedBy === null ? <CheckSummary check={check} /> : null}
       <AddToChangeSet
         ref={connectSaver}
         projectId={projectId}

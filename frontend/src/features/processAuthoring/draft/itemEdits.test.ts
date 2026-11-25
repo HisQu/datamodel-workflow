@@ -9,10 +9,10 @@ vi.mock("../../../api/content/changeSetsApi", () => ({
   itemReferenceAt: (_project: string, commit: string | null, itemId: string) => Promise.resolve(held.get(commit)?.get(itemId) ?? null),
   readChangeSetHead: () => Promise.resolve("head"),
 }));
-/** The project each item version is its own in (`GET /content/items/{ref}/projects`, its own first); others are the library's. */
+/** The project holding each item version (`GET /content/items/{ref}/projects`); others are a library's the person can't read. */
 const owners = new Map<string, string>();
 vi.mock("../../../api/content/itemsApi", () => ({
-  readItemProjects: (reference: string) => Promise.resolve([owners.get(reference) ?? "dmw-core", "project"]),
+  readItemShowing: (reference: string) => Promise.resolve({ projectIds: ["project"], ownProjectId: owners.get(reference) ?? null }),
 }));
 
 const CONTENT = { kind: "prompt", name: "Fictional prompt", description: "Asks a fictional question.", text: "Ask." } as unknown as ApiSchema<"ItemContent">;
@@ -62,6 +62,8 @@ it("saves a library item of another kind as the project's own copy, and changes 
   expect(await itemEditAt("project", null, artifact, sourced)).toMatchObject({ operation: "create", content: { derived_from: ["other@bbb", "library-artifact@aaa"] } });
   held.set("head", new Map([[copy, `${copy}@ddd`]]));
   expect(await itemEditAt("project", "head", artifact, CONTENT)).toEqual({ operation: "replace", item_id: copy, content: CONTENT, based_on: "ddd" });
+  // Saved again, as after a failed Thread answer, the copy still names its source (Sol R2-2).
+  expect(await itemEditAt("project", "head", artifact, sourced)).toMatchObject({ operation: "replace", content: { derived_from: ["other@bbb", "library-artifact@aaa"] } });
   held.set("head", new Map());
   held.set(null, new Map([[copy, `${copy}@eee`]]));
   expect(await itemEditAt("project", "head", artifact, CONTENT)).toEqual({ operation: "replace", item_id: copy, content: CONTENT, based_on: "eee" });

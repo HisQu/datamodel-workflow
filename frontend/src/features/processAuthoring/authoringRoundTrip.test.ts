@@ -28,7 +28,7 @@ vi.mock("./similar/SimilarItemsPanel", () => ({ default: (props: Record<string, 
 vi.mock("./steps/AgentStepBehaviour", () => ({ default: () => null }));
 vi.mock("./steps/ToolStepFields", () => ({ default: () => null }));
 // The edited item is the project's own: it is replaced, not copied (`GET /content/items/{ref}/projects`).
-vi.mock("../../api/content/itemsApi", async (original) => ({ ...await original(), readItemProjects: vi.fn().mockResolvedValue(["fictional-project"]) }));
+vi.mock("../../api/content/itemsApi", async (original) => ({ ...await original(), readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["fictional-project"], ownProjectId: "fictional-project" }) }));
 vi.mock("./draft/AddToChangeSet", () => ({ default: (props: { commits: () => readonly CommitBuilder[] }) => { observed.commits = props.commits; return null; } }));
 
 const ITEM_ID = "0192f0e2-aaaa-7000-8000-000000000001";
