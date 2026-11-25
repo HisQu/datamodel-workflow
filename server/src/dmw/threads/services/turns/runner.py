@@ -56,6 +56,7 @@ from dmw.threads.services.turns.runner_parts import LoadedThread
 from dmw.threads.services.turns.sessions import (
     choose_session,
     ensure_capable,
+    fallback_runs,
     stored_report,
 )
 from dmw.threads.services.turns.turn_records import create_turn_record, ensure_turn_records
@@ -366,6 +367,7 @@ class Runner:
             plan,
             names,
             report=stored.report if stored is not None else None,
+            runs=await fallback_runs(stored, loaded, plan, self._parts.capabilities),
         )
         basis = await ensure_capable(
             stored,

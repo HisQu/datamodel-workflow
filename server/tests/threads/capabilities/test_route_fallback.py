@@ -10,6 +10,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport, RouteUnavailability
+from dmw.threads.capabilities.resolution import route_unavailability
 from dmw.threads.capabilities.route_status import (
     blocking_state,
     choose_route,
@@ -107,6 +108,48 @@ def test_a_threads_replies_cannot_run_for_the_reason_preparation_and_dispatch_gi
     unlisted = turn_route_unavailability((explicit,), _with_agent())
     assert unlisted is RouteUnavailability.MODEL_UNAVAILABLE
     assert turn_route_unavailability((), refused) is None, "no route: the composer asks for one"
+
+
+def _signed_out_agent(report: CapabilityReport) -> CapabilityReport:
+    agents = [agent.model_copy(update={"status": "not_logged_in"}) for agent in report.agents]
+    return report.model_copy(update={"agents": agents})
+
+
+def test_a_fallback_skips_an_allowed_route_that_cannot_run_the_turn() -> None:
+    """Q-93, FR-CONN-6: a turn whose route is out of credit falls back to the first later
+    route that can run it, not merely the first without a provider block; the route it
+    would name next is one that can run it too."""
+    report = _signed_out_agent(_report(openai="insufficient_credits", kisski="ok"))
+
+    def ready(route: ApiKeyRoute | AgentRoute) -> bool:
+        return route_unavailability(route, report) is None
+
+    choice = choose_route((OPENAI, AGENT, KISSKI), report, ready)
+    assert choice.route == KISSKI
+    assert choice.next_route is None
+    lacking = choose_route((OPENAI, KISSKI, AGENT), report, lambda route: route != KISSKI)
+    assert lacking.route == AGENT, "a route known to lack a capability is skipped as well"
+    assert turn_route_unavailability((OPENAI, AGENT, KISSKI), report) is None
+
+
+def test_no_runnable_fallback_refuses_before_the_turn_and_names_each_route() -> None:
+    report = _signed_out_agent(_report(openai="invalid_key"))
+    with pytest.raises(DmwError) as raised:
+        choose_route(
+            (OPENAI, AGENT), report, lambda route: route_unavailability(route, report) is None
+        )
+    assert raised.value.code is ErrorCode.CAPABILITY_MISMATCH
+    assert raised.value.details["blocked"] == ["API route openai (fictional-chat-a): invalid_key"]
+    assert raised.value.details["cannot_run"] == [f"agent {AGENT_ID}"]
+
+
+def test_a_signed_out_own_route_is_no_reason_to_fall_back() -> None:
+    """Q-93's trigger is the provider's status: the Thread's own agent, signed out, stays its
+    route, and preparation refuses it with the reason, though a fallback could run."""
+    report = _signed_out_agent(_report(kisski="ok"))
+    choice = choose_route((AGENT, KISSKI), report, lambda route: route != AGENT)
+    assert choice.route == AGENT
+    assert turn_route_unavailability((AGENT, KISSKI), report) is RouteUnavailability.NOT_LOGGED_IN
 
 
 def _credits_problem() -> Problem:

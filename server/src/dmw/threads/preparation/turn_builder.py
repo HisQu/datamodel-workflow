@@ -21,7 +21,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.reasoning_levels import with_preferred_effort
-from dmw.threads.capabilities.route_status import RouteChoice, choose_route
+from dmw.threads.capabilities.route_status import RouteChoice, RouteRuns, choose_route
 from dmw.threads.domain.turn_entries import (
     StepPlacement,
     TurnRequestedPayload,
@@ -179,10 +179,12 @@ class TurnBuilder:
         names: Mapping[str, str],
         *,
         report: CapabilityReport | None,
+        runs: RouteRuns | None = None,
     ) -> PreparedTurn:
-        """`report`: the host connector's latest, whose route statuses decide the route."""
+        """`report`: the host connector's latest, whose route statuses decide the route;
+        `runs`: whether a fallback route can run this turn (Q-93)."""
         settings = view.settings
-        choice = choose_route(settings.routes_for(plan.step_key), report)
+        choice = choose_route(settings.routes_for(plan.step_key), report, runs)
         if plan.talk is not None:
             body = await talk_body(
                 self._content, path, plan.talk, route=choice.route, attached=view.attached_connector

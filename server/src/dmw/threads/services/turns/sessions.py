@@ -18,7 +18,8 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ThreadId
-from dmw.threads.protocol.turns import AgentSessionMode, AgentSessionRequest
+from dmw.threads.preparation.turn_policy import reply_requirements
+from dmw.threads.protocol.turns import AgentSessionMode, AgentSessionRequest, TurnKind
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta
@@ -27,12 +28,15 @@ if TYPE_CHECKING:
 
     from dmw.content.public.process import CapabilityRequirement
     from dmw.threads.capabilities.route_check import CapabilityChecker
+    from dmw.threads.capabilities.route_status import RouteRuns
     from dmw.threads.domain.capability_basis import TurnCapabilityBasis
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
     from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +127,29 @@ async def ensure_capable(
             "The chosen LLM lacks a capability the step requires.",
         )
     return check.basis(stored.received_at)
+
+
+async def fallback_runs(
+    stored: StoredReport | None, loaded: LoadedThread, plan: TurnPlan, checker: CapabilityChecker
+) -> RouteRuns | None:
+    """Whether a fallback route can run the planned turn on the host's connector (Q-93): the
+    check `ensure_capable` makes, with what the step or a reply declares, before the route
+    is chosen. `None` without a report: then no route is known to run."""
+    if stored is None:
+        return None
+    report = stored.report
+    overrides = await checker.overrides_for(loaded.view.bindings.content_version)
+    step = (
+        loaded.outline.step(plan.step_key)
+        if plan.turn_kind is TurnKind.STEP and loaded.outline is not None and plan.step_key
+        else None
+    )
+    requirements = (
+        step.requirements
+        if step is not None and step.requirements is not None
+        else reply_requirements(loaded.view.settings.reply_tools.dmw)
+    )
+    return lambda route: checker.check(route, report, overrides, requirements).runs
 
 
 @dataclass(frozen=True, slots=True)
