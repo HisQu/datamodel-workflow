@@ -21,6 +21,7 @@ from . import fleet
 from .common import GateError
 
 if TYPE_CHECKING:
+    import argparse
     from collections.abc import Mapping, Sequence
 
     from .plan import GateUnit
@@ -64,6 +65,25 @@ class Confirmation:
         requires = spec["requires"]
         assert isinstance(requires, dict)  # noqa: S101 - fleet.job builds it
         return {**self.failure.repaired(spec), "requires": {**requires, "hosts": list(self.hosts)}}
+
+
+def add_option(parser: argparse.ArgumentParser) -> None:
+    """`--confirm`, repeatable, on the gate's command line (cli.py)."""
+    parser.add_argument(
+        "--confirm",
+        action="append",
+        metavar="JOB[#RUN]",
+        help="with the same commit and options as the gate whose lane JOB failed: run that lane "
+        "on another host than the one it failed on, a repair the fleet admits (its spec 12), and "
+        "every other lane as it is; once for each failed lane (gate_runner/confirm.py)",
+    )
+
+
+def refuse(named: Sequence[str] | None, why: str) -> None:
+    """Refused when --confirm names a failure on a route that can't confirm it: `why`."""
+    if named:
+        message = f"--confirm {why}"
+        raise GateError(message)
 
 
 def lane_of(job: str, units: Sequence[GateUnit]) -> GateUnit:

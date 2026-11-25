@@ -141,14 +141,7 @@ def parser() -> argparse.ArgumentParser:
         help="ask the fleet anew what it answered already: by default the same commit and options "
         "re-attach to the gate the fleet holds, or report its end",
     )
-    parser.add_argument(
-        "--confirm",
-        action="append",
-        metavar="JOB[#RUN]",
-        help="with the same commit and options as the gate whose lane JOB failed: run that lane "
-        "on another host than the one it failed on, a repair the fleet admits (its spec 12), and "
-        "every other lane as it is; once for each failed lane (gate_runner/confirm.py)",
-    )
+    confirm.add_option(parser)
     # The step of a fleet job fleet.job builds: its unit is in the environment, not in options.
     parser.add_argument("--fleet-job", action="store_true", help=argparse.SUPPRESS)
     return parser
@@ -211,9 +204,8 @@ def routed(arguments: argparse.Namespace) -> int:
     # What its checks compare with: the tip's merge base with the integration commit.
     base = None if found is None else found.change.base
     units = tuple(replace(unit, base=base) for unit in plan.units_for(request, tip, found))
-    if arguments.confirm and (arguments.local or fleet.fleet_cli() is None):
-        message = "--confirm reruns a fleet lane on another host: it needs the fleet"
-        raise GateError(message)
+    if arguments.local or fleet.fleet_cli() is None:
+        confirm.refuse(arguments.confirm, "reruns a fleet lane on another host: it needs the fleet")
     if arguments.local:
         return here(units, dry_run=arguments.dry_run)
     if (cli := fleet.fleet_cli()) is None:
@@ -270,9 +262,7 @@ def proved(arguments: argparse.Namespace) -> int:
     run as one fleet job (proof.py) whose own ref fleet_set.run_set makes and deletes; without
     the fleet, here. The job runs the base's gate, so a base whose gate differs from the one this
     checkout runs is refused first (Sol r1 S1), as a gate behind origin/v2 is."""
-    if arguments.confirm:
-        message = "--confirm reruns a gate's lane, not a proof: a proof's commit changes anyway"
-        raise GateError(message)
+    confirm.refuse(arguments.confirm, "reruns a gate's lane, not a proof, whose commit is new")
     items = proof.proof_items(arguments.proof)
     tip = head(short=False)
     base = (
