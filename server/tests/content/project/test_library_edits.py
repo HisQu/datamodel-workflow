@@ -31,9 +31,11 @@ class _History:
 
     commits: list[tuple[GitObjectId, str, frozenset[RepositoryPath]]] = field(default_factory=list)
 
-    def commit(self, message: str, *items: ItemId) -> GitObjectId:
+    def commit(self, message: str, *items: ItemId | ItemLocation) -> GitObjectId:
+        """A commit holding `items`: steps by their IDs, other kinds by their locations."""
         commit = GitObjectId(f"{len(self.commits) + 1:x}".rjust(40, "c"))
-        paths = frozenset(item_path(ProjectItemKind.STEP, item) for item in items)
+        located = [_step(item) if isinstance(item, ItemId) else item for item in items]
+        paths = frozenset(item_path(item.kind, item.item_id) for item in located)
         self.commits.append((commit, message, paths))
         return commit
 
@@ -54,6 +56,10 @@ class _History:
         return path if path in held else None
 
 
+def _step(item: ItemId) -> ItemLocation:
+    return ItemLocation(ProjectItemKind.STEP, item)
+
+
 def _pinned_at(commits: set[GitObjectId]) -> Callable[[GitObjectId], BlobReader]:
     """Libraries that hold the library step only at `commits`, as pins a change set adds or
     drops would."""
@@ -62,18 +68,21 @@ def _pinned_at(commits: set[GitObjectId]) -> Callable[[GitObjectId], BlobReader]
     )
 
 
+def _found(
+    history: _History, head: GitObjectId, added: list[ItemLocation], pinned: set[GitObjectId]
+) -> dict[ItemLocation, bytes]:
+    store: VersionStore = history  # type: ignore[assignment]
+    found = library_edits(
+        store, base=BASE, head=head, added=added, read_library_blob_at=_pinned_at(pinned)
+    )
+    return {location: edit.content for location, edit in found.items()}
+
+
 def _edits(
     history: _History, head: GitObjectId, item: ItemId, pinned: set[GitObjectId]
 ) -> dict[ItemId, bytes]:
-    store: VersionStore = history  # type: ignore[assignment]
-    found = library_edits(
-        store,
-        base=BASE,
-        head=head,
-        added=[ItemLocation(ProjectItemKind.STEP, item)],
-        read_library_blob_at=_pinned_at(pinned),
-    )
-    return {item_id: edit.content for item_id, edit in found.items()}
+    found = _found(history, head, [_step(item)], pinned)
+    return {location.item_id: content for location, content in found.items()}
 
 
 def _derived(copy: ItemId) -> str:
@@ -112,3 +121,17 @@ def test_an_item_made_again_under_a_copys_id_is_judged_by_its_own_commit() -> No
     head = history.commit("Create", item)
 
     assert _edits(history, head, item, pinned={derived, head}) == {}
+
+
+def test_an_item_of_another_kind_under_a_copys_id_stays_new() -> None:
+    """Spec: the Sol review of 25 Nov (r3): two kinds may share an ID; a competency question a
+    later commit makes under a copy's ID is new, and only the copy changes the library step."""
+    history = _History()
+    copy = ItemId.generate()
+    question = ItemLocation(ProjectItemKind.COMPETENCY_QUESTION, copy)
+    derived = history.commit(_derived(copy), copy)
+    head = history.commit("Ask", copy, question)
+
+    found = _found(history, head, [_step(copy), question], pinned={derived, head})
+
+    assert found == {_step(copy): LIBRARY_CONTENT}

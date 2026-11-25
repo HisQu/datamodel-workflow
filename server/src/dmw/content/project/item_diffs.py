@@ -69,7 +69,7 @@ def diff_items(  # noqa: PLR0913 - one diff, by keyword
     for location, change in changes:
         old = required_blob(store, change.old_blob) if change.old_blob is not None else None
         new = required_blob(store, change.new_blob) if change.new_blob is not None else None
-        source = edits.get(location.item_id) if old is None and new is not None else None
+        source = edits.get(location) if old is None and new is not None else None
         if source is not None:
             old = source.content
         content_diff: ListedTripleDiff | FieldDiff

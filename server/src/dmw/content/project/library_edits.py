@@ -50,27 +50,28 @@ def library_edits(
     head: GitObjectId,
     added: Collection[ItemLocation],
     read_library_blob_at: Callable[[GitObjectId], BlobReader],
-) -> dict[ItemId, LibraryEdit]:
-    """The library edits among `added`, the items the diff from `base` to `head` adds, each with
-    its library version's content. Each is decided by the newest commit on `head`'s line whose
-    first parent holds it at none of its paths: a library edit where that commit's trailer names
-    it, so an item removed and made again under its ID is judged by its own commit. The version
-    is read with the libraries pinned at that commit, else at its parent, as its edit found it
-    (`read_library_blob_at`); one no library holds any more is left out, compared with nothing.
+) -> dict[ItemLocation, LibraryEdit]:
+    """The library edits among `added`, the items the diff from `base` to `head` adds, by item
+    and kind (two kinds may share an ID), each with its library version's content. Each is
+    decided by the newest commit on `head`'s line whose first parent holds it at none of its
+    paths: a library edit where that commit's trailer names it, so an item made again under an
+    ID is judged by its own commit. The version is read with the libraries pinned at that
+    commit, else at its parent, as its edit found it (`read_library_blob_at`); one no library
+    holds any more is left out, compared with nothing.
     The walk ends once every item is decided."""
-    undecided = {location.item_id: location for location in added}
-    edits: dict[ItemId, LibraryEdit] = {}
+    undecided = set(added)
+    edits: dict[ItemLocation, LibraryEdit] = {}
     for summary in _commits_since(store, base=base, head=head) if undecided else ():
         parent = summary.parents[0] if summary.parents else None
         recorded = dict(_trailers(summary.message))
-        for item_id, location in list(undecided.items()):
+        for location in list(undecided):
             if _holds(store, parent, location):
                 continue
-            del undecided[item_id]
-            source = recorded.get(item_id)
+            undecided.discard(location)
+            source = recorded.get(location.item_id)
             content = None if source is None else _source(read_library_blob_at, summary, source)
             if source is not None and content is not None:
-                edits[item_id] = LibraryEdit(source, content)
+                edits[location] = LibraryEdit(source, content)
         if not undecided:
             break
     return edits
@@ -84,15 +85,15 @@ def _commits_since(
     commit: GitObjectId | None = head
     read = 0
     while commit is not None and store.merge_base(commit, base) != commit:
-        summary = store.commit_summary(commit)
-        if summary is None:
-            return
         if read == HISTORY_SEARCH_LIMIT:
             raise DmwError(
                 ErrorCode.CONTENT_LIMIT_EXCEEDED,
                 "The change set has too many commits to read which items change library items.",
                 details={"base": str(base), "head": str(head)},
             )
+        summary = store.commit_summary(commit)
+        if summary is None:
+            return
         read += 1
         yield summary
         commit = summary.parents[0] if summary.parents else None
