@@ -158,9 +158,10 @@ export const EVERY_SERVER_CODE_LISTED: [Unlisted, ListedTwice] extends [never, n
 export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "connector", "thread", "entry", "turn", "host_offer", "ontology_term"] as const;
 
 /**
- * Refusals whose `details.reason` changes what to do: each has its own title and text,
+ * Refusals whose reason changes what to do: each has its own title and text,
  * `errors.problem.<code>.reasons.<reason>.title` and `.message`, before any kind-of-record
- * text. Any other reason keeps its code's text.
+ * text. Any other reason keeps its code's text. The reason is `details.reason`, or where the
+ * server names it otherwise, the rule or the field it refuses (`reasonOf`).
  */
 export const REASONS_WITH_OWN_TEXT = {
   // A library's item, which the project derives instead of replacing (ADR-0037 D7, J2-09).
@@ -173,8 +174,13 @@ export const REASONS_WITH_OWN_TEXT = {
   // A tool stopped at its own memory limit: less input at once, or a higher limit in review (#208).
   tool_failed: ["memory_exhausted"],
   // A turn ended because its host may no longer read the project, not the reader's role (SOT-01b);
-  // a person or group not below one's highest group, whatever one holds (GS-3, `outranked`).
-  permission_denied: ["project_access_ended", "rank"],
+  // a person or group not below one's highest group, whatever one holds (GS-3, `outranked`);
+  // a review decision on items none of which one curates, the refusal the review serves (audit C2).
+  permission_denied: ["project_access_ended", "rank", "curates_none"],
+  // A project held for its move to a new DMW process ontology: not a format problem of the item (audit B14).
+  definition_invalid: ["process_ontology_upgrade"],
+  // A batch's plan without an LLM for its agent steps, or a scope with nothing in it (audit C6).
+  invalid_value: ["thread_settings_route", "scope"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
@@ -252,6 +258,8 @@ export interface UiErrorDescription {
   readonly tone: "error" | "warning";
   /** Offer "Try again" when the caller can retry. */
   readonly retryable: boolean;
+  /** The text words the problem's own reason (`REASONS_WITH_OWN_TEXT`): it says more than the server's sentence. */
+  readonly ownReason: boolean;
   /** Quote this when reporting the problem; it is in every server log line. */
   readonly requestId: string | null;
   /** The server's own explanation, in English, where it helps the user fix the input. */
@@ -279,6 +287,7 @@ export function describeUiError(error: UiError): UiErrorDescription {
         messageValues: { code, status },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRYABLE_PROBLEM_CODES.has(code),
+        ownReason: reason !== null,
         requestId: requestId === "" ? null : requestId,
         technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? detail : null,
         technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code),
@@ -317,6 +326,7 @@ function simpleDescription(
     messageValues: {},
     tone,
     retryable,
+    ownReason: false,
     requestId: null,
     technicalDetail: null,
   };
@@ -332,10 +342,21 @@ function problemMessageKey(problem: ProblemDetails): string {
 
 /** The i18n key prefix of a refusal's own reason text, `errors.problem.<code>.reasons.<reason>`; `null` for any other. */
 function ownReason(problem: ProblemDetails): string | null {
-  const reason = problem.details["reason"];
+  const reason = reasonOf(problem);
   if (!(problem.code in REASONS_WITH_OWN_TEXT) || typeof reason !== "string") return null;
   const listed: readonly string[] = REASONS_WITH_OWN_TEXT[problem.code as ReasonCode];
   return listed.includes(reason) ? `errors.problem.${problem.code}.reasons.${reason}` : null;
+}
+
+/** What a problem names as its reason: the process ontology upgrade names its `rule`, a refused value its `field`
+ * (as a key: `thread_settings.route` is `thread_settings_route`), a refusal without a reason its `refusal`, any
+ * other its `reason`. */
+function reasonOf(problem: ProblemDetails): unknown {
+  const { details } = problem;
+  if (problem.code === "definition_invalid") return details["rule"];
+  const field = details["field"];
+  if (problem.code === "invalid_value") return typeof field === "string" ? field.replaceAll(".", "_") : null;
+  return details["reason"] ?? details["refusal"];
 }
 
 function isDescribedProblemCode(code: string): code is DescribedProblemCode {

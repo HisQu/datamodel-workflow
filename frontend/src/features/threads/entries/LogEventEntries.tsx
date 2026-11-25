@@ -30,6 +30,8 @@ import { workflowEventKey } from "./workflowEventWords";
 import { stepDisplayStatesOf } from "../../../api/threads/threadDecoders";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeUiError } from "../../../errors/errorDescriptions";
+import { refusalOfProblem } from "../../../api/access/decisions";
+import BlockedState from "../../../ui/feedback/BlockedState";
 import RouteNotReady from "./RouteNotReady";
 import { routeNotReadyOf } from "./routeReadiness";
 import ChooseAgent from "../hosting/ChooseAgent";
@@ -130,11 +132,13 @@ export function HostingChangedBody({ payload }: { payload: HostingChangedPayload
 
 /**
  * A problem in one line (F67: shorter): what went wrong and the server's own sentence for
- * this case. Without an agent chosen, its host chooses one right here.
+ * this case. A refusal says its reason and who can open it, as everywhere (GS-8); a reason
+ * the web words itself, its words. Without an agent chosen, its host chooses one right here.
  */
 export function ProblemBody({ payload }: { payload: ProblemPayload }) {
   const { t } = useTranslation();
   const description = describeUiError(recordedProblemError(payload.problem));
+  const refused = refusalOfProblem(payload.problem.details);
   const missing = payload.problem.details["missing"];
   const needsRoute = Array.isArray(missing) && missing.includes("route");
   const notReady = routeNotReadyOf(payload.problem);
@@ -143,8 +147,10 @@ export function ProblemBody({ payload }: { payload: ProblemPayload }) {
       {notReady?.reason === "not_logged_in" ? null : <span className="app-status-text-error font-semibold">{t(description.titleKey, description.messageValues)}</span>}
       {notReady !== null ? (
         <RouteNotReady problem={notReady} />
+      ) : refused !== null ? (
+        <BlockedState decision={refused} />
       ) : (
-        <span>{payload.problem.detail === "" ? t(description.messageKey, description.messageValues) : payload.problem.detail}</span>
+        <span>{payload.problem.detail === "" || description.ownReason ? t(description.messageKey, description.messageValues) : payload.problem.detail}</span>
       )}
       {needsRoute ? <ChooseAgent /> : null}
     </div>

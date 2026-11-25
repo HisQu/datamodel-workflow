@@ -12,7 +12,8 @@ import WorkflowEditButtons from "../../../versions/workflowEdit/WorkflowEditButt
 import { OptionalChip } from "../../../workflows/graph/NodeControls";
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
-import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from "../../prepare";
+import { editIntent, useHerePath, useNewThread, useThreadPreparation, type ItemAtVersion } from "../../prepare";
+import { requirementOf } from "../../../../ui/feedback/requirement";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import { namesText, reasonText } from "../../stepPlans/planText";
 import { usePromptParts } from "../../stepPlans/usePromptParts";
@@ -58,6 +59,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const refusalWords = useRunRefusalText();
   const preparation = useThreadPreparation();
   const here = useHerePath();
+  // Every edit opens a Thread (F51, ADR-0031 D2), so it follows the project's decision on one: a card's Edit only where
+  // one may start; the host's Edit, Swap and New step, else unavailable with why (P-B, GS-8).
+  const writing = useNewThread(overview.projectId);
   const [editing, setEditing] = useState(false);
   const { current: focused } = focus;
   const [query] = usePaneQuery();
@@ -110,7 +114,6 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const run = (stepKey: string) => {
     runner.run(stepKey, stepKey === current.stepKey ? runValues : undefined);
   };
-  // Every edit opens a Thread (F51, ADR-0031 D2), never the Workflow editor.
   const editItem = (item: ItemAtVersion) => {
     preparation.prepare(editIntent(overview.projectId, item, here));
   };
@@ -134,6 +137,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
       preparation.prepare(editIntent(overview.projectId, pinning, here, { within: overview.workflow }));
     }
   };
+  const editsItems = writing.status === "may" ? editItem : null;
+  const changing = requirementOf(t, writing.decision);
+  const hostChanges = viewerIsHost && changing.shown ? { unavailable: changing.reason ?? undefined } : null;
   const valuesHere = mayRun && plan?.stepKind !== "human" ? runValues : null;
   const changeValues = draft.change;
   const labelOf = (name: string) => plan?.inputs.find((input) => input.name === name)?.label ?? name;
@@ -183,7 +189,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
                   <EntryQuestion input={inputs.entry} />
                 </ul>
               )}
-              <PlannedInputsList inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
+              <PlannedInputsList inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
               {inputs.otherReasons.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{inputs.otherReasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>}
               {plan.waitsFor.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map((key) => stepName(key)), t) })}</p>}
               {/* Only a passed-over review's hand-on fills it: it waits to be run, like a step on request (#100 cut 1b). */}
@@ -192,7 +198,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
                 <details open={stopped}>
                   <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount + filledParts })}</summary>
                   <div className="mt-2">
-                    <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
+                    <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
                   </div>
                 </details>
               )}
@@ -212,7 +218,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
                 failed={current.state === "failed"}
                 busy={busy}
                 skip={skipping === null ? null : { unavailable: skipping.refusal === null ? undefined : refusalWords(skipping.refusal) }}
-                hostChanges={viewerIsHost}
+                hostChanges={hostChanges}
                 earlier={earlier}
                 stepName={stepName}
                 onSkip={() => { runner.act("skipped", current.stepKey); }}

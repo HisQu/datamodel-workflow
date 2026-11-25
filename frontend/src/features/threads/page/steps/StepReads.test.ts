@@ -5,7 +5,7 @@ import i18n from "../../../../i18n";
 import StepReads from "./StepReads";
 
 vi.mock("../threadPageContext", () => ({ useThreadContext: () => ({ overview: { projectId: "fictional" } }) }));
-vi.mock("../../prepare", () => ({ useThreadPreparation: () => ({ prepare: () => undefined }), useHerePath: () => "/fictional" }));
+vi.mock("../../prepare", () => ({ useThreadPreparation: () => ({ prepare: () => undefined }), useHerePath: () => "/fictional", useNewThread: () => ({ decision: { refusal: null, concern: null, remedy: null, projectId: "fictional" } }) }));
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children, title }: AnchorHTMLAttributes<HTMLAnchorElement>) => createElement("a", { title }, children) }));
 
 // Spec: vocabulary row 16: a Run's read tooltip uses the input's declared label in the

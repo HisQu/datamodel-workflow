@@ -70,5 +70,12 @@ export function chosenProjectDecision(context: ProjectContextValue, action: Perm
 /** The user's decision on `action` in `projectId`, which a view in another project may show: known for the
  * page's own project only, so in any other it isn't offered. */
 export function projectDecision(context: ProjectContextValue, projectId: string, action: PermittedAction): Decision<AccessRefusal> {
-  return context.selectedProjectId === projectId ? chosenProjectDecision(context, action) : unlisted(projectId);
+  return servedProjectDecision(context, projectId, action) ?? unlisted(projectId);
+}
+
+/** The same, or `null` while it isn't known: the page's project still loading, or another project's. A control
+ * that is offered until refused waits on `null` rather than reading it as a refusal. */
+export function servedProjectDecision(context: ProjectContextValue, projectId: string, action: PermittedAction): Decision<AccessRefusal> | null {
+  const chosen = context.selectedProject;
+  return context.selectedProjectId === projectId && chosen?.status === "loaded" ? decisionOn(chosen.value.decisions, action, projectId) : null;
 }

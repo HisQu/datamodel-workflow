@@ -125,6 +125,12 @@
     },
     "definition_invalid": {
       "message": "Prozessschema, Schritt oder Prompt passen nicht zu ihrem Format. Die Details sagen, was zu ändern ist.",
+      "reasons": {
+        "process_ontology_upgrade": {
+          "message": "Dieses Projekt wechselt zu einer neuen Version der DMW-Prozessontologie. Bis diese Änderung übernommen ist und seine Kuratierenden die genannten Elemente angepasst haben, geht hier nur diese Arbeit weiter. Die Details sagen, worauf es wartet.",
+          "title": "Wartet auf die neue Prozessontologie"
+        }
+      },
       "title": "Definition ungültig"
     },
     "dependency_unavailable": {
@@ -177,6 +183,16 @@
     },
     "invalid_value": {
       "message": "Einer der Werte erfüllt die Regeln des Servers nicht. Korrigieren Sie ihn und versuchen Sie es erneut.",
+      "reasons": {
+        "scope": {
+          "message": "Zu den gewählten Dokumenten passt nichts. Wählen Sie andere.",
+          "title": "Kein Dokument zu bearbeiten"
+        },
+        "thread_settings_route": {
+          "message": "Wählen Sie eine LLM-Route für die Agentenschritte dieses Durchlaufs und starten Sie die Stapelverarbeitung dann erneut.",
+          "title": "Keine LLM-Route für die Agentenschritte"
+        }
+      },
       "title": "Ein Wert wurde nicht angenommen"
     },
     "invalid_version_reference": {
@@ -234,6 +250,10 @@
     "permission_denied": {
       "message": "Ihre Berechtigungen erlauben das in diesem Projekt nicht. Fragen Sie die Projektadministration, wenn Sie es brauchen.",
       "reasons": {
+        "curates_none": {
+          "message": "Nur wer die geänderten Elemente kuratiert, kann über diesen Änderungssatz entscheiden. Mitdiskutieren können Sie weiterhin.",
+          "title": "Sie kuratieren nichts, was diese Änderung berührt"
+        },
         "project_access_ended": {
           "message": "Der Zug endete, weil die Person, auf deren PC der Durchlauf läuft, dieses Projekt nicht mehr lesen darf. Die Projektadministration kann den Zugriff zurückgeben.",
           "title": "Die Person, auf deren PC der Durchlauf läuft, hat keinen Zugriff mehr auf dieses Projekt"

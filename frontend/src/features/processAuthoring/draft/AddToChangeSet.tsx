@@ -1,6 +1,7 @@
 import { useId, useContext, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { servedProjectDecision, useProjects } from "../../../projects/projectContext";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
@@ -33,12 +34,14 @@ interface AddToChangeSetProps {
  * The end of every form (AU-1, AU-3): the draft goes into a new change set or one of the
  * user's open ones, for curators to review. Nothing is written to `main`. An edit saves
  * through its "Edit an item" step, which it answers; the step's Thread reviews the change
- * set (ADR-0031 D2).
+ * set (ADR-0031 D2). Both need `propose_change` in the project: refused, Add says why and the
+ * picker in its place too.
  */
 export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, blockedBy, onSaved, onAdded, notice, initialChangeSetId = null }: AddToChangeSetProps) {
   const { t } = useTranslation();
   const headingId = useId();
   const step = useContext(ChangeSetStepContext);
+  const proposing = servedProjectDecision(useProjects(), projectId, "propose_change") ?? undefined;
   const [choice, setChoice] = useState<ChangeSetChoice>(initialChangeSetId === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: initialChangeSetId });
   const [saved, setSaved] = useState<StepSave | null>(null);
   const submission = useSubmission();
@@ -48,7 +51,7 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
   const shownChoice = choice.kind === "new" && !titleEdited ? { kind: "new" as const, title: defaultTitle } : choice;
 
   const add = (): Promise<boolean> => {
-    if (sending || blockedBy !== null || (shownChoice.kind === "new" && shownChoice.title.trim() === "")) return Promise.resolve(false);
+    if (sending || blockedBy !== null || (proposing !== undefined && proposing.refusal !== null) || (shownChoice.kind === "new" && shownChoice.title.trim() === "")) return Promise.resolve(false);
     return new Promise((resolve) => {
       submission.submit(async () => {
         try {
@@ -86,7 +89,7 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
       {/* The full notice: a refused save is reported with its request's reference (J2-09); side lists keep the short one. */}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
       {saved !== null && submission.state.status === "succeeded" ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}
-      <AppButton variant="primary" size="sm" disabled={blockedBy !== null || sending || (shownChoice.kind === "new" && shownChoice.title.trim() === "")} onClick={() => { void add(); }}>
+      <AppButton variant="primary" size="sm" requires={proposing} disabled={blockedBy !== null || sending || (shownChoice.kind === "new" && shownChoice.title.trim() === "")} onClick={() => { void add(); }}>
         {sending ? t("authoring.changeSet.adding") : t("authoring.changeSet.add")}
       </AppButton>
       <p className="app-help-text text-xs">{t("authoring.changeSet.hint")}</p>

@@ -9,6 +9,7 @@
     "canAdd_other": "{{names}} können Sie hinzufügen.",
     "haveIt": "{{groups}} haben es.",
     "need": "Dafür brauchen Sie „{{permission}}“",
+    "needFor": "{{action}} braucht „{{permission}}“",
     "reason": "Warum (optional)",
     "requested": "Angefragt am {{date}}.",
     "withdraw": "Zurückziehen"
