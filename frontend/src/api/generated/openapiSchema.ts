@@ -4892,7 +4892,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The HTML page an output entry names, to be shown in a sandboxed frame */
+        /** The HTML page an output entry names, shown under its own sandboxing policy */
         get: operations["read_html_page_api_threads__thread_id__entries__entry_number__html_page_get"];
         put?: never;
         post?: never;

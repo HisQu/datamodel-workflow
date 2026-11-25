@@ -59,4 +59,7 @@ it("opens a recorded page from its output entry and names it where no entry is k
   expect(link?.[1]).toMatch(/\/threads\/fictional-run\/entries\/7\/html-page$/u);
   expect(markup()).toContain("Fictional entry page");
   expect(markup()).not.toContain("<a ");
+  // A fork's inherited entry: the page is its parent's, stored with the parent's entry.
+  const inherited = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ToolValuePreview, { output, entry: 7, entryThread: "fictional-parent" }))));
+  expect(inherited).toMatch(/href="[^"]*\/threads\/fictional-parent\/entries\/7\/html-page"/u);
 });

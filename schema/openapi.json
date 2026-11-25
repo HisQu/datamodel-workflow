@@ -52733,7 +52733,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The HTML page an output entry names, to be shown in a sandboxed frame",
+        "summary": "The HTML page an output entry names, shown under its own sandboxing policy",
         "tags": ["threads"]
       }
     },

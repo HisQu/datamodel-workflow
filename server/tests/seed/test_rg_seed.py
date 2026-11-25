@@ -274,8 +274,9 @@ RENDERING: Final = {
 def test_the_framed_page_leaves_rg_and_a_targeted_seed_removes_it_alone(seed: ProcessSeed) -> None:
     """document-view.md package 4 (I1): DMW's own reader is the only reading of a document, so
     RG's "Render the regests" Workflow, its step and its tool leave the seed with the viewer they
-    carried, and a load retires them from a project that holds them; their earlier versions stay
-    in the history, where its recorded Runs pin them. `render-retirement` removes the three from a
+    carried, and a load retires them from a project that holds them. A fresh load never brings
+    them (the shipped history holds none of the three); a deployed project keeps their versions in
+    its own history, where its recorded Runs pin them. `render-retirement` removes the three from a
     deployed RG project and touches nothing else; the tool's removal waits for a second curator
     (R-2), so it is a load of its own."""
     assert not {str(item.file.item_id) for item in seed.items} & RENDERING.keys()
