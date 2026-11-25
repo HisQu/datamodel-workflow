@@ -12,7 +12,7 @@
           "wait": 1000
         },
         {
-          "click": "Im Chat fragen",
+          "click": "Im Chat nach Aussagen fragen",
           "dump": true,
           "exact": true,
           "nth": 0,
@@ -23,7 +23,7 @@
         {
           "fill": "Der Name ist unvollständig: Er heißt Ortwin Fabelmann, nicht nur Ortwin.",
           "nth": 0,
-          "selector": "textarea"
+          "selector": "textarea[placeholder^='Nachricht an den Agenten']"
         },
         {
           "click": "Senden",
