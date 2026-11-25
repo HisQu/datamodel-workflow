@@ -31,6 +31,7 @@ import { actionDecision } from "../page/viewerActions";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
+import WorkspaceAccessLine from "../hosting/WorkspaceAccessLine";
 import { requestTranslation, responseDefinition, reviewedInputOf, reviewPartOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import EntryLink from "./EntryLink";
 import { ProposedInstanceData } from "./InstanceDataOutput";
@@ -276,6 +277,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         {definition.kind === "review_output" ? (
           <p className="app-text text-xs">{t(review === null ? "threads.humanStep.reviewHint" : "threads.humanStep.reviewAnnotationsHint")}</p>
         ) : null}
+        {definition.kind === "workspace_file" ? <WorkspaceAccessLine /> : null}
         {definition.kind === "workspace_file" ? (
           <Field label={t("threads.humanStep.workspaceFile", { suffixes: definition.suffixes.join(", ") })} hint={t("threads.humanStep.workspaceFileHint")}>
             {(control) => (

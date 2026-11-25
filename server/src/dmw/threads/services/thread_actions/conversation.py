@@ -59,6 +59,7 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.thread_reads.route_options import require_workspace_open_to_tools
 from dmw.threads.services.turns.review_subjects import PROPOSE_CHANGE_RESPONSE, proposed_change_set
 
 if TYPE_CHECKING:
@@ -410,6 +411,7 @@ class Conversation:
             await RunAdmission(context.run_permissions).require_taking_part(loaded, actor)
             if response_kind == WORKSPACE_FILE_RESPONSE:
                 result = workspace_file_result(request.payload, workspace_file, result)
+                await require_workspace_open_to_tools(context.storage, loaded.view)
             elif workspace_file is not None:
                 raise DmwError(
                     ErrorCode.OUTPUT_INVALID,

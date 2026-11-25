@@ -36,6 +36,7 @@ from dmw.threads.preparation.turn_policy import (
 )
 from dmw.threads.protocol.capabilities import ItemToolsWorkspace
 from dmw.threads.protocol.turns import AgentRoute
+from dmw.threads.services.turns.sessions import stored_report
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -48,8 +49,9 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.capabilities.resolution import RouteCapabilities
     from dmw.threads.capabilities.route_check import CapabilityChecker
-    from dmw.threads.domain.path_types import WorkflowOutline
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.settings import ThreadSettings
+    from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import MemoryPermissions, ReasoningLevelPreferences
     from dmw.threads.protocol.capabilities import ProfileReport
     from dmw.threads.protocol.turns import TurnRoute
@@ -328,6 +330,30 @@ def suggested_profile(
 
 def _opens_workspace_to_tools(profile: ProfileReport | None) -> bool:
     return profile is not None and profile.item_tools_workspace is not ItemToolsWorkspace.NONE
+
+
+async def require_workspace_open_to_tools(storage: ThreadsStorage, view: PathView) -> None:
+    """A path in the host's workspace is taken only while the Run's permission profile, as the
+    host's connector last reported it, opens the workspace to tools (Q-81): else the tool that
+    reads it is refused later. With no PC or report, or a profile the PC doesn't list, the
+    turn's own checks decide (`ensure_capable`, the connector's admission)."""
+    stored = await stored_report(storage, view)
+    if stored is None:
+        return
+    name = view.settings.permission_profile
+    profile = next((p for p in stored.report.permission_profiles if p.name == name), None)
+    if profile is None or _opens_workspace_to_tools(profile):
+        return
+    raise DmwError(
+        ErrorCode.CAPABILITY_MISMATCH,
+        "The Run's file access on its PC does not open the workspace to tools, so the file "
+        "can't be read. Choose a file access that opens it, then send the path again.",
+        details={
+            "missing": ["item_tools_workspace"],
+            "permission_profile": name,
+            "connector_id": view.attached_connector,
+        },
+    )
 
 
 def _step_route_requirements(
