@@ -14,7 +14,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import fleet, fleet_set, levels, plan, proof
+from . import confirm, fleet, fleet_set, levels, plan, proof
 from .common import (
     ROOT,
     GateError,
@@ -141,6 +141,14 @@ def parser() -> argparse.ArgumentParser:
         help="ask the fleet anew what it answered already: by default the same commit and options "
         "re-attach to the gate the fleet holds, or report its end",
     )
+    parser.add_argument(
+        "--confirm",
+        action="append",
+        metavar="JOB[#RUN]",
+        help="with the same commit and options as the gate whose lane JOB failed: run that lane "
+        "on another host than the one it failed on, a repair the fleet admits (its spec 12), and "
+        "every other lane as it is; once for each failed lane (gate_runner/confirm.py)",
+    )
     # The step of a fleet job fleet.job builds: its unit is in the environment, not in options.
     parser.add_argument("--fleet-job", action="store_true", help=argparse.SUPPRESS)
     return parser
@@ -203,6 +211,9 @@ def routed(arguments: argparse.Namespace) -> int:
     # What its checks compare with: the tip's merge base with the integration commit.
     base = None if found is None else found.change.base
     units = tuple(replace(unit, base=base) for unit in plan.units_for(request, tip, found))
+    if arguments.confirm and (arguments.local or fleet.fleet_cli() is None):
+        message = "--confirm reruns a fleet lane on another host: it needs the fleet"
+        raise GateError(message)
     if arguments.local:
         return here(units, dry_run=arguments.dry_run)
     if (cli := fleet.fleet_cli()) is None:
@@ -218,14 +229,15 @@ def routed(arguments: argparse.Namespace) -> int:
     # The gated commit holds the integration commit, so that is its merge base with it.
     units = tuple(replace(unit, revision=gated, base=integration) for unit in units)
     deadlines, again = bounds(arguments), asked_again(arguments)
+    confirms = confirm.confirmations(cli, units, arguments.confirm or (), ROOT, deadlines)
     if arguments.dry_run:
-        payload = fleet_set.gate_set(units, ROOT, deadlines, again=again)
+        payload = fleet_set.gate_set(units, ROOT, deadlines, again=again, confirms=confirms)
         print(f"Fleet set (a dry run submits nothing):\n{fleet_set.set_text(payload)}")
         return 0
     if request.purpose is not plan.Purpose.MERGE:
         # A merge gate's branches passed these as builders' gates already.
         quick_checks(tip, base)
-    code = fleet_set.run_set(cli, units, ROOT, deadlines, again=again)
+    code = fleet_set.run_set(cli, units, ROOT, deadlines, again=again, confirms=confirms)
     if code is None:
         # Said aloud to run here instead: the same units, at the same commit.
         print("The fleet's coordinator can't be reached: the gate runs on this PC.")
@@ -258,6 +270,9 @@ def proved(arguments: argparse.Namespace) -> int:
     run as one fleet job (proof.py) whose own ref fleet_set.run_set makes and deletes; without
     the fleet, here. The job runs the base's gate, so a base whose gate differs from the one this
     checkout runs is refused first (Sol r1 S1), as a gate behind origin/v2 is."""
+    if arguments.confirm:
+        message = "--confirm reruns a gate's lane, not a proof: a proof's commit changes anyway"
+        raise GateError(message)
     items = proof.proof_items(arguments.proof)
     tip = head(short=False)
     base = (

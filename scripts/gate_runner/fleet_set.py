@@ -27,8 +27,9 @@ from .plan import LANES, Purpose
 from .snapshot import held_lock
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterator, Mapping, Sequence
 
+    from .confirm import Confirmation
     from .plan import GateUnit
 
 # How long reading one ended member's answer may take once its set has ended.
@@ -67,27 +68,35 @@ def shipped_commit(units: Sequence[GateUnit], checkout: Path) -> str:
     return revision
 
 
-def gate_set(
+def gate_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identities, its repairs
     units: Sequence[GateUnit],
     checkout: Path,
     deadlines: fleet.Deadlines,
     *,
     again: str = "",
     tracks: str = fleet.GATE_REF,
+    confirms: Mapping[str, Confirmation] | None = None,
 ) -> dict[str, object]:
     """The set file for `units`: one member per unit, each checking out the set's one commit
     (shipped_commit; `checked_out` reads it back) and tracking `tracks`, with the gate's
     `deadlines`. Its id and its members' share a suffix digested from the members themselves and
     `again`, so the same plan makes the same file and another plan, or `--again`, other ids (the
-    fleet refuses an id it knows); SET_SLOT in `tracks` becomes that suffix. A merge gate's first
-    failed lane stops the rest."""
+    fleet refuses an id it knows); SET_SLOT in `tracks` becomes that suffix. A lane in `confirms`
+    is its failed job's confirming run on another host (confirm.py). A merge gate's first failed
+    lane stops the rest."""
     owner = required_owner()
     shipped = shipped_commit(units, checkout)
 
+    confirmed = confirms or {}
+
     def jobs_tracking(ref: str) -> list[dict[str, object]]:
-        return [
+        jobs = [
             fleet.job(unit, checkout, shipped=shipped, tracks=ref, deadlines=deadlines)
             for unit in units
+        ]
+        return [
+            confirmed[unit.label].applied(spec) if unit.label in confirmed else spec
+            for unit, spec in zip(units, jobs, strict=True)
         ]
 
     jobs = jobs_tracking(tracks)
@@ -211,7 +220,7 @@ def drop_ref(checkout: Path, ref: str) -> None:
     run([tool("git"), "update-ref", "-d", ref], checkout, quiet=True)
 
 
-def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two identities
+def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, its identities, its repairs
     cli: str,
     units: Sequence[GateUnit],
     checkout: Path,
@@ -219,6 +228,7 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two id
     *,
     again: str = "",
     tracks: str = fleet.GATE_REF,
+    confirms: Mapping[str, Confirmation] | None = None,
 ) -> int | None:
     """The gate's lanes as one set, waited for until the fleet ends it; then each lane's log and
     one verdict naming the lanes that failed, and those the set cancelled once one had. A gate
@@ -228,7 +238,7 @@ def run_set(  # noqa: PLR0913 - a set's lanes, where, its bounds, and its two id
     submits and deletes it when the fleet refused the set or the set has ended; when the fleet
     may hold the set (no answer), the ref stays. The gate's exit status, or None when the
     coordinator can't be reached before anything was queued."""
-    payload = gate_set(units, checkout, deadlines, again=again, tracks=tracks)
+    payload = gate_set(units, checkout, deadlines, again=again, tracks=tracks, confirms=confirms)
     shipped = checked_out(payload)
     header = payload["set"]
     assert isinstance(header, dict)  # noqa: S101 - gate_set builds it
