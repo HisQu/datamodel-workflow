@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { decodeWorkflowContent } from "../../../api/content/authoring/processContentDecoders";
-import { comparedVersions, type ItemChange } from "../../../api/content/reviewDecoders";
+import type { ItemChange } from "../../../api/content/reviewDecoders";
+import { comparedVersions } from "../diff/comparedVersions";
 import type { JsonObject } from "../../../api/http/jsonDecoding";
 import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
 import FieldChangeList from "../../items/changes/FieldChangeList";

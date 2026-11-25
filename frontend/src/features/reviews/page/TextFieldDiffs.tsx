@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { comparedVersions, type ItemChange } from "../../../api/content/reviewDecoders";
+import type { ItemChange } from "../../../api/content/reviewDecoders";
+import { comparedVersions } from "../diff/comparedVersions";
 import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
 import SourceDiff from "../../../ui/content/source/SourceDiff";
 import { definitionFieldText } from "../diff/textFields";
