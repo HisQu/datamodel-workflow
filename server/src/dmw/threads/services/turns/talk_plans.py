@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.process import TalkStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
@@ -29,6 +29,7 @@ from dmw.threads.preparation.talk_turns import (
     reviewed_agent_turn,
 )
 from dmw.threads.protocol.turns import AgentSetupKind, TurnKind
+from dmw.threads.services.thread_log.guards import require_own_route, require_writer
 from dmw.threads.services.turns.rerun_rules import withdrawn_by_rerun
 
 if TYPE_CHECKING:
@@ -106,15 +107,24 @@ async def planned_talk(
 
 
 async def due_talk(
-    content: ContentModule, loaded: LoadedThread, decision: RequestAgentTurn
+    content: ContentModule,
+    loaded: LoadedThread,
+    decision: RequestAgentTurn,
+    *,
+    serves_participants: bool,
 ) -> tuple[TalkPlan | None, str | None]:
     """The talk a due agent turn runs, and its step key: a talk requested once more, rebuilt,
-    as its resume found no session, or the one a reply handed a person's correction to."""
+    as its resume found no session, or the one a reply handed a person's correction to. That
+    one is the person's own talk, so it needs what theirs needs on the Run as it is now: write
+    access and their own route, whoever hosts it since the reply (Sol review, 25 Nov, P2)."""
     if decision.retry_talk is not None:
         return retried_talk(loaded.path, decision.retry_talk), decision.step_key
     asked = decision.correction
     if asked is None:
         return None, decision.step_key
+    requester = UserId.parse(asked.requested_by)
+    require_writer(loaded.view, requester)
+    require_own_route(loaded.view, requester, serves_participants=serves_participants)
     checked = await planned_talk(content, loaded, asked.review_entry, asked.request, None)
     return checked.plan, checked.step_key
 

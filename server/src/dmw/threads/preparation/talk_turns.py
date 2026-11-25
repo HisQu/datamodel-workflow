@@ -75,8 +75,9 @@ EARLIER_EXCHANGE: Final = "earlier_exchange@1"
 """The history method of a rebuilt talk, as `versions_used.history_preamble` names it."""
 CORRECTION_LINE: Final = (
     f"A review waits for a person on a result an earlier step's agent made. If they ask you to "
-    f"correct or change that result, call {CORRECT_RESULT_TOOL} and tell them so: after your "
-    "answer, that agent gets their message in its own session and submits a corrected result, "
+    f"correct or change that result, call {CORRECT_RESULT_TOOL} with the numbers (#) of their "
+    "messages that ask for it, and tell them so: after your answer, that agent gets those "
+    "messages in its own session and submits a corrected result, "
     "which is checked and reviewed again. If they only ask a question, answer it."
 )
 """The turn note's line of a reply that may hand a correction to the waiting review's talk."""

@@ -1556,8 +1556,10 @@ reviewed item, after any review step.
   by default"). While a review that offers a talk waits, a reply may call the DMW tool
   `correct_reviewed_result`, whatever other reply tools the Run has, unless its route is
   reported to lack tool calls; the turn note says when. Once the reply has ended, the runner
-  requests that review's talk, the person's messages verbatim as its request, planned as
-  their own talk is (`turns/talk_plans.planned_talk`): one submit path, one proposal path. A reply
+  requests that review's talk, the messages the call named verbatim as its request, planned as
+  their own talk is (`turns/talk_plans.planned_talk`), with its checks for that person on the
+  Run as it then is: one submit path, one proposal path. The named messages must be the
+  person's own, covered by the reply and newer than the review. A reply
   that only answers calls nothing, and the review keeps waiting. Anything that opens a turn
   or answers or asks a person step first ends the hand-over (`domain/path_corrections.py`).
   Chosen over giving the reply the step's submit tool, which would be a second way to record

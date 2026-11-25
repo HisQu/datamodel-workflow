@@ -239,7 +239,10 @@ class Runner:
     ) -> EntryDraft:
         """A due agent turn (`due_talk`); a correction's talk withdraws the review it answers,
         as a person's own talk does (F105)."""
-        talk, step_key = await due_talk(self._parts.content, loaded, decision)
+        serves = await self.route_sharing.serves_participants(loaded.view)
+        talk, step_key = await due_talk(
+            self._parts.content, loaded, decision, serves_participants=serves
+        )
         plan = self.plan(
             loaded,
             turn_kind=decision.turn_kind,

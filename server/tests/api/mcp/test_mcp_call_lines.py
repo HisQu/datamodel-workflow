@@ -134,7 +134,7 @@ CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
         {"change_set_id": ITEM, "head": HEAD, "candidates": 2, "tool_run_entry": None},
         {"proposed": 2},
     ),
-    "correct_reviewed_result": ({}, {"review_entry": 7}),
+    "correct_reviewed_result": ({"messages": [8]}, {"review_entry": 7, "messages": [8]}),
 }
 
 

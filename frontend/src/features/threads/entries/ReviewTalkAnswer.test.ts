@@ -38,7 +38,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(request: HumanStepRequestedPayload): Promise<void> {
-  const context = { threadId: "thread-1", overview: { projectId: "fictional-project" }, mayWrite: true, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
+  const context = { threadId: "thread-1", overview: { projectId: "fictional-project", viewer: { actions: [{ action: "request_reply", target: null, refusal: null }] } }, mayWrite: true, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 7 } as ThreadEntry, payload: request }))));
     await Promise.resolve();

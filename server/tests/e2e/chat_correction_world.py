@@ -91,13 +91,13 @@ def _corrected_in_chat(
 ) -> None:
     """The person asks in the chat; the reply hands the correction on; the talk corrects it."""
     demo = project.demo
-    demo.post(
+    message = demo.post(
         f"/threads/{thread}/messages",
         {"text": CORRECTION, "mentions": [], "client_message_id": "correction"},
     )
     reply = demo.next_start(connector, thread)
     accept_turn(connector, reply)
-    call(demo, reply, "correct_reviewed_result", {})
+    call(demo, reply, "correct_reviewed_result", {"messages": [at(message, "number")]})
     finish_agent(connector, reply, REPLY)
     talk = demo.next_start(connector, thread)
     assert at(talk, "step_key") == "extract", talk

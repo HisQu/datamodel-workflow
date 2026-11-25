@@ -43,7 +43,7 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   const definition = responseDefinition(payload.response);
   const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
   const waiting = overview.projection.open_human_step;
-  const { correction, talkKey, opening } = useTalkCorrection();
+  const { correction, talkKey, opening } = useTalkCorrection(entry.number);
   if (!answering.allowed) {
     // A step its host can't answer, as its host or anyone else reads it, says where a fork of the Run went on (walk 4 on
     // 07cdaf562: Konrad, its host, alone wasn't told).

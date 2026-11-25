@@ -28,6 +28,7 @@ import { JsonContractError } from "../../../api/http/jsonDecoding";
 import CurrentStepLink from "../page/currentStep/CurrentStepLink";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision } from "../page/viewerActions";
+import { refusalText } from "../../../ui/feedback/refusalWords";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import { StatementCorrectionContext } from "../../chatReferences";
 import TalkWithAgent from "../talk/TalkWithAgent";
@@ -212,7 +213,7 @@ function ReleaseStepAnswer({ entry, payload, part }: { entry: ThreadEntry; paylo
 function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t, i18n } = useTranslation();
   const choiceLabels = requestTranslation(payload, i18n.resolvedLanguage)?.choice_labels ?? null;
-  const { threadId } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
   const definition = responseDefinition(payload.response);
   const [comment, setComment] = useState(() => readPreparedAnswer(threadId) ?? "");
   const [choice, setChoice] = useState<string | null>(null);
@@ -238,8 +239,11 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   const ready = shown.shown === "shown" && !commentMissing && !fileMissing && (definition.kind !== "choice" || choice !== null);
   const settled = state.status === "submitting" || state.status === "succeeded";
   // Where it offers the talk, a chosen statement of the result is corrected through it, not asked about in chat (N-A).
+  // A talk runs the agent as a reply does, so module C's reply decision says who may, here as below a review (Sol review,
+  // 25 Nov, P2).
   const talks = definition.kind === "review_output" && definition.talk;
-  const { correction, talkKey, opening } = useTalkCorrection();
+  const talking = actionDecision(overview.viewer, "request_reply");
+  const { correction, talkKey, opening } = useTalkCorrection(entry.number);
 
   const send = () => {
     submit(async () => {
@@ -263,7 +267,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   return (
     <>
       <ShownReports.Provider value={shown.report}>
-        <StatementCorrectionContext.Provider value={talks && !settled ? correction : null}>
+        <StatementCorrectionContext.Provider value={talks && !settled && talking.refusal === null ? correction : null}>
           <HumanStepInputs payload={payload} edited={editedView} />
         </StatementCorrectionContext.Provider>
       </ShownReports.Provider>
@@ -313,6 +317,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
             reviewed={reviewed?.output_kind ?? null}
             result={review?.changed === true && result !== null ? sentResult(result) : null}
             disabled={settled}
+            unavailable={talking.refusal === null ? undefined : refusalText(t, talking.refusal)}
             onSent={() => { review?.markSent(); }}
           />
         ) : null}

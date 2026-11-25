@@ -10,18 +10,23 @@ MongoDB with a fake connector; fictional entries only."""
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from pydantic import ValidationError
 
 from dmw.api.mcp.tools.registry import MCP_TOOLS
 from dmw.data import ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, UserId
 from dmw.threads.domain.entries import HumanInputPayload
+from dmw.threads.domain.path_corrections import AskedCorrection
+from dmw.threads.domain.runner import RequestAgentTurn
 from dmw.threads.domain.turn_entries import AnnotationSet, TurnRequestedPayload
 from dmw.threads.protocol.turns import AgentSetupKind, TurnKind, TurnTools
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
+from dmw.threads.services.turns.talk_plans import due_talk
 from tests.support import at
 from tests.threads.batch_support import annotate_and_finish, finish, settle, started_turns
 from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS, annotation_step
@@ -39,6 +44,8 @@ from tests.threads.services.thread_actions.review_talk_support import (
 )
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.settings import ThreadSettings
     from tests.threads.support import FakeConnectorSocket, World
@@ -139,14 +146,16 @@ async def test_a_result_decision_offers_talk_and_decides_only_the_renewed_result
 
 CORRECTION: Final = "Nirgendwo ist kein Ort, sondern Fabelmann, eine Person."
 CORRECT_TOOL: Final = "correct_reviewed_result"
+QUESTION: Final = "Woher stammt die Ortsangabe?"
 
 
 async def _reply_to(
-    world: World, socket: FakeConnectorSocket, thread_id: ThreadId
-) -> tuple[dict[str, object], TurnRequestedPayload]:
-    """The host asks in the chat while the decision waits: the reply's start and request."""
-    await world.threads.conversation.append_message(
-        thread_id, text=CORRECTION, mentions=(), client_key="ask", actor=world.host
+    world: World, socket: FakeConnectorSocket, thread_id: ThreadId, text: str = CORRECTION
+) -> tuple[int, dict[str, object], TurnRequestedPayload]:
+    """The host asks in the chat while the decision waits: their message's entry number, and
+    the reply's start and request."""
+    message = await world.threads.conversation.append_message(
+        thread_id, text=text, mentions=(), client_key="ask", actor=world.host
     )
     await socket.wait_for("turn.start", count=2)
     start = started_turns(socket)[1]
@@ -157,7 +166,29 @@ async def _reply_to(
         if isinstance(entry.payload, TurnRequestedPayload)
         and entry.payload.turn_id == str(start["turn_id"])
     )
-    return start, reply
+    return message.number, start, reply
+
+
+async def _hand_on(
+    world: World, thread_id: ThreadId, start: dict[str, object], arguments: dict[str, JsonValue]
+) -> None:
+    """The reply's LLM calls the hand-over with `arguments`; a call the tool takes is recorded."""
+    session = AgentSessionKey.parse(str(at(start, "agent_session", "key")))
+    tool = MCP_TOOLS[CORRECT_TOOL]
+    context = await tool_context(world, await world.threads.runner.load(thread_id), session)
+    result = await tool.call(context, arguments)
+    await world.threads.tool_support.record_tool_call(
+        context.active,
+        ToolCallRecord(
+            tool=tool.name,
+            arguments=result.recorded_arguments,
+            outcome="ok",
+            result_summary=result.result_summary,
+            references_read=(),
+            started_at="2026-11-25T14:16:00.000+00:00",
+            duration_milliseconds=1,
+        ),
+    )
 
 
 async def test_a_correction_asked_in_the_chat_reaches_a_new_reviewed_result(
@@ -172,27 +203,12 @@ async def test_a_correction_asked_in_the_chat_reaches_a_new_reviewed_result(
     async with connected(world) as socket:
         thread_id = await _waiting_decision(world, socket, by_default)
         review_entry, _ = await waiting_request(world, thread_id)
-        start, reply = await _reply_to(world, socket, thread_id)
+        message, start, reply = await _reply_to(world, socket, thread_id)
         assert CORRECT_TOOL in reply.tools.dmw, "a reply with no tools of its own may hand it on"
 
         socket.push("turn.accepted", {"turn_id": start["turn_id"], "attempt": 1})
         await reached(world, start)
-        session = AgentSessionKey.parse(str(at(start, "agent_session", "key")))
-        tool = MCP_TOOLS[CORRECT_TOOL]
-        context = await tool_context(world, await world.threads.runner.load(thread_id), session)
-        result = await tool.call(context, {})
-        await world.threads.tool_support.record_tool_call(
-            context.active,
-            ToolCallRecord(
-                tool=tool.name,
-                arguments=result.recorded_arguments,
-                outcome="ok",
-                result_summary=result.result_summary,
-                references_read=(),
-                started_at="2026-11-25T14:16:00.000+00:00",
-                duration_milliseconds=1,
-            ),
-        )
+        await _hand_on(world, thread_id, start, {"messages": [message]})
         await finish(socket, str(start["turn_id"]))
 
         await socket.wait_for("turn.start", count=3)
@@ -223,7 +239,7 @@ async def test_a_question_in_the_chat_gets_an_answer_and_the_decision_keeps_wait
     async with connected(world) as socket:
         thread_id = await _waiting_decision(world, socket)
         review_entry, request = await waiting_request(world, thread_id)
-        start, _ = await _reply_to(world, socket, thread_id)
+        _, start, _ = await _reply_to(world, socket, thread_id)
         await finish(socket, str(start["turn_id"]))
         await settle(world, socket)
 
@@ -231,6 +247,71 @@ async def test_a_question_in_the_chat_gets_an_answer_and_the_decision_keeps_wait
         waiting_entry, waiting = await waiting_request(world, thread_id)
         assert waiting_entry == review_entry
         assert reviewed_of(waiting) == reviewed_of(request)
+
+
+async def test_a_call_after_a_plain_question_naming_no_message_of_its_asker_hands_nothing_on(
+    world: World,
+) -> None:
+    """Spec: the Sol review of 25 Nov (P2), on the same word: the hand-over names the person's
+    own messages, covered by the reply and newer than the review, that ask for the correction.
+    A reply's LLM that calls it after a plain question with none of them, an empty list or an
+    entry that is no such message, is refused: no talk runs, and the same decision waits."""
+    async with connected(world) as socket:
+        thread_id = await _waiting_decision(world, socket)
+        review_entry, _ = await waiting_request(world, thread_id)
+        _, start, _ = await _reply_to(world, socket, thread_id, QUESTION)
+        socket.push("turn.accepted", {"turn_id": start["turn_id"], "attempt": 1})
+        await reached(world, start)
+        refused_calls: list[dict[str, JsonValue]] = [
+            {},
+            {"messages": []},
+            {"messages": [review_entry]},
+        ]
+        for arguments in refused_calls:
+            with pytest.raises((DmwError, ValidationError)):
+                await _hand_on(world, thread_id, start, arguments)
+        await finish(socket, str(start["turn_id"]))
+        await settle(world, socket)
+
+        assert len(started_turns(socket)) == 2, "no talk runs after the refused calls"
+        waiting_entry, _ = await waiting_request(world, thread_id)
+        assert waiting_entry == review_entry
+
+
+async def test_a_handed_on_correction_is_its_requesters_own_talk_on_the_run_as_it_is_now(
+    world: World,
+) -> None:
+    """Spec: the Sol review of 25 Nov (P2): a correction's talk is its requester's own, so it
+    needs what their own talk needs on the Run when it is scheduled, whoever hosts it since
+    the reply: someone the host's connector does not run turns for gets none; the host does."""
+    async with connected(world) as socket:
+        thread_id = await _waiting_decision(world, socket)
+        review_entry, _ = await waiting_request(world, thread_id)
+        loaded = await world.threads.runner.load(thread_id)
+        someone = UserId.generate()
+        asked = AskedCorrection(
+            reply_entry=loaded.view.last_number,
+            review_entry=review_entry,
+            requested_by=str(someone),
+            request=CORRECTION,
+        )
+        decision = RequestAgentTurn(
+            turn_kind=TurnKind.STEP,
+            step_key=None,
+            covers=(),
+            candidate="correction",
+            requested_by=someone,
+            correction=asked,
+        )
+        with pytest.raises(DmwError) as refused:
+            await due_talk(world.content, loaded, decision, serves_participants=False)
+        assert refused.value.code is ErrorCode.PERMISSION_DENIED
+
+        own = replace(asked, requested_by=str(world.host))
+        hosts = replace(decision, requested_by=world.host, correction=own)
+        plan, step_key = await due_talk(world.content, loaded, hosts, serves_participants=False)
+        assert step_key == "annotate"
+        assert plan is not None
 
 
 @pytest.mark.parametrize("setup", [AgentSetupKind.EXTEND, AgentSetupKind.DMW_ONLY])
