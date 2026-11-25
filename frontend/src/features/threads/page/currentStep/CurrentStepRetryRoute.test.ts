@@ -68,7 +68,7 @@ async function show(route: typeof modelA | typeof modelB, runsOn: string | null 
   const overview = overviewWith(route, runsOn);
   const context = { threadId: "thread-1", overview, viewerIsHost: true, openTurn: null, stepName: () => "Extract", currentStep: { current: null }, highlightedEntry: null } as unknown as ThreadContextValue;
   const focus: StepFocusView = { current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, steps: new Map(), plans: new Map([["extract", { ...plan, runsWith: { route, own: false } }]]), waitingRequest: null, bindings: null, failedAttempt: 4 } as unknown as StepFocusView;
-  const draft = { current: focus.current, values: {}, plan: null, pending: false, change: () => undefined };
+  const draft = { current: focus.current, values: {}, plan: null, pending: false, change: () => undefined, readFailed: null, retryRead: () => undefined };
   await act(async () => {
     // Signed out: the picker reads no one's stars.
     const session = { session: { status: "signedOut" } } as unknown as SessionContextValue;
