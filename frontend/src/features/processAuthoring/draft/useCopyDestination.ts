@@ -1,7 +1,7 @@
 import { useCallback, useContext } from "react";
 import { ProjectContext } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { isOwnItem } from "./itemEdits";
+import { isOwnItem, type ItemTarget } from "./itemEdits";
 
 /** The name of `projectId` as the person's projects list it; `undefined` until that is read, and where no list is (a form shown alone). */
 export function useProjectName(projectId: string): string | undefined {
@@ -20,4 +20,15 @@ export function useCopyDestination(projectId: string, reference: string | null):
   const load = useCallback((signal: AbortSignal) => (reference === null ? Promise.resolve(true) : isOwnItem(projectId, reference, signal)), [projectId, reference]);
   const { state } = useLoad(load);
   return state.status === "loaded" && !state.value ? (name ?? null) : null;
+}
+
+/**
+ * The project a draft of `target` is saved into as a copy, as `itemEditAt` saves it: a draft the
+ * person chose to derive (F33), a copy in this project; otherwise one of an item the project
+ * doesn't hold, `unheldIn` (`useCopyDestination`). A new item, and an edit of the project's own,
+ * is no copy (review of E3 round 2, P3).
+ */
+export function targetCopyDestination(target: ItemTarget, projectName: string | undefined, unheldIn: string | null): string | null {
+  if (target.base === null) return null;
+  return target.derivation?.chosen === true ? (projectName ?? null) : unheldIn;
 }

@@ -55,7 +55,7 @@ it("answers with its own Thread's change set after a send-back, which that Threa
 // start that fails leaves no proposal outside any Run, and the next try commits once it has started.
 it("commits nothing while the step's Thread can't start, and commits once it has", async () => {
   vi.mocked(commitToChangeSet).mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-1" });
-  const before = vi.fn().mockRejectedValueOnce(new Error("no Edit an item")).mockResolvedValueOnce(undefined);
+  const before = vi.fn().mockRejectedValueOnce(new Error("no Edit an item")).mockResolvedValueOnce(null);
   const step = answeringStep(vi.fn().mockResolvedValue("thread-1"), null, before);
   await expect(step.save("fictional-project", NEW, [])).rejects.toThrow("no Edit an item");
   expect(commitToChangeSet).not.toHaveBeenCalled();

@@ -129,6 +129,10 @@
         "process_ontology_upgrade": {
           "message": "This waits on the project's move to the new DMW process ontology: the change that moves it, or items that still need fixing. The server's explanation names which.",
           "title": "Held for the DMW process ontology update"
+        },
+        "workflow_name_held": {
+          "message": "This project, or the change set you chose, already has a process schema with this name. Give the new one another name, or edit that process schema.",
+          "title": "This name is taken"
         }
       },
       "title": "Definition not valid"

@@ -177,8 +177,9 @@ export const REASONS_WITH_OWN_TEXT = {
   // a person or group not below one's highest group, whatever one holds (GS-3, `outranked`);
   // a review decision on items none of which one curates, the refusal the review serves (audit C2).
   permission_denied: ["project_access_ended", "rank", "curates_none"],
-  // A project held for its move to a new DMW process ontology: not a format problem of the item (audit B14).
-  definition_invalid: ["process_ontology_upgrade"],
+  // A project held for its move to a new DMW process ontology: not a format problem of the item (audit B14);
+  // a new Workflow or copy under a name the project or the chosen change set holds (E3, 25 Nov): another name, or edit that one.
+  definition_invalid: ["process_ontology_upgrade", "workflow_name_held"],
   // A batch's plan without an LLM for its agent steps, or a scope with nothing in it (audit C6).
   invalid_value: ["thread_settings_route", "scope"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;

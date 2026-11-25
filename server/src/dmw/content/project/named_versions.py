@@ -8,10 +8,12 @@ Within one content tree, at most one current Workflow holds a name, compared as
 written. No caller decides it:
 
 - A new Workflow under a name a current Workflow of the tree holds becomes that Workflow's
-  next version, on the version it has at the commit (WN-3a). The ID a caller chose for it is
-  dropped. Its `derived_from` stops naming versions of the item it continues: the item's
-  version line is that link (the orchestrator's choice 1 of 4 Nov), and it keeps saying where
-  the content came from.
+  next version, on the version it has at the commit (WN-3a), where its save says so
+  (`SaveIntent.CONTINUE`); one saved as new, such as a library Workflow's copy, is refused
+  with `workflow_name_held` (the orchestrator's decision of 25 Nov on E3). The ID a caller
+  chose for it is dropped. Its `derived_from` stops naming versions of the item it continues:
+  the item's version line is that link (the orchestrator's choice 1 of 4 Nov), and it keeps
+  saying where the content came from.
 - A new Workflow under a name only a pinned library's Workflow holds stays a creation: the
   project's own version of it (WN-3c), recording that library version where it derives from
   nothing else. Lists then offer it in the library's place (`workflow_offers.py`).
@@ -47,8 +49,9 @@ from dmw.content.process.definition_references import (
 from dmw.content.process.definition_rules import invalid_definitions
 from dmw.content.process.workflow_offers import offered_by_name, workflow_name_key
 from dmw.content.process.workflows import WorkflowContent
-from dmw.content.project.edit_operations import CreateItem, RemoveItem, ReplaceItem
+from dmw.content.project.edit_operations import CreateItem, RemoveItem, ReplaceItem, SaveIntent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 
@@ -76,9 +79,10 @@ def named_edits(
     edits: Sequence[ItemEdit], tree: TreeWorkflows, *, origins: Sequence[int] | None = None
 ) -> tuple[ItemEdit, ...]:
     """`edits` with each new Workflow under a held name made the holder's next version;
-    raises `DEFINITION_INVALID` with every problem. `origins`: the caller's edit each edit
-    came from, which a problem names (`derived_edits` puts the Workflows a derivation moves
-    after the caller's edits); by default, each its own."""
+    raises `DEFINITION_INVALID` with every problem, or, for one saved as new under a name the
+    tree's own Workflow holds, with rule `workflow_name_held`. `origins`: the caller's edit
+    each edit came from, which a problem names (`derived_edits` puts the Workflows a derivation
+    moves after the caller's edits); by default, each its own."""
     if not any(_writes_workflow(edit) for edit in edits):
         return tuple(edits)
     paths = [f"edits.{origin}.content.name" for origin in (origins or range(len(edits)))]
@@ -118,6 +122,16 @@ def named_edits(
             continued[edit.item_id] = holder.reference.item_id
         return _next_version(holder, content)
 
+    refused = [
+        (index, own[key])
+        for index, edit in enumerate(edits)
+        if isinstance(edit, CreateItem)
+        and isinstance(edit.content, WorkflowContent)
+        and edit.intent is SaveIntent.NEW
+        and (key := workflow_name_key(edit.content.name)) in own
+    ]
+    if refused:
+        raise _names_held(refused, paths)
     expanded = [named(index, edit) for index, edit in enumerate(edits)]
     problems = [problem for problem in expanded if isinstance(problem, DefinitionProblem)]
     if problems:
@@ -167,6 +181,30 @@ def names_merged_since(
         for holder in taken
         if holder.reference.item_id != written.reference.item_id
         and workflow_name_key(holder.name) == workflow_name_key(written.name)
+    )
+
+
+def _names_held(refused: Sequence[tuple[int, ListedWorkflow]], paths: Sequence[str]) -> DmwError:
+    """The refusal of new Workflows saved as new under names the tree's own Workflows hold:
+    `definition_invalid` with rule `workflow_name_held`, each problem at the name, and the
+    first holder's name and version, so a form names it in the reader's language."""
+    _, first = refused[0]
+    return DmwError(
+        ErrorCode.DEFINITION_INVALID,
+        f"This project already has a Workflow named “{first.name}”: give the new one "
+        "another name, or edit that Workflow.",
+        details={
+            "rule": "workflow_name_held",
+            "name": first.name,
+            "workflow": str(first.reference),
+            "problems": [
+                {
+                    "path": paths[index],
+                    "message": f"A Workflow named “{holder.name}” exists: choose another name.",
+                }
+                for index, holder in refused
+            ],
+        },
     )
 
 

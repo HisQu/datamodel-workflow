@@ -8869,6 +8869,11 @@ export interface components {
         CreateItemBody: {
             content: components["schemas"]["ItemContent"];
             /**
+             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, reason `workflow_name_held`, naming that Workflow. Other kinds ignore it.
+             * @default continue
+             */
+            intent: components["schemas"]["SaveIntent"];
+            /**
              * Item Id
              * @description An item ID the caller chose, so a definition in the same commit can pin the item (reviews.md R-8); it must be new. Omit it to get a generated one.
              */
@@ -9437,6 +9442,11 @@ export interface components {
         DeriveItemBody: {
             /** @description The changed item, of the source's kind. */
             content: components["schemas"]["ItemContent"];
+            /**
+             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, reason `workflow_name_held`, naming that Workflow. Other kinds ignore it.
+             * @default continue
+             */
+            intent: components["schemas"]["SaveIntent"];
             /**
              * Item Id
              * @description An item ID the caller chose for the copy, so it can read it back; it must be new. Omit it to get a generated one.
@@ -17363,6 +17373,14 @@ export interface components {
          * @enum {string}
          */
         RuntimeStatus: "running" | "stopped" | "unreachable";
+        /**
+         * SaveIntent
+         * @description What a new Workflow under a name one of the project's own Workflows holds is saved as
+         *     (workflow-names WN-3a; the orchestrator's decision of 25 Nov on E3): the saver says it, so
+         *     Content never turns a copy into another Workflow's version unasked.
+         * @enum {string}
+         */
+        SaveIntent: "continue" | "new";
         /** SavedStepBody */
         SavedStepBody: {
             /** Created Prompt */
@@ -39821,6 +39839,8 @@ export interface operations {
                 version?: string | null;
                 /** @description Text in the name or description. */
                 query?: string | null;
+                /** @description Only the Workflow offered under this name, compared as DMW compares Workflow names: the one a new Workflow saved under it continues. */
+                named?: string | null;
             };
             header?: {
                 "accept-language"?: string | null;

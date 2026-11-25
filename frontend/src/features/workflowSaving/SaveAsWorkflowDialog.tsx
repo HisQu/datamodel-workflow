@@ -11,7 +11,6 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ModalShell from "../../ui/overlays/ModalShell";
-import { heldWorkflow } from "./heldName";
 import { saveCandidates, type SaveCandidate } from "./saveCandidates";
 import Chip from "../../ui/feedback/Chip";
 import { stepKindText } from "../workflows/inputCards/typeWords";
@@ -40,18 +39,23 @@ interface Pick {
  * "Save as Workflow" (FR-WF-3): pick the steps and replies of this Thread's path that made
  * the better path; they are proposed as a Workflow change set, and its review opens. A name a
  * current Workflow holds saves as its next version, or as the project's version of a library's
- * (workflow-names WN-4): one line under the name says which.
+ * (workflow-names WN-4): one line under the name says which, once the name is entered, as the
+ * server finds the name's Workflow, so the dialog never compares names itself.
  */
 export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: { projectId: string; threadId: string; onClose: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const load = useCallback((signal: AbortSignal) => wholePath(threadId, signal), [threadId]);
   const { state, reload } = useLoad(load);
-  const loadOffered = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
-  const { state: offered } = useLoad(loadOffered);
   const submission = useSubmission();
   const [name, setName] = useState("");
-  const held = offered.status === "loaded" ? heldWorkflow(offered.value.workflows, name) : null;
+  const [askedName, setAskedName] = useState("");
+  const loadHeld = useCallback(
+    (signal: AbortSignal) => (askedName === "" ? Promise.resolve(null) : listWorkflows(projectId, null, signal, askedName).then((listing) => listing.workflows[0] ?? null)),
+    [projectId, askedName],
+  );
+  const { state: heldState } = useLoad(loadHeld);
+  const held = heldState.status === "loaded" && askedName === name.trim() ? heldState.value : null;
   const [picks, setPicks] = useState<Readonly<Record<number, Pick>>>({});
   const candidates = state.status === "loaded" ? saveCandidates(state.value) : [];
   const pickOf = (candidate: SaveCandidate): Pick => picks[candidate.entryNumber] ?? { picked: true, start: candidate.defaultStart };
@@ -102,6 +106,9 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
+              }}
+              onBlur={() => {
+                setAskedName(name.trim());
               }}
             />
           )}

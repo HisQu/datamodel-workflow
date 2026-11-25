@@ -113,10 +113,14 @@ export function openProjectContent(projectId: string): Promise<string> {
 }
 
 /** The Workflows of one model version (its commit), or of the latest with `null`. */
-export function listWorkflows(projectId: string, commit: string | null, signal?: AbortSignal): Promise<WorkflowListing> {
+/**
+ * The Workflows a model version offers, one per name. With `named`, only the one offered under
+ * that name as the server compares names: the Workflow a new one saved under it continues (WN-4).
+ */
+export function listWorkflows(projectId: string, commit: string | null, signal?: AbortSignal, named?: string): Promise<WorkflowListing> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows`, { version: commit }),
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows`, { version: commit, named: named ?? null }),
     signal,
     decodeResponse: decodeWorkflowListing,
   });

@@ -8,6 +8,7 @@ written, so nobody overwrites a change they did not see.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -19,6 +20,19 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId, VersionRef
 
 
+class SaveIntent(StrEnum):
+    """What a new Workflow under a name one of the project's own Workflows holds is saved as
+    (workflow-names WN-3a; the orchestrator's decision of 25 Nov on E3): the saver says it, so
+    Content never turns a copy into another Workflow's version unasked."""
+
+    CONTINUE = "continue"
+    """That Workflow's next version (`named_versions.py`): an agent's or a saved path's new
+    Workflow under a name in use."""
+    NEW = "new"
+    """A new Workflow, such as a library Workflow's copy or one made by hand: refused, with
+    `workflow_name_held`, where one of the tree's own Workflows holds the name."""
+
+
 @dataclass(frozen=True, slots=True)
 class CreateItem:
     """A new item. It gets a new item ID, or `item_id` if the caller generated one, so a
@@ -26,6 +40,8 @@ class CreateItem:
 
     content: AnyItemContent
     item_id: ItemId | None = None
+    intent: SaveIntent = SaveIntent.CONTINUE
+    """For a Workflow: what it is saved as where one of the tree's own holds its name."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +95,8 @@ class DeriveItem:
     yet."""
     item_id: ItemId | None = None
     """The copy's ID, if the caller generated one, as `CreateItem` takes it."""
+    intent: SaveIntent = SaveIntent.CONTINUE
+    """The copy's, as `CreateItem` takes it; the Workflows a derivation moves continue."""
 
 
 @dataclass(frozen=True, slots=True)

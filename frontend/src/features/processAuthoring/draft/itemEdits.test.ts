@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 it("derives a version the project holds neither in the change set nor on main, within the Workflow it is changed in (ADR-0037 D7)", async () => {
-  expect(await itemEditAt("project", "head", LIBRARY_STEP, CONTENT)).toEqual({ operation: "derive", source: "library-step@aaa", content: CONTENT, within: "root@rrr", item_id: "copy" });
+  expect(await itemEditAt("project", "head", LIBRARY_STEP, CONTENT)).toEqual({ operation: "derive", source: "library-step@aaa", content: CONTENT, within: "root@rrr", item_id: "copy", intent: "new" });
   expect(await itemEditAt("project", null, LIBRARY_STEP, CONTENT)).toMatchObject({ operation: "derive" });
 });
 
@@ -35,12 +35,12 @@ it("replaces the project's own item where it is, unless the person chose to deri
   expect(await itemEditAt("project", null, LIBRARY_STEP, CONTENT)).toEqual({ operation: "replace", item_id: "library-step", content: CONTENT, based_on: "aaa" });
   held.set("head", new Map([["library-step", "library-step@ccc"]]));
   expect(await itemEditAt("project", "head", LIBRARY_STEP, CONTENT)).toEqual({ operation: "replace", item_id: "library-step", content: CONTENT, based_on: "ccc" });
-  expect(await itemEditAt("project", null, CHOSEN, WORKFLOW)).toEqual({ operation: "derive", source: "own-workflow@aaa", content: WORKFLOW, within: "run@rrr", item_id: "copy" });
+  expect(await itemEditAt("project", null, CHOSEN, WORKFLOW)).toEqual({ operation: "derive", source: "own-workflow@aaa", content: WORKFLOW, within: "run@rrr", item_id: "copy", intent: "new" });
 });
 
 it("derives again under the same copy ID once the change set holds the copy, which the server continues (Sol R3-1)", async () => {
   held.set("head", new Map([["copy", "copy@ddd"]]));
-  expect(await itemEditAt("project", "head", CHOSEN, WORKFLOW)).toEqual({ operation: "derive", source: "own-workflow@aaa", content: WORKFLOW, within: "run@rrr", item_id: "copy" });
+  expect(await itemEditAt("project", "head", CHOSEN, WORKFLOW)).toEqual({ operation: "derive", source: "own-workflow@aaa", content: WORKFLOW, within: "run@rrr", item_id: "copy", intent: "new" });
   expect(await itemEditAt("project", "head", LIBRARY_STEP, CONTENT)).toMatchObject({ operation: "derive", item_id: "copy" });
 });
 
@@ -56,7 +56,7 @@ it("derives a library step outside a Run", async () => {
 it("saves a library item of another kind as the project's own copy, and changes that copy when saved again", async () => {
   const artifact = replacingTargetOf({ itemId: "library-artifact", reference: "library-artifact@aaa" });
   const copy = artifact.base === null ? "" : (artifact.copyAs ?? "");
-  expect(await itemEditAt("project", null, artifact, CONTENT)).toEqual({ operation: "create", item_id: copy, content: CONTENT });
+  expect(await itemEditAt("project", null, artifact, CONTENT)).toEqual({ operation: "create", item_id: copy, intent: "new", content: CONTENT });
   // An artifact's copy names its source among the artifacts it derives from (Sol R1 S4).
   const sourced = { kind: "artifact", derived_from: ["other@bbb"] } as unknown as ApiSchema<"ItemContent">;
   expect(await itemEditAt("project", null, artifact, sourced)).toMatchObject({ operation: "create", content: { derived_from: ["other@bbb", "library-artifact@aaa"] } });

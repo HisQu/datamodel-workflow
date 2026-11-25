@@ -8,7 +8,9 @@ is installed; her project "Letters of Sonstwo", which pins it as every new proje
 Quellenfeld as its contributor. Pages: the project's Workflows, its new tool, Workflow, step
 and artifact forms, an edit by hand of the DMW library's `convert_text_documents` tool, of one
 of its steps, of one of its Workflows and of one of its artifacts in that project, and the same
-tool's edit by hand prepared in DMW's own project. Fictional people and texts only.
+tool's edit by hand prepared in DMW's own project. The project holds its own Workflow
+"Straße lesen", a copy of that library Workflow, so a new Workflow named "STRASSE lesen" is
+refused as Content compares names (E3, 25 Nov). Fictional people and texts only.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ if TYPE_CHECKING:
     from dmw.seeding import DmwApiClient
 
 LIBRARY_TOOL: Final = "convert_text_documents"
+OWN_WORKFLOW: Final = "Straße lesen"
 
 
 def _library_item(api: DmwApiClient, project_id: str, kind: str, name: str | None) -> JsonValue:
@@ -74,6 +77,34 @@ def _edit_by_hand(project_id: str, item: JsonValue, item_kind: str, key: str) ->
     return f"/p/{quote(project_id, safe='@')}/threads/new?{query}"
 
 
+def _merge_own_workflow(
+    administrator: DmwApiClient, contributor: DmwApiClient, project: str, workflow: JsonValue
+) -> None:
+    """The project's own Workflow `OWN_WORKFLOW`, a copy of the library's `workflow`: Konrad
+    proposes it, the administrator approves and merges it."""
+    read = administrator.json("GET", f"/content/items/{text_at(workflow, 'reference')}")
+    definition = at(read, "definition")
+    assert isinstance(definition, dict), read
+    proposed = contributor.json(
+        "POST",
+        f"/projects/{project}/content/change-sets",
+        json_body={
+            "title": "Add the project's own reading Workflow",
+            "edits": [{"operation": "create", "content": {**definition, "name": OWN_WORKFLOW}}],
+        },
+    )
+    head = text_at(proposed, "head")
+    reviewed = f"/content/change-sets/{text_at(proposed, 'change_set', 'change_set_id')}"
+    administrator.json(
+        "POST", f"{reviewed}/decisions", json_body={"kind": "approve", "reviewed_head": head}
+    )
+    administrator.json(
+        "POST",
+        f"{reviewed}/merge",
+        json_body={"reviewed_head": head, "reason": "The project's own fictional Workflow."},
+    )
+
+
 def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     ada = first_administrator(api, ADA, setup_token)
     administrator = signed_in(api, ada)
@@ -89,6 +120,7 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     step = _library_item(administrator, project, "step", None)
     workflow = _library_item(administrator, project, "workflow", None)
     artifact = _library_item(administrator, project, "artifact", None)
+    _merge_own_workflow(administrator, signed_in(api, konrad), project, workflow)
     address = f"/p/{quote(project, safe='@')}"
     pages = {
         "workflows": f"{address}/workflows",

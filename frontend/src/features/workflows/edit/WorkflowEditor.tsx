@@ -4,11 +4,8 @@ import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
-import { listWorkflows } from "../../../api/content/workflowsApi";
 import { definitionProblemText } from "../../../errors/definitionProblems";
-import { useLoad } from "../../../shared/loading/useLoad";
-import { takenName } from "./takenName";
-import { useProjectName } from "../../processAuthoring";
+import { targetCopyDestination, useCopyDestination, useProjectName } from "../../processAuthoring";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -29,7 +26,7 @@ import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { carrying, carrySession, openedSession, placementsOf, type Placements } from "../model/carriedCopies";
 import { workflowChanges } from "../model/workflowChanges";
-import { referenceOf, settledInputs, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
+import { isSubWorkflowUse, referenceOf, settledInputs, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting, placementPorts } from "../model/workflowPorts";
 import { editorProblems } from "./editorProblems";
 import ExportsPanel from "./ExportsPanel";
@@ -187,12 +184,11 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
   // Derived within the Run's Workflow where the person chose Derive; a Workflow this project doesn't hold is derived as the root itself.
   const chosenWithin = useDerivationRoot();
   const [target] = useState<ItemTarget>(() => (base.reference === null ? { itemId: base.itemId, base: null } : { itemId: base.itemId, base: base.reference, derivation: derivationOf(chosenWithin, base.reference) }));
-  // A Workflow this save creates, new or a library's copy, under a name another of the project's own holds would become
-  // that one's next version (named versions, WN-4): the save names the clash instead (Sol E3 P2-1, P2-2).
-  const loadOffered = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
-  const { state: offered } = useLoad(loadOffered);
-  const nameTaken = offered.status === "loaded" ? takenName(offered.value.workflows, draft.name, target) : null;
-  const copyIn = useProjectName(projectId);
+  // A copy, as the save makes it (`itemEditAt`): of a Workflow this project doesn't hold, or the one the person chose to
+  // derive. An edit of the project's own Workflow is its next version, never titled a copy (review of E3 round 2, P3).
+  const projectName = useProjectName(projectId);
+  const copyOfUnheld = useCopyDestination(projectId, target.base);
+  const copyIn = targetCopyDestination(target, projectName, copyOfUnheld);
   const commits = useCallback((): readonly CommitBuilder[] => {
     sending.current = placementsOf(draft);
     // A new Workflow's first save creates it, which carries nothing; so none of its saves carries the drawer's copies deeper, only its own placements take them (Sol E3 P2-4).
@@ -285,13 +281,19 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           ref={connectSaver}
           key={stepChangeSetId ?? "new"}
           projectId={projectId}
-          defaultTitle={target.base !== null && target.derivation !== null && copyIn !== undefined ? t("workflows.edit.copyChangeSetTitle", { name: draft.name, project: copyIn }) : t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: draft.name })}
+          defaultTitle={copyIn !== null ? t("workflows.edit.copyChangeSetTitle", { name: draft.name, project: copyIn }) : t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: draft.name })}
           commits={commits}
-          blockedBy={nameTaken !== null ? t("workflows.edit.nameTaken", { name: nameTaken }) : changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : null}
+          blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : null}
           onSaved={markSaved}
           onAdded={workflowAdded}
           initialChangeSetId={stepChangeSetId}
-          notice={<p className="app-help-text text-xs">{t(problems.count > 0 ? "workflows.edit.problemsNotice" : "workflows.edit.reviewNotice")}</p>}
+          notice={
+            <>
+              <p className="app-help-text text-xs">{t(problems.count > 0 ? "workflows.edit.problemsNotice" : "workflows.edit.reviewNotice")}</p>
+              {/* A new Workflow's saves carry no copy deeper (Sol E3 P2-4): its included Workflows keep the steps they pin (review of E3 round 2, P3). */}
+              {target.base === null && draft.steps.some(isSubWorkflowUse) ? <p className="app-help-text text-xs">{t("workflows.edit.includedKeepPins")}</p> : null}
+            </>
+          }
         />
       </div>
       {drawer === null ? null : (

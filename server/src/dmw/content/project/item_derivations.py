@@ -231,7 +231,7 @@ class _Derivation:
         if held is None:
             self._walked = edit.source
             self._moved[edit.source] = self._version(item_id, content)
-            return CreateItem(content, item_id)
+            return CreateItem(content, item_id, intent=edit.intent)
         self._walked = held
         self._moved[held] = self._version(item_id, content)
         return ReplaceItem(item_id, content, based_on=held.version)

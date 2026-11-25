@@ -77,22 +77,25 @@ export function derivationOf(chosenWithin: string | null, otherwiseWithin: strin
  * item neither at that head nor on `main`. Saved again, as after a save whose answer failed,
  * it is derived again under the same copy ID, which the server continues (ADR-0037 D7).
  * Another kind's draft of a library's item, which the project can't replace, is created as
- * the project's copy under `copyAs`; a later save changes that copy.
+ * the project's copy under `copyAs`; a later save changes that copy. A form's new item or copy
+ * is saved as new: Content refuses a Workflow under a name one of the project's own holds, in
+ * the change set or on `main`, with `workflow_name_held`, instead of continuing that one (the
+ * orchestrator's decision of 25 Nov on E3).
  */
 export async function itemEditAt(projectId: string, head: string | null, target: ItemTarget, content: ApiSchema<"ItemContent">): Promise<ItemEdit> {
   const atHead = head === null ? null : await itemReferenceAt(projectId, head, target.itemId);
   if (target.base === null && atHead === null) {
-    return { operation: "create", item_id: target.itemId, content };
+    return { operation: "create", item_id: target.itemId, intent: "new", content };
   }
   const heldNowhere = async () => atHead === null && (await itemReferenceAt(projectId, null, target.itemId)) === null;
   if (target.base !== null && target.derivation !== null && (target.derivation.chosen || (await heldNowhere()))) {
-    return { operation: "derive", source: target.base, content, within: target.derivation.within, item_id: target.derivation.itemId };
+    return { operation: "derive", source: target.base, content, within: target.derivation.within, item_id: target.derivation.itemId, intent: "new" };
   }
   if (target.base !== null && target.derivation === null && target.copyAs !== undefined && atHead === null && !(await isOwnItem(projectId, target.base))) {
     // Saved again, the copy is the change set's or, once merged, main's: its next version.
     const copy = (head === null ? null : await itemReferenceAt(projectId, head, target.copyAs)) ?? (await itemReferenceAt(projectId, null, target.copyAs));
     if (copy !== null) return { operation: "replace", item_id: target.copyAs, content: copiedFrom(content, target.base), based_on: parseDocumentVersionRef(copy)?.version ?? null };
-    return { operation: "create", item_id: target.copyAs, content: copiedFrom(content, target.base) };
+    return { operation: "create", item_id: target.copyAs, intent: "new", content: copiedFrom(content, target.base) };
   }
   const shown = target.base === null ? null : parseDocumentVersionRef(target.base)?.version ?? null;
   const basedOn = (atHead === null ? null : parseDocumentVersionRef(atHead)?.version) ?? shown;

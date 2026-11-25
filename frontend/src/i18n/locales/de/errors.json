@@ -129,6 +129,10 @@
         "process_ontology_upgrade": {
           "message": "Das wartet auf die Umstellung des Projekts auf die neue DMW-Prozessontologie: auf die Änderung, die es umstellt, oder auf Elemente, die noch angepasst werden müssen. Die Erklärung des Servers sagt, worauf.",
           "title": "Wartet auf die Umstellung der DMW-Prozessontologie"
+        },
+        "workflow_name_held": {
+          "message": "Dieses Projekt oder der gewählte Änderungssatz hat schon ein Prozessschema mit diesem Namen. Geben Sie dem neuen einen anderen Namen, oder bearbeiten Sie jenes Prozessschema.",
+          "title": "Dieser Name ist vergeben"
         }
       },
       "title": "Definition ungültig"

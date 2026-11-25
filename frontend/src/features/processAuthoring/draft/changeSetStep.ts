@@ -30,17 +30,20 @@ export interface ChangeSetStep {
  * edit into that Thread's review, since a change set has one review subject (ADR-0026 D3):
  * the step then answers nothing. A save whose answer failed made its change set, so the next
  * save commits into it and answers with it, never a second one. `before` runs ahead of the
- * commit, such as starting the step's Thread, so a save that can't be answered commits nothing.
+ * commit, such as starting the step's Thread, so a save that can't be answered commits nothing;
+ * it names the step the change set answers, whose key a new change set is proposed under, so a
+ * save tried again after its proposal's response was lost finds that change set instead of
+ * opening a second one in the same Run (review of E3 round 2).
  */
-export function answeringStep(answer: (changeSetId: string) => Promise<string>, shownIn: string | null, before: () => Promise<void> = () => Promise.resolve()): ChangeSetStep {
+export function answeringStep(answer: (changeSetId: string) => Promise<string>, shownIn: string | null, before: () => Promise<AnsweredStep | null> = () => Promise.resolve(null)): ChangeSetStep {
   let unanswered: string | null = null;
   return {
     shownIn,
     save: async (projectId, choice, builders) => {
       const target: ChangeSetChoice = unanswered === null ? choice : { kind: "existing", changeSetId: unanswered };
       const reviewedIn = unanswered === null && target.kind === "existing" ? ((await getReview(target.changeSetId)).reviewSubject?.threadId ?? null) : null;
-      if (unanswered === null && (reviewedIn === null || reviewedIn === shownIn)) await before();
-      const outcome = await commitToChangeSet(projectId, target, builders);
+      const answered = unanswered === null && (reviewedIn === null || reviewedIn === shownIn) ? await before() : null;
+      const outcome = await commitToChangeSet(projectId, target, builders, answered === null ? undefined : proposalKey(answered));
       const changeSetId = outcome.kind === "proposed" ? outcome.changeSetId : unanswered;
       if (changeSetId === null) return { kind: "nothingToChange" };
       if (reviewedIn !== null && reviewedIn !== shownIn) return { kind: "answered", changeSetId, threadId: reviewedIn };
@@ -50,6 +53,17 @@ export function answeringStep(answer: (changeSetId: string) => Promise<string>, 
       return { kind: "answered", changeSetId, threadId };
     },
   };
+}
+
+/** The edit step a save answers: its Thread and the entry that asks it. */
+export interface AnsweredStep {
+  readonly threadId: string;
+  readonly entry: number;
+}
+
+/** The retry key of the one change set an edit step is answered with. */
+export function proposalKey(step: AnsweredStep): string {
+  return `edit-step-${step.threadId}-${String(step.entry)}`;
 }
 
 /**

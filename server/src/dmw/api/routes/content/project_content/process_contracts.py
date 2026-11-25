@@ -194,18 +194,26 @@ class PreparationBody(Body):
     summary="The Workflows of a model version (the latest if none is named): the library",
     responses=CONTENT_READ_RESPONSES,
 )
-async def list_workflows(
+async def list_workflows(  # noqa: PLR0913, PLR0917 - the route, its version, filters and language
     project_id: str,
     caller: Caller,
     language: RequestLanguage,
     version: VersionQuery = None,
     query: TextQuery = None,
+    named: Annotated[
+        str | None,
+        Query(
+            max_length=200,
+            description="Only the Workflow offered under this name, compared as DMW compares "
+            "Workflow names: the one a new Workflow saved under it continues.",
+        ),
+    ] = None,
 ) -> WorkflowListingBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
     listing = await caller.content.process_contracts.list_workflows(
-        model_version, text_filter=query
+        model_version, text_filter=query, named=named
     )
     # DMW's own project, which holds the library: known from its first install, also while
     # a later start reloads the library (`installed_dmw_library` is None until it ends).

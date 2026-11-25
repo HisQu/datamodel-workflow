@@ -1,0 +1,71 @@
+{
+  "seed": "staged-over-api:tests.e2e.hand_authoring_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@new-workflow"},
+        {"until": "Editing a new process schema", "within": 60000},
+        {"until": "Straße lesen", "within": 60000},
+        {"drag": "Straße lesen", "to": ".app-flow-editing", "wait": 2000},
+        {"fill": "STRASSE lesen", "selector": ".app-workflow-editor input[lang='en']"},
+        {
+          "fill": "Reads the street names of a letter.",
+          "selector": ".app-workflow-editor textarea[lang='en']",
+          "wait": 1500
+        },
+        {
+          "full": true,
+          "shot": "en-01-save-panel",
+          "until": "Included process schemas keep",
+          "wait": 1000,
+          "within": 30000
+        },
+        {"click": "Add to change set", "nth": 0, "role": "button"},
+        {
+          "full": true,
+          "shot": "en-02-name-refused",
+          "until": "This name is taken",
+          "wait": 1500,
+          "within": 60000
+        }
+      ],
+      "as": "contributor",
+      "height": 1400,
+      "locale": "en-GB",
+      "width": 1440
+    },
+    {
+      "actions": [
+        {"goto": "@new-workflow"},
+        {"until": "Neues Prozessschema in Bearbeitung", "within": 60000},
+        {"until": "Straße lesen", "within": 60000},
+        {"drag": "Straße lesen", "to": ".app-flow-editing", "wait": 2000},
+        {"fill": "STRASSE lesen", "selector": ".app-workflow-editor input[lang='en']"},
+        {
+          "fill": "Reads the street names of a letter.",
+          "selector": ".app-workflow-editor textarea[lang='en']",
+          "wait": 1500
+        },
+        {
+          "full": true,
+          "shot": "de-01-save-panel",
+          "until": "Eingebundene Prozessschemata behalten",
+          "wait": 1000,
+          "within": 30000
+        },
+        {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {
+          "full": true,
+          "shot": "de-02-name-refused",
+          "until": "Dieser Name ist vergeben",
+          "wait": 1500,
+          "within": 60000
+        }
+      ],
+      "as": "contributor",
+      "height": 1400,
+      "locale": "de-DE",
+      "width": 1440
+    }
+  ]
+}

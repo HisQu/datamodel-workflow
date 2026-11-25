@@ -5573,6 +5573,11 @@
         "description": "A new item with this content.",
         "properties": {
           "content": {"$ref": "#/components/schemas/ItemContent"},
+          "intent": {
+            "$ref": "#/components/schemas/SaveIntent",
+            "default": "continue",
+            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, reason `workflow_name_held`, naming that Workflow. Other kinds ignore it."
+          },
           "item_id": {
             "anyOf": [
               {"type": "string"},
@@ -6408,6 +6413,11 @@
           "content": {
             "$ref": "#/components/schemas/ItemContent",
             "description": "The changed item, of the source's kind."
+          },
+          "intent": {
+            "$ref": "#/components/schemas/SaveIntent",
+            "default": "continue",
+            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, reason `workflow_name_held`, naming that Workflow. Other kinds ignore it."
           },
           "item_id": {
             "anyOf": [
@@ -18963,6 +18973,12 @@
       "RuntimeStatus": {
         "enum": ["running", "stopped", "unreachable"],
         "title": "RuntimeStatus",
+        "type": "string"
+      },
+      "SaveIntent": {
+        "description": "What a new Workflow under a name one of the project's own Workflows holds is saved as\n(workflow-names WN-3a; the orchestrator's decision of 25 Nov on E3): the saver says it, so\nContent never turns a copy into another Workflow's version unasked.",
+        "enum": ["continue", "new"],
+        "title": "SaveIntent",
         "type": "string"
       },
       "SavedStepBody": {
@@ -45162,6 +45178,20 @@
               ],
               "description": "Text in the name or description.",
               "title": "Query"
+            }
+          },
+          {
+            "description": "Only the Workflow offered under this name, compared as DMW compares Workflow names: the one a new Workflow saved under it continues.",
+            "in": "query",
+            "name": "named",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only the Workflow offered under this name, compared as DMW compares Workflow names: the one a new Workflow saved under it continues.",
+              "title": "Named"
             }
           },
           {
