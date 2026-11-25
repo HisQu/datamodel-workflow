@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { expect, it } from "vitest";
-import { editIntent, newItemFormPath, preparedMessage } from "./authorChoices";
+import { askFromForm, editIntent, newItemFormPath, preparedMessage } from "./authorChoices";
 
 const t = ((key: string, values?: Record<string, unknown>) => `${key}${values === undefined ? "" : JSON.stringify(values)}`) as unknown as TFunction;
 const base = { projectId: "fictional-project", returnTo: "/workflows/new/step" };
@@ -15,6 +15,21 @@ it("opens an old form address as the edit by hand, with what it adds to a Workfl
   const item = { itemKind: "workflow", reference: "wf-1@a", name: "Model" } as const;
   expect(editIntent("fictional-project", item, null)).not.toHaveProperty("way");
   expect(editIntent("fictional-project", item, null, { way: "by_hand", carry: "step-1@b" })).toMatchObject({ kind: "edit", item: "wf-1@a", way: "by_hand", carry: "step-1@b" });
+});
+
+// Spec: the brief of 25 Nov (Johannes, 14:16, "such defects can compeltely kill the useability of the platform"): asking
+// the agent from a form carries what the person is editing now, unsaved edits included; a stored item's pinned version
+// stays named beside it, and the agent's way is the one asked for, so no way by hand leaves the draft behind.
+it("asks the agent from a stored item's form with its pinned version and the form's draft, unsaved edits included", () => {
+  const draft = { name: "Annotate", description: "Unsaved description" };
+  const asked = askFromForm("fictional-project", "/items/step-1@a", "step", "Annotate", "step-1@a", draft);
+  expect(asked).toMatchObject({ kind: "edit", item: "step-1@a", way: "with_the_agent", draft });
+  const message = preparedMessage(asked, t);
+  expect(message).toContain("authoring.ask.aboutItemDraft");
+  expect(message).toContain('"reference":"step-1@a"');
+  expect(message).toContain("Unsaved description");
+  // A new item has no version yet: its draft is all there is.
+  expect(askFromForm("fictional-project", "/workflows/new/skill", "skill", "", null, draft)).toMatchObject({ kind: "author", draft });
 });
 
 it("names the item at its exact version, or carries the draft", () => {

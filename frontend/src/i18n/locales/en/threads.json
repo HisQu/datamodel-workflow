@@ -564,8 +564,8 @@
       "editTitle": "Improve: {{name}}",
       "how": "How",
       "message": "First message",
-      "messageHint": "Sent as the Run's first message.",
       "newTitle": "New: {{name}}",
+      "noAgentWorkflow": "The agent can’t propose a {{kind}} here: this project’s DMW basis has no process schema for it. Choose another way.",
       "noEditWorkflow": "This project’s DMW basis has no “Edit an item” process schema, so this item can’t be edited by hand here. The agent can propose your change instead, as a project copy in “{{project}}” for review. Hand editing returns once the project takes a DMW basis that has the process schema.",
       "openForm": "Open the form",
       "startAgent": "Start with the agent"

@@ -120,6 +120,7 @@
   "ask": {
     "aboutDraft": "Bitte schreib dieses Element ({{kind}}) für mich und schlage es in einem Änderungssatz vor. Mein bisheriger Entwurf („{{name}}“):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}: ",
+    "aboutItemDraft": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}. Mein aktueller Entwurf davon, mit noch nicht gespeicherten Änderungen:\n\n```json\n{{draft}}\n```\n\n",
     "aboutItemWithin": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}, wie es im Prozessschema @ {{within}} verwendet wird: ",
     "button": "Agent fragen",
     "kinds": {

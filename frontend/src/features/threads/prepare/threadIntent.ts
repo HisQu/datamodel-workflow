@@ -86,6 +86,8 @@ export interface EditIntent extends IntentBase {
   readonly carry?: string;
   /** The Workflow version the item is changed in, as a Run runs it: a version the project doesn't hold is derived within it (ADR-0037 D7). */
   readonly within?: string;
+  /** The form's content as the person left it, unsaved edits included, beside the pinned `item`. */
+  readonly draft?: unknown;
 }
 
 /** Import into the project's documents (WA-12, SB-15). */

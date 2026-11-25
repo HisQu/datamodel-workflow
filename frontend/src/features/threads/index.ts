@@ -7,7 +7,7 @@ export { default as NewThreadButton } from "./list/NewThreadButton";
 export { RunMarginsContext, useRunMargins, type RunMargins } from "./page/runMargins";
 export { readPreparationAddress } from "./prepare/intentAddress";
 /** Starting work on an item (WA-11): how a form hands its draft or its item to the agent. */
-export { editIntent, useHerePath, useThreadPreparation } from "./prepare";
+export { askFromForm, editIntent, useHerePath, useThreadPreparation } from "./prepare";
 /** A document's presentation (Documents' Render): its start, and putting its Run on the person's own connector. */
 export { startPresentation } from "./prepare/startCommands";
 export { runOnOwnConnector } from "./hosting/automaticHosting";

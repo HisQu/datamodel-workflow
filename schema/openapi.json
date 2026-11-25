@@ -26508,7 +26508,7 @@
               {"$ref": "#/components/schemas/WorkflowPurpose"},
               {"type": "null"}
             ],
-            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow."
+            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow."
           },
           "reads_source_version": {
             "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
@@ -26601,6 +26601,7 @@
         "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly; built provisionally, awaiting acceptance).",
         "enum": [
           "edit_item",
+          "change_process",
           "keep_memory",
           "review_memories",
           "draft_questions",

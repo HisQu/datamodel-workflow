@@ -6,7 +6,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
-import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
+import { askFromForm, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { saveWording, changeSetName } from "../draft/saveWording";
 import { useCopyDestination, useProjectName } from "../draft/useCopyDestination";
@@ -96,11 +96,9 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
     <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <div className="flex justify-end">
-          <AppButton variant="ghost" size="sm" onClick={() => {
-            preparation.prepare(base === null
-              ? { kind: "author", projectId, returnTo: here, itemKind: "artifact", draft: artifact, name: artifact.name }
-              : editIntent(projectId, { itemKind: "artifact", name: artifact.name, reference: base.reference }, here));
-          }}>{t("authoring.artifact.withAgent")}</AppButton>
+          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "artifact", artifact.name, base?.reference ?? null, artifact)); }}>
+            {t("authoring.artifact.withAgent")}
+          </AppButton>
         </div>
         <Section title={t("authoring.artifact.about")}>
           <Field label={t("authoring.artifact.name")}>

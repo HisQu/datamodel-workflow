@@ -21684,7 +21684,7 @@ export interface components {
              * @description The listed Workflows with a step that runs this one: it is a part of them (F97).
              */
             part_of?: components["schemas"]["ParentWorkflowBody"][];
-            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow. */
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `change_process`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
@@ -21748,7 +21748,7 @@ export interface components {
          *     Workflows explicitly; built provisionally, awaiting acceptance).
          * @enum {string}
          */
-        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "present_documents";
+        WorkflowPurpose: "edit_item" | "change_process" | "keep_memory" | "review_memories" | "draft_questions" | "accept_results" | "present_documents";
         /**
          * WorkflowRole
          * @enum {string}

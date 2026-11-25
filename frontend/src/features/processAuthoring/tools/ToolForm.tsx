@@ -10,7 +10,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Section from "../../../ui/forms/Section";
 import type { CommitBuilder } from "../../changeSets";
 import { toolLanguage } from "../../items";
-import { editIntent, useHerePath, useThreadPreparation } from "../../threads";
+import { askFromForm, useHerePath, useThreadPreparation } from "../../threads";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { CheckSummary } from "../draft/DefinitionPanel";
 import { changeSetName, saveWording } from "../draft/saveWording";
@@ -70,11 +70,10 @@ function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProp
     // One column: code needs the width, in a Run's preparation as on its own page; the checks and the save follow it.
     <div className="space-y-4">
       <div className="flex justify-end">
-        <AppButton variant="ghost" size="sm" onClick={() => {
-          preparation.prepare(base === null
-            ? { kind: "author", projectId, returnTo: here, itemKind: "tool", draft: tool, name }
-            : editIntent(projectId, { itemKind: "tool", name, reference: base.reference }, here));
-        }}>{t("authoring.tool.withAgent")}</AppButton>
+        {/* The file as written, read or not: an unreadable one is still what the person asks about. */}
+        <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "tool", name, base?.reference ?? null, tool ?? text)); }}>
+          {t("authoring.tool.withAgent")}
+        </AppButton>
       </div>
       <Section title={t("authoring.tool.file")}>
         <p className="app-help-text text-xs">{t("authoring.tool.fileHint")}</p>

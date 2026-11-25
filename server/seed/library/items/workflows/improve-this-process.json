@@ -9,6 +9,7 @@
     {"kind": "check_passes", "part": "report", "step": "check"},
     {"kind": "change_set_merged", "part": "result", "step": "review"}
   ],
+  "purpose": "change_process",
   "steps": [
     {
       "input_bindings": {},

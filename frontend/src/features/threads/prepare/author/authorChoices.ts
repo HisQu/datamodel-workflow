@@ -36,6 +36,16 @@ export function editIntent(projectId: string, item: ItemAtVersion, returnTo: App
   };
 }
 
+/**
+ * "Ask the agent" from an item's form (F37, AU-2): a new item's draft, or a stored item's
+ * pinned version with the form's content beside it, unsaved edits included. The agent's way
+ * is the one asked for: nothing the person changed is left behind for a way by hand.
+ */
+export function askFromForm(projectId: string, returnTo: AppPath, itemKind: ItemKind, name: string, base: string | null, draft: unknown): ItemIntent {
+  if (base === null) return { kind: "author", projectId, returnTo, itemKind, draft, name };
+  return { ...editIntent(projectId, { itemKind, name, reference: base }, returnTo, { way: "with_the_agent" }), draft };
+}
+
 /** The item an edit intent edits, with the Workflow version it is changed in. */
 export function editedItemOfIntent(intent: EditIntent): EditedItem {
   return intent.within === undefined ? { kind: "item", reference: intent.item } : { kind: "item", reference: intent.item, within: intent.within };
@@ -64,11 +74,12 @@ export function newItemFormPath(intent: AuthorIntent): AppPath | null {
 
 /**
  * The prepared first message, ready to finish (AU-2): it names the item at its exact version,
- * so the agent reads exactly that version with `read_process_item`, or carries the form's draft.
+ * so the agent reads exactly that version with `read_process_item`, and carries the form's draft.
  */
 export function preparedMessage(intent: ItemIntent, t: TFunction): string {
   const kind = t(`authoring.ask.kinds.${intent.itemKind}`);
   if (intent.kind === "edit") {
+    if (intent.draft !== undefined) return t("authoring.ask.aboutItemDraft", { kind, name: intent.name, reference: intent.item, draft: readableJsonText(intent.draft) });
     if (intent.within !== undefined) return t("authoring.ask.aboutItemWithin", { kind, name: intent.name, reference: intent.item, within: intent.within });
     return t("authoring.ask.aboutItem", { kind, name: intent.name, reference: intent.item });
   }

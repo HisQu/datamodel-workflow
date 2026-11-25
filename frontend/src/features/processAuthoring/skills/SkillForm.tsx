@@ -6,7 +6,7 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { ItemKind } from "../../../api/content/reviewDecoders";
 import { LibraryPicker } from "../../search";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
-import { useHerePath, useThreadPreparation } from "../../threads/prepare";
+import { askFromForm, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { listedItem, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
@@ -48,7 +48,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
     <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <div className="flex justify-end">
-          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: "skill", draft: content, name: draft.name }); }}>{t("authoring.skill.withAgent")}</AppButton>
+          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "skill", draft.name, null, content)); }}>{t("authoring.skill.withAgent")}</AppButton>
         </div>
         <Section title={t("authoring.skill.about")}>
           <Field label={t("authoring.skill.name")} hint={t("authoring.skill.nameHelp")}>

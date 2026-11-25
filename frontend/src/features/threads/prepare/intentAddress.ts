@@ -79,6 +79,7 @@ function readIntent(value: unknown): ThreadIntent {
         ...editWayOf(intent),
         ...(carry === undefined ? {} : { carry }),
         ...(within === undefined ? {} : { within }),
+        ...(intent["draft"] === undefined ? {} : { draft: intent["draft"] }),
       };
     }
     case "import":

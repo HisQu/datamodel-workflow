@@ -70,6 +70,7 @@ STEP_KIND_CLASSES: Final[Mapping[str, Iri]] = {
 
 WORKFLOW_PURPOSE_CLASSES: Final[Mapping[WorkflowPurpose, Iri]] = {
     WorkflowPurpose.EDIT_ITEM: DMWP.term("EditItemWorkflow"),
+    WorkflowPurpose.CHANGE_PROCESS: DMWP.term("ChangeProcessWorkflow"),
     WorkflowPurpose.KEEP_MEMORY: DMWP.term("KeepMemoryWorkflow"),
     WorkflowPurpose.REVIEW_MEMORIES: DMWP.term("ReviewMemoriesWorkflow"),
     WorkflowPurpose.DRAFT_QUESTIONS: DMWP.term("DraftQuestionsWorkflow"),

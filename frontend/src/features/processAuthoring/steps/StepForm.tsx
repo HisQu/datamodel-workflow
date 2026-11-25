@@ -4,7 +4,7 @@ import { itemReferenceAt } from "../../../api/content/changeSetsApi";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
-import { useHerePath, useThreadPreparation } from "../../threads/prepare";
+import { askFromForm, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { saveWording, changeSetName } from "../draft/saveWording";
@@ -123,7 +123,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
             size="regular"
           />
           <span className="app-text-muted flex-1 text-xs">{t(`authoring.step.kindHints.${step.kind}`)}</span>
-          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: "step", draft: content, name: step.name }); }}>
+          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare(askFromForm(projectId, here, "step", step.name, base?.reference ?? null, content)); }}>
             {t("authoring.step.withAgent")}
           </AppButton>
         </div>
