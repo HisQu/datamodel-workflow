@@ -12179,6 +12179,11 @@ export interface components {
             /** Item Id */
             item_id: string;
             kind: components["schemas"]["ProjectItemKind"];
+            /**
+             * Library Source
+             * @description For an added Workflow or step that is the project's own version of a library item (ADR-0037 D7): the library version it derives from and is compared with.
+             */
+            library_source: string | null;
             /** Name */
             name: string;
             /**

@@ -21,7 +21,9 @@ from dmw.content.services.change_sets.change_set_reads import (
     executable_skills_between,
 )
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.project_libraries import searched_modules
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -66,6 +68,10 @@ class ProjectChangeSetReads:
             store = self._context.open_store(collection.collection_id)
             head = displayed_head_of(store, record)
             base = diff_base(store, record, head, self._context.main_branch)
+            # The libraries pinned at the base hold what a library copy is compared with (D7).
+            libraries = searched_modules(
+                self._context, CollectionVersionRef(collection.collection_id, base), store
+            )
             return ChangeSetDiff(
                 base=base,
                 head=head,
@@ -75,6 +81,7 @@ class ProjectChangeSetReads:
                     head=head,
                     codec=self._context.item_files.rdf,
                     maximum_listed_triples=self._context.maximum_listed_diff_triples,
+                    read_library_blob=libraries.read_blob,
                 ),
             )
 

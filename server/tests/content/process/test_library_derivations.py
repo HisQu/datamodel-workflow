@@ -14,6 +14,7 @@ import pytest
 
 from dmw.content.public.process import StepContent, StepUse, SubWorkflowUse
 from dmw.content.public.project import CreateItem, DeriveItem, ProjectItemKind, ReplaceItem
+from dmw.content.public.reviews import UnitChange, UnitKind
 from dmw.content.public.versioning import FileChangeKind
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -123,6 +124,54 @@ async def _derives_the_chain(content_module: ContentModule) -> None:
     assert stored.content["workflows"] == [str(root_id := workflows["Fictional root"][1].item_id)]
     assert stored.content["libraries"] == {str(library.project): str(version)}
     assert root_id != library.root.item_id
+
+
+@pytest.mark.asyncio
+async def test_a_library_copy_reads_as_a_change_of_the_library_item_it_derives_from(
+    content_module: ContentModule,
+) -> None:
+    """Spec: IM-THREAD ("what changes in readable terms"), found on 25 Nov: an edit Run's
+    review listed an edited library process schema as "new". Each copy a derivation makes is
+    a new file of the project (D7), and the review says it changes the library item: the diff
+    names that library version and compares the copy with it, so only the edited field shows,
+    and the copy's review unit is a change, not an addition."""
+    library, version = await library_with_root(content_module)
+    project = await pinning_project(
+        content_module, library, version, runs=(str(library.root.item_id),)
+    )
+
+    view = await proposed(
+        content_module,
+        project,
+        [
+            DeriveItem(
+                source=library.step,
+                content=await changed_step(content_module, library.step),
+                within=library.root,
+            )
+        ],
+    )
+
+    copies = {
+        item.item_id: item
+        for item in view.diff.items
+        if item.kind in {ProjectItemKind.STEP, ProjectItemKind.WORKFLOW}
+    }
+    assert {str(item.library_source) for item in copies.values()} == {
+        str(library.step),
+        str(library.flow),
+        str(library.root),
+    }
+    (step,) = (item for item in copies.values() if item.kind is ProjectItemKind.STEP)
+    assert step.change is FileChangeKind.ADDED
+    assert getattr(step.content, "changed_fields", None) == ("description",)
+    state = await content_module.review_marks.review_state(view.record.change_set_id)
+    unit_changes = {
+        unit.items[0].item_id: unit.change
+        for unit in state.units
+        if unit.kind is UnitKind.ITEM and unit.items and unit.items[0].item_id in copies
+    }
+    assert unit_changes == dict.fromkeys(copies, UnitChange.CHANGED)
 
 
 @pytest.mark.asyncio
