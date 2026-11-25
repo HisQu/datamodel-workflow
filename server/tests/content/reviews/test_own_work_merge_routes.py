@@ -57,11 +57,10 @@ def _team(client: TestClient) -> tuple[str, dict[str, str], str, dict[str, str],
     )
 
 
-def _create_workflow(step: str) -> dict[str, JsonValue]:
-    return {
-        "operation": "create",
-        "content": _workflow(step, "A contributor's fictional Workflow."),
-    }
+def _create_workflow(step: str, name: str = "Check a fictional draft") -> dict[str, JsonValue]:
+    """A new Workflow; one under a current Workflow's name would be its next version."""
+    content = _workflow(step, "A contributor's fictional Workflow.")
+    return {"operation": "create", "content": {**content, "name": name}}
 
 
 def _replace(
@@ -131,7 +130,10 @@ def test_an_item_curator_keeps_a_shared_workflow_and_a_tool_needs_curation(
 
     # Beside their own Workflow, the tool still waits for a curator.
     change_set, head, items = _propose(
-        client, contributor, project_id, [_tool("tool_beside"), _create_workflow(step)]
+        client,
+        contributor,
+        project_id,
+        [_tool("tool_beside"), _create_workflow(step, "Check another fictional draft")],
     )
     refused = _merge(client, contributor, change_set, head)
     _assert_problem(refused, 409, "review_approvals_missing")
