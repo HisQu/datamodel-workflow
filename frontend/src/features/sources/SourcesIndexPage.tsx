@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { isAllowed } from "../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
 import ProjectNeeded from "../../projects/ProjectNeeded";
-import { usePaneSidebar } from "../../shell/workspace";
+import { usePaneRedirect, usePaneSidebar, useWorkspace } from "../../shell/workspace";
+import { appPaths } from "../../shared/routing/appPaths";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
 import SourceConnections from "./connections/SourceConnections";
@@ -27,7 +28,10 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
   const mayImport = isAllowed(chosenProjectDecision(projects, "propose_change"));
   const sidebar = usePaneSidebar();
   const startImport = useImportPreparation();
-  // Once per visit of the address, as soon as the project allows it.
+  const { contentPlacement } = useWorkspace();
+  const redirect = usePaneRedirect();
+  // Once per visit of the address, as soon as the project allows it. With the import in a tab of its own, this tab is
+  // Documents again, so showing it once more (a reload, a theme switch) starts nothing.
   const importOpened = useRef(false);
   useEffect(() => {
     if (!importing) {
@@ -35,8 +39,9 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
     } else if (startImport !== null && !importOpened.current) {
       importOpened.current = true;
       startImport();
+      if (contentPlacement === "newTab") redirect(appPaths.sources());
     }
-  }, [importing, startImport]);
+  }, [importing, startImport, contentPlacement, redirect]);
 
   let nextStep;
   if (projects.selectedProjectId === null) {

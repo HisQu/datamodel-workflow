@@ -115,10 +115,17 @@
 }
 
 /* Hovered, the hidden-tabs count sits on the light hover surface, so it takes the text colour; FlexLayout draws
-   that surface only where a pointer hovers. */
+   that surface only where a pointer hovers. A hovered tab behind the strip stays on the band: FlexLayout gives it the
+   selected tab's text, which is dark on the light theme's dark band (1.50:1, visual review of 25 Nov), so it keeps
+   the band's text on the band's hover ground, as the top bar's controls do. */
 @media (hover: hover) {
   .app-tabs .flexlayout__tab_button_overflow:hover {
     color: var(--app-text);
+  }
+
+  .app-tabs .flexlayout__tab_button--unselected:hover {
+    color: var(--flexlayout-color-tab-unselected);
+    background: var(--app-topbar-bg-hover);
   }
 }
 

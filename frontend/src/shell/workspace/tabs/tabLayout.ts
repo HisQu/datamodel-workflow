@@ -1,4 +1,5 @@
 import { Actions, DockLocation, Model, TabNode, TabSetNode, type Action, type IJsonModel, type IJsonTabNode } from "flexlayout-react";
+import { PREPARATION_REQUEST_PARAMETER } from "../../../shared/routing/appPaths";
 import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
 import { APP_SECTIONS, sectionOfPath } from "../../appSections";
 import { isAppPath, pathnameOf, placeIn, placePathnameOf, projectOfAddress } from "../workspaceAddress";
@@ -196,7 +197,7 @@ export function tabShowing(model: Model, route: AppPath): TabNode | null {
  * where `PlaceGate` opens a section or a thing that project holds; a thing only one project holds (all but items and
  * data model versions, `thingProjects`) is that one's tab. With no tab on the place, a section's own address focuses
  * its project's newest tab of the section, as the top bar's section button does (Q3): a section page may move on
- * (`/threads` to Start work, F108).
+ * (`/threads` to Start work, F108). Work in preparation is one place per intent: opening the same import again focuses it.
  */
 export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null): TabNode | null {
   const place = placeIn(route);
@@ -204,9 +205,10 @@ export function tabOnPlace(model: Model, route: AppPath, lastProject: string | n
   if (isOutsideProjects(pathname)) return tabShowing(model, route);
   const named = projectOfAddress(route);
   const project = named ?? lastProject;
+  const identity = placeIdentity(place);
   const onPlace = tabsOf(model).filter((tab) => {
     const shown = tabPlace(tab)?.route ?? "";
-    return projectOfAddress(shown) !== null && placeIn(shown) === place;
+    return projectOfAddress(shown) !== null && placeIdentity(placeIn(shown)) === identity;
   });
   const inProject = onPlace.find((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") === project);
   const kind = thingNamedBy(pathname, search)?.kind;
@@ -215,6 +217,14 @@ export function tabOnPlace(model: Model, route: AppPath, lastProject: string | n
   const ofSection = section === null || project === null ? null
     : newestTab(model, (shown) => projectOfAddress(shown) === project && sectionOfPath(placePathnameOf(shown)) === section);
   return inProject ?? inItsOneProject ?? ofSection ?? tabShowing(model, route);
+}
+
+/** What makes two places one: a preparation is its intent, whatever Start key (`request`) each opening of it made. */
+function placeIdentity(place: AppPath): AppPath {
+  const url = new URL(place, "http://app.invalid");
+  if (thingNamedBy(url.pathname, url.search)?.kind !== "preparation") return place;
+  url.searchParams.delete(PREPARATION_REQUEST_PARAMETER);
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /** The newest open tab whose route `matches` (Q3). */

@@ -168,7 +168,8 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
       }}
       invalidateTabContentOnParentRender={false}
     />
-    {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor}>{tooltip.shown.content}</AnchoredTooltip>}
+    {/* A tab's hover card sits under its whole strip: every row of tabs and the strip's buttons stay visible. */}
+    {tooltip.shown === null ? null : <AnchoredTooltip anchor={tooltip.shown.anchor} clearOf={tooltip.shown.anchor.closest(".flexlayout__tabset_tabbar_outer")}>{tooltip.shown.content}</AnchoredTooltip>}
     </>
   );
 }
