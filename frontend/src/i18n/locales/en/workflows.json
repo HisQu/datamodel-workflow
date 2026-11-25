@@ -364,7 +364,11 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"
   },
-  "index": {"intro": "Choose a process schema in the sidebar.", "new": "Make something new"},
+  "index": {
+    "intro": "Choose a process schema in the sidebar.",
+    "making": "Making something new",
+    "new": "Make something new"
+  },
   "inputCard": {
     "edit": "Edit",
     "shownAs": "Shown as {{view}}; only {{type}} fits",
@@ -561,8 +565,11 @@
     "definition": "Show the definition",
     "display": "Display",
     "displays": {"graph": "Graph", "list": "List"},
+    "editing": "Editing this process schema",
     "expandAll": "Expand all inputs",
     "loading": "Loading the process schema…",
-    "run": "Start a Run…"
+    "run": "Start a Run…",
+    "running": "Running this process schema",
+    "runningOrEditing": "Running or editing this process schema"
   }
 }

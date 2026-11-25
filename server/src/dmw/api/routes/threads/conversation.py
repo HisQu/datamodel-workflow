@@ -9,7 +9,7 @@ from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
 
-from dmw.accounts import AccessAction, Action
+from dmw.accounts import Action
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.content.dependencies import RequestLanguage
 from dmw.api.routes.content.project_content.process_contracts import PreparedWorkflowBody
@@ -46,16 +46,9 @@ from dmw.api.routes.threads.tool_approval_bodies import (
     ToolApprovalAnswerBody,
     ToolApprovalAnsweredBody,
 )
-from dmw.api.routes.threads.workflow_choice_bodies import (
-    RecentWorkflowsBody,
-    RecentWorkflowsQuestionBody,
-    StartDecisionQuestionBody,
-    StartWorkflowsBody,
-    StartWorkflowsQuestionBody,
-)
+from dmw.api.routes.threads.workflow_choice import start_action
 from dmw.api.threads_people import run_actions
-from dmw.content.public.process import WorkflowPurpose
-from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, ThreadListing, TurnKind, fork_refusal
 
@@ -81,7 +74,7 @@ threads_router = APIRouter(tags=["threads"])
 async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -> ThreadBody:
     project = ProjectId.parse(project_id)
     workflow = VersionRef.parse(body.workflow) if body.workflow is not None else None
-    await caller.require(await _start_action(caller, project, workflow), project)
+    await caller.require(await start_action(caller, project, workflow), project)
     loaded = await caller.threads.starts.start(
         project_id=project,
         title=body.title,
@@ -112,73 +105,6 @@ async def prepare_start(
         project, VersionRef.parse(body.workflow), body.bindings, body.input_values
     )
     return PreparedWorkflowBody.of(prepared, language)
-
-
-@threads_router.post(
-    "/projects/{project_id}/threads/start-workflows",
-    summary="The Workflows a start on these bindings can follow: started from documents, "
-    "those that take them; writes nothing",
-    responses=THREAD_RESPONSES,
-)
-async def start_workflows(
-    project_id: str, body: StartWorkflowsQuestionBody, caller: Caller
-) -> StartWorkflowsBody:
-    project = ProjectId.parse(project_id)
-    await caller.require(Action.READ_PROJECT, project)
-    workflows = await caller.threads.starts.start_workflows(project, body.bindings)
-    return StartWorkflowsBody(workflows=[str(reference) for reference in workflows])
-
-
-@threads_router.post(
-    "/projects/{project_id}/threads/recent-workflows",
-    summary="Of the Workflow items named, those the project's Threads were started from, "
-    "newest start first, each once: what a Workflow list offers as recently used; writes "
-    "nothing",
-    responses=THREAD_RESPONSES,
-)
-async def recent_workflows(
-    project_id: str, body: RecentWorkflowsQuestionBody, caller: Caller
-) -> RecentWorkflowsBody:
-    project = ProjectId.parse(project_id)
-    await caller.require(Action.READ_PROJECT, project)
-    items = await caller.threads.reads.recent_workflows(
-        project, frozenset(ItemId.parse(item) for item in body.among), limit=body.limit
-    )
-    return RecentWorkflowsBody(workflows=[str(item) for item in items])
-
-
-@threads_router.post(
-    "/projects/{project_id}/threads/start-decision",
-    summary="Whether the caller may start a Run of the Workflow on these bindings: allowed, or "
-    "refused, as the start route refuses the same people, for the first permission the "
-    "Workflow's steps need that they lack, else for the start's own, with what would open it; "
-    "writes nothing",
-    responses=THREAD_RESPONSES,
-)
-async def start_decision(
-    project_id: str, body: StartDecisionQuestionBody, caller: Caller
-) -> AccessAction:
-    project = ProjectId.parse(project_id)
-    await caller.require(Action.READ_PROJECT, project)
-    workflow = VersionRef.parse(body.workflow)
-    starting = await _start_action(caller, project, workflow)
-    needs = await caller.threads.starts.needs_of(project, workflow, body.bindings.content_version)
-    # What the Workflow needs is named first: it is what the start is about, such as releasing,
-    # and a person lacking it and the start's own right learns the larger need, not the smaller
-    # one first (the orchestrator's walk 4 on 07cdaf562, l-en-03).
-    return await caller.decision(project, (*run_actions(needs), starting))
-
-
-async def _start_action(caller: Caller, project: ProjectId, workflow: VersionRef | None) -> Action:
-    """Starting a Thread needs `propose_change`; starting "Keep a memory" needs reading
-    only, because its keep step's answer is decided by the memories service, by scope
-    (ADR-0031 D5: every member may keep by default, a personal memory with reading). Its
-    Workflow is read only after the caller may read the project and it is the project's."""
-    if workflow is None:
-        return Action.PROPOSE_CHANGE
-    await caller.require(Action.READ_PROJECT, project)
-    purpose = await caller.threads.starts.purpose_of(project, workflow)
-    return Action.READ_PROJECT if purpose is WorkflowPurpose.KEEP_MEMORY else Action.PROPOSE_CHANGE
 
 
 @threads_router.get(

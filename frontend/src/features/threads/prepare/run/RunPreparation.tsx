@@ -24,7 +24,8 @@ import { entryBindings } from "./entrySelection";
 import { runTitle } from "./runTitle";
 import StartPlan from "./StartPlan";
 import { startBlockers } from "./startBlockers";
-import { useFreeStartCheck, useStartCheck } from "./startCheck";
+import { useFreeStartCheck, useStartCheck, useStartHold, withHold } from "./startCheck";
+import StartHoldNotice from "./StartHoldNotice";
 import { useFocusOnInputs } from "./useFocusOnInputs";
 import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
@@ -167,7 +168,11 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workflowStart = useStartCheck(projectId, bindings, workflow?.reference ?? null);
   // Without a Workflow it is a free Run, which needs the project's Propose (audit C4).
   const freeStart = useFreeStartCheck(projectId);
-  const startDecision = workflow === null ? freeStart : workflowStart;
+  // A project held for the process ontology update holds every Run but an edit of an item it names, which only the
+  // start can tell (`require_runnable`): said before Start (E2-V2; Sol's round on de7371b62, S3).
+  const hold = useStartHold(projectId);
+  const chosenStart = workflow === null ? freeStart : workflowStart;
+  const startDecision = workflow?.purpose === "edit_item" ? chosenStart : withHold(chosenStart, hold.state, hold.reload);
   const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;
   // A free Thread may work on documents; a Workflow takes them where it binds a subject (F99).
   const takesEntries = workflow === null || (plan?.inputs.some((input) => input.binding === "subject") ?? false);
@@ -231,6 +236,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   return (
     <StartRoutesContext.Provider value={routes}>
     <div className="space-y-5">
+      {startDecision.status === "held" ? <StartHoldNotice hold={startDecision.hold} onRecheck={hold.reload} /> : null}
       <WorkflowChoice
         projectId={projectId}
         listing={listing.value === null ? null : { ...listing.value, workflows }}
@@ -277,7 +283,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       <div ref={startRef} className="flex flex-wrap items-center justify-end gap-3">
         {missing === null ? null : <p id={`${requestKey}-missing`} className={FORM_HELP_TEXT_CLASS}>{missing}</p>}
         {lacksLlm ? <ConnectorSetupButton inline={true} /> : null}
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing || !ready || startDecision.status !== "clear"} aria-describedby={missing === null ? undefined : `${requestKey}-missing`}>
+        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing || !ready || startDecision.status !== "clear"} unavailable={startDecision.status === "held" ? t("threads.prepare.hold.start") : undefined} aria-describedby={missing === null ? undefined : `${requestKey}-missing`}>
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
       </div>

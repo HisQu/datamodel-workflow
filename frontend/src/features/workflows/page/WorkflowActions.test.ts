@@ -9,22 +9,31 @@ import { chosenProject, inProjects } from "../../../projects/projectContextFixtu
 import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import WorkflowActions from "./WorkflowActions";
 
-const dialogs = vi.hoisted(() => ({
+const dialogs = vi.hoisted((): { prepare: ReturnType<typeof vi.fn>; starting: { current: unknown } } => ({
   prepare: vi.fn(),
+  /** The start route's decision on running this Workflow; `null`: not known yet. */
+  starting: { current: null },
 }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }), Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey }));
-vi.mock("../../threads/prepare", async (original) => ({ ...await original<object>(), useThreadPreparation: () => ({ prepare: dialogs.prepare }) }));
+// The key, and the action a refusal names, so a test sees which action the sentence is about.
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { action?: string }) => (values?.action === undefined ? key : `${key}(${values.action})`), i18n: { resolvedLanguage: "en" } }), Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey }));
+vi.mock("../../threads/prepare", async (original) => ({ ...await original<object>(), useThreadPreparation: () => ({ prepare: dialogs.prepare }), useEntryStartDecision: () => dialogs.starting.current }));
 
 const REFERENCE = "01a15806-0000-7000-8000-000000000001@b02d5cd6a6548a048db75c2bf57e130ceaa6f9ff";
 let container: HTMLDivElement;
 let root: Root;
 
 const ALLOWED: Decision<AccessRefusal> = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
-const READER: Decision<AccessRefusal> = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: false }, projectId: "fictional-project" };
+const READER: Decision<AccessRefusal> = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: ["Fictional Curator"], canRequest: false }, projectId: "fictional-project" };
+const MAY_NOT_RELEASE: Decision<AccessRefusal> = { ...READER, remedy: { needs: "release", holders: [], deciders: ["Fictional Curator"], canRequest: false } };
+
+/** How often `text` shows in the actions. */
+const count = (text: string): number => container.textContent.split(text).length - 1;
 const OWN_PROJECT: ProjectSummary = { projectId: "fictional-own", name: "Fictional own project", installationOwned: false, basis: null };
 
-/** The actions in the fictional project, where the person's decision on proposing a change is `proposing`. */
-async function show(proposing: Decision<AccessRefusal>, core = false): Promise<void> {
+/** The actions in the fictional project, where the person's decision on proposing a change is `proposing`, and on
+ * starting this Workflow `starting`. */
+async function show(proposing: Decision<AccessRefusal>, core = false, starting: Decision<AccessRefusal> = proposing): Promise<void> {
+  dialogs.starting.current = starting;
   const decisions: AccessDecisions = new Map([["propose_change", proposing]]);
   const chosen = chosenProject("fictional-project", decisions);
   const loaded = chosen.selectedProject?.status === "loaded" ? chosen.selectedProject.value : null;
@@ -101,16 +110,34 @@ it("edits in a Thread by preparing the agent's Thread on this Workflow version (
   });
 });
 
-// Spec: IM-PROJECTS 24 Nov ("a control that cannot work where it stands is not offered there") and P-B: a person who
-// may not propose changes sees the edits locked with what they need; Run stays, its preparation asks the server.
-it("locks the edits with the permission they need where the person may not propose changes (GS-8)", async () => {
+// Spec: IM-PROJECTS 24 Nov ("a control that cannot work where it stands is not offered there"), GS-8 and the image
+// review of 25 Nov (E2-V1): a person who may neither start this Workflow nor propose changes, the server refusing both
+// for the same permission (`_start_action`), reads one sentence naming both, never a Run that would be refused.
+it("says once that running and editing need the permission the person lacks, offering neither (GS-8, E2-V1)", async () => {
   await show(READER);
-  expect(button("workflows.view.run").getAttribute("aria-disabled")).toBeNull();
-  for (const label of ["workflows.edit.open", "workflows.edit.inThread"]) {
-    expect(button(label).getAttribute("aria-disabled")).toBe("true");
-    await act(async () => { button(label).click(); await Promise.resolve(); });
-  }
-  expect(dialogs.prepare).not.toHaveBeenCalled();
+  expect(container.querySelectorAll("button[aria-disabled]")).toHaveLength(0);
+  expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).not.toContain("workflows.view.run");
+  expect(count("refusals.blocked.needFor(workflows.view.runningOrEditing)")).toBe(1);
+  expect(count("refusals.blocked.needFor")).toBe(1);
+  expect(count("refusals.blocked.canAdd")).toBe(1);
+});
+
+// Spec: E2-V1 and Sol's round on de7371b62 (S5): a Run refused for another permission than the edits, such as releasing,
+// says its own sentence, with no locked button whose hover covers the graph's toolbar.
+it("says separately what running and editing each need where they lack different permissions (E2-V1)", async () => {
+  await show(READER, false, MAY_NOT_RELEASE);
+  expect(container.querySelectorAll("button")).toHaveLength(0);
+  expect(count("refusals.blocked.needFor(workflows.view.running)")).toBe(1);
+  expect(count("refusals.blocked.needFor(workflows.view.editing)")).toBe(1);
+});
+
+// Spec: ADR-0031 D5 ("Keep a memory" starts with reading) and E2-V1: Run stays where the server admits its start,
+// and the edits the person may not make are one sentence in their place.
+it("keeps Run where the start is admitted and says why the edits are not (E2-V1)", async () => {
+  await show(READER, false, ALLOWED);
+  expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).toEqual(["workflows.view.run"]);
+  expect(count("refusals.blocked.needFor(workflows.view.editing)")).toBe(1);
+  expect(count("refusals.blocked.needFor")).toBe(1);
 });
 
 // Spec: IM-PROJECTS (the DMW core is read-only for now; F107 addendum) and E1's core recovery: DMW's own project

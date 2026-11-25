@@ -4440,6 +4440,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/start-hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What holds every new Run in the project, as the start route refuses one for it: the move to the DMW process ontology 1.0.0, with the items it names and the open system change it waits for; null where nothing holds it; writes nothing */
+        get: operations["start_hold_api_projects__project_id__threads_start_hold_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/start-preparation": {
         parameters: {
             query?: never;
@@ -18124,6 +18141,24 @@ export interface components {
             bindings: components["schemas"]["ThreadBindings"];
             /** Workflow */
             workflow: string;
+        };
+        /** StartHoldBody */
+        StartHoldBody: {
+            /**
+             * Change Set Id
+             * @description The open system change it waits for, where one is open: who may merge it is that change set's review's to say.
+             */
+            change_set_id: string | null;
+            /**
+             * Items
+             * @description The items the hold names, as a refused start names them.
+             */
+            items: string;
+            /**
+             * Waits For Curators
+             * @description The project's curators change the named items first; otherwise it waits for its move, the open system change, to merge.
+             */
+            waits_for_curators: boolean;
         };
         /** StartPreparationBody */
         StartPreparationBody: {
@@ -44513,6 +44548,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccessAction"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    start_hold_api_projects__project_id__threads_start_hold_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartHoldBody"] | null;
                 };
             };
             /** @description No valid session: `authentication_required`. */

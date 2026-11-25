@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.public.process import StepPlan
+    from dmw.content.public.services import StartHold
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.threads.domain.capability_basis import RouteUnavailability
     from dmw.threads.domain.entries import ThreadEntry
@@ -302,6 +303,10 @@ class ThreadReads:
         return await self._context.storage.threads.recent_workflow_items(
             project_id, among, limit=min(max(limit, 1), RECENT_WORKFLOWS_LIMIT)
         )
+
+    async def start_hold(self, project_id: ProjectId) -> StartHold | None:
+        """What holds every new Run in the project, as a start is refused for it (V21)."""
+        return await self._context.content.process_ontology.start_hold(project_id)
 
     async def listing(self, thread_id: ThreadId) -> ThreadListing | None:
         """One Thread's list line; `None` while its start is still being written."""
