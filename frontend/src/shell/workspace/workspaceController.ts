@@ -185,17 +185,11 @@ export class WorkspaceController {
     }
     const tab = tabById(this.model, from) ?? activeTab(this.model);
     if (tab === null) return;
-    // A link to content opens its page once: a tab already on it is focused, as at the start.
-    const open = placement === "content" ? tabShowing(this.model, route) : null;
-    if (open !== null) { this.model.doAction(selectTab(open.getId())); return; }
-    // A tab's place corrected (`replace`: a project-less address found its project, `PlaceGate`) that another tab already
-    // shows: that tab is focused and this one goes, so one place has one tab (IM-SHELL).
-    const shownElsewhere = placement === "active" && replace ? tabShowing(this.model, route) : null;
-    if (shownElsewhere !== null && shownElsewhere !== tab) {
-      this.model.doAction(selectTab(shownElsewhere.getId()));
-      this.model.doAction(deleteTab(tab.getId()));
-      return;
-    }
+    // A link to content opens its page once, as at the start; a tab's place corrected (`replace`: a project-less address
+    // found its project, `PlaceGate`) that another tab shows gives way to it: one place, one tab (IM-SHELL).
+    const corrected = placement === "active" && replace;
+    const open = placement === "content" || corrected ? tabShowing(this.model, route) : null;
+    if (open !== null && open !== (corrected ? tab : null)) { this.model.doAction(selectTab(open.getId())); if (corrected) this.model.doAction(deleteTab(tab.getId())); return; }
     switch (this.contentOpening.resolve(placement)) {
       case "active":
         this.navigateTab(tab, route, replace);
