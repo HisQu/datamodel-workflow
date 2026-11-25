@@ -10,16 +10,9 @@
         {"click": "By hand", "wait": 500},
         {"click": "Open the form", "role": "button", "wait": 1000},
         {"until": "Tool file", "within": 60000},
-        {
-          "full": true,
-          "shot": "en-03-new-tool-form",
-          "until": "No problems",
-          "wait": 1500,
-          "within": 60000
-        },
+        {"shot": "en-03-new-tool-form", "until": "No problems", "wait": 1500, "within": 60000},
         {"goto": "@new-workflow"},
         {
-          "full": true,
           "shot": "en-04-new-workflow",
           "until": "Editing a new process schema",
           "wait": 2500,
@@ -27,24 +20,21 @@
         },
         {"goto": "@library-tool-edit"},
         {
-          "full": true,
           "shot": "en-05-library-tool-copy",
-          "until": "becomes a copy",
+          "until": "become a copy",
           "wait": 2500,
           "within": 60000
         },
         {"goto": "@library-step-edit"},
         {
-          "full": true,
           "shot": "en-06-library-step-copy",
-          "until": "becomes a copy",
+          "until": "become a copy",
           "wait": 2500,
           "within": 60000
         },
         {"respond": "/content.workflows/", "with": "hand-authoring/no-edit-workflow.json"},
         {"goto": "@library-tool-edit"},
         {
-          "full": true,
           "shot": "en-07-no-edit-workflow",
           "until": "goes straight into a change set",
           "wait": 2500,
@@ -52,6 +42,7 @@
         }
       ],
       "as": "contributor",
+      "height": 1400,
       "locale": "en-GB",
       "width": 1440
     },
@@ -65,31 +56,19 @@
           "within": 60000
         },
         {"click": "Letters of Sonstwo", "role": "button", "wait": 1500},
-        {
-          "full": true,
-          "shot": "en-09-core-edit-moved",
-          "until": "becomes a copy",
-          "wait": 2500,
-          "within": 60000
-        }
+        {"shot": "en-09-core-edit-moved", "until": "become a copy", "wait": 2500, "within": 60000}
       ],
       "as": "administrator",
+      "height": 1400,
       "locale": "en-GB",
       "width": 1440
     },
     {
       "actions": [
         {"goto": "@new-tool"},
-        {
-          "full": true,
-          "shot": "de-01-new-tool-form",
-          "until": "Werkzeugdatei",
-          "wait": 3000,
-          "within": 60000
-        },
+        {"shot": "de-01-new-tool-form", "until": "Werkzeugdatei", "wait": 3000, "within": 60000},
         {"goto": "@library-tool-edit"},
         {
-          "full": true,
           "shot": "de-02-library-tool-copy",
           "until": "zu einer Kopie",
           "wait": 2500,
@@ -97,6 +76,7 @@
         }
       ],
       "as": "contributor",
+      "height": 1400,
       "locale": "de-DE",
       "width": 1440
     }

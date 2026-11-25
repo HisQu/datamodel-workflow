@@ -57,35 +57,34 @@ function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProp
   const problems = reading.status === "loaded" && reading.value.kind === "problems" ? reading.value.problems : null;
   const name = tool?.name ?? "";
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="space-y-4">
-        <div className="flex justify-end">
-          <AppButton variant="ghost" size="sm" onClick={() => {
-            preparation.prepare(base === null
-              ? { kind: "author", projectId, returnTo: here, itemKind: "tool", draft: tool, name }
-              : editIntent(projectId, { itemKind: "tool", name, reference: base.reference }, here));
-          }}>{t("authoring.tool.withAgent")}</AppButton>
-        </div>
-        <Section title={t("authoring.tool.file")}>
-          <p className="app-help-text text-xs">{t("authoring.tool.fileHint")}</p>
-          <SourceView
-            label={t("authoring.tool.file")}
-            language={toolLanguage(tool?.runtime ?? (text.startsWith("//") ? "node" : "python"))}
-            value={text}
-            presentation="full"
-            onChange={setText}
-            error={problems === null ? undefined : t("authoring.tool.notATool", { problems: problems.join(" ") })}
-          />
-        </Section>
+    // One column: code needs the width, in a Run's preparation as on its own page; the checks and the save follow it.
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <AppButton variant="ghost" size="sm" onClick={() => {
+          preparation.prepare(base === null
+            ? { kind: "author", projectId, returnTo: here, itemKind: "tool", draft: tool, name }
+            : editIntent(projectId, { itemKind: "tool", name, reference: base.reference }, here));
+        }}>{t("authoring.tool.withAgent")}</AppButton>
       </div>
-      <div className="space-y-4">
-        {reading.status === "failed" ? <LoadStatus state={reading} loadingLabel={t("authoring.check.checking")} /> : null}
-        {tool === null ? (
-          <p className="app-help-text text-xs" aria-live="polite">{reading.status === "loading" ? t("authoring.check.checking") : t("authoring.tool.blocked")}</p>
-        ) : (
+      <Section title={t("authoring.tool.file")}>
+        <p className="app-help-text text-xs">{t("authoring.tool.fileHint")}</p>
+        <SourceView
+          label={t("authoring.tool.file")}
+          language={toolLanguage(tool?.runtime ?? (text.startsWith("//") ? "node" : "python"))}
+          value={text}
+          presentation="full"
+          onChange={setText}
+          error={problems === null ? undefined : t("authoring.tool.notATool", { problems: problems.join(" ") })}
+        />
+      </Section>
+      {reading.status === "failed" ? <LoadStatus state={reading} loadingLabel={t("authoring.check.checking")} /> : null}
+      {tool === null ? (
+        <p className="app-help-text text-xs" aria-live="polite">{reading.status === "loading" ? t("authoring.check.checking") : t("authoring.tool.blocked")}</p>
+      ) : (
+        <div className="grid items-start gap-4 md:grid-cols-2">
           <ToolSave projectId={projectId} base={base} target={target} tool={tool} connectSaver={connectSaver} onSaved={markSaved} />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
