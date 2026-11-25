@@ -4,8 +4,8 @@ P-7): a project's pages, newest first, and one page.
 A page is a tool's work, so the browser runs it only sandboxed: its own content policy
 puts it in a unique origin that may run its inline scripts and styles and load nothing,
 and only this app may frame it. The web app opens it from the output entry of its Run, in a
-tab of its own, where the same policy holds. No `from __future__ import annotations`: FastAPI reads route
-annotations at runtime.
+tab of its own, where the same policy holds. No `from __future__ import annotations`: FastAPI
+reads route annotations at runtime.
 """
 
 from datetime import datetime
