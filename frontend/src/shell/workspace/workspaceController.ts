@@ -107,7 +107,7 @@ export class WorkspaceController {
       contentPlacement,
       tab,
       isActive,
-      open: (route, options) => { this.open(tab, route, options?.placement ?? "active", options?.replace === true); },
+      open: (route, options) => { this.open(tab, route, options?.placement ?? "active", options?.replace === true, options?.focusSameWork === true); },
       addressOf: (route) => addressFrom(this.projectOfTab(tab), route),
       close: () => { this.close(tab); },
       setTitle: (title) => { this.setTitle(tab, title); },
@@ -178,7 +178,7 @@ export class WorkspaceController {
   // ---- Commands -------------------------------------------------------------------------
   readonly setContentOpensInNewTab = (inNewTab: boolean): void => { this.contentOpening.set(inNewTab); };
 
-  open(from: TabId, opened: AppPath, placement: Placement, replace = false): void {
+  open(from: TabId, opened: AppPath, placement: Placement, replace = false, focusSameWork = false): void {
     const route = addressFrom(this.projectOfTab(from), opened);
     if (!this.browser.isWorkspacePath(route)) {
       this.leaveFor(route, false, null);
@@ -187,7 +187,7 @@ export class WorkspaceController {
     const tab = tabById(this.model, from) ?? activeTab(this.model);
     if (tab === null) return;
     // A link to content opens its page once: a tab already on it is focused, as at the start.
-    const open = placement === "content" ? tabOnPlace(this.model, route, this.lastActiveProject ?? readLastProject()) : null;
+    const open = placement === "content" ? tabOnPlace(this.model, route, this.lastActiveProject ?? readLastProject(), focusSameWork) : null;
     if (open !== null) { this.model.doAction(selectTab(open.getId())); return; }
     switch (this.contentOpening.resolve(placement)) {
       case "active":

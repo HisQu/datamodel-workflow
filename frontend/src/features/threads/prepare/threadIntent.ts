@@ -137,6 +137,8 @@ export interface PrepareOptions {
   readonly placement?: "beside";
   /** Become the tab's current place instead of a step after it, as `/threads` does (F108). */
   readonly inPlace?: boolean;
+  /** A tab already preparing the same work is focused instead of opening another: work a person prepares once (the import). */
+  readonly focusSameWork?: boolean;
 }
 
 export interface ThreadPreparation {

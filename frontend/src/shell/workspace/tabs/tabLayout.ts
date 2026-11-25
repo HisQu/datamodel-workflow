@@ -197,19 +197,19 @@ export function tabShowing(model: Model, route: AppPath): TabNode | null {
  * where `PlaceGate` opens a section or a thing that project holds; a thing only one project holds (all but items and
  * data model versions, `thingProjects`) is that one's tab. With no tab on the place, a section's own address focuses
  * its project's newest tab of the section, as the top bar's section button does (Q3): a section page may move on
- * (`/threads` to Start work, F108). Work in preparation is one place per intent: opening the same import again focuses it.
+ * (`/threads` to Start work, F108). With `focusSameWork`, work in preparation is one place per intent: the import opened again focuses its tab.
  */
-export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null): TabNode | null {
+export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null, focusSameWork = false): TabNode | null {
   const place = placeIn(route);
   const { pathname, search } = new URL(place, "http://app.invalid");
   if (isOutsideProjects(pathname)) return tabShowing(model, route);
   const named = projectOfAddress(route);
   const project = named ?? lastProject;
-  const identity = placeIdentity(place);
+  const identityOf = (shown: AppPath) => (focusSameWork ? placeIdentity(shown) : shown);
   const shownPlace = (tab: TabNode) => placeIn(tabPlace(tab)?.route ?? "");
-  // A tab on the exact place first: a restored layout may hold two preparations of the same work.
+  // A tab on the exact place first: the work may be prepared in two tabs, as a fresh draft is.
   const onPlace = tabsOf(model)
-    .filter((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") !== null && placeIdentity(shownPlace(tab)) === identity)
+    .filter((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") !== null && identityOf(shownPlace(tab)) === identityOf(place))
     .sort((a, b) => Number(shownPlace(b) === place) - Number(shownPlace(a) === place));
   const inProject = onPlace.find((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") === project);
   const kind = thingNamedBy(pathname, search)?.kind;

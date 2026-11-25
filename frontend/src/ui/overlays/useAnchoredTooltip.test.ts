@@ -235,13 +235,11 @@ it("keeps the shown tooltip while the pointer crosses another of its elements to
   if (surface === null) throw new Error("Missing tooltip surface");
   vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 20, 100, 60));
   vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 50, 100, 30));
-  const down = { clientX: 50, clientY: 35, movementX: 0, movementY: 3 };
-  await step(() => {
-    upper.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: lower, ...down }));
-    lower.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: upper, ...down }));
-    lower.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, ...down }));
-  });
+  // The crossing's own events say nothing of the direction (Sol r2 S1): the pointer's moves before it do.
+  await track(upper, { clientX: 50, clientY: 30 });
+  await step(() => { lower.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 50, clientY: 35 })); });
+  await move(upper, lower, { clientX: 50, clientY: 35 });
   expect(shown()).toBe("hovered note");
-  await step(() => { lower.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 54, clientY: 35, movementX: 4, movementY: 0 })); });
+  await track(lower, { clientX: 54, clientY: 35 });
   expect(shown()).toBe("lower note");
 });

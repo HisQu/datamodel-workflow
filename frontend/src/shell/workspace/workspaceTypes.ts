@@ -55,6 +55,8 @@ export interface OpenOptions {
   readonly placement: Placement;
   /** With `active`: become this tab's current place instead of adding a step to its history. */
   readonly replace?: boolean;
+  /** With `content`: a tab preparing the same work, whatever its Start key, is focused instead; its opener decides (the import). */
+  readonly focusSameWork?: boolean;
 }
 
 export interface Workspace {
