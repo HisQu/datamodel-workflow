@@ -232,6 +232,16 @@ class OpenHumanStep:
 
 
 @dataclass(frozen=True, slots=True)
+class StepRequest:
+    """A step's latest request: the entry its current attempt starts at (W-22), and the
+    values that attempt ran with, as its turn recorded them: an agent turn's input values,
+    a tool turn's parameters; none for a human step's."""
+
+    entry: int
+    values: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
+
+
+@dataclass(frozen=True, slots=True)
 class StepProgress:
     state: StepProgressState
     automatic_eligible: bool
@@ -349,7 +359,7 @@ class PathView:
     """Every `run_tool` call of this path, open or finished, in the order asked (WD-4 L-2a)."""
     """Turn ID → each tool run an agent's `run_tool` call asked for that has not finished;
     these run inside their agent turn, beside `open_turn` (W2-6)."""
-    step_requests: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
+    step_requests: Mapping[str, StepRequest] = field(default_factory=lambda: MappingProxyType({}))
     """Step key → its latest request entry, of the Workflow followed now: where its current
     attempt starts (W-22)."""
     change_set_outcomes: Mapping[str, NoticedOutcome] = field(
@@ -381,6 +391,14 @@ class PathView:
         values = self.run_values
         return {} if values is None or values.step_key != step_key else values.values
 
+    def retried_values(self, step_key: str) -> Mapping[str, JsonValue]:
+        """The values a failed step's attempt ran with, which its retry takes again where
+        nothing given since changes them (#230 review P2-04); none for another step."""
+        progress, request = self.step_progress.get(step_key), self.step_requests.get(step_key)
+        if progress is None or request is None or progress.state is not StepProgressState.FAILED:
+            return MappingProxyType({})
+        return request.values
+
     def attempt_output(self, step_key: str, part: str) -> PartOutput | None:
         """The part's latest output, if the step's current attempt made it (`_of_attempt`)."""
         output = self.outputs.get((step_key, part))
@@ -405,7 +423,7 @@ class PathView:
     def attempts_calls(self) -> dict[str, list[ToolCall]]:
         """Step key → the `run_tool` calls of its current attempt, in the order asked: those
         whose agent turn its latest request started (L2-C2); a reply's call is no step's."""
-        steps = {entry: key for key, entry in self.step_requests.items()}
+        steps = {request.entry: key for key, request in self.step_requests.items()}
         grouped: dict[str, list[ToolCall]] = {}
         for call in self.tool_calls:
             step_key = steps.get(call.agent_request) if call.agent_request is not None else None
@@ -417,4 +435,4 @@ class PathView:
         """An output is the step's current attempt's when it came after the step's latest
         request: never an earlier attempt's (W-22), and none before a request."""
         requested = self.step_requests.get(step_key)
-        return requested is not None and output.entry > requested
+        return requested is not None and output.entry > requested.entry

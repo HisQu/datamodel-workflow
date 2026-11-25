@@ -403,7 +403,7 @@ def step_details(  # noqa: PLR0913 - the fold, its steps, and what the turns' re
             kept_calls = calls[:room]
             room -= len(kept_calls)
             attempt = StepAttempt(
-                request_entry=requested,
+                request_entry=requested.entry,
                 outputs=[projected_value(part, output) for part, output in kept],
                 outputs_omitted=len(outputs) - len(kept),
                 tool_runs=[_projected_run(call, folded, waits, turn_states) for call in kept_calls],

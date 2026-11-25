@@ -15,10 +15,10 @@ from dmw.content.public.process import (
     LiteralText,
     PinnedItemSelector,
     ValueKind,
-    at_step,
     given_value_problems,
     listed_references,
     picked_reference,
+    run_value_inputs,
     step_values,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -40,7 +40,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.given_tools import given_tools_line
 from dmw.threads.preparation.rendering import structured_output_text
-from dmw.threads.preparation.wiring_facts import wiring_facts
+from dmw.threads.preparation.wiring_facts import run_given_values, wiring_facts
 from dmw.threads.protocol.tool_turns import tool_value_digest
 
 if TYPE_CHECKING:
@@ -281,7 +281,14 @@ async def fitted_inputs(  # noqa: PLR0913 - the step, then the run by keyword
         step,
         inputs,
         await _items_read(
-            content, view, inputs, {**_start_values(view, plan), **plan.input_values}, types
+            content,
+            view,
+            inputs,
+            {
+                **run_given_values(view, plan, run_value_inputs(step, inputs, types)),
+                **plan.input_values,
+            },
+            types,
         ),
         workflow_defaults=await _workflow_defaults(content, view, plan),
         wires=wires,
@@ -375,14 +382,6 @@ def _carried_slots(view: PathView, plan: TurnPlan) -> frozenset[str]:
     if plan.step is not None or plan.step_key is None:
         return frozenset()
     return view.carried_slots(plan.step_key)
-
-
-def _start_values(view: PathView, plan: TurnPlan) -> Mapping[str, JsonValue]:
-    """The start's values for this step of the Thread's Workflow; none for a step version
-    run ad hoc."""
-    if plan.step is not None or plan.step_key is None:
-        return MappingProxyType({})
-    return at_step(view.start_values, plan.step_key)
 
 
 async def _workflow_defaults(

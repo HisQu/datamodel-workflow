@@ -1,7 +1,8 @@
 """What a Thread tells module B about its Workflow's steps (ADR-0032 D7; Johannes, 27 Oct,
 point 8; built provisionally, awaiting acceptance): what its bindings are, which step
 parts have an output and a preview of each (F56: what has a value is shown), which steps
-settled, the start's values, and the outputs a switch carried into its inputs (F126).
+settled, the start's values and a failed step's retry's, and the outputs a switch carried
+into its inputs (F126).
 Module B decides from
 these where each input's value comes from and what each step waits for
 (`input_sources.py`); nothing here decides that. Pure.
@@ -20,6 +21,7 @@ from dmw.content.public.process import (
     ValueSource,
     WiringFacts,
     as_destinations,
+    at_step,
     needed_steps,
 )
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef
@@ -34,6 +36,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import WorkflowPlanner
     from dmw.threads.domain.path_types import PathView, PersonInputs
     from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.preparation.turn_builder import TurnPlan
 
 _SETTLED = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})
 
@@ -78,7 +81,7 @@ def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
             key for key, progress in view.step_progress.items() if progress.state in _SETTLED
         ),
         available=available_types(view.bindings),
-        values=view.start_values,
+        values=_given_values(view),
         handed_on=view.handed_on,
         outputs=MappingProxyType(
             {
@@ -97,6 +100,33 @@ def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
             }
         ),
     )
+
+
+def _given_values(view: PathView) -> Mapping[str, JsonValue]:
+    """The start's values and, over them, the values each failed step's attempt ran with,
+    which its retry takes again (`PathView.retried_values`), by destination."""
+    retried = {
+        destination: value
+        for step_key in view.step_requests
+        for destination, value in as_destinations(step_key, view.retried_values(step_key)).items()
+    }
+    return MappingProxyType({**view.start_values, **retried}) if retried else view.start_values
+
+
+def run_given_values(
+    view: PathView, plan: TurnPlan, takes: frozenset[str]
+) -> Mapping[str, JsonValue]:
+    """The values a step run takes before its own: the start's for this step of the Thread's
+    Workflow and, for a failed step's retry, the values its attempt ran with for the inputs
+    in `takes`, those a run's value fills (#230 review P2-04); none for a step version run
+    ad hoc."""
+    if plan.step is not None or plan.step_key is None:
+        return MappingProxyType({})
+    retried = view.retried_values(plan.step_key)
+    return {
+        **at_step(view.start_values, plan.step_key),
+        **{name: value for name, value in retried.items() if name in takes},
+    }
 
 
 def person_inputs(planner: WorkflowPlanner, view: PathView) -> PersonInputs:

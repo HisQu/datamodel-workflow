@@ -245,15 +245,15 @@ class _Fold:
         if payload.supersedes is not None:
             self._superseded(payload.supersedes)
         turn_id, step_key = payload.turn_id, payload.step_key
-        self.made.requested(turn_id, payload.step, key=step_key, entry=entry.number)
+        turn_kind, executor, covers, values = (
+            (payload.turn_kind, TurnExecutor.AGENT, payload.covers, payload.input_values)
+            if isinstance(payload, TurnRequestedPayload)
+            else (TurnKind.STEP, TurnExecutor.TOOL, (), payload.run.parameters)
+        )
+        self.made.requested(turn_id, payload.step, key=step_key, entry=entry.number, values=values)
         if step_key is not None:
             self.kept_notes.pop(step_key, None)  # its kept result is being replaced
             self.sent_back.pop(step_key, None)  # this turn's input carries it
-        turn_kind, executor, covers = (
-            (payload.turn_kind, TurnExecutor.AGENT, payload.covers)
-            if isinstance(payload, TurnRequestedPayload)
-            else (TurnKind.STEP, TurnExecutor.TOOL, ())
-        )
         self.blocked.clear()
         self.covers_of_open_turn = tuple(
             self.uncovered.pop(message) for message in covers if message in self.uncovered
