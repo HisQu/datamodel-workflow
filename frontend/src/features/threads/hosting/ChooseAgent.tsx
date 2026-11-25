@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
-import { useRunsWithOpener } from "../llmChoice/runsWithOpener";
+import { useRunDefaultRoute } from "../llmChoice/runDefaultRoute";
 import { useThreadContext } from "../page/threadPageContext";
 import { allows } from "../page/viewerActions";
 
@@ -13,12 +13,12 @@ import { allows } from "../page/viewerActions";
 export default function ChooseAgent() {
   const { t } = useTranslation();
   const { overview, nameOf } = useThreadContext();
-  const opener = useRunsWithOpener();
+  const runDefault = useRunDefaultRoute();
   if (!allows(overview.viewer, "change_settings")) {
     return <span>{t("threads.composer.hostChoosesAgent", { name: nameOf(overview.host) })}</span>;
   }
   return (
-    <AppButton variant="primary" size="xs" onClick={() => { opener?.open(); }}>
+    <AppButton variant="primary" size="xs" onClick={() => { runDefault?.open(); }}>
       {t(overview.settings.route === null ? "threads.llm.chooseUnderRunsWith" : "threads.header.change")}
     </AppButton>
   );

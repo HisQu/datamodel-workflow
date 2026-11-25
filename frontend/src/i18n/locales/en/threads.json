@@ -54,6 +54,7 @@
   },
   "current": {
     "answerThere": "Answer in the current step",
+    "attemptFailed": "This attempt failed.",
     "cancelEdit": "Cancel",
     "change": "Change step",
     "edit": "Edit this step…",
@@ -65,7 +66,6 @@
       "question": "Which document or segment?"
     },
     "failed": "This attempt failed; its problem is in the log above. Nothing is tried again on its own.",
-    "failedAgent": "This attempt failed; its problem is in the log above. A call that may have reached the provider is never repeated on its own, so check the log before you try again.",
     "filled": "Filled automatically ({{count}})",
     "goTo": "To the current step",
     "handedOn": "Its input was handed on unreviewed, so it starts only when you run it.",
@@ -86,12 +86,14 @@
     "label": "Current step",
     "newStep": "New step…",
     "recoveryStep": "Use a recovery step…",
+    "retryNotRunning": "This Run isn't running on a PC. Choose where it runs first.",
     "run": "Run",
     "runAgain": "Run again from…",
     "runAgainFrom": "Run again from “{{step}}”",
     "runNotHost": "Only {{host}} can run the steps of this Run.",
     "runSavedNotHost": "While this Run is not connected, only the person on whose PC it runs can run this step. Run it on your PC to run the step yourself.",
     "runTakeOver": "Only {{host}} can run these steps. Take over this Run to run them yourself.",
+    "seeWhy": "See why in the log",
     "skip": "Skip",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
@@ -426,6 +428,8 @@
     "unread": "New entries"
   },
   "llm": {
+    "changesDefault": "Your choice changes the Run's default: every step without its own LLM runs with it.",
+    "choiceNotSaved": "The chosen LLM wasn't saved. Choose it again.",
     "choose": "Choose",
     "chooseUnderRunsWith": "Choose under Runs with",
     "chosen": "Chosen",

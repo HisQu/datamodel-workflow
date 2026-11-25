@@ -49,8 +49,8 @@ vi.mock("../../../workflows/inputCards/itemFacts", () => ({
   useItemFacts: (_project: string | undefined, references: readonly string[]) =>
     new Map(references.filter((reference) => reference === GUIDE).map((reference) => [reference, { kind: "artifact", name: "Fictional guide", reference, version: "1.2.0", origin: { kind: "hand" } }])),
 }));
-const changeThreadSettings = vi.fn((..._args: unknown[]) => Promise.resolve());
-vi.mock("../../data/settingsChanges", () => ({ changeThreadSettings: (...args: unknown[]) => changeThreadSettings(...args) }));
+const changeSettings = vi.fn((..._args: unknown[]) => Promise.resolve());
+vi.mock("../../../../api/threads/threadsApi", async (original) => ({ ...(await original<object>()), changeSettings: (...args: unknown[]) => changeSettings(...args) }));
 
 const ITEM_VERSION = { type: processTerm("ItemVersion"), many: false, segmentType: null, holds: [] };
 const DOCUMENT = { type: processTerm("Document"), many: false, segmentType: null, holds: [] };
@@ -58,6 +58,7 @@ const TEXT = { type: literalType("string"), many: false, segmentType: null, hold
 const GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
 const overview = {
+  threadId: "thread-1",
   workflow: "workflow@1",
   workflowActive: true,
   workflowCompleted: false,
@@ -97,7 +98,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(focus: Partial<StepFocusView>, value: ThreadContextValue = context): Promise<void> {
-  const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, ...focus };
+  const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, failedAttempt: null, ...focus };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value }, createElement(WithDraft, { focus: view, runner })));
     await Promise.resolve();
@@ -233,7 +234,7 @@ it("asks Which entry? when the Thread works on none, and makes the picked one it
   expect(container.textContent).toContain("threads.current.entry.question");
   expect(container.textContent).not.toContain("threads.plan.reasons");
   await click("pick-an-entry");
-  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 12, overview.settings, { ...overview.bindings, subject: "letter-7@v1" });
+  expect(changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 12, overview.settings, { ...overview.bindings, subject: "letter-7@v1" });
 });
 
 it("asks Update or Derive when the step is to be edited, and swapping opens a Thread, never the editor (F33, F56)", async () => {

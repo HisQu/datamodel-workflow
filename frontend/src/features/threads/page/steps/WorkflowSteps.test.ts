@@ -40,10 +40,11 @@ vi.mock("../../stepPlans/usePromptParts", () => ({
   },
 }));
 // The owner of settings writes the Run's settings (O4).
-const settingsChanges = vi.hoisted(() => ({ changeThreadSettings: vi.fn(() => Promise.resolve()) }));
-vi.mock("../../data/settingsChanges", () => settingsChanges);
+const threadsApi = vi.hoisted(() => ({ changeSettings: vi.fn(() => Promise.resolve()) }));
+vi.mock("../../../../api/threads/threadsApi", async (original) => ({ ...(await original<object>()), ...threadsApi }));
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
 const overview = {
+  threadId: "thread-1",
   workflow: "workflow@1",
   departures: [],
   state: "live",
@@ -83,7 +84,7 @@ async function show(progress: Record<string, StepProgressState>, current: StepFo
   const value = { ...context, overview: followed === undefined ? shown : { ...shown, projection: { ...overview.projection, workflow: followed } } };
   // Every step starts by itself here.
   const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
-  const focus: StepFocusView = { current, steps, plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null };
+  const focus: StepFocusView = { current, steps, plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null, failedAttempt: null };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value }, createElement(WorkflowSteps, { focus, progress, runTo, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
@@ -217,7 +218,7 @@ it("offers Run on a skipped person step in a saved Thread, which needs no connec
     ["extract", { start: "automatic", step: { kind: "tool" } } as never],
     ["review", { start: "on_request", step: { kind: "human" } } as never],
   ]);
-  const focus: StepFocusView = { current: null, steps, plans: new Map(), waitingRequest: null, bindings: null };
+  const focus: StepFocusView = { current: null, steps, plans: new Map(), waitingRequest: null, bindings: null, failedAttempt: null };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: saved }, createElement(WorkflowSteps, { focus, progress: { extract: "done", review: "skipped" }, runTo: null, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
@@ -228,7 +229,7 @@ it("offers Run on a skipped person step in a saved Thread, which needs no connec
 
 it("names the Workflow plainly, never by its reference, while its name isn't read yet (visible IDs, 29 Oct)", async () => {
   const unnamed = { ...context, workflowName: null, overview: { ...overview, viewer: openViewer(["extract"]) } } as unknown as ThreadContextValue;
-  const focus: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null };
+  const focus: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, failedAttempt: null };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: unnamed }, createElement(WorkflowSteps, { focus, progress: { extract: "done" }, runTo: null, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
@@ -290,7 +291,7 @@ it("lets the host switch Stop before agent steps, changing that one setting of t
   const viewer: ThreadViewer = { actions: [...(openViewer(["slice"]).actions ?? []), { action: "change_settings", target: null, refusal: null }] };
   const shown = { ...overview, settings, bindings, viewer };
   const steps = new Map([["slice", { start: "automatic", step: null } as never]]);
-  const focus: StepFocusView = { current: { stepKey: "slice", position: 1, state: "ready", shown: "ready" }, steps, plans: new Map([["slice", plan("slice")]]), waitingRequest: null, bindings: null };
+  const focus: StepFocusView = { current: { stepKey: "slice", position: 1, state: "ready", shown: "ready" }, steps, plans: new Map([["slice", plan("slice")]]), waitingRequest: null, bindings: null, failedAttempt: null };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: { ...context, overview: shown } }, createElement(WorkflowSteps, { focus, progress: { slice: "due" }, runTo: null, runner, listing: null, lastEntryNumber: 9, addressKey: "visit-1" })));
     await Promise.resolve();
@@ -300,7 +301,7 @@ it("lets the host switch Stop before agent steps, changing that one setting of t
   expect(toggle?.getAttribute("aria-checked")).toBe("false");
 
   await click(toggle ?? undefined);
-  expect(settingsChanges.changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 9, { ...settings, stop_before_agent_steps: true }, bindings);
+  expect(threadsApi.changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 9, { ...settings, stop_before_agent_steps: true }, bindings);
 });
 
 // Spec: F149 (Johannes, 2 Nov: "where do i find that? … I am not seeing any button for that anywhere?"): the Run's graph

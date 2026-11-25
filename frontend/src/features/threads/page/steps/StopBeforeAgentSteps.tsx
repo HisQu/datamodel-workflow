@@ -3,7 +3,7 @@ import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import HoverHint from "../../../../ui/feedback/HoverHint";
 import ToggleSwitch from "../../../../ui/forms/ToggleSwitch";
-import { changeThreadSettings } from "../../data/settingsChanges";
+import { changeThreadSettings, settingsChange } from "../../data/settingsChanges";
 import { useThreadContext } from "../threadPageContext";
 import { actionDecision, actionOffer, asDecision } from "../viewerActions";
 
@@ -15,7 +15,7 @@ import { actionDecision, actionOffer, asDecision } from "../viewerActions";
  */
 export default function StopBeforeAgentSteps() {
   const { t } = useTranslation();
-  const { threadId, overview } = useThreadContext();
+  const { overview } = useThreadContext();
   const { state, submit } = useSubmission();
   if (actionOffer(overview.viewer, "change_settings") === null) return null;
   const label = t("threads.steps.stopBeforeAgentSteps");
@@ -27,7 +27,7 @@ export default function StopBeforeAgentSteps() {
         disabled={state.status === "submitting"}
         requires={asDecision(actionDecision(overview.viewer, "change_settings"), overview.projectId)}
         onChange={(stops) => {
-          submit(() => changeThreadSettings(threadId, overview.lastEntryNumber, { ...overview.settings, stop_before_agent_steps: stops }, overview.bindings));
+          submit(() => changeThreadSettings(overview, settingsChange((settings) => ({ ...settings, stop_before_agent_steps: stops }))));
         }}
       />
       <span aria-hidden="true">{label}</span>

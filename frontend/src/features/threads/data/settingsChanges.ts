@@ -1,36 +1,83 @@
+import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import type { ThreadBindings, ThreadSettings } from "../../../api/threads/liveMessages";
-import { changeSettings, renameThread } from "../../../api/threads/threadsApi";
+import { changeSettings, readThread, renameThread } from "../../../api/threads/threadsApi";
 import { toUiError, UiErrorException } from "../../../errors/uiError";
 
+/** A Run's settings and bindings as one read of it has them, with the entry they are as of. */
+export type SettingsBase = Pick<ThreadOverview, "threadId" | "lastEntryNumber" | "settings" | "bindings">;
+
+/** What a Run is set up with: its settings and bindings, which one change replaces together. */
+export interface RunSetup {
+  readonly settings: ThreadSettings;
+  readonly bindings: ThreadBindings;
+}
+
+/** One control's change, applied to the setup the Run has: only the fields it means; `null` where they already are as meant. */
+export type SettingsChange = (current: RunSetup) => RunSetup | null;
+
 /**
- * Change a Thread's settings (host only). The change is conditional on the last entry the
- * host saw (T-1); when the log moved on meanwhile, it is sent once more on the number the
- * server reports, because a settings change does not depend on what was said in between.
+ * Change a Run's settings (host only) by `change` alone: several controls write them (the
+ * default LLM, a step's, "Stop before agent steps", hosting, the entry), and the server replaces
+ * them whole, conditional on the last entry the writer saw (T-1). So the change is applied to
+ * the settings read with that entry; when the log moved on meanwhile, the Run is read again and
+ * the same change applied to what it has now, so another control's change made in between stays
+ * (review R2-03). A second conflict is the refusal the caller shows; nothing is resent silently.
+ * `holds`: what the change was decided on, such as the default a step goes back to; where the
+ * Run read anew no longer has it, the conflict is shown instead (Sol r1 S4).
  */
-export async function changeThreadSettings(
-  threadId: string,
-  expectedLastEntryNumber: number,
-  settings: ThreadSettings,
-  bindings: ThreadBindings,
-): Promise<void> {
-  await onTheNewestEntry(expectedLastEntryNumber, (expected) => changeSettings(threadId, expected, settings, bindings));
-}
-
-/** Rename the Thread (host only, F68); like a settings change, it doesn't depend on what was said meanwhile. */
-export async function changeThreadTitle(threadId: string, expectedLastEntryNumber: number, title: string): Promise<void> {
-  await onTheNewestEntry(expectedLastEntryNumber, (expected) => renameThread(threadId, expected, title));
-}
-
-/** `send` on the number the host saw, and once more on the server's newest if the log moved on. */
-async function onTheNewestEntry(expectedLastEntryNumber: number, send: (expected: number) => Promise<unknown>): Promise<void> {
+export async function changeThreadSettings(base: SettingsBase, change: SettingsChange, holds: (current: ThreadOverview) => boolean = () => true): Promise<void> {
   try {
-    await send(expectedLastEntryNumber);
+    await sendChange(base, change);
   } catch (caught) {
-    const error = toUiError(caught);
-    const reported = error.kind === "problem" && error.problem.code === "thread_log_conflict" ? error.problem.details["last_entry_number"] : undefined;
-    if (typeof reported !== "number") {
-      throw caught instanceof UiErrorException ? caught : new UiErrorException(error);
-    }
-    await send(reported);
+    if (!isLogConflict(caught)) throw asUiException(caught);
+    const current = await readThread(base.threadId);
+    if (!holds(current)) throw asUiException(caught);
+    await sendChange(current, change);
   }
+}
+
+/** A change of the settings alone, by `edit` of the settings the Run has (`null`: nothing to change); its bindings stay. */
+export function settingsChange(edit: (settings: ThreadSettings) => ThreadSettings | null): SettingsChange {
+  return (current) => {
+    const settings = edit(current.settings);
+    return settings === null ? null : { settings, bindings: current.bindings };
+  };
+}
+
+/** The top-level fields `chosen` sets apart from `from`, as a change: a whole setup chosen elsewhere (the server's automatic host) meant only those. */
+export function changeToSettings(from: ThreadSettings, chosen: ThreadSettings): SettingsChange {
+  const before = new Map<string, unknown>(Object.entries(from));
+  const fields = Object.fromEntries(Object.entries(chosen).filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before.get(field))));
+  return settingsChange((settings) => (Object.keys(fields).length === 0 ? null : { ...settings, ...fields }));
+}
+
+/** Rename the Thread (host only, F68): the title is all it sends, so it goes once more on the server's newest if the log moved on. */
+export async function changeThreadTitle(threadId: string, expectedLastEntryNumber: number, title: string): Promise<void> {
+  try {
+    await renameThread(threadId, expectedLastEntryNumber, title);
+  } catch (caught) {
+    const reported = isLogConflict(caught) ? conflictProblem(caught).details["last_entry_number"] : undefined;
+    if (typeof reported !== "number") throw asUiException(caught);
+    await renameThread(threadId, reported, title);
+  }
+}
+
+async function sendChange(base: SettingsBase, change: SettingsChange): Promise<void> {
+  const changed = change({ settings: base.settings, bindings: base.bindings });
+  if (changed === null) return;
+  await changeSettings(base.threadId, base.lastEntryNumber, changed.settings, changed.bindings);
+}
+
+function isLogConflict(caught: unknown): boolean {
+  const error = toUiError(caught);
+  return error.kind === "problem" && error.problem.code === "thread_log_conflict";
+}
+
+function conflictProblem(caught: unknown): { readonly details: Readonly<Record<string, unknown>> } {
+  const error = toUiError(caught);
+  return error.kind === "problem" ? error.problem : { details: {} };
+}
+
+function asUiException(caught: unknown): UiErrorException {
+  return caught instanceof UiErrorException ? caught : new UiErrorException(toUiError(caught));
 }

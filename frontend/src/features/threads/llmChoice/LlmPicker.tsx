@@ -5,6 +5,7 @@ import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import SuggestionList from "../../../ui/forms/SuggestionList";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
+import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { changePreferences, useUserPreferences } from "../../profile/preferences/userPreferences";
 import RefreshFactsButton from "../hosting/RefreshFactsButton";
@@ -114,6 +115,7 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
               option={option}
               chosen={option === chosen}
               starred={isStarred(stars, option.star)}
+              blocked={blockedReason(option) !== null}
               note={blockedReason(option) ?? (option.fit.kind === "uncertain" ? gapsText(t, option.fit.gaps) : null)}
               onStar={() => {
                 // One star action, never the whole list: another device's stars stay (BA16-04).
@@ -149,11 +151,11 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
   );
 }
 
-function LlmRow({ option, chosen, starred, note, onStar }: { option: LlmOption; chosen: boolean; starred: boolean; note: string | null; onStar: () => void }) {
+function LlmRow({ option, chosen, starred, blocked, note, onStar }: { option: LlmOption; chosen: boolean; starred: boolean; blocked: boolean; note: string | null; onStar: () => void }) {
   const { t } = useTranslation();
   const name = option.modelName ?? (option.defaultModelName === null ? t("threads.llm.default") : t("threads.llm.defaultNamed", { model: option.defaultModelName }));
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex items-baseline gap-2">
       {option.star === null ? (
         <span className="w-4" aria-hidden="true" />
       ) : (
@@ -169,8 +171,11 @@ function LlmRow({ option, chosen, starred, note, onStar }: { option: LlmOption; 
           {starred ? "★" : "☆"}
         </button>
       )}
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-      {note === null ? null : <span className="app-help-text shrink-0 text-xs">{note}</span>}
+      {/* Whole and legible at any width (#234 visual review V234-2): the name wraps, and a reason it can't be chosen keeps its colour. */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+        <span className={classNames("min-w-0 [overflow-wrap:anywhere]", blocked && "app-text-muted")}>{name}</span>
+        {note === null ? null : <span className={classNames("text-xs", blocked ? "app-status-text-warning" : "app-help-text")}>{note}</span>}
+      </span>
       {chosen ? <span aria-label={t("threads.llm.chosen")}>✓</span> : null}
     </span>
   );

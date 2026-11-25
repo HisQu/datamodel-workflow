@@ -9,7 +9,7 @@ import { applyHostingChoice, runOnOwnConnector, takeOver, takeOverAutomatically 
 
 vi.mock("../../../api/threads/threadHostingApi", () => ({ readAutomaticHost: vi.fn(), attachConnector: vi.fn(), acceptHostOffer: vi.fn() }));
 vi.mock("../../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
-vi.mock("../data/settingsChanges", () => ({ changeThreadSettings: vi.fn() }));
+vi.mock("../data/settingsChanges", async (original) => ({ ...(await original<object>()), changeThreadSettings: vi.fn() }));
 afterEach(() => { vi.clearAllMocks(); });
 
 const route = { kind: "agent", agent_id: "fictional-agent", model_id: null } as const;
@@ -48,6 +48,32 @@ it("moves a live Thread with the host's choice in one step", async () => {
 
   expect(changeThreadSettings).not.toHaveBeenCalled();
   expect(attachConnector).toHaveBeenCalledExactlyOnceWith("thread-1", "desk-pc", { settings: expect.objectContaining({ route: desk }) as unknown, lastEntryNumber: 7 });
+});
+
+// Spec: Sol r1 S2 on review R2-03: the hosting form carries the Run's LLM along; on the same PC its save changes only the
+// fields the host changed there, so an LLM another tab saved meanwhile stays.
+it("changes only the hosting fields the host changed when the Run stays on its PC", async () => {
+  const live = { threadId: "thread-1", state: "live", attachedConnector: "laptop", lastEntryNumber: 7, bindings: {}, settings: { ...settings, fallback_routes: [], reply_tools: { dmw: [] } } } as unknown as ThreadOverview;
+  const otherTabs = { kind: "agent", agent_id: "fictional-agent", model_id: "fictional-llm-b" } as const;
+
+  await applyHostingChoice(live, { connectorId: "laptop", route, permissionProfile: "reviewed-b", fallbackRoutes: [], dropsDefaultReplyTools: false });
+
+  const change = vi.mocked(changeThreadSettings).mock.calls[0]?.[1];
+  const now = { settings: { ...live.settings, route: otherTabs }, bindings: live.bindings };
+  expect(change?.(now)?.settings).toEqual({ ...live.settings, route: otherTabs, permission_profile: "reviewed-b" });
+});
+
+// Spec: Sol r2 S2: the form keeps what it was opened on; a fallback another tab added since stays when the host changes
+// only the profile.
+it("keeps a fallback another tab added after the hosting form opened", async () => {
+  const openedOn = { ...settings, fallback_routes: [], reply_tools: { dmw: [] } } as unknown as ThreadSettings;
+  const fallback = { kind: "agent", agent_id: "fictional-agent", model_id: "fictional-llm-c" } as const;
+  const live = { threadId: "thread-1", state: "live", attachedConnector: "laptop", lastEntryNumber: 8, bindings: {}, settings: { ...openedOn, fallback_routes: [fallback] } } as unknown as ThreadOverview;
+
+  await applyHostingChoice(live, { connectorId: "laptop", route, permissionProfile: "reviewed-b", fallbackRoutes: [], dropsDefaultReplyTools: false }, openedOn);
+
+  const change = vi.mocked(changeThreadSettings).mock.calls[0]?.[1];
+  expect(change?.({ settings: live.settings, bindings: live.bindings })?.settings).toEqual({ ...live.settings, permission_profile: "reviewed-b" });
 });
 
 // Spec: T-9 with the Sol audit at 18dcf7e58, item 1: taking over sends the taker's route and profile with the acceptance, so
