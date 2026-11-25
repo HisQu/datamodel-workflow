@@ -150,7 +150,7 @@ export function ProblemBody({ payload }: { payload: ProblemPayload }) {
       ) : refused !== null ? (
         <BlockedState decision={refused} />
       ) : (
-        <span>{payload.problem.detail === "" || description.ownReason ? t(description.messageKey, description.messageValues) : payload.problem.detail}</span>
+        <span>{payload.problem.detail === "" || (description.ownReason && description.technicalDetailFolded !== true) ? t(description.messageKey, description.messageValues) : payload.problem.detail}</span>
       )}
       {/* A reason worded here keeps the server's own sentence where it names what to fix, such as the items a hold names. */}
       {refused === null && notReady === null && description.ownReason && description.technicalDetail !== null && description.technicalDetailFolded !== true ? <span className="app-text-muted">{description.technicalDetail}</span> : null}

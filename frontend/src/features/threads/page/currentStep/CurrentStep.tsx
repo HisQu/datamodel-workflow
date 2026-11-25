@@ -141,6 +141,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const editsItems = writing.status === "may" ? editItem : null;
   const changing = requirementOf(t, writing.decision);
   const hostChanges = viewerIsHost && changing.shown ? { unavailable: changing.reason ?? undefined } : null;
+  // Run and Change step show only where the step can be run now.
+  const actionRowShown = running !== null && (current.state === "ready" || current.state === "needsInput" || current.state === "failed");
   const valuesHere = mayRun && plan?.stepKind !== "human" ? runValues : null;
   const changeValues = draft.change;
   const labelOf = (name: string) => plan?.inputs.find((input) => input.name === name)?.label ?? name;
@@ -205,7 +207,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               )}
             </>
           )}
-          {running !== null && (current.state === "ready" || current.state === "needsInput" || current.state === "failed") ? (
+          {actionRowShown ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
@@ -232,7 +234,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
             </div>
           ) : null}
           {/* Edit, Swap and New step say what they need in the menu; who can give it, and Ask, once here (GS-8). */}
-          {hostChanges === null || !changing.shown || changing.blocked === null ? null : <BlockedState decision={changing.blocked} />}
+          {!actionRowShown || hostChanges === null || !changing.shown || changing.blocked === null ? null : <BlockedState decision={changing.blocked} />}
           {editing && step !== undefined ? (
             <div className="space-y-1">
               <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.editQuestion")}</p>
