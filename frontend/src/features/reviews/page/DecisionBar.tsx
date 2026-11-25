@@ -94,7 +94,8 @@ export default function DecisionBar({
               className={action === "scrap" ? "app-status-text-error" : undefined}
               aria-expanded={pending === action}
               disabled={busy || !actionAvailable(action, review, state)}
-              title={action === "merge" ? mergeReason : undefined}
+              // A merge that waits says why on hover and on focus, as every unavailable action does (P-B).
+              unavailable={action === "merge" && !busy && !actionAvailable(action, review, state) ? mergeReason : undefined}
               onClick={() => {
                 setPending(pending === action ? null : action);
               }}

@@ -128,8 +128,8 @@ beforeEach(async () => {
   await renderPreparation();
 });
 
-/** `preparation` where the projects are `projects`: by default the start's own, chosen, where the user may release. */
-function inProject(preparation: ReactElement, projects: ProjectContextValue = chosenProject("fictional-project", allowing(["make_release"], "fictional-project"))): ReactElement {
+/** `preparation` where the projects are `projects`: by default the start's own, chosen, where the user may propose changes and release. */
+function inProject(preparation: ReactElement, projects: ProjectContextValue = chosenProject("fictional-project", allowing(["propose_change", "make_release"], "fictional-project"))): ReactElement {
   return withWorkspace(createElement(MemoryRouter, null, inProjects(preparation, projects)));
 }
 
@@ -265,6 +265,16 @@ it("holds Start and names the refusal and the Access page where the server refus
   expect(startButton().disabled).toBe(true);
   expect(container.textContent).toContain("refusals.blocked.need");
   expect(container.querySelector('a[href="/p/fictional-project/settings/access"]')?.textContent).toBe("refusals.blocked.accessPage");
+});
+
+// Spec: audit C4, IM-PROJECTS 24 Nov: a free Run needs `propose_change`; where the project refuses it, Start stays shut
+// and says what is missing before anything is typed, rather than failing late.
+it("holds a free Run's Start and names what it needs where the project refuses proposing changes", async () => {
+  const mayNotPropose = refused({ needs: "propose", holders: [], deciders: [], canRequest: false }, "fictional-project");
+  await renderPreparation(chosenProject("fictional-project", new Map([["propose_change", mayNotPropose]])));
+  expect(startButton().disabled).toBe(true);
+  expect(container.textContent).toContain("refusals.blocked.need");
+  expect(readStartDecision).not.toHaveBeenCalled();
 });
 
 // Sol r1 R1 of 12 Nov: Start stays shut until the decision is known.

@@ -1,28 +1,48 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { AccessDecisions, AccessRefusal, Decision } from "../../../api/access/decisions";
+import type { ProjectSummary } from "../../../api/projectsApi";
+import { chosenProject, inProjects } from "../../../projects/projectContextFixture";
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import WorkflowActions from "./WorkflowActions";
 
 const dialogs = vi.hoisted(() => ({
   prepare: vi.fn(),
 }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }), Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey }));
 vi.mock("../../threads/prepare", async (original) => ({ ...await original<object>(), useThreadPreparation: () => ({ prepare: dialogs.prepare }) }));
 
 const REFERENCE = "01a15806-0000-7000-8000-000000000001@b02d5cd6a6548a048db75c2bf57e130ceaa6f9ff";
 let container: HTMLDivElement;
 let root: Root;
 
+const ALLOWED: Decision<AccessRefusal> = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
+const READER: Decision<AccessRefusal> = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: false }, projectId: "fictional-project" };
+const OWN_PROJECT: ProjectSummary = { projectId: "fictional-own", name: "Fictional own project", installationOwned: false, basis: null };
+
+/** The actions in the fictional project, where the person's decision on proposing a change is `proposing`. */
+async function show(proposing: Decision<AccessRefusal>, core = false): Promise<void> {
+  const decisions: AccessDecisions = new Map([["propose_change", proposing]]);
+  const chosen = chosenProject("fictional-project", decisions);
+  const loaded = chosen.selectedProject?.status === "loaded" ? chosen.selectedProject.value : null;
+  const projects = core && loaded !== null
+    ? { ...chosen, projects: { status: "loaded" as const, value: [OWN_PROJECT] }, selectedProject: { status: "loaded" as const, value: { ...loaded, project: { ...loaded.project, installationOwned: true } } } }
+    : chosen;
+  await act(async () => {
+    await Promise.resolve();
+    root.render(withWorkspace(createElement(MemoryRouter, null, inProjects(createElement(WorkflowActions, { projectId: "fictional-project", reference: REFERENCE, name: "Fictional Workflow" }), projects))));
+  });
+}
+
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   container = document.createElement("div");
   root = createRoot(container);
-  await act(async () => {
-    await Promise.resolve();
-    root.render(createElement(WorkflowActions, { projectId: "fictional-project", reference: REFERENCE, name: "Fictional Workflow" }));
-  });
+  await show(ALLOWED);
 });
 
 afterEach(async () => {
@@ -79,4 +99,24 @@ it("edits in a Thread by preparing the agent's Thread on this Workflow version (
     name: "Fictional Workflow",
     way: "with_the_agent",
   });
+});
+
+// Spec: IM-PROJECTS 24 Nov ("a control that cannot work where it stands is not offered there") and P-B: a person who
+// may not propose changes sees the edits locked with what they need; Run stays, its preparation asks the server.
+it("locks the edits with the permission they need where the person may not propose changes (GS-8)", async () => {
+  await show(READER);
+  expect(button("workflows.view.run").getAttribute("aria-disabled")).toBeNull();
+  for (const label of ["workflows.edit.open", "workflows.edit.inThread"]) {
+    expect(button(label).getAttribute("aria-disabled")).toBe("true");
+    await act(async () => { button(label).click(); await Promise.resolve(); });
+  }
+  expect(dialogs.prepare).not.toHaveBeenCalled();
+});
+
+// Spec: IM-PROJECTS (the DMW core is read-only for now; F107 addendum) and E1's core recovery: DMW's own project
+// offers neither Run nor Edit there, and says it is read-only and where work goes.
+it("offers nothing that writes in DMW's own project and says it is read-only", async () => {
+  await show({ refusal: "dmw_core", concern: "state", remedy: null, projectId: "fictional-project" }, true);
+  expect(container.querySelectorAll("button")).toHaveLength(0);
+  expect(container.textContent).toContain("threads.start.coreReadOnly");
 });

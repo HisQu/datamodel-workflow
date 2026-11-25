@@ -4,6 +4,8 @@ import { act, createElement, createRef } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
+import type { AccessDecisions } from "../../../api/access/decisions";
+import { inChosenProject } from "../../../projects/projectContextFixture";
 import { commitToChangeSet } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "./AddToChangeSet";
 import { answeringStep, ChangeSetStepContext } from "./changeSetStep";
@@ -13,6 +15,30 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
 vi.mock("../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "fictional-change-set" }) }));
 vi.mock("../../../api/content/reviewsApi", () => ({ getReview: vi.fn().mockResolvedValue({ reviewSubject: { threadId: "thread-1" } }) }));
+
+const PROPOSING: AccessDecisions = new Map([["propose_change", { refusal: null, concern: null, remedy: null, projectId: "fictional-project" }]]);
+
+// Spec: IM-PROJECTS 24 Nov and GS-8: opening a change set and committing to one need `propose_change`; refused, Add says
+// what is missing and nothing is sent, the draft guard's save included.
+it("sends nothing and locks Add with what it needs where the project refuses proposing", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.mocked(commitToChangeSet).mockClear();
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const saver = createRef<DraftSaveHandle>();
+  const refused: AccessDecisions = new Map([["propose_change", { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: false }, projectId: "fictional-project" }]]);
+  const router = createMemoryRouter([{ path: "/", element: createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional draft", commits: () => [], blockedBy: null }) }]);
+  try {
+    await act(async () => { await Promise.resolve(); root.render(inChosenProject(withWorkspace(createElement(RouterProvider, { router }), router), "fictional-project", refused)); });
+    const add = [...container.querySelectorAll("button")].find((button) => button.textContent === "authoring.changeSet.add");
+    expect(add?.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => { expect(await saver.current?.save()).toBe(false); });
+    expect(commitToChangeSet).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => { await Promise.resolve(); root.unmount(); });
+    vi.unstubAllGlobals();
+  }
+});
 
 it("uses the same change set when a previously saved form is saved again", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -24,7 +50,7 @@ it("uses the same change set when a previously saved form is saved again", async
     ref: saver, projectId: "fictional-project", defaultTitle: "Fictional draft", commits: () => [], blockedBy: null, onAdded,
   }) }]);
   try {
-    await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(RouterProvider, { router }), router)); });
+    await act(async () => { await Promise.resolve(); root.render(inChosenProject(withWorkspace(createElement(RouterProvider, { router }), router), "fictional-project", PROPOSING)); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     expect(vi.mocked(commitToChangeSet).mock.calls.map((call) => call[1])).toEqual([
@@ -49,7 +75,7 @@ it("answers the Thread step it is shown in with the change set it saved, and fai
   const form = createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional edit", commits: () => [], blockedBy: null, onAdded: vi.fn() });
   const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: answeringStep(answer, "thread-1") }, form) }]);
   try {
-    await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(RouterProvider, { router }), router)); });
+    await act(async () => { await Promise.resolve(); root.render(inChosenProject(withWorkspace(createElement(RouterProvider, { router }), router), "fictional-project", PROPOSING)); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     expect(answer).toHaveBeenCalledExactlyOnceWith("fictional-change-set");
     expect(container.textContent).toContain("authoring.changeSet.reviewedHere");
@@ -78,7 +104,7 @@ it("says there was nothing to change and opens no change set when the draft matc
   const form = createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional edit", commits: () => [], blockedBy: null, onSaved, onAdded });
   const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: answeringStep(answer, null) }, form) }]);
   try {
-    await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(RouterProvider, { router }), router)); });
+    await act(async () => { await Promise.resolve(); root.render(inChosenProject(withWorkspace(createElement(RouterProvider, { router }), router), "fictional-project", PROPOSING)); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     expect(container.textContent).toContain("authoring.changeSet.nothingToChange");
     expect(container.textContent).not.toContain("authoring.changeSet.added");

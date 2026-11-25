@@ -4,7 +4,6 @@ import { overviewDecision } from "../../api/projectsApi";
 import { DocumentViewField, RELEASE_ACTION } from "../../features/knowledgeData";
 import { appPaths } from "../../shared/routing/appPaths";
 import { usePaneRedirect } from "../../shell/workspace";
-import BlockedState from "../../ui/feedback/BlockedState";
 import DangerZoneSection from "./danger/DangerZoneSection";
 import ExportSection from "./export/ExportSection";
 import PermissionHistoryPanel from "./history/PermissionHistoryPanel";
@@ -38,9 +37,7 @@ export function GeneralTab() {
   const { project } = overview;
   return (
     <div className="max-w-4xl space-y-8">
-      <BlockedState decision={overviewDecision(overview, "delete_project")}>
-        <ProjectNameField key={project.name} projectId={project.projectId} projectName={project.name} onChanged={permissionsChanged} />
-      </BlockedState>
+      <ProjectNameField key={project.name} projectId={project.projectId} projectName={project.name} renaming={overviewDecision(overview, "delete_project")} onChanged={permissionsChanged} />
       <DocumentViewField projectId={project.projectId} decision={overviewDecision(overview, "propose_change")} />
       <ExportSection
         projectId={project.projectId}

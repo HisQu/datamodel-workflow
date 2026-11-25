@@ -5,7 +5,7 @@ import type { ThreadDetail } from "../../../api/threads/liveMessages";
 import { WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS, type WorkflowGraphDensity, type WorkflowGraphLayout } from "../../../api/userPreferencesApi";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from "../../threads/prepare";
+import { editIntent, useHerePath, useNewThread, useThreadPreparation, type ItemAtVersion } from "../../threads/prepare";
 import type { LoadedProcess } from "../data/processCatalogue";
 import GraphViewChoice from "../graph/GraphViewChoice";
 import GraphLegend from "../graph/GraphLegend";
@@ -41,7 +41,8 @@ interface ProcessViewProps {
   canvas: CanvasSizing;
   /**
    * The project the view works in: the context map reads its content, and a card's Edit
-   * opens its edit Thread there. Without it the view offers neither.
+   * opens its edit Thread there where one may start (`useNewThread`; the page's own Edit says
+   * why not). Without it the view offers neither.
    */
   contextProjectId?: string | null;
 }
@@ -68,6 +69,7 @@ export default function ProcessView({ process, plans, display, onDisplayChange, 
   const [showContext, setShowContext] = useState(false);
   const preparation = useThreadPreparation();
   const here = useHerePath();
+  const editsHere = useNewThread(contextProjectId).status === "may";
   const graph = useMemo(() => workflowGraph(process.workflow, process.catalogue, expanded), [process, expanded]);
   const detail = shownRun?.detail ?? null;
   const waits = shownRun?.waits ?? null;
@@ -85,8 +87,8 @@ export default function ProcessView({ process, plans, display, onDisplayChange, 
     setOpened((current) => toggled(current, nodeId));
   }, []);
   const edit = useMemo(
-    () => (contextProjectId === null ? null : (item: ItemAtVersion) => { preparation.prepare(editIntent(contextProjectId, item, here)); }),
-    [contextProjectId, preparation, here],
+    () => (contextProjectId === null || !editsHere ? null : (item: ItemAtVersion) => { preparation.prepare(editIntent(contextProjectId, item, here)); }),
+    [contextProjectId, editsHere, preparation, here],
   );
   const actions = useMemo<GraphActions>(() => ({ toggle, toggleCard, stepLinkInThread, edit }), [toggle, toggleCard, stepLinkInThread, edit]);
   const allOpen = allExpandable.size > 0 && [...allExpandable].every((id) => expanded.has(id));

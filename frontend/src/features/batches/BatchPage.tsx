@@ -17,6 +17,8 @@ import {
   type BatchItemState,
   type Usage,
 } from "../../api/threads/batchesApi";
+import type { Decision } from "../../api/access/decisions";
+import { servedProjectDecision, useProjects } from "../../projects/projectContext";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import ItemReferenceName from "../items/ItemReferenceName";
@@ -34,7 +36,8 @@ import { WorkspaceLink, useTabTitle } from "../../shell/workspace";
 const REFRESH_MILLISECONDS = 3000;
 const ACTIVE_STATES = new Set(["planned", "running", "paused"]);
 
-/** `/batches/<batch id>`: a batch's progress, its controls and its items (FR-WF-5). */
+/** `/batches/<batch id>`: a batch's progress, its controls and its items (FR-WF-5). Its starter's controls need
+ * `propose_change` in its project, as their routes do (`batches.py`): refused, they say what is missing (GS-8). */
 export default function BatchPage() {
   const { t } = useTranslation();
   const { batchId = "" } = useParams();
@@ -64,6 +67,7 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
   const { t, i18n } = useTranslation();
   const { session } = useSession();
   const isStarter = session.status === "signedIn" && session.session.account.userId === batch.createdBy;
+  const controlling = servedProjectDecision(useProjects(), batch.projectId, "propose_change") ?? undefined;
   const { state, submit } = useSubmission();
   const finished = batch.counts.done + batch.counts.failed + batch.counts.cancelled;
   const control = (action: BatchControl) => {
@@ -118,11 +122,11 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
         {isStarter ? (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {(Object.keys(allowed) as BatchControl[]).filter((action) => allowed[action]).map((action) => (
-              <AppButton key={action} variant={action === "cancel" ? "ghost" : "primary"} size="sm" disabled={state.status === "submitting"} onClick={() => { control(action); }}>
+              <AppButton key={action} variant={action === "cancel" ? "ghost" : "primary"} size="sm" requires={controlling} disabled={state.status === "submitting"} onClick={() => { control(action); }}>
                 {t(`batches.control.${action}`)}
               </AppButton>
             ))}
-            {ACTIVE_STATES.has(batch.state) ? <ConcurrencyControl batch={batch} onChanged={onChanged} /> : null}
+            {ACTIVE_STATES.has(batch.state) ? <ConcurrencyControl batch={batch} controlling={controlling} onChanged={onChanged} /> : null}
           </div>
         ) : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
@@ -145,12 +149,12 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
       )}
       <PlanResults batch={batch} />
       <WaitingResults batch={batch} onChanged={onChanged} />
-      <BatchItems batch={batch} isStarter={isStarter} onChanged={onChanged} />
+      <BatchItems batch={batch} isStarter={isStarter} controlling={controlling} onChanged={onChanged} />
     </>
   );
 }
 
-function ConcurrencyControl({ batch, onChanged }: { batch: Batch; onChanged: () => void }) {
+function ConcurrencyControl({ batch, controlling, onChanged }: { batch: Batch; controlling: Decision | undefined; onChanged: () => void }) {
   const { t } = useTranslation();
   const [value, setValue] = useState(batch.concurrencySetting === null ? "" : String(batch.concurrencySetting));
   const { state, submit } = useSubmission();
@@ -164,12 +168,12 @@ function ConcurrencyControl({ batch, onChanged }: { batch: Batch; onChanged: () 
   return (
     <span className="flex items-center gap-1 text-xs">
       <input className={`${FORM_CONTROL_CLASS} w-20`} type="number" min={1} value={value} placeholder={t("batches.start.concurrencyDefault")} aria-label={t("batches.start.concurrency")} onChange={(event) => { setValue(event.target.value); }} />
-      <AppButton variant="secondary" size="sm" disabled={state.status === "submitting" || (parsed !== null && parsed < 1)} onClick={save}>{t("batches.setConcurrency")}</AppButton>
+      <AppButton variant="secondary" size="sm" requires={controlling} disabled={state.status === "submitting" || (parsed !== null && parsed < 1)} onClick={save}>{t("batches.setConcurrency")}</AppButton>
     </span>
   );
 }
 
-function BatchItems({ batch, isStarter, onChanged }: { batch: Batch; isStarter: boolean; onChanged: () => void }) {
+function BatchItems({ batch, isStarter, controlling, onChanged }: { batch: Batch; isStarter: boolean; controlling: Decision | undefined; onChanged: () => void }) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<BatchItemState | null>(null);
   // Pages start at an item index; `pageStarts` remembers the earlier ones for "Previous".
@@ -224,7 +228,7 @@ function BatchItems({ batch, isStarter, onChanged }: { batch: Batch; isStarter: 
                 <td className="space-x-2 px-2 py-1 text-right">
                   {item.threadId === null ? null : <WorkspaceLink route={appPaths.thread(item.threadId)} className="app-link underline">{t("batches.openThread")}</WorkspaceLink>}
                   {isStarter && item.state === "failed" && batch.state !== "cancelled" ? (
-                    <AppButton variant="secondary" size="sm" disabled={retry.state.status === "submitting"} onClick={() => { retryItem(item); }}>{t("batches.retry")}</AppButton>
+                    <AppButton variant="secondary" size="sm" requires={controlling} disabled={retry.state.status === "submitting"} onClick={() => { retryItem(item); }}>{t("batches.retry")}</AppButton>
                   ) : null}
                 </td>
               </tr>
