@@ -23,6 +23,7 @@ from tests.content.process.library_derivation_support import (
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.public.reviews import ReviewUnit
 
 
 @pytest.mark.asyncio
@@ -80,7 +81,7 @@ def test_a_library_copy_keeps_the_digest_its_marks_were_given_on() -> None:
     copy = ItemLocation(ProjectItemKind.STEP, ItemId.generate())
     blob = GitObjectId("1" * 40)
 
-    def unit(*, library_copy: bool):  # noqa: ANN202 - the unit, read twice
+    def unit(*, library_copy: bool) -> ReviewUnit:
         inputs = UnitInputs(
             modules=(),
             other_items=(OtherItemChange(copy, None, blob, library_copy=library_copy),),
