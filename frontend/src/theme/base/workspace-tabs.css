@@ -155,3 +155,11 @@
 .app-tabs .flexlayout__tab_button {
   min-width: 4rem;
 }
+
+/* Past that, FlexLayout measures the shrunk row rather than its tabs and may keep "+ ⌄ ×" in the scrolling row: they
+   stay above the tabs on the strip's own band, so the last tabs pass under them and show in the hidden-tabs list. */
+.app-tabs .flexlayout__tab_toolbar_sticky_buttons_container {
+  position: relative;
+  z-index: 1;
+  background: var(--app-topbar-bg);
+}

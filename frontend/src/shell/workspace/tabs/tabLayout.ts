@@ -1,5 +1,7 @@
 import { Actions, DockLocation, Model, TabNode, TabSetNode, type Action, type IJsonModel, type IJsonTabNode } from "flexlayout-react";
-import { isAppPath, pathnameOf } from "../workspaceAddress";
+import { placeAddress } from "../../../shared/routing/appPaths";
+import { isOutsideProjects } from "../../../shared/routing/routeScopes";
+import { isAppPath, pathnameOf, projectOfAddress } from "../workspaceAddress";
 import type { AppPath, TabId } from "../workspaceTypes";
 
 /**
@@ -186,6 +188,16 @@ export function tabShowing(model: Model, route: AppPath): TabNode | null {
   const active = activeTab(model);
   if (active !== null && tabPlace(active)?.route === route) return active;
   return tabsOf(model).find((tab) => tabPlace(tab)?.route === route) ?? null;
+}
+
+/**
+ * The tab already on the place `route` opens. An address that names no project (typed, a bookmark, a link from a tab
+ * outside every project) is looked for first in `lastProject`: `PlaceGate` opens a section there, and a thing a tab
+ * there shows lives there. One place, one tab (IM-SHELL), decided before any tab opens.
+ */
+export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null): TabNode | null {
+  const inLastProject = lastProject === null || projectOfAddress(route) !== null || isOutsideProjects(pathnameOf(route)) ? null : tabShowing(model, placeAddress(lastProject, route));
+  return inLastProject ?? tabShowing(model, route);
 }
 
 /** The newest open tab whose route `matches` (Q3). */

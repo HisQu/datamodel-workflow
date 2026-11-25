@@ -53,8 +53,7 @@ export type Placement = "active" | "newTab" | "beside" | "content";
 
 export interface OpenOptions {
   readonly placement: Placement;
-  /** With `active`: become this tab's current place instead of adding a step to its history; a place another tab
-   * already shows is focused there, and this tab closes. */
+  /** With `active`: become this tab's current place instead of adding a step to its history. */
   readonly replace?: boolean;
 }
 

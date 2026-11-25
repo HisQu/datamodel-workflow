@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, createPath, type DataRouter } from "react-router";
+import { rememberLastProject } from "../../projects/lastProject";
 import { WorkspaceController } from "./workspaceController";
 
 vi.mock("../../api/threads/threadsApi", () => ({ readThread: vi.fn() }));
@@ -269,22 +270,26 @@ describe("the workspace owner (F90)", () => {
     expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads/t-1"]);
   });
 
-  // Spec: one place, one tab (IM-SHELL, tab titles). An address that names no project opens a tab whose page then finds
-  // the project (`PlaceGate`, replacing the tab's place); where a tab already shows that place, it is focused instead.
-  it("focuses the tab already on a place when a project-less address finds its project, and keeps no second tab", async () => {
+  // Spec: one place, one tab (IM-SHELL, tab titles). An address that names no project (typed, a bookmark, a link from a
+  // tab outside every project) opens a section in the project last worked in (`PlaceGate`): that project's tab on it is
+  // focused, at the start and from a content link, and no second tab opens.
+  it("focuses the last project's tab on a place an address without a project names, adding none", async () => {
+    rememberLastProject("fictional-project");
     const first = start("/p/fictional-project/workflows");
     const schemas = first.active();
     first.controller.open(schemas, "/p/fictional-project/threads", "newTab");
     first.detach();
 
     const second = start("/workflows");
-    const placed = second.active();
-    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/workflows", "/p/fictional-project/threads", "/workflows"]);
-    second.controller.workspaceOf(placed, true).open("/p/fictional-project/workflows", { placement: "active", replace: true });
-    await settle();
-
     expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/workflows", "/p/fictional-project/threads"]);
     expect([second.active(), second.address()]).toEqual([schemas, "/p/fictional-project/workflows"]);
+
+    second.controller.open(second.active(), "/profile", "newTab");
+    second.mountAll();
+    second.controller.workspaceOf(second.active(), true).open("/threads", { placement: "content" });
+    await settle();
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/workflows", "/p/fictional-project/threads", "/profile"]);
+    expect(second.address()).toBe("/p/fictional-project/threads");
   });
 
   it("restores the saved layout, opens a link as a tab in it, and starts fresh from a layout it can't read", () => {
