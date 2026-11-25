@@ -163,10 +163,14 @@ def _answers_where_the_item_shows(
     project_id: str,
 ) -> None:
     """Spec: Q-37 cut 2: a page of an item opens in a project that shows it to the caller. The
-    reader can't read the library, which owns the item, so only the project pinning it shows it."""
+    reader can't read the library, which owns the item, so only the project pinning it shows it,
+    and it is not named as the item's own: a form there saves a copy (audit E3, Sol R2-1)."""
     listed = client.get(f"/api/content/items/{pinned}/projects", headers=reader)
     assert listed.status_code == 200, listed.text
-    assert listed.json() == {"project_ids": [project_id]}
+    assert listed.json() == {"project_ids": [project_id], "own_project_id": None}
+    # The administrator reads the library: it comes first and is named as the item's own.
+    owned = client.get(f"/api/content/items/{pinned}/projects", headers=administrator).json()
+    assert at(owned, "own_project_id") == each(owned, "project_ids")[0] != project_id
     # The library's draft: refused, as its read is.
     assert _same_answer(client, reader, unpublished) == 403
     # An item no project holds, and a version its item never had: not found, as their reads are.

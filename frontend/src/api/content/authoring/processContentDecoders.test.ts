@@ -36,7 +36,7 @@ describe("decodeWorkflowContent", () => {
   it("keeps every unedited Workflow member when saving a start-policy edit", async () => {
     const content = workflowDraft(decodeWorkflowContent(FULL_WORKFLOW), { type: "setStart", key: "keep", start: "on_request" });
     const edit = await itemEditAt("fictional-project", null, { itemId: "fictional-workflow", base: null }, content);
-    expect(edit).toEqual({ operation: "create", item_id: "fictional-workflow", content: { ...FULL_WORKFLOW, steps: [
+    expect(edit).toEqual({ operation: "create", intent: "new", item_id: "fictional-workflow", content: { ...FULL_WORKFLOW, steps: [
       { key: "keep", role: "main", step: "step-keep@1", start: "on_request", input_bindings: {} },
       { key: "prepare", role: "input", workflow: "workflow-prepare@1" },
     ] } });
@@ -79,7 +79,7 @@ describe("decodeWorkflowContent with abstract steps (ADR-0043)", () => {
     const content = workflowDraft(decodeWorkflowContent(NESTING_WORKFLOW), { type: "setStart", key: "intent", start: "on_request" });
     const edit = await itemEditAt("fictional-project", null, { itemId: "fictional-nesting", base: null }, content);
     const [intent, ...rest] = NESTING_WORKFLOW["steps"] as readonly JsonObject[];
-    expect(edit).toEqual({ operation: "create", item_id: "fictional-nesting", content: { ...NESTING_WORKFLOW, steps: [{ ...intent, start: "on_request" }, ...rest] } });
+    expect(edit).toEqual({ operation: "create", intent: "new", item_id: "fictional-nesting", content: { ...NESTING_WORKFLOW, steps: [{ ...intent, start: "on_request" }, ...rest] } });
   });
 
   // Spec: ADR-0043 D2, an unset `input_bindings` or `definitions` is left out of the file, never written empty.
@@ -124,7 +124,7 @@ describe("stored process content", () => {
     const decoded = decodeProcessItemContent(stored.kind, stored);
     if (decoded === null || decoded.kind === "step" || decoded.kind === "tool") throw new Error("fixture kind");
     const edit = await itemEditAt("fictional-project", null, { itemId: "0192f0e2-aaaa-7000-8000-000000000001", base: null }, { ...decoded.definition, name: "Changed name" });
-    expect(edit).toEqual({ operation: "create", item_id: "0192f0e2-aaaa-7000-8000-000000000001", content: { ...stored, name: "Changed name" } });
+    expect(edit).toEqual({ operation: "create", intent: "new", item_id: "0192f0e2-aaaa-7000-8000-000000000001", content: { ...stored, name: "Changed name" } });
   });
 
   // Spec: optional members in the API distinguish absent values from explicit nulls (ADR-0032 D8).

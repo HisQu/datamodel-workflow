@@ -80,6 +80,10 @@ class ItemProjectsBody(_Body):
     project_ids: list[str] = Field(
         description="The projects the caller may read that show the item version, its own first."
     )
+    own_project_id: str | None = Field(
+        description="The project that holds the item, where the caller may read it, else `null`: "
+        "a form saves its change there, and as a copy anywhere else (audit E3)."
+    )
 
 
 class ProjectItemEntryBody(_Body):

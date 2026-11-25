@@ -142,7 +142,7 @@ it("starts on the model version the intent names, not the newest", async () => {
 it("asks the agent in a free Thread: the prepared message is sent once the Thread exists", async () => {
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
   await act(async () => {
-    button("threads.prepare.run.start").click();
+    button("threads.prepare.author.startAgent").click();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: null, clientRequestId: "request-1" }));

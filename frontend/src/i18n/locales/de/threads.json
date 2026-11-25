@@ -564,12 +564,15 @@
       "byHandHint": "Öffnet das Formular des Elements hier. Speichern schlägt einen Änderungssatz zum Review vor.",
       "byHandNote": "Das Formular öffnet sich in diesem Bereich.",
       "byHandThread": "Füllen Sie das Formular aus und reichen Sie es zum Review ein.",
+      "copyTo": "Nach {{project}} kopieren",
       "editTitle": "Verbessern: {{name}}",
       "how": "Wie",
       "message": "Erste Nachricht",
       "messageHint": "Wird als erste Nachricht des Durchlaufs gesendet.",
       "newTitle": "Neu: {{name}}",
-      "openForm": "Formular öffnen"
+      "noEditWorkflow": "Die DMW-Basis dieses Projekts hat kein Prozessschema „Element bearbeiten“, daher lässt sich dieses Element hier nicht von Hand bearbeiten. Der Agent kann Ihre Änderung stattdessen vorschlagen, als Projektkopie in „{{project}}“ zum Review. Von Hand bearbeiten geht wieder, sobald das Projekt eine DMW-Basis mit diesem Prozessschema übernimmt.",
+      "openForm": "Formular öffnen",
+      "startAgent": "Mit dem Agenten starten"
     },
     "documents": {
       "chosen_one": "{{count}} Dokument",
@@ -665,6 +668,8 @@
       "author": "Neues Element erstellen",
       "batch": "Auf vielen Dokumenten ausführen",
       "edit": "An einem Element arbeiten",
+      "editCopy": "Kopie nach {{project}}: {{name}}",
+      "editNamed": "{{name}} ändern",
       "fork": "Diesen Durchlauf forken",
       "import": "Dokumente importieren",
       "memory": "Als Erinnerung behalten",

@@ -7,6 +7,7 @@ import { appPaths } from "../../../../shared/routing/appPaths";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import TermEditView from "../../../ontology/term/TermEditView";
 import ItemEditForm from "../../../processAuthoring/ItemEditForm";
+import CopyDestination from "../../../processAuthoring/draft/CopyDestination";
 import { useAuthoringOptions } from "../../../processAuthoring/draft/authoringOptions";
 import { DerivationRootContext } from "../../../processAuthoring/draft/itemEdits";
 import { hasEditForm } from "../../../processAuthoring/itemEditForms";
@@ -45,8 +46,7 @@ function ItemEditorOf({ reference, projectId, carry }: { reference: string; proj
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const item = state.value;
   const kind = item.content?.kind;
-  if (kind === "workflow") return <WorkflowEditorOf reference={item.reference} projectId={projectId} carry={carry} />;
-  if (!hasEditForm(kind)) {
+  if (kind !== "workflow" && !hasEditForm(kind)) {
     return (
       <p className="text-sm">
         {t("authoring.edit.withAgent")}{" "}
@@ -54,7 +54,12 @@ function ItemEditorOf({ reference, projectId, carry }: { reference: string; proj
       </p>
     );
   }
-  return <FormWithOptions item={item} projectId={projectId} />;
+  return (
+    <div className="space-y-2">
+      <CopyDestination projectId={projectId} reference={item.reference} />
+      {kind === "workflow" ? <WorkflowEditorOf reference={item.reference} projectId={projectId} carry={carry} /> : <FormWithOptions item={item} projectId={projectId} />}
+    </div>
+  );
 }
 
 function FormWithOptions({ item, projectId }: { item: AuthoredItem; projectId: string }) {

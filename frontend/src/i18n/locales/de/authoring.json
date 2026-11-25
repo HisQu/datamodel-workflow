@@ -18,6 +18,8 @@
       "hint": "Labels mit „;“ trennen. Anforderungen umschreiben und ihren Absatz nennen."
     },
     "content": "Inhalt",
+    "copyNotice": "Nach dem Übernehmen hat dieses Projekt seine eigene Kopie; das Artefakt der Bibliothek bleibt, wie es ist.",
+    "copyTitle": "Artefakt nach {{project}} kopieren: {{name}}",
     "description": "Beschreibung",
     "editPageTitle": "Neue Version von „{{name}}“",
     "editTitle": "Artefakt ändern: {{name}}",
@@ -60,6 +62,7 @@
     "labelsFrom": "Labels aus",
     "mediaType": "Medientyp",
     "name": "Name",
+    "newInTitle": "Neues Artefakt in {{project}}: {{name}}",
     "newTitle": "Neues Artefakt",
     "noLabelList": "keiner Labelliste",
     "otherSchema": "anderes (rohes JSON) …",
@@ -175,13 +178,20 @@
   "catalogueMissing": "Der Schrittkatalog des Servers war nicht lesbar. Arten von Auswahlregeln, DMW-Werkzeuge und eingebaute Werkzeuge werden darum nur angeboten, soweit der Entwurf sie schon nennt.",
   "changeSet": {
     "add": "Zum Änderungssatz hinzufügen",
+    "addCopy": "Kopie zum Änderungssatz hinzufügen",
+    "addMore": "Weitere Änderungen hinzufügen",
+    "addNew": "Neues Element zum Änderungssatz hinzufügen",
     "added": "Zum Änderungssatz hinzugefügt.",
     "adding": "Wird hinzugefügt…",
+    "askReviewer": "Kuratorinnen und Kuratoren entscheiden im Review. Wo eine zweite Person draufschauen muss, etwa bei Code, den andere ausführen, bitten Sie dort mit „Jemanden um Durchsicht bitten“.",
+    "copyInto": "Kopie nach {{project}}",
     "hint": "Ins Projekt wird erst geschrieben, wenn Kuratorinnen und Kuratoren den Änderungssatz übernehmen.",
+    "newIn": "Neu in {{project}}",
     "nothingToChange": "Nichts zu ändern: Die neueste Version enthält das schon, darum wurde kein Änderungssatz geöffnet.",
     "openReview": "Review öffnen",
     "openThread": "Durchlauf öffnen",
     "reviewedHere": "Zum Review in diesem Durchlauf übergeben: Der nächste Schritt entscheidet darüber.",
+    "savedBefore": "Diese Bearbeitung ist schon gespeichert: Ihr Durchlauf prüft sie.",
     "title": "Zum Änderungssatz hinzufügen"
   },
   "check": {
@@ -189,12 +199,12 @@
     "blocked_other": "So gespeichert ließe sich die Änderung nicht übernehmen: Sie bringt {{count}} neue Shapes-Verletzungen.",
     "checking": "Wird geprüft…",
     "passes": "Keine Probleme: Der Server würde das speichern.",
-    "passesShapes": "Keine Probleme: Der Server würde das speichern, und die Shapes des Reviews finden nichts Neues.",
+    "passesShapes": "Keine Probleme: Die automatischen Prüfungen sind bestanden. Nach dem Hinzufügen prüft eine Person es im Review.",
     "preExisting_one": "{{count}} Verletzung gab es schon vor dieser Änderung; sie verhindert das Übernehmen nicht.",
     "preExisting_other": "{{count}} Verletzungen gab es schon vor dieser Änderung; sie verhindern das Übernehmen nicht.",
     "problems_one": "{{count}} Problem: Der Entwurf lässt sich erst hinzufügen, wenn es behoben ist.",
     "problems_other": "{{count}} Probleme: Der Entwurf lässt sich erst hinzufügen, wenn sie behoben sind.",
-    "shapesChecking": "Die Definition ist gültig. Die Shapes des Reviews laufen…",
+    "shapesChecking": "Die Definition ist gültig. Die automatischen Prüfungen laufen…",
     "showProblems": "Probleme zeigen",
     "title": "Prüfungen durch den Server",
     "uncompared_one": "{{count}} Prüfung führt nur einen Teil ihrer Verletzungen auf und wurde daher nicht mit dem aktuellen Stand verglichen.",
@@ -215,6 +225,8 @@
     "whole": "(gesamt)"
   },
   "edit": {
+    "copyInProject": "Dieses Element stammt aus einer Bibliothek: Ihre Änderungen werden als eigene Kopie dieses Projekts gespeichert, und das Original bleibt, wie es ist.",
+    "copyLead": "Projektkopie in „{{project}}“.",
     "inGraph": "Ein Prozessschema wird in seinem Graphen bearbeitet.",
     "openItem": "Element öffnen",
     "openWorkflow": "Prozessschema öffnen",
@@ -262,8 +274,8 @@
       "prompts": "Neuer Prompt mit dem Agenten …",
       "skills": "Neuer Skill",
       "steps": "Neuer Schritt",
-      "tools": "Neues Werkzeug mit dem Agenten …",
-      "workflows": "Neues Prozessschema mit dem Agenten …"
+      "tools": "Neues Werkzeug",
+      "workflows": "Neues Prozessschema"
     },
     "tabs": {
       "artifacts": "Artefakte",
@@ -418,6 +430,7 @@
       "prompt": "Wählen Sie einen Prompt oder schreiben Sie einen neuen.",
       "tool": "Wählen Sie das Werkzeug, das er ausführt."
     },
+    "copyTitle": "Schritt nach {{project}} kopieren: {{name}}",
     "description": "Beschreibung (ein Satz)",
     "editPageTitle": "Neue Version von „{{name}}“",
     "editTitle": "Schritt ändern: {{name}}",
@@ -458,6 +471,7 @@
       "tool": "Führt ein freigegebenes Werkzeug auf festen Eingaben aus. Kein Agent, kein Prompt."
     },
     "name": "Name",
+    "newInTitle": "Neuer Schritt in {{project}}: {{name}}",
     "newTitle": "Neuer Schritt",
     "optional": "optional",
     "parameter": {
@@ -514,6 +528,21 @@
       "inWorkflow": "Dieses Prozessschema nutzt die neue Version, sobald Sie es speichern.",
       "pinned": "Prozessschemata behalten die fixierte Version, bis sie aktualisiert werden."
     },
+    "withAgent": "Stattdessen mit dem Agenten schreiben"
+  },
+  "tool": {
+    "addTitle": "Werkzeug hinzufügen: {{name}}",
+    "blocked": "Speichern Sie es, sobald die Datei als Werkzeug lesbar ist.",
+    "copyTitle": "Werkzeug nach {{project}} kopieren: {{name}}",
+    "editTitle": "Werkzeug ändern: {{name}}",
+    "file": "Werkzeugdatei",
+    "fileHint": "Der Kopf zwischen den ///-Zeilen legt fest, was das Werkzeug nimmt, gibt und nutzen darf; danach folgt der Code.",
+    "intro": "Schreiben Sie das Werkzeug als seine Datei. Fügen Sie es einem Änderungssatz in „{{project}}“ hinzu, um es zum Review zu speichern.",
+    "newInTitle": "Neues Werkzeug in {{project}}",
+    "newNamedInTitle": "Neues Werkzeug in {{project}}: {{name}}",
+    "newTitle": "Neues Werkzeug",
+    "notATool": "Noch kein Werkzeug: {{problems}}",
+    "reviewNotice": "Code läuft erst nach dem Review: Öffnen Sie nach dem Hinzufügen seinen Änderungssatz und bitten Sie eine zweite Person um das Review, bevor er für andere läuft.",
     "withAgent": "Stattdessen mit dem Agenten schreiben"
   },
   "toolPage": {

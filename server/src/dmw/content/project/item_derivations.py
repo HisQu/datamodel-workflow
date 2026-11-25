@@ -43,10 +43,18 @@ from dmw.content.process.definition_references import (
     structured_references,
 )
 from dmw.content.process.steps import StepContent
+from dmw.content.process.workflow_offers import ListedWorkflow
 from dmw.content.process.workflows import WorkflowContent, placed_version
-from dmw.content.project.edit_operations import CarryCopies, CreateItem, DeriveItem, ReplaceItem
+from dmw.content.project.edit_operations import (
+    CarryCopies,
+    CreateItem,
+    DeriveItem,
+    ReplaceItem,
+    SaveIntent,
+)
 from dmw.content.project.item_edits import stored_item_file
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.named_versions import names_held
 from dmw.content.project.project_repository import item_version_from
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
@@ -82,8 +90,8 @@ def derived_edits(edits: Sequence[ProjectEdit], context: ItemEditContext) -> tup
     expanded: list[ItemEdit] = []
     moved: list[ItemEdit] = []
 
-    def derive(edit: DeriveItem) -> None:
-        derivation = _Derivation(context, edit)
+    def derive(edit: DeriveItem, index: int) -> None:
+        derivation = _Derivation(context, edit, at=f"edits.{index}")
         expanded.append(derivation.copy_edit())
         moved.extend(derivation.moved_edits())
 
@@ -96,9 +104,9 @@ def derived_edits(edits: Sequence[ProjectEdit], context: ItemEditContext) -> tup
                 if isinstance(own, ReplaceItem):
                     expanded.append(replace(own, content=content))
                 else:
-                    derive(replace(own, content=content))
+                    derive(replace(own, content=content), index)
             case DeriveItem():
-                derive(edit)
+                derive(edit, index)
             case _:
                 expanded.append(edit)
     return (*expanded, *moved)
@@ -112,6 +120,8 @@ class _Derivation:
     context: ItemEditContext
     edit: DeriveItem | None = None
     """The derivation walked; `None` for a carry."""
+    at: str = "edits"
+    """The caller's edit the derivation is, which a refusal names."""
     _walked: VersionRef | None = None
     """The version the walk looks for: the source, or the copy the tree holds (saved again)."""
     _carried: dict[ItemId, VersionRef] = field(default_factory=dict)
@@ -231,10 +241,25 @@ class _Derivation:
         if held is None:
             self._walked = edit.source
             self._moved[edit.source] = self._version(item_id, content)
-            return CreateItem(content, item_id)
+            return CreateItem(content, item_id, intent=edit.intent)
+        if edit.intent is SaveIntent.NEW and isinstance(content, WorkflowContent):
+            # Saved as new onto its own earlier copy: the save continues that copy only when it
+            # says so (review of E3 round 3).
+            listed = ListedWorkflow(reference=held, name=self._read_name(held))
+            raise names_held([(f"{self.at}.content.name", listed)])
         self._walked = held
         self._moved[held] = self._version(item_id, content)
         return ReplaceItem(item_id, content, based_on=held.version)
+
+    def _read_name(self, version: VersionRef) -> str:
+        stored = self._read(version, "item_id")
+        return stored.name if isinstance(stored, WorkflowContent) else str(version)
+
+    def _copy_intent(self) -> SaveIntent:
+        """What each Workflow the walk copies on the way is saved as: the derivation's own
+        intent (E3 round 3). A carry keeps the default: its own check (WN-3b) refuses a copy
+        under a name the project's fork holds, naming that fork."""
+        return SaveIntent.CONTINUE if self.edit is None else self.edit.intent
 
     def _held_copy(self, item_id: ItemId, content: AnyItemContent) -> VersionRef | None:
         """The copy's version where the tree holds the item and it records exactly the source;
@@ -339,7 +364,7 @@ class _Derivation:
             item_id = self.context.new_item_id()
             content = _with_source(content, version)
             moved = self._version(item_id, content)
-            self._edits.append(CreateItem(content, item_id))
+            self._edits.append(CreateItem(content, item_id, intent=self._copy_intent()))
         self._moved[version] = moved
         return moved
 

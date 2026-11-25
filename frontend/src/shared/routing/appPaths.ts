@@ -110,7 +110,9 @@ export const ROUTE_PATTERNS = {
   batch: "/batches/:batchId",
   batchVita: "/batches/:batchId/vitae/:vita",
   workflows: "/workflows",
+  newWorkflow: "/workflows/new/workflow",
   newStep: "/workflows/new/step",
+  newTool: "/workflows/new/tool",
   newArtifact: "/workflows/new/artifact",
   newSkill: "/workflows/new/skill",
   newLabelList: "/workflows/new/label-list",
@@ -318,8 +320,12 @@ export const appPaths = {
   /** The process library, on one of its tabs (`?tab=steps`; Workflows by default). */
   workflows: (tab: LibraryTab = "workflows") =>
     tab === "workflows" ? ROUTE_PATTERNS.workflows : `${ROUTE_PATTERNS.workflows}?${new URLSearchParams({ [LIBRARY_TAB_PARAMETER]: tab }).toString()}`,
+  /** The graph editor on a new, empty Workflow (AU-6, F37). */
+  newWorkflow: () => ROUTE_PATTERNS.newWorkflow,
   /** The step form for a new step (authoring-ui.md AU-4). */
   newStep: () => ROUTE_PATTERNS.newStep,
+  /** A new tool's file in the code view (P-2). */
+  newTool: () => ROUTE_PATTERNS.newTool,
   /** The artifact form for a new artifact (AU-5). */
   newArtifact: () => ROUTE_PATTERNS.newArtifact,
   newSkill: () => ROUTE_PATTERNS.newSkill,

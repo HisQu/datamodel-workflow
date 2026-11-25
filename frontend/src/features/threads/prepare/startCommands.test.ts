@@ -21,8 +21,16 @@ it("starts an edit Thread naming the item, and asks its first step with it, both
 });
 
 it("answers the request the start asked with the item, asking nothing again (F33: a step waiting refuses another ask)", async () => {
-  vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-3", projection: { open_human_step: { request_entry: 2, step_key: "edit" } }, detail: { steps: [{ step_key: "edit", progress: "due", display_state: "ready" }] } } as never);
+  vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-3", projection: { open_human_step: { request_entry: 2, step_key: "repair.edit" } }, detail: { steps: [{ step_key: "edit", progress: "due", display_state: "ready" }] } } as never);
   expect(await startEdit({ projectId: "p", title: "Edit Fictional step", workflow: "edit-item@1", contentVersion: "c1", item: "step-1@v3", requestKey: "key-2" })).toEqual({ threadId: "thread-3", entry: 2 });
+  expect(requestTurn).not.toHaveBeenCalled();
+});
+
+// Spec: review of E3 round 3 (2): a save answers only its edit request. A second tab of the same edit finds the Run waiting
+// on its review: the edit was saved before, and the review's request is never taken for the edit's.
+it("finds the edit saved before where its Run waits on a later step, asking and answering nothing", async () => {
+  vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-3", projection: { open_human_step: { request_entry: 5, step_key: "repair.review" } }, detail: { steps: [] } } as never);
+  expect(await startEdit({ projectId: "p", title: "Edit Fictional step", workflow: "edit-item@1", contentVersion: "c1", item: "step-1@v3", requestKey: "key-2" })).toEqual({ savedBefore: true, threadId: "thread-3" });
   expect(requestTurn).not.toHaveBeenCalled();
 });
 

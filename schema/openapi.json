@@ -5573,6 +5573,11 @@
         "description": "A new item with this content.",
         "properties": {
           "content": {"$ref": "#/components/schemas/ItemContent"},
+          "intent": {
+            "$ref": "#/components/schemas/SaveIntent",
+            "default": "continue",
+            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it."
+          },
           "item_id": {
             "anyOf": [
               {"type": "string"},
@@ -6408,6 +6413,11 @@
           "content": {
             "$ref": "#/components/schemas/ItemContent",
             "description": "The changed item, of the source's kind."
+          },
+          "intent": {
+            "$ref": "#/components/schemas/SaveIntent",
+            "default": "continue",
+            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it."
           },
           "item_id": {
             "anyOf": [
@@ -10979,6 +10989,14 @@
       "ItemProjectsBody": {
         "additionalProperties": false,
         "properties": {
+          "own_project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project that holds the item, where the caller may read it, else `null`: a form saves its change there, and as a copy anywhere else (audit E3).",
+            "title": "Own Project Id"
+          },
           "project_ids": {
             "description": "The projects the caller may read that show the item version, its own first.",
             "items": {"type": "string"},
@@ -10986,7 +11004,7 @@
             "type": "array"
           }
         },
-        "required": ["project_ids"],
+        "required": ["project_ids", "own_project_id"],
         "title": "ItemProjectsBody",
         "type": "object"
       },
@@ -18957,6 +18975,12 @@
         "title": "RuntimeStatus",
         "type": "string"
       },
+      "SaveIntent": {
+        "description": "What a new Workflow under a name one of the project's own Workflows holds is saved as\n(workflow-names WN-3a; the orchestrator's decision of 25 Nov on E3): the saver says it, so\nContent never turns a copy into another Workflow's version unasked.",
+        "enum": ["continue", "new"],
+        "title": "SaveIntent",
+        "type": "string"
+      },
       "SavedStepBody": {
         "additionalProperties": false,
         "properties": {
@@ -20536,6 +20560,19 @@
         },
         "required": ["system", "name", "grants"],
         "title": "StarterGroupBody",
+        "type": "object"
+      },
+      "StarterToolFileBody": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "The file a new tool starts from, under the item ID asked.",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": ["text"],
+        "title": "StarterToolFileBody",
         "type": "object"
       },
       "StateChangeBody": {
@@ -23266,6 +23303,41 @@
         },
         "required": ["requires_python", "dependencies", "exclude_newer"],
         "title": "ToolEnvironmentBody",
+        "type": "object"
+      },
+      "ToolFileReadingBody": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolContent"},
+              {"type": "null"}
+            ],
+            "description": "The tool the file holds, as a change set takes it; null with problems."
+          },
+          "problems": {
+            "description": "Why the text is no tool file yet, in the file format's own words.",
+            "items": {"type": "string"},
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": ["content", "problems"],
+        "title": "ToolFileReadingBody",
+        "type": "object"
+      },
+      "ToolFileTextBody": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "A tool file as it is stored: the `/// dmw-tool` header, then the code.",
+            "maxLength": 1000000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": ["text"],
+        "title": "ToolFileTextBody",
         "type": "object"
       },
       "ToolInput": {
@@ -37564,7 +37636,7 @@
     },
     "/api/content/items/{reference}/projects": {
       "get": {
-        "description": "Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears. Refused and not found exactly as the item itself is.",
+        "description": "Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears; `own_project_id` names the first only where it holds the item. Refused and not found exactly as the item itself is.",
         "operationId": "item_projects_api_content_items__reference__projects_get",
         "parameters": [
           {
@@ -44800,6 +44872,178 @@
         "tags": ["project content"]
       }
     },
+    "/api/projects/{project_id}/content/tool-files/read": {
+      "post": {
+        "description": "The web's code editor saves the tool it holds through the same change set path as\nevery other form; the file's problems are an answer, not an error.",
+        "operationId": "read_tool_file_api_projects__project_id__content_tool_files_read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ToolFileTextBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ToolFileReadingBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`. Problems with the definition itself are the response's `problems`, not an error."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Read a tool file's text into the tool it holds, or say why it holds none",
+        "tags": ["process authoring"]
+      }
+    },
+    "/api/projects/{project_id}/content/tool-files/starter": {
+      "get": {
+        "operationId": "read_starter_tool_file_api_projects__project_id__content_tool_files_starter_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "item_id",
+            "required": true,
+            "schema": {"maxLength": 36, "minLength": 36, "title": "Item Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/StarterToolFileBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The file a new tool written by hand starts from",
+        "tags": ["process authoring"]
+      }
+    },
     "/api/projects/{project_id}/content/versions": {
       "get": {
         "operationId": "list_model_versions_api_projects__project_id__content_versions_get",
@@ -44945,6 +45189,20 @@
               ],
               "description": "Text in the name or description.",
               "title": "Query"
+            }
+          },
+          {
+            "description": "Only the Workflow offered under this name, compared as DMW compares Workflow names: the one a new Workflow saved under it continues.",
+            "in": "query",
+            "name": "named",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only the Workflow offered under this name, compared as DMW compares Workflow names: the one a new Workflow saved under it continues.",
+              "title": "Named"
             }
           },
           {

@@ -35,7 +35,7 @@ describe("editorProblems", () => {
       gather: ["The step version does not exist."],
       decide: ["Required input 'note' is not bound."],
     });
-    expect(problems.general).toEqual(["Something about exports."]);
+    expect(problems.general.map((problem) => problem.message)).toEqual(["Something about exports."]);
     expect(problems.count).toBe(3);
   });
 

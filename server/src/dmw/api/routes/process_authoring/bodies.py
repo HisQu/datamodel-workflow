@@ -14,6 +14,7 @@ from dmw.content.public.process import (
     InputFill,
     ModelUse,
     SelectorKind,
+    ToolContent,
     ToolInput,
     ToolParameter,
     ToolResource,
@@ -253,3 +254,26 @@ def _dmw_tool_body(tool: CatalogueTool, tool_descriptions: Mapping[str, str]) ->
         resource=tool.resource,
         writes=tool.writes,
     )
+
+
+MAXIMUM_TOOL_FILE_CHARACTERS = 1_000_000
+
+
+class ToolFileTextBody(_Body):
+    text: str = Field(
+        max_length=MAXIMUM_TOOL_FILE_CHARACTERS,
+        description="A tool file as it is stored: the `/// dmw-tool` header, then the code.",
+    )
+
+
+class ToolFileReadingBody(_Body):
+    content: ToolContent | None = Field(
+        description="The tool the file holds, as a change set takes it; null with problems."
+    )
+    problems: list[str] = Field(
+        description="Why the text is no tool file yet, in the file format's own words."
+    )
+
+
+class StarterToolFileBody(_Body):
+    text: str = Field(description="The file a new tool starts from, under the item ID asked.")

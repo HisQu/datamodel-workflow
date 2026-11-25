@@ -564,12 +564,15 @@
       "byHandHint": "Open the item's form here. Saving proposes a change set for review.",
       "byHandNote": "The form opens in this pane.",
       "byHandThread": "Fill in the form, then submit it for review.",
+      "copyTo": "Copy to {{project}}",
       "editTitle": "Improve: {{name}}",
       "how": "How",
       "message": "First message",
       "messageHint": "Sent as the Run's first message.",
       "newTitle": "New: {{name}}",
-      "openForm": "Open the form"
+      "noEditWorkflow": "This project’s DMW basis has no “Edit an item” process schema, so this item can’t be edited by hand here. The agent can propose your change instead, as a project copy in “{{project}}” for review. Hand editing returns once the project takes a DMW basis that has the process schema.",
+      "openForm": "Open the form",
+      "startAgent": "Start with the agent"
     },
     "documents": {
       "chosen_one": "{{count}} document",
@@ -665,6 +668,8 @@
       "author": "Make a new item",
       "batch": "Run on many documents",
       "edit": "Work on an item",
+      "editCopy": "Copy into {{project}}: {{name}}",
+      "editNamed": "Change {{name}}",
       "fork": "Fork this Run",
       "import": "Import documents",
       "memory": "Keep as memory",

@@ -18,6 +18,17 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, slots=True)
+class ItemShowing:
+    """Where an item version shows to the caller (Q-37) and which of those projects holds it."""
+
+    projects: list[ProjectId]
+    """Every project the caller may read that shows it, its own first."""
+    holder: ProjectId | None
+    """Its own project, where the caller may read it; a form saves a change there, and a
+    copy anywhere else (audit E3)."""
+
+
+@dataclass(frozen=True, slots=True)
 class ContentReads:
     """Who reads content, through the same project and pinned-library admission."""
 
@@ -45,12 +56,14 @@ class ContentReads:
                 return
         await self.require(Action.READ_PROJECT, record.project_id)
 
-    async def projects_showing_item(self, reference: VersionRef) -> list[ProjectId]:
+    async def projects_showing_item(self, reference: VersionRef) -> ItemShowing:
         """Every project that shows this item version to the caller, its own first (Q-37: a
         page of the item opens in one of them); none for an item they may not read."""
         record = await self.content.project_content.collection_of_item(reference.item_id)
         async with aclosing(self._projects_showing(reference, record)) as showing:
-            return [project async for project in showing]
+            projects = [project async for project in showing]
+        holder = record.project_id if projects[:1] == [record.project_id] else None
+        return ItemShowing(projects=projects, holder=holder)
 
     async def _projects_showing(
         self, reference: VersionRef, record: CollectionRecord

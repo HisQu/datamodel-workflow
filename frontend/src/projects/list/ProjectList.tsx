@@ -15,7 +15,7 @@ import ProjectBasis from "./ProjectBasis";
  * an administrator (F62). All projects opens the chosen one; an address without a project
  * opens there (Q-37).
  */
-export default function ProjectList({ projects, onChoose }: { projects: readonly ProjectSummary[]; onChoose: (projectId: string) => void }) {
+export default function ProjectList({ projects, onChoose, actionLabel }: { projects: readonly ProjectSummary[]; onChoose: (projectId: string) => void; /** What choosing a row does there, such as "Copy to …"; none: it opens the project. */ actionLabel?: (project: ProjectSummary) => string }) {
   const { t } = useTranslation();
   const { mayChoose } = useProjects();
   const lastProject = readLastProject();
@@ -36,6 +36,7 @@ export default function ProjectList({ projects, onChoose }: { projects: readonly
               <span className="truncate">{project.name}</span>
               <ProjectBasis project={project} />
               {chosen ? <Chip className="ml-auto shrink-0 font-normal">{t("projects.chosen")}</Chip> : null}
+              {actionLabel === undefined ? null : <span className="app-link ml-auto shrink-0 text-xs font-normal">{actionLabel(project)}</span>}
             </button>
             {choosable ? (
               <WorkspaceLink

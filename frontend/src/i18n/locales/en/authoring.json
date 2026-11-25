@@ -18,6 +18,8 @@
       "hint": "Separate labels with “;”. Paraphrase requirements and cite their paragraph."
     },
     "content": "Content",
+    "copyNotice": "After merge this project holds its own copy; the library’s artifact stays as it is.",
+    "copyTitle": "Copy artifact into {{project}}: {{name}}",
     "description": "Description",
     "editPageTitle": "New version of “{{name}}”",
     "editTitle": "Change artifact: {{name}}",
@@ -60,6 +62,7 @@
     "labelsFrom": "Labels from",
     "mediaType": "Media type",
     "name": "Name",
+    "newInTitle": "New artifact in {{project}}: {{name}}",
     "newTitle": "New artifact",
     "noLabelList": "no label list",
     "otherSchema": "other (raw JSON)…",
@@ -175,13 +178,20 @@
   "catalogueMissing": "The server's step catalogue could not be read, so kinds of selection rule, DMW tools and built-in tools are offered only as far as the draft already names them.",
   "changeSet": {
     "add": "Add to change set",
+    "addCopy": "Add the copy to a change set",
+    "addMore": "Add more changes",
+    "addNew": "Add the new item to a change set",
     "added": "Added to the change set.",
     "adding": "Adding…",
+    "askReviewer": "Curators decide in the review. Where a second person must look, such as at code another person runs, ask there with “Ask someone to look”.",
+    "copyInto": "Copy into {{project}}",
     "hint": "Nothing is written to the project until curators merge the change set.",
+    "newIn": "New in {{project}}",
     "nothingToChange": "Nothing to change: the latest version already holds this, so no change set opened.",
     "openReview": "Open its review",
     "openThread": "Open its Run",
     "reviewedHere": "Sent to review in this Run: the next step decides it.",
+    "savedBefore": "This edit was saved already: its Run reviews it.",
     "title": "Add to change set"
   },
   "check": {
@@ -189,12 +199,12 @@
     "blocked_other": "Saved like this, the change could not be merged: it brings {{count}} new shapes violations.",
     "checking": "Checking…",
     "passes": "No problems: the server would save this.",
-    "passesShapes": "No problems: the server would save this, and the review's shapes find nothing new.",
+    "passesShapes": "No problems: the automatic checks pass. A person reviews it once you add it.",
     "preExisting_one": "{{count}} violation was there before this change; it does not block.",
     "preExisting_other": "{{count}} violations were there before this change; they do not block.",
     "problems_one": "{{count}} problem: the draft can be added once it is fixed.",
     "problems_other": "{{count}} problems: the draft can be added once they are fixed.",
-    "shapesChecking": "The definition is valid. Checking it with the review's shapes…",
+    "shapesChecking": "The definition is valid. Running the automatic checks…",
     "showProblems": "Show the problems",
     "title": "Checks by the server",
     "uncompared_one": "{{count}} check lists only part of its violations, so it was not compared with the current version.",
@@ -215,6 +225,8 @@
     "whole": "(whole)"
   },
   "edit": {
+    "copyInProject": "This item comes from a library: your changes are saved as this project’s own copy, and the original stays as it is.",
+    "copyLead": "Project copy in “{{project}}”.",
     "inGraph": "A process schema is edited in its graph.",
     "openItem": "Open the item",
     "openWorkflow": "Open the process schema",
@@ -262,8 +274,8 @@
       "prompts": "New prompt with the agent…",
       "skills": "New skill",
       "steps": "New step",
-      "tools": "New tool with the agent…",
-      "workflows": "New process schema with the agent…"
+      "tools": "New tool",
+      "workflows": "New process schema"
     },
     "tabs": {
       "artifacts": "Artifacts",
@@ -418,6 +430,7 @@
       "prompt": "Choose a prompt or write a new one.",
       "tool": "Choose the tool it runs."
     },
+    "copyTitle": "Copy step into {{project}}: {{name}}",
     "description": "Description (one sentence)",
     "editPageTitle": "New version of “{{name}}”",
     "editTitle": "Change step: {{name}}",
@@ -458,6 +471,7 @@
       "tool": "Runs one reviewed tool on frozen inputs. No agent, no prompt."
     },
     "name": "Name",
+    "newInTitle": "New step in {{project}}: {{name}}",
     "newTitle": "New step",
     "optional": "optional",
     "parameter": {
@@ -514,6 +528,21 @@
       "inWorkflow": "This process schema uses the new version once you save it.",
       "pinned": "Process schemas keep the version they pin until they are updated."
     },
+    "withAgent": "Write it with the agent instead"
+  },
+  "tool": {
+    "addTitle": "Add tool: {{name}}",
+    "blocked": "Save it once the file reads as a tool.",
+    "copyTitle": "Copy tool into {{project}}: {{name}}",
+    "editTitle": "Change tool: {{name}}",
+    "file": "Tool file",
+    "fileHint": "The header between the /// lines declares what the tool takes, gives and may use; the code follows it.",
+    "intro": "Write the tool as its file. Add it to a change set in “{{project}}” to save it for review.",
+    "newInTitle": "New tool in {{project}}",
+    "newNamedInTitle": "New tool in {{project}}: {{name}}",
+    "newTitle": "New tool",
+    "notATool": "Not a tool yet: {{problems}}",
+    "reviewNotice": "Code runs only after review: once you add it, open its change set and ask a second person to review it before it runs for others.",
     "withAgent": "Write it with the agent instead"
   },
   "toolPage": {

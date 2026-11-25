@@ -51,14 +51,15 @@ const readProposalOutcome = (body: unknown): ProposalOutcome =>
 
 /**
  * Open a change set with the edits as its first commit, unless they change nothing. A new
- * Workflow under a name a current one holds saves as its next version (`exact_items` is a
- * seed loader's, never the app's).
+ * Workflow under a name a current one holds saves as its next version where its edit says so
+ * (`intent`; `exact_items` is a seed loader's, never the app's). With `retryKey`, a proposal
+ * sent again, such as after a lost response, finds the change set the first one opened.
  */
-export function proposeItemEdits(projectId: string, title: string, edits: readonly ItemEdit[]): Promise<ProposalOutcome> {
+export function proposeItemEdits(projectId: string, title: string, edits: readonly ItemEdit[], retryKey?: string): Promise<ProposalOutcome> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
-    body: jsonBody({ title, description: "", edits: [...edits], exact_items: false } satisfies ApiSchema<"ChangeSetProposalBody">),
+    body: jsonBody({ title, description: "", edits: [...edits], exact_items: false, client_key: retryKey ?? null } satisfies ApiSchema<"ChangeSetProposalBody">),
     decodeResponse: readProposalOutcome,
   });
 }

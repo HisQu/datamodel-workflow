@@ -177,13 +177,20 @@ export const REASONS_WITH_OWN_TEXT = {
   // a person or group not below one's highest group, whatever one holds (GS-3, `outranked`);
   // a review decision on items none of which one curates, the refusal the review serves (audit C2).
   permission_denied: ["project_access_ended", "rank", "curates_none"],
-  // A project held for its move to a new DMW process ontology: not a format problem of the item (audit B14).
-  definition_invalid: ["process_ontology_upgrade"],
+  // A project held for its move to a new DMW process ontology: not a format problem of the item (audit B14);
+  // a new Workflow or copy under a name the project or the chosen change set holds (E3, 25 Nov): another name, or edit that one.
+  definition_invalid: ["process_ontology_upgrade", "workflow_name_held"],
   // A batch's plan without an LLM for its agent steps, or a scope with nothing in it (audit C6).
   invalid_value: ["thread_settings_route", "scope"],
 } as const satisfies Partial<Record<DescribedProblemCode, readonly string[]>>;
 
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
+
+/**
+ * Own reasons whose text names the item from the problem's `details.name` in the reader's
+ * language: the server's English sentence only repeats it, so it waits behind Details.
+ */
+const REASONS_NAMING_THEIR_ITEM: ReadonlySet<string> = new Set(["errors.problem.definition_invalid.reasons.workflow_name_held"]);
 
 /**
  * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of
@@ -284,13 +291,13 @@ export function describeUiError(error: UiError): UiErrorDescription {
       return {
         titleKey: reason !== null ? `${reason}.title` : described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
         messageKey: reason !== null ? `${reason}.message` : described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
-        messageValues: { code, status },
+        messageValues: { code, status, ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}) },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRYABLE_PROBLEM_CODES.has(code),
         ownReason: reason !== null,
         requestId: requestId === "" ? null : requestId,
         technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? withNamedItems(detail, details["items"]) : null,
-        technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code),
+        technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code) || (reason !== null && REASONS_NAMING_THEIR_ITEM.has(reason)),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
         ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
       };

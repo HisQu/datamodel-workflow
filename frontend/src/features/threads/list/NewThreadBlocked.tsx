@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import type { Decision } from "../../../api/access/decisions";
+import type { ProjectSummary } from "../../../api/projectsApi";
 import NewProjectDialog from "../../../projects/create/NewProjectDialog";
 import ProjectList from "../../../projects/list/ProjectList";
 import { useSession } from "../../../session/sessionContext";
@@ -19,6 +20,8 @@ interface NewThreadBlockedProps {
   /** Moves the same work to the project the person chooses, whose own decision then shows Start or what is missing (GS-8);
    * without it, the core points to the projects list. */
   readonly onChoose?: ((projectId: string) => void) | undefined;
+  /** What choosing a project does there, such as making the item's copy in it; none: the work moves there. */
+  readonly actionLabel?: ((project: ProjectSummary) => string) | undefined;
 }
 
 /**
@@ -30,7 +33,7 @@ interface NewThreadBlockedProps {
  * and who can add it, with Ask (BlockedState, GS-8); a project that failed to load says so,
  * with a retry. The core's sentences are provisional until Johannes answers IM-THREADS' open point.
  */
-export default function NewThreadBlocked({ status, decision, onChoose }: NewThreadBlockedProps) {
+export default function NewThreadBlocked({ status, decision, onChoose, actionLabel }: NewThreadBlockedProps) {
   const { t } = useTranslation();
   const projects = useProjects();
   if (status === "failed") {
@@ -48,7 +51,7 @@ export default function NewThreadBlocked({ status, decision, onChoose }: NewThre
   if (onChoose === undefined || others === null) return toProjects;
   return (
     <RefusalWords need={t("refusals.dmw_core")} who={t("threads.start.chooseProject")}>
-      <ProjectList projects={others} onChoose={onChoose} />
+      <ProjectList projects={others} onChoose={onChoose} {...(actionLabel === undefined ? {} : { actionLabel })} />
     </RefusalWords>
   );
 }

@@ -11,7 +11,8 @@ import ImportPreparation from "./import/ImportPreparation";
 import ReleasePreparation from "./release/ReleasePreparation";
 import MemoryPreparation from "./memory/MemoryPreparation";
 import RunPreparation from "./run/RunPreparation";
-import type { ThreadIntent } from "./threadIntent";
+import type { EditIntent, ThreadIntent } from "./threadIntent";
+import { useCopyDestination } from "../../processAuthoring";
 
 /**
  * `/threads/new?intent=…`: the Thread view in preparation (WA-11, F31). The work's setup sits
@@ -60,7 +61,7 @@ export default function ThreadPreparationPage() {
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="app-title text-lg font-semibold">{t(`threads.prepare.titles.${intent.kind}`)}</h2>
+          {intent.kind === "edit" ? <EditHeading intent={intent} /> : <h2 className="app-title text-lg font-semibold">{t(`threads.prepare.titles.${intent.kind}`)}</h2>}
         </div>
         {/* The one control that leaves a preparation cancels it (F87, W-11). */}
         <AppButton variant="secondary" size="sm" onClick={close}>{t("common.cancel")}</AppButton>
@@ -95,4 +96,14 @@ function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent
         </StatusMessage>
       );
   }
+}
+
+/**
+ * An edit's heading names the item and what the save makes of it (E3 visual review): a copy in
+ * the project where the project doesn't hold it, as its form's save does (`useCopyDestination`).
+ */
+function EditHeading({ intent }: { intent: EditIntent }) {
+  const { t } = useTranslation();
+  const copyIn = useCopyDestination(intent.projectId, intent.item);
+  return <h2 className="app-title text-lg font-semibold">{copyIn !== null ? t("threads.prepare.titles.editCopy", { project: copyIn, name: intent.name }) : t("threads.prepare.titles.editNamed", { name: intent.name })}</h2>;
 }

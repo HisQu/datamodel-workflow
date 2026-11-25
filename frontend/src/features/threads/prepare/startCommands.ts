@@ -97,6 +97,12 @@ export interface StartedEdit {
   readonly entry: number;
 }
 
+/** The Run of this edit waits on a later step: the edit was answered before, such as from another tab. */
+export interface EditSavedBefore {
+  readonly savedBefore: true;
+  readonly threadId: string;
+}
+
 /**
  * "Edit" by hand (ADR-0031 D2): the first save of an edit starts a Thread of the library's
  * "Edit an item", which every project pins (ADR-0037 D6), with the item as its first step's
@@ -106,7 +112,7 @@ export interface StartedEdit {
  * A project held for the process ontology upgrade starts only the edit Thread of an item its
  * hold names (V21).
  */
-export async function startEdit(start: EditStart): Promise<StartedEdit> {
+export async function startEdit(start: EditStart): Promise<StartedEdit | EditSavedBefore> {
   const bindings = { content_version: start.contentVersion, corpus_version: null, subject: null };
   // The first step's key as the server flattens it, so a sub-workflow's step is named in full.
   const prepared = await prepareStart({ projectId: start.projectId, workflow: start.workflow, bindings, inputValues: {} });
@@ -121,9 +127,10 @@ export async function startEdit(start: EditStart): Promise<StartedEdit> {
   });
   notifyThreadListChanged();
   const waiting = thread.projection.open_human_step ?? null;
-  if (waiting !== null) return { threadId: thread.threadId, entry: waiting.request_entry };
   const firstStep = editStep ?? thread.detail.steps?.[0]?.step_key;
   if (firstStep === undefined) throw new Error("The \"Edit an item\" Workflow has no step to edit in.");
+  // Only the edit request itself is answered with the save; a Run waiting on another step, such as its review, saved it before (review of E3 round 3).
+  if (waiting !== null) return waiting.step_key === firstStep ? { threadId: thread.threadId, entry: waiting.request_entry } : { savedBefore: true, threadId: thread.threadId };
   const request = await requestTurn(thread.threadId, { kind: "step", stepKey: firstStep, clientRequestId: `${start.requestKey}-edit`, inputValues: { [EDITED_ITEM_INPUT]: start.item } });
   return { threadId: thread.threadId, entry: request.number };
 }

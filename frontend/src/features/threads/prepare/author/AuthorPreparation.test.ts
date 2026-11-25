@@ -145,7 +145,7 @@ it("offers only the message to the agent for an edit asked for in a Thread", asy
     expect(container.textContent).not.toContain("threads.prepare.author.how");
     expect(container.textContent).not.toContain("threads.prepare.author.byHand");
     expect(container.querySelector("textarea")).not.toBeNull();
-    expect(button(container, "threads.prepare.run.start")).toBeTruthy();
+    expect(button(container, "threads.prepare.author.startAgent")).toBeTruthy();
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();
@@ -174,6 +174,30 @@ it("offers for a new prompt the Workflows module B would start that make one, af
     expect(container.textContent).toContain("Draft a prompt");
     expect(container.textContent).not.toContain("Release the knowledge data");
     expect(listWorkflowsGiving).toHaveBeenCalledWith("fictional-project", "project@model", processTerm("Prompt"), expect.anything());
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
+});
+
+// Spec: audit E3, "A project lacking its edit Workflow gets an explicit recovery, not a dead end", within ADR-0031 D2
+// (every edit is a step of a Run) and ADR-0037 D6 (no bare form outside a Thread): an edit by hand in a project whose
+// pinned DMW basis has no "Edit an item" says why, shows no editor, and leaves the agent chosen with its message.
+it("says why an edit by hand is missing and offers the agent where the project runs no \"Edit an item\" Workflow", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.mocked(listWorkflows).mockResolvedValueOnce({ version: "project@model", workflows: [] });
+  const intent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "tool", item: "tool-1@a", name: "Fictional tool", way: "by_hand" } as const;
+  const router = createMemoryRouter([
+    { path: "/prepare", element: createElement(UnsavedDraftGuard, null, createElement(AuthorPreparation, { intent, requestKey: "request-6", onStarted: () => undefined })) },
+  ], { initialEntries: ["/prepare"] });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(inChosenProject(withWorkspace(createElement(RouterProvider, { router }), router), "fictional-project", MAY_PROPOSE)); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container.textContent).toContain("threads.prepare.author.noEditWorkflow");
+    expect([...container.querySelectorAll("button")].some((candidate) => candidate.textContent === "type")).toBe(false);
+    expect(container.textContent).not.toContain("threads.prepare.author.byHand");
+    expect(container.textContent).toContain("threads.prepare.author.message");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();

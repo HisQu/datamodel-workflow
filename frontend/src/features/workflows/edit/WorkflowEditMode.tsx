@@ -35,7 +35,7 @@ export default function WorkflowEditMode({ projectId, reference, process, densit
     <WorkflowEditor
       projectId={projectId}
       base={{ reference: item.state.value.reference, itemId: item.state.value.itemId, content: content.definition }}
-      process={process}
+      catalogue={process.catalogue}
       options={options.state.value}
       density={density}
       onClose={onClose}
