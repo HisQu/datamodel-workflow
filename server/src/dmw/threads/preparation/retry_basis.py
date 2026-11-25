@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.public.process import (
     InputSource,
     ToolStepDefinition,
-    ValueKind,
     as_given,
     at_step,
 )
@@ -39,11 +38,12 @@ def retried_values(
     planner: WorkflowPlanner, view: PathView, path: Sequence[ThreadEntry]
 ) -> RetriedValues:
     """Each failed step's values its latest attempt ran with, for the inputs a run's value
-    fills, as module B gives them back (`as_given`: an item as its reference, a default left
-    a default): an agent turn's input values; a tool turn's parameters and the values given
-    to the slots its tool inputs read, by slot name. A step that succeeds, is skipped or is
-    reset by an earlier step running again is no longer failed, so its next run starts from
-    the start's values again."""
+    fills, as module B gives them back (`as_given`: an item as its reference, a value the
+    input takes anyway left out): an agent turn's input values; a tool turn's parameters and
+    the values given to the slots its tool inputs read, by slot name; none from a step version
+    run ad hoc under the key. A step that succeeds, is skipped or is reset by an earlier step
+    running again is no longer failed, so its next run starts from the start's values
+    again."""
     failed = [
         key
         for key, progress in view.step_progress.items()
@@ -57,8 +57,14 @@ def retried_values(
         step, declared = planner.flat.step(key), planner.declarations.get(key)
         if step is None or declared is None:
             continue
-        ran = _attempt_values(payloads.get(view.step_requests[key]), step.definition)
+        payload = payloads.get(view.step_requests[key])
+        if isinstance(
+            payload, TurnRequestedPayload | ToolTurnRequestedPayload
+        ) and payload.step not in {None, str(step.step)}:
+            continue  # a step version run ad hoc under the key is no attempt of this step
+        ran = _attempt_values(payload, step.definition)
         defaults = at_step(planner.workflow_defaults, key)
+        earlier = at_step(view.start_values, key)
         given = {
             declaration.name: value
             for declaration in declared.inputs
@@ -68,6 +74,7 @@ def retried_values(
                     step.definition,
                     declaration,
                     ran[declaration.name],
+                    earlier=earlier,
                     workflow_default=defaults.get(declaration.name),
                     types=planner.types,
                 )
@@ -84,7 +91,7 @@ def _attempt_values(
 ) -> Mapping[str, JsonValue]:
     """The values an attempt's request recorded, by step input name. A tool turn records a
     slot's value under the tool input that reads it, and marks it given when no entry filled
-    it; a change set's record holds the items the server read in, so it is not given back."""
+    it."""
     if isinstance(payload, TurnRequestedPayload):
         return payload.input_values
     if not isinstance(payload, ToolTurnRequestedPayload) or not isinstance(
@@ -100,9 +107,6 @@ def _attempt_values(
     slots = {
         source.input: recorded[name].value
         for name, source in definition.inputs.items()
-        if isinstance(source, InputSource)
-        and name in given
-        and name in recorded
-        and recorded[name].kind is not ValueKind.CHANGE_SET
+        if isinstance(source, InputSource) and name in given and name in recorded
     }
     return {**payload.run.parameters, **slots}

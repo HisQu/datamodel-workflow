@@ -14,7 +14,8 @@ from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.public.process import StepStart
-from dmw.kernel.ids import TurnId
+from dmw.kernel.ids import ItemId, TurnId
+from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.preparation.retry_basis import NOTHING_RETRIED, retried_values
 from dmw.threads.preparation.wiring_facts import person_inputs, wiring_facts
@@ -89,7 +90,9 @@ def test_only_inputs_a_runs_value_fills_take_the_attempts_values() -> None:
     assert _retried(log) == {"draft": {"feedback": RAN_WITH}}
 
 
-def test_a_default_the_attempt_ran_with_stays_the_default() -> None:
+def test_a_default_stays_a_default_unless_the_run_gave_it_over_the_starts_value() -> None:
+    """Review round 1, S1: the log keeps the value, not where it came from, so a value equal
+    to the default is the run's own when the start gave another."""
     defaulted = InputDeclaration(
         name="feedback",
         accepts=(TypeRef.of_stored(ValueKind.TEXT),),
@@ -101,9 +104,32 @@ def test_a_default_the_attempt_ran_with_stays_the_default() -> None:
     workflow = planned(("draft", agent_step(defaulted), ON_REQUEST, {}))
     log = _started()
     _ran(log, "draft", TurnOutcome.FAILED, {"feedback": "Fictional default feedback."})
+    assert _retried(log, workflow) == NOTHING_RETRIED
 
-    view = fold_path(log.entries, workflow.outline, first_own_number=log.first)
-    assert retried_values(workflow.planner, view, log.entries) == NOTHING_RETRIED
+    given_over_start = _started({"draft.feedback": START})
+    _ran(given_over_start, "draft", TurnOutcome.FAILED, {"feedback": "Fictional default feedback."})
+    assert _retried(given_over_start, workflow) == {
+        "draft": {"feedback": "Fictional default feedback."}
+    }
+
+
+def test_a_step_version_run_ad_hoc_under_the_key_gives_the_step_no_basis() -> None:
+    """Review round 1, S5: only an attempt of the Workflow's own step version counts."""
+    log = _started()
+    _ran(log, "draft", TurnOutcome.FAILED, {"feedback": RAN_WITH})
+    turn = TurnId.generate()
+    ad_hoc = log.requested(
+        turn,
+        step_key="draft",
+        input_values={"feedback": "Fictional feedback of another step version."},
+        step=f"{ItemId.generate()}@{'e' * 40}",
+    )
+    log.finished(turn, ad_hoc, outcome=TurnOutcome.FAILED)
+    view = fold_path(log.entries, ONE_STEP.outline, first_own_number=log.first)
+    assert view.step_requests["draft"] == ad_hoc
+    assert view.step_progress["draft"].state is StepProgressState.FAILED
+
+    assert _retried(log) == NOTHING_RETRIED
 
 
 def test_a_step_never_run_or_run_successfully_starts_from_the_starts_values() -> None:

@@ -244,9 +244,10 @@ class LogBuilder:
         destination: AnnotationDestination | None = None,
         supersedes: int | None = None,
         input_values: dict[str, JsonValue] | None = None,
+        step: str | None = None,
     ) -> int:
         """With `supersedes`, a rerun that withdraws that waiting human step request;
-        `input_values`, the values the turn ran with."""
+        `input_values`, the values the turn ran with; `step`, a step version run ad hoc."""
         blocks = (InputBlock(purpose=InputPurpose.TURN_NOTE, text="A fictional note."),)
         return self._add(
             TurnRequestedPayload(
@@ -254,7 +255,7 @@ class LogBuilder:
                 turn_id=str(turn_id),
                 turn_kind=TurnKind.STEP if step_key else TurnKind.REPLY,
                 step_key=step_key,
-                step=None,
+                step=step,
                 covers=covers,
                 based_on_entry=self.first + len(self.entries) - 1,
                 input=blocks,

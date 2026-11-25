@@ -103,19 +103,25 @@ def step_values(  # noqa: PLR0913 - the step and its values, then what fills the
     )
 
 
-def as_given(
+def as_given(  # noqa: PLR0913 - the input and its value, then what it takes otherwise
     definition: StepDefinition,
     declaration: InputDeclaration,
     value: JsonValue,
     *,
+    earlier: Mapping[str, JsonValue],
     workflow_default: JsonValue,
     types: TypeModel,
 ) -> JsonValue | None:
     """A value a step run took for an input, as a person gives it for a run of the step
-    again: an item the server read in, as the reference it names (`as_picked`, #230/#231
-    review R2-07). `None` where no run's value fills the input, or where the value is its
-    default (`default_of`), which stays a default."""
+    again: an item the server read in, as the reference it names (`as_picked`). `None` where
+    no run's value fills the input, or where the value is what the input takes without it:
+    a value given earlier (`earlier`, by input name: the start's), else its default."""
     if not takes_run_value(definition, declaration, types):
         return None
     given = as_picked(declaration, value, types)
-    return None if given == default_of(workflow_default, declaration.default)[1] else given
+    otherwise = (
+        earlier[declaration.name]
+        if declaration.name in earlier
+        else default_of(workflow_default, declaration.default)[1]
+    )
+    return None if given == otherwise else given
