@@ -1,0 +1,98 @@
+"""A project whose contributor makes and changes process items by hand, for `just sandbox walk`
+(permission usability audit E3; IM-PROJECTS "People can build what they need without asking").
+
+    python -m tests.e2e.hand_authoring_world --sandbox-stage
+
+Stages, against the started app: Ada Curator as the first administrator, once the DMW library
+is installed; her project "Letters of Sonstwo", which pins it as every new project does; Konrad
+Quellenfeld as its contributor. Pages: the project's Workflows, its new tool and new Workflow
+forms, an edit by hand of the DMW library's `convert_text_documents` tool and of one of its steps
+in that project, and the same tool's edit by hand prepared in DMW's own project. Fictional
+people and texts only.
+"""
+
+from __future__ import annotations
+
+import sys
+from typing import TYPE_CHECKING, Final
+from urllib.parse import quote, urlencode
+
+from dmw.accounts import ProjectRole
+from dmw.kernel.json_forms import compact_json_text
+from tests.e2e.sandbox_seed import (
+    ADA,
+    KONRAD,
+    Membership,
+    Seed,
+    approved_member,
+    first_administrator,
+    signed_in,
+    staged_over_api,
+    text_at,
+)
+from tests.support import at
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from dmw.seeding import DmwApiClient
+
+LIBRARY_TOOL: Final = "convert_text_documents"
+
+
+def _library_item(api: DmwApiClient, project_id: str, kind: str, name: str | None) -> JsonValue:
+    """A DMW library item of `kind` the project pins: the one named `name`, else the first."""
+    found = api.json(
+        "GET",
+        f"/projects/{project_id}/content/library/search",
+        query={"kinds": kind, "limit": "100"},
+    )
+    items = at(found, "items")
+    assert isinstance(items, list), found
+    chosen: JsonValue = next(item for item in items if name is None or at(item, "name") == name)
+    return chosen
+
+
+def _edit_by_hand(project_id: str, item: JsonValue, item_kind: str, key: str) -> str:
+    """The preparation of an edit by hand of `item` in `project_id` ("Bearbeiten …", F116)."""
+    intent: JsonValue = {
+        "kind": "edit",
+        "projectId": project_id,
+        "returnTo": None,
+        "itemKind": item_kind,
+        "item": text_at(item, "reference"),
+        "name": text_at(item, "name"),
+        "way": "by_hand",
+    }
+    query = urlencode({"intent": compact_json_text(intent), "request": key})
+    return f"/p/{quote(project_id, safe='@')}/threads/new?{query}"
+
+
+def _stage(api: DmwApiClient, setup_token: str) -> Seed:
+    ada = first_administrator(api, ADA, setup_token)
+    administrator = signed_in(api, ada)
+    administrator.wait_for_dmw_library()
+    project = text_at(
+        administrator.json("POST", "/projects", json_body={"name": "Letters of Sonstwo"}), "id"
+    )
+    konrad = approved_member(administrator, KONRAD, Membership(project, ProjectRole.CONTRIBUTOR))
+    projects = administrator.json("GET", "/projects")
+    assert isinstance(projects, list), projects
+    core = next(text_at(p, "id") for p in projects if at(p, "installation_owned") is True)
+    tool = _library_item(administrator, project, "tool", LIBRARY_TOOL)
+    step = _library_item(administrator, project, "step", None)
+    address = f"/p/{quote(project, safe='@')}"
+    pages = {
+        "workflows": f"{address}/workflows",
+        "new-tool": f"{address}/workflows/new/tool",
+        "new-workflow": f"{address}/workflows/new/workflow",
+        "library-tool-edit": _edit_by_hand(project, tool, "tool", "hand-authoring-tool"),
+        "library-step-edit": _edit_by_hand(project, step, "step", "hand-authoring-step"),
+        "core-tool-edit": _edit_by_hand(core, tool, "tool", "hand-authoring-core"),
+    }
+    print(compact_json_text(pages))  # noqa: T201 - the stage's log names the pages
+    return Seed({"administrator": ada, "contributor": konrad}, pages)
+
+
+if __name__ == "__main__":
+    sys.exit(staged_over_api(_stage))
