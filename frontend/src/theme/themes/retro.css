@@ -17,17 +17,17 @@
   --app-accent-soft: #e3ebd7;
   --app-accent-contrast: #f7f4e8;
 
-  --app-danger: #8f5a45;
+  --app-danger: #8c5844;
   --app-danger-hover: #7d4f3d;
   --app-danger-soft: #efe2db;
   --app-danger-contrast: #f9f1ed;
 
-  --app-success: #4e7a5f;
+  --app-success: #466d55;
   --app-success-soft: #dbe8df;
-  --app-warning: #8f742f;
+  --app-warning: #7c6529;
   --app-warning-text: var(--app-text);
   --app-warning-soft: #f1e9cf;
-  --app-info: #537285;
+  --app-info: #4c6879;
   --app-info-soft: #dae5ec;
 
   --app-focus-ring: #8b9d70;

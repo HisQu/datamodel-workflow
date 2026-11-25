@@ -54,6 +54,14 @@ describe("check findings by severity (#236)", () => {
 
     expect(statusChip(warned)).toContain("app-chip-warning");
     expect(statusChip(informed)).toContain("app-chip-info");
+    // Their chips say which in words, not by tone alone (#236 visual review, V3).
+    expect(visibleText(statusChip(warned)).trim()).toBe([
+      i18n.t("reviews.checks.status.pass"),
+      i18n.t("reviews.checks.severityCounts.warning", { count: 1 }),
+      i18n.t("reviews.checks.severityCounts.info", { count: 1 }),
+    ].join(" · "));
+    expect(visibleText(statusChip(informed)).trim()).toBe(`${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`);
+    expect(visibleText(statusChip(clean)).trim()).toBe(i18n.t("reviews.checks.status.pass"));
     expect(visibleText(informed)).toContain(`${i18n.t("reviews.checks.severity.info")} A fictional note.`);
     expect(statusChip(clean)).toContain("app-chip-success");
   });

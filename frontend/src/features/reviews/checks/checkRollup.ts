@@ -36,14 +36,27 @@ export function statusTone(status: CheckStatus, counts: SeverityCounts): ChipTon
   return counts.bySeverity.info > 0 ? SEVERITY_TONE.info : CHECK_STATUS_TONE.pass;
 }
 
-/**
- * For a place that folds the findings away: the status in the review's words, then how many violations, warnings and
- * infos its checks found ("Fail · 1 violation · 1 warning"), and how many more findings were not listed with a severity.
- */
-export function rollupText(status: CheckStatus, counts: SeverityCounts, t: TFunction): string {
-  const parts = SEVERITIES.filter((severity) => counts.bySeverity[severity] > 0).map((severity) =>
+/** How many listed findings carry each severity, most serious first ("1 violation", "2 warnings"); none for none. */
+export function severityParts(counts: SeverityCounts, t: TFunction): string[] {
+  return SEVERITIES.filter((severity) => counts.bySeverity[severity] > 0).map((severity) =>
     t(`reviews.checks.severityCounts.${severity}`, { count: counts.bySeverity[severity] }),
   );
-  if (counts.unstated > 0) parts.push(t(parts.length > 0 ? "reviews.checks.moreFindings" : "reviews.checks.findings", { count: counts.unstated }));
-  return [t(`reviews.checks.status.${status}`), ...parts].join(" · ");
+}
+
+/**
+ * A check's status in the review's words, then what it found by severity ("Pass · 2 warnings", #236), so a pass
+ * with warnings or info says which in words, not by its tone alone.
+ */
+export function statusText(status: CheckStatus, counts: SeverityCounts, t: TFunction): string {
+  return [t(`reviews.checks.status.${status}`), ...severityParts(counts, t)].join(" · ");
+}
+
+/**
+ * For a place that folds the findings away: the status with its findings by severity ("Fail · 1 violation · 1
+ * warning"), and how many more findings were not listed with a severity.
+ */
+export function rollupText(status: CheckStatus, counts: SeverityCounts, t: TFunction): string {
+  if (counts.unstated === 0) return statusText(status, counts, t);
+  const unstatedKey = severityParts(counts, t).length > 0 ? "reviews.checks.moreFindings" : "reviews.checks.findings";
+  return `${statusText(status, counts, t)} · ${t(unstatedKey, { count: counts.unstated })}`;
 }

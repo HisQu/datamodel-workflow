@@ -111,6 +111,8 @@ describe("a tool step's block", () => {
     const visible = text(markup.slice(0, markup.indexOf("<details")));
     expect(visible).toContain(`${i18n.t("reviews.checks.severity.warning")} A fictional label is long.`);
     expect(visible).not.toContain("Fictional clean check");
+    // The folded line counts the findings by severity beside the checks' outcomes (#236 visual review, V2).
+    expect(visible).toContain(`${i18n.t("threads.toolStep.checks.passed", { count: 2 })} · ${i18n.t("reviews.checks.severityCounts.warning", { count: 1 })}`);
   });
 
   // Spec: P3: absent or malformed reports cannot replace the recorded summary.

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { CheckResult } from "../../../api/content/reviewDecoders";
 import Chip from "../../../ui/feedback/Chip";
-import { severityCounts, statusTone } from "./checkRollup";
+import { severityCounts, statusText, statusTone } from "./checkRollup";
 import CheckFindingView from "./CheckFindingView";
 import { checkKindText } from "./checkKinds";
 
@@ -47,11 +47,12 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
           // Several focus nodes can break the same rule: the list groups equal findings, a warning apart from a violation.
           const findings = [...new Map(result.findings.map((finding) => [`${finding.severity ?? ""}:${finding.message}`, finding])).entries()];
           const shown = Math.min(findings.length, SHOWN_FINDINGS);
+          const counts = severityCounts([result]);
           const title = shownTitle(result);
           return (
           // A readiness example and its evidence share the example's ID; kind and ID name one row.
           <li key={`${result.kind}:${result.checkId}`} className="flex flex-wrap items-start gap-2">
-            <Chip tone={statusTone(result.status, severityCounts([result]))}>{t(`reviews.checks.status.${result.status}`)}</Chip>
+            <Chip tone={statusTone(result.status, counts)}>{statusText(result.status, counts, t)}</Chip>
             <span className="min-w-0 flex-1">
               <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}
               {title !== null ? <span className="font-medium">{title}</span> : null}
