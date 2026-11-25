@@ -5522,7 +5522,6 @@ export interface components {
             connector_id: string;
             /** Expected Last Entry Number */
             expected_last_entry_number: number;
-            /** @description The settings the taker runs it with, set with the hand-off (left out: as they are). */
             settings?: components["schemas"]["ThreadSettings"] | null;
         };
         /**
