@@ -51,7 +51,7 @@ export default function SuggestionList<T>({ id, label, items, activeIndex, itemK
             role="option"
             aria-selected={index === activeIndex}
             aria-disabled={disabled || undefined}
-            className={classNames("app-nav-item px-2 py-1 text-sm", disabled ? "cursor-default opacity-60" : "cursor-pointer", index === activeIndex && "app-nav-item-active")}
+            className={classNames("app-nav-item px-2 py-1 text-sm", disabled ? "cursor-default" : "cursor-pointer", index === activeIndex && "app-nav-item-active")}
             onMouseDown={(event) => {
               event.preventDefault();
               if (!disabled) onChoose(item);

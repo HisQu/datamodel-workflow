@@ -58,7 +58,8 @@ export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption
         modelName,
         defaultModelName: modelId === null ? modelNameOf(choice, agent?.defaultModelId ?? null) : null,
         star: modelId === null ? null : { routeKind: choice.kind, route: choice.kind === "agent" ? choice.id : (provider ?? choice.id), modelId },
-        unavailableBecause: choice.unavailableBecause,
+        // Only what the server confirmed runs is chosen (#234): an LLM its options don't list, or list as not running, isn't.
+        unavailableBecause: choice.unavailableBecause ?? unavailabilityOn(route, { connector, listing }),
         fit: routeFitOf(listing.options, route),
         efforts,
         standardEffort: efforts.find((effort) => effort.effortId === optionOf(listing.options, route)?.standardReasoningEffort) ?? null,
@@ -130,6 +131,18 @@ export function unavailabilityOn(route: TurnRoute, options: ConnectorOptions | u
   const option = optionOf(options?.listing.options ?? null, withoutEffort(route));
   if (option?.available === true) return null;
   return option?.unavailableReason ?? "model_unavailable";
+}
+
+/**
+ * Why the route can't run on the PC it is judged on (`connectorId` among `choices`), with that
+ * PC's name; `null` while it runs, and where no PC answered: with none online there is nothing
+ * to judge it against, which the hosting line says (#234).
+ */
+export function routeUnavailability(route: TurnRoute | null, choices: readonly ConnectorOptions[], connectorId: string | null): { readonly pc: string | null; readonly reason: RouteUnavailability } | null {
+  const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
+  if (route === null || shown === undefined) return null;
+  const reason = unavailabilityOn(route, shown);
+  return reason === null ? null : { pc: shown.connector.name, reason };
 }
 
 /** "‹PC›: not logged in. Choose another.": an LLM the PC doesn't run, by module C's reason. */

@@ -3,6 +3,7 @@ import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import { readEntries } from "../../../../api/threads/threadsApi";
 import type { ProjectedStep, ThreadEntry } from "../../../../api/threads/liveMessages";
 import { useLoad } from "../../../../shared/loading/useLoad";
+import { recordsProblem } from "../../entries/recordedProblems";
 import type { LoadedProcess } from "../../../workflows/data/processCatalogue";
 import { stepFocus, type StepFocus } from "./stepFocus";
 import { stepsInWorkflow, type StepInWorkflow } from "./stepUses";
@@ -16,6 +17,8 @@ export interface StepFocusView extends StepFocus {
   readonly waitingRequest: ThreadEntry | null;
   /** The project's bindings artifact the Workflow's roles resolved through; `null` without one. */
   readonly bindings: string | null;
+  /** The newest entry of the log held that records a problem: where a failed step's attempt says what went wrong. */
+  readonly failedAttempt: number | null;
 }
 
 interface StepFocusInput {
@@ -36,11 +39,12 @@ const NO_STEPS: ReadonlyMap<string, StepInWorkflow> = new Map();
 export function useStepFocus({ threadId, process, order, current, entries, openHumanStepEntry, plans }: StepFocusInput): StepFocusView {
   const steps = useMemo(() => (process === null ? NO_STEPS : stepsInWorkflow(process)), [process]);
   const waitingRequest = useWaitingRequest(threadId, entries, openHumanStepEntry);
+  const failedAttempt = useMemo(() => entries.findLast(recordsProblem)?.number ?? null, [entries]);
   return useMemo(() => {
     // Module B names a reason a value does not fit: Run waits, though C says Ready.
     const focus = stepFocus({ order, current, planLacksInput: (stepKey) => (plans.get(stepKey)?.reasons.length ?? 0) > 0 });
-    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null };
-  }, [order, current, waitingRequest, steps, plans, process]);
+    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null, failedAttempt };
+  }, [order, current, waitingRequest, steps, plans, process, failedAttempt]);
 }
 
 /** The waiting request's entry by its exact number: the log held has it, or one read of that entry. */

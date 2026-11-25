@@ -52,6 +52,10 @@ const pcB = {
 } as unknown as ListedConnector;
 
 const listing: RouteOptionListing = { reportReceivedAt: null, overridesUsed: [], options: [], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b", needsRoute: true };
+/** The server's answer that the fictional agent runs these LLMs: only what it confirms is chosen in the picker (#234). */
+function running(...models: readonly string[]): RouteOptionListing {
+  return { ...listing, options: models.map((modelId) => ({ route: { kind: "agent", agent_id: "fictional-agent", model_id: modelId }, available: true, unavailableReason: null, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn: true, dropsDefaultReplyTools: false })) };
+}
 
 // Spec: Q-81 with BA12-02 (Sol round 1, S2): the profile the form sets for the host is the server's suggestion for this PC, or one the host picks; never the Thread's own unchecked.
 it("submits no profile before the server suggests one, then the suggested one", async () => {
@@ -155,7 +159,7 @@ it("stars an LLM with one star action", async () => {
 it("adds a fallback chosen in the LLM picker, with its effort, to the ordered list", async () => {
   const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-a", displayName: "Model A" }, { modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [{ effortId: "high", displayName: "High" }] }] } } as unknown as ListedConnector;
   vi.mocked(listConnectors).mockResolvedValue([withModels]);
-  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  vi.mocked(listRouteOptions).mockResolvedValue(running("model-a", "model-b"));
   const submitted: HostingChoice[] = [];
   const current = { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
   await act(async () => {
@@ -182,7 +186,7 @@ it("adds a fallback chosen in the LLM picker, with its effort, to the ordered li
 // Spec: Sol R2 S3 on BA16-08: a fallback picked before the LLMs are read again is not added from the old read; the picker's newest read decides.
 it("retires a picked fallback when the LLMs are read again", async () => {
   const withModels = { ...pcB, status: { ...pcB.status, agents: [{ agentId: "fictional-agent", title: null, status: "ready", unavailableBecause: null, models: [{ modelId: "model-b", displayName: "Model B" }], reasoningEfforts: [] }] } } as unknown as ListedConnector;
-  const read = (): readonly ConnectorOptions[] => [{ connector: withModels, listing }];
+  const read = (): readonly ConnectorOptions[] => [{ connector: withModels, listing: running("model-b") }];
   const render = async (llmChoices: readonly ConnectorOptions[]) => {
     await act(async () => {
       root.render(createElement(FallbackRoutesField, { llmChoices, onRefresh: () => undefined, connector: withModels, own: null, value: [], onChange: () => undefined }));

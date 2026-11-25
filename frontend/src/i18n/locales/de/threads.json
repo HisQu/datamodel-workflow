@@ -54,6 +54,7 @@
   },
   "current": {
     "answerThere": "Im aktuellen Schritt beantworten",
+    "attemptFailed": "Dieser Versuch ist fehlgeschlagen.",
     "cancelEdit": "Abbrechen",
     "change": "Schritt ändern",
     "edit": "Diesen Schritt bearbeiten …",
@@ -65,7 +66,6 @@
       "question": "Welches Dokument oder Segment?"
     },
     "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
-    "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfen Sie also den Verlauf, bevor Sie es erneut versuchen.",
     "filled": "Automatisch ausgefüllt ({{count}})",
     "goTo": "Zum aktuellen Schritt",
     "handedOn": "Seine Eingabe kam ungeprüft, darum startet der Schritt erst, wenn Sie ihn ausführen.",
@@ -86,12 +86,14 @@
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt …",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden …",
+    "retryNotRunning": "Dieser Durchlauf läuft auf keinem PC. Wählen Sie zuerst, wo er läuft.",
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "runNotHost": "Nur {{host}} kann die Schritte dieses Durchlaufs ausführen.",
     "runSavedNotHost": "Solange dieser Durchlauf nicht verbunden ist, kann nur die Person, auf deren PC er läuft, diesen Schritt ausführen. Führen Sie ihn auf Ihrem PC aus, um den Schritt selbst auszuführen.",
     "runTakeOver": "Nur {{host}} kann diese Schritte ausführen. Übernehmen Sie diesen Durchlauf, um sie selbst auszuführen.",
+    "seeWhy": "Warum, steht im Verlauf",
     "skip": "Überspringen",
     "swap": "Gegen einen anderen Schritt tauschen …",
     "tryAgain": "Erneut versuchen"
@@ -426,6 +428,8 @@
     "unread": "Neue Einträge"
   },
   "llm": {
+    "changesDefault": "Ihre Wahl ändert den Standard des Durchlaufs: Jeder Schritt ohne eigenes LLM läuft damit.",
+    "choiceNotSaved": "Das gewählte LLM wurde nicht gespeichert. Wählen Sie es noch einmal.",
     "choose": "Wählen",
     "chooseUnderRunsWith": "Unter „Läuft mit“ wählen",
     "chosen": "Gewählt",

@@ -53,8 +53,9 @@ export default function RefreshFactsButton({ connectorId, route, reportReceivedA
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center gap-2">
-        <AppButton variant="secondary" size="xs" disabled={state.status === "submitting" || waiting} onClick={ask}>
+      {/* At 360 px the hint goes under the button, which keeps its one line (#234 pictures: it wrapped to five). */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <AppButton variant="secondary" size="xs" className="shrink-0 whitespace-nowrap" disabled={state.status === "submitting" || waiting} onClick={ask}>
           {t("threads.hosting.facts.refresh")}
         </AppButton>
         <span className={FORM_HELP_TEXT_CLASS}>{waiting ? t("threads.hosting.facts.refreshing") : t("threads.hosting.facts.refreshHint")}</span>
