@@ -53,13 +53,15 @@ interface RunsWithRowProps {
 export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, opener = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
+  // A failed step that ran with this row's LLM offers its picker itself (#234): this row doesn't open a second one.
+  const [claimed, setClaimed] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
   useEffect(
     () =>
       opener?.register(() => {
         rowRef.current?.scrollIntoView({ block: "nearest" });
         setPicking(true);
-      }),
+      }, setClaimed),
     [opener],
   );
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
@@ -70,7 +72,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
   const fit = route === null ? null : routeFitOf(shown?.listing.options ?? null, withoutEffort(route));
   const gaps = fit !== null && (fit.kind === "lacks" || fit.kind === "uncertain") ? gapsText(t, fit.gaps) : null;
   const canPick = mayPick && choices.length > 0;
-  const open = canPick && (picking || !offered);
+  const open = canPick && (picking || (!offered && !claimed));
   const choose = (choice: LlmChoice | null) => {
     onChoose(choice);
     setPicking(false);
@@ -115,7 +117,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
                 {own ? (
                   <AppButton variant="secondary" size="xs" disabled={busy} onClick={() => { choose(null); }}>{t("threads.llm.useThreadDefault")}</AppButton>
                 ) : null}
-                {offered ? <AppButton variant="secondary" size="xs" onClick={() => { setPicking(false); }}>{t("common.cancel")}</AppButton> : null}
+                {offered || claimed ? <AppButton variant="secondary" size="xs" onClick={() => { setPicking(false); }}>{t("common.cancel")}</AppButton> : null}
               </div>
             }
           />

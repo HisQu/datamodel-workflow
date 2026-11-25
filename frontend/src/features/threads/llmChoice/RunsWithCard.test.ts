@@ -9,7 +9,7 @@ import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { changeThreadSettings } from "../data/settingsChanges";
 import i18n from "../../../i18n";
 import ChooseAgent from "../hosting/ChooseAgent";
-import { RunsWithOpenerContext } from "./runsWithOpener";
+import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "./runsWithOpener";
 import RunsWithCard, { ThreadDefaultRunsWith } from "./RunsWithCard";
 import { StartStepRoute } from "./StartRoutes";
 import { StartRoutesContext } from "./startRoutesContext";
@@ -212,7 +212,7 @@ it("says a failed read of the LLMs with Retry", async () => {
 // Spec: S12, decided (a) by the lead: the Thread's default row lives once; the composer's action opens that row's own picker.
 it("shows the default row once and opens its own picker from the composer's action", async () => {
   let open: (() => void) | null = null;
-  const opener = { register: (given: () => void) => { open = given; return () => { open = null; }; }, open: () => { open?.(); } };
+  const opener = { register: (given: () => void) => { open = given; return () => { open = null; }; }, open: () => { open?.(); }, claim: () => () => undefined };
   await render(createElement(RunsWithOpenerContext.Provider, { value: opener }, createElement(ThreadDefaultRunsWith), createElement(ChooseAgent)));
 
   expect(container.textContent.split("No LLM chosen yet").length - 1).toBe(1);
@@ -272,14 +272,14 @@ it("replaces the Run's default at a failed step that ran with it", async () => {
   expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: modelB, step_routes: {} }) as unknown, {});
 });
 
-// Spec: #234 (reconnect to the same PC): while the PC doesn't offer the step's LLM, its LLMs are read again without a
+// Spec: #234 (reconnect to the same PC): while the PC doesn't offer a step's own LLM, its LLMs are read again without a
 // reload; once it is back the step says nothing more about it, and the reading stops.
-it("reads the PC's LLMs again while the step's LLM is gone, and stops once it is back", async () => {
+it("reads the PC's LLMs again while a step's own LLM is gone, and stops once it is back", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   try {
     threadAs("live", "pc-b", modelA);
     vi.mocked(listRouteOptions).mockResolvedValue(served("not_logged_in"));
-    await render(createElement(RunsWithCard, { plan: plan(true), failed: true }));
+    await render(createElement(RunsWithCard, { plan: plan(true) }));
     expect(container.textContent).toContain("Choose another");
 
     vi.mocked(listRouteOptions).mockResolvedValue(served(null));
@@ -320,4 +320,71 @@ it("says nothing of a failed step's LLM being offered while no PC of the host's 
   expect(container.textContent).toContain("model-a");
   expect(container.textContent).not.toContain("Choose another");
   expect(container.querySelector('[role="listbox"]')).toBeNull();
+});
+
+// Spec: Sol r1 S1: a replacement for the Run's default is judged as the default is, for every turn that runs with it,
+// not for the failed step alone; a step's own is judged for the step.
+it("judges a failed step's replacement for the Run's default as the default", async () => {
+  threadAs("live", "pc-b", modelA);
+  await render(createElement(RunsWithCard, { plan: plan(false), failed: true }));
+  expect(listRouteOptions).toHaveBeenCalledWith("thread-1", "pc-b", expect.anything(), null);
+
+  vi.mocked(listRouteOptions).mockClear();
+  await render(createElement(RunsWithCard, { plan: plan(true), failed: true }));
+  expect(listRouteOptions).toHaveBeenCalledWith("thread-1", "pc-b", expect.anything(), "annotate");
+});
+
+// Spec: Sol r1 S2 (#234, reconnect to the same PC): a PC back within its grace keeps the Run live on it, and its LLMs
+// may have changed although the step's still shows as offered: a failed step reads them again, so the new one shows.
+it("reads a failed step's LLMs again while it waits for its retry, so a PC's new LLMs show", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  try {
+    threadAs("live", "pc-b", modelA);
+    await render(createElement(RunsWithCard, { plan: plan(true), failed: true }));
+    await act(async () => { button("Change")?.click(); await Promise.resolve(); });
+    expect(container.textContent).not.toContain("Model B");
+
+    vi.mocked(listConnectors).mockResolvedValue([pcBReporting(["model-a", "model-b"])]);
+    vi.mocked(listRouteOptions).mockResolvedValue(servedWithModelB(null));
+    await act(async () => { vi.advanceTimersByTime(15_000); await Promise.resolve(); });
+    await act(async () => { await Promise.resolve(); });
+
+    expect(container.textContent).toContain("Model B");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+// Spec: Sol r1 S3: Try again waits while the replacement is saved, so the retry runs with it, not the old LLM.
+it("says while a replacement is being saved, until the Run's settings took it", async () => {
+  threadAs("live", "pc-b", modelA);
+  vi.mocked(listConnectors).mockResolvedValue([pcBReporting(["model-b"])]);
+  vi.mocked(listRouteOptions).mockResolvedValue(servedWithModelB("model_unavailable"));
+  let saved: () => void = () => undefined;
+  vi.mocked(changeThreadSettings).mockReturnValueOnce(new Promise<void>((resolve) => { saved = resolve; }));
+  const onSaving = vi.fn();
+  await render(createElement(RunsWithCard, { plan: plan(true), failed: true, onSaving }));
+  await pick("Model B");
+  expect(onSaving).toHaveBeenLastCalledWith(true);
+
+  await act(async () => { saved(); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); });
+  expect(onSaving).toHaveBeenLastCalledWith(false);
+});
+
+/** The Run view's one opener, as `ThreadView` gives it. */
+function WithOpener({ children }: { children: React.ReactNode }) {
+  return createElement(RunsWithOpenerContext.Provider, { value: useRunsWithOpenerSlot() }, children);
+}
+
+// Spec: Sol r1 S4 with IM-THREAD ("A Run says a thing once"): where a failed step offers the replacement for the Run's
+// default, the header's default row doesn't open a second picker for the same setting.
+it("opens one picker for the Run's default, at the failed step, not a second in the header", async () => {
+  threadAs("live", "pc-b", modelA);
+  vi.mocked(listConnectors).mockResolvedValue([pcBReporting(["model-b"])]);
+  vi.mocked(listRouteOptions).mockResolvedValue(servedWithModelB("model_unavailable"));
+  await render(createElement(WithOpener, null, createElement(ThreadDefaultRunsWith), createElement(RunsWithCard, { plan: plan(false), failed: true })));
+
+  expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+  expect(container.textContent.split("Choose another").length - 1).toBe(2);
 });

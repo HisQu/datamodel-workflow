@@ -70,18 +70,37 @@ export function ThreadDefaultRunsWith() {
  * the LLM is chosen per Run (F106). Try again then runs the same step of the same pinned process
  * schema; only the Run's settings changed.
  */
-export default function RunsWithCard({ plan, failed = false }: { plan: ThreadStepPlan; failed?: boolean }) {
+export default function RunsWithCard({ plan, failed = false, onSaving }: { plan: ThreadStepPlan; failed?: boolean; onSaving?: (saving: boolean) => void }) {
   if (plan.llmRequirements === null || plan.runsWith === null) return null;
-  return <ThreadRunsWith stepKey={plan.stepKey} route={plan.runsWith.route} own={plan.runsWith.own} picks={picksLlm(plan.llmRequirements)} failed={failed} />;
+  return <ThreadRunsWith stepKey={plan.stepKey} route={plan.runsWith.route} own={plan.runsWith.own} picks={picksLlm(plan.llmRequirements)} failed={failed} onSaving={onSaving} />;
 }
 
-function ThreadRunsWith({ stepKey, route, own, picks, failed }: { stepKey: string; route: TurnRoute | null; own: boolean; picks: boolean; failed: boolean }) {
+interface ThreadRunsWithProps {
+  stepKey: string;
+  route: TurnRoute | null;
+  own: boolean;
+  picks: boolean;
+  failed: boolean;
+  /** Told while a choice is being saved, so Try again waits for it and the retry runs with it (Sol r1 S3). */
+  onSaving: ((saving: boolean) => void) | undefined;
+}
+
+function ThreadRunsWith({ stepKey, route, own, picks, failed, onSaving }: ThreadRunsWithProps) {
   const { t } = useTranslation();
   const { overview } = useThreadContext();
-  const { state, refresh, reload, choosing, choices, shownOn } = useRunLlmChoices(stepKey, route);
-  const { saving, write } = useSettingsWrite();
-  // At a failed step on the Run's default, the default is what is replaced; else the step's own.
+  // At a failed step on the Run's default, the default is what is replaced, judged as the default
+  // is, for every turn that runs with it (Sol r1 S1); else the step's own, judged for the step.
   const replacesDefault = failed && !own;
+  const { state, refresh, reload, choosing, choices, shownOn } = useRunLlmChoices(replacesDefault ? null : stepKey, route, failed);
+  const { saving, write } = useSettingsWrite();
+  const submitting = saving.status === "submitting";
+  useEffect(() => {
+    onSaving?.(submitting);
+    return () => { onSaving?.(false); };
+  }, [onSaving, submitting]);
+  // Here, the default's picker is this step's: the header's row doesn't open a second one (Sol r1 S4).
+  const opener = useRunsWithOpener();
+  useEffect(() => (replacesDefault && choosing ? opener?.claim() : undefined), [opener, replacesDefault, choosing]);
   const choose = (choice: LlmChoice | null) => {
     write(replacesDefault && choice !== null ? settingsWithDefaultRoute(overview.settings, choice, choices) : settingsWithStepRoute(overview.settings, stepKey, choice?.route ?? null));
   };

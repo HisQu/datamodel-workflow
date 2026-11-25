@@ -6,27 +6,43 @@ import { createContext, useContext, useMemo, useRef } from "react";
  * showing Threads never reach each other's picker and nothing looks the row up in the page.
  */
 export interface RunsWithOpener {
-  /** The row says how to open it; the returned function takes that back. */
-  readonly register: (open: () => void) => () => void;
+  /** The row says how to open it, and hears whether a failed step holds its picker; the returned function takes that back. */
+  readonly register: (open: () => void, onClaimed?: (claimed: boolean) => void) => () => void;
   /** Opens the registered row's picker; nothing while no row is shown. */
   readonly open: () => void;
+  /**
+   * A failed step that ran with the default offers the default's picker itself (#234), so the
+   * header's row doesn't open a second one on its own; the returned function gives it back.
+   */
+  readonly claim: () => () => void;
 }
 
 export const RunsWithOpenerContext = createContext<RunsWithOpener | null>(null);
 
 /** One opener for a Thread view, given to its `RunsWithOpenerContext`. */
 export function useRunsWithOpenerSlot(): RunsWithOpener {
-  const slot = useRef<(() => void) | null>(null);
+  const slot = useRef<{ readonly open: () => void; readonly onClaimed: (claimed: boolean) => void } | null>(null);
+  const claims = useRef(0);
   return useMemo(
     () => ({
-      register: (open: () => void) => {
-        slot.current = open;
+      register: (open: () => void, onClaimed: (claimed: boolean) => void = () => undefined) => {
+        const registered = { open, onClaimed };
+        slot.current = registered;
+        onClaimed(claims.current > 0);
         return () => {
-          if (slot.current === open) slot.current = null;
+          if (slot.current === registered) slot.current = null;
         };
       },
       open: () => {
-        slot.current?.();
+        slot.current?.open();
+      },
+      claim: () => {
+        claims.current += 1;
+        slot.current?.onClaimed(true);
+        return () => {
+          claims.current -= 1;
+          slot.current?.onClaimed(claims.current > 0);
+        };
       },
     }),
     [],
