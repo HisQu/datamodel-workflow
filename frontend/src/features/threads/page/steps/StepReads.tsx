@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
-import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { spaced } from "../../../workflows/inputCards/typeWords";
 import { editIntent, useHerePath, useNewThread, useThreadPreparation } from "../../prepare";
 import { useThreadContext } from "../threadPageContext";
@@ -15,8 +14,6 @@ interface StepReadsProps {
   readonly node: StepGraphNode;
   /** The project's bindings artifact, where a role's item is changed; `null` when none was read. */
   readonly bindings: string | null;
-  /** Items shown elsewhere as a preview of what the step's prompt reads, by item ID: no second link here (#231). */
-  readonly previewed?: ReadonlySet<string>;
 }
 
 /**
@@ -26,7 +23,7 @@ interface StepReadsProps {
  * in the bindings' edit Thread, the one place that choice is made, as the project's decision on
  * a new Thread allows (`useNewThread`).
  */
-export default function StepReads({ reads, node, bindings, previewed = new Set() }: StepReadsProps) {
+export default function StepReads({ reads, node, bindings }: StepReadsProps) {
   const { t, i18n } = useTranslation();
   const { overview } = useThreadContext();
   const preparation = useThreadPreparation();
@@ -34,12 +31,10 @@ export default function StepReads({ reads, node, bindings, previewed = new Set()
   const changing = useNewThread(overview.projectId).decision;
   if (reads.length === 0) return null;
   const bound = reads.filter((read) => read.role !== null);
-  const linked = reads.filter((read) => !previewed.has(itemIdOf(read.reference)));
-  if (linked.length === 0 && (bound.length === 0 || bindings === null)) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-      {linked.length === 0 ? null : <span className="app-text-muted">{t("threads.steps.reads")}</span>}
-      {linked.map((read) => {
+      <span className="app-text-muted">{t("threads.steps.reads")}</span>
+      {reads.map((read) => {
         const label = stepPortLabel(node, read.slot, "input", t, i18n.resolvedLanguage);
         const slot = label ?? `\`${read.slot}\``;
         return (

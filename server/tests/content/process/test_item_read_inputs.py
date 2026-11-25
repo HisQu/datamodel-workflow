@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.datatypes.type_model import core_types, item_class
+from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.input_sources import WiringFacts, step_plans
 from dmw.content.process.declarations.item_references import item_read_selector
 from dmw.content.process.declarations.model import WorkflowInputDeclaration
@@ -20,9 +21,11 @@ from dmw.content.process.declarations.step_declarations import item_read_inputs,
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
+from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
 from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
@@ -35,6 +38,7 @@ if TYPE_CHECKING:
     from dmw.content.process.declarations.input_sources import PlannedInput, StepPlan
 
 TYPES: Final = core_types()
+_EX: Final = "https://example.org/fictional/archives#"
 LABELS_ITEM: Final = str(ItemId.generate())
 PICKED_GUIDELINE: Final = f"{ItemId.generate()}@{'d' * 40}"
 
@@ -277,3 +281,26 @@ def test_a_part_that_shows_an_inputs_content_names_that_input() -> None:
     )
     named = step.model_copy(update={"declared_inputs": stored})
     assert selector_inputs(named) == {"document": "entry", "examples": "similar"}
+
+
+def test_the_subject_part_finds_its_binding_by_the_runs_project_types() -> None:
+    """Spec: #231, Sol r2 N1: the planner tells a project's own corpus type from the subject by
+    the Run's pinned types, so the entries' text shows under the subject's card, never under a
+    corpus binding declared before it."""
+    definition = _step()
+    derived = step_declarations(definition, None).inputs
+    subject = next(item for item in derived if item.name.startswith("subject"))
+    archive = subject.model_copy(
+        update={"name": "archive", "accepts": (TypeRef(type=f"{_EX}ArchiveCorpus"),)}
+    )
+    stored = definition.model_copy(update={"declared_inputs": (archive, *derived)})
+    module = f"""
+@prefix dmwp: <{PROCESS_NAMESPACE}> .
+@prefix ex: <{_EX}> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+ex:ArchiveCorpus a owl:Class ; rdfs:subClassOf dmwp:Corpus .
+""".encode()
+    parsed = OxigraphRdfSyntax().parse_turtle(module, maximum_triples=20)
+    types = core_types().extended(parsed.triples)
+    assert selector_inputs(stored, types) == {"document": subject.name}

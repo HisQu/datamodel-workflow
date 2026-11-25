@@ -102,7 +102,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         <InputCard title={t("threads.plan.prompt.label")} facts={{ type: itemTypeText({ kind: "prompt", many: false }, t), version: null, origin: null, edit: null }} onEdit={null} className="sm:col-span-2">
           {/* Away from its context, the prompt shows as written; as it will be sent, it repeats that context, so it opens on request (#231). */}
           <p className={`${VALUE_PREVIEW_CLASS} max-h-48`}>{contextParts ? (filledPrompt ?? prompt) : prompt}</p>
-          {filledPrompt === null ? <p className="app-text-muted text-xs">{t("threads.plan.prompt.source")}</p> : contextParts ? null : <FilledText summary={t("threads.plan.prompt.filled")} text={filledPrompt} />}
+          {filledPrompt === null ? <p className="app-text-muted text-xs">{t("threads.plan.prompt.source")}</p> : contextParts || filledPrompt === prompt ? null : <FilledText summary={t("threads.plan.prompt.filled")} text={filledPrompt} />}
         </InputCard>
       )}
       {selectorParts.map((part) => {

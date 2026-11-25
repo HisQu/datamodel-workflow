@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.public.item_reads import item_read_inputs, item_read_selector, selector_inputs
 from dmw.content.public.process import InputSource, SelectorSource, step_declarations
 from dmw.kernel.errors import DmwError
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.turn_entries import PlaceholderUse
 from dmw.threads.preparation.compaction import compact
 from dmw.threads.preparation.few_shot_examples import ranking_for
@@ -144,7 +144,10 @@ class PromptFiller:
         input_of = _inputs_read(step)
         # A part that shows an input's content goes with that input's card (#231); only the
         # inputs it reads refuse it.
-        shown_with = {**selector_inputs(step), **input_of}
+        types = await self._content.process_contracts.type_model(
+            CollectionVersionRef.parse(view.bindings.content_version)
+        )
+        shown_with = {**selector_inputs(step, types), **input_of}
         filled: dict[str, FilledPart] = {}
         unfilled: dict[str, PromptPart] = {}
         for name, source in step.placeholders.items():

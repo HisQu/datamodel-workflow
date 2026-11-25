@@ -517,7 +517,11 @@
       "waitingForApproval": "“{{step}}” waits for its tool’s approval",
       "waits": "“{{step}}” waits for {{steps}}"
     },
-    "prompt": {"filled": "As it will be sent", "label": "Prompt", "source": "Prewritten in the step."},
+    "prompt": {
+      "filled": "As it will be sent",
+      "label": "Prompt",
+      "source": "Prewritten in the step."
+    },
     "reasons": {
       "abstract_workflow": "This process schema is used only inside a process schema that fills its abstract steps",
       "does_not_resolve": "The process schema’s steps do not resolve",

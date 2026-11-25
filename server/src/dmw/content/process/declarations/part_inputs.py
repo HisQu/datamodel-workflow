@@ -25,13 +25,17 @@ from dmw.content.process.steps import AgentStepDefinition
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.steps import StepDefinition
 
 
-def selector_inputs(definition: StepDefinition) -> Mapping[str, str]:
+def selector_inputs(
+    definition: StepDefinition, types: TypeModel | None = None
+) -> Mapping[str, str]:
     """By placeholder, the step input a selector part shows the content of, among the step's
     effective inputs (its stored declarations, or those derived): the subject binding the
-    planner fills, whatever its name, and a ranking's declared input."""
+    planner fills by `types`, the Run's pinned type model, whatever its name, and a ranking's
+    declared input."""
     if not isinstance(definition, AgentStepDefinition):
         return {}
     inputs = step_declarations(definition, None).inputs
@@ -39,8 +43,8 @@ def selector_inputs(definition: StepDefinition) -> Mapping[str, str]:
         (
             found.name
             for found in inputs
-            if input_target(definition, found) is InputTarget.BINDING
-            and binding_of(found) == SUBJECT_INPUT
+            if input_target(definition, found, types) is InputTarget.BINDING
+            and binding_of(found, types) == SUBJECT_INPUT
         ),
         None,
     )
