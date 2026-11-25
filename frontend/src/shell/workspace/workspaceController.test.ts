@@ -306,6 +306,28 @@ describe("the workspace owner (F90)", () => {
     expect(second.active()).toBe(startWork);
   });
 
+  // Spec: a content link to a section from a project's tab is the section button too (Q3), in that project.
+  it("focuses the tab's project's newest tab of a section a content link names", async () => {
+    const { controller, active, mountAll } = start("/p/fictional-project/threads/new?request=r-1");
+    const startWork = active();
+    controller.open(startWork, "/p/fictional-project/documents", "newTab");
+    mountAll();
+    controller.workspaceOf(active(), true).open("/threads", { placement: "content" });
+    await settle();
+    expect(controller.listTabs()).toHaveLength(2);
+    expect(active()).toBe(startWork);
+  });
+
+  // Spec: an item may be held by several projects (Q-37): its project-less address opens in the last project, not in
+  // another project's tab, and PlaceGate places it.
+  it("opens a project-less item address anew rather than in another project's tab on it", () => {
+    rememberLastProject("fictional-other");
+    const first = start("/p/fictional-project/items/guideline@v1");
+    first.detach();
+    const second = start("/items/guideline@v1");
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/items/guideline@v1", "/items/guideline@v1"]);
+  });
+
   // Spec: a thing's ID names one thing, so a project-less link to it finds its tab in any project, not only the last one.
   it("focuses a thing's tab in another project than the last one, adding none", () => {
     rememberLastProject("fictional-other");

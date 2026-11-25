@@ -191,26 +191,30 @@ export function tabShowing(model: Model, route: AppPath): TabNode | null {
 }
 
 /**
- * The tab already on the place `route` opens. An address that names no project (typed, a bookmark, a link from a tab
- * outside every project) is that place in a project: a thing's page in whichever project a tab shows it (its ID names
- * one thing), a section's in `lastProject`, where `PlaceGate` opens it. A section's own address focuses that project's
- * newest tab of the section, as the top bar's section button does (Q3): a section page may move on (`/threads` to
- * Start work, F108). One place, one tab (IM-SHELL), decided before any tab opens.
+ * The tab already on the place `route` opens; one place, one tab (IM-SHELL), decided before any tab opens. An address
+ * that names no project (typed, a bookmark, a link from a tab outside every project) is that place in `lastProject`,
+ * where `PlaceGate` opens a section or a thing that project holds; a thing only one project holds (all but items and
+ * data model versions, `thingProjects`) is that one's tab. With no tab on the place, a section's own address focuses
+ * its project's newest tab of the section, as the top bar's section button does (Q3): a section page may move on
+ * (`/threads` to Start work, F108).
  */
 export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null): TabNode | null {
-  const { pathname, search } = new URL(route, "http://app.invalid");
-  if (projectOfAddress(route) !== null || isOutsideProjects(pathname)) return tabShowing(model, route);
-  const section = search === "" && APP_SECTIONS.some(({ path }) => path === pathname) ? sectionOfPath(pathname) : null;
-  const ofSection = section === null || lastProject === null ? null
-    : newestTab(model, (shown) => projectOfAddress(shown) === lastProject && sectionOfPath(placePathnameOf(shown)) === section);
-  if (ofSection !== null) return ofSection;
-  const inProjects = tabsOf(model).filter((tab) => {
-    const shown = tabPlace(tab)?.route ?? route;
-    return projectOfAddress(shown) !== null && placeIn(shown) === route;
+  const place = placeIn(route);
+  const { pathname, search } = new URL(place, "http://app.invalid");
+  if (isOutsideProjects(pathname)) return tabShowing(model, route);
+  const named = projectOfAddress(route);
+  const project = named ?? lastProject;
+  const onPlace = tabsOf(model).filter((tab) => {
+    const shown = tabPlace(tab)?.route ?? "";
+    return projectOfAddress(shown) !== null && placeIn(shown) === place;
   });
-  const inLastProject = inProjects.find((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") === lastProject);
-  const thing = thingNamedBy(pathname, search) === null ? undefined : inProjects[0];
-  return inLastProject ?? thing ?? tabShowing(model, route);
+  const inProject = onPlace.find((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") === project);
+  const kind = thingNamedBy(pathname, search)?.kind;
+  const inItsOneProject = named !== null || kind === undefined || kind === "item" || kind === "dataModelVersion" ? undefined : onPlace[0];
+  const section = search === "" && APP_SECTIONS.some(({ path }) => path === pathname) ? sectionOfPath(pathname) : null;
+  const ofSection = section === null || project === null ? null
+    : newestTab(model, (shown) => projectOfAddress(shown) === project && sectionOfPath(placePathnameOf(shown)) === section);
+  return inProject ?? inItsOneProject ?? ofSection ?? tabShowing(model, route);
 }
 
 /** The newest open tab whose route `matches` (Q3). */
