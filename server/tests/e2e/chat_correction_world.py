@@ -1,0 +1,130 @@
+"""A world for `just sandbox walk` with a correction asked in a Run's chat (Johannes, 25 Nov
+14:16, "why is that not possible for the agent by default"): the seeded library's "Extraction:
+extract a unit's instance data" on a project that pins it (`library_project.py`), run with the
+fake connector and no LLM, as its end-to-end test runs it, up to the unit review, which offers
+Talk with the agent. The agent names Ortwin by his first name only.
+
+- `waiting`: the review waits on that result, for a walk to ask for the correction itself from
+  the entry's regest view and the Run's chat;
+- `corrected`: the same, then a person asked in the chat for the full name; the reply handed it
+  on with `correct_reviewed_result`, the agent that made the result submitted a corrected one
+  in the talk, it was checked, and the review asks again with the question and the answer.
+
+    python -m tests.e2e.chat_correction_world --sandbox-stage
+
+Ada Fictional administers the project and hosts both Runs. Fictional people and texts only.
+"""
+
+from __future__ import annotations
+
+import sys
+from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.json_forms import compact_json_text
+from tests.api.library_extraction import seed_library
+from tests.api.routes.data.test_instance_data_routes import MODEL, PREFIX_LINES, _statement
+from tests.api.threads_setup import accept_turn, build_api_world
+from tests.e2e.acceptance_demo import (
+    attach,
+    call,
+    finish_agent,
+    renewed_step,
+    step_outputs,
+    waiting_step,
+)
+from tests.e2e.library_project import EXAMPLE, PinnedProject, current_connector, pinned_project
+from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
+from tests.e2e.test_library_redesign_knowledge_runs import ORTWIN, UNIT, _examples_ranked
+from tests.support import at
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
+    from pydantic import JsonValue
+    from starlette.testclient import WebSocketTestSession
+
+FIRST_NAME_ONLY: Final = 'entity:ortwin a ex:Person ; ex:name "Ortwin" .'
+"""What the fake agent states first: his first name only, which the person corrects."""
+CORRECTION: Final = "Der Name ist unvollständig: Er heißt Ortwin Fabelmann, nicht nur Ortwin."
+REPLY: Final = "Ich gebe die Korrektur an den Agenten weiter, der das Ergebnis gemacht hat."
+CORRECTED: Final = "Den vollen Namen eingetragen: Ortwin Fabelmann."
+
+
+def _waiting_review(
+    project: PinnedProject, connector: WebSocketTestSession, title: str
+) -> tuple[str, int]:
+    """A unit Run whose agent named Ortwin by his first name, its check run, its review
+    waiting: the Run and the review's request entry."""
+    demo = project.demo
+    thread = project.start(UNIT, title)
+    ranking: list[JsonValue] = [
+        {"ref": demo.reference(EXAMPLE.item_id), "score": 0.91, "refers_to": "item"}
+    ]
+    extract = _examples_ranked(demo, connector, attach(demo, thread, connector), ranking)
+    assert at(extract, "step_key") == "extract"
+    _submit(project, connector, extract, FIRST_NAME_ONLY, "Submitted the statements.")
+    step_outputs(demo, thread, "check")
+    review = waiting_step(demo, thread)
+    assert at(review, "step_key") == "unit_review"
+    return thread, int(str(review["request_entry"]))
+
+
+def _submit(
+    project: PinnedProject,
+    connector: WebSocketTestSession,
+    start: dict[str, JsonValue],
+    turtle: str,
+    answer: str,
+) -> None:
+    accept_turn(connector, start)
+    statements: list[JsonValue] = [_statement(turtle, "head", "Ortwin Fabelmann")]
+    call(
+        project.demo,
+        start,
+        "submit_instance_data",
+        {"prefixes": PREFIX_LINES, "statements": statements},
+    )
+    finish_agent(connector, start, answer)
+
+
+def _corrected_in_chat(
+    project: PinnedProject, connector: WebSocketTestSession, thread: str, review: int
+) -> None:
+    """The person asks in the chat; the reply hands the correction on; the talk corrects it."""
+    demo = project.demo
+    demo.post(
+        f"/threads/{thread}/messages",
+        {"text": CORRECTION, "mentions": [], "client_message_id": "correction"},
+    )
+    reply = demo.next_start(connector, thread)
+    accept_turn(connector, reply)
+    call(demo, reply, "correct_reviewed_result", {})
+    finish_agent(connector, reply, REPLY)
+    talk = demo.next_start(connector, thread)
+    assert at(talk, "step_key") == "extract", talk
+    _submit(project, connector, talk, ORTWIN, CORRECTED)
+    renewed = renewed_step(demo, thread, review)
+    assert at(renewed, "step_key") == "unit_review"
+
+
+def _stage(client: TestClient) -> Seed:
+    world = build_api_world(client, model=MODEL)
+    ada = administrator(world)
+    project = pinned_project(world, seed_library(world))
+    demo = project.demo
+    with current_connector(world) as connector:
+        waiting, _ = _waiting_review(project, connector, "Extract Ortwin, the review waits")
+        corrected, review = _waiting_review(project, connector, "Extract Ortwin, corrected")
+        _corrected_in_chat(project, connector, corrected, review)
+    for thread in (waiting, corrected):
+        demo.post(f"/threads/{thread}/detach", None, status=200)
+    pages = {
+        "waiting": f"/threads/{waiting}",
+        "corrected": f"/threads/{corrected}",
+        "document": f"/documents/{demo.entry}",
+    }
+    print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs
+    return Seed({"administrator": ada}, pages)
+
+
+if __name__ == "__main__":
+    sys.exit(staged_in_process(_stage))
