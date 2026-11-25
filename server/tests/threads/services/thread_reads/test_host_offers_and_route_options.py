@@ -100,6 +100,8 @@ async def test_the_host_a_person_last_ran_on_is_kept_by_the_server_and_chosen_ne
     )
     assert host is not None
     assert (host.connector_id, host.settings.route) == (world.connector_id, last.route)
+    # Sol on 44488c0f0, item 8: the choice names the entry its settings were read at.
+    assert host.based_on_entry == second.view.last_number
     assert await world.threads.storage.last_hosts.find(UserId.generate()) is None
 
 
