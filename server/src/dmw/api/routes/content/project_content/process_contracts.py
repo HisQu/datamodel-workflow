@@ -208,7 +208,7 @@ async def list_workflows(
         model_version, text_filter=query
     )
     # DMW's own project, which holds the library: known from its first install, also while
-    # a later start reloads the library (`installed_dmw_library` is None until it ends).
+    # a later start reloads the library.
     basis = await caller.accounts.installation.dmw_project()
     return WorkflowListingBody.of(listing, basis, language)
 

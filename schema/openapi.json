@@ -40855,7 +40855,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`dependency_unavailable`: the server has not installed its DMW project yet."
+            "description": "`dependency_unavailable`: a new installation's first start has not installed its DMW project yet."
           }
         },
         "summary": "Report a problem with DMW: an issue on the installation's DMW project",
@@ -40966,7 +40966,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`dependency_unavailable`: the server has not installed its DMW project yet."
+            "description": "`dependency_unavailable`: a new installation's first start has not installed its DMW project yet."
           }
         },
         "summary": "Add a picture to a problem you reported: PNG, JPEG or WebP, at most 2 MB, 5 per report",
@@ -41052,7 +41052,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`dependency_unavailable`: the server has not installed its DMW project yet."
+            "description": "`dependency_unavailable`: a new installation's first start has not installed its DMW project yet."
           }
         },
         "summary": "Remove a picture: the one who added it, or whoever manages the installation",

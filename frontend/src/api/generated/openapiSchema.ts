@@ -35861,7 +35861,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `dependency_unavailable`: the server has not installed its DMW project yet. */
+            /** @description `dependency_unavailable`: a new installation's first start has not installed its DMW project yet. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -35969,7 +35969,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `dependency_unavailable`: the server has not installed its DMW project yet. */
+            /** @description `dependency_unavailable`: a new installation's first start has not installed its DMW project yet. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -36059,7 +36059,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `dependency_unavailable`: the server has not installed its DMW project yet. */
+            /** @description `dependency_unavailable`: a new installation's first start has not installed its DMW project yet. */
             503: {
                 headers: {
                     [name: string]: unknown;
