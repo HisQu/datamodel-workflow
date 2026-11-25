@@ -232,3 +232,27 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   segment of the document; nothing is inferred (`DocumentQuestions`, `GET …/documents/{document}/questions`). Each
   opens its item, and its example's source opens that version at its part. The read fails on its own, in the row.
 - **Detail level.** The page starts in Essentials, as this spec says; a line chosen from its words keeps its fold.
+
+## As built: package 4, shared surfaces and cutover (2026-11-25)
+
+- **One reading (I1).** Documents shows DMW's own reader and nothing else: the framed project page, its switch, its
+  render control and auto-render, and the frame bridge (term, statement and height messages) are removed with
+  `features/presentation/`. The start route `POST /projects/{p}/document-presentations` and `DocumentPresentations`
+  lost their last consumer and are removed too. The purpose `present_documents` stays in DMW's process vocabulary,
+  which recorded Workflow versions name.
+- **Result, Review and Run (I5).** They already read through the shared reader: `ABoxView` draws
+  `TextWithStatements`, the reader Documents uses, for a recorded result (`ResultView`), a review step
+  (`AcceptVitaStep`, `AcceptResultStep`), a Run's unrecorded statements (`InstanceDataOutput`) and an assembled vita
+  (`BatchVitaPage`). No second reading path was left to move.
+- **Historic pages (I1, I4).** A page a tool recorded (`html_page`) opens from the output entry of its Run, in a tab of
+  its own, under the page route's sandboxing policy (`GET /threads/{t}/entries/{n}/html-page`). Before, only the framed
+  page opened one. The Runs, their outputs and the version history they pin stay.
+- **RG.** "Render the regests", its step, the tool `render_regests` and Daniel's carried viewer (`hosted-sources/`)
+  left RG's seed, which retires the three items. The targeted seed `server/seed/rg/render-retirement` removes them from
+  a deployed RG project alone, as its own load, because the tool's removal waits for a second curator (R-2). It
+  leaves the project's hosted source and the Runs that read it. `view-profile` names the view item's version the
+  7 Nov load left live, so RG's current view item can follow.
+- **Themes.** The reader draws a kind's colour as the theme can: mark lines and a card's leading edge mix toward the
+  theme's text where it is dark (`--app-mark-stroke`), and a filled kind chip is a fifth darker. With RG's colours,
+  text keeps at least 4.5:1 and lines and edges at least 3:1 in light, dark, retro and neon.
+- **Open.** A view item may declare any colour. Nothing checks yet that a declared colour holds these ratios; RG's do.
