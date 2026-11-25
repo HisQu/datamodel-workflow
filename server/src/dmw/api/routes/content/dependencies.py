@@ -27,7 +27,7 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemLocation
-from dmw.content.public.reviews import ReviewDecisionKind, SecondReviewerRequired
+from dmw.content.public.reviews import ReviewDecisionKind, ReviewRefusal, SecondReviewerRequired
 from dmw.content.public.services import PinAdmission
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
@@ -146,10 +146,18 @@ class ContentCaller(ContentReads):
             return frozenset()
         covered = await self.coverage_of(project_id, touched)
         if not covered:
+            # The refusal the review's own decision serves (`review_actions`), so the web words it
+            # as it words that one, not as a missing grant (audit C2).
+            refusal = ReviewRefusal.CURATES_NONE
             raise DmwError(
                 ErrorCode.PERMISSION_DENIED,
                 "You may not review change here: you curate none of the items it changes.",
-                details={"action": Action.REVIEW_CHANGE.value, "resource_kind": "item"},
+                details={
+                    "action": Action.REVIEW_CHANGE.value,
+                    "resource_kind": "item",
+                    "refusal": refusal.value,
+                    "concern": refusal.concern.value,
+                },
             )
         return covered
 

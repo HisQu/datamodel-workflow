@@ -80,6 +80,9 @@ PROBLEM_OF: Final = {
     "missing_permission": (403, "permission_denied"),
     "change_set_state": (409, "illegal_state_transition"),
 }
+# Refusals about who the caller is: the command's problem names the refusal its review serves,
+# so the web words both alike, never as a broad "not allowed" (permission usability audit C2).
+NAMED_IN_THE_PROBLEM: Final = frozenset({"curates_none", "missing_permission"})
 
 
 def _agrees(
@@ -97,6 +100,9 @@ def _agrees(
         assert response.is_success, (action, response.text)
     else:
         _assert_problem(response, *PROBLEM_OF[refusal])
+        if refusal in NAMED_IN_THE_PROBLEM:
+            details = response.json()["details"]
+            assert (details["refusal"], details["concern"]) == (refusal, "viewer"), response.text
 
 
 def test_a_served_refusal_is_the_first_reason_its_command_refuses_with(client: TestClient) -> None:
