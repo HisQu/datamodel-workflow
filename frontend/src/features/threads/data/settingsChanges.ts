@@ -22,13 +22,17 @@ export type SettingsChange = (current: RunSetup) => RunSetup | null;
  * the settings read with that entry; when the log moved on meanwhile, the Run is read again and
  * the same change applied to what it has now, so another control's change made in between stays
  * (review R2-03). A second conflict is the refusal the caller shows; nothing is resent silently.
+ * `holds`: what the change was decided on, such as the default a step goes back to; where the
+ * Run read anew no longer has it, the conflict is shown instead (Sol r1 S4).
  */
-export async function changeThreadSettings(base: SettingsBase, change: SettingsChange): Promise<void> {
+export async function changeThreadSettings(base: SettingsBase, change: SettingsChange, holds: (current: RunSetup) => boolean = () => true): Promise<void> {
   try {
     await sendChange(base, change);
   } catch (caught) {
     if (!isLogConflict(caught)) throw asUiException(caught);
-    await sendChange(await readThread(base.threadId), change);
+    const current = await readThread(base.threadId);
+    if (!holds(current)) throw asUiException(caught);
+    await sendChange(current, change);
   }
 }
 

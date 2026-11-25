@@ -19,7 +19,7 @@ export default function RetryBlockLine({ id, block }: { id: string; block: NonNu
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <span id={id} className="app-status-text-warning">{block.reason}</span>
       {mayChoose ? <AppButton variant="secondary" size="xs" onClick={() => { setChoosing(true); }}>{t("threads.header.chooseWhere")}</AppButton> : null}
-      {choosing ? <AttachConnectorDialog lastEntryNumber={overview.lastEntryNumber} onClose={() => { setChoosing(false); }} /> : null}
+      {choosing ? <AttachConnectorDialog onClose={() => { setChoosing(false); }} /> : null}
     </div>
   );
 }

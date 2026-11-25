@@ -13,7 +13,6 @@ import HostingChoiceForm from "./HostingChoiceForm";
 import type { HostingChoice } from "./routeChoices";
 
 interface AttachConnectorDialogProps {
-  lastEntryNumber: number;
   onClose: () => void;
 }
 
@@ -21,13 +20,11 @@ interface AttachConnectorDialogProps {
  * The host makes the Thread live on one of their connectors, with the agent and model it
  * runs (T-3 settings, T-8). The route is a setting, so changing it is a logged change.
  */
-export default function AttachConnectorDialog({ lastEntryNumber, onClose }: AttachConnectorDialogProps) {
+export default function AttachConnectorDialog({ onClose }: AttachConnectorDialogProps) {
   const { t } = useTranslation();
   const { threadId, overview, runApprovals, stepName } = useThreadContext();
   // Module C's decision (W-22 slice 4): a live Run moves to another PC only with no turn open.
   const moving = overview.state === "live" ? actionDecision(overview.viewer, "move_hosting") : null;
-  // The view's overview, at the number the host saw (T-1).
-  const thread = { ...overview, lastEntryNumber };
   const { state, submit } = useSubmission();
   // A failed save is said where the person looks: brought into view and focused (TR-B1b-02).
   const errorRef = useRef<HTMLDivElement>(null);
@@ -40,7 +37,8 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
 
   const apply = (choice: HostingChoice) => {
     submit(async () => {
-      await applyHostingChoice(thread, choice);
+      // The overview's settings with the entry they are as of (T-1): an entry shown before its state would pair a newer number with older settings (Sol r1 S1).
+      await applyHostingChoice(overview, choice);
       onClose();
     });
   };

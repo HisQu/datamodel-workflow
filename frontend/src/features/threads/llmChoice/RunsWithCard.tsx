@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { changeThreadSettings, settingsChange } from "../data/settingsChanges";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
-import type { TurnRoute } from "../hosting/routeChoices";
+import { sameRoute, type TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
 import { notRunText, picksLlm, stepRouteBlocked, type ConnectorOptions } from "./llmOptions";
 import { useRunDefaultRoute, type DefaultRouteSurface, type RunDefaultRoute } from "./runDefaultRoute";
@@ -120,12 +120,14 @@ function ThreadRunsWith({ stepKey, route, own, picks, failed, onRetryBlock }: Th
   const routeSave = useRouteSave(route);
   // Read for this step: its fit is the server's answer for the step (review R2-05).
   useRetryBlock(failed ? onRetryBlock : undefined, routeSave, route, read, stepRouteBlocked);
-  const choose = (chosen: TurnRoute | null) => {
-    // The owner of settings writes this step's LLM alone, on what the Run has if the log moved on (review R2-03).
-    routeSave.save(() => changeThreadSettings(overview, settingsChange((settings) => settingsWithStepRoute(settings, stepKey, chosen))));
-  };
   // Back to the Run's default only where the step's PC runs it for this step, fit included (the server's answer for the step, review R2-05).
   const fallback = overview.settings.route;
+  const choose = (chosen: TurnRoute | null) => {
+    // The owner of settings writes this step's LLM alone, on what the Run has if the log moved on (review R2-03);
+    // going back to the default holds only for the default judged here (Sol r1 S4).
+    const change = settingsChange((settings) => settingsWithStepRoute(settings, stepKey, chosen));
+    routeSave.save(() => changeThreadSettings(overview, change, (current) => chosen !== null || sameRoute(current.settings.route, fallback)));
+  };
   const shown = read.choices.find((choice) => choice.connector.connectorId === read.shownOn);
   const defaultUnavailable = fallback === null ? t("threads.llm.notChosen") : shown === undefined ? null : stepRouteBlocked(fallback, shown, t);
   // A failed read is said with Retry (Sol S13); the default is said once, in the header.

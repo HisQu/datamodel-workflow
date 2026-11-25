@@ -85,3 +85,14 @@ it("applies a whole setup chosen elsewhere (the server's automatic host) only in
 
   expect(log.settings).toMatchObject({ route: modelB, permission_profile: "reviewed-b", stop_before_agent_steps: true });
 });
+
+// Spec: Sol r1 S4: a change decided on something the Run no longer has (a step going back to a default that changed
+// meanwhile) isn't applied anew: the conflict is shown.
+it("shows the conflict where the Run read anew no longer has what the change was decided on", async () => {
+  const read = snapshot();
+  await changeThreadSettings(read, settingsChange((settings) => ({ ...settings, route: modelB })));
+  const cleared = settingsChange((settings) => ({ ...settings, step_routes: {} }));
+
+  await expect(changeThreadSettings(read, cleared, (current) => current.settings.route === modelA)).rejects.toMatchObject({ uiError: { problem: { code: "thread_log_conflict" } } });
+  expect(log.lastEntryNumber).toBe(5);
+});

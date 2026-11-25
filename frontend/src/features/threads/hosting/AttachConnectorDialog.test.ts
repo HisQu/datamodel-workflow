@@ -21,7 +21,7 @@ it.each([
   document.body.append(container);
   const root = createRoot(container);
   try {
-    await act(async () => { root.render(createElement(AttachConnectorDialog, { lastEntryNumber: 7, onClose: vi.fn() })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(AttachConnectorDialog, { onClose: vi.fn() })); await Promise.resolve(); });
     await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent === "Move")?.click(); await Promise.resolve(); });
     expect(document.body.textContent).toContain(message);
     expect(document.body.textContent).not.toContain(language === "en" ? "An agent turn is running" : "Ein Zug des Agenten");
