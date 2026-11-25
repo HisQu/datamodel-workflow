@@ -178,7 +178,7 @@ it("leads a failed step to its attempt in the log, and says before choosing that
   expect(container.querySelector('a[href$="#4"]')?.textContent).toBe("See why in the log");
   expect(container.textContent).not.toContain("reached the provider");
   expect(container.textContent).toContain("Your choice changes the Run's default: every step without its own LLM runs with it.");
-  const gone = [...container.querySelectorAll('[role="option"]')].find((option) => option.getAttribute("aria-disabled") === "true");
-  expect(gone?.textContent).toContain("Model A");
+  const gone = [...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes("Model A"));
+  expect(gone?.getAttribute("aria-disabled")).toBe("true");
   expect(gone?.textContent).toContain("this LLM is not offered");
 });
