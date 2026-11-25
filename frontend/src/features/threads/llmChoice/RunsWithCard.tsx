@@ -98,9 +98,8 @@ function ThreadRunsWith({ stepKey, route, own, picks, failed, onSaving }: Thread
     onSaving?.(submitting);
     return () => { onSaving?.(false); };
   }, [onSaving, submitting]);
-  // Here, the default's picker is this step's: the header's row doesn't open a second one (Sol r1 S4).
+  // Here, the default's picker is this step's: the header's row opens no second one (Sol r1 S4, r2).
   const opener = useRunsWithOpener();
-  useEffect(() => (replacesDefault && choosing ? opener?.claim() : undefined), [opener, replacesDefault, choosing]);
   const choose = (choice: LlmChoice | null) => {
     write(replacesDefault && choice !== null ? settingsWithDefaultRoute(overview.settings, choice, choices) : settingsWithStepRoute(overview.settings, stepKey, choice?.route ?? null));
   };
@@ -119,6 +118,7 @@ function ThreadRunsWith({ stepKey, route, own, picks, failed, onSaving }: Thread
       own={own}
       askLabel={failed ? null : t("threads.llm.ownForStep")}
       onChoose={choose}
+      claims={replacesDefault && choosing ? opener : null}
       busy={saving.status === "submitting"}
       error={saving.status === "failed" ? saving.error : null}
     />

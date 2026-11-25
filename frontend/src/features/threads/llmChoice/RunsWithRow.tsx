@@ -40,6 +40,8 @@ interface RunsWithRowProps {
   noChoices?: React.ReactNode;
   /** Where it registers how to open it, for places elsewhere that lead here (the Thread's default, S12). */
   opener?: RunsWithOpener | null;
+  /** The default's opener this row takes over, for a failed step that ran with the default (#234): its picker is the one. */
+  claims?: RunsWithOpener | null;
   busy: boolean;
   error: UiError | null;
 }
@@ -50,7 +52,7 @@ interface RunsWithRowProps {
  * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, opener = null, busy, error }: RunsWithRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, opener = null, claims = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
   // A failed step that ran with this row's LLM offers its picker itself (#234): this row doesn't open a second one.
@@ -63,6 +65,14 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
         setPicking(true);
       }, setClaimed),
     [opener],
+  );
+  useEffect(
+    () =>
+      claims?.claim(() => {
+        rowRef.current?.scrollIntoView({ block: "nearest" });
+        setPicking(true);
+      }),
+    [claims],
   );
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
@@ -92,7 +102,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
         </span>
         {canPick && !open ? (
           // A chosen LLM shows the app's edit mark on its Change (#209 3.4).
-          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" className="gap-1" onClick={() => { setPicking(true); }}>
+          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" className="gap-1" onClick={() => { if (claimed) opener?.open(); else setPicking(true); }}>
             {route === null ? null : <PencilSquareIcon className="h-3.5 w-3.5" aria-hidden="true" />}
             {t(route === null ? "threads.llm.choose" : "threads.header.change")}
           </AppButton>

@@ -387,4 +387,8 @@ it("opens one picker for the Run's default, at the failed step, not a second in 
 
   expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
   expect(container.textContent.split("Choose another").length - 1).toBe(2);
+
+  // The header's Change leads to that one picker, not a second (Sol r2 S4).
+  await act(async () => { button("Change")?.click(); await Promise.resolve(); });
+  expect(container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
 });
