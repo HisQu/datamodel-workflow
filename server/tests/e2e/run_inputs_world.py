@@ -241,7 +241,8 @@ def _publish_choosing(client: TestClient, world: ApiWorld) -> tuple[str, str]:
     assert isinstance(placeholders, dict)
     definition["name"] = "Annotate the chosen focus"
     definition["placeholders"] = {**placeholders, "focus": {"source": "input", "input": "focus"}}
-    definition["inputs"] = {"focus": {"accepts": ["text"], "required": True}}
+    # The slot is optional, so no Workflow binds it (W-7); the declared input asks for it.
+    definition["inputs"] = {"focus": {"accepts": ["text"], "required": False}}
     derived = step_declarations(step.definition, None).inputs
     definition["declared_inputs"] = [
         *(item.model_dump(mode="json") for item in derived),
