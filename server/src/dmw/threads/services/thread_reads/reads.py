@@ -210,13 +210,14 @@ class ThreadReads:
         their behalf (ADR-0032 D7; Johannes, 27 Oct, point 8); an agent step with the route
         it runs on (F106). `values`: a run's values for `step_key`'s inputs, by name, as a
         run would take them over the start's. None for a free Thread."""
-        view = (await self._context.runner.load(thread_id)).view
+        loaded = await self._context.runner.load(thread_id)
+        view = loaded.view
         if view.workflow is None:
             return ()
         plans = await self._context.content.process_contracts.step_plans(
             CollectionVersionRef.parse(view.bindings.content_version),
             VersionRef.parse(view.workflow),
-            with_run_values(wiring_facts(view, previews=True), step_key, values),
+            with_run_values(wiring_facts(view, loaded.retried, previews=True), step_key, values),
         )
         return tuple(
             ThreadStepPlan(

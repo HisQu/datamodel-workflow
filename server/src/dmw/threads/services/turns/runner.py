@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import HumanStepDefinition, ToolStepDefinition, step_declarations
@@ -338,8 +337,8 @@ class Runner:
             step=step,
             covers=covers,
             input_entries=input_entries or {},
-            input_values=MappingProxyType(
-                dict(input_values or loaded.view.run_values_for(step_key))
+            input_values=loaded.run_values(
+                step_key, ad_hoc=step is not None, given=input_values, entries=input_entries
             ),
             requested_by=str(requested_by) if requested_by is not None else None,
             choose_session=chooser,

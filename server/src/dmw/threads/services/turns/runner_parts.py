@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol
 
-from dmw.content.public.process import NOTHING_NEEDED
+from dmw.content.public.process import NOTHING_NEEDED, at_step
 from dmw.threads.domain.path_types import NO_PERSON_INPUTS
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import decide
 from dmw.threads.domain.thread_status import folded_status, folded_steps
+from dmw.threads.preparation.retry_basis import NOTHING_RETRIED, RetriedValues, retried_values
 from dmw.threads.preparation.wiring_facts import needed_by_later_steps, planned_waits
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
     from datetime import datetime
+
+    from pydantic import JsonValue
 
     from dmw.content import ContentModule
     from dmw.content.public.process import NeededSteps
@@ -80,6 +84,9 @@ class LoadedThread:
     needed_steps: NeededSteps
     """The later inputs only each step's output fills, planned once for this path: what its
     skip refuses and offers, and what a run to a step runs on the way, read the same."""
+    retried: RetriedValues
+    """Each failed step's values its Try again runs with (`retried_values`), read once for
+    this path: its plan and its run read the same."""
 
     @classmethod
     def of(
@@ -88,10 +95,13 @@ class LoadedThread:
         """The path folded with the outline of the Workflow it follows, and planned."""
         outline = None if planned is None else planned.outline
         view = fold_path(path, outline, first_own_number=thread.first_own_number)
+        retried = (
+            NOTHING_RETRIED if planned is None else retried_values(planned.planner, view, path)
+        )
         asks, handed_on = (
             (NO_PERSON_INPUTS, frozenset())
             if planned is None
-            else planned_waits(planned.planner, view)
+            else planned_waits(planned.planner, view, retried)
         )
         return cls(
             thread=thread,
@@ -101,8 +111,31 @@ class LoadedThread:
             person_inputs=asks,
             handed_on=handed_on,
             needed_steps=(
-                NOTHING_NEEDED if planned is None else needed_by_later_steps(planned.planner, view)
+                NOTHING_NEEDED
+                if planned is None
+                else needed_by_later_steps(planned.planner, view, retried)
             ),
+            retried=retried,
+        )
+
+    def run_values(
+        self,
+        step_key: str | None,
+        *,
+        ad_hoc: bool,
+        given: Mapping[str, JsonValue] | None,
+        entries: Mapping[str, int] | None,
+    ) -> Mapping[str, JsonValue]:
+        """The values a run of the step takes, which module B fits with the rest: those given
+        now, else those a run to it sent; under them, the start's, then a failed attempt's
+        (`retried`), but for a slot given an entry now, which takes the entry (#230/#231
+        review R2-04). A step version run ad hoc takes only those given now."""
+        now = given or self.view.run_values_for(step_key)
+        if ad_hoc or step_key is None:
+            return MappingProxyType(dict(now))
+        earlier = {**at_step(self.view.start_values, step_key), **self.retried.get(step_key, {})}
+        return MappingProxyType(
+            {**{k: v for k, v in earlier.items() if k not in (entries or {})}, **now}
         )
 
     @property

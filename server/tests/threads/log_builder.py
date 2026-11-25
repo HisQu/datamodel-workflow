@@ -243,8 +243,10 @@ class LogBuilder:
         required: bool = False,
         destination: AnnotationDestination | None = None,
         supersedes: int | None = None,
+        input_values: dict[str, JsonValue] | None = None,
     ) -> int:
-        """With `supersedes`, a rerun that withdraws that waiting human step request."""
+        """With `supersedes`, a rerun that withdraws that waiting human step request;
+        `input_values`, the values the turn ran with."""
         blocks = (InputBlock(purpose=InputPurpose.TURN_NOTE, text="A fictional note."),)
         return self._add(
             TurnRequestedPayload(
@@ -288,6 +290,7 @@ class LogBuilder:
                 ),
                 requested_by=None,
                 supersedes=supersedes,
+                input_values=input_values or {},
             ),
             SYSTEM_AUTHOR,
         )

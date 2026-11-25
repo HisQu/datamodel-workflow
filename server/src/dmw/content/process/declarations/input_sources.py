@@ -51,7 +51,7 @@ from dmw.content.process.declarations.step_axes import KIND_AXES, StepKind
 from dmw.content.process.declarations.step_declarations import (
     InputTarget,
     input_target,
-    value_inputs,
+    takes_run_value,
 )
 from dmw.content.process.declarations.value_sources import (
     GIVEN_SOURCES,
@@ -288,7 +288,6 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
     """One step's inputs and their sources. `values`, `workflow_defaults` and `carried` by
     the step's input name; `facts` for the wires and the context; `types`, the closure's type
     model."""
-    takes_values = value_inputs(definition)
     planned: list[PlannedInput] = []
     person_inputs: list[str] = []
     waits_for: list[str] = []
@@ -306,9 +305,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
             if target is InputTarget.ITEM_READ
             else default_of(workflow_defaults.get(name), declaration.default)
         )
-        # A slot only a ranking reads takes an entry or a wire, never a value (W-4); a
-        # binding takes the Thread's.
-        takes = target in _VALUE_TARGETS or (target is InputTarget.SLOT and name in takes_values)
+        takes = takes_run_value(definition, declaration, types)
         source, value = _source(declaration, target, wire, facts, values, takes=takes, types=types)
         # A carried output fills a slot that no run value or produced wire fills, the order
         # a run reads them in (`turn_inputs.wired_or_carried`).
@@ -358,10 +355,6 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         reasons=tuple(reasons),
         person_inputs=tuple(person_inputs),
     )
-
-
-_VALUE_TARGETS: Final = frozenset({InputTarget.PARAMETER, InputTarget.ITEM_READ})
-"""The targets a run's value always fills; a slot only where a placeholder reads it."""
 
 
 def _asks_person(declaration: InputDeclaration, source: ValueSource, *, takes: bool) -> bool:

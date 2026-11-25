@@ -1,0 +1,108 @@
+"""What a failed step's Try again runs with (#230/#231 review R2-03, R2-04, R2-07; the
+orchestrator's brief of 25 Nov; built provisionally, awaiting acceptance): the values its
+failed attempt ran with, read back from that attempt's request entry, by step input name.
+Planning and execution read this one basis (`LoadedThread.retried`). Nothing new is stored.
+Pure."""
+
+from __future__ import annotations
+
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.public.process import (
+    InputSource,
+    ToolStepDefinition,
+    ValueKind,
+    as_given,
+    at_step,
+)
+from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from pydantic import JsonValue
+
+    from dmw.content.public.process import StepDefinition, WorkflowPlanner
+    from dmw.threads.domain.entries import EntryPayload, ThreadEntry
+    from dmw.threads.domain.path_types import PathView
+
+type RetriedValues = Mapping[str, Mapping[str, JsonValue]]
+"""Step key → the values its failed attempt ran with, by step input name."""
+
+NOTHING_RETRIED: Final[RetriedValues] = MappingProxyType({})
+
+
+def retried_values(
+    planner: WorkflowPlanner, view: PathView, path: Sequence[ThreadEntry]
+) -> RetriedValues:
+    """Each failed step's values its latest attempt ran with, for the inputs a run's value
+    fills, as module B gives them back (`as_given`: an item as its reference, a default left
+    a default): an agent turn's input values; a tool turn's parameters and the values given
+    to the slots its tool inputs read, by slot name. A step that succeeds, is skipped or is
+    reset by an earlier step running again is no longer failed, so its next run starts from
+    the start's values again."""
+    failed = [
+        key
+        for key, progress in view.step_progress.items()
+        if progress.state is StepProgressState.FAILED and key in view.step_requests
+    ]
+    if not failed:
+        return NOTHING_RETRIED
+    payloads = {entry.number: entry.payload for entry in path}
+    found: dict[str, Mapping[str, JsonValue]] = {}
+    for key in failed:
+        step, declared = planner.flat.step(key), planner.declarations.get(key)
+        if step is None or declared is None:
+            continue
+        ran = _attempt_values(payloads.get(view.step_requests[key]), step.definition)
+        defaults = at_step(planner.workflow_defaults, key)
+        given = {
+            declaration.name: value
+            for declaration in declared.inputs
+            if declaration.name in ran
+            and (
+                value := as_given(
+                    step.definition,
+                    declaration,
+                    ran[declaration.name],
+                    workflow_default=defaults.get(declaration.name),
+                    types=planner.types,
+                )
+            )
+            is not None
+        }
+        if given:
+            found[key] = MappingProxyType(given)
+    return MappingProxyType(found)
+
+
+def _attempt_values(
+    payload: EntryPayload | None, definition: StepDefinition
+) -> Mapping[str, JsonValue]:
+    """The values an attempt's request recorded, by step input name. A tool turn records a
+    slot's value under the tool input that reads it, and marks it given when no entry filled
+    it; a change set's record holds the items the server read in, so it is not given back."""
+    if isinstance(payload, TurnRequestedPayload):
+        return payload.input_values
+    if not isinstance(payload, ToolTurnRequestedPayload) or not isinstance(
+        definition, ToolStepDefinition
+    ):
+        return MappingProxyType({})
+    given = {
+        use.input
+        for use in payload.versions_used.inputs
+        if use.source == "input" and use.input_entry is None
+    }
+    recorded = payload.run.inputs
+    slots = {
+        source.input: recorded[name].value
+        for name, source in definition.inputs.items()
+        if isinstance(source, InputSource)
+        and name in given
+        and name in recorded
+        and recorded[name].kind is not ValueKind.CHANGE_SET
+    }
+    return {**payload.run.parameters, **slots}

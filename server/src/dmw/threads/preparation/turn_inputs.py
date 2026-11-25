@@ -15,7 +15,6 @@ from dmw.content.public.process import (
     LiteralText,
     PinnedItemSelector,
     ValueKind,
-    at_step,
     given_value_problems,
     listed_references,
     picked_reference,
@@ -40,6 +39,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.given_tools import given_tools_line
 from dmw.threads.preparation.rendering import structured_output_text
+from dmw.threads.preparation.retry_basis import NOTHING_RETRIED
 from dmw.threads.preparation.wiring_facts import wiring_facts
 from dmw.threads.protocol.tool_turns import tool_value_digest
 
@@ -263,13 +263,14 @@ async def fitted_inputs(  # noqa: PLR0913 - the step, then the run by keyword
     outline: WorkflowOutline | None,
 ) -> tuple[Mapping[str, JsonValue], DmwError | None]:
     """The values module B resolves for the step run's slots and tool parameters, an agent,
-    tool or human step's: this run's value, else the start's, else, unless a picked entry
-    or a wire fills it, the Workflow's default, else the step's (ADR-0032 D4, D7). A wired
-    slot whose step ran and gave nothing takes its default; one whose step has not run
-    waits for it (Johannes, 27 Oct, point 8). A version reference picked for an `item`
-    input, this run's or the start's, is read as the item first (F38). Refuses values that
-    do not fit the step's declared inputs, as field problems of `input_values`: the values
-    resolved, and the refusal a run would get (`None` when they fit)."""
+    tool or human step's: this run's value (the start's, a failed attempt's, then those given
+    now: `LoadedThread.run_values`), else, unless a picked entry or a wire fills it, the
+    Workflow's default, else the step's (ADR-0032 D4, D7). A wired slot whose step ran and
+    gave nothing takes its default; one whose step has not run waits for it (Johannes,
+    27 Oct, point 8). A version reference picked for an `item` input is read as the item
+    first (F38). Refuses values that do not fit the step's declared inputs, as field
+    problems of `input_values`: the values resolved, and the refusal a run would get (`None`
+    when they fit)."""
     outline_step = (
         outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
     )
@@ -280,15 +281,14 @@ async def fitted_inputs(  # noqa: PLR0913 - the step, then the run by keyword
     fitted = step_values(
         step,
         inputs,
-        await _items_read(
-            content, view, inputs, {**_start_values(view, plan), **plan.input_values}, types
-        ),
+        await _items_read(content, view, inputs, plan.input_values, types),
         workflow_defaults=await _workflow_defaults(content, view, plan),
         wires=wires,
         types=types,
         # The roles the project assigns decide whether a Workflow's default applies (Q1 option A).
+        # This step's values come as `values`; the facts give its wires what has run.
         facts=replace(
-            wiring_facts(view),
+            wiring_facts(view, NOTHING_RETRIED),
             bound_roles=await content.process_contracts.bound_roles(
                 CollectionVersionRef.parse(view.bindings.content_version)
             ),
@@ -375,14 +375,6 @@ def _carried_slots(view: PathView, plan: TurnPlan) -> frozenset[str]:
     if plan.step is not None or plan.step_key is None:
         return frozenset()
     return view.carried_slots(plan.step_key)
-
-
-def _start_values(view: PathView, plan: TurnPlan) -> Mapping[str, JsonValue]:
-    """The start's values for this step of the Thread's Workflow; none for a step version
-    run ad hoc."""
-    if plan.step is not None or plan.step_key is None:
-        return MappingProxyType({})
-    return at_step(view.start_values, plan.step_key)
 
 
 async def _workflow_defaults(
