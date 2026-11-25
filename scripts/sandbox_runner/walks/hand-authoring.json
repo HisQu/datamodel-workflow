@@ -60,12 +60,10 @@
         {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
         {
           "shot": "en-05b-library-tool-copy-saved",
-          "until": "Open its Run",
-          "wait": 2000,
+          "until": "Review the change",
+          "wait": 4000,
           "within": 60000
         },
-        {"click": "Open its Run", "role": "button", "wait": 2000},
-        {"shot": "en-05c-library-tool-copy-run", "wait": 6000, "within": 60000},
         {"goto": "@library-workflow-save-en"},
         {"until": "Copy into Letters of Sonstwo", "within": 60000},
         {"fill": "Straße lesen", "selector": ".app-workflow-editor input[lang='en']", "wait": 1500},
@@ -91,14 +89,11 @@
         },
         {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
         {
-          "clip": ".app-workflow-editor-pair",
           "shot": "en-12-workflow-copy-saved",
-          "until": "Open its Run",
-          "wait": 2000,
+          "until": "Review the change",
+          "wait": 4000,
           "within": 60000
         },
-        {"click": "Open its Run", "role": "button", "wait": 2000},
-        {"shot": "en-13-workflow-copy-run", "wait": 5000, "within": 60000},
         {
           "respond": "/\\/projects\\/[^/]+\\/content\\/workflows(\\?|$)/",
           "with": "hand-authoring/no-edit-workflow.json"
@@ -174,14 +169,11 @@
         },
         {"click": "Kopie zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
         {
-          "clip": ".app-workflow-editor-pair",
           "shot": "de-12-workflow-copy-saved",
-          "until": "Durchlauf öffnen",
-          "wait": 2000,
+          "until": "Die Änderung prüfen",
+          "wait": 4000,
           "within": 60000
-        },
-        {"click": "Durchlauf öffnen", "role": "button", "wait": 2000},
-        {"shot": "de-13-workflow-copy-run", "wait": 5000, "within": 60000}
+        }
       ],
       "as": "contributor",
       "height": 2400,
@@ -225,8 +217,8 @@
         {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
         {
           "shot": "narrow-en-02-library-artifact-copy-saved",
-          "until": "Open its Run",
-          "wait": 2000,
+          "until": "Review the change",
+          "wait": 4000,
           "within": 60000
         }
       ],
