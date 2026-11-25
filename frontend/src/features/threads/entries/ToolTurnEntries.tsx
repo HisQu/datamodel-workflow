@@ -11,6 +11,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import CheckResultList from "../../reviews/checks/CheckResultList";
+import { findingParts, severityCounts } from "../../reviews/checks/checkRollup";
 import { useThreadContext } from "../page/threadPageContext";
 import RecordedProblemNotice from "./RecordedProblemNotice";
 import { checkCounts, formatDuration, hasUsage, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
@@ -261,7 +262,10 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
   );
 }
 
-/** "3 passed", or "1 failed, 2 passed" with the checks that didn't pass listed, and a pass that found warnings or info (#236). */
+/**
+ * "3 passed", or "1 failed, 2 passed · 1 violation · 1 warning": the checks' outcomes and their findings by severity (#236),
+ * with the checks that didn't pass listed, and a pass that found warnings or info.
+ */
 function CheckSummary({ run }: { run: CheckReport }) {
   const { t } = useTranslation();
   const results = [...run.results, ...(run.processResults ?? [])];
@@ -269,7 +273,7 @@ function CheckSummary({ run }: { run: CheckReport }) {
   return (
     <div className="space-y-1">
       <p className="text-sm">
-        {checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", ")}
+        {[checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", "), ...findingParts(severityCounts(results), t)].join(" · ")}
       </p>
       {worthListing.length === 0 ? null : <CheckResultList results={worthListing} />}
     </div>
