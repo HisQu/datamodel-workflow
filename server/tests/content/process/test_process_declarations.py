@@ -293,20 +293,14 @@ def test_every_field_reads_a_parameters_bounds_and_values_from_its_declared_body
     assert all(found == {} for found in others)
 
 
-def test_a_stored_input_offers_and_checks_the_values_its_destination_declares() -> None:
-    """Spec: the #230/#231 review of 25 Nov, P2-02: a process schema stored before its tool
-    declared the parameter's values, so its exposed input has none, still offers that
-    parameter's values at the start and refuses another; the effective declaration comes
-    from the pinned destination, not from what the schema copied when it was saved."""
-    step = _tool_step({}).definition
-    reference = VersionRef.parse(f"{ItemId.generate()}@{'d' * 40}")
-    flat = FlatWorkflow(
+def _flat(reference: VersionRef, key: str, nested: dict[str, VersionRef]) -> FlatWorkflow:
+    return FlatWorkflow(
         workflow=reference,
         steps=(
             FlatStep(
-                key="check",
+                key=key,
                 step=reference,
-                definition=step,
+                definition=_tool_step({}).definition,
                 role=WorkflowRole.MAIN,
                 start=StepStart.AUTOMATIC,
                 input_bindings=MappingProxyType({}),
@@ -314,10 +308,15 @@ def test_a_stored_input_offers_and_checks_the_values_its_destination_declares() 
             ),
         ),
         exports=MappingProxyType({}),
-        sub_workflows=MappingProxyType({}),
+        sub_workflows=MappingProxyType(nested),
         resolved_outcomes=None,
     )
-    text: JsonValue = {"type": "http://www.w3.org/2001/XMLSchema#string"}
+
+
+def _stored_mode(reference: VersionRef, *, many: bool) -> WorkflowContent:
+    """A process schema saved before its tool declared the mode's values, storing its mode
+    as a string, or, staler, as a list of strings."""
+    text: JsonValue = {"type": "http://www.w3.org/2001/XMLSchema#string", "many": many}
     stored: JsonValue = [
         {
             "name": "mode",
@@ -328,33 +327,58 @@ def test_a_stored_input_offers_and_checks_the_values_its_destination_declares() 
             "destination": "check.mode",
         }
     ]
-    workflow = WorkflowContent.model_validate(
+    step: JsonValue = {
+        "key": "check",
+        "step": str(reference),
+        "role": "main",
+        "start": "automatic",
+        "input_bindings": {},
+    }
+    return WorkflowContent.model_validate(
         {
             "kind": "workflow",
             "name": "Check a fictional change",
             "description": "",
             "structure": {"kind": "sequence"},
-            "steps": [
-                {
-                    "key": "check",
-                    "step": str(reference),
-                    "role": "main",
-                    "start": "automatic",
-                    "input_bindings": {},
-                }
-            ],
+            "steps": [step],
             "exports": {},
             "derived_from": None,
             "declared_inputs": stored,
         }
     )
-    steps = {"check": step_declarations(step, _TOOL)}
 
-    (mode,) = workflow_declarations(workflow, flat, steps).inputs
 
-    refused = readiness((mode,), (), {"mode": "slow"}, {}, {}, types=TYPES)
-    assert [reason.code for reason in refused.reasons] == [DisabledCode.INVALID_VALUE]
-    offered = at(form_schema(refused.inputs, TYPES), "properties", "mode", "enum")
+@pytest.mark.parametrize("case", ["stored", "stored as a list", "nested in another"])
+def test_a_stored_input_offers_and_admits_only_what_its_pinned_parameter_takes(case: str) -> None:
+    """Spec: the #230/#231 review of 25 Nov, P2-02 and R2-02: a process schema stored before
+    its tool declared the parameter's values, so its exposed input has none, offers those
+    values at the start and refuses another, a list included, also when another process
+    schema nests it; the effective declaration comes from the pinned step's contract all
+    the way down, not from what a schema copied when it was saved."""
+    inner = VersionRef.parse(f"{ItemId.generate()}@{'d' * 40}")
+    legacy = _stored_mode(inner, many=case == "stored as a list")
+    if case == "nested in another":
+        outer = VersionRef.parse(f"{ItemId.generate()}@{'e' * 40}")
+        flat, key = _flat(outer, "inner.check", {"inner": inner}), "inner.check"
+        declared = workflow_declarations(
+            legacy.model_copy(update={"declared_inputs": None}),
+            flat,
+            {key: step_declarations(_tool_step({}).definition, _TOOL)},
+            {inner: legacy}.get,
+        )
+    else:
+        key = "check"
+        declared = workflow_declarations(
+            legacy,
+            _flat(inner, key, {}),
+            {key: step_declarations(_tool_step({}).definition, _TOOL)},
+        )
+    (mode,) = [item for item in declared.inputs if item.destination == f"{key}.mode"]
+
+    for refused in ("slow", ["quick"]):
+        prepared = readiness((mode,), (), {"mode": refused}, {}, {}, types=TYPES)
+        assert [reason.code for reason in prepared.reasons] == [DisabledCode.INVALID_VALUE]
+    offered = at(form_schema(prepared.inputs, TYPES), "properties", "mode", "enum")
     assert offered == ["quick", "full"]
     assert readiness((mode,), (), {"mode": "full"}, {}, {}, types=TYPES).reasons == ()
 
