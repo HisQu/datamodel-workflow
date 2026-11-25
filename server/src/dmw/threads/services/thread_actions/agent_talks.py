@@ -20,14 +20,15 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload
-from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.domain.turn_entries import ChangeSetResult, TurnRequestedPayload
 from dmw.threads.preparation.talk_turns import (
     TalkPlan,
     earlier_turn,
     retried_talk,
     reviewed_agent_turn,
 )
-from dmw.threads.protocol.turns import TurnKind
+from dmw.threads.protocol.turns import AgentSetupKind, TurnKind
 from dmw.threads.services.output_checks.human import check_human_output
 from dmw.threads.services.thread_actions.rerun_rules import withdrawn_by_rerun
 
@@ -147,6 +148,24 @@ async def due_talk(
         return None, decision.step_key
     checked = await planned_talk(content, loaded, asked.review_entry, asked.request, None)
     return checked.plan, checked.step_key
+
+
+def failed_talk(
+    loaded: LoadedThread, step_key: str | None, agent_setup: AgentSetupKind
+) -> TalkPlan | None:
+    """The talk a person's retry of the failed step `step_key` runs again: where its latest
+    attempt was a talk, its request and the person's edit go once more, never the step's own
+    prompt (the orchestrator's web audit, 25 Nov, item B). DMW only rebuilds it in a new
+    session; otherwise it continues the agent's as any talk does."""
+    view = loaded.view
+    progress = view.step_progress.get(step_key) if step_key is not None else None
+    latest = view.step_requests.get(step_key) if step_key is not None else None
+    if progress is None or progress.state is not StepProgressState.FAILED or latest is None:
+        return None
+    request = next((entry.payload for entry in loaded.path if entry.number == latest), None)
+    if not isinstance(request, TurnRequestedPayload) or request.talk is None:
+        return None
+    return TalkPlan.retry_of(request.talk, rebuild=agent_setup is AgentSetupKind.DMW_ONLY)
 
 
 async def _saved_change_set(

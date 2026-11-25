@@ -29,7 +29,6 @@ import CurrentStepLink from "../page/currentStep/CurrentStepLink";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision } from "../page/viewerActions";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
-import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
 import { requestTranslation, responseDefinition, reviewedInputOf, reviewPartOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import EntryLink from "./EntryLink";
@@ -258,7 +257,6 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   };
   return (
     <>
-      {payload.answered_talk === null || payload.answered_talk === undefined ? null : <TalkAnswer talk={payload.answered_talk} />}
       <ShownReports.Provider value={shown.report}>
         <HumanStepInputs payload={payload} edited={editedView} />
       </ShownReports.Provider>

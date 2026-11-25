@@ -32,7 +32,7 @@ from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
 from dmw.threads.protocol.turns import AgentSetupKind, TurnKind, TurnOutcome
 from dmw.threads.services.output_checks.human import check_human_output
-from dmw.threads.services.thread_actions.agent_talks import checked_talk
+from dmw.threads.services.thread_actions.agent_talks import checked_talk, failed_talk
 from dmw.threads.services.thread_actions.human_responses import (
     WORKSPACE_FILE_RESPONSE,
     check_response,
@@ -194,13 +194,13 @@ class Conversation:
                 return existing.entry()
             require_writer(loaded.view, actor)
             require_no_open_turn(loaded.view)
-            checked = (
-                await checked_talk(context, loaded, talk, maximum_items=self._maximum_output_items)
-                if talk is not None
-                else None
-            )
-            if checked is not None:
-                step_key = checked.step_key
+            # A talk, or Try again on a step whose talk failed, which talks again (`failed_talk`).
+            talking = failed_talk(loaded, step_key if step is None else None, agent_setup)
+            if talk is not None:
+                checked = await checked_talk(
+                    context, loaded, talk, maximum_items=self._maximum_output_items
+                )
+                step_key, talking = checked.step_key, checked.plan
             for named in (step, tool):
                 if named is not None:
                     # A version run ad hoc must be this project's (security review M-3).
@@ -246,7 +246,7 @@ class Conversation:
                 input_entries=input_entries,
                 input_values=input_values,
                 agent_setup=agent_setup,
-                talk=checked.plan if checked is not None else None,
+                talk=talking,
             )
             draft = (
                 await runner.turn_draft(loaded, plan)

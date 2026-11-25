@@ -95,15 +95,16 @@ class TalkPlan:
     """The agent's own session could not be resumed: give it the earlier exchange."""
 
     @classmethod
-    def retry_of(cls, talk: TalkUse) -> TalkPlan:
-        """The same talk once more, rebuilt: its resume found no session (T-5)."""
+    def retry_of(cls, talk: TalkUse, *, rebuild: bool = True) -> TalkPlan:
+        """The same talk once more: rebuilt when its resume found no session (T-5) or the
+        retry asks for DMW only; otherwise in its agent's session as any talk."""
         return cls(
             talk_step=VersionRef.parse(talk.talk_step),
             review_entry=talk.review_entry,
             earlier_request=talk.earlier_request,
             reviewed=talk.reviewed,
             request=talk.request,
-            rebuild=True,
+            rebuild=rebuild,
         )
 
 

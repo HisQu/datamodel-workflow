@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Decision } from "../../../../api/access/decisions";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
@@ -11,6 +12,7 @@ import ReviewWorkspace from "../../../reviews/page/ReviewWorkspace";
 import { HumanStepAnswer, HumanStepInputs } from "../../entries/HumanStepEntries";
 import { responseDefinition, reviewedChangeSetOf, reviewPartOf } from "../../entries/humanStepResponse";
 import { hostLacksReason, hostLacksText, requestWaitText } from "../../status/requestWaitWords";
+import TalkAnswer from "../../talk/TalkAnswer";
 import TalkWithAgent from "../../talk/TalkWithAgent";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
@@ -74,6 +76,20 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
       onSent={() => undefined}
     />
   ) : null;
+  // A review a talk renewed opens on the person's question and the agent's answer, whatever it reviews (F105, TR-B1b-04).
+  return (
+    <>
+      {payload.answered_talk == null ? null : <TalkAnswer talk={payload.answered_talk} />}
+      <WaitingAnswer entry={entry} payload={payload} talk={talk} />
+    </>
+  );
+}
+
+/** The waiting step's own answer: the review, result, memory or form its response asks for, with the talk below a review. */
+function WaitingAnswer({ entry, payload, talk }: WaitingStepViewProps & { talk: ReactNode }) {
+  const { t } = useTranslation();
+  const { threadId, overview } = useThreadContext();
+  const definition = responseDefinition(payload.response);
   if (definition.kind === "review_change_set") {
     const changeSetId = reviewedChangeSetOf(payload);
     // The review opens on the change and its decision; directly under the decision, what the change was made from as its

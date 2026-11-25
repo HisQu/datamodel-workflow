@@ -20,6 +20,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, UserId
 from dmw.threads.domain.entries import HumanInputPayload
 from dmw.threads.domain.turn_entries import AnnotationSet, TurnRequestedPayload
+from dmw.threads.protocol.turns import AgentSetupKind, TurnKind
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
 from tests.support import at
 from tests.threads.batch_support import annotate_and_finish, finish, settle, started_turns
@@ -28,6 +29,7 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use
 from tests.threads.services.mcp_calls.run_tool_support import reached, tool_context
 from tests.threads.services.thread_actions.review_talk_support import (
+    REQUEST,
     review_step,
     reviewed_of,
     start_run,
@@ -223,6 +225,36 @@ async def test_a_question_in_the_chat_gets_an_answer_and_the_decision_keeps_wait
         waiting_entry, waiting = await waiting_request(world, thread_id)
         assert waiting_entry == review_entry
         assert reviewed_of(waiting) == reviewed_of(request)
+
+
+@pytest.mark.parametrize("setup", [AgentSetupKind.EXTEND, AgentSetupKind.DMW_ONLY])
+async def test_trying_a_failed_talk_again_talks_again(world: World, setup: AgentSetupKind) -> None:
+    """Spec: the orchestrator's web audit of 25 Nov (item B), on F105: Try again on the step
+    whose talk failed, and "Try with DMW only" on it, send the person's request again, never
+    the step's own prompt alone; DMW only runs it with DMW's setup."""
+    async with connected(world) as socket:
+        thread_id = await _waiting_decision(world, socket)
+        review_entry, _ = await waiting_request(world, thread_id)
+        await talk(world, thread_id, review_entry, None)
+        await socket.wait_for("turn.start", count=2)
+        await finish(socket, str(started_turns(socket)[1]["turn_id"]), outcome="failed")
+        await settle(world, socket)
+
+        again = await world.threads.conversation.request_turn(
+            thread_id,
+            turn_kind=TurnKind.STEP,
+            step_key="annotate",
+            step=None,
+            input_entries={},
+            client_key="try-again",
+            actor=world.host,
+            agent_setup=setup,
+        )
+        payload = again.payload
+        assert isinstance(payload, TurnRequestedPayload)
+        assert payload.talk is not None, "the correction is not dropped"
+        assert payload.talk.request == REQUEST
+        assert payload.agent_setup is setup
 
 
 async def test_a_talk_waits_for_an_acceptance_under_way_and_is_then_refused(

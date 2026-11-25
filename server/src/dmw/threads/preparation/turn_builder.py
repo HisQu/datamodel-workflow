@@ -213,7 +213,9 @@ class TurnBuilder:
         else:
             body = replace(body, requirements=with_saving_requirement(body.requirements, tools.dmw))
         body = replace(body, tools=tools)
-        agent_setup = body.agent_setup or turn_agent_setup(settings.agent_setup, plan.agent_setup)
+        # A talk keeps its earlier turn's setup; a retry asking for DMW only is rebuilt with it.
+        setup = body.agent_setup or settings.agent_setup
+        agent_setup = turn_agent_setup(setup, plan.agent_setup)
         session = body.session or await plan.choose_session(
             body.isolated, route, tuple(body.tools.skill_servers), agent_setup
         )
