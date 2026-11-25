@@ -252,12 +252,10 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
 
 /**
  * Why the step failed, by how its latest attempt ended (F133): stopped, or finished without the step's result, perhaps
- * at a limit; else its problem in the log. Try again sits beside it.
+ * at a limit its turn in the log names (said once there, IM-THREAD); else its problem in the log. Try again sits beside it.
  */
 function failedText(attempt: FailedAttempt | null, agent: boolean, t: TFunction): string {
   if (attempt?.kind === "stopped") return t("threads.current.stopped");
-  if (attempt?.kind === "noOutput") {
-    return attempt.incomplete === null ? t("threads.current.noOutput") : `${t("threads.current.noOutputStopped")} ${t(`threads.turn.stopReasons.${attempt.incomplete}`)}`;
-  }
+  if (attempt?.kind === "noOutput") return t(attempt.incomplete === null ? "threads.current.noOutput" : "threads.current.noOutputStopped");
   return t(agent ? "threads.current.failedAgent" : "threads.current.failed");
 }

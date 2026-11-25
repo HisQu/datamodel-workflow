@@ -20,7 +20,7 @@ import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import EntryLink from "./EntryLink";
 import { resultGlance } from "./resultGlance";
-import { incompleteReasonOf } from "./turnEnding";
+import { incompleteReasonOf, type IncompleteReason } from "./turnEnding";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { SelectionToChat } from "../../chatReferences";
 import { ReviewedChangeSet } from "../../reviews";
@@ -112,24 +112,15 @@ function unknownCapabilities(payload: TurnRequestedPayload): { readonly capabili
 
 export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: ThreadEntry; payload: TurnFinishedPayload; turnStep?: TurnStep | null }) {
   const { t } = useTranslation();
-  const { overview } = useThreadContext();
   const setup = payload.agent_setup ?? null;
-  // A completed turn that stopped short says so, and where its step failed for it, leads to that step's Try again (F133).
   const incomplete = incompleteReasonOf(payload);
-  const current = overview.projection.current_step ?? null;
-  const retryAtStep = turnStep?.stepKey != null && current?.step_key === turnStep.stepKey && current.display_state === "failed";
   return (
     <div className="space-y-2">
       {payload.agent_messages.map((text, index) => (
         <RunMarkdown key={`${entry.number.toString()}-${String(index)}`} content={text} className="app-markdown text-sm" />
       ))}
       {payload.problem === null ? null : <RecordedProblemNotice problem={payload.problem} connectorId={payload.connector_id} />}
-      {incomplete === null ? null : (
-        <p className="flex flex-wrap items-center gap-x-2 text-sm">
-          <span>{t(`threads.turn.stopReasons.${incomplete}`)}</span>
-          {retryAtStep ? <CurrentStepLink purpose="look" /> : null}
-        </p>
-      )}
+      {incomplete === null ? null : <IncompleteAnswer reason={incomplete} stepKey={turnStep?.stepKey ?? null} />}
       {payload.redacted_patterns.length === 0 ? null : (
         <p className="app-status-text-warning text-xs">{t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}</p>
       )}
@@ -177,6 +168,23 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
         )}
       </details>
     </div>
+  );
+}
+
+/**
+ * A completed turn that stopped short says why and what to do (F133); where its step failed for it, it leads to that
+ * step's Try again, which says the rest.
+ */
+function IncompleteAnswer({ reason, stepKey }: { reason: IncompleteReason; stepKey: string | null }) {
+  const { t } = useTranslation();
+  const { overview } = useThreadContext();
+  const current = overview.projection.current_step ?? null;
+  const retryAtStep = stepKey !== null && current?.step_key === stepKey && current.display_state === "failed";
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-sm">
+      <span>{t(`threads.turn.stopReasons.${reason}`)}</span>
+      {retryAtStep ? <CurrentStepLink purpose="look" /> : null}
+    </p>
   );
 }
 

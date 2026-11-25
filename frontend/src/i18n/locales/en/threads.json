@@ -86,7 +86,7 @@
     "label": "Current step",
     "newStep": "New step…",
     "noOutput": "This attempt finished without the step's result. Try again, or change the step.",
-    "noOutputStopped": "This attempt finished without the step's result.",
+    "noOutputStopped": "This attempt stopped before it gave the step's result; its turn above says why. Try again, or change the step.",
     "recoveryStep": "Use a recovery step…",
     "run": "Run",
     "runAgain": "Run again from…",

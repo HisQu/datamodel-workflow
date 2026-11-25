@@ -129,7 +129,7 @@ afterEach(async () => {
 it("says why its latest attempt failed when it recorded no problem", async () => {
   const failed = { stepKey: "extract", position: 1, state: "failed", shown: "failed" } as const;
   await show({ current: failed, failedAttempt: { kind: "noOutput", incomplete: "max_tokens" } });
-  expect(container.textContent).toContain("threads.current.noOutputStopped threads.turn.stopReasons.max_tokens");
+  expect(container.textContent).toContain("threads.current.noOutputStopped");
   expect(container.textContent).not.toContain("threads.current.failed");
   expect(labels()).toContain("threads.current.tryAgain");
   await show({ current: failed, failedAttempt: { kind: "stopped" } });

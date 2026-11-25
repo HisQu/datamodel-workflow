@@ -468,7 +468,7 @@
     },
     "turn_timed_out": {
       "message": "Der Zug lief länger als erlaubt und wurde gestoppt.",
-      "messageWithLimit": "Der Zug lief über sein Zeitlimit von {{seconds}} s hinaus und wurde gestoppt. Versuchen Sie es erneut; ein Schritt, der länger braucht, bekommt beim Bearbeiten ein längeres Limit.",
+      "messageWithLimit": "Der Zug lief über sein Zeitlimit von {{seconds}} s hinaus und wurde gestoppt. Versuchen Sie es erneut oder geben Sie ihm weniger auf einmal.",
       "title": "Zug dauerte zu lange"
     },
     "unknown": {

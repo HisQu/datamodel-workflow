@@ -86,7 +86,7 @@
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt …",
     "noOutput": "Dieser Versuch endete ohne das Ergebnis des Schritts. Versuchen Sie es erneut oder ändern Sie den Schritt.",
-    "noOutputStopped": "Dieser Versuch endete ohne das Ergebnis des Schritts.",
+    "noOutputStopped": "Dieser Versuch hielt an, bevor er das Ergebnis des Schritts lieferte; sein Zug oben sagt warum. Versuchen Sie es erneut oder ändern Sie den Schritt.",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden …",
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
