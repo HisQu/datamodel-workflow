@@ -289,3 +289,61 @@ it("leaves the LLM settings and reply tools of a Run that needs no LLM as they a
 
   expect(submitted.map((choice) => settingsWithChoice(settings, choice) ?? settings)).toEqual([settings]);
 });
+
+// Spec: Sol r4 S9, S10 on the Run settings writer: on the Run's own PC, a profile the host didn't pick and fallbacks the
+// host didn't touch are no edit: the choice is made from them as shown, so a save changes neither.
+it("hands over an untouched profile and fallback list as what the choice was made from", async () => {
+  const modelB = { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const;
+  // The PC offers the Run's profile and another, which the server suggests.
+  const bothProfiles = { ...pcB, status: { ...pcB.status, permissionProfiles: [...pcB.status.permissionProfiles, { name: "custom-a", itemToolsWorkspace: "read" }] } } as unknown as ListedConnector;
+  vi.mocked(listConnectors).mockResolvedValue([bothProfiles]);
+  vi.mocked(listRouteOptions).mockResolvedValue(running("model-b"));
+  const made: { choice: HostingChoice; from: unknown }[] = [];
+  const current = { route: modelB, fallbackRoutes: [modelB], permissionProfile: "custom-a", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Save", submitting: false, onSubmit: (choice, from) => made.push({ choice, from }), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Save")?.click(); await Promise.resolve(); });
+
+  const [first] = made;
+  expect(first?.from).toEqual({ route: modelB, permissionProfile: first?.choice.permissionProfile, fallbackRoutes: first?.choice.fallbackRoutes });
+});
+
+// Spec: Sol r5 S12: where the Run's PC no longer offers the Run's profile, the one it suggests is a change, not
+// what the choice was made from.
+it("hands over the Run's own profile as the start where its PC no longer offers it", async () => {
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(listing);
+  const made: { choice: HostingChoice; from: unknown }[] = [];
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "custom-a", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Save", submitting: false, onSubmit: (choice, from) => made.push({ choice, from }), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Save")?.click(); await Promise.resolve(); });
+
+  expect(made[0]?.choice.permissionProfile).toBe("reviewed-b");
+  expect(made[0]?.from).toMatchObject({ permissionProfile: "custom-a" });
+});
+
+// Spec: Sol r5 S11: a fallback the host removes is an edit, even one that is also the Run's LLM (and so not sent on).
+it("hands over a removed fallback as a change from the list shown", async () => {
+  const modelB = { kind: "agent", agent_id: "fictional-agent", model_id: "model-b" } as const;
+  vi.mocked(listConnectors).mockResolvedValue([pcB]);
+  vi.mocked(listRouteOptions).mockResolvedValue(running("model-b"));
+  const made: { choice: HostingChoice; from: unknown }[] = [];
+  const current = { route: modelB, fallbackRoutes: [modelB], permissionProfile: "reviewed-b", connectorId: "pc-b" };
+  await act(async () => {
+    root.render(createElement(HostingChoiceForm, { threadId: "thread-1", needs: AGENT_RUN, current, submitLabel: "Save", submitting: false, onSubmit: (choice, from) => made.push({ choice, from }), onCancel: () => undefined }));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label^="Remove"]')?.click(); await Promise.resolve(); });
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "Save")?.click(); await Promise.resolve(); });
+
+  expect(made[0]?.choice.fallbackRoutes).toEqual([]);
+  expect(made[0]?.from).toMatchObject({ fallbackRoutes: [modelB] });
+});

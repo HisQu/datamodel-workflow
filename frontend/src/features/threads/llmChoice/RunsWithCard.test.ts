@@ -5,8 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import type { RouteUnavailability } from "../../../api/connectorStatus";
 import { listRouteOptions, listStartRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
-import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
-import { changeThreadSettings } from "../data/settingsChanges";
+import { changeSettings, type ThreadStepPlan } from "../../../api/threads/threadsApi";
 import i18n from "../../../i18n";
 import ChooseAgent from "../hosting/ChooseAgent";
 import RunDefaultRouteProvider from "./RunDefaultRouteProvider";
@@ -43,7 +42,7 @@ vi.mock("../page/threadPageContext", () => ({
 vi.mock("../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
 vi.mock("../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn(), listStartRouteOptions: vi.fn() }));
 vi.mock("../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
-vi.mock("../data/settingsChanges", () => ({ changeThreadSettings: vi.fn(() => Promise.resolve()) }));
+vi.mock("../../../api/threads/threadsApi", async (original) => ({ ...(await original<object>()), changeSettings: vi.fn(() => Promise.resolve()), readThread: vi.fn() }));
 vi.mock("../../connectors/setup/ConnectorSetupButton", () => ({ default: () => null }));
 vi.mock("../../profile/preferences/userPreferences", () => ({ useUserPreferences: () => ({ preferences: { starredLlms: [] } }), changePreferences: vi.fn() }));
 
@@ -91,7 +90,7 @@ it("says the Thread's default once, with Choose while none is chosen, and writes
   const modelA = [...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes("Model A"));
   await act(async () => { modelA?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); await Promise.resolve(); });
 
-  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } }) as unknown, {});
+  expect(changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } }) as unknown, {});
 });
 
 const plan = (own: boolean) => ({ stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] }, runsWith: { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" }, own } }) as unknown as ThreadStepPlan;
@@ -255,7 +254,7 @@ it("offers a replacement right at a failed step whose own LLM is gone, and store
   expect(container.textContent).toContain("Fictional PC B: this LLM is not offered. Choose another.");
   await pick("Model B");
 
-  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, { ...before, step_routes: { annotate: modelB } }, {});
+  expect(changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, { ...before, step_routes: { annotate: modelB } }, {});
 });
 
 // Spec: #234 with F106 ("the LLM is chosen per Run"): a failed step that ran with the Run's default says so and replaces
@@ -270,7 +269,7 @@ it("replaces the Run's default at a failed step that ran with it", async () => {
   expect(button("Own LLM for this step")).toBeUndefined();
   await pick("Model B");
 
-  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: modelB, step_routes: {} }) as unknown, {});
+  expect(changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 4, expect.objectContaining({ route: modelB, step_routes: {} }) as unknown, {});
 });
 
 // Spec: #234 (reconnect to the same PC): while the PC doesn't offer a step's own LLM, its LLMs are read again without a
@@ -337,22 +336,24 @@ it("judges a failed step's replacement for the Run's default as the default", as
 
 // Spec: the review of 0ebaf7030 (item 3): the reading has a settled state: once the failed step's LLM is offered it
 // stops, though the step is still failed; one read serves the header and the step.
-it("stops reading once a failed step's LLM is offered, with one read for the header and the step", async () => {
+it("stops reading once a failed step's LLM is offered, with one read of the default for the header and the step", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  // The default's options serve the header and the step's picker; the step's own judge its retry (the last round on #234).
+  const reads = (scope: string | null) => vi.mocked(listRouteOptions).mock.calls.filter((call) => (call[3] ?? null) === scope).length;
   try {
     threadAs("live", "pc-b", modelA);
     vi.mocked(listRouteOptions).mockResolvedValue(served("not_logged_in"));
     await render(inRun(createElement(ThreadDefaultRunsWith), createElement(RunsWithCard, { plan: plan(false), failed: true })));
-    expect(listRouteOptions).toHaveBeenCalledTimes(1);
+    expect([reads(null), reads("annotate")]).toEqual([1, 1]);
 
     vi.mocked(listRouteOptions).mockResolvedValue(served(null));
     await act(async () => { vi.advanceTimersByTime(15_000); await Promise.resolve(); });
     await act(async () => { await Promise.resolve(); });
-    expect(listRouteOptions).toHaveBeenCalledTimes(2);
+    expect([reads(null), reads("annotate")]).toEqual([2, 2]);
     expect(container.textContent).not.toContain("Choose another");
 
     await act(async () => { vi.advanceTimersByTime(60_000); await Promise.resolve(); });
-    expect(listRouteOptions).toHaveBeenCalledTimes(2);
+    expect([reads(null), reads("annotate")]).toEqual([2, 2]);
   } finally {
     vi.useRealTimers();
   }
@@ -367,7 +368,7 @@ it("offers only LLMs the server confirms runs", async () => {
   await render(createElement(RunsWithCard, { plan: plan(true), failed: true }));
   await pick("Model B");
 
-  expect(changeThreadSettings).not.toHaveBeenCalled();
+  expect(changeSettings).not.toHaveBeenCalled();
 });
 
 // Spec: the review of 0ebaf7030 (item 2): a step's own LLM goes back to the Run's default only where the step's PC runs
@@ -380,7 +381,7 @@ it("keeps a failed step's own LLM where the Run's default isn't offered for it",
 
   expect(button("Use the Run's default")?.getAttribute("aria-disabled")).toBe("true");
   await act(async () => { button("Use the Run's default")?.click(); await Promise.resolve(); });
-  expect(changeThreadSettings).not.toHaveBeenCalled();
+  expect(changeSettings).not.toHaveBeenCalled();
 });
 
 // Spec: #234 with IM-THREAD ("A Run says a thing once") and the review of 0ebaf7030 (item 1): where a failed step ran with
@@ -418,13 +419,14 @@ it("reads the Run's LLMs again when a step fails on the default after the read s
   threadAs("live", "pc-b", modelA);
   await render(inRun(createElement(ThreadDefaultRunsWith)));
   expect(container.textContent).not.toContain("Choose another");
-  const reads = vi.mocked(listRouteOptions).mock.calls.length;
+  const defaultReads = () => vi.mocked(listRouteOptions).mock.calls.filter((call) => (call[3] ?? null) === null).length;
+  const reads = defaultReads();
 
   vi.mocked(listRouteOptions).mockResolvedValue(served("model_unavailable"));
   await render(inRun(createElement(ThreadDefaultRunsWith), createElement(RunsWithCard, { plan: plan(false), failed: true })));
   await act(async () => { await Promise.resolve(); });
 
-  expect(listRouteOptions).toHaveBeenCalledTimes(reads + 1);
+  expect(defaultReads()).toBe(reads + 1);
   expect(container.textContent).toContain("Choose another");
 });
 
@@ -443,4 +445,53 @@ it("reads nothing of the host's PCs for a Run that needs no LLM", async () => {
     Object.assign(thread.overview, { needs: { connector: true, llm: true } });
     vi.useRealTimers();
   }
+});
+
+/** The server's options read for the step: both LLMs run on PC B, and `lacking` lacks the tools the step requires. */
+function servedForStep(lacking: typeof modelA | typeof modelB): RouteOptionListing {
+  const listing = servedWithModelB(null);
+  const gaps = [{ capability: "tools", known: "no" as const }];
+  return { ...listing, options: listing.options.map((option) => (option.route.model_id === lacking.model_id ? { ...option, runsEveryTurn: false, fits: [{ stepKey: "annotate", requirements: [], gaps }] } : option)) };
+}
+
+// Spec: review R2-05: whether a step's own LLM may go back to the Run's default, and whether its retry may run, is the
+// server's answer for that step (`runsEveryTurn` of the step's options), not only whether the PC runs the LLM.
+it("keeps a step's own LLM where the Run's default runs on its PC but lacks what the step requires", async () => {
+  threadAs("live", "pc-b", modelA);
+  vi.mocked(listConnectors).mockResolvedValue([pcBReporting(["model-a", "model-b"])]);
+  vi.mocked(listRouteOptions).mockResolvedValue(servedForStep(modelA));
+  const ownB = { ...plan(true), runsWith: { route: modelB, own: true } } as unknown as ThreadStepPlan;
+  await render(createElement(RunsWithCard, { plan: ownB, failed: true }));
+  await act(async () => { button("Change")?.click(); await Promise.resolve(); });
+
+  expect(button("Use the Run's default")?.getAttribute("aria-disabled")).toBe("true");
+  await act(async () => { button("Use the Run's default")?.click(); await Promise.resolve(); });
+  expect(changeSettings).not.toHaveBeenCalled();
+});
+
+it("holds a failed step's retry while its own LLM runs on the PC but lacks what the step requires", async () => {
+  threadAs("live", "pc-b", modelB);
+  vi.mocked(listConnectors).mockResolvedValue([pcBReporting(["model-a", "model-b"])]);
+  vi.mocked(listRouteOptions).mockResolvedValue(servedForStep(modelA));
+  const onRetryBlock = vi.fn();
+  await render(createElement(RunsWithCard, { plan: plan(true), failed: true, onRetryBlock }));
+
+  expect(onRetryBlock).toHaveBeenLastCalledWith({ reason: "Fictional PC B: lacks tools. Choose another.", choosePc: false });
+});
+
+// Spec: review R2-06: the picker that opens by itself when the LLM is gone can be closed; the warning stays, and Change
+// opens it again.
+it("closes the picker a gone LLM opened, keeps the warning, and opens it again from Change", async () => {
+  threadAs("live", "pc-b", modelB);
+  vi.mocked(listConnectors).mockResolvedValue([pcBReporting(["model-b"])]);
+  vi.mocked(listRouteOptions).mockResolvedValue(servedWithModelB("not_logged_in"));
+  await render(createElement(RunsWithCard, { plan: plan(true), failed: true }));
+  expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+
+  await act(async () => { button("Cancel")?.click(); await Promise.resolve(); });
+  expect(container.querySelector('[role="listbox"]')).toBeNull();
+  expect(container.textContent).toContain("Fictional PC B: not logged in. Choose another.");
+
+  await act(async () => { button("Change")?.click(); await Promise.resolve(); });
+  expect(container.querySelector('[role="listbox"]')).not.toBeNull();
 });

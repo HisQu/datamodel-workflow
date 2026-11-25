@@ -40,10 +40,11 @@ vi.mock("../../stepPlans/usePromptParts", () => ({
   },
 }));
 // The owner of settings writes the Run's settings (O4).
-const settingsChanges = vi.hoisted(() => ({ changeThreadSettings: vi.fn(() => Promise.resolve()) }));
-vi.mock("../../data/settingsChanges", () => settingsChanges);
+const threadsApi = vi.hoisted(() => ({ changeSettings: vi.fn(() => Promise.resolve()) }));
+vi.mock("../../../../api/threads/threadsApi", async (original) => ({ ...(await original<object>()), ...threadsApi }));
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
 const overview = {
+  threadId: "thread-1",
   workflow: "workflow@1",
   departures: [],
   state: "live",
@@ -300,7 +301,7 @@ it("lets the host switch Stop before agent steps, changing that one setting of t
   expect(toggle?.getAttribute("aria-checked")).toBe("false");
 
   await click(toggle ?? undefined);
-  expect(settingsChanges.changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 9, { ...settings, stop_before_agent_steps: true }, bindings);
+  expect(threadsApi.changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 9, { ...settings, stop_before_agent_steps: true }, bindings);
 });
 
 // Spec: F149 (Johannes, 2 Nov: "where do i find that? … I am not seeing any button for that anywhere?"): the Run's graph

@@ -1,11 +1,13 @@
+import type { TFunction } from "i18next";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
-import { changeThreadSettings } from "../data/settingsChanges";
+import { changeThreadSettings, settingsChange } from "../data/settingsChanges";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
-import type { TurnRoute } from "../hosting/routeChoices";
+import { sameRoute, type TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
-import { notOfferedText, picksLlm, routeUnavailability, unavailabilityOn } from "./llmOptions";
+import { picksLlm, stepRouteBlocked } from "./llmOptions";
 import { useRunDefaultRoute, type DefaultRouteSurface, type RunDefaultRoute } from "./runDefaultRoute";
 import RunsWithRow, { type SharedPicker } from "./RunsWithRow";
 import { settingsWithStepRoute, stepsWithOwnRoute } from "./stepRoutes";
@@ -54,12 +56,16 @@ interface RunsWithCardProps {
 export default function RunsWithCard({ plan, failed = false, onRetryBlock }: RunsWithCardProps) {
   const run = useRunDefaultRoute();
   if (plan.llmRequirements === null || plan.runsWith === null) return null;
-  if (failed && !plan.runsWith.own && run !== null) return <FailedOnDefault run={run} onRetryBlock={onRetryBlock} />;
+  if (failed && !plan.runsWith.own && run !== null) return <FailedOnDefault stepKey={plan.stepKey} run={run} onRetryBlock={onRetryBlock} />;
   return <ThreadRunsWith stepKey={plan.stepKey} route={plan.runsWith.route} own={plan.runsWith.own} picks={picksLlm(plan.llmRequirements)} failed={failed} onRetryBlock={onRetryBlock} />;
 }
 
-/** A failed step that ran with the Run's default: the default's row, holding its one picker while the step is shown. */
-function FailedOnDefault({ run, onRetryBlock }: { run: RunDefaultRoute; onRetryBlock: RunsWithCardProps["onRetryBlock"] }) {
+/**
+ * A failed step that ran with the Run's default: the default's row, holding its one picker while the step is shown.
+ * Its retry is judged on the server's options for this step: the default may run the Run's other turns and still lack
+ * what this one requires, which module C refuses (`runsEveryTurn` for the step).
+ */
+function FailedOnDefault({ stepKey, run, onRetryBlock }: { stepKey: string; run: RunDefaultRoute; onRetryBlock: RunsWithCardProps["onRetryBlock"] }) {
   const { t } = useTranslation();
   const { hold, read } = run;
   const { choosing, refresh } = read;
@@ -67,7 +73,8 @@ function FailedOnDefault({ run, onRetryBlock }: { run: RunDefaultRoute; onRetryB
   // The step failed after the default's read settled: what its PC offers may have changed since, so it is read again (review R2-04).
   const [settledBefore] = useState(() => read.state.status === "loaded");
   useEffect(() => { if (choosing && settledBefore) refresh(); }, [choosing, settledBefore, refresh]);
-  useRetryBlock(onRetryBlock, { saving: run.saving, refused: run.saveError }, run.route, read);
+  const forStep = useRunLlmChoices(stepKey, run.route);
+  useRetryBlock(onRetryBlock, { saving: run.saving, refused: run.saveError }, run.route, forStep);
   return <DefaultRow run={run} surface="step" note={t("threads.llm.threadDefault")} />;
 }
 
@@ -113,18 +120,22 @@ interface ThreadRunsWithProps {
 
 function ThreadRunsWith({ stepKey, route, own, picks, failed, onRetryBlock }: ThreadRunsWithProps) {
   const { t } = useTranslation();
-  const { threadId, overview } = useThreadContext();
+  const { overview } = useThreadContext();
   const read = useRunLlmChoices(stepKey, route);
   const routeSave = useRouteSave(route);
+  // Read for this step: its fit is the server's answer for the step (review R2-05).
   useRetryBlock(failed ? onRetryBlock : undefined, routeSave, route, read);
-  const choose = (chosen: TurnRoute | null) => {
-    const changed = settingsWithStepRoute(overview.settings, stepKey, chosen);
-    // The owner of settings writes, which sends once more if the log moved on (Sol R3 S8).
-    routeSave.save(async () => { await changeThreadSettings(threadId, overview.lastEntryNumber, changed, overview.bindings); });
-  };
-  // Back to the Run's default only where the step's PC runs it for this step (the server's answer for the step).
+  // Back to the Run's default only where the step's PC runs it for this step, fit included (the server's answer for the step, review R2-05).
   const fallback = overview.settings.route;
-  const defaultUnavailable = fallback === null ? t("threads.llm.notChosen") : unavailableText(routeUnavailability(fallback, read.choices, read.shownOn), t);
+  const choose = (chosen: TurnRoute | null) => {
+    // The owner of settings writes this step's LLM alone, on what the Run has if the log moved on (review R2-03);
+    // going back to the default holds only for the default judged here, on the PC it was judged on (Sol r1 S4, r2 S7).
+    const change = settingsChange((settings) => settingsWithStepRoute(settings, stepKey, chosen));
+    const judged = (current: ThreadOverview) => sameRoute(current.settings.route, fallback) && current.state === overview.state && current.attachedConnector === overview.attachedConnector;
+    routeSave.save(() => changeThreadSettings(overview, change, (current) => chosen !== null || judged(current)));
+  };
+  const shown = read.choices.find((choice) => choice.connector.connectorId === read.shownOn);
+  const defaultUnavailable = fallback === null ? t("threads.llm.notChosen") : shown === undefined ? null : stepRouteBlocked(fallback, shown, t);
   // A failed read is said with Retry (Sol S13); the default is said once, in the header.
   if (read.state.status === "failed") return <LoadStatus state={read.state} loadingLabel={t("threads.llm.loading")} onRetry={read.reload} compact />;
   return (
@@ -147,10 +158,6 @@ function ThreadRunsWith({ stepKey, route, own, picks, failed, onRetryBlock }: Th
   );
 }
 
-function unavailableText(unavailable: ReturnType<typeof routeUnavailability>, t: ReturnType<typeof useTranslation>["t"]): string | null {
-  return unavailable === null ? null : notOfferedText(unavailable.pc ?? t("threads.header.yourPc"), unavailable.reason, t);
-}
-
 /**
  * Tells `onRetryBlock` what stops the retry (#234, review R2-01, R2-02): a save under way or
  * refused; for the host, everything short of the step's LLM confirmed running on the PC the Run
@@ -167,13 +174,12 @@ function useRetryBlock(onRetryBlock: RunsWithCardProps["onRetryBlock"], save: Pi
   }, [onRetryBlock, reason, choosePc]);
 }
 
-/** What is missing before the step's LLM runs where the Run runs, or `null` once the server confirmed it there. */
-function readiness(route: TurnRoute | null, read: RunLlmChoices, t: ReturnType<typeof useTranslation>["t"]): string | null {
+/** What is missing before the step's LLM runs it where the Run runs, or `null` once the server's options for the step confirmed it there. */
+function readiness(route: TurnRoute | null, read: RunLlmChoices, t: TFunction): string | null {
   if (read.runsOn === null) return t("threads.current.retryNotRunning");
   if (read.state.status !== "loaded") return t("threads.llm.loading");
   if (route === null) return t("threads.llm.notChosen");
   const runsOn = read.choices.find((choice) => choice.connector.connectorId === read.runsOn);
   if (runsOn === undefined) return t("threads.stepStates.offline");
-  const reason = unavailabilityOn(route, runsOn);
-  return reason === null ? null : notOfferedText(runsOn.connector.name, reason, t);
+  return stepRouteBlocked(route, runsOn, t);
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { changeThreadSettings } from "../data/settingsChanges";
+import { changeThreadSettings, settingsChange } from "../data/settingsChanges";
 import { useThreadContext } from "../page/threadPageContext";
 import type { LlmChoice } from "./LlmPicker";
 import { RunDefaultRouteContext, type DefaultRouteSurface, type RunDefaultRoute } from "./runDefaultRoute";
@@ -9,8 +9,8 @@ import { useRunLlmChoices } from "./useRunLlmChoices";
 
 /** The Run view's default route, under its `ThreadContext`. */
 export default function RunDefaultRouteProvider({ children }: { children: ReactNode }) {
-  const { threadId, overview } = useThreadContext();
-  const { settings, lastEntryNumber, bindings } = overview;
+  const { overview } = useThreadContext();
+  const { settings } = overview;
   const route = settings.route;
   const read = useRunLlmChoices(null, route);
   // The server's answer for the default leaves out the steps with their own LLM: asked again
@@ -30,13 +30,11 @@ export default function RunDefaultRouteProvider({ children }: { children: ReactN
   const { saving, refused, save } = useRouteSave(route);
   const choose = useCallback(
     (choice: LlmChoice) => {
-      const changed = settingsWithDefaultRoute(settings, choice, read.choices);
       setPicking(false);
-      if (changed === null) return;
-      // The owner of settings writes, which sends once more if the log moved on (Sol R3 S8).
-      save(async () => { await changeThreadSettings(threadId, lastEntryNumber, changed, bindings); });
+      // The owner of settings writes the default alone, on what the Run has if the log moved on (review R2-03).
+      save(() => changeThreadSettings(overview, settingsChange((current) => settingsWithDefaultRoute(current, choice, read.choices))));
     },
-    [settings, read.choices, save, threadId, lastEntryNumber, bindings],
+    [overview, read.choices, save],
   );
   const open = useCallback(() => {
     setPicking(true);

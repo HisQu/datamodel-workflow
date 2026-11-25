@@ -19,7 +19,7 @@ import { allows } from "../viewerActions";
  */
 export default function EntryQuestion({ input }: { input: PlannedInput }) {
   const { t } = useTranslation();
-  const { threadId, overview } = useThreadContext();
+  const { overview } = useThreadContext();
   // Module C's decision (W-22 slice 4): the entry is the Run's settings, the host's.
   const choosing = allows(overview.viewer, "change_settings");
   const { state, submit } = useSubmission();
@@ -37,7 +37,7 @@ export default function EntryQuestion({ input }: { input: PlannedInput }) {
           needed={null}
           onChange={([entry]) => {
             if (entry === undefined) return;
-            submit(() => changeThreadSettings(threadId, overview.lastEntryNumber, overview.settings, { ...overview.bindings, subject: entryReference(entry) }));
+            submit(() => changeThreadSettings(overview, ({ settings, bindings }) => ({ settings, bindings: { ...bindings, subject: entryReference(entry) } })));
           }}
         />
       )}

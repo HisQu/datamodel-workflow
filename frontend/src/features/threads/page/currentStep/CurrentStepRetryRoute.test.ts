@@ -5,11 +5,11 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../../api/connectorsApi";
 import { listRouteOptions, type RouteOptionListing } from "../../../../api/threads/routeOptions";
-import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
+import { changeSettings, type ThreadStepPlan } from "../../../../api/threads/threadsApi";
+import type { ThreadEntry } from "../../../../api/threads/liveMessages";
 import type { ThreadOverview } from "../../../../api/threads/threadDecoders";
 import i18n from "../../../../i18n";
 import { SessionContext, type SessionContextValue } from "../../../../session/sessionContext";
-import { changeThreadSettings } from "../../data/settingsChanges";
 import RunDefaultRouteProvider from "../../llmChoice/RunDefaultRouteProvider";
 import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
@@ -24,7 +24,7 @@ import type { StepFocusView } from "./useStepFocus";
 
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
 vi.mock("../../../../api/threads/routeOptions", () => ({ listRouteOptions: vi.fn() }));
-vi.mock("../../data/settingsChanges", () => ({ changeThreadSettings: vi.fn() }));
+vi.mock("../../../../api/threads/threadsApi", async (original) => ({ ...(await original<object>()), changeSettings: vi.fn(() => Promise.resolve()), readThread: vi.fn() }));
 vi.mock("../../stepPlans/usePromptParts", () => ({ usePromptParts: () => null }));
 vi.mock("./useDraftStepPlan", () => ({ useDraftStepPlan: () => null }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
@@ -106,7 +106,7 @@ afterEach(async () => {
 
 it("holds Try again while the step's LLM isn't run, and while its replacement is saved; then retries the same step with it", async () => {
   let saved: () => void = () => undefined;
-  vi.mocked(changeThreadSettings).mockReturnValueOnce(new Promise<void>((resolve) => { saved = resolve; }));
+  vi.mocked(changeSettings).mockReturnValueOnce(new Promise<ThreadEntry>((resolve) => { saved = () => { resolve({} as ThreadEntry); }; }));
   await show(modelA);
 
   expect(tryAgain()?.disabled).toBe(true);
@@ -114,7 +114,7 @@ it("holds Try again while the step's LLM isn't run, and while its replacement is
   expect(runner.run).not.toHaveBeenCalled();
 
   await pick("Model B");
-  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 12, expect.objectContaining({ route: modelB }) as unknown, {});
+  expect(changeSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 12, expect.objectContaining({ route: modelB }) as unknown, {});
   await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
   expect(runner.run).not.toHaveBeenCalled();
 
@@ -131,7 +131,7 @@ it("holds Try again while the step's LLM isn't run, and while its replacement is
 // chose not to run with it; a later change of the Run's LLM, from anywhere, supersedes the refusal.
 it("holds Try again after a refused save, though the Run's LLM still runs, until the Run's LLM changes", async () => {
   vi.mocked(listRouteOptions).mockResolvedValue(bothRun);
-  vi.mocked(changeThreadSettings).mockRejectedValueOnce(new Error("fictional refused save"));
+  vi.mocked(changeSettings).mockRejectedValueOnce(new Error("fictional refused save"));
   await show(modelA);
   expect(tryAgain()?.disabled).toBe(false);
 
@@ -181,4 +181,18 @@ it("leads a failed step to its attempt in the log, and says before choosing that
   const gone = [...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes("Model A"));
   expect(gone?.getAttribute("aria-disabled")).toBe("true");
   expect(gone?.textContent).toContain("this LLM is not offered");
+});
+
+// Spec: the orchestrator's last round on #234 (inherited P2, server sessions.py refuses a step whose LLM lacks a
+// capability it requires): a failed step on the Run's default retries only where the server's options for that step say
+// the default runs it (`runsEveryTurn`), though the default runs on the PC and serves the Run's other turns.
+it("holds Try again of a step on the Run's default where the default lacks what that step requires", async () => {
+  const lacksForStep: RouteOptionListing = { ...bothRun, options: bothRun.options.map((option) => (option.route.model_id === "model-b" ? { ...option, runsEveryTurn: false, fits: [{ stepKey: "extract", requirements: [], gaps: [{ capability: "tools", known: "no" }] }] } : option)) };
+  vi.mocked(listRouteOptions).mockImplementation((_threadId, _connectorId, _signal, stepKey) => Promise.resolve(stepKey === "extract" ? lacksForStep : bothRun));
+  await show(modelB);
+
+  expect(tryAgain()?.disabled).toBe(true);
+  expect(reasonOf(tryAgain())).toBe("Fictional PC B: lacks tools. Choose another.");
+  await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
+  expect(runner.run).not.toHaveBeenCalled();
 });
