@@ -126,3 +126,8 @@
     display: none;
   }
 }
+
+/* The count of tabs out of view reads on the bar as its other controls do (visual review of 25 Nov: 2.1:1 on dark). */
+.app-tabs .flexlayout__tab_button_overflow {
+  color: var(--app-text-inverse);
+}

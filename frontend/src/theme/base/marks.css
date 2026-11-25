@@ -43,9 +43,23 @@
   transform: translateX(calc(-50% + var(--chip-shift, 0px)));
 }
 
+/* Words narrower than their chip keep their line in view: it runs at the top of the strip, as wide as the words, and
+   the chip sits just under it (visual review of 25 Nov: "n. o.", "Lubic." at 360 px). */
+.app-mark-short > .app-mark-line {
+  top: 0;
+  height: 3px;
+  z-index: 1;
+}
+
+.app-mark-short > .app-mark-chip {
+  top: 3px;
+}
+
 .app-mark:hover > .app-mark-chip,
 .app-mark-highlighted > .app-mark-chip {
   background: color-mix(in srgb, var(--app-accent) 22%, var(--app-surface));
+  /* On the highlight the kind's name takes the theme's text, so 11 px lettering keeps 4.5:1 (review of 25 Nov: 4.0:1). */
+  color: var(--app-text);
 }
 
 .app-mark:focus-visible {
@@ -87,8 +101,18 @@
   border-radius: 6px;
   padding: 6px 10px;
   background: var(--app-surface);
-  /* A long Latin word or role breaks inside a narrow card rather than crossing its edge (visual review, 25 Nov). */
+  /* A long word breaks at its syllables in the page's language (`<html lang>`), and only where none fits anywhere
+     inside the card rather than crossing its edge (visual reviews, 25 Nov). */
+  hyphens: auto;
   overflow-wrap: anywhere;
+}
+
+/* In a narrow pane a card's rows stack, each key over its values, so a value has the card's whole width (the pane
+   variant `pane-md`, 640 px, is the same container). */
+@container (max-width: 639px) {
+  .app-statement-card dl.grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .app-statement-card-inferred {

@@ -119,7 +119,7 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
   return (
     // Cards the view shapes are compact, two to a row as Daniel's; a statement read without a view keeps the full width
     // its nested rows need.
-    <ul className={classNames("grid gap-2 text-sm", items.some((item) => viewOf(item).shape !== null) && "grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))]")}>
+    <ul className={classNames("grid items-start gap-2 text-sm", items.some((item) => viewOf(item).shape !== null) && "grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))]")}>
       {lines(items.filter(isStatement))}
       {evidenceOnly.length === 0 || (level === "essentials" && !chosenInFold) ? null : (
         // Apart from the cards, under a rule, so it reads as no card's part (usability round 5); it says what it holds.
