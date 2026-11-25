@@ -326,8 +326,7 @@ describe("the workspace owner (F90)", () => {
     controller.workspaceOf(documents, true).open(prepare("c-1", "r-1"), { placement: "content" });
     const firstImport = active();
     controller.workspaceOf(documents, true).open(prepare("c-1", "r-2"), { placement: "content" });
-    expect(controller.listTabs()).toHaveLength(2);
-    expect(active()).toBe(firstImport);
+    expect([controller.listTabs().length, active()]).toEqual([2, firstImport]);
     controller.workspaceOf(documents, true).open(prepare("c-2", "r-3"), { placement: "content" });
     expect(controller.listTabs()).toHaveLength(3);
     // Two preparations of the same work, opened side by side on purpose: a reload on the second shows the second.
