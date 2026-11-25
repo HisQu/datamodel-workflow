@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { OPEN_DOMAIN, type ValueDomain } from "../../../api/content/stepPlans";
@@ -40,12 +41,16 @@ export default function ValueEditor({ label, accepts, lineages = [], domain = OP
   }
   if (control === "choice") {
     const picked = typeof value === "string" && domain.choices.includes(value) ? value : "";
+    // A choice shows its chevron as the version selector does: the shared select style draws none.
     return (
-      <select aria-label={label} className={`${FORM_SELECT_CLASS} max-w-xs`} title={hint} disabled={disabled} value={picked} onChange={(event) => { onChange(event.target.value); }}>
-        {/* Until one is picked, the field says so; a declared value is never typed (#230). */}
-        {picked === "" ? <option value="" disabled={true}>{t("threads.current.inputs.choose")}</option> : null}
-        {domain.choices.map((choice) => <option key={choice} value={choice}>{spaced(choice)}</option>)}
-      </select>
+      <div className="relative max-w-xs">
+        <select aria-label={label} className={FORM_SELECT_CLASS} title={hint} disabled={disabled} value={picked} onChange={(event) => { onChange(event.target.value); }}>
+          {/* Until one is picked, the field says so; a declared value is never typed (#230). */}
+          {picked === "" ? <option value="" disabled={true}>{t("threads.current.inputs.choose")}</option> : null}
+          {domain.choices.map((choice) => <option key={choice} value={choice}>{spaced(choice)}</option>)}
+        </select>
+        <ChevronDownIcon aria-hidden="true" className="app-text-muted pointer-events-none absolute inset-y-0 right-2 my-auto h-5 w-5" />
+      </div>
     );
   }
   const shown = value === null || value === undefined ? "" : typeof value === "string" || typeof value === "number" ? value : JSON.stringify(value);
