@@ -125,7 +125,7 @@ describe("authoring round trips", () => {
     // A create without an ID gets a new one from the server each time.
     const firstId = first?.operation === "create" ? first.item_id : null;
     expect(firstId).toBeTypeOf("string");
-    expect(second).toEqual({ operation: "create", item_id: firstId, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
+    expect(second).toEqual({ operation: "create", intent: "new", item_id: firstId, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
   });
 
   it("keeps label-list metadata when editing its description", async () => {

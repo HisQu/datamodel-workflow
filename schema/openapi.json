@@ -5576,7 +5576,7 @@
           "intent": {
             "$ref": "#/components/schemas/SaveIntent",
             "default": "continue",
-            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, reason `workflow_name_held`, naming that Workflow. Other kinds ignore it."
+            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it."
           },
           "item_id": {
             "anyOf": [
@@ -6417,7 +6417,7 @@
           "intent": {
             "$ref": "#/components/schemas/SaveIntent",
             "default": "continue",
-            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, reason `workflow_name_held`, naming that Workflow. Other kinds ignore it."
+            "description": "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it."
           },
           "item_id": {
             "anyOf": [

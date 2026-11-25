@@ -9,6 +9,7 @@ describe("newPromptEdit", () => {
   it("leaves an empty description out and keeps a written one", () => {
     expect(newPromptEdit({ ...draft, description: "" }, "fallback")).toEqual({
       operation: "create",
+      intent: "new",
       item_id: draft.itemId,
       content: { kind: "prompt", name: "Fictional prompt", text: "Read {document}." },
     });
