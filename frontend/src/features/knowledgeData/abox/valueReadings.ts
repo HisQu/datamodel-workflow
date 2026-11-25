@@ -1,5 +1,6 @@
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 import { formatCalendarDate } from "../../../shared/formatting/dateTimes";
+import type { TermLabel } from "../../../api/content/ontologyApi";
 import type { NestedDescription, StatementValue } from "./aboxViewModel";
 
 /**
@@ -37,7 +38,7 @@ const iri = (value: unknown): string | null => (typeof value === "string" ? valu
 
 export function textFactsOf(value: unknown): TextFactsShape | null {
   if (!isJsonObject(value)) return null;
-  const titles = Array.isArray(value["archive_title"]) ? value["archive_title"].filter(isJsonObject).flatMap(({ language, text }) => (typeof language === "string" && typeof text === "string" ? [{ language, text }] : [])) : null;
+  const titles = Array.isArray(value["archive_title"]) ? titlesOf(value["archive_title"]) : null;
   return { classes: iris(value["classes"]), date: new Set(iris(value["date"])), archive: new Set(iris(value["archive"])), ...(Array.isArray(value["document"]) ? { document: iris(value["document"]) } : {}), ...(titles === null ? {} : { archiveTitle: titles }) };
 }
 
@@ -103,4 +104,9 @@ export function readAmount(description: NestedDescription, shape: AmountReadingS
   if (value === null || unit === undefined) return null;
   // A decimal reads as its number ("30", not the literal's "30.0"), as Daniel's viewer shows it.
   return { value: /^-?\d+(\.\d+)?$/.test(value) ? String(Number(value)) : value, unit, rest: description.rows.filter((row) => row.property !== shape.value && row.property !== shape.unit) };
+}
+
+/** A view item's words in several languages (`[{language, text}]`); what is not such a pair is left out. */
+export function titlesOf(value: unknown): TermLabel[] {
+  return (Array.isArray(value) ? value : []).filter(isJsonObject).flatMap(({ language, text }) => (typeof language === "string" && typeof text === "string" ? [{ language, text }] : []));
 }

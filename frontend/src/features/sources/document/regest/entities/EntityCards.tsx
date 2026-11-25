@@ -39,15 +39,21 @@ export default function EntityCards({ groups, labelOf, links, mentionClass, clas
     const first = shape.classes[0];
     return orderedLabels(shape.title, language)[0]?.value ?? (first === undefined ? "" : termName(first, terms.cards, language));
   };
-  const titles = groups.map((group) => titleOf(group.shape));
+  // Groups the view titles alike read as one, each keeping its own kind and colour (Daniel's "Orte": dioceses and places).
+  const sections: { title: string; groups: (typeof groups)[number][] }[] = [];
+  for (const group of groups) {
+    const title = titleOf(group.shape), last = sections.at(-1);
+    if (last?.title === title) last.groups.push(group);
+    else sections.push({ title, groups: [group] });
+  }
   return (
     <section id="regest-entities" aria-labelledby="regest-entities-title" className="space-y-3 py-3">
-      <h3 id="regest-entities-title" className="app-title text-base font-semibold">{titles.join(", ")}</h3>
-      {groups.map((group, index) => (
-        <div key={group.shape?.classes.join(" ") ?? "other"} className="space-y-1">
-          <h4 className="app-label text-xs uppercase tracking-wide">{titles[index]}</h4>
+      <h3 id="regest-entities-title" className="app-title text-base font-semibold">{sections.map((section) => section.title).join(", ")}</h3>
+      {sections.map((section) => (
+        <div key={section.title} className="space-y-1">
+          <h4 className="app-label text-xs uppercase tracking-wide">{section.title}</h4>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))] gap-2">
-            {group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} links={links} mentionClass={mentionClass} classesAbove={classesAbove} focus={focus} terms={terms} partNames={partNames} />)}
+            {section.groups.flatMap((group) => group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} links={links} mentionClass={mentionClass} classesAbove={classesAbove} focus={focus} terms={terms} partNames={partNames} />))}
           </ul>
         </div>
       ))}
@@ -72,14 +78,13 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
           <div className="contents">
             <dt className="app-text-muted app-row-key">{mentionClass === undefined ? t("sources.document.entities.mentions") : <TermLink iri={mentionClass} commit={terms.commit} cards={terms.cards} />}</dt>
             <dd className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5">
-              {/* A mention spelled as the card's name says only where it stands (usability round 5: no repeated name). */}
+              {/* Each mention is the text's evidence for the entity, its words shown even where they spell its name (Daniel's). */}
               {card.mentions.map((mention) => {
-                const spelled = mention.words !== card.name;
                 const where = mention.segmentPath === null ? null : partNames === undefined ? segmentDisplayName(mention.segmentPath) : partNames.get(mention.segmentPath) ?? null;
                 return (
                   <TextFocusButton key={mention.key} statementKey={mention.key} focus={focus} className="rounded px-0.5">
-                    {spelled || where === null ? <q>{mention.words}</q> : null}
-                    {where === null ? null : <span className="app-text-muted text-xs">{spelled ? ` ${where}` : where}</span>}
+                    <q>{mention.words}</q>
+                    {where === null ? null : <span className="app-text-muted text-xs"> {where}</span>}
                   </TextFocusButton>
                 );
               })}

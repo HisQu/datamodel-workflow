@@ -49,6 +49,8 @@ export interface LinkRow {
   /** Words before the links, such as the clause the statement is part of ("Non-Obstanz von"); `""` for none. */
   readonly lead: string;
   readonly targets: readonly string[];
+  /** The targets read as a list, a comma after each but the last (a clause's statements, as Daniel's); else side by side. */
+  readonly listed?: boolean;
 }
 
 /**
@@ -60,8 +62,8 @@ export function clauseLinks(readings: readonly ClauseReading[], kindOf: (clause:
   const add = (key: string, row: LinkRow) => { rows.set(key, [...(rows.get(key) ?? []), row]); };
   for (const reading of readings) {
     const kind = kindOf(reading.clause);
-    for (const owner of reading.owners) if (reading.members.length > 0) add(owner, { label: kind, lead: "", targets: reading.members });
-    for (const member of reading.members) if (reading.owners.length > 0) add(member, { label: words.partOf, lead: `${kind} ${words.of}`, targets: reading.owners });
+    for (const owner of reading.owners) if (reading.members.length > 0) add(owner, { label: kind, lead: "", targets: reading.members, listed: true });
+    for (const member of reading.members) if (reading.owners.length > 0) add(member, { label: words.partOf, lead: `${kind} ${words.of}`, targets: reading.owners, listed: true });
   }
   return rows;
 }

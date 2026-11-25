@@ -83,8 +83,7 @@ it("numbers only the statements a card reads, not a line that only names someone
   // statements about events and states (render_vita). Where the profile shapes a card, a line that names no event or
   // state by its content properties carries no number, in its card or in the text, at Details where the fold shows.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); window.localStorage.setItem("dmw.regest.detailLevel", "details");
-  await i18n.changeLanguage("en");
-  Element.prototype.scrollIntoView = vi.fn();
+  await i18n.changeLanguage("en"); Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
   const claim = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}petition>`), triple("petition", TYPE, `<${MODEL}Petition>`)]);
   const person = { ...named, number: 2 };
@@ -101,8 +100,9 @@ it("numbers only the statements a card reads, not a line that only names someone
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const lines = [...container.querySelectorAll("li[data-statements]")].map((line) => line.textContent);
-    // A statement reads by its number across the document and its kind (corrected 25 Nov against Daniel's page).
+    // Its number and kind (25 Nov, as Daniel's page); below the text, its card leads with its words (Johannes, 25 Nov 02:23).
     expect(lines.find((line) => line.includes("Petition"))).toContain("#1");
+    expect(container.querySelector("li[data-statements] blockquote")?.textContent).toBe("Ada");
     expect(lines.find((line) => line.includes("Ada Fictional"))).not.toContain("#");
     // Usability round 5 (4 Nov), P3: "'4 more' … reads as part of that card, and it doesn't say more of what · Set it
     // apart from the cards and name what it holds": the fold says what it holds and is no card's part.
@@ -235,7 +235,7 @@ it.each([false, true])("heads each source once with its date and archive (split 
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(container.querySelector("p")?.textContent).toBe(`${split ? "2 source texts" : "1 source text"} · sources dated 1455 · 1 statement`); // Daniel's facts line (25 Nov)
     const head = container.querySelector('section[aria-label="Paragraph 1"] p');
-    expect(head?.textContent).toContain("Aug 26, 1455");
+    expect(head?.textContent).toContain("26 Aug 1455");
     expect(head?.textContent).toContain("S 484 184vs.");
     expect([...container.querySelectorAll('section[aria-label="Paragraph 1"] > div:first-child > p')].filter((part) => part.textContent.includes("S 484 184vs."))).toHaveLength(1);
   } finally {

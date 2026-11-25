@@ -74,14 +74,15 @@ it("gives each person, place and other entity a card with its words in reading o
   // Spec: Daniel's regest_viewer.py render_entity: per entity its mentions (the source's words, each with the
   // text it stands in) and the statements about it (involved: its participations and the evidence sets naming
   // it); a coreferent mention counts through its attestation. AB-5's Persons section; brief, 4 Nov: "each with
-  // what touches it across a document's statements".
+  // what touches it across a document's statements". A group's cards follow their IRIs, as his follow his attestations'
+  // (`sorted(attestations)`; review of 25 Nov: "his order of groups and of cards within a group").
   const groups = entityGroups(sourceOf(STATEMENTS), [{ classes: [`${EX}Person`] }, { classes: [`${EX}Place`] }]);
-  expect(shortly(groups)).toEqual([["Person", ["ortwin", "elsewho"]], ["Place", ["sonstwo"]], ["other", ["arch12"]]]);
-  const ortwin = groups[0]?.cards[0];
+  expect(shortly(groups)).toEqual([["Person", ["elsewho", "ortwin"]], ["Place", ["sonstwo"]], ["other", ["arch12"]]]);
+  const ortwin = groups[0]?.cards[1];
   expect(ortwin?.name).toBe("Ortwin Fabelmann");
   expect(ortwin?.mentions.map((mention) => [mention.words, mention.segmentPath])).toEqual([["Ortwin Fabelmann", "head"], ["d.", "subentry.1"]]);
   expect(ortwin?.statements).toEqual(["r1#9", "r1#7", "r1#8"]);
-  expect(groups[0]?.cards[1]?.statements).toEqual(["r1#8"]);
+  expect(groups[0]?.cards[0]?.statements).toEqual(["r1#8"]);
 });
 
 it("puts an entity in the group that names its class before one that names a class above it, and draws no card for the evidence layer", () => {
@@ -89,8 +90,8 @@ it("puts an entity in the group that names its class before one that names a cla
   // its own kind first); C-B7 AB-5: the profile's groups. The text's fragment, which every attestation names, and
   // a status term are not entities, and link no two entities.
   const groups = entityGroups(sourceOf(STATEMENTS), [{ classes: [`${EX}Place`] }, { classes: [`${EX}Diocese`] }, { classes: [`${EX}Person`] }]);
-  expect(shortly(groups)).toEqual([["Diocese", ["sonstwo"]], ["Person", ["ortwin", "elsewho"]], ["other", ["arch12"]]]);
-  const elsewho = groups[1]?.cards[1];
+  expect(shortly(groups)).toEqual([["Diocese", ["sonstwo"]], ["Person", ["elsewho", "ortwin"]], ["other", ["arch12"]]]);
+  const elsewho = groups[1]?.cards[0];
   expect(elsewho?.mentions.map((mention) => mention.words)).toEqual(["Elsewho"]);
 });
 
@@ -104,7 +105,7 @@ it("reaches an entity only through what stands for it, so a text that names its 
   const arch12 = groups.find((group) => group.shape === null)?.cards.find((card) => card.individual.iri === iri("arch12"));
   expect(arch12?.mentions.map((mention) => mention.words)).toEqual(["Arch. 12"]);
   expect(arch12?.statements).toEqual([]);
-  expect(groups[0]?.cards[0]?.statements).toEqual(["r1#9", "r1#7", "r1#8"]);
+  expect(groups[0]?.cards[1]?.statements).toEqual(["r1#9", "r1#7", "r1#8"]);
 });
 
 it("draws no cards for a project whose profile names no groups", () => {

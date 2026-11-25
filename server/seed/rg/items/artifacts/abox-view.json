@@ -16,6 +16,38 @@
     },
     "entities": [
       {
+        "classes": ["https://hisqu.de/rgo#Benefice"],
+        "colour": "#2c6fb0",
+        "title": [
+          {"language": "en", "text": "Benefices"},
+          {"language": "de", "text": "Pfründen"}
+        ]
+      },
+      {
+        "classes": ["https://hisqu.de/rgo#Diocesis"],
+        "colour": "#c25a14",
+        "title": [
+          {"language": "en", "text": "Places"},
+          {"language": "de", "text": "Orte"}
+        ]
+      },
+      {
+        "classes": ["https://hisqu.de/fco#Place"],
+        "colour": "#b0306f",
+        "title": [
+          {"language": "en", "text": "Places"},
+          {"language": "de", "text": "Orte"}
+        ]
+      },
+      {
+        "classes": ["https://hisqu.de/fco#Institution"],
+        "colour": "#5f9516",
+        "title": [
+          {"language": "en", "text": "Institutions"},
+          {"language": "de", "text": "Institutionen"}
+        ]
+      },
+      {
         "classes": ["https://hisqu.de/fco#Person"],
         "colour": "#b5761a",
         "title": [
@@ -30,31 +62,11 @@
           {"language": "en", "text": "Groups"},
           {"language": "de", "text": "Gruppen"}
         ]
-      },
-      {
-        "classes": ["https://hisqu.de/rgo#Benefice"],
-        "colour": "#2c6fb0",
-        "title": [
-          {"language": "en", "text": "Benefices"},
-          {"language": "de", "text": "Pfründen"}
-        ]
-      },
-      {
-        "classes": ["https://hisqu.de/fco#Institution"],
-        "colour": "#5f9516",
-        "title": [
-          {"language": "en", "text": "Institutions"},
-          {"language": "de", "text": "Institutionen"}
-        ]
-      },
-      {
-        "classes": ["https://hisqu.de/rgo#Diocesis", "https://hisqu.de/fco#Place"],
-        "colour": "#b0306f",
-        "title": [
-          {"language": "en", "text": "Places"},
-          {"language": "de", "text": "Orte"}
-        ]
       }
+    ],
+    "entity_layer": [
+      {"language": "en", "text": "Entity annotation"},
+      {"language": "de", "text": "Entitätsannotation"}
     ],
     "entity_links": ["https://hisqu.de/fco#attestsEntity", "https://hisqu.de/fco#evidencesEntity"],
     "evidence": {

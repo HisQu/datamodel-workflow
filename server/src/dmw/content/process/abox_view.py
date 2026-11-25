@@ -261,6 +261,11 @@ class AboxView(DefinitionModel):
     )
     """The classes of a mention: a record of one of them gives its words to the entity it stands
     for by `entity_links`, as that entity's mark; without, a record that says nothing else does."""
+    entity_layer: tuple[GroupTitle, ...] | None = Field(
+        default=None, max_length=MAXIMUM_TITLE_LANGUAGES, exclude_if=is_unset
+    )
+    """The project's name for the layer of entity marks, its switch's label in the reader's
+    language ("Entitätsannotation"); without, DMW's own word."""
     name_notes: tuple[NameNote, ...] | None = Field(
         default=None, max_length=MAXIMUM_TITLE_LANGUAGES, exclude_if=is_unset
     )

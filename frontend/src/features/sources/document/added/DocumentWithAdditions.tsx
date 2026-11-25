@@ -182,7 +182,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     results={accepted}
     annotations={drawn}
     representation={showing ?? "annotations"}
-    beside={showing === "questions" ? <ConnectedQuestions questions={questions} /> : undefined}
+    after={showing === "questions" ? <ConnectedQuestions questions={questions} /> : undefined}
     target={address.statement}
     // A chosen record writes its representation too, so a shared address opens it whatever the reader chose before.
     onTarget={(statement) => { setTarget({ shown: "statements", statement }); }}

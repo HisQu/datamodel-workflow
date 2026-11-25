@@ -256,7 +256,7 @@ it("reads a date as one date and an amount as one amount by the profile, keeping
   const root = createRoot(container);
   try {
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dated, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null, readings })); await Promise.resolve(); });
-    expect(container.textContent).toContain("Mar 1, 1452 (Julian calendar)");
+    expect(container.textContent).toContain("1 Mar 1452 (Julian calendar)");
     expect(container.textContent).toContain("8 marks of silver");
     expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).not.toContain("date (XSD)");
     expect(container.textContent).not.toContain("---01");
@@ -312,10 +312,10 @@ it("shows a date's raw rows under its reading at the technical level", async () 
   };
   try {
     await show("details");
-    expect(container.textContent).toContain("Mar 1, 1452");
+    expect(container.textContent).toContain("1 Mar 1452");
     expect(container.textContent).not.toContain("---01");
     await show("technical");
-    expect(container.textContent).toContain("Mar 1, 1452");
+    expect(container.textContent).toContain("1 Mar 1452");
     expect(container.textContent).toContain("---01");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
@@ -334,7 +334,7 @@ it("reads a statement that is itself a date as one date, under its number and ki
   try {
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dateOnly, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 7, shape: null, readings })); await Promise.resolve(); });
     expect(container.querySelector("p")?.textContent).toContain("#7");
-    expect(container.textContent).toContain("Apr 29, 1458");
+    expect(container.textContent).toContain("29 Apr 1458");
     expect(container.textContent).not.toContain("---29");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });

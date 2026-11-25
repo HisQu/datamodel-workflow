@@ -40,7 +40,7 @@ it("leads from a span in the list to its mark, keyboard focus included, and from
   const root = createRoot(host);
   const show = async (chosenSpan: string | null) => {
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(DocumentParts, { document, annotations, evidence: null, askInProject: undefined, annotationsBeside: true, chosenSpan, onChooseSpan })));
+      root.render(createElement(MemoryRouter, null, createElement(DocumentParts, { document, annotations, evidence: null, askInProject: undefined, annotationsListed: true, chosenSpan, onChooseSpan })));
       await Promise.resolve();
     });
   };

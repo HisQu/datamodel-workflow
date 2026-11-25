@@ -98,7 +98,7 @@
       },
       "clauseOf": "{{kind}} zu Aussage {{numbers}}",
       "dated": "Quellen datiert {{years}}",
-      "entityAnnotations": "Entitätsannotation",
+      "entityAnnotations": "Entitäten",
       "hideWhich": "Welche ausblenden",
       "jumpTo": "Springe zu",
       "more": "mehr",

@@ -5,7 +5,6 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { displayKeyOf } from "../../../../api/content/documentSegments";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import EmptyState from "../../../../ui/feedback/EmptyState";
-import { classNames } from "../../../../ui/styles/classNames";
 import { createAnnotationLabelOptions, getAnnotationLabelOption, labelOptionIn, type AnnotationLabelOption } from "../../../annotation/annotationLabels";
 import type { SpannedAnnotationEntity } from "../../../annotation/annotationSpans";
 import AnnotationTextEditor, { type EditableAnnotationEntity } from "../../../annotation/AnnotationTextEditor";
@@ -44,16 +43,11 @@ interface DocumentPartsProps {
   readonly asides?: ReadonlyMap<string, ReactNode>;
   /** What each part's head also says, by segment path, such as its date and archive reference. */
   readonly heads?: ReadonlyMap<string, ReactNode>;
-  /** The annotation set's spans beside each part, grouped by label, instead of `asides` (document-view.md §1). */
-  readonly annotationsBeside?: boolean;
+  /** The annotation set's spans listed after each part, grouped by label, instead of `asides` (document-view.md §1). */
+  readonly annotationsListed?: boolean;
   /** The span chosen there or on its mark, by its ID, as the address keeps it; without `onChooseSpan`, kept here. */
   readonly chosenSpan?: string | null;
   readonly onChooseSpan?: (id: string | null) => void;
-  /**
-   * Whether the text keeps a column beside it; by default where anything stands beside it. Given, it holds whatever
-   * shows there, so switching what is beside moves no word of the text.
-   */
-  readonly column?: boolean;
   /** Where selecting a part's text asks the agent about it (F96); `undefined` without a project. */
   readonly askInProject: string | undefined;
   /** What such a selection also sends: the annotation set on screen, so the agent reads the labels the reader saw (PC-6). */
@@ -73,7 +67,7 @@ const NO_MARKS: readonly EvidenceMark[] = [];
 function labelledBars(text: string, marks: readonly EvidenceMark[]): SpannedAnnotationEntity<EditableAnnotationEntity>[] {
   return marks.flatMap((mark) => (mark.label === undefined || mark.end <= mark.start ? [] : [{
     id: `evidence:${mark.key}:${String(mark.start)}`, type: mark.label, value: text.slice(mark.start, mark.end), start: mark.start, end: mark.end,
-    // The statement lists itself beside the text, once and without its quote (F94).
+    // The statement lists itself after the text, once (F94).
     unlisted: true,
   }]));
 }
@@ -86,14 +80,14 @@ function markIn(root: HTMLElement | null, id: string): HTMLElement | null {
 /**
  * A document's text, once, part by part (O-1): each part's name links to the part and names
  * its pages; its text carries the spans of the annotation set on screen and the evidence for
- * what sits beside it. Where any part has something beside it and the pane is wide, it sits
- * in a column next to its part; in a narrow pane it follows the part's text. The Documents
- * page's one view of the text: no second copy of it (F94).
+ * what follows it. What a part has follows its text at every width, as Daniel's page has it
+ * (Johannes, 25 Nov 02:23: "daniels layout makes most sense"). The Documents page's one view
+ * of the text: no second copy of it (F94).
  */
-export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, showEntityAnnotations = true, annotationsBeside = false, chosenSpan = null, onChooseSpan, column }: DocumentPartsProps) {
+export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, showEntityAnnotations = true, annotationsListed = false, chosenSpan = null, onChooseSpan }: DocumentPartsProps) {
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
-  // The span chosen in the list beside the text or on its mark, by its ID: each side shows the other.
+  // The span chosen in the list after the text or on its mark, by its ID: each side shows the other.
   const [ownChoice, setOwnChoice] = useState<string | null>(null);
   const chosen = onChooseSpan === undefined ? ownChoice : chosenSpan;
   const choose = onChooseSpan ?? setOwnChoice;
@@ -118,17 +112,16 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   if (document.fullText === "") {
     return <EmptyState className="px-4 py-6 sm:px-0">{t("sources.document.noFullText")}</EmptyState>;
   }
-  const beside = column ?? (asides.size > 0 || annotationsBeside);
   const nameOfLabel = (type: string) => annotations?.labelNames.get(type) ?? type;
   return (
     <div ref={root} className="app-divide-y">
       {placement.segments.map((part) => {
         const key = displayKeyOf(part), first = part.continuation !== true;
         const name = projected ? names.get(part.segmentPath) ?? null : part.segmentPath === "" ? null : names.get(part.segmentPath) ?? segmentDisplayName(part.segmentPath);
-        const listed = annotationsBeside && part.annotations.length > 0 ? (
+        const listed = annotationsListed && part.annotations.length > 0 ? (
           <AnnotationGroups spans={part.annotations} nameOf={nameOfLabel} optionOf={(type) => labelOptionIn(labelOptions, type)} label={name === null ? t("threads.output.annotationsInText") : t("threads.output.annotationsInSegment", { segment: name })} onReveal={reveal} chosen={chosen} />
         ) : undefined;
-        const aside = annotationsBeside ? listed : asides.get(key) ?? (first ? asides.get(part.segmentPath) : undefined);
+        const aside = annotationsListed ? listed : asides.get(key) ?? (first ? asides.get(part.segmentPath) : undefined);
         // The line breaks between parts are no part of their own: drawn, each was an empty band between two rules.
         if (name === null && aside === undefined && part.text.trim() === "" && part.annotations.length === 0) return null;
         const end = part.start + Array.from(part.text).length;
@@ -137,10 +130,9 @@ export default function DocumentParts({ document, annotations, evidence, asides 
             key={key}
             id={part.segmentPath === "" || !first ? undefined : `segment-${part.segmentPath}`}
             aria-label={name ?? undefined}
-            className={classNames("py-3", beside && "pane-lg:grid pane-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] pane-lg:gap-8")}
+            className="py-3"
           >
-            {/* Beside a long list, the part's text stays in view while it is read. */}
-            <div className={classNames("min-w-0", beside && "pane-lg:sticky pane-lg:top-2 pane-lg:self-start")}>
+            <div className="min-w-0">
               {name === null ? null : (
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-1 text-xs">
                   {projected ? <span className="text-base font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, part.segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link text-base font-semibold">{name}</WorkspaceLink>}
@@ -151,10 +143,10 @@ export default function DocumentParts({ document, annotations, evidence, asides 
               <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={projected ? "" : part.segmentPath} name={name} enclosing={askWith}>
                 <AnnotationTextEditor
                   text={part.text}
-                  // Listed beside the text, the spans are not listed again under it.
-                  entities={[...(annotationsBeside ? part.annotations.map((span) => ({ ...span, unlisted: true })) : part.annotations), ...labelledBars(part.text, evidenceByPart.get(key) ?? NO_MARKS)]}
+                  // Listed after the text, the spans are not listed again under it.
+                  entities={[...(annotationsListed ? part.annotations.map((span) => ({ ...span, unlisted: true })) : part.annotations), ...labelledBars(part.text, evidenceByPart.get(key) ?? NO_MARKS)]}
                   selectedId={chosen}
-                  linked={annotationsBeside}
+                  linked={annotationsListed}
                   onSelectAnnotation={choose}
                   evidence={evidence === null ? undefined : { ...evidence, marks: evidenceByPart.get(key) ?? NO_MARKS }}
                   labelNames={annotations?.labelNames ?? NO_LABEL_NAMES}
@@ -167,7 +159,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
               </AskAboutSegment>
             </div>
             {aside !== undefined ? (
-              <div className={classNames("mt-2 min-w-0 pane-lg:mt-0", name !== null && "pane-lg:pt-5")}>{aside}</div>
+              <div className="mt-2 min-w-0">{aside}</div>
             ) : null}
           </section>
         );

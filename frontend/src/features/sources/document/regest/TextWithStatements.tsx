@@ -49,19 +49,19 @@ interface TextWithStatementsProps {
   readonly partNames?: ReadonlyMap<string, string>;
   /**
    * What shows with the text: the statements (their marks and cards), the annotation set alone on the text, or
-   * `beside` beside it, as the Documents page switches them (document-view.md §1). The text stays mounted either way,
+   * `after` after it, as the Documents page switches them (document-view.md §1). The text stays mounted either way,
    * so it keeps its place.
    */
   readonly representation?: "statements" | "annotations" | "questions";
-  /** What stands beside the text's first part where neither statements nor annotations do, such as its questions. */
-  readonly beside?: ReactNode;
+  /** What follows the text's first part where neither statements nor annotations do, such as its questions. */
+  readonly after?: ReactNode;
   /** The statement the address names (its key), chosen and revealed once laid out; `onTarget` follows each choice. */
   readonly target?: string | null;
   readonly onTarget?: (key: string | null) => void;
   /** The annotation span the address names (its ID), its mark and its list entry chosen; `onSpan` follows each choice. */
   readonly span?: string | null;
   readonly onSpan?: (id: string | null) => void;
-  /** What shows beside the text and its own actions, first in the reading's control row. */
+  /** What shows with the text and its own actions, first in the reading's control row. */
   readonly controls?: ReactNode;
   /** Each statement's recorded anchor outcomes by its key, for the warning about words that could not be placed. */
   readonly anchors?: ReadonlyMap<string, readonly RegestAnchor[]>;
@@ -70,12 +70,12 @@ interface TextWithStatementsProps {
 /**
  * A document's text with the statements about it (O-1), for every page that shows instance data:
  * the Documents page, a result's page and its review steps (F154: one view, before and after
- * acceptance). The text shows once, part by part; each statement sits beside the part that holds
+ * acceptance). The text shows once, part by part; each statement follows the part that holds
  * most of its words, once (`absorbNamedIndividuals`); one with no words in this text follows it.
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
  */
-export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, representation = "statements", beside, target = null, onTarget, span = null, onSpan, anchors, controls = null }: TextWithStatementsProps) {
+export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks, partNames, representation = "statements", after, target = null, onTarget, span = null, onSpan, anchors, controls = null }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -311,8 +311,9 @@ export default function TextWithStatements({ document, project, results, annotat
   }, [byPart, placement, profile, cards, language]);
   const summary = useMemo(() => regestSummary(Math.max(sourceTextCount(document.segments), 1), lines, facts), [document.segments, lines, facts]);
   const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
-  // Each text named as the data names it, where the view says which individuals are texts (Daniel's source heads).
-  const textNames = useMemo(() => partNames ?? new Map([...facts].flatMap(([segmentPath, fact]) => (fact.name === null ? [] : [[segmentPath, fact.name] as const]))), [partNames, facts]);
+  // Each text named as the data names it, where the view says which individuals are texts (Daniel's source heads); a part
+  // the data names not keeps the name its caller gives it (a projection's kind and number).
+  const textNames = useMemo(() => new Map([...(partNames ?? []), ...[...facts].flatMap(([segmentPath, fact]) => (fact.name === null ? [] : [[segmentPath, fact.name] as const]))]), [partNames, facts]);
   // The whole document's name heads the page where the view names its class (a vita); with it, the counts and the jumps.
   const documentName = useMemo(() => {
     const classes = profile?.texts?.document ?? [];
@@ -341,7 +342,7 @@ export default function TextWithStatements({ document, project, results, annotat
   const jumps = [...textNames].map(([segmentPath, name]) => ({ target: `segment-${segmentPath}`, name: nameInDocument(name, documentName) }));
   if (conclusions.length > 0) jumps.push({ target: "regest-conclusions", name: t("sources.document.conclusions.title") });
   const entityTitles = entityGroupsShown.map(({ shape }) => (shape === null ? t("sources.document.entities.other") : orderedLabels(shape.title, language)[0]?.value ?? nameOf(shape.classes[0] ?? "")));
-  if (entityTitles.length > 0) jumps.push({ target: "regest-entities", name: entityTitles.join(", ") });
+  if (entityTitles.length > 0) jumps.push({ target: "regest-entities", name: [...new Set(entityTitles)].join(", ") });
   // Annotations: the set alone on the text, without statement marks, cards or their header (document-view.md §1).
   const withStatements = representation === "statements";
   // A card whose words have no place in the text shows the words its anchors recorded (S1).
@@ -349,7 +350,7 @@ export default function TextWithStatements({ document, project, results, annotat
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") { setSelected(null); onTarget?.(null); } }}>
       <DetailLevelContext.Provider value={readability.level}>
-      <RegestHeader leading={controls} statements={withStatements} summary={profile === null || lines.length === 0 || documentName !== null ? null : summary} {...readability} />
+      <RegestHeader leading={controls} statements={withStatements} summary={profile === null || lines.length === 0 || documentName !== null ? null : summary} entityLayer={orderedLabels(profile?.entityLayer ?? [], language)[0]?.value} {...readability} />
       {documentName === null || !withStatements ? null : <RegestOpening title={documentName} summary={summary} jumps={jumps} onJump={(target) => { container.current?.querySelector(`#${target}`)?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />}
       {/* An invalid or unreadable view says so once; the document still reads, generically (DV-5). */}
       {viewUnreadable && withStatements ? <p className="app-notice-warning rounded p-2 text-sm" role="status">{t("sources.document.regest.viewUnreadable")}</p> : null}
@@ -364,12 +365,10 @@ export default function TextWithStatements({ document, project, results, annotat
         showEntityAnnotations={representation === "annotations" || (withStatements && readability.entities)}
         evidence={marks.length === 0 || !withStatements ? null : { marks, ...focus }}
         asides={withStatements ? asides
-          : beside === undefined ? undefined : new Map([[document.segments[0]?.segmentPath ?? "", beside]])}
-        annotationsBeside={representation === "annotations"}
+          : after === undefined ? undefined : new Map([[document.segments[0]?.segmentPath ?? "", after]])}
+        annotationsListed={representation === "annotations"}
         chosenSpan={span}
         onChooseSpan={onSpan}
-        // The text keeps its column whichever representation stands in it, so a switch moves no word (the orchestrator, 24 Nov).
-        column={results.length > 0 || (annotations?.annotations.length ?? 0) > 0 || beside !== undefined}
         askInProject={askInProject}
         askWith={askWith}
       />

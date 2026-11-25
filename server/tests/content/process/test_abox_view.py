@@ -286,8 +286,8 @@ def test_an_existing_profile_needs_no_roles_and_keeps_its_stored_shape() -> None
 def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> None:
     # Spec: document-view package 3 (contract of 25 Nov): a view declares its colour families, the
     # rows its Essentials show, its clause property, its document class, its mention classes, name
-    # notes and the archive key; an older item reads without them, and the data model must declare
-    # each term they name (package 1's term validation).
+    # notes, the archive key and its entity layer's name; an older item reads without them, and
+    # the data model must declare each term they name (package 1's term validation).
     written: JsonValue = {
         "evidence": {"classes": [MENTION]},
         "statements": {"content": [ASSERTS], "essentials": [YEAR], "clause": DERIVED},
@@ -300,6 +300,7 @@ def test_the_fields_of_the_reading_contract_are_optional_kept_and_named() -> Non
         },
         "mentions": [MENTION],
         "name_notes": ["proxy"],
+        "entity_layer": [{"language": "de", "text": "Entitätsannotation"}],
     }
     profile = artifact_content_as(_artifact(written), ABOX_VIEW_SCHEMA, AboxView)
 

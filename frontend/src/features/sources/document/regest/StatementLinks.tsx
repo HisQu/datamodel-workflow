@@ -28,7 +28,12 @@ export default function StatementLinks({ rows, links, focus }: { rows: readonly 
           <dt className="app-text-muted app-row-key">{row.label}</dt>
           <dd className="flex min-w-0 flex-wrap items-baseline gap-1">
             {row.lead === "" ? null : <span>{row.lead}</span>}
-            {row.targets.map((target) => <StatementChip key={target} statementKey={target} links={links} focus={focus} />)}
+            {row.targets.map((target, index) => (
+              <span key={target} className="inline-flex items-baseline">
+                <StatementChip statementKey={target} links={links} focus={focus} />
+                {row.listed === true && index < row.targets.length - 1 ? "," : null}
+              </span>
+            ))}
           </dd>
         </div>
       ))}

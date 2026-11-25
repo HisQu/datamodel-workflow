@@ -120,3 +120,10 @@
   color: var(--app-text-muted);
   background: var(--app-surface);
 }
+
+/* A card's own words, under its head (Daniel's `.quote`): the card stands below the text (Johannes, 25 Nov 02:23). */
+.app-statement-quote {
+  margin: 0.25rem 0;
+  padding: 0.125rem 0.5rem;
+  border-left: 3px solid var(--app-border);
+}

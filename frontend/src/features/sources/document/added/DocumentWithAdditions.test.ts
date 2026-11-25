@@ -151,7 +151,7 @@ it("hides only entity annotations until their readability checkbox is switched o
   await render();
   expect(host.textContent).not.toContain("Fictional entity note");
   const toggle = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
-  expect(toggle?.closest("label")?.textContent).toBe("Entity annotations");
+  expect(toggle?.closest("label")?.textContent).toBe("Entities");
   expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
   act(() => { toggle?.click(); });
   expect(host.textContent).toContain("Fictional entity note");

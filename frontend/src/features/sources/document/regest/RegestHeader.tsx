@@ -17,6 +17,8 @@ interface RegestHeaderProps {
   readonly onLevel: (level: DetailLevel) => void;
   readonly entities: boolean;
   readonly onEntities: (shown: boolean) => void;
+  /** The project's name for its entity marks, the switch's label; `undefined`: DMW's own word. */
+  readonly entityLayer?: string | undefined;
 }
 
 /**
@@ -43,7 +45,7 @@ export function RegestCounts({ summary }: Pick<RegestHeaderProps, "summary">) {
  * The reading's one control row (the orchestrator, 24 Nov): what shows beside the text and its own actions
  * (`leading`), then the counts; with statements, the entity marks and the level, which act on statements only.
  */
-export default function RegestHeader({ leading, statements, summary, level, onLevel, entities, onEntities }: RegestHeaderProps) {
+export default function RegestHeader({ leading, statements, summary, level, onLevel, entities, onEntities, entityLayer }: RegestHeaderProps) {
   const { t } = useTranslation();
   if (leading === null && !statements) return null;
   return (
@@ -55,7 +57,7 @@ export default function RegestHeader({ leading, statements, summary, level, onLe
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
             <OptionLabel size="small">
               <input type="checkbox" checked={entities} onChange={(event) => { onEntities(event.target.checked); }} />
-              {t("sources.document.regest.entityAnnotations")}
+              {entityLayer ?? t("sources.document.regest.entityAnnotations")}
             </OptionLabel>
             <SegmentedControl<DetailLevel>
               label={t("data.abox.detailLevel")}

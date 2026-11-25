@@ -43,9 +43,10 @@ it("follows a card's words and statements into the text: pointing previews, a cl
     { highlighted: new Set<string>(), selected: new Set<string>(["r#9"]), onPoint, onSelect });
   try {
     const buttons = [...container.querySelectorAll("button")];
-    // A mention spelled as the card's name says only where it stands (usability round 5, P3: "'Mentions' repeats the
-    // name when the text is identical · Show mentions only when the spelling differs"); it still leads into the text.
-    expect(buttons.map((button) => button.textContent)).toEqual(["Head", "d. Subentry 1", "#2 Provision", "#1 incardinated in"]);
+    // Each mention shows its words and where they stand, even where they spell the card's name: a mention is the text's
+    // evidence, not a repeat of the title (the orchestrator's review of 25 Nov, replacing usability round 5's P3, as
+    // Daniel's page shows "Johannes Zadelman"); it leads into the text.
+    expect(buttons.map((button) => button.textContent)).toEqual(["Ortwin Fabelmann Head", "d. Subentry 1", "#2 Provision", "#1 incardinated in"]);
     await act(async () => { buttons[2]?.click(); await Promise.resolve(); });
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(["r#7"]);
     await act(async () => { buttons[1]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });

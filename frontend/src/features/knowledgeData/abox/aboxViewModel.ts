@@ -6,7 +6,7 @@ import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeData
 import type { InstanceDataSet } from "../../../api/threads/liveMessages";
 import { readableTriple } from "../../../shared/formatting/triples";
 import { parseNTriple, RDF_TYPE } from "../../../shared/rdf/nTriples";
-import { amountReadingOf, dateReadingOf, textFactsOf, type AmountReadingShape, type DateReadingShape, type TextFactsShape } from "./valueReadings";
+import { amountReadingOf, dateReadingOf, textFactsOf, titlesOf, type AmountReadingShape, type DateReadingShape, type TextFactsShape } from "./valueReadings";
 import { orderedLabels } from "../../ontology/viewer/ontologyModel";
 
 /** Predicates that name an individual: its name, not a row. */
@@ -145,6 +145,8 @@ export interface AboxViewProfile {
   readonly mentions?: readonly string[];
   /** Words marking a name's closing parenthesis as bookkeeping, left out of the name shown. */
   readonly nameNotes?: readonly string[];
+  /** The name of the entities' mark layer, its switch's label, by language; absent: DMW's own word. */
+  readonly entityLayer?: readonly TermLabel[];
   /** The colours of statement kinds by family, the first that fits counting; `[]`: DMW's own per kind. */
   readonly families?: readonly FamilyShape[];
 }
@@ -225,14 +227,12 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile | 
     } : null,
     entities: Array.isArray(groups) ? groups.filter(isJsonObject).map((group) => ({
       classes: [...iris(group["classes"])],
-      title: (Array.isArray(group["title"]) ? group["title"] : []).filter(isJsonObject).flatMap((title) => {
-        const { language, text } = title;
-        return typeof language === "string" && typeof text === "string" ? [{ language, text }] : [];
-      }),
+      title: titlesOf(group["title"]),
       ...(colourOf(group["colour"]) === null ? {} : { colour: colourOf(group["colour"]) }),
     })) : [],
     // Fields added after the first release are read only where an item gives them (document-view.md DV-3).
     ...(Array.isArray(content["mentions"]) ? { mentions: [...iris(content["mentions"])] } : {}),
+    ...(Array.isArray(content["entity_layer"]) ? { entityLayer: titlesOf(content["entity_layer"]) } : {}),
     ...(Array.isArray(content["name_notes"]) ? { nameNotes: content["name_notes"].filter((note): note is string => typeof note === "string" && note !== "") } : {}),
     ...(Array.isArray(content["families"]) ? { families: content["families"].filter(isJsonObject).flatMap((family) => {
       const colour = colourOf(family["colour"]);

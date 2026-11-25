@@ -36,6 +36,8 @@ interface StatementSummaryProps {
   readonly numberAction?: { readonly pressed: boolean; readonly label: string; readonly onActivate: () => void; readonly onFocus: () => void; readonly onBlur: () => void };
   /** The other texts that name a participant this statement's own text doesn't, by the participant's IRI. */
   readonly namedIn?: (actor: string) => readonly string[];
+  /** Its own words, under its card's head (Daniel's quote). */
+  readonly quote?: ReactNode;
 }
 
 /**
@@ -64,8 +66,8 @@ const ReadingsContext = createContext<ValueReadings>(NO_READINGS);
 
 /**
  * One statement as a historian reads it (F94, O-1): the class of what it is about and its name,
- * then one row per property under the data model's label. Its words are the text's, shown there,
- * not quoted again; a term opens on the Data model beside (F75). The evidence that anchors it in
+ * then one row per property under the data model's label. Its words are the text's, quoted only
+ * where its card is given them (`quote`); a term opens on the Data model beside (F75). The evidence that anchors it in
  * the text, such as its mentions and attestations, follows closed (AB-5), with the note when the
  * statement itself only names things.
  */
@@ -77,7 +79,7 @@ export default function StatementSummary({ readings = NO_READINGS, references = 
   );
 }
 
-function Summary({ layout, note, modelCommit, cards, number, shape, colour, inferred = false, namedIn, numberAction }: Omit<StatementSummaryProps, "readings" | "references">) {
+function Summary({ layout, note, modelCommit, cards, number, shape, colour, inferred = false, namedIn, numberAction, quote }: Omit<StatementSummaryProps, "readings" | "references">) {
   const { t } = useTranslation();
   const globalLevel = useContext(DetailLevelContext);
   const [more, setMore] = useState(false);
@@ -111,7 +113,7 @@ function Summary({ layout, note, modelCommit, cards, number, shape, colour, infe
     : <button type="button" className="app-more-button ml-auto" aria-expanded={more} onClick={() => { setMore(!more); }}>{t("sources.document.regest.more")}</button>;
   return (
     <DetailLevelContext.Provider value={level}><div className="space-y-1">
-      {shown !== null ? <Card card={shown} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation ?? null} colour={colour} inferred={inferred} namedIn={namedIn} action={moreButton} />
+      {shown !== null ? <Card card={shown} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation ?? null} colour={colour} inferred={inferred} namedIn={namedIn} action={moreButton} quote={quote} />
         : main === undefined ? null : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
       {card !== null && level === "essentials" ? null : others.map(separated)}
       {shown === null ? moreButton : null}
@@ -152,7 +154,7 @@ function kindsOf(individual: Individual, cards: TermCards | null): string[] {
  * Daniel's statement card: its number and kind, the class of what it is about; who takes part in
  * which role, one line each; then the rest it says under the data model's labels.
  */
-function Card({ card, number, participation, cards, commit, colour, inferred, namedIn, action }: Named & { card: StatementCard; number: ReactNode; participation: ParticipationShape | null; colour: string | undefined; inferred: boolean; namedIn: ((actor: string) => readonly string[]) | undefined; action: ReactNode }) {
+function Card({ card, number, participation, cards, commit, colour, inferred, namedIn, action, quote }: Named & { card: StatementCard; number: ReactNode; participation: ParticipationShape | null; colour: string | undefined; inferred: boolean; namedIn: ((actor: string) => readonly string[]) | undefined; action: ReactNode; quote: ReactNode }) {
   const { t } = useTranslation();
   const level = useContext(DetailLevelContext);
   // Its kind chip carries its mark's colour (contract of 25 Nov); what it is about is named from Details on, the
@@ -166,6 +168,7 @@ function Card({ card, number, participation, cards, commit, colour, inferred, na
         {card.about.individual.name === null || level === "essentials" ? null : <NameOf individual={card.about.individual} className="app-title font-semibold" />}
         {action}
       </p>
+      {quote}
       <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-0.5">
         {participation === null || card.participants.length === 0 ? null : (
           // Who takes part, one line each, under the data model's own label (Daniel's "Hat Beteiligung").

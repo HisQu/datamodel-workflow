@@ -108,7 +108,7 @@ export interface EntitySource {
  * card for each individual of a profile group's class, and for each other individual a statement
  * introduces by its class and words alone, as his attested entities are, under "Other". A group
  * takes an individual of one of its classes before one of a class above it; groups keep the
- * profile's order. A statement touches an entity when its triples name it, or name what stands for
+ * profile's order, and its cards follow their IRIs, as Daniel's follow his attestations'. A statement touches an entity when its triples name it, or name what stands for
  * it by one of the profile's entity links (a mention's attestation, a claim's evidence set), as
  * Daniel's paths do; never through the source text the statements are anchored in, which may name
  * other things, such as its archive. A statement that says nothing else gives the entity its words,
@@ -169,7 +169,7 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
       const part = source.partOf.get(statement.placed.key);
       const mention = {
         key: statement.placed.key,
-        words: spans.map((span) => span.quote).join(" … "),
+        words: spans.map((span) => span.quote).join(" "),
         segmentPath: part === undefined || part === "" ? null : part,
         start: Math.min(...spans.map((span) => span.start)),
       };
@@ -183,7 +183,8 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
     const words = [...(mentions.get(individual.iri) ?? [])].sort((a, b) => a.start - b.start);
     return { individual, name: individual.name ?? words[0]?.words ?? individual.words, mentions: words, statements: lines.get(individual.iri) ?? [], spans: [...(spansOf.get(individual.iri)?.values() ?? [])] };
   };
-  const inGroup = (shape: G | null) => source.individuals.filter((individual) => groupOf.has(individual.iri) && groupOf.get(individual.iri) === shape).map(cardOf);
+  const inGroup = (shape: G | null) => source.individuals.filter((individual) => groupOf.has(individual.iri) && groupOf.get(individual.iri) === shape)
+    .sort((a, b) => (a.iri < b.iri ? -1 : a.iri > b.iri ? 1 : 0)).map(cardOf);
   return [...groups, null]
     .map((shape) => ({ shape, cards: inGroup(shape) }))
     .filter((group) => group.cards.length > 0);

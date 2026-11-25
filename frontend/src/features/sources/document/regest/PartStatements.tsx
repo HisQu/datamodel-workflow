@@ -1,5 +1,5 @@
 import { EyeIcon } from "@heroicons/react/24/outline";
-import { useContext, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
@@ -78,7 +78,13 @@ export default function PartStatements({ items, cards, focus, onRevealWords, ask
         const number = numbers.get(item.shown.key) ?? null;
         // The card's number leads to its words, as the source control; a line without one keeps the eye button.
         const action = { pressed: kept, label: t("sources.document.added.showInText"), onActivate: () => { (onRevealWords ?? focus.onSelect)(keys); }, onFocus: () => { focus.onPoint(keys); }, onBlur: () => { focus.onPoint(null); } };
-        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={number} numberAction={action} colour={colour} inferred={inferred} namedIn={(actor) => links?.namedIn?.(item.shown.key, actor) ?? []} {...viewOf(item)} />;
+        // A numbered card leads with its words, as Daniel's: it stands below the text, away from its marks. A conclusion has
+        // none of its own.
+        const words = number === null || inferred ? [] : [...item.shown.statement.evidence].sort((a, b) => a.start - b.start);
+        const quote = words.length === 0 ? undefined : (
+          <blockquote className="app-statement-quote">{words.map((span, index) => <Fragment key={index}>{index === 0 ? null : " "}<q>{span.quote}</q></Fragment>)}</blockquote>
+        );
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={number} numberAction={action} colour={colour} inferred={inferred} namedIn={(actor) => links?.namedIn?.(item.shown.key, actor) ?? []} quote={quote} {...viewOf(item)} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
         // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {
