@@ -135,15 +135,15 @@
   .app-tabs .flexlayout__tab_button:not(.flexlayout__tab_button--selected) {
     display: none;
   }
+}
 
-  /* That one tab takes the room beside the strip's buttons and shortens its title with "…" (TabLayoutView). */
-  .app-tabs .flexlayout__tabset_tabbar_inner,
-  .app-tabs .flexlayout__tabset_tabbar_inner_tab_container,
-  .app-tabs .flexlayout__tab_button--selected,
-  .app-tabs .flexlayout__tab_button_content {
-    min-width: 0;
-    max-width: 100%;
-  }
+/* A crowded strip shrinks its tabs, each title shortened with "…" (TabLayoutView), before it scrolls: no tab is cut at
+   either edge (visual review of 25 Nov, SHELL-V3), as VS Code's "shrink" tab sizing. A tab keeps at least its icon and
+   its ×, so a short title never widens; only past that does the strip scroll. */
+.app-tabs .flexlayout__tabset_tabbar_inner,
+.app-tabs .flexlayout__tabset_tabbar_inner_tab_container,
+.app-tabs .flexlayout__tab_button_content {
+  min-width: 0;
 }
 
 /* The count of tabs out of view reads on the bar as its other controls do (visual review of 25 Nov: 2.1:1 on dark). */
