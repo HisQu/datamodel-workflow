@@ -42,7 +42,13 @@
           "shot": "05-review-renewed-with-answer",
           "wait": 6000
         },
-        {"dump": true, "full": true, "goto": "@document", "shot": "06-regest-new-proposal", "wait": 6000}
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@document",
+          "shot": "06-regest-new-proposal",
+          "wait": 6000
+        }
       ],
       "as": "administrator"
     },
