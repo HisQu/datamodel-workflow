@@ -36,7 +36,7 @@
         {"goto": "@library-tool-edit"},
         {
           "shot": "en-07-no-edit-workflow",
-          "until": "goes straight into a change set",
+          "until": "edited by hand here",
           "wait": 2500,
           "within": 60000
         }
