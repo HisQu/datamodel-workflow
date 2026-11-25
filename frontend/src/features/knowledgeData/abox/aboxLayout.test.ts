@@ -153,7 +153,7 @@ describe("a project's view profile is read from the artifact it binds (AB-5)", (
   });
 
   it("takes the name of a project's entity marks from its view, in each language it gives", () => {
-    // Spec: Johannes, 25 Nov 02:23: "the viewer on a DMW level and the RG-isms isntatiated at the RG level"; the layer's
+    // Spec: Johannes, 25 Nov 02:23: "we ave the viewer on a DMW level", a project's own words at its level: the layer's
     // name is the project's, DMW keeps a general word for a project that names none.
     const entityLayer = [{ language: "en", text: "Entity annotation" }, { language: "de", text: "Entitätsannotation" }];
     const profile = viewProfileOf({ schema: "dmw-abox-view/1", content: { evidence: { classes: [] }, entity_layer: [...entityLayer, { language: "fr" }] } });
