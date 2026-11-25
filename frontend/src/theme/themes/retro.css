@@ -3,8 +3,8 @@
   --app-surface: #f7f1df;
   --app-surface-muted: #ebe3cc;
   --app-surface-elevated: #fbf7ea;
-  /* Retro's muted panel (#ebe3cc) is darker than light's surfaces: RG's grey, green and amber reached only 2.71–2.94:1
-     undrawn (review of 25 Nov); 75% keeps every RG mark line at or above 3.59:1. */
+  /* Retro's muted panel (#ebe3cc) is darker than light's surfaces: a project's grey, green and amber reached only
+     2.71–2.94:1 undrawn (review of 25 Nov); 75% keeps each of those mark lines at or above 3.59:1. */
   --app-mark-stroke: 75%;
   --app-text: #3f382b;
   --app-text-muted: #5c5548;
