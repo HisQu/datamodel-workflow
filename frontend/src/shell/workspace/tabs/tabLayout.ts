@@ -1,6 +1,7 @@
 import { Actions, DockLocation, Model, TabNode, TabSetNode, type Action, type IJsonModel, type IJsonTabNode } from "flexlayout-react";
 import { isOutsideProjects, thingNamedBy } from "../../../shared/routing/routeScopes";
-import { isAppPath, pathnameOf, placeIn, projectOfAddress } from "../workspaceAddress";
+import { APP_SECTIONS, sectionOfPath } from "../../appSections";
+import { isAppPath, pathnameOf, placeIn, placePathnameOf, projectOfAddress } from "../workspaceAddress";
 import type { AppPath, TabId } from "../workspaceTypes";
 
 /**
@@ -192,12 +193,17 @@ export function tabShowing(model: Model, route: AppPath): TabNode | null {
 /**
  * The tab already on the place `route` opens. An address that names no project (typed, a bookmark, a link from a tab
  * outside every project) is that place in a project: a thing's page in whichever project a tab shows it (its ID names
- * one thing), a section's in `lastProject`, where `PlaceGate` opens it. One place, one tab (IM-SHELL), decided before
- * any tab opens.
+ * one thing), a section's in `lastProject`, where `PlaceGate` opens it. A section's own address focuses that project's
+ * newest tab of the section, as the top bar's section button does (Q3): a section page may move on (`/threads` to
+ * Start work, F108). One place, one tab (IM-SHELL), decided before any tab opens.
  */
 export function tabOnPlace(model: Model, route: AppPath, lastProject: string | null): TabNode | null {
   const { pathname, search } = new URL(route, "http://app.invalid");
   if (projectOfAddress(route) !== null || isOutsideProjects(pathname)) return tabShowing(model, route);
+  const section = search === "" && APP_SECTIONS.some(({ path }) => path === pathname) ? sectionOfPath(pathname) : null;
+  const ofSection = section === null || lastProject === null ? null
+    : newestTab(model, (shown) => projectOfAddress(shown) === lastProject && sectionOfPath(placePathnameOf(shown)) === section);
+  if (ofSection !== null) return ofSection;
   const inProjects = tabsOf(model).filter((tab) => {
     const shown = tabPlace(tab)?.route ?? route;
     return projectOfAddress(shown) !== null && placeIn(shown) === route;

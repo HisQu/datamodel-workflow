@@ -292,6 +292,20 @@ describe("the workspace owner (F90)", () => {
     expect(second.address()).toBe("/p/fictional-project/threads");
   });
 
+  // Spec: a section's own address is the top bar's section button (Q3): its newest tab in the last project, also one
+  // that moved on (`/threads` to Start work, F108).
+  it("focuses the last project's newest tab of a section a project-less section address names", () => {
+    rememberLastProject("fictional-project");
+    const first = start("/p/fictional-project/threads/new?request=r-1");
+    const startWork = first.active();
+    first.controller.open(startWork, "/p/fictional-project/documents", "newTab");
+    first.detach();
+
+    const second = start("/threads");
+    expect(second.controller.listTabs().map(({ name }) => name)).toEqual(["/p/fictional-project/threads/new?request=r-1", "/p/fictional-project/documents"]);
+    expect(second.active()).toBe(startWork);
+  });
+
   // Spec: a thing's ID names one thing, so a project-less link to it finds its tab in any project, not only the last one.
   it("focuses a thing's tab in another project than the last one, adding none", () => {
     rememberLastProject("fictional-other");
