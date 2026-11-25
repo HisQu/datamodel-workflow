@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { changeThreadSettings, settingsChange } from "../data/settingsChanges";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
@@ -124,9 +125,10 @@ function ThreadRunsWith({ stepKey, route, own, picks, failed, onRetryBlock }: Th
   const fallback = overview.settings.route;
   const choose = (chosen: TurnRoute | null) => {
     // The owner of settings writes this step's LLM alone, on what the Run has if the log moved on (review R2-03);
-    // going back to the default holds only for the default judged here (Sol r1 S4).
+    // going back to the default holds only for the default judged here, on the PC it was judged on (Sol r1 S4, r2 S7).
     const change = settingsChange((settings) => settingsWithStepRoute(settings, stepKey, chosen));
-    routeSave.save(() => changeThreadSettings(overview, change, (current) => chosen !== null || sameRoute(current.settings.route, fallback)));
+    const judged = (current: ThreadOverview) => sameRoute(current.settings.route, fallback) && current.state === overview.state && current.attachedConnector === overview.attachedConnector;
+    routeSave.save(() => changeThreadSettings(overview, change, (current) => chosen !== null || judged(current)));
   };
   const shown = read.choices.find((choice) => choice.connector.connectorId === read.shownOn);
   const defaultUnavailable = fallback === null ? t("threads.llm.notChosen") : shown === undefined ? null : stepRouteBlocked(fallback, shown, t);

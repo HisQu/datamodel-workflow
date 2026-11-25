@@ -62,3 +62,16 @@ it("changes only the hosting fields the host changed when the Run stays on its P
   const now = { settings: { ...live.settings, route: otherTabs }, bindings: live.bindings };
   expect(change?.(now)?.settings).toEqual({ ...live.settings, route: otherTabs, permission_profile: "reviewed-b" });
 });
+
+// Spec: Sol r2 S2: the form keeps what it was opened on; a fallback another tab added since stays when the host changes
+// only the profile.
+it("keeps a fallback another tab added after the hosting form opened", async () => {
+  const openedOn = { ...settings, fallback_routes: [], reply_tools: { dmw: [] } } as unknown as ThreadSettings;
+  const fallback = { kind: "agent", agent_id: "fictional-agent", model_id: "fictional-llm-c" } as const;
+  const live = { threadId: "thread-1", state: "live", attachedConnector: "laptop", lastEntryNumber: 8, bindings: {}, settings: { ...openedOn, fallback_routes: [fallback] } } as unknown as ThreadOverview;
+
+  await applyHostingChoice(live, { connectorId: "laptop", route, permissionProfile: "reviewed-b", fallbackRoutes: [], dropsDefaultReplyTools: false }, openedOn);
+
+  const change = vi.mocked(changeThreadSettings).mock.calls[0]?.[1];
+  expect(change?.({ settings: live.settings, bindings: live.bindings })?.settings).toEqual({ ...live.settings, permission_profile: "reviewed-b" });
+});

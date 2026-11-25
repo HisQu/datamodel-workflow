@@ -1,6 +1,6 @@
 import { approvalName } from "../entries/toolApproval";
 import { actionDecision } from "../page/viewerActions";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { isProblemWithCode } from "../../../errors/uiError";
@@ -25,6 +25,8 @@ export default function AttachConnectorDialog({ onClose }: AttachConnectorDialog
   const { threadId, overview, runApprovals, stepName } = useThreadContext();
   // Module C's decision (W-22 slice 4): a live Run moves to another PC only with no turn open.
   const moving = overview.state === "live" ? actionDecision(overview.viewer, "move_hosting") : null;
+  // What the form was opened on: its choice changes only what the host changed from these (Sol r2 S2).
+  const [openedOn] = useState(() => overview.settings);
   const { state, submit } = useSubmission();
   // A failed save is said where the person looks: brought into view and focused (TR-B1b-02).
   const errorRef = useRef<HTMLDivElement>(null);
@@ -38,7 +40,7 @@ export default function AttachConnectorDialog({ onClose }: AttachConnectorDialog
   const apply = (choice: HostingChoice) => {
     submit(async () => {
       // The overview's settings with the entry they are as of (T-1): an entry shown before its state would pair a newer number with older settings (Sol r1 S1).
-      await applyHostingChoice(overview, choice);
+      await applyHostingChoice(overview, choice, openedOn);
       onClose();
     });
   };

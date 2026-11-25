@@ -25,7 +25,7 @@ export type SettingsChange = (current: RunSetup) => RunSetup | null;
  * `holds`: what the change was decided on, such as the default a step goes back to; where the
  * Run read anew no longer has it, the conflict is shown instead (Sol r1 S4).
  */
-export async function changeThreadSettings(base: SettingsBase, change: SettingsChange, holds: (current: RunSetup) => boolean = () => true): Promise<void> {
+export async function changeThreadSettings(base: SettingsBase, change: SettingsChange, holds: (current: ThreadOverview) => boolean = () => true): Promise<void> {
   try {
     await sendChange(base, change);
   } catch (caught) {
