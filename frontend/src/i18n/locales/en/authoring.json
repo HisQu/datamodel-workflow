@@ -120,7 +120,7 @@
   "ask": {
     "aboutDraft": "Please write this {{kind}} for me and propose it in a change set. My draft so far (“{{name}}”):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "About the {{kind}} “{{name}}” @ {{reference}}: ",
-    "aboutItemDraft": "About the {{kind}} “{{name}}” @ {{reference}}. My current draft of it, with changes not yet saved:\n\n```json\n{{draft}}\n```\n\n",
+    "aboutItemDraft": "Please propose my changes to the {{kind}} “{{name}}” @ {{reference}} in a change set. My current draft of it, with changes not yet saved:\n\n```json\n{{draft}}\n```\n\n",
     "aboutItemWithin": "About the {{kind}} “{{name}}” @ {{reference}}, as used in the process schema @ {{within}}: ",
     "button": "Ask the agent",
     "kinds": {

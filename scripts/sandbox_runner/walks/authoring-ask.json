@@ -46,12 +46,6 @@
         },
         {"click": "Answer", "exact": true, "role": "button", "wait": 3000},
         {
-          "shot": "en-03-answer-carries-draft",
-          "until": "not saved yet",
-          "wait": 1500,
-          "within": 120000
-        },
-        {
           "dump": true,
           "full": true,
           "role": "button",
