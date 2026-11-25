@@ -306,6 +306,7 @@
     "noExports": "No results: a process schema that uses this one as a sub-schema gets none of its outputs.",
     "noOtherInputs": "none in this process schema",
     "noSources": "No earlier output fits this input.",
+    "noSteps": "Add at least one step.",
     "notSaved": "not saved",
     "nothingToAdd": "The draft has no changes yet.",
     "open": "Edit…",

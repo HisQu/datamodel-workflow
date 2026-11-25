@@ -306,6 +306,7 @@
     "noExports": "Keine Ergebnisse: Ein Prozessschema, das dieses als Teilprozessschema nutzt, erhält keine seiner Ausgaben.",
     "noOtherInputs": "keine in diesem Prozessschema",
     "noSources": "Keine frühere Ausgabe passt zu dieser Eingabe.",
+    "noSteps": "Fügen Sie mindestens einen Schritt hinzu.",
     "notSaved": "nicht gespeichert",
     "nothingToAdd": "Der Entwurf hat noch keine Änderungen.",
     "open": "Bearbeiten …",

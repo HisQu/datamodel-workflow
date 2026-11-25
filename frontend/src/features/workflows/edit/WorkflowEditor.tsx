@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
+import { definitionProblemText } from "../../../errors/definitionProblems";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -19,7 +20,7 @@ import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
 import ItemTextFields from "../../processAuthoring/draft/ItemTextFields";
 import { DerivationRootContext, derivationOf, itemEditAt, useDerivationRoot, type ItemTarget } from "../../processAuthoring/draft/itemEdits";
 import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
-import { useDefinitionCheck, type DefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
+import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { carrying, carrySession, openedSession, placementsOf, type Placements } from "../model/carriedCopies";
@@ -258,7 +259,12 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
             <h3 id={headingId} className="app-title text-sm font-semibold">{t("workflows.edit.changes")}</h3>
             <WorkflowChangeList changes={changes} before={base.content} after={draft} catalogue={catalogue} />
-            {problems.general.length > 0 ? <ul className="app-error-text space-y-0.5 text-xs">{problems.general.map((problem) => <li key={problem}>{problem}</li>)}</ul> : null}
+            {problems.general.length > 0 ? (
+              <ul className="app-error-text space-y-0.5 text-xs">
+                {/* A new process schema has no step yet: said as what to do, never as the validator's words. */}
+                {problems.general.map((problem, index) => <li key={index}>{definitionPath(problem) === "steps" ? t("workflows.edit.noSteps") : definitionProblemText(problem, t)}</li>)}
+              </ul>
+            ) : null}
           </section>
         </div>
       </div>
