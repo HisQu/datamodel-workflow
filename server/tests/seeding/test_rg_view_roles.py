@@ -27,9 +27,9 @@ if TYPE_CHECKING:
 RG = Path(__file__).resolve().parents[2] / "seed" / "rg"
 ITEM = "01a1a52c-5cd0-79f9-abe8-a30d5fd8a645"
 BASELINE = "616c19fd8ae70a177361c42991d18a234912f29e"
-ROLE_LINE = (
-    b'    "roles": {\n      "statement": ["https://hisqu.de/fco#ExtractedContent"]\n    },\n'
-)
+# The recorded old revision's own bytes: the seed item moves on (the document view's fields), the
+# revision the targeted load replaces does not.
+OLD_REVISION = Path(__file__).with_name("rg-abox-view-616c19f.json")
 
 
 def test_rg_profile_projects_statement_members_sources_and_anchors_without_parts() -> None:
@@ -66,9 +66,9 @@ def test_rg_targeted_profile_load_checks_the_old_revision_before_writes(
     target = read_process_seed(RG / "view-profile")
     (item,) = target.items
     assert target.layers[0].replaces == {ITEM: BASELINE}
-    # Reconstruct the exact pre-change artifact; its independently recorded blob
-    # prevents this fixture silently becoming a different old revision.
-    old = item.content.replace(ROLE_LINE, b"")
+    # The exact pre-change artifact; its independently recorded blob prevents this
+    # fixture silently becoming a different old revision.
+    old = OLD_REVISION.read_bytes()
     assert git_blob_id(old) == BASELINE
     if edited:
         old = old.replace(b'"RG view profile"', b'"Fictional edited profile"')

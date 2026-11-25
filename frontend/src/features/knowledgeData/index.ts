@@ -11,13 +11,15 @@ export { proposalPath } from "./extractions/proposalPath";
 export { default as ABoxView } from "./abox/ABoxView";
 export { proposedStatements, type UnrecordedInstanceData } from "./abox/aboxViewModel";
 /** How the instance-data view lays statements out, for the regest's sections drawn from the same layout (C-B7 AB-5). */
-export { absorbNamedIndividuals, classesAbove, describeStatement, groupIndividuals, isEvidenceIndividual, layOutStatement, mostSpecificClasses, NO_VIEW_PROFILE, type AboxViewProfile, type EntityGroupShape, type Individual, type ShownStatement, type StatementCardShape, type StatementLayout, viewProfileOf } from "./abox/aboxViewModel";
+export { absorbNamedIndividuals, classesAbove, describeStatement, groupIndividuals, isEvidenceIndividual, layOutStatement, mostSpecificClasses, nestSaid, NO_VIEW_PROFILE, type AboxViewProfile, type EntityGroupShape, type Individual, type ShownStatement, type StatementCardShape, type StatementLayout, viewProfileOf } from "./abox/aboxViewModel";
 /** A term a statement uses, opening on the Data model beside (F75). */
 export { default as TermLink } from "./abox/TermLink";
 /** Shared property/value presentation; each data adapter retains its own semantics. */
 export { default as StatementRow } from "./abox/StatementRow";
 /** How a statement's dates and amounts read as one value, by the project's profile. */
 export type { StatementReferences, ValueReadings } from "./abox/StatementSummary";
+export { DescriptionRows } from "./abox/StatementSummary";
+export { useCardMore } from "./abox/useCardMore";
 /** A date as one date, for each text's date in the regest's heads (Daniel's viewer). */
 export { readDate, type ReadDate } from "./abox/valueReadings";
 export type { NestedDescription, StatementDescription } from "./abox/aboxViewModel";

@@ -1,0 +1,136 @@
+/* A mark under the words, the one style of the document page (Daniel's regest viewer, 23 Nov): a strip as wide as the
+   words, holding a thin line in the kind's colour broken by a chip naming the kind. A chip wider than its words still
+   shows whole, centred. Elsewhere a chip alone names a kind as the marks do. */
+.app-mark {
+  position: absolute;
+  height: 20px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.app-mark-line {
+  position: absolute;
+  inset-inline: 0;
+  top: 8px;
+  height: 4px;
+  border-radius: 2px;
+  /* A declared colour as the theme can draw it: a dark theme mixes it toward its text (`--app-mark-stroke`), so the
+     stroke keeps WCAG's 3:1 for non-text marks on its surface (review of 25 Nov: purple measured 2.42:1 on dark). */
+  background: color-mix(in srgb, var(--mark-color) var(--app-mark-stroke), var(--app-text));
+}
+
+.app-mark-chip {
+  font: 600 11px/16px system-ui, sans-serif;
+  padding: 0 5px;
+  border: 1px solid var(--mark-color);
+  border-radius: 5px;
+  /* The kind's colour, drawn toward the theme's text so 11 px lettering reads on every surface. */
+  color: color-mix(in srgb, var(--mark-color) 60%, var(--app-text));
+  background: var(--app-surface);
+  white-space: nowrap;
+}
+
+/* A term named in a chip reads in the chip's colour, not a link's. */
+.app-mark-chip a {
+  color: inherit;
+}
+
+.app-mark > .app-mark-chip {
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  transform: translateX(calc(-50% + var(--chip-shift, 0px)));
+}
+
+.app-mark:hover > .app-mark-chip,
+.app-mark-highlighted > .app-mark-chip {
+  background: color-mix(in srgb, var(--app-accent) 22%, var(--app-surface));
+}
+
+.app-mark:focus-visible {
+  outline: 2px solid var(--app-focus-ring);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.app-mark-refused > .app-mark-chip {
+  outline: 2px solid var(--app-danger);
+}
+
+/* A line's room for its own marks' lanes (AnnotationTextEditor): a zero-width strut, as tall as the line and its lanes,
+   after the line's first piece, so a line without marks keeps the text's own spacing. */
+[data-annotation-source][style*="--line-room"]::after {
+  content: "";
+  display: inline-block;
+  width: 0;
+  height: var(--line-room);
+  vertical-align: top;
+}
+
+/* A statement card's kind as Daniel's card head shows it: filled in its family's colour; a conclusion's dashed. */
+.app-mark-chip-filled,
+.app-mark-chip-filled * {
+  background: var(--mark-color);
+  border-color: var(--mark-color);
+  color: #fff;
+}
+
+.app-mark-chip-inferred {
+  border-style: dashed;
+}
+
+/* A statement card (Daniel's `.stmt`): a box edged on its leading side in its family's colour; a conclusion's dashed. */
+.app-statement-card {
+  border: 1px solid var(--app-border);
+  border-inline-start: 3px solid var(--mark-color, var(--app-border));
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: var(--app-surface);
+  /* A long Latin word or role breaks inside a narrow card rather than crossing its edge (visual review, 25 Nov). */
+  overflow-wrap: anywhere;
+}
+
+.app-statement-card-inferred {
+  border-inline-start-style: dashed;
+}
+
+/* A row's key starts with a capital (Daniel's `key`: the data model's label, capitalized). */
+.app-row-key::first-letter {
+  text-transform: uppercase;
+}
+
+/* A row's key is a term: it keeps the row's colour and reads as a link by its dotted line (Daniel's term cue). */
+.app-row-key a {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* The tag before a text's own date (Daniel's "Quelle"). */
+.app-source-tag {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--app-border);
+  border-radius: 3px;
+  padding: 0 5px;
+}
+
+/* A card's own "more", at the end of its head (Daniel's `.more`). */
+.app-more-button {
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  color: var(--app-text-muted);
+  background: var(--app-surface);
+}
+
+/* A card's own words, under its head (Daniel's `.quote`): the card stands below the text (Johannes, 25 Nov 02:23). */
+.app-statement-quote {
+  margin: 0.25rem 0;
+  padding: 0.125rem 0.5rem;
+  border-left: 3px solid var(--app-border);
+}

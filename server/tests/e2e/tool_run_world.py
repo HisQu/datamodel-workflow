@@ -69,13 +69,18 @@ def _receive_until(
     connector: WebSocketTestSession, message_type: str, seen: list[str]
 ) -> dict[str, JsonValue]:
     """The next `message_type` from the server; each message it skips is named in `seen`, which
-    the stage's log prints if the server ends the socket first."""
+    the stage's log prints if the server ends the socket first, with its close code, and each
+    `error` frame as it comes."""
     while True:
         try:
             received: dict[str, JsonValue] = connector.receive_json()
-        except Exception:
-            print(f"The connector's socket ended; it had received {seen}.")  # noqa: T201
+        except Exception as ended:
+            code, reason = getattr(ended, "code", None), getattr(ended, "reason", "")
+            ended_by = f"code {code}, {reason!r}"
+            print(f"The connector's socket ended ({ended_by}); it had received {seen}.")  # noqa: T201
             raise
+        if received["type"] == "error":
+            print(f"The server sent an error frame: {received}")  # noqa: T201
         seen.append(str(received["type"]))
         if received["type"] == message_type:
             return received

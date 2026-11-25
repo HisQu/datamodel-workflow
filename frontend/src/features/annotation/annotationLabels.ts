@@ -2,11 +2,8 @@ import { fnv1a32 } from "../../shared/hashing/fnv1a";
 
 export interface AnnotationLabelOption {
   name: string;
-  backgroundColor: string;
-  textColor: string;
-  borderColor: string;
-  ringColor: string;
-  barColor: string;
+  /** The kind's colour: its marks' line and chip border; the chip's text is this mixed toward the theme's text. */
+  color: string;
 }
 
 /** Where a label list's colours start, and how far apart its labels' hues lie: the golden angle,
@@ -15,14 +12,7 @@ const FIRST_HUE = 210;
 const GOLDEN_ANGLE = 137.508;
 
 function optionOfHue(name: string, hue: number): AnnotationLabelOption {
-  return {
-    name,
-    backgroundColor: `hsl(${hue} 82% 94%)`,
-    textColor: `hsl(${hue} 72% 24%)`,
-    borderColor: `hsl(${hue} 70% 78%)`,
-    ringColor: `hsl(${hue} 72% 70%)`,
-    barColor: `hsl(${hue} 72% 46%)`,
-  };
+  return { name, color: `hsl(${hue} 72% 46%)` };
 }
 
 /**

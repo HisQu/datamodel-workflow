@@ -69,7 +69,8 @@ def worked_example(name: str) -> WorkedExample:
     texts = tuple(str(graph.value(part, C4O.hasContent)) for part in parts)
     assert list(texts) == example["input_text"].splitlines(), "the parts are the entry's lines"
     anchored = sorted(set(graph.subjects(OA.hasTarget, None)), key=str)
-    referred = {*anchored, *parts, vita}
+    # A run is referred to by what it generated, not repeated in each: a statement keeps its link.
+    referred = {*anchored, *parts, vita, *graph.objects(None, PROV.wasGeneratedBy)}
 
     def own(root: Node) -> tuple[tuple[Node, Node, Node], ...]:
         found, todo, seen = [], [root], {root}

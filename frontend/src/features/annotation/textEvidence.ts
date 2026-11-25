@@ -13,6 +13,8 @@ export interface EvidenceMark {
   readonly label?: string;
   /** What its bar's colour follows, the same in every language, such as its statement's kind (a class IRI). */
   readonly tone?: string;
+  /** Its bar's colour as the project's view gives its family (`#rrggbb`); absent, its tone's own. */
+  readonly colour?: string;
 }
 
 /**

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, viewProfileOf } from "../../../knowledgeData";
+import { documentEntities } from "./entities/regestEntities";
 import RegestSections from "./RegestSections";
 import { regestParts } from "./regestParts";
 
@@ -47,14 +48,16 @@ it("draws the profile's entity cards from the regest's lines: words reached thro
   try {
     await act(async () => {
       root.render(createElement(RegestSections, {
-        document: DOCUMENT, lines, conclusions: [], labels: new Map([["r#3", "#1 Provision"]]), numbers: new Map([["r#3", 1]]),
+        lines, conclusions: [], labels: new Map([["r#3", "#1 Provision"]]), numbers: new Map([["r#3", 1]]),
         focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() },
-        profile: PROFILE, cards: new Map([["commit", null]]), individuals, placement, askInProject: undefined, extra: undefined, readings: undefined,
+        profile: PROFILE, cards: new Map([["commit", null]]), groups: documentEntities({ document: DOCUMENT, lines, individuals, placement, profile: PROFILE, parentsOf: () => [] }), askInProject: undefined, extra: undefined, readings: undefined,
       }));
       await Promise.resolve();
     });
     const card = container.querySelector("#regest-entities li");
-    expect(card?.querySelector("p")?.textContent).toBe("Ortwin Fabelmann");
+    // Its name, then its kind as its group gathers it (Daniel's `entity_kind` chip).
+    expect(card?.querySelector("p .app-title")?.textContent).toBe("Ortwin Fabelmann");
+    expect(card?.querySelector("p .app-mark-chip")?.textContent).toBe("Person");
     // Statements in reading order, as Daniel's card lists them: the relation's words come before the claim's.
     expect([...(card?.querySelectorAll("dd button") ?? [])].map((button) => button.textContent)).toEqual(["Ortwin Fabelmann", "d.", "incardinatedIn", "#1 Provision"]);
     expect(container.querySelector("#regest-conclusions")).toBeNull();

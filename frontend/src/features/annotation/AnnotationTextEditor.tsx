@@ -19,11 +19,16 @@ import AnnotationSpanList, { AnnotationTooltipText } from "./AnnotationSpanList"
 import { useTextEvidence, type EvidenceLayer } from "./textEvidence";
 import {
   ANNOTATION_LABEL_FONT_PX,
-  getAnnotationLabelColorStyle,
-  getAnnotationLabelDisplayName,
+  chipWidth,
   getTextOffsetWithinContainer,
+  markColorStyle,
   splitAnnotationTextSegments,
 } from "./annotationLabelLayout";
+
+/** A mark's lane: its 20 px strip and 2 px between lanes, as Daniel's viewer stacks them. */
+const MARK_LANE_PX = 22;
+/** Between the words and their first lane. */
+const MARK_OFFSET_PX = 2;
 
 export interface EditableAnnotationEntity extends AnnotationEntityLike {
   id: string;
@@ -52,6 +57,8 @@ interface AnnotationTextEditorProps {
    * span with a note takes focus, to show the note. Statement bars follow their evidence focus.
    */
   editable?: boolean;
+  /** Read-only marks that choose their span (`onSelectAnnotation`), as the list beside the text shows it. */
+  linked?: boolean;
   selectedId?: string | null;
   emptyText?: string;
   selectLabel: string;
@@ -87,6 +94,7 @@ export default function AnnotationTextEditor({
   labelOptions = [],
   labelNames,
   editable = false,
+  linked = false,
   selectedId = null,
   emptyText,
   selectLabel,
@@ -101,6 +109,8 @@ export default function AnnotationTextEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
   const tooltip = useAnchoredTooltip<ReadonlyArray<SpannedAnnotationEntity<EditableAnnotationEntity>>>();
+  // The spans pointed at or chosen: their words get the highlight behind them, their chips the highlight colour.
+  const pointed = new Set([...(tooltip.shown?.content ?? []).map((span) => span.id), ...(selectedId ? [selectedId] : [])]);
   const noteIdPrefix = useId();
   const [pieces, setPieces] = useState<Array<AnnotationSpanLane<EditableAnnotationEntity>>>([]);
   const focusedBar = useRef<HTMLElement | null>(null);
@@ -148,22 +158,25 @@ export default function AnnotationTextEditor({
       if (!active) return;
       width = container.clientWidth;
       const sources = [...container.querySelectorAll<HTMLElement>("[data-annotation-source]")];
-      sources.forEach((source) => { source.style.paddingBottom = "0px"; source.style.lineHeight = ""; });
+      for (const source of sources) source.style.removeProperty("--line-room");
+      container.style.lineHeight = "";
+      container.style.marginTop = "";
+      container.style.paddingBottom = "";
       const style = getComputedStyle(container);
+      // The text's own leading (`leading-8`) where the style reads none, as in a test's document.
+      const leading = Number.parseFloat(style.lineHeight) || 32;
       const context = document.createElement("canvas").getContext("2d");
-      if (context) context.font = `600 ${ANNOTATION_LABEL_FONT_PX}px ${style.fontFamily}`;
+      // The chip's own font (`.app-mark-chip`), as Daniel's viewer sets it.
+      if (context) context.font = `600 ${ANNOTATION_LABEL_FONT_PX}px system-ui, sans-serif`;
       const measure = context === null ? null : (text: string) => context.measureText(text).width;
-      // Padding a word changes only vertical positions. Remeasure after reserving each line's lanes.
+      // Each line takes the room its own lanes need, as in Daniel's viewer (contract of 25 Nov): the first piece of the
+      // line carries a zero-width strut as tall as the line and its lanes (`marks.css`), so the text still flows as one
+      // paragraph and no word moves sideways. Where a line starts inside a word that wraps, no piece can carry it: then
+      // the room is reserved once for the whole text, as its line spacing. Reserving changes only vertical positions:
+      // the lanes are measured again after it.
       for (let pass = 0; pass < 2; pass++) {
         const box = container.getBoundingClientRect();
         const measured: Array<Omit<AnnotationSpanLane<EditableAnnotationEntity>, "lane">> = [];
-        const sourceLines = new Map<HTMLElement, number[]>();
-        for (const source of sources) {
-          const range = document.createRange();
-          if (source.firstChild === null) continue;
-          range.selectNodeContents(source.firstChild);
-          sourceLines.set(source, [...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top - box.top)));
-        }
         for (const annotation of entities) {
           const lines = new Map<number, { left: number; right: number; bottom: number }>();
           let offset = 0;
@@ -189,11 +202,14 @@ export default function AnnotationTextEditor({
             }
             offset += length;
           }
-          const name = labelNames?.get(annotation.type) ?? annotation.type;
-          // Every bar's label, a statement's too, is shortened the one way to fit its line's bar (#209).
+          // Each line's mark names its kind whole, as Daniel's viewer does.
+          const label = labelNames?.get(annotation.type) ?? annotation.type;
+          const chip = chipWidth(label, measure);
           for (const [top, bounds] of lines) {
-            const label = getAnnotationLabelDisplayName(name, annotation.value, measure === null ? null : { width: bounds.right - bounds.left, measure });
-            measured.push({ annotation, top, ...bounds, label });
+            // A chip wider than its words stays within the text at its edges.
+            const start = (bounds.left + bounds.right - chip) / 2;
+            const shift = Math.max(-start, Math.min(0, box.width - start - chip));
+            measured.push({ annotation, top, ...bounds, label, chip, shift });
           }
         }
         const packed = assignAnnotationSpanLanes(measured);
@@ -203,15 +219,29 @@ export default function AnnotationTextEditor({
           setPieces(packed);
           break;
         }
-        for (const source of sources) {
-          const tops = sourceLines.get(source) ?? [];
-          const lanes = packed.filter((piece) => tops.includes(piece.top));
-          if (lanes.length === 0) continue;
-          const reserve = (Math.max(...lanes.map((piece) => piece.lane)) + 1) * 20 + 6;
-          source.style.paddingBottom = `${reserve}px`;
-          // A long token can wrap inside its inline box; each internal line needs the same space.
-          if (tops.length > 1) source.style.lineHeight = `${Number.parseFloat(style.lineHeight) + reserve}px`;
+        if (packed.length === 0) {
+          setPieces(packed);
+          break;
         }
+        const lanesAt = new Map<number, number>();
+        for (const piece of packed) lanesAt.set(piece.top, Math.max(lanesAt.get(piece.top) ?? 0, piece.lane + 1));
+        const starts = new Map<number, HTMLElement>();
+        for (const source of sources) {
+          const rect = source.getClientRects()[0];
+          if (rect === undefined || rect.width <= 0) continue;
+          const top = Math.round(rect.top - box.top);
+          if (!starts.has(top)) starts.set(top, source);
+        }
+        const firsts = [...lanesAt].map(([top, lanes]) => ({ lanes, first: [...starts].find(([start]) => Math.abs(start - top) < 2)?.[1] }));
+        if (firsts.every(({ first }) => first !== undefined)) {
+          for (const { lanes, first } of firsts) first?.style.setProperty("--line-room", `${String(leading + lanes * MARK_LANE_PX + MARK_OFFSET_PX)}px`);
+          continue;
+        }
+        const reserve = Math.max(...lanesAt.values()) * MARK_LANE_PX + MARK_OFFSET_PX;
+        container.style.lineHeight = `${String(leading + reserve)}px`;
+        // A line's added room sits half above its words: the first line's half goes, the last line's lanes get theirs.
+        container.style.marginTop = `${String(-reserve / 2)}px`;
+        container.style.paddingBottom = `${String(reserve / 2)}px`;
       }
     };
     layout();
@@ -240,7 +270,7 @@ export default function AnnotationTextEditor({
     annotation: SpannedAnnotationEntity<EditableAnnotationEntity>
   ) => {
     event.stopPropagation();
-    if (editable) {
+    if (editable || linked) {
       onSelectAnnotation?.(annotation.id);
     }
   };
@@ -324,11 +354,10 @@ export default function AnnotationTextEditor({
         onClick={(event) => { onSelectAnnotation?.(null); textEvidence.select(event.target); }}
         {...textEvidence.followProps}
         onMouseUp={handleMouseUp}
-        className={classNames("app-text relative whitespace-pre-wrap break-words text-sm leading-8", framed ? "app-card-muted min-h-20 p-4" : "py-1")}
+        className={classNames("app-text relative whitespace-pre-wrap break-words text-base leading-8", framed ? "app-card-muted min-h-20 p-4" : "py-1")}
       >
         {segments.length > 0 ? (
           renderSegments.map((segment) => {
-            const selectedAnnotation = segment.annotations.find((annotation) => annotation.id === selectedId);
             const { className: followedClass, ...followed } = textEvidence.segmentProps(segment.start);
             return (
               <span
@@ -338,9 +367,8 @@ export default function AnnotationTextEditor({
                 onClick={(event) => { selectMostSpecificAnnotation(event, segment.annotations); }}
                 {...(segment.annotations.length > 0 ? tooltip.hoverProps(segment.annotations) : {})}
                 className={classNames(
-                  !/[\r\n]/.test(segment.text) && "inline-block max-w-full align-baseline",
                   followedClass, editable && segment.annotations.length > 0 && "cursor-pointer",
-                  selectedAnnotation && "rounded-sm outline outline-2 outline-blue-500",
+                  segment.annotations.some((annotation) => pointed.has(annotation.id)) && "app-evidence-highlighted",
                 )}
               >{segment.text}</span>
             );
@@ -355,22 +383,20 @@ export default function AnnotationTextEditor({
           const mark = annotation.unlisted ? evidence?.marks.find((mark) => mark.start === annotation.start && mark.end === annotation.end && mark.label === annotation.type) : undefined;
           const keys = mark === undefined ? [] : [mark.key];
           const selected = selectedId === annotation.id || (mark !== undefined && evidence?.selected.has(mark.key));
-          const highlighted = selected || (mark !== undefined && evidence?.highlighted.has(mark.key));
-          const interactive = editable || mark !== undefined || noteIdOf(annotation) !== undefined;
-          const content = <>
-            <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1 rounded-sm" style={{ backgroundColor: option.barColor }} />
-            <span className="absolute inset-x-0 top-0 box-border truncate rounded-sm border px-1 py-0.5 text-[11px] font-semibold leading-none shadow-sm ring-1" style={getAnnotationLabelColorStyle(option)}>{label}</span>
-          </>;
-          const style = { left: piece.left, width: piece.right - piece.left, top: piece.bottom + 5 + lane * 20, height: 18 };
-          const className = classNames("absolute z-10 select-none appearance-none border-0 bg-transparent p-0", interactive && "cursor-pointer", highlighted && "rounded-sm outline outline-2 outline-blue-500", !highlighted && (annotation.problems?.length ?? 0) > 0 && "outline outline-2 outline-[var(--app-danger)]");
+          const highlighted = selected || pointed.has(annotation.id) || (mark !== undefined && evidence?.highlighted.has(mark.key));
+          const interactive = editable || linked || mark !== undefined || noteIdOf(annotation) !== undefined;
+          // One mark style for the document page, a statement's (a button) and an annotation's alike.
+          const content = <><span aria-hidden="true" className="app-mark-line" /><span className="app-mark-chip">{label}</span></>;
+          const style = { ...markColorStyle(option), "--chip-shift": `${String(piece.shift ?? 0)}px`, left: piece.left, width: piece.right - piece.left, top: piece.bottom + MARK_OFFSET_PX + lane * MARK_LANE_PX };
+          const className = classNames("app-mark z-10 select-none appearance-none", interactive && "cursor-pointer", highlighted && "app-mark-highlighted", (annotation.problems?.length ?? 0) > 0 && "app-mark-refused");
           const hover = tooltip.hoverProps([annotation]);
-          if (!interactive) return <span key={`${annotation.id}-${continuation}`} aria-hidden="true" style={style} className={className} {...hover}>{content}</span>;
+          if (!interactive) return <span key={`${annotation.id}-${continuation}`} data-annotation-id={annotation.id} aria-hidden="true" style={style} className={className} {...hover}>{content}</span>;
           return <button
             key={`${annotation.id}-${continuation}`} type="button"
             data-annotation-id={annotation.id}
             data-annotation-control={editable ? "true" : undefined}
             aria-label={describe(annotation)} aria-describedby={noteIdOf(annotation)}
-            aria-pressed={mark === undefined ? undefined : Boolean(selected)}
+            aria-pressed={mark !== undefined || linked ? Boolean(selected) : undefined}
             style={style} className={className}
             {...hover}
             {...tooltip.focusProps([annotation])}

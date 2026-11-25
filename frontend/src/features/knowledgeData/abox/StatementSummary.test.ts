@@ -198,18 +198,18 @@ it("reads a statement as Daniel's card when the profile shapes one: number, kind
     expect(head?.textContent).toContain("#4");
     expect(head?.textContent).toContain("Petition");
     expect(head?.textContent).not.toContain("Factoid");
-    // Usability round 5 (4 Nov), P2: "Nearly every card still opens with the row label 'has participation'"; who
-    // takes part reads "X as role" under no property label, which the technical level names, as it shows structure.
+    // Contract of 25 Nov (Daniel's card): who takes part, one line each, under the data model's own label ("Hat
+    // Beteiligung"), each by name alone; the participant's kind is its entity card's (it replaces usability round 5).
     const labels = () => [...container.querySelectorAll("dt")].map((term) => term.textContent);
-    expect(labels()).not.toContain("has participation");
+    expect(labels()).toContain("has participation");
     const participants = [...container.querySelectorAll("dd")].find((detail) => detail.textContent.includes(" as "));
-    expect(participants?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
+    expect(participants?.textContent).toBe("Ortwin Fabelmann as Petitioner");
     expect(container.textContent).not.toContain("Participation");
     expect(labels()).toContain("has date");
 
     await act(async () => { root.render(createElement(DetailLevelContext.Provider, { value: "technical" }, createElement(StatementSummary, { layout: laidOut(withActor, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 4, shape }))); await Promise.resolve(); });
     const named = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
-    expect(named?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
+    expect(named?.textContent).toBe("Ortwin Fabelmann as Petitioner");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -256,7 +256,7 @@ it("reads a date as one date and an amount as one amount by the profile, keeping
   const root = createRoot(container);
   try {
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dated, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null, readings })); await Promise.resolve(); });
-    expect(container.textContent).toContain("Mar 1, 1452 (Julian calendar)");
+    expect(container.textContent).toContain("1 Mar 1452 (Julian calendar)");
     expect(container.textContent).toContain("8 marks of silver");
     expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).not.toContain("date (XSD)");
     expect(container.textContent).not.toContain("---01");
@@ -312,10 +312,10 @@ it("shows a date's raw rows under its reading at the technical level", async () 
   };
   try {
     await show("details");
-    expect(container.textContent).toContain("Mar 1, 1452");
+    expect(container.textContent).toContain("1 Mar 1452");
     expect(container.textContent).not.toContain("---01");
     await show("technical");
-    expect(container.textContent).toContain("Mar 1, 1452");
+    expect(container.textContent).toContain("1 Mar 1452");
     expect(container.textContent).toContain("---01");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
@@ -334,7 +334,7 @@ it("reads a statement that is itself a date as one date, under its number and ki
   try {
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dateOnly, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 7, shape: null, readings })); await Promise.resolve(); });
     expect(container.querySelector("p")?.textContent).toContain("#7");
-    expect(container.textContent).toContain("Apr 29, 1458");
+    expect(container.textContent).toContain("29 Apr 1458");
     expect(container.textContent).not.toContain("---29");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
@@ -359,10 +359,10 @@ it("names a role the data describes by its class, not with 'as', so a person isn
   const root = createRoot(container);
   try {
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(provided, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
-    // Who takes part stands under no property label (usability round 5), so the line is found by its participant.
+    // The line is found by its participant; the benefice stands on a line of its own under the person (S3).
     const participants = [...container.querySelectorAll("dd")].find((detail) => detail.textContent.includes("Ortwin Fabelmann"));
     expect(participants?.textContent).toContain("Ortwin Fabelmann");
-    expect(participants?.textContent).toContain("· Benefice: chapel of St Mary");
+    expect(participants?.textContent).toContain("Ortwin FabelmannBenefice: chapel of St Mary");
     expect(participants?.textContent).not.toContain(" as ");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
@@ -389,10 +389,10 @@ it("words a role the data gives as an individual by the profile's role words, in
   try {
     await i18n.changeLanguage("en");
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(provided, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
-    expect(participantLine()).toBe("Ortwin Fabelmann UnlistedClass as petitioner for chapel of St Mary");
+    expect(participantLine()).toBe("Ortwin Fabelmann as petitioner for chapel of St Mary");
     await i18n.changeLanguage("de");
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(provided, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
-    expect(participantLine()).toBe("Ortwin Fabelmann UnlistedClass als Bittsteller um chapel of St Mary");
+    expect(participantLine()).toBe("Ortwin Fabelmann als Bittsteller um chapel of St Mary");
   } finally {
     await i18n.changeLanguage("en");
     await act(async () => { root.unmount(); await Promise.resolve(); });

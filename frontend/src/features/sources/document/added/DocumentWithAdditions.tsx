@@ -1,9 +1,10 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
+import { listDocumentQuestions, type DocumentQuestion } from "../../../../api/content/documentQuestionsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
-import { getRegest, type RegestAnchor } from "../../../../api/knowledgeData/regestApi";
+import { getRegest, type RecordedResult, type RegestAnchor } from "../../../../api/knowledgeData/regestApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 import { isAllowed } from "../../../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../../../projects/projectContext";
@@ -15,6 +16,7 @@ import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import { FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
+import SegmentedControl from "../../../../ui/navigation/SegmentedControl";
 import type { AnnotationLabelOption } from "../../../annotation/annotationLabels";
 import { groupByDocument } from "../../../annotation/annotationPlacement";
 import { useLabelListNames } from "../../../annotation/useLabelListNames";
@@ -28,6 +30,9 @@ import { regestDocument } from "../regest/regestProjection";
 import TextWithStatements from "../regest/TextWithStatements";
 import { DocumentPresentation, loadPresentation } from "../../../presentation";
 import { DetailLevelContext } from "../../../knowledgeData";
+import ConnectedQuestions from "../representations/ConnectedQuestions";
+import { availableRepresentations, type Representation } from "../representations/documentRepresentations";
+import { useRepresentationChoice } from "../representations/useRepresentationChoice";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
 import { documentActivity } from "./documentActivity";
@@ -66,6 +71,8 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   }, [projectId, documentId, shown]);
   const { state, reload, refresh } = useLoad(load);
   // The project's own page for the document, apart: a failure there leaves DMW's own view.
+  // The questions apart too: a failure there leaves the text and its data (it says so in the control row).
+  const questionsLoad = useLoad(useCallback((signal: AbortSignal) => listDocumentQuestions(projectId, documentId, signal), [projectId, documentId]));
   const presentation = useLoad(useCallback((signal: AbortSignal) => loadPresentation(projectId, shown, signal), [projectId, shown]));
   const refreshPresentation = presentation.refresh;
   // A Thread about this document moved (a render, an acceptance): read what it shows again.
@@ -81,7 +88,6 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     refreshPresentation();
   }, [activity, refresh, refreshPresentation]);
   const [showAll, setShowAll] = useState(false);
-  const [chosenSet, setChosenSet] = useState<string | null>(null);
   const [opened, setOpened] = useState<OpenedSet | null>(null);
   const projects = useProjects();
   const mayPropose = isAllowed(chosenProjectDecision(projects, "propose_change"));
@@ -89,10 +95,18 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const loaded = state.status === "loaded" ? state.value : null;
   const annotations = loaded?.annotations ?? NO_ANNOTATIONS;
   // A set on another version of the document can't be drawn on this text; it is listed instead.
-  const { drawable, chosen } = useMemo(() => {
-    const onThisVersion = annotations.filter((item) => item.set.document === shown && (showAll || isShownFirst(item.state)));
-    return { drawable: onThisVersion, chosen: onThisVersion.find((item) => item.identity === chosenSet) ?? onThisVersion[0] ?? null };
-  }, [annotations, shown, showAll, chosenSet]);
+  const drawable = useMemo(
+    () => annotations.filter((item) => item.set.document === shown && (showAll || isShownFirst(item.state))),
+    [annotations, shown, showAll],
+  );
+  const accepted = loaded?.projection.results ?? NO_RESULTS;
+  const questions = questionsLoad.state.status === "loaded" ? questionsLoad.state.value : NO_QUESTIONS;
+  // Statements where there are any, else annotations, the other one click away, the choice remembered (document-view.md §1).
+  const available = availableRepresentations({ statements: accepted.length > 0, annotations: drawable.length > 0, questions: questions.length > 0 });
+  const representation = useRepresentationChoice(projectId, available);
+  const { shown: showing, target: address, setTarget } = representation;
+  // The set on screen is the address's, so a shared address opens the same one.
+  const chosen = drawable.find((item) => item.identity === address.set) ?? drawable[0] ?? null;
   const labels = useLabelListNames(chosen?.set.label_list ?? null);
   const drawn = useMemo(
     () => (chosen === null ? null : {
@@ -102,7 +116,6 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     }),
     [chosen, shown, labels],
   );
-  const accepted = loaded?.projection.results ?? [];
   const projected = useMemo(() => loaded === null ? null : regestDocument(loaded.projection, document), [loaded, document]);
 
   if (opened !== null) {
@@ -126,60 +139,72 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const target = chosen?.target ?? null;
   const editable = target?.kind === "item" && mayPropose ? target : null;
   const resultSources = [...inRegest];
-  const ownView = loaded === null || projected === null ? null : <TextWithStatements
+  // A selection in the text asks with the data on screen: the annotation set, or the statements' one result.
+  const askWith = showing === "annotations" && chosen !== null ? { reference: chosen.key, name: t("chatReferences.annotations") }
+    : showing === "statements" && resultSources.length === 1 ? { reference: resultSources[0] ?? "", name: t("chatReferences.statements") } : null;
+  const setControls = showing !== "annotations" || chosen === null ? null : (
+    <>
+      {drawable.length > 1 ? (
+        <select className={`${FORM_SELECT_CLASS} !w-auto`} aria-label={t("sources.document.added.annotations")} value={chosen.identity} onChange={(event) => { setTarget({ set: event.target.value }); }}>
+          {drawable.map((item) => <option key={item.identity} value={item.identity}>{setName(item, t)}</option>)}
+        </select>
+      ) : null}
+      {isShownFirst(chosen.state) ? null : <CurationStateBadge state={chosen.state} />}
+      <AskInChatButton projectId={projectId} subject={{ reference: chosen.key, name: t("chatReferences.annotations") }} />
+      {editable === null ? null : (
+        <AppButton size="xs" variant="ghost" onClick={() => { setOpened({ reference: editable.reference, name: editable.name, set: chosen.set }); }}>{t("sources.document.added.edit")}</AppButton>
+      )}
+      <TargetLink target={chosen.target} />
+      {chosen.target.kind === "result" ? <OpenReview source={chosen.target.source} state={chosen.state} review={chosen.target.review} /> : null}
+    </>
+  );
+  const resultLinks = showing !== "statements" ? null : resultSources.map((source, index) => (
+    <WorkspaceLink key={source} route={proposalPath(source)} placement="content" className="app-link text-xs" title={t("sources.document.added.openResultHint")}>
+      {resultSources.length === 1 ? t("sources.document.added.openResult") : t("sources.document.added.openResultNumbered", { number: index + 1 })}
+    </WorkspaceLink>
+  ));
+  const label = (key: Representation) => t(`sources.document.added.${key}`);
+  // One control for what shows beside the text, then what belongs to it; with one representation, its name.
+  const controls = available.length === 0 && questionsLoad.state.status !== "failed" ? null : (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      {available.length > 1 || (showing === null && available.length > 0)
+        ? <SegmentedControl<Representation> label={t("sources.document.added.representation")} size="small" options={available.map((key) => ({ key, label: label(key) }))} selected={showing} onSelect={representation.choose} />
+        : showing === null ? null : <span className="app-label text-xs">{label(showing)}</span>}
+      {setControls}
+      {resultLinks}
+      {questionsLoad.state.status === "failed" ? <LoadStatus state={questionsLoad.state} loadingLabel={t("sources.document.added.loading")} onRetry={questionsLoad.reload} compact /> : null}
+    </div>
+  );
+  const textView = loaded === null || projected === null ? null : <TextWithStatements
     document={projected.document}
     partNames={projected.names}
     project={projectId}
     results={accepted}
     annotations={drawn}
+    representation={showing ?? "annotations"}
+    after={showing === "questions" ? <ConnectedQuestions questions={questions} /> : undefined}
+    target={address.statement}
+    // A chosen record writes its representation too, so a shared address opens it whatever the reader chose before.
+    onTarget={(statement) => { setTarget({ shown: "statements", statement }); }}
+    span={address.span}
+    onSpan={(span) => { setTarget({ shown: "annotations", span }); }}
+    anchors={loaded.projection.anchors}
+    controls={controls}
     askInProject={projectId}
-    askWith={chosen === null ? null : { reference: chosen.key, name: t("chatReferences.annotations") }}
+    askWith={askWith}
     statementExtra={(statement) => <AnchorOutcomes anchors={loaded.projection.anchors.get(statement.key) ?? []} />}
   />;
   return (
     <div className="space-y-2">
       {state.status === "loaded" ? null : <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} compact />}
-      {chosen === null && resultSources.length === 0 && waiting === 0 ? null : (
-        // The results' links stand over the statements' column where there is one, else beside the set's actions (R1-04).
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm pane-lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            {chosen === null ? null : (
-              <>
-                {drawable.length > 1 ? (
-                  <select className={`${FORM_SELECT_CLASS} !w-auto`} aria-label={t("sources.document.added.annotations")} value={chosen.identity} onChange={(event) => { setChosenSet(event.target.value); }}>
-                    {drawable.map((item) => <option key={item.identity} value={item.identity}>{setName(item, t)}</option>)}
-                  </select>
-                ) : <span className="app-label text-xs">{t("sources.document.added.annotations")}</span>}
-                {isShownFirst(chosen.state) ? null : <CurationStateBadge state={chosen.state} />}
-                <AskInChatButton projectId={projectId} subject={{ reference: chosen.key, name: t("chatReferences.annotations") }} />
-                {editable === null ? null : (
-                  <AppButton size="xs" variant="ghost" onClick={() => { setOpened({ reference: editable.reference, name: editable.name, set: chosen.set }); }}>{t("sources.document.added.edit")}</AppButton>
-                )}
-                <TargetLink target={chosen.target} />
-                {chosen.target.kind === "result" ? <OpenReview source={chosen.target.source} state={chosen.state} review={chosen.target.review} /> : null}
-              </>
-            )}
-            {waiting === 0 ? null : (
-              // Folded, it says what is folded away, then the way to it: a state, not an instruction (#209 1.3). Bordered, so
-              // the way to the proposals reads as the button it is, not as bold text (usability round 6).
-              <>
-                {showAll ? null : <span className="app-text-muted text-xs">{t("sources.document.added.othersHidden", { count: waiting })}</span>}
-                <AppButton size="xs" variant="secondary" aria-pressed={showAll} onClick={() => { setShowAll(!showAll); }}>
-                  {t(showAll ? "sources.document.added.hideOthers" : "sources.document.added.showOthers")}
-                </AppButton>
-              </>
-            )}
-          </div>
-          {resultSources.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="app-label text-xs">{t("sources.document.added.statements")}</span>
-              {resultSources.map((source, index) => (
-                <WorkspaceLink key={source} route={proposalPath(source)} placement="content" className="app-link text-xs" title={t("sources.document.added.openResultHint")}>
-                  {resultSources.length === 1 ? t("sources.document.added.openResult") : t("sources.document.added.openResultNumbered", { number: index + 1 })}
-                </WorkspaceLink>
-              ))}
-            </div>
-          ) : null}
+      {waiting === 0 ? null : (
+        // Folded, it says what is folded away, then the way to it: a state, not an instruction (#209 1.3). Bordered, so
+        // the way to the proposals reads as the button it is, not as bold text (usability round 6).
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {showAll ? null : <span className="app-text-muted text-xs">{t("sources.document.added.othersHidden", { count: waiting })}</span>}
+          <AppButton size="xs" variant="secondary" aria-pressed={showAll} onClick={() => { setShowAll(!showAll); }}>
+            {t(showAll ? "sources.document.added.hideOthers" : "sources.document.added.showOthers")}
+          </AppButton>
         </div>
       )}
       {elsewhere.length === 0 && otherResults.length === 0 ? null : (
@@ -191,13 +216,15 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
       {presentation.state.status === "failed" ? <LoadStatus state={presentation.state} loadingLabel={t("sources.document.added.loading")} onRetry={presentation.reload} compact /> : null}
       {/* Until it is known whether the project has its own page, neither view shows: no flash of the other. */}
       {presentation.state.status === "loading" ? null : presentation.state.status === "loaded" && presentation.state.value !== null ? (
-        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose && loaded !== null} onRendered={refreshPresentation} ownView={ownView} />
-      ) : ownView}
+        <DocumentPresentation projectId={projectId} shown={shown} presentation={presentation.state.value} results={accepted} mayRender={mayPropose && loaded !== null} onRendered={refreshPresentation} ownView={textView} />
+      ) : textView}
     </div>
   );
 }
 
 const NO_ANNOTATIONS: readonly AddedAnnotations[] = [];
+const NO_RESULTS: readonly RecordedResult[] = [];
+const NO_QUESTIONS: readonly DocumentQuestion[] = [];
 const NO_STATEMENTS: readonly AddedStatements[] = [];
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_LABEL_OPTIONS: AnnotationLabelOption[] = [];

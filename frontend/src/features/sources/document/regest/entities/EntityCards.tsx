@@ -1,10 +1,10 @@
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../../annotation";
-import { mostSpecificClasses, TermLink, type EntityGroupShape } from "../../../../knowledgeData";
+import { DescriptionRows, TermLink, useCardMore, type EntityGroupShape, type NestedDescription } from "../../../../knowledgeData";
 import { orderedLabels, termName, type TermCards } from "../../../../ontology";
-import Chip from "../../../../../ui/feedback/Chip";
-import { chipClassName } from "../../../../../ui/styles/chipStyles";
 import { segmentDisplayName } from "../../documentNames";
+import { StatementChip, type StatementLinking } from "../StatementLinks";
 import TextFocusButton from "../TextFocusButton";
 import type { EntityCard, EntityGroup } from "./regestEntities";
 
@@ -12,13 +12,19 @@ interface EntityCardsProps {
   readonly groups: readonly EntityGroup<EntityGroupShape>[];
   /** "#n kinds" by statement key, as the statements' words carry it in the text. */
   readonly labelOf: (statementKey: string) => string;
-  /** Whether a line is a numbered statement; one that isn't, such as a relation, reads as plain words, not a chip. */
-  readonly numbered: (statementKey: string) => boolean;
+  /** How a numbered statement is named ("#3 ‹Pfründenbesitz›"); a line without a number reads as plain words. */
+  readonly links?: StatementLinking | undefined;
+  /** The class whose label names an entity's words ("Erwähnung"); without, DMW's own word. */
+  readonly mentionClass?: string | undefined;
+  /** Every class above one of `classes`, by the data model's parents. */
+  readonly classesAbove: (classes: readonly string[]) => ReadonlySet<string>;
   readonly focus: EvidenceFocus;
   /** The terms of the data model version the statements were written against, which name the classes. */
   readonly terms: { readonly commit: string | null; readonly cards: TermCards | null };
   /** Part names for a text read from its graph, whose keys are never shown. */
   readonly partNames?: ReadonlyMap<string, string> | undefined;
+  /** What the data says of an entity, which its card's "mehr" opens (Daniel's per-card fold); without, nothing more. */
+  readonly describe?: (iri: string) => NestedDescription | undefined;
 }
 
 /**
@@ -26,7 +32,7 @@ interface EntityCardsProps {
  * profile, a card for each entity with its words in the text and the statements about it. Each
  * follows into the text as the statement's own line does. No entities, no section.
  */
-export default function EntityCards({ groups, labelOf, numbered, focus, terms, partNames }: EntityCardsProps) {
+export default function EntityCards({ groups, labelOf, links, mentionClass, classesAbove, focus, terms, partNames, describe }: EntityCardsProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   if (groups.length === 0) return null;
@@ -35,14 +41,21 @@ export default function EntityCards({ groups, labelOf, numbered, focus, terms, p
     const first = shape.classes[0];
     return orderedLabels(shape.title, language)[0]?.value ?? (first === undefined ? "" : termName(first, terms.cards, language));
   };
-  const titles = groups.map((group) => titleOf(group.shape));
+  // Groups the view titles alike read as one, each keeping its own kind and colour (Daniel's "Orte": dioceses and places).
+  const sections: { title: string; groups: (typeof groups)[number][] }[] = [];
+  for (const group of groups) {
+    const title = titleOf(group.shape), last = sections.at(-1);
+    if (last?.title === title) last.groups.push(group);
+    else sections.push({ title, groups: [group] });
+  }
   return (
-    <section id="regest-entities" aria-label={titles.join(", ")} className="space-y-3 py-3">
-      {groups.map((group, index) => (
-        <div key={group.shape?.classes.join(" ") ?? "other"} className="space-y-1">
-          <h4 className="app-label text-xs">{titles[index]}</h4>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-2">
-            {group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} numbered={numbered} focus={focus} terms={terms} partNames={partNames} />)}
+    <section id="regest-entities" aria-labelledby="regest-entities-title" className="space-y-3 py-3">
+      <h3 id="regest-entities-title" className="app-title text-base font-semibold">{sections.map((section) => section.title).join(", ")}</h3>
+      {sections.map((section) => (
+        <div key={section.title} className="space-y-1">
+          <h4 className="app-label text-xs uppercase tracking-wide">{section.title}</h4>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))] gap-2">
+            {section.groups.flatMap((group) => group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} links={links} mentionClass={mentionClass} classesAbove={classesAbove} focus={focus} terms={terms} partNames={partNames} describe={describe} />))}
           </ul>
         </div>
       ))}
@@ -50,30 +63,33 @@ export default function EntityCards({ groups, labelOf, numbered, focus, terms, p
   );
 }
 
-function EntityCardView({ card, shape, labelOf, numbered, focus, terms, partNames }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
+function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbove, focus, terms, partNames, describe }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
   const { t } = useTranslation();
-  const kinds = mostSpecificClasses(card.individual.classes, (iri) => terms.cards?.get(iri)?.parents ?? []);
-  // Its class is named where the group's title doesn't already say it.
-  const kindShown = shape === null || shape.classes.length > 1 || kinds.some((iri) => iri !== shape.classes[0]);
+  const description = describe?.(card.individual.iri);
+  const { level, button } = useCardMore(description !== undefined && description.rows.length > 0);
+  // Its kind is the class its group gathers it by, as its marks name it (Daniel's `entity_kind`: "Pfründe", "Diözese").
+  const all = [...card.individual.classes, ...classesAbove(card.individual.classes)];
+  const kind = shape?.classes.find((iri) => all.includes(iri));
+  const colour = shape?.colour ?? undefined;
   return (
-    <li className="space-y-1 rounded border border-[var(--app-border)] px-3 py-2 text-sm">
+    <li className="app-statement-card space-y-1" style={colour === undefined ? undefined : ({ "--mark-color": colour } as CSSProperties)}>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="app-title font-semibold">{card.name ?? t("sources.document.regest.unnamed")}</span>
-        {kindShown ? kinds.map((iri) => <Chip key={iri}><TermLink iri={iri} commit={terms.commit} cards={terms.cards} /></Chip>) : null}
+        {kind === undefined ? null : <span className="app-mark-chip"><TermLink iri={kind} commit={terms.commit} cards={terms.cards} /></span>}
+        {button}
       </p>
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1">
+      <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-1">
         {card.mentions.length === 0 ? null : (
           <div className="contents">
-            <dt className="app-text-muted">{t("sources.document.entities.mentions")}</dt>
+            <dt className="app-text-muted app-row-key">{mentionClass === undefined ? t("sources.document.entities.mentions") : <TermLink iri={mentionClass} commit={terms.commit} cards={terms.cards} />}</dt>
             <dd className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5">
-              {/* A mention spelled as the card's name says only where it stands (usability round 5: no repeated name). */}
+              {/* Each mention is the text's evidence for the entity, its words shown even where they spell its name (Daniel's). */}
               {card.mentions.map((mention) => {
-                const spelled = mention.words !== card.name;
                 const where = mention.segmentPath === null ? null : partNames === undefined ? segmentDisplayName(mention.segmentPath) : partNames.get(mention.segmentPath) ?? null;
                 return (
                   <TextFocusButton key={mention.key} statementKey={mention.key} focus={focus} className="rounded px-0.5">
-                    {spelled || where === null ? <q>{mention.words}</q> : null}
-                    {where === null ? null : <span className="app-text-muted text-xs">{spelled ? ` ${where}` : where}</span>}
+                    <q>{mention.words}</q>
+                    {where === null ? null : <> <span className="app-link inline-block max-w-full text-xs">{where}</span></>}
                   </TextFocusButton>
                 );
               })}
@@ -82,16 +98,17 @@ function EntityCardView({ card, shape, labelOf, numbered, focus, terms, partName
         )}
         {card.statements.length === 0 ? null : (
           <div className="contents">
-            <dt className="app-text-muted">{t("sources.document.added.statements")}</dt>
+            <dt className="app-text-muted app-row-key">{t("sources.document.added.statements")}</dt>
             <dd className="flex min-w-0 flex-wrap gap-1">
               {/* Only numbered statements are chips, as on the text; a relation reads as its words (usability round 5). */}
-              {card.statements.map((key) => (
-                <TextFocusButton key={key} statementKey={key} focus={focus} className={numbered(key) ? chipClassName() : "app-text-muted rounded px-0.5 text-xs"}>{labelOf(key)}</TextFocusButton>
-              ))}
+              {card.statements.map((key) => (links?.refOf?.(key) === undefined
+                ? <TextFocusButton key={key} statementKey={key} focus={focus} className="app-text-muted rounded px-0.5 text-xs">{labelOf(key)}</TextFocusButton>
+                : <StatementChip key={key} statementKey={key} links={links} focus={focus} />))}
             </dd>
           </div>
         )}
       </dl>
+      {description === undefined || level === "essentials" ? null : <DescriptionRows description={description} cards={terms.cards} commit={terms.commit ?? ""} />}
     </li>
   );
 }

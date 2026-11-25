@@ -1,17 +1,16 @@
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation";
-import { classesAbove, isEvidenceIndividual, type AboxViewProfile, type Individual, type ShownStatement, type StatementReferences, type ValueReadings } from "../../../knowledgeData";
+import { classesAbove, type AboxViewProfile, type EntityGroupShape, type ShownStatement, type StatementDescription, type StatementReferences, type ValueReadings } from "../../../knowledgeData";
 import { termName, type TermCards } from "../../../ontology";
 import ConclusionsSection from "./conclusions/ConclusionsSection";
 import type { Conclusion } from "./conclusions/regestConclusions";
 import EntityCards from "./entities/EntityCards";
-import { entityGroups } from "./entities/regestEntities";
-import type { PlacedStatement, RegestPlacement } from "./regestParts";
+import type { EntityGroup } from "./entities/regestEntities";
+import type { PlacedStatement } from "./regestParts";
+import type { StatementLinking } from "./StatementLinks";
 
 export interface RegestSectionsProps {
-  /** `<document>@<version>`, whose spans count as words in this text. */
-  readonly document: string;
   /** The lines beside the parts and in the unplaced list, conclusions taken out. */
   readonly lines: readonly ShownStatement<PlacedStatement>[];
   /** `conclusionsOf(all lines, profile.conclusions)`, numbered after `lines`. */
@@ -22,8 +21,8 @@ export interface RegestSectionsProps {
   readonly focus: EvidenceFocus;
   readonly profile: AboxViewProfile;
   readonly cards: ReadonlyMap<string, TermCards | null>;
-  readonly individuals: readonly Individual[];
-  readonly placement: RegestPlacement;
+  /** The document's entity groups (`documentEntities`), the same its entity marks follow. */
+  readonly groups: readonly EntityGroup<EntityGroupShape>[];
   readonly askInProject: string | undefined;
   readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
   /** How dates and amounts read, the same as beside the text (`TextWithStatements`' memo). */
@@ -31,6 +30,8 @@ export interface RegestSectionsProps {
   /** The regest's statements by what each is about, the same as beside the text, so a conclusion names them too. */
   readonly references?: StatementReferences;
   readonly partNames?: ReadonlyMap<string, string>;
+  /** How a card names other statements (`StatementLinks`), as beside the text. */
+  readonly links?: StatementLinking;
 }
 
 /**
@@ -38,31 +39,10 @@ export interface RegestSectionsProps {
  * persons, places and benefices (`render_vita`). Both follow the project's view profile (C-B7 AB-5)
  * and the regest's focus, so a card or a premise leads to the words and line it stands for.
  */
-export default function RegestSections({ document, lines, conclusions, labels, numbers, focus, profile, cards, individuals, placement, askInProject, extra, readings, references, partNames }: RegestSectionsProps) {
+export default function RegestSections({ lines, conclusions, labels, numbers, focus, profile, cards, groups, askInProject, extra, readings, references, partNames, links }: RegestSectionsProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const shown = useMemo(() => [...lines, ...conclusions.map((conclusion) => conclusion.line)], [lines, conclusions]);
-  // A text's archive reference stands in its head (`regestFacts`); no entity card names it again (usability round 5:
-  // "keep each archive reference once"). Read from both layers, as the head is: a text's class may be evidence.
-  const archived = useMemo(() => {
-    const archive = profile.texts?.archive ?? new Set<string>();
-    return new Set(shown.flatMap((line) => [...line.layout.said, ...line.layout.evidence].flatMap((description) => description.rows
-      .filter((row) => archive.has(row.property))
-      .flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : []))))));
-  }, [shown, profile]);
-  const groups = useMemo(() => {
-    // A class's parents from the first model version shown that knows it.
-    const parentsOf = (iri: string) => [...cards.values()].find((terms) => terms?.has(iri) === true)?.get(iri)?.parents ?? [];
-    return entityGroups({
-      document,
-      lines: shown,
-      individuals: individuals.filter((individual) => !archived.has(individual.iri)),
-      isEvidence: (individual) => isEvidenceIndividual(individual, profile, parentsOf),
-      classesAbove: (classes) => classesAbove(classes, parentsOf),
-      links: profile.entityLinks,
-      partOf: new Map([...placement.parts].flatMap(([key, placed]) => placed.map((statement) => [statement.key, placement.sourcePaths.get(key) ?? key] as const))),
-    }, profile.entities);
-  }, [document, shown, individuals, archived, profile, cards, placement]);
   const lineOf = new Map(shown.map((line) => [line.shown.key, line]));
   // A line without a number, such as a relation, by what it says: the label of its first property.
   const labelOf = (key: string) => {
@@ -73,6 +53,14 @@ export default function RegestSections({ document, lines, conclusions, labels, n
     return line === undefined || property === undefined ? t("sources.document.regest.unnamed") : termName(property, cards.get(line.shown.modelCommit) ?? null, language);
   };
   const commit = shown[0]?.shown.modelCommit ?? null;
+  // What the data says of each individual, its fullest description in any line: an entity card's "mehr".
+  const descriptions = useMemo(() => {
+    const fullest = new Map<string, StatementDescription>();
+    for (const line of lines) for (const description of [...line.layout.said, ...line.layout.evidence]) {
+      if (description.rows.length > (fullest.get(description.individual.iri)?.rows.length ?? 0)) fullest.set(description.individual.iri, description);
+    }
+    return fullest;
+  }, [lines]);
   return (
     <>
       {profile.conclusions === null ? null : (
@@ -88,9 +76,10 @@ export default function RegestSections({ document, lines, conclusions, labels, n
           statementShape={profile.statements}
           readings={readings}
           references={references}
+          links={links}
         />
       )}
-      <EntityCards groups={groups} labelOf={labelOf} numbered={(key) => numbers.has(key)} focus={focus} terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} partNames={partNames} />
+      <EntityCards groups={groups} labelOf={labelOf} links={links} mentionClass={profile.mentions?.[0]} classesAbove={(classes) => classesAbove(classes, (iri) => [...cards.values()].find((terms) => terms?.has(iri) === true)?.get(iri)?.parents ?? [])} focus={focus} terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} partNames={partNames} describe={(iri) => descriptions.get(iri)} />
     </>
   );
 }

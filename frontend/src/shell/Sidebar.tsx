@@ -22,6 +22,8 @@ interface SidebarProps {
   open: boolean;
   section: SidebarSectionId;
   onOpenChange: (open: boolean) => void;
+  /** On a phone-width window: open, it lies over the page instead of beside it. */
+  overlay?: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ interface SidebarProps {
  * (UX review §4.2), so two panes side by side show two sidebars. Closed, a narrow rail with a
  * button opens it again. Its right edge resizes it (F138).
  */
-export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
+export default function Sidebar({ open, section, onOpenChange, overlay = false }: SidebarProps) {
   const { t } = useTranslation();
   const aside = useRef<HTMLElement>(null);
   const [width, setStoredWidth] = useStoredSize(SIDEBAR_WIDTH_STORAGE_KEY, SIDEBAR_WIDTH);
@@ -54,7 +56,7 @@ export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
       )}
       <aside
         ref={aside}
-        className={classNames("app-sidebar relative flex max-w-[50%] shrink-0 flex-col border-r", !open && "hidden")}
+        className={classNames("app-sidebar flex shrink-0 flex-col border-r", overlay ? "absolute inset-y-0 left-0 z-30 max-w-[85%] shadow-lg" : "relative max-w-[50%]", !open && "hidden")}
         style={{ width: `${String(width)}px` }}
         aria-label={t("shell.sidebar")}
         aria-hidden={!open}

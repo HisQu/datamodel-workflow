@@ -22,7 +22,8 @@ interface SegmentedControlProps<K extends string> {
   /** Names the group for screen readers: what is being chosen. */
   label: string;
   options: readonly SegmentOption<K>[];
-  selected: K;
+  /** `null`: none chosen yet. */
+  selected: K | null;
   onSelect: (key: K) => void;
   size?: SwitcherSize;
   /** Options share the width, as in a narrow sidebar. */
