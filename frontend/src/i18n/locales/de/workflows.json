@@ -569,6 +569,7 @@
     "expandAll": "Alle Eingaben aufklappen",
     "loading": "Prozessschema wird geladen …",
     "run": "Durchlauf starten …",
+    "running": "Das Ausführen dieses Prozessschemas",
     "runningOrEditing": "Das Ausführen oder Bearbeiten dieses Prozessschemas"
   }
 }

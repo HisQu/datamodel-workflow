@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import type { Decision } from "../../../../api/access/decisions";
 import type { ThreadBindings } from "../../../../api/threads/liveMessages";
-import { listContentVersions } from "../../../../api/content/workflowsApi";
+import { itemIdOf } from "../../../../api/content/processDefinitions";
+import { listWorkflows } from "../../../../api/content/workflowsApi";
 import { contentBindings, readStartDecision } from "../../../../api/threads/startDecisionApi";
 import { readStartHold, type StartHold } from "../../../../api/threads/startHoldApi";
 import { servedProjectDecision, useProjects } from "../../../../projects/projectContext";
@@ -66,13 +67,15 @@ export function useStartCheck(projectId: string, bindings: ThreadBindings | null
 
 /**
  * The start route's decision on a Run of `workflow` from its entry, such as "Start a Run…" on its page (the image
- * review of 25 Nov, E2-V1): on the project's newest content, as its preparation starts. `null` while not known, where
- * the project has no content yet or the read failed: the entry stays offered, and its preparation asks again.
+ * review of 25 Nov, E2-V1): of the version its preparation starts, the one of that item in the project's newest
+ * content, on that content (Sol's round on de7371b62, S2). `null` while not known, where the newest content has no
+ * such Workflow or the read failed: the entry stays offered, and its preparation asks again.
  */
 export function useEntryStartDecision(projectId: string, workflow: string): Decision | null {
   const load = useCallback(async (signal: AbortSignal): Promise<Decision | null> => {
-    const [latest] = await listContentVersions(projectId, signal);
-    return latest === undefined ? null : readStartDecision(projectId, workflow, contentBindings(latest.reference), signal);
+    const listing = await listWorkflows(projectId, null, signal);
+    const started = listing.workflows.find((candidate) => itemIdOf(candidate.reference) === itemIdOf(workflow));
+    return started === undefined ? null : readStartDecision(projectId, started.reference, contentBindings(listing.version), signal);
   }, [projectId, workflow]);
   const { state } = useLoad(load);
   return state.status === "loaded" ? state.value : null;

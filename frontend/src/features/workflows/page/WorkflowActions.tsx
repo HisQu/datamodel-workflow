@@ -25,7 +25,7 @@ interface WorkflowActionsProps {
  * own project the row says it is read-only and where work goes. Run follows the start route's
  * decision on this Workflow, as "Keep a memory" needs less (`useEntryStartDecision`). A permission
  * the person lacks is said once, in words, with who can give it (the image review of 25 Nov,
- * E2-V1): the edits give way to that sentence, and so does Run where it lacks the same one.
+ * E2-V1): the edits and a refused Run give way to that sentence, one for both where they lack the same one.
  */
 export default function WorkflowActions({ projectId, reference, name }: WorkflowActionsProps) {
   const { t } = useTranslation();
@@ -37,12 +37,16 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
   if (newThread.status === "coreReadOnly") return <NewThreadBlocked status="coreReadOnly" decision={newThread.decision} />;
   const edits = requirementOf(t, newThread.decision);
   const locked = edits.shown ? edits.blocked : null;
-  const runLockedAlike = locked !== null && starting !== null && starting.refusal !== null && starting.remedy?.needs === locked.remedy?.needs;
+  const run = starting === null ? null : requirementOf(t, starting);
+  const runLocked = run?.shown === true ? run.blocked : null;
+  // Refused for one permission, running and editing are one sentence; for two, each says its own (Sol on de7371b62, S5).
+  const alike = locked !== null && runLocked !== null && runLocked.remedy?.needs === locked.remedy?.needs;
+  const runButton = runLocked === null ? <AppButton variant="primary" size="sm" requires={starting ?? undefined} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo, workflow: reference, entries: [], corpusVersion: null }); }}>{t("workflows.view.run")}</AppButton> : null;
   return (
     <div className="space-y-2 pt-1">
-      {runLockedAlike ? null : (
+      {runButton === null && locked !== null ? null : (
         <div className="flex flex-wrap gap-2">
-          <AppButton variant="primary" size="sm" requires={starting ?? undefined} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo, workflow: reference, entries: [], corpusVersion: null }); }}>{t("workflows.view.run")}</AppButton>
+          {runButton}
           {locked === null ? (
             <>
               <AppButton variant="secondary" size="sm" requires={newThread.decision} onClick={() => { edit("by_hand"); }}>{t("workflows.edit.open")}</AppButton>
@@ -51,7 +55,8 @@ export default function WorkflowActions({ projectId, reference, name }: Workflow
           ) : null}
         </div>
       )}
-      {locked === null ? null : <BlockedState decision={locked} action={t(runLockedAlike ? "workflows.view.runningOrEditing" : "workflows.view.editing")} />}
+      {runLocked === null || alike ? null : <BlockedState decision={runLocked} action={t("workflows.view.running")} />}
+      {locked === null ? null : <BlockedState decision={locked} action={t(alike ? "workflows.view.runningOrEditing" : "workflows.view.editing")} />}
     </div>
   );
 }

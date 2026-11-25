@@ -51,7 +51,8 @@ it("says once that making something new needs the permission the person lacks (E
   try {
     act(() => { root.render(createElement(MemoryRouter, null, createElement(WorkflowsIndexPage))); });
     expect(host.querySelectorAll("section button")).toHaveLength(0);
-    expect(host.textContent).toContain("refusals.blocked.needFor(workflows.index.making)");
+    expect(host.textContent.split("refusals.blocked.needFor(workflows.index.making)")).toHaveLength(2);
+    expect(host.textContent.split("refusals.blocked.canAdd")).toHaveLength(2);
   } finally {
     act(() => { root.unmount(); });
     vi.unstubAllGlobals();

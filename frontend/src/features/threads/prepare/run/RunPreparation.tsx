@@ -168,9 +168,11 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workflowStart = useStartCheck(projectId, bindings, workflow?.reference ?? null);
   // Without a Workflow it is a free Run, which needs the project's Propose (audit C4).
   const freeStart = useFreeStartCheck(projectId);
-  // A project held for the process ontology update holds every Run, said before Start (E2-V2).
+  // A project held for the process ontology update holds every Run but an edit of an item it names, which only the
+  // start can tell (`require_runnable`): said before Start (E2-V2; Sol's round on de7371b62, S3).
   const hold = useStartHold(projectId);
-  const startDecision = withHold(workflow === null ? freeStart : workflowStart, hold.state, hold.reload);
+  const chosenStart = workflow === null ? freeStart : workflowStart;
+  const startDecision = workflow?.purpose === "edit_item" ? chosenStart : withHold(chosenStart, hold.state, hold.reload);
   const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;
   // A free Thread may work on documents; a Workflow takes them where it binds a subject (F99).
   const takesEntries = workflow === null || (plan?.inputs.some((input) => input.binding === "subject") ?? false);
@@ -234,7 +236,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   return (
     <StartRoutesContext.Provider value={routes}>
     <div className="space-y-5">
-      {startDecision.status === "held" ? <StartHoldNotice hold={startDecision.hold} /> : null}
+      {startDecision.status === "held" ? <StartHoldNotice hold={startDecision.hold} onRecheck={hold.reload} /> : null}
       <WorkflowChoice
         projectId={projectId}
         listing={listing.value === null ? null : { ...listing.value, workflows }}

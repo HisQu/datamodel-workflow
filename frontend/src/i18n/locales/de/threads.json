@@ -594,6 +594,8 @@
       "changeSet": "Änderungssatz der Umstellung öffnen",
       "curators": "Seine Kuratorinnen und Kuratoren stellen zuerst diese Elemente auf die neuen Begriffe um: {{items}}. Bis dahin startet hier nur ein Durchlauf, der eines davon bearbeitet.",
       "move": "Neue Durchläufe starten hier, sobald der Änderungssatz der Umstellung übernommen ist.",
+      "moveForCurators": "Neue Durchläufe starten hier, sobald die Kuratorinnen und Kuratoren des Projekts den Änderungssatz der Umstellung übernommen haben.",
+      "recheck": "Erneut prüfen",
       "start": "Durchläufe warten auf die Umstellung der Prozessontologie.",
       "title": "Dieses Projekt wartet auf die Umstellung der DMW-Prozessontologie"
     },

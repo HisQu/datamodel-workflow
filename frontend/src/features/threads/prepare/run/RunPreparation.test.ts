@@ -292,10 +292,12 @@ it("says what holds the project's Runs before Start, with the change set it wait
   await renderPreparation();
   await choose("Fictional guideline");
   const text = container.textContent;
-  expect(text).toContain("threads.prepare.hold.move");
+  expect(text).toContain("threads.prepare.hold.moveForCurators");
   expect(text.indexOf("threads.prepare.hold.title")).toBeLessThan(text.indexOf("Fictional guideline"));
   expect(container.querySelector('a[href*="reviews/fictional-update"]')?.textContent).toBe("threads.prepare.hold.changeSet");
   expect(startButton().getAttribute("aria-disabled")).toBe("true");
+  await act(async () => { startButton().click(); await settle(); });
+  expect(startThread).not.toHaveBeenCalled();
 });
 
 // Sol r1 R1 of 12 Nov: Start stays shut until the decision is known.

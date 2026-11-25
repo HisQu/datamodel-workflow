@@ -77,7 +77,7 @@ export default function ReleasePreparation({ intent, requestKey, onStarted }: Pr
 
   return (
     <div className="space-y-5">
-      {startDecision.status === "held" ? <StartHoldNotice hold={startDecision.hold} /> : null}
+      {startDecision.status === "held" ? <StartHoldNotice hold={startDecision.hold} onRecheck={hold.reload} /> : null}
       <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.release.intro")}</p>
       <FieldGroup legend={t("threads.prepare.run.workflow")} className="space-y-2" disabled={starting}>
         {ordered.map((candidate) => (

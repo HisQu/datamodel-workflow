@@ -23,7 +23,11 @@ let container: HTMLDivElement;
 let root: Root;
 
 const ALLOWED: Decision<AccessRefusal> = { refusal: null, concern: null, remedy: null, projectId: "fictional-project" };
-const READER: Decision<AccessRefusal> = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: false }, projectId: "fictional-project" };
+const READER: Decision<AccessRefusal> = { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: ["Fictional Curator"], canRequest: false }, projectId: "fictional-project" };
+const MAY_NOT_RELEASE: Decision<AccessRefusal> = { ...READER, remedy: { needs: "release", holders: [], deciders: ["Fictional Curator"], canRequest: false } };
+
+/** How often `text` shows in the actions. */
+const count = (text: string): number => container.textContent.split(text).length - 1;
 const OWN_PROJECT: ProjectSummary = { projectId: "fictional-own", name: "Fictional own project", installationOwned: false, basis: null };
 
 /** The actions in the fictional project, where the person's decision on proposing a change is `proposing`, and on
@@ -113,7 +117,18 @@ it("says once that running and editing need the permission the person lacks, off
   await show(READER);
   expect(container.querySelectorAll("button[aria-disabled]")).toHaveLength(0);
   expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).not.toContain("workflows.view.run");
-  expect(container.textContent).toContain("refusals.blocked.needFor(workflows.view.runningOrEditing)");
+  expect(count("refusals.blocked.needFor(workflows.view.runningOrEditing)")).toBe(1);
+  expect(count("refusals.blocked.needFor")).toBe(1);
+  expect(count("refusals.blocked.canAdd")).toBe(1);
+});
+
+// Spec: E2-V1 and Sol's round on de7371b62 (S5): a Run refused for another permission than the edits, such as releasing,
+// says its own sentence, with no locked button whose hover covers the graph's toolbar.
+it("says separately what running and editing each need where they lack different permissions (E2-V1)", async () => {
+  await show(READER, false, MAY_NOT_RELEASE);
+  expect(container.querySelectorAll("button")).toHaveLength(0);
+  expect(count("refusals.blocked.needFor(workflows.view.running)")).toBe(1);
+  expect(count("refusals.blocked.needFor(workflows.view.editing)")).toBe(1);
 });
 
 // Spec: ADR-0031 D5 ("Keep a memory" starts with reading) and E2-V1: Run stays where the server admits its start,
@@ -121,7 +136,8 @@ it("says once that running and editing need the permission the person lacks, off
 it("keeps Run where the start is admitted and says why the edits are not (E2-V1)", async () => {
   await show(READER, false, ALLOWED);
   expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).toEqual(["workflows.view.run"]);
-  expect(container.textContent).toContain("refusals.blocked.needFor(workflows.view.editing)");
+  expect(count("refusals.blocked.needFor(workflows.view.editing)")).toBe(1);
+  expect(count("refusals.blocked.needFor")).toBe(1);
 });
 
 // Spec: IM-PROJECTS (the DMW core is read-only for now; F107 addendum) and E1's core recovery: DMW's own project

@@ -594,6 +594,8 @@
       "changeSet": "Open the update's change set",
       "curators": "Its curators first change these items to the new terms: {{items}}. Until then, only a Run that edits one of them starts here.",
       "move": "New Runs start here once the update's change set has merged.",
+      "moveForCurators": "New Runs start here once the project's curators have merged the update's change set.",
+      "recheck": "Check again",
       "start": "Runs wait for the process ontology update.",
       "title": "This project waits for the DMW process ontology update"
     },

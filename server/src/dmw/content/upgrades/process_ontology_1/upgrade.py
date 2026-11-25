@@ -252,16 +252,20 @@ class ProcessOntologyUpgrade:
         return StartHold(
             waits_for_curators=not upgradable,
             items=_held_items(held),
-            change_set_id=await self._open_system_change(project_id) if upgradable else None,
+            change_set_id=await self._open_system_change(project_id, held) if upgradable else None,
         )
 
-    async def _open_system_change(self, project_id: ProjectId) -> ChangeSetId | None:
-        """The project's system change left open for its curators (`_system_change`), if any."""
+    async def _open_system_change(
+        self, project_id: ProjectId, held: ProjectPreflight
+    ) -> ChangeSetId | None:
+        """The system change `_system_change` proposed for this content and left open for the
+        project's curators, by its exact key; `None` if there is none."""
+        key = _system_change_key(held)
         for state in (ChangeSetState.OPEN, ChangeSetState.SENT_BACK):
             for record in await self._project_change_sets.list_change_sets(
                 project_id, state=state, limit=self._context.maximum_listed_items
             ):
-                if (record.client_key or "").startswith(f"{_CLIENT_KEY}:"):
+                if record.client_key == key:
                     return record.change_set_id
         return None
 
@@ -356,7 +360,7 @@ class ProcessOntologyUpgrade:
             edits=found.edits,
             actor=system.actor,
             description=CHANGE_NOTE,
-            client_key=f"{_CLIENT_KEY}:{found.version.commit}",
+            client_key=_system_change_key(found),
             admit_pins=admission,
         )
         if isinstance(view, NothingToChange):
@@ -463,6 +467,11 @@ def _held_error(held: ProjectPreflight, then: str) -> DmwError:
         f"named items first. {then}",
         details={"rule": _HOLD_RULE, "items": _held_items(held)},
     )
+
+
+def _system_change_key(found: ProjectPreflight) -> str:
+    """The client key of the system change proposed for the content `found` read."""
+    return f"{_CLIENT_KEY}:{found.version.commit}"
 
 
 def _held_items(held: ProjectPreflight) -> str:
