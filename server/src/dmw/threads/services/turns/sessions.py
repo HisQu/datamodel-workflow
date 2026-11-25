@@ -97,6 +97,14 @@ async def ensure_capable(
         )
     if stored is None:
         raise _mismatch(["report"], "The host's connector has not reported its agents yet.")
+    if request.route.kind == "api_key" and request.tools.skill_servers:
+        # Its tool loop offers DMW's MCP tools only (connector.md CN-6): a skill server would be
+        # accepted and never reached (Sol audit at 18dcf7e58, item 3).
+        raise _mismatch(
+            [f"skill_server:{name}" for name in request.tools.skill_servers],
+            "An API-key route uses DMW's tools only; this turn's skill servers need an agent "
+            "route.",
+        )
     report = stored.report
     overrides = await checker.overrides_for(view.bindings.content_version)
     check = checker.check(request.route, report, overrides, requirements)
