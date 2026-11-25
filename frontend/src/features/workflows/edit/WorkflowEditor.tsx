@@ -5,12 +5,12 @@ import { readAuthoredItem } from "../../../api/content/authoring/processAuthorin
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import { definitionProblemText } from "../../../errors/definitionProblems";
-import { targetCopyDestination, useCopyDestination, useProjectName } from "../../processAuthoring";
+import { saveWording, targetCopyDestination, useCopyDestination, useProjectName } from "../../processAuthoring";
+import type { UiError } from "../../../errors/uiError";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { shortReference } from "../../../shared/references/shortReferences";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
@@ -189,6 +189,13 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
   const projectName = useProjectName(projectId);
   const copyOfUnheld = useCopyDestination(projectId, target.base);
   const copyIn = targetCopyDestination(target, projectName, copyOfUnheld);
+  // A refused name leads back to the name field (E3 visual review): the About section's first field.
+  const aboutRef = useRef<HTMLElement>(null);
+  const toName = () => {
+    const field = aboutRef.current?.querySelector("input");
+    field?.scrollIntoView({ block: "center" });
+    field?.focus();
+  };
   const commits = useCallback((): readonly CommitBuilder[] => {
     sending.current = placementsOf(draft);
     // A new Workflow's first save creates it, which carries nothing; so none of its saves carries the drawer's copies deeper, only its own placements take them (Sol E3 P2-4).
@@ -204,7 +211,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
       <div className="app-card flex flex-wrap items-center gap-3 p-2 text-sm" role="toolbar" aria-label={t("workflows.edit.toolbar")}>
         <span className="min-w-[12rem] flex-1">
           {[
-            base.reference === null ? t("workflows.edit.statusNew") : t("workflows.edit.status", { version: shortReference("version", base.reference) }),
+            base.reference === null ? t("workflows.edit.statusNew") : t("workflows.edit.statusOf", { name: base.content.name }),
             t("authoring.definition.changes", { count: changes.length }),
             t("workflows.edit.problems", { count: problems.count }),
           ].join(" · ")}
@@ -258,7 +265,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           />
         )}
         <div className="space-y-3">
-          <section className="app-card space-y-2 p-3" aria-labelledby={aboutId}>
+          <section ref={aboutRef} className="app-card space-y-2 p-3" aria-labelledby={aboutId}>
             <h3 id={aboutId} className="app-title text-sm font-semibold">{t("workflows.edit.about")}</h3>
             <ItemTextFields item={draft} nameLabel={t("workflows.edit.aboutName")} descriptionLabel={t("workflows.edit.aboutDescription")} check={check} onChange={setDraft} />
           </section>
@@ -281,7 +288,9 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           ref={connectSaver}
           key={stepChangeSetId ?? "new"}
           projectId={projectId}
-          defaultTitle={copyIn !== null ? t("workflows.edit.copyChangeSetTitle", { name: draft.name, project: copyIn }) : t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: draft.name })}
+          defaultTitle={copyIn !== null ? t("workflows.edit.copyChangeSetTitle", { name: draft.name, project: copyIn }) : base.reference === null && projectName !== undefined ? t("workflows.edit.newInChangeSetTitle", { name: draft.name, project: projectName }) : t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: draft.name })}
+          {...saveWording(t, copyIn !== null ? "copy" : base.reference === null ? "new" : "change", copyIn ?? projectName)}
+          refusalAction={(error) => (nameHeld(error) ? <AppButton variant="secondary" size="sm" onClick={toName}>{t("workflows.edit.changeName")}</AppButton> : null)}
           commits={commits}
           blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : null}
           onSaved={markSaved}
@@ -308,4 +317,9 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
       )}
     </div>
   );
+}
+
+/** A save Content refused because a Workflow of the project, or of the chosen change set, holds the name (`workflow_name_held`). */
+function nameHeld(error: UiError): boolean {
+  return error.kind === "problem" && error.problem.code === "definition_invalid" && error.problem.details["rule"] === "workflow_name_held";
 }

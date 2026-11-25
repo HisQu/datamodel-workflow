@@ -1,7 +1,9 @@
 {
+  "checkingName": "Checking the name…",
   "description": "Saved from a Run.",
   "kinds": {"reply_turn": "Reply", "step_turn": "Step"},
   "name": "Name of the process schema",
+  "newWorkflow": "Saves a new process schema under this name.",
   "nextVersion": "Saves as the next version of “{{name}}”.",
   "nothing": "This Run has no completed step or reply yet.",
   "open": "Create a process schema from this Run",

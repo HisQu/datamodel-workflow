@@ -8,7 +8,8 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/style
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import AddToChangeSet from "../draft/AddToChangeSet";
-import { useCopyDestination } from "../draft/useCopyDestination";
+import { saveWording } from "../draft/saveWording";
+import { useCopyDestination, useProjectName } from "../draft/useCopyDestination";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
@@ -67,6 +68,7 @@ function emptyContent(mediaType: ArtifactContent["media_type"], schema: string):
 export default function ArtifactForm({ projectId, options, base }: { projectId: string; options: AuthoringOptions; base: ArtifactBase | null }) {
   const { t } = useTranslation();
   const copyIn = useCopyDestination(projectId, base?.reference ?? null);
+  const project = useProjectName(projectId);
   const [artifact, setArtifact] = useState<ArtifactContent>(() => base?.content ?? NEW_ARTIFACT);
   const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
   const preparation = useThreadPreparation();
@@ -160,7 +162,8 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={copyIn !== null ? t("authoring.artifact.copyTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed"), project: copyIn }) : t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed") })}
+          defaultTitle={copyIn !== null ? t("authoring.artifact.copyTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed"), project: copyIn }) : base === null && project !== undefined ? t("authoring.artifact.newInTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed"), project }) : t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed") })}
+          {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
           commits={commits}
           blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : null}
           onSaved={markSaved}

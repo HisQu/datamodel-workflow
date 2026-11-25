@@ -38,9 +38,11 @@ it("replaces the project's own item where it is, unless the person chose to deri
   expect(await itemEditAt("project", null, CHOSEN, WORKFLOW)).toEqual({ operation: "derive", source: "own-workflow@aaa", content: WORKFLOW, within: "run@rrr", item_id: "copy", intent: "new" });
 });
 
-it("derives again under the same copy ID once the change set holds the copy, which the server continues (Sol R3-1)", async () => {
+// Spec: Sol R3-1 and review of E3 round 3 (3): saved again, the derivation continues its own copy and says so; Content
+// refuses a derivation saved as new onto a copy it holds.
+it("derives again under the same copy ID once the change set holds the copy, saying it continues it", async () => {
   held.set("head", new Map([["copy", "copy@ddd"]]));
-  expect(await itemEditAt("project", "head", CHOSEN, WORKFLOW)).toEqual({ operation: "derive", source: "own-workflow@aaa", content: WORKFLOW, within: "run@rrr", item_id: "copy", intent: "new" });
+  expect(await itemEditAt("project", "head", CHOSEN, WORKFLOW)).toEqual({ operation: "derive", source: "own-workflow@aaa", content: WORKFLOW, within: "run@rrr", item_id: "copy", intent: "continue" });
   expect(await itemEditAt("project", "head", LIBRARY_STEP, CONTENT)).toMatchObject({ operation: "derive", item_id: "copy" });
 });
 

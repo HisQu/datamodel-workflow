@@ -131,7 +131,7 @@
           "title": "Held for the DMW process ontology update"
         },
         "workflow_name_held": {
-          "message": "This project, or the change set you chose, already has a process schema with this name. Give the new one another name, or edit that process schema.",
+          "message": "A process schema named “{{name}}” is already in this project or in the change set you chose. Change the name under About, then add it again.",
           "title": "This name is taken"
         }
       },

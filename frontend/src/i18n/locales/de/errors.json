@@ -131,7 +131,7 @@
           "title": "Wartet auf die Umstellung der DMW-Prozessontologie"
         },
         "workflow_name_held": {
-          "message": "Dieses Projekt oder der gewählte Änderungssatz hat schon ein Prozessschema mit diesem Namen. Geben Sie dem neuen einen anderen Namen, oder bearbeiten Sie jenes Prozessschema.",
+          "message": "Ein Prozessschema namens „{{name}}“ gibt es schon in diesem Projekt oder im gewählten Änderungssatz. Ändern Sie den Namen unter „Allgemein“ und fügen Sie es dann erneut hinzu.",
           "title": "Dieser Name ist vergeben"
         }
       },

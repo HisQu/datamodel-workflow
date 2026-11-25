@@ -1,7 +1,9 @@
 {
+  "checkingName": "Name wird geprüft…",
   "description": "Aus einem Durchlauf gespeichert.",
   "kinds": {"reply_turn": "Antwort", "step_turn": "Schritt"},
   "name": "Name des Prozessschemas",
+  "newWorkflow": "Speichert ein neues Prozessschema unter diesem Namen.",
   "nextVersion": "Wird als nächste Version von „{{name}}“ gespeichert.",
   "nothing": "Dieser Durchlauf hat noch keinen abgeschlossenen Schritt und keine Antwort.",
   "open": "Prozessschema aus diesem Durchlauf erstellen",

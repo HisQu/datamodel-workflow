@@ -131,7 +131,7 @@ def named_edits(
         and (key := workflow_name_key(edit.content.name)) in own
     ]
     if refused:
-        raise _names_held(refused, paths)
+        raise names_held([(paths[index], holder) for index, holder in refused])
     expanded = [named(index, edit) for index, edit in enumerate(edits)]
     problems = [problem for problem in expanded if isinstance(problem, DefinitionProblem)]
     if problems:
@@ -184,10 +184,11 @@ def names_merged_since(
     )
 
 
-def _names_held(refused: Sequence[tuple[int, ListedWorkflow]], paths: Sequence[str]) -> DmwError:
-    """The refusal of new Workflows saved as new under names the tree's own Workflows hold:
-    `definition_invalid` with rule `workflow_name_held`, each problem at the name, and the
-    first holder's name and version, so a form names it in the reader's language."""
+def names_held(refused: Sequence[tuple[str, ListedWorkflow]]) -> DmwError:
+    """The refusal of new Workflows saved as new under names the tree's own Workflows hold, each
+    with the path of its name: `definition_invalid` with rule `workflow_name_held`, each problem
+    at the name, and the first holder's name and version, so a form names it in the reader's
+    language."""
     _, first = refused[0]
     return DmwError(
         ErrorCode.DEFINITION_INVALID,
@@ -199,10 +200,10 @@ def _names_held(refused: Sequence[tuple[int, ListedWorkflow]], paths: Sequence[s
             "workflow": str(first.reference),
             "problems": [
                 {
-                    "path": paths[index],
+                    "path": path,
                     "message": f"A Workflow named “{holder.name}” exists: choose another name.",
                 }
-                for index, holder in refused
+                for path, holder in refused
             ],
         },
     )

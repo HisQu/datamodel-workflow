@@ -187,6 +187,12 @@ export const REASONS_WITH_OWN_TEXT = {
 type ReasonCode = keyof typeof REASONS_WITH_OWN_TEXT;
 
 /**
+ * Own reasons whose text names the item from the problem's `details.name` in the reader's
+ * language: the server's English sentence only repeats it, so it waits behind Details.
+ */
+const REASONS_NAMING_THEIR_ITEM: ReadonlySet<string> = new Set(["errors.problem.definition_invalid.reasons.workflow_name_held"]);
+
+/**
  * Codes whose server explanation (`detail`, in English) says what to fix, such as the line of
  * an import or the rule a password breaks. It is shown as technical detail under the text.
  */
@@ -285,13 +291,13 @@ export function describeUiError(error: UiError): UiErrorDescription {
       return {
         titleKey: reason !== null ? `${reason}.title` : described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
         messageKey: reason !== null ? `${reason}.message` : described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
-        messageValues: { code, status },
+        messageValues: { code, status, ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}) },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRYABLE_PROBLEM_CODES.has(code),
         ownReason: reason !== null,
         requestId: requestId === "" ? null : requestId,
         technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? withNamedItems(detail, details["items"]) : null,
-        technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code),
+        technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code) || (reason !== null && REASONS_NAMING_THEIR_ITEM.has(reason)),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
         ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
       };

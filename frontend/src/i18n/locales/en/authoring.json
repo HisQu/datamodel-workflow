@@ -62,6 +62,7 @@
     "labelsFrom": "Labels from",
     "mediaType": "Media type",
     "name": "Name",
+    "newInTitle": "New artifact in {{project}}: {{name}}",
     "newTitle": "New artifact",
     "noLabelList": "no label list",
     "otherSchema": "other (raw JSON)…",
@@ -177,13 +178,20 @@
   "catalogueMissing": "The server's step catalogue could not be read, so kinds of selection rule, DMW tools and built-in tools are offered only as far as the draft already names them.",
   "changeSet": {
     "add": "Add to change set",
+    "addCopy": "Add the copy to a change set",
+    "addMore": "Add more changes",
+    "addNew": "Add the new item to a change set",
     "added": "Added to the change set.",
     "adding": "Adding…",
+    "askReviewer": "Curators decide in the review. Where a second person must look, such as at code another person runs, ask there with “Ask someone to look”.",
+    "copyInto": "Copy into {{project}}",
     "hint": "Nothing is written to the project until curators merge the change set.",
+    "newIn": "New in {{project}}",
     "nothingToChange": "Nothing to change: the latest version already holds this, so no change set opened.",
     "openReview": "Open its review",
     "openThread": "Open its Run",
     "reviewedHere": "Sent to review in this Run: the next step decides it.",
+    "savedBefore": "This edit was saved already: its Run reviews it.",
     "title": "Add to change set"
   },
   "check": {
@@ -462,6 +470,7 @@
       "tool": "Runs one reviewed tool on frozen inputs. No agent, no prompt."
     },
     "name": "Name",
+    "newInTitle": "New step in {{project}}: {{name}}",
     "newTitle": "New step",
     "optional": "optional",
     "parameter": {
@@ -528,6 +537,8 @@
     "file": "Tool file",
     "fileHint": "The header between the /// lines declares what the tool takes, gives and may use; the code follows it.",
     "intro": "Write the tool as its file. Add it to a change set in “{{project}}” to save it for review.",
+    "newInTitle": "New tool in {{project}}",
+    "newNamedInTitle": "New tool in {{project}}: {{name}}",
     "newTitle": "New tool",
     "notATool": "Not a tool yet: {{problems}}",
     "reviewNotice": "Code runs only after review: once you add it, open its change set and ask a second person to review it before it runs for others.",

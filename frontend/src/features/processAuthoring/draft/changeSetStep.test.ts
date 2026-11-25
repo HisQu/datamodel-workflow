@@ -1,15 +1,17 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { getReview } from "../../../api/content/reviewsApi";
 import type { Review } from "../../../api/content/reviewDecoders";
-import { commitToChangeSet } from "../../changeSets/changeSetChoice";
+import { proposeItemEdits, type ItemEdit } from "../../../api/content/changeSetsApi";
+import { commitToChangeSet, type CommitBuilder } from "../../changeSets/changeSetChoice";
 import { answeringStep } from "./changeSetStep";
 
 vi.mock("../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn() }));
+vi.mock("../../../api/content/changeSetsApi", () => ({ proposeItemEdits: vi.fn() }));
 vi.mock("../../../api/content/reviewsApi", () => ({ getReview: vi.fn() }));
 
 const NEW = { kind: "new", title: "Fictional edit" } as const;
 
-beforeEach(() => { vi.mocked(commitToChangeSet).mockReset(); vi.mocked(getReview).mockReset(); });
+beforeEach(() => { vi.mocked(commitToChangeSet).mockReset(); vi.mocked(getReview).mockReset(); vi.mocked(proposeItemEdits).mockReset(); });
 
 it("answers the edit step with the change set it saved, in the Thread the answer names (ADR-0031 D2)", async () => {
   vi.mocked(commitToChangeSet).mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-1" });
@@ -60,4 +62,40 @@ it("commits nothing while the step's Thread can't start, and commits once it has
   await expect(step.save("fictional-project", NEW, [])).rejects.toThrow("no Edit an item");
   expect(commitToChangeSet).not.toHaveBeenCalled();
   expect(await step.save("fictional-project", NEW, [])).toEqual({ kind: "answered", changeSetId: "cs-1", threadId: "thread-1" });
+});
+
+// Spec: review of E3 round 3 (1): a proposal whose response was lost is recovered as it was sent, under its step's key, before
+// anything else is written; the draft saved now, revised, goes into that change set, whatever destination was chosen since, so
+// no first proposal stays behind and the revision is never reported saved while the change set holds the first draft.
+it("recovers a proposal whose response was lost, then saves the revised draft into it, whatever destination is chosen", async () => {
+  const first: ItemEdit[] = [{ operation: "create", item_id: "tool-copy", intent: "new", content: { kind: "prompt", name: "First", text: "1" } }];
+  const revised: ItemEdit[] = [{ operation: "replace", item_id: "tool-copy", content: { kind: "prompt", name: "Revised", text: "2" } }];
+  vi.mocked(commitToChangeSet)
+    .mockImplementationOnce(async (_project, _choice, builders: readonly CommitBuilder[]) => {
+      await builders[0]?.(null);
+      throw new TypeError("Failed to fetch");
+    })
+    .mockImplementationOnce(async (_project, choice, builders: readonly CommitBuilder[]) => {
+      expect(await builders[0]?.("head-1")).toEqual(revised);
+      return { kind: "proposed", changeSetId: choice.kind === "existing" ? choice.changeSetId : "wrong" };
+    });
+  vi.mocked(proposeItemEdits).mockResolvedValueOnce({ kind: "proposed", changeSetId: "cs-1" });
+  const answer = vi.fn().mockResolvedValue("thread-1");
+  const before = vi.fn().mockResolvedValue({ threadId: "thread-1", entry: 2 });
+  const step = answeringStep(answer, null, before);
+  await expect(step.save("fictional-project", NEW, [() => Promise.resolve(first)])).rejects.toThrow("Failed to fetch");
+  const saved = await step.save("fictional-project", { kind: "existing", changeSetId: "cs-other" }, [() => Promise.resolve(revised)]);
+  expect(proposeItemEdits).toHaveBeenCalledExactlyOnceWith("fictional-project", NEW.title, first, "edit-step-thread-1-2");
+  expect(vi.mocked(commitToChangeSet).mock.calls[1]?.[1]).toEqual({ kind: "existing", changeSetId: "cs-1" });
+  expect(saved).toEqual({ kind: "answered", changeSetId: "cs-1", threadId: "thread-1" });
+  expect(answer).toHaveBeenCalledExactlyOnceWith("cs-1");
+});
+
+// Spec: review of E3 round 3 (2): an edit saved before, such as from another tab, writes and answers nothing now.
+it("writes nothing for an edit its Run saved before", async () => {
+  const answer = vi.fn();
+  const step = answeringStep(answer, null, () => Promise.resolve({ savedBefore: true, threadId: "thread-1" }));
+  expect(await step.save("fictional-project", NEW, [])).toEqual({ kind: "savedBefore", threadId: "thread-1" });
+  expect(commitToChangeSet).not.toHaveBeenCalled();
+  expect(answer).not.toHaveBeenCalled();
 });

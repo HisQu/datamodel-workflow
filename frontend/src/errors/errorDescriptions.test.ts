@@ -118,6 +118,18 @@ describe("describeUiError", () => {
   });
 });
 
+// Spec: review of E3 round 3 (5): a Workflow saved as new under a held name is refused in the reader's language, naming the
+// held Workflow from the refusal's details; the server's English sentence stays folded behind Details.
+it("names the Workflow holding the name from the refusal's details, the English sentence folded", () => {
+  const held = { ...problem("definition_invalid", 422), detail: "The name is held by own@1.", details: { rule: "workflow_name_held", name: "Straße lesen", workflow: "own@1" } };
+  expect(describeUiError({ kind: "problem", problem: held })).toMatchObject({
+    messageKey: "errors.problem.definition_invalid.reasons.workflow_name_held.message",
+    messageValues: { name: "Straße lesen" },
+    technicalDetailFolded: true,
+  });
+  expect(englishErrors.problem.definition_invalid.reasons.workflow_name_held.message).toContain("{{name}}");
+});
+
 describe("a tool that failed (tool_failed, round-B release test)", () => {
   it("has its own wording and keeps the tool's own message, folded behind Details", () => {
     const description = describeUiError({ kind: "problem", problem: { ...problem("tool_failed", 502), detail: "fictional_tool.py: line 12: KeyError 'regest'" } });

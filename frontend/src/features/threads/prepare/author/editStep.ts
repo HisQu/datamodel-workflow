@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { readChangeSetHead } from "../../../../api/content/changeSetsApi";
 import { answerHumanStep, newClientKey } from "../../../../api/threads/threadsApi";
-import { answeringStep, type ChangeSetStep } from "../../../processAuthoring/draft/changeSetStep";
+import { answeringStep, type ChangeSetStep, type StepMemory } from "../../../processAuthoring/draft/changeSetStep";
 import { readShippedWorkflow, type ShippedWorkflow } from "../shippedWorkflow";
 import { startEdit } from "../startCommands";
 import { formatEditedItem, type EditedItem } from "./editedItem";
@@ -44,30 +44,35 @@ export function useStepBeforeThread({ projectId, title, edited, requestKey }: Ed
   // Read and started once for each edit's key, whatever else makes the memo again; a failed try is forgotten, to try again.
   const [shipped] = useState(() => new Map<string, StartOfKey>());
   return useMemo(() => {
+    const ofKey = (): StartOfKey => {
+      const known = shipped.get(key) ?? { read: null, started: null, memory: { unanswered: null, lost: null } };
+      shipped.set(key, known);
+      return known;
+    };
     const start = (): ReturnType<typeof startEdit> => {
-      const ofKey = shipped.get(key) ?? { read: null, started: null };
-      shipped.set(key, ofKey);
-      ofKey.started ??= (async () => {
+      const of = ofKey();
+      of.started ??= (async () => {
         if (item === null) throw new Error("There is nothing here this project can edit.");
-        ofKey.read ??= readShippedWorkflow(projectId, "edit_item");
-        const { workflow, contentVersion } = await ofKey.read.catch((caught: unknown) => {
-          ofKey.read = null;
+        of.read ??= readShippedWorkflow(projectId, "edit_item");
+        const { workflow, contentVersion } = await of.read.catch((caught: unknown) => {
+          of.read = null;
           throw caught;
         });
         if (workflow === null) throw new Error("This project runs no \"Edit an item\" Workflow; it pins no DMW library.");
         return startEdit({ projectId, title, workflow: workflow.reference, contentVersion, item, requestKey: key });
       })().catch((caught: unknown) => {
-        ofKey.started = null;
+        of.started = null;
         throw caught;
       });
-      return ofKey.started;
+      return of.started;
     };
     return answeringStep(async (changeSetId) => {
       const started = await start();
+      if ("savedBefore" in started) return started.threadId;
       await answerWithChangeSet(started.threadId, started.entry, changeSetId, `${key}-answer`);
       if (requestKey === undefined) setOwnKey(newClientKey());
       return started.threadId;
-    }, null, start);
+    }, null, start, ofKey().memory);
   }, [projectId, title, item, key, requestKey, shipped]);
 }
 
@@ -75,4 +80,6 @@ export function useStepBeforeThread({ projectId, title, edited, requestKey }: Ed
 interface StartOfKey {
   read: Promise<ShippedWorkflow> | null;
   started: ReturnType<typeof startEdit> | null;
+  /** Its save's state, which outlives the step's rebuilds. */
+  readonly memory: StepMemory;
 }

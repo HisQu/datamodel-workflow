@@ -89,7 +89,9 @@ export async function itemEditAt(projectId: string, head: string | null, target:
   }
   const heldNowhere = async () => atHead === null && (await itemReferenceAt(projectId, null, target.itemId)) === null;
   if (target.base !== null && target.derivation !== null && (target.derivation.chosen || (await heldNowhere()))) {
-    return { operation: "derive", source: target.base, content, within: target.derivation.within, item_id: target.derivation.itemId, intent: "new" };
+    // Saved again into the change set that holds its copy, the derivation continues that copy, and says so (review of E3 round 3).
+    const copySaved = head !== null && (await itemReferenceAt(projectId, head, target.derivation.itemId)) !== null;
+    return { operation: "derive", source: target.base, content, within: target.derivation.within, item_id: target.derivation.itemId, intent: copySaved ? "continue" : "new" };
   }
   if (target.base !== null && target.derivation === null && target.copyAs !== undefined && atHead === null && !(await isOwnItem(projectId, target.base))) {
     // Saved again, the copy is the change set's or, once merged, main's: its next version.

@@ -12,6 +12,7 @@ import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ModalShell from "../../ui/overlays/ModalShell";
 import { saveCandidates, type SaveCandidate } from "./saveCandidates";
+import { nameOutcome, savesKnown, type NameAnswer } from "./nameOutcome";
 import Chip from "../../ui/feedback/Chip";
 import { stepKindText } from "../workflows/inputCards/typeWords";
 import Field from "../../ui/forms/Field";
@@ -39,8 +40,8 @@ interface Pick {
  * "Save as Workflow" (FR-WF-3): pick the steps and replies of this Thread's path that made
  * the better path; they are proposed as a Workflow change set, and its review opens. A name a
  * current Workflow holds saves as its next version, or as the project's version of a library's
- * (workflow-names WN-4): one line under the name says which, once the name is entered, as the
- * server finds the name's Workflow, so the dialog never compares names itself.
+ * (workflow-names WN-4): one line under the name says which, as Content finds the name's
+ * Workflow, and Save waits for it, so the dialog never compares names itself.
  */
 export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: { projectId: string; threadId: string; onClose: () => void }) {
   const { t } = useTranslation();
@@ -49,13 +50,14 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
   const { state, reload } = useLoad(load);
   const submission = useSubmission();
   const [name, setName] = useState("");
-  const [askedName, setAskedName] = useState("");
-  const loadHeld = useCallback(
-    (signal: AbortSignal) => (askedName === "" ? Promise.resolve(null) : listWorkflows(projectId, null, signal, askedName).then((listing) => listing.workflows[0] ?? null)),
-    [projectId, askedName],
+  // Content says what Save does with the name, before Save proposes (review of E3 round 3).
+  const asked = name.trim();
+  const loadAnswer = useCallback(
+    (signal: AbortSignal): Promise<NameAnswer> => (asked === "" ? Promise.resolve({ name: "", held: null }) : listWorkflows(projectId, null, signal, asked).then((listing) => ({ name: asked, held: listing.workflows[0] ?? null }))),
+    [projectId, asked],
   );
-  const { state: heldState } = useLoad(loadHeld);
-  const held = heldState.status === "loaded" && askedName === name.trim() ? heldState.value : null;
+  const { state: answer, reload: askAgain } = useLoad(loadAnswer);
+  const outcome = nameOutcome(name, answer);
   const [picks, setPicks] = useState<Readonly<Record<number, Pick>>>({});
   const candidates = state.status === "loaded" ? saveCandidates(state.value) : [];
   const pickOf = (candidate: SaveCandidate): Pick => picks[candidate.entryNumber] ?? { picked: true, start: candidate.defaultStart };
@@ -86,7 +88,7 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
           <AppButton
             variant="primary"
             size="sm"
-            disabled={name.trim() === "" || chosen.length === 0 || submission.state.status === "submitting"}
+            disabled={!savesKnown(outcome) || chosen.length === 0 || submission.state.status === "submitting"}
             onClick={save}
           >
             {t("workflowSaving.save")}
@@ -97,7 +99,7 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
       <div className="space-y-3">
         <Field
           label={t("workflowSaving.name")}
-          hint={held === null ? undefined : t(held.library === null ? "workflowSaving.nextVersion" : "workflowSaving.projectVersion", { name: held.name })}
+          hint={outcome.kind === "continues" ? t(outcome.held.library === null ? "workflowSaving.nextVersion" : "workflowSaving.projectVersion", { name: outcome.held.name }) : outcome.kind === "new" ? t("workflowSaving.newWorkflow") : outcome.kind === "asking" ? t("workflowSaving.checkingName") : undefined}
         >
           {(control) => (
             <input
@@ -107,12 +109,10 @@ export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: {
               onChange={(event) => {
                 setName(event.target.value);
               }}
-              onBlur={() => {
-                setAskedName(name.trim());
-              }}
             />
           )}
         </Field>
+        {outcome.kind === "failed" ? <LoadStatus state={answer} loadingLabel={t("workflowSaving.checkingName")} onRetry={askAgain} compact={true} /> : null}
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
         {state.status === "loaded" && candidates.length === 0 ? <p className="app-text-muted text-sm">{t("workflowSaving.nothing")}</p> : null}
         <ol className="space-y-1">

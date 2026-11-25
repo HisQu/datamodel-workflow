@@ -13,7 +13,8 @@ import { toolLanguage } from "../../items";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { CheckSummary } from "../draft/DefinitionPanel";
-import { useCopyDestination } from "../draft/useCopyDestination";
+import { saveWording } from "../draft/saveWording";
+import { useCopyDestination, useProjectName } from "../draft/useCopyDestination";
 import type { DraftSaveHandle } from "../draft/draftGuardContext";
 import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
@@ -62,6 +63,9 @@ function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProp
   const [lastTool, setLastTool] = useState<ToolContent | null>(null);
   if (tool !== null && tool !== lastTool) setLastTool(tool);
   const name = tool?.name ?? lastTool?.name ?? "";
+  // A new tool's starter name is the file's placeholder, never a title (E3 visual review): the first one read.
+  const [starterName, setStarterName] = useState<string | null>(null);
+  if (base === null && starterName === null && tool !== null) setStarterName(tool.name);
   return (
     // One column: code needs the width, in a Run's preparation as on its own page; the checks and the save follow it.
     <div className="space-y-4">
@@ -93,6 +97,7 @@ function ToolFileEditor({ projectId, base, target, initial }: ToolFileEditorProp
             base={base}
             target={target}
             tool={lastTool}
+            starterName={starterName}
             blockedBy={tool !== null ? null : reading.status === "loading" ? t("authoring.check.checking") : t("authoring.tool.blocked")}
             connectSaver={connectSaver}
             onSaved={markSaved}
@@ -108,6 +113,8 @@ interface ToolSaveProps {
   readonly base: ToolBase | null;
   readonly target: ItemTarget;
   readonly tool: ToolContent;
+  /** A new tool's starter name, which its title leaves out; `null` for an existing tool. */
+  readonly starterName: string | null;
   /** Why the current text can't be saved yet; the tool shown is the last one it read into. */
   readonly blockedBy: string | null;
   readonly connectSaver: (handle: DraftSaveHandle | null) => void;
@@ -115,9 +122,10 @@ interface ToolSaveProps {
 }
 
 /** The server's checks of the tool the file holds, and its save into a change set. */
-function ToolSave({ projectId, base, target, tool, blockedBy, connectSaver, onSaved }: ToolSaveProps) {
+function ToolSave({ projectId, base, target, tool, starterName, blockedBy, connectSaver, onSaved }: ToolSaveProps) {
   const { t } = useTranslation();
   const copyIn = useCopyDestination(projectId, base?.reference ?? null);
+  const project = useProjectName(projectId);
   const check = useDefinitionCheck(projectId, tool, base === null ? null : target.itemId);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, tool)]], [projectId, target, tool]);
   return (
@@ -127,7 +135,8 @@ function ToolSave({ projectId, base, target, tool, blockedBy, connectSaver, onSa
       <AddToChangeSet
         ref={connectSaver}
         projectId={projectId}
-        defaultTitle={copyIn !== null ? t("authoring.tool.copyTitle", { name: tool.name, project: copyIn }) : t(base === null ? "authoring.tool.addTitle" : "authoring.tool.editTitle", { name: tool.name })}
+        defaultTitle={copyIn !== null ? t("authoring.tool.copyTitle", { name: tool.name, project: copyIn }) : base !== null ? t("authoring.tool.editTitle", { name: tool.name }) : project === undefined ? t("authoring.tool.addTitle", { name: tool.name }) : tool.name === starterName ? t("authoring.tool.newInTitle", { project }) : t("authoring.tool.newNamedInTitle", { project, name: tool.name })}
+        {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
         commits={commits}
         blockedBy={blockedBy}
         onSaved={onSaved}
