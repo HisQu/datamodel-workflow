@@ -6,7 +6,8 @@ turn, directly or through tool steps (`talk_turns.reviewed_agent_turn`). The req
 message to the agent, screened like one. The person's edits are recorded with the talk: an
 edited result is checked like a review answer; a change set's edits are the commits module B
 saved on it, so the talk names the change set at its current head, and a head the person no
-longer sees is refused. The turn itself is prepared by `preparation/talk_turns.py`.
+longer sees is refused. The turn itself is prepared by `preparation/talk_turns.py`. A reply that
+hands a person's correction to the talk is planned the same way (`planned_talk`), by the runner.
 """
 
 from __future__ import annotations
@@ -20,12 +21,19 @@ from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult
-from dmw.threads.preparation.talk_turns import TalkPlan, earlier_turn, reviewed_agent_turn
+from dmw.threads.preparation.talk_turns import (
+    TalkPlan,
+    earlier_turn,
+    retried_talk,
+    reviewed_agent_turn,
+)
 from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.services.output_checks.human import check_human_output
 from dmw.threads.services.thread_actions.rerun_rules import withdrawn_by_rerun
 
 if TYPE_CHECKING:
+    from dmw.content import ContentModule
+    from dmw.threads.domain.runner import RequestAgentTurn
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -61,50 +69,65 @@ async def checked_talk(
             details={"field": "request", "setting": "threads.maximum_message_characters"},
         )
     context.screening.reject_secrets(request, field="request")
-    review = _waiting_review(loaded, talk.review_entry)
+    sent = talk.reviewed
+    if sent is not None and not isinstance(sent, ChangeSetResult):
+        sent = await check_human_output(context.content, sent, maximum_items=maximum_items)
+    return await planned_talk(context.content, loaded, talk.review_entry, request, sent)
+
+
+async def planned_talk(
+    content: ContentModule,
+    loaded: LoadedThread,
+    review_entry: int,
+    request: str,
+    sent: StructuredOutput | None,
+) -> CheckedTalk:
+    """The talk of the waiting review `review_entry`, with `request` and the person's checked
+    edit `sent`: a person's, or the one a reply handed their correction to (`path_corrections`)."""
+    review = _waiting_review(loaded, review_entry)
     offered = review.response.get("talk")
     earlier = reviewed_agent_turn(loaded.path, review)
     if not isinstance(offered, str) or earlier is None:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "This review offers no talk with the agent that made what it reviews.",
-            details={"field": "review_entry", "entry_number": talk.review_entry},
+            details={"field": "review_entry", "entry_number": review_entry},
         )
     step_key = earlier_turn(loaded.path, earlier).request.step_key
     if step_key is None:
         raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A reviewed agent turn ran no step.")
-    if withdrawn_by_rerun(loaded, TurnKind.STEP, step_key) != talk.review_entry:
+    if withdrawn_by_rerun(loaded, TurnKind.STEP, step_key) != review_entry:
         # The talk reruns that step; only a rerun that withdraws this review makes the steps
         # after it, the checks among them, run again before it asks again (E2).
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "The agent that made what this review shows is not an earlier step of this Workflow.",
-            details={"field": "review_entry", "entry_number": talk.review_entry},
+            details={"field": "review_entry", "entry_number": review_entry},
         )
     talk_step = VersionRef.parse(offered)
-    definition = (await context.content.process_items.open_step(talk_step)).definition
+    definition = (await content.process_items.open_step(talk_step)).definition
     if not isinstance(definition, TalkStepDefinition):
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "The review's talk names no talk step.",
             details={"field": "talk", "step": offered},
         )
-    await context.content.process_lifecycles.require_step_runnable(
-        talk_step, definition, workflow=None
-    )
+    await content.process_lifecycles.require_step_runnable(talk_step, definition, workflow=None)
     shown = review.reviewed_input()
-    reviewed: StructuredOutput | None = None
+    reviewed = sent
     if shown is not None and isinstance(shown.value, ChangeSetResult):
-        reviewed = await _saved_change_set(context, shown.value, talk.reviewed)
-    elif talk.reviewed is not None:
-        reviewed = await check_human_output(
-            context.content, talk.reviewed, maximum_items=maximum_items
+        reviewed = await _saved_change_set(content, shown.value, sent)
+    elif isinstance(sent, ChangeSetResult):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "This review shows no change set.",
+            details={"field": "reviewed"},
         )
     return CheckedTalk(
         step_key=step_key,
         plan=TalkPlan(
             talk_step=talk_step,
-            review_entry=talk.review_entry,
+            review_entry=review_entry,
             earlier_request=earlier,
             reviewed=reviewed,
             request=request,
@@ -112,14 +135,28 @@ async def checked_talk(
     )
 
 
+async def due_talk(
+    content: ContentModule, loaded: LoadedThread, decision: RequestAgentTurn
+) -> tuple[TalkPlan | None, str | None]:
+    """The talk a due agent turn runs, and its step key: a talk requested once more, rebuilt,
+    as its resume found no session, or the one a reply handed a person's correction to."""
+    if decision.retry_talk is not None:
+        return retried_talk(loaded.path, decision.retry_talk), decision.step_key
+    asked = decision.correction
+    if asked is None:
+        return None, decision.step_key
+    checked = await planned_talk(content, loaded, asked.review_entry, asked.request, None)
+    return checked.plan, checked.step_key
+
+
 async def _saved_change_set(
-    context: ServiceContext, shown: ChangeSetResult, sent: StructuredOutput | None
+    content: ContentModule, shown: ChangeSetResult, sent: StructuredOutput | None
 ) -> ChangeSetResult | None:
     """The reviewed change set as saved now: its edits are commits module B made and checked,
     so the talk names its current head; `None` when nothing was saved since the review
     showed it. A result naming another change set or an older head is refused: the person
     talks about what they see."""
-    head = await context.content.change_sets.change_set_head(ChangeSetId.parse(shown.change_set_id))
+    head = await content.change_sets.change_set_head(ChangeSetId.parse(shown.change_set_id))
     if head is None:
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,

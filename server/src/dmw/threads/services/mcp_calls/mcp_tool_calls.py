@@ -29,6 +29,7 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.kernel.sliding_windows import SlidingWindows
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.lifecycles import TurnState
+from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     ChangeSetResult,
@@ -216,7 +217,7 @@ class ToolSupport:
             )
         loaded = await self._context.runner.load(thread_id)
         settings = loaded.view.settings
-        tools = {*settings.reply_tools.dmw, RUN_TOOL, SAVE_MEMORY_TOOL}
+        tools = {*settings.reply_tools.dmw, RUN_TOOL, SAVE_MEMORY_TOOL, CORRECT_RESULT_TOOL}
         item_kinds = set(settings.reply_item_kinds)
         if loaded.outline is not None:
             for step in loaded.outline.steps:

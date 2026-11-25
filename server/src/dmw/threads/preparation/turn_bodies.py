@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from dmw.threads.domain.path_corrections import CORRECT_RESULT_TOOL
 from dmw.threads.domain.turn_entries import ExpectedOutput, OutputKind
 from dmw.threads.preparation.turn_policy import REPLY_REQUIREMENTS
 from dmw.threads.protocol.turns import TurnLimits
@@ -69,8 +70,12 @@ class TurnBody:
     without its own."""
 
 
-def reply_turn_body(view: PathView, policy: PreparationPolicy) -> TurnBody:
+def reply_turn_body(view: PathView, policy: PreparationPolicy, *, correctable: bool) -> TurnBody:
+    """`correctable`: a review waits that offers a talk with the agent that made what it shows;
+    a reply that may call DMW tools may then hand the person's correction to it (F105)."""
     tools = view.settings.reply_tools
+    if correctable and tools.dmw:
+        tools = tools.model_copy(update={"dmw": [*tools.dmw, CORRECT_RESULT_TOOL]})
     return TurnBody(
         prompt_block=None,
         step=None,
