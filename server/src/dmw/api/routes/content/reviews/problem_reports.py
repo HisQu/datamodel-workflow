@@ -40,11 +40,13 @@ from dmw.content.public.reviews import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.images import PICTURE_LIMIT_TEXT
+from dmw.kernel.refs import CollectionVersionRef
 
 problem_reports_router = APIRouter(prefix="/problem-reports", tags=["discussions"])
 
 _NOT_INSTALLED: Final = problem_response_documentation(
-    "`dependency_unavailable`: a new installation's first start has not made its DMW project yet."
+    "`dependency_unavailable`: a new installation's first start has not installed its DMW "
+    "project yet."
 )
 _ADD_IMAGE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **CONTENT_READ_RESPONSES,
@@ -71,7 +73,7 @@ async def report_problem(body: ProblemReportBody, caller: Caller) -> IssueBody:
         caller.principal, Action.REPORT_PROBLEM, InstallationResource()
     )
     project = await _dmw_project(caller)
-    running = await caller.content.project_content.latest_version(project)
+    running = await _running_version(caller, project)
     issue, _ = await caller.content.discussions.open_issue(
         project_id=project,
         subject=DiscussionSubject.parse(SubjectKind.COLLECTION_VERSION, str(running)),
@@ -123,12 +125,24 @@ async def _dmw_project(caller: ContentCaller) -> ProjectId:
     later start reloads the library."""
     project = await caller.accounts.installation.dmw_project()
     if project is None:
-        raise DmwError(
-            ErrorCode.DEPENDENCY_UNAVAILABLE,
-            "This new installation is still making its DMW project; report again in a moment.",
-            details={"dependency": "dmw_project"},
-        )
+        raise _still_installing()
     return project
+
+
+async def _running_version(caller: ContentCaller, project: ProjectId) -> CollectionVersionRef:
+    """The DMW version the server runs: the DMW project's latest, once the end of its first
+    load has started it; not while a new installation still loads it."""
+    if await caller.content.project_starts.started_at(project) is None:
+        raise _still_installing()
+    return await caller.content.project_content.latest_version(project)
+
+
+def _still_installing() -> DmwError:
+    return DmwError(
+        ErrorCode.DEPENDENCY_UNAVAILABLE,
+        "This new installation is still installing its DMW project; report again in a moment.",
+        details={"dependency": "dmw_project"},
+    )
 
 
 async def _problem_report(issue_id: str, caller: ContentCaller) -> Issue:
