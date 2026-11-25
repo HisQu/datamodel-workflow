@@ -1,7 +1,7 @@
 import { actionDecision, allows } from "./viewerActions";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
-import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
+import RunDefaultRouteProvider from "../llmChoice/RunDefaultRouteProvider";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
 import { stepProgressOf, type ThreadOverview } from "../../../api/threads/threadDecoders";
@@ -231,8 +231,6 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     currentStep,
   };
 
-  // The header's Runs-with row opens from the composer and problem entries of this view only (S12).
-  const runsWithOpener = useRunsWithOpenerSlot();
   // Margins beside the steps, while a step asks for them: the steps then span the pane, as margin, column, margin,
   // the column narrowed so both fit (Johannes, 4 Nov 11:11); in a pane too narrow for that, the column as it is.
   const [leftMargin, setLeftMargin] = useState<HTMLDivElement | null>(null);
@@ -259,7 +257,8 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const paneHeight = useScrollPaneHeight(page);
   return (
     <ThreadContext.Provider value={context}>
-      <RunsWithOpenerContext.Provider value={runsWithOpener}>
+      {/* The Run default's one Runs with, for the header, a failed step and the composer of this view only (S12, #234). */}
+      <RunDefaultRouteProvider>
       <div ref={setPage} className="flex min-h-full flex-col gap-4 pb-4" style={{ "--run-composer-height": `${String(composerHeight)}px`, ...(paneHeight === null ? {} : { "--run-pane-height": `${String(paneHeight)}px` }) } as CSSProperties}>
         <ThreadHeader
           status={projection.display_status}
@@ -314,7 +313,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
           </div>
         </div>
       </div>
-      </RunsWithOpenerContext.Provider>
+      </RunDefaultRouteProvider>
     </ThreadContext.Provider>
   );
 }

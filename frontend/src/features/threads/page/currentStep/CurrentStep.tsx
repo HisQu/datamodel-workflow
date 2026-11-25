@@ -22,7 +22,7 @@ import { useThreadContext } from "../threadPageContext";
 import { useRunRefusalText } from "../useRunRefusal";
 import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
-import RunsWithCard from "../../llmChoice/RunsWithCard";
+import RunsWithCard, { type RetryBlock } from "../../llmChoice/RunsWithCard";
 import RunMarkdown from "../../entries/RunMarkdown";
 import { requestTranslation, responseDefinition } from "../../entries/humanStepResponse";
 import EntryQuestion from "./EntryQuestion";
@@ -64,8 +64,9 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // one may start; the host's Edit, Swap and New step, else unavailable with why (P-B, GS-8).
   const writing = useNewThread(overview.projectId);
   const [editing, setEditing] = useState(false);
-  // A Runs with choice being saved: the retry waits for it, so it runs with the chosen LLM (#234; Sol r1 S3).
-  const [routeSaving, setRouteSaving] = useState(false);
+  // What stops a failed step's retry from running with a usable LLM: its new LLM being saved, or one its PC doesn't run
+  // (#234). Try again waits, saying why, until a usable LLM is saved.
+  const [routeBlock, setRouteBlock] = useState<RetryBlock>(null);
   const { current: focused } = focus;
   const [query] = usePaneQuery();
   const addressedStep = query.get(THREAD_STEP_PARAMETER);
@@ -98,7 +99,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const basePlan = focus.plans.get(current.stepKey);
   const plan = draftPlan ?? basePlan;
   const inputs = basePlan === undefined || plan === undefined ? null : stepInputs(basePlan, plan);
-  const busy = runner.state.status === "submitting" || openTurn !== null || routeSaving;
+  const busy = runner.state.status === "submitting" || openTurn !== null;
   // Module C's decision for this viewer and step (W-22 slices 2 and 4); readiness is the plan's. Refused for who the
   // viewer is, Run says why; refused by where the Run is (closed, a turn open, another request waiting), it isn't offered.
   const running = actionOffer(overview.viewer, "run_step", current.stepKey);
@@ -188,7 +189,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
             // Module B plans the step's inputs and takes this run's values for its slots and tool
             // parameters (ADR-0032 D7, built provisionally, awaiting acceptance); a person step's come from earlier steps.
             <>
-              <RunsWithCard plan={plan} failed={current.state === "failed"} onSaving={setRouteSaving} />
+              <RunsWithCard plan={plan} failed={current.state === "failed"} onRetryBlock={setRouteBlock} />
               {inputs.entry === null ? null : (
                 <ul className="grid gap-2">
                   <EntryQuestion input={inputs.entry} />
@@ -212,7 +213,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           {actionRowShown ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || routeBlock !== null} unavailable={runUnavailable ?? routeBlock ?? undefined} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>
                   {t("threads.current.run")}

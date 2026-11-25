@@ -10,8 +10,23 @@ import { classText } from "../../workflows/inputCards/typeWords";
 import { routeFitOf, type TurnRoute } from "../hosting/routeChoices";
 import { gapsText } from "../hosting/routeFitText";
 import LlmPicker, { type LlmChoice } from "./LlmPicker";
-import type { RunsWithOpener } from "./runsWithOpener";
-import { llmLabel, notOfferedText, unavailabilityOn, withoutEffort, type ConnectorOptions } from "./llmOptions";
+import { llmLabel, notOfferedText, routeUnavailability, withoutEffort, type ConnectorOptions } from "./llmOptions";
+
+/**
+ * A picker one owner shares between rows that show the same setting (the Run's default,
+ * `RunDefaultRoute`): one open state, shown in one row (`here`); the others say what it is, and
+ * their Change opens it there.
+ */
+export interface SharedPicker {
+  readonly picking: boolean;
+  readonly setPicking: (picking: boolean) => void;
+  /** This row shows the picker and the warning. */
+  readonly here: boolean;
+  /** Opens it where it shows. */
+  readonly openThere: () => void;
+  /** The row says where it is, to be scrolled to; the returned function takes that back. */
+  readonly place: (scroll: () => void) => () => void;
+}
 
 interface RunsWithRowProps {
   /** The route it runs on; `null` before one is chosen. */
@@ -38,10 +53,10 @@ interface RunsWithRowProps {
   askLabel?: string | null;
   /** Said under it when the person may choose but no PC offers anything yet, such as "Connect this PC". */
   noChoices?: React.ReactNode;
-  /** Where it registers how to open it, for places elsewhere that lead here (the Thread's default, S12). */
-  opener?: RunsWithOpener | null;
-  /** The default's opener this row takes over, for a failed step that ran with the default (#234): its picker is the one. */
-  claims?: RunsWithOpener | null;
+  /** The picker its owner shares with other rows (the Run's default, S12); without it, the row holds its own. */
+  shared?: SharedPicker | null;
+  /** Why "Use the Run's default" can't be taken now (it isn't offered for this step); `null` when it can. */
+  defaultUnavailable?: string | null;
   busy: boolean;
   error: UiError | null;
 }
@@ -52,40 +67,24 @@ interface RunsWithRowProps {
  * value: a Thread's settings (`RunsWithCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, opener = null, claims = null, busy, error }: RunsWithRowProps) {
+export default function RunsWithRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, askLabel = null, noChoices = null, shared = null, defaultUnavailable = null, busy, error }: RunsWithRowProps) {
   const { t } = useTranslation();
-  const [picking, setPicking] = useState(false);
-  // A failed step that ran with this row's LLM offers its picker itself (#234): this row doesn't open a second one.
-  const [claimed, setClaimed] = useState(false);
+  const [ownPicking, setOwnPicking] = useState(false);
+  const picking = shared?.picking ?? ownPicking;
+  const setPicking = shared?.setPicking ?? setOwnPicking;
+  // One row of those that share a picker shows it, and the warning with it (#234: one warning, one picker).
+  const here = shared?.here ?? true;
   const rowRef = useRef<HTMLDivElement>(null);
-  useEffect(
-    () =>
-      opener?.register(() => {
-        rowRef.current?.scrollIntoView({ block: "nearest" });
-        setPicking(true);
-      }, setClaimed),
-    [opener],
-  );
+  const place = shared?.place;
+  useEffect(() => place?.(() => { rowRef.current?.scrollIntoView({ block: "nearest" }); }), [place]);
   const canPick = mayPick && choices.length > 0;
-  // Claimed only while this row can show the picker; meanwhile the header's row keeps it (Sol r3 N1).
-  const claiming = canPick ? claims : null;
-  useEffect(
-    () =>
-      claiming?.claim(() => {
-        rowRef.current?.scrollIntoView({ block: "nearest" });
-        setPicking(true);
-      }),
-    [claiming],
-  );
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
-  // Judged only on a PC that answered: with none online there is nothing to choose from, which the hosting line says (#234).
-  const unavailable = route === null || !read || shown === undefined ? null : unavailabilityOn(route, shown);
+  const unavailable = read ? routeUnavailability(route, choices, connectorId) : null;
   const offered = unavailable === null;
   const fit = route === null ? null : routeFitOf(shown?.listing.options ?? null, withoutEffort(route));
   const gaps = fit !== null && (fit.kind === "lacks" || fit.kind === "uncertain") ? gapsText(t, fit.gaps) : null;
-  // While a failed step holds the picker, this row shows none, even one opened before (Sol r3 S4).
-  const open = canPick && !claimed && (picking || !offered);
+  const open = here && canPick && (picking || !offered);
   const choose = (choice: LlmChoice | null) => {
     onChoose(choice);
     setPicking(false);
@@ -101,23 +100,23 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
         <span className="app-label">{classText(processTerm("runsWith"), t)}</span>
         <span className="min-w-0 flex-1">
           {route === null ? t("threads.llm.notChosen") : llmLabel(route, connector, t)}
-          {note === null || route === null ? null : <span className={`${FORM_HELP_TEXT_CLASS} ml-2`}>{note}</span>}
+          {note === null || route === null ? null : <span className={`${FORM_HELP_TEXT_CLASS} ml-2 whitespace-nowrap`}>{note}</span>}
         </span>
         {canPick && !open ? (
           // A chosen LLM shows the app's edit mark on its Change (#209 3.4).
-          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" className="gap-1" onClick={() => { if (claimed) opener?.open(); else setPicking(true); }}>
+          <AppButton variant={route === null ? "primary" : "secondary"} size="xs" className="gap-1" onClick={() => { if (here) setPicking(true); else shared?.openThere(); }}>
             {route === null ? null : <PencilSquareIcon className="h-3.5 w-3.5" aria-hidden="true" />}
             {t(route === null ? "threads.llm.choose" : "threads.header.change")}
           </AppButton>
         ) : null}
       </div>
       {mayPick && read && choices.length === 0 ? noChoices : null}
-      {unavailable !== null ? (
-        <p className="app-status-text-warning text-xs">{notOfferedText(connector?.name ?? t("threads.header.yourPc"), unavailable, t)}</p>
+      {!here ? null : unavailable !== null ? (
+        <p className="app-status-text-warning text-xs">{notOfferedText(unavailable.pc ?? t("threads.header.yourPc"), unavailable.reason, t)}</p>
       ) : gaps !== null ? (
         <p className={fit?.kind === "lacks" ? "app-status-text-warning text-xs" : `${FORM_HELP_TEXT_CLASS} text-xs`}>{gaps}</p>
       ) : null}
-      {error === null ? null : <ErrorNotice error={error} compact />}
+      {error === null || !here ? null : <ErrorNotice error={error} compact />}
       {open ? (
         <div className="app-card space-y-2 p-3">
           <LlmPicker
@@ -128,7 +127,7 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
             footer={
               <div className="flex justify-end gap-2">
                 {own ? (
-                  <AppButton variant="secondary" size="xs" disabled={busy} onClick={() => { choose(null); }}>{t("threads.llm.useThreadDefault")}</AppButton>
+                  <AppButton variant="secondary" size="xs" disabled={busy || defaultUnavailable !== null} unavailable={defaultUnavailable ?? undefined} onClick={() => { choose(null); }}>{t("threads.llm.useThreadDefault")}</AppButton>
                 ) : null}
                 {offered ? <AppButton variant="secondary" size="xs" onClick={() => { setPicking(false); }}>{t("common.cancel")}</AppButton> : null}
               </div>
