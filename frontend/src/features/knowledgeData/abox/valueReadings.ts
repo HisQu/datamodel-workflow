@@ -15,7 +15,7 @@ export interface TextFactsShape {
   /** The classes of the whole document, such as a vita, whose name heads the page. */
   readonly document?: readonly string[];
   /** The archive reference's key by language ("Archiv"); without, its property's label. */
-  readonly archiveTitle?: readonly { readonly language: string; readonly text: string }[];
+  readonly archiveTitle?: readonly TermLabel[];
 }
 
 export interface DateReadingShape {
