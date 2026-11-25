@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { CheckResult } from "../../../api/content/reviewDecoders";
+import type { CheckResult, ResultFinding } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
 import CheckResultList from "./CheckResultList";
 
@@ -16,11 +16,13 @@ const question = (status: CheckResult["status"], title: string, summary: string)
   status,
   title,
   summary,
-  findingMessages: [],
+  findings: [],
   findingCount: 0,
   ruleSet: null,
   consolidation: null,
 });
+
+const violation = (message: string): ResultFinding => ({ message, severity: "violation" });
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
@@ -30,7 +32,7 @@ describe("the one list of check results", () => {
   // Spec: 29 Oct review-page QP-4 finding: repeat messages once; preserve the engine's total findings.
   it("shows one warning when several focus nodes carry the same message, retaining the count", () => {
     const warning = "QP-4: no two current terms share a label in the same language.";
-    const markup = text([{ ...question("fail", "Quality", "Label checks"), kind: "shapes", findingMessages: [warning, warning], findingCount: 2 }]);
+    const markup = text([{ ...question("fail", "Quality", "Label checks"), kind: "shapes", findings: [violation(warning), violation(warning)], findingCount: 2 }]);
     // Shown without its shape's code (usability round 6, P1).
     expect(markup.split("no two current terms share a label in the same language.")).toHaveLength(2);
     expect(markup).toContain("1 shown · 2 listed · 2 in total");
@@ -85,7 +87,7 @@ describe("the one list of check results", () => {
 
   it("shows a finding by its terms' names, without its shape's code or full IRIs", () => {
     const finding = "AL-5: term https://example.org/fictional/model#BirthImpedimentState has an exact/close mapping to reference concept http://example.org/fictional/reference/Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.";
-    const markup = text([{ ...question("pass", "DMW term alignment shapes", "The checked graphs conform to the shapes."), kind: "shapes", findingMessages: [finding], findingCount: 1 }]);
+    const markup = text([{ ...question("pass", "DMW term alignment shapes", "The checked graphs conform to the shapes."), kind: "shapes", findings: [{ message: finding, severity: "warning" }], findingCount: 1 }]);
 
     expect(markup).toContain("term BirthImpedimentState has an exact/close mapping to reference concept Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.");
     expect(markup).not.toContain("https://");

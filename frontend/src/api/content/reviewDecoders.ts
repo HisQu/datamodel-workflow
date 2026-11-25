@@ -11,12 +11,12 @@ import {
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 import { readReviewAction, type ReviewAction } from "./reviewActions";
-import { readFindingMessage, readMergeBlocks, type MergeBlocks } from "./mergeBlockDecoders";
+import { readListedFinding, readMergeBlocks, type MergeBlocks, type ResultFinding } from "./mergeBlockDecoders";
 import { readTermLabel, type TermLabel } from "./ontologyApi";
 import { readHistoricalReview, type HistoricalReview } from "./historicalReview";
 import { readItemBumps, readNullableVersionBump, type VersionBump } from "./versionDecoders";
 
-export type { CheckFinding, MergeBlocks, ShapeViolation, ShapeViolations } from "./mergeBlockDecoders";
+export type { CheckFinding, FindingSeverity, MergeBlocks, ResultFinding, ShapeViolation, ShapeViolations } from "./mergeBlockDecoders";
 
 /**
  * The review of a change set as the server sends it (`server/src/dmw/api/routes/content/
@@ -121,8 +121,8 @@ export interface CheckResult {
   /** What the check is, in words: a competency question's text, a shapes item's or test data's name (H-01); `null` for the engine's own checks and in results stored before titles. */
   readonly title: string | null;
   readonly summary: string;
-  readonly findingMessages: readonly string[];
-  /** Every finding the check found; `findingMessages` lists at most the engine's limit, a stored report fewer. */
+  readonly findings: readonly ResultFinding[];
+  /** Every finding the check found; `findings` lists at most the engine's limit, a stored report fewer. */
   readonly findingCount: number;
   /** `null` for shapes and questions, and in runs stored before the engine named its rules. */
   readonly ruleSet: RuleSet | null;
@@ -341,7 +341,7 @@ export function readCheckResults(value: unknown): readonly CheckResult[] {
       status: readOneOf(result, "status", CHECK_STATUSES),
       title: result["title"] === undefined ? null : readNullableString(result, "title"),
       summary: readString(result, "summary"),
-      findingMessages: readArray(result["findings"], "findings", readFindingMessage),
+      findings: readArray(result["findings"], "findings", readListedFinding),
       findingCount: readInteger(result, "finding_count"),
       ruleSet: readRuleSet(result["rule_set"]),
       consolidation: result["consolidation"] === undefined ? null : readNullableString(result, "consolidation"),
