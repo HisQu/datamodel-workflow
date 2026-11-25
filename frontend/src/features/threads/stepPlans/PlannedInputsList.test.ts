@@ -64,7 +64,9 @@ function cardOf(label: string): string {
 }
 
 it("asks for a value under a field, and leaves the asking to a picker where one edits the input", () => {
-  const inputs = [missing("notes", [TEXT], false), missing("guide", [ITEM_VERSION], true), missing("decided", [RESULT], false)];
+  // A declared choice is asked to be picked, not typed (#230; the walk of the review of 25 Nov).
+  const focus: PlannedInput = { ...missing("focus", [TEXT], false), domain: { minimum: null, maximum: null, choices: ["people", "places"] } };
+  const inputs = [missing("notes", [TEXT], false), missing("guide", [ITEM_VERSION], true), missing("decided", [RESULT], false), focus];
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs, stepName: (key: string) => key, values: {}, onChange: () => undefined, pickItemsIn: "fictional-project", pickResultsIn: "fictional-project" }));
   });
@@ -75,6 +77,7 @@ it("asks for a value under a field, and leaves the asking to a picker where one 
   expect(cardOf("guide")).not.toContain(asked);
   expect(cardOf("decided")).toContain("result picker");
   expect(cardOf("decided")).not.toContain(asked);
+  expect(cardOf("focus")).toContain(i18n.t("threads.plan.sources.missingChoice"));
 });
 
 // Spec: #209 3.5 (built provisionally): a card the Run fills itself says its label, its need and "From this Run",

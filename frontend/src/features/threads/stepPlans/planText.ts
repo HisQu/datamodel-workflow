@@ -15,8 +15,9 @@ export function sourceText(input: PlannedInput, t: TFunction, stepName: StepName
     if (role === null) return t("threads.plan.sources.step_default");
     return t("threads.plan.sources.projectRole", { role: t(`threads.plan.roles.${role}`, { defaultValue: role.replaceAll("_", " ") }) });
   }
-  // Missing: a value the person can give, or something the Thread is bound to.
-  const key = input.source === "missing" && !input.takesValue ? "missingFromThread" : input.source;
+  // Missing: a value the person can give, picked where its values are declared (#230), or something the Thread is bound to.
+  const missing = !input.takesValue ? "missingFromThread" : input.domain.choices.length > 0 ? "missingChoice" : "missing";
+  const key = input.source === "missing" ? missing : input.source;
   return t(`threads.plan.sources.${key}`, { step });
 }
 

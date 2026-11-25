@@ -555,6 +555,7 @@
       "context": "From this Run",
       "handed_on": "Handed on unreviewed from “{{step}}”",
       "missing": "Enter a value",
+      "missingChoice": "Choose a value",
       "missingFromThread": "Not set for this Run",
       "projectRole": "The project's {{role}}",
       "run_value": "Entered for this run",
