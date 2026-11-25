@@ -46,6 +46,8 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
   const author = authorLabel(entry.author, nameOf, t("threads.entry.agent"), t("threads.entry.system"));
   const payload = entry.payload;
   const agentOwner = otherPersonsAgent(agentTurn, currentUserId);
+  // The viewer's own record line says "you" with the verb that goes with it (German "Sie haben").
+  const by = entry.author.kind === "user" && entry.author.user_id === currentUserId ? "you" : undefined;
 
   switch (payload.kind) {
     case "message":
@@ -148,13 +150,13 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
     case "settings_changed":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">
-          <SettingsChangedBody user={author} payload={payload} />
+          <SettingsChangedBody user={author} by={by} payload={payload} />
         </EntryFrame>
       );
     case "title_changed":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">
-          {t("threads.events.titleChanged", { user: author, title: payload.title })}
+          {t("threads.events.titleChanged", { user: author, title: payload.title, context: by })}
         </EntryFrame>
       );
     case "workflow_event":

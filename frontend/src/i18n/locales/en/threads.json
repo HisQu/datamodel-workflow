@@ -141,8 +141,10 @@
     },
     "problem": "Problem",
     "settingsChanged": "{{user}} changed the settings: runs with {{route}}.",
+    "settingsChanged_you": "You changed the settings: runs with {{route}}.",
     "started": "Started “{{title}}”",
     "titleChanged": "{{user}} renamed the Run to “{{title}}”.",
+    "titleChanged_you": "You renamed the Run to “{{title}}”.",
     "withSomeWorkflow": "with a process schema.",
     "withWorkflow": "with process schema “{{workflow}}”.",
     "workflow": {

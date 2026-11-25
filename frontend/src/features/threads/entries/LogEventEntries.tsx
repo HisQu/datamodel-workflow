@@ -76,13 +76,13 @@ export function ForkOriginBody({ payload }: { payload: ForkOriginPayload }) {
 }
 
 /** What the Run runs with now, by the names the "Runs with" row shows; the PC's permission profile under Details. */
-export function SettingsChangedBody({ user, payload }: { user: string; payload: SettingsChangedPayload }) {
+export function SettingsChangedBody({ user, by, payload }: { user: string; by: "you" | undefined; payload: SettingsChangedPayload }) {
   const { t } = useTranslation();
   const route = useRouteName(payload.settings.route);
   const profile = payload.settings.permission_profile;
   return (
     <>
-      {t("threads.events.settingsChanged", { user, route: route ?? t("threads.events.noRoute") })}
+      {t("threads.events.settingsChanged", { user, route: route ?? t("threads.events.noRoute"), context: by })}
       <BindingsDetails bindings={payload.bindings} workflow={null}>
         <DefinitionListItem term={t("threads.turn.permissionProfile")}>{profile}</DefinitionListItem>
       </BindingsDetails>

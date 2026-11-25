@@ -141,8 +141,10 @@
     },
     "problem": "Problem",
     "settingsChanged": "{{user}} hat die Einstellungen geändert: läuft mit {{route}}.",
+    "settingsChanged_you": "Sie haben die Einstellungen geändert: läuft mit {{route}}.",
     "started": "„{{title}}“ gestartet.",
     "titleChanged": "{{user}} hat den Durchlauf in „{{title}}“ umbenannt.",
+    "titleChanged_you": "Sie haben den Durchlauf in „{{title}}“ umbenannt.",
     "withSomeWorkflow": "Mit einem Prozessschema.",
     "withWorkflow": "Mit Prozessschema „{{workflow}}“.",
     "workflow": {

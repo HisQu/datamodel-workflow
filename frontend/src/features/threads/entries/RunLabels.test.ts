@@ -65,9 +65,9 @@ afterEach(() => {
 });
 
 it.each([
-  ["en", "Hanna Fiktiv changed the settings: runs with Fictional agent · Fictional LLM B."],
-  ["de", "Hanna Fiktiv hat die Einstellungen geändert: läuft mit Fictional agent · Fictional LLM B."],
-])("names what a Run runs with after a settings change by the agent's and the LLM's own names (%s)", async (language, line) => {
+  ["en", "You changed the settings: runs with Fictional agent · Fictional LLM B."],
+  ["de", "Sie haben die Einstellungen geändert: läuft mit Fictional agent · Fictional LLM B."],
+])("names what a Run runs with after the viewer's settings change by the agent's and the LLM's own names (%s)", async (language, line) => {
   vi.mocked(listConnectors).mockResolvedValue([connector]);
   const changed = { ...entry(6, {
     kind: "settings_changed",
