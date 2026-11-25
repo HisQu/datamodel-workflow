@@ -47,7 +47,11 @@ async def fold_in_review(  # noqa: PLR0913 - one fold, by keyword
     )
     # A fold revises what a send-back would ask to revise: A's coverage for that decision.
     standing = await curation.standing(
-        project_id, actor, tuple(questions), ReviewDecisionKind.REQUEST_CHANGES
+        project_id,
+        actor,
+        tuple(questions),
+        ReviewDecisionKind.REQUEST_CHANGES,
+        change_set_id=change_set_id,
     )
     if standing.covered_items != questions:
         raise DmwError(

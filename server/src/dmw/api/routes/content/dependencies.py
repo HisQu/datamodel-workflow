@@ -15,6 +15,7 @@ from dmw.accounts import (
     ItemKindName,
     ItemResource,
     Principal,
+    ProjectResource,
 )
 from dmw.api.content_negotiation import RequestLanguage, request_language
 from dmw.api.content_reads import ContentReads
@@ -131,20 +132,57 @@ class ContentCaller(ContentReads):
                 covered.add(item)
         return frozenset(covered)
 
+    async def own_work(
+        self, project_id: ProjectId, change_set_id: ChangeSetId | None
+    ) -> frozenset[ItemLocation]:
+        """The touched items the caller covers as an author of the change set without
+        curating them: routine process work the project's rules let them merge themselves
+        (F-A, built provisionally, awaiting acceptance). Module B classes the items; module
+        A answers for each. Nothing for a caller who may not propose changes here."""
+        if change_set_id is None:
+            return frozenset()
+        user = self.principal.user_id
+        change_sets = self.content.project_change_sets
+        if user not in await change_sets.authors(change_set_id) or not (
+            await self.accounts.access.can(
+                self.principal, Action.PROPOSE_CHANGE, ProjectResource(project_id)
+            )
+        ):
+            return frozenset()
+        routine = await change_sets.routine_changes(change_set_id)
+        if not routine:
+            return frozenset()
+        counts = await self.accounts.project_settings.own_work_rule(project_id)
+        return frozenset(
+            item for item in routine if counts(user, ItemKindName(item.kind.value), item.item_id)
+        )
+
+    async def change_set_coverage(
+        self,
+        project_id: ProjectId,
+        change_set_id: ChangeSetId | None,
+        items: Sequence[ItemLocation],
+    ) -> frozenset[ItemLocation]:
+        """What the caller covers of a change set's `items`: what they curate, and their own
+        routine work in it (`own_work`). Every review page, decision and merge asks this."""
+        own = await self.own_work(project_id, change_set_id)
+        return await self.coverage_of(project_id, items) | own.intersection(items)
+
     async def covered_for_decision(
         self,
         project_id: ProjectId,
         touched: Sequence[ItemLocation],
         kind: ReviewDecisionKind,
+        change_set_id: ChangeSetId | None,
     ) -> frozenset[ItemLocation]:
-        """The touched items the caller curates, for a review decision of `kind`;
-        `PERMISSION_DENIED` if none. Scrapping a change set that touches nothing needs
-        `propose_change` instead. The review routes and a Thread's review step both ask
+        """The touched items the caller covers (`change_set_coverage`), for a review decision
+        of `kind`; `PERMISSION_DENIED` if none. Scrapping a change set that touches nothing
+        needs `propose_change` instead. The review routes and a Thread's review step both ask
         this (ADR-0026-D7)."""
         if not touched and kind is ReviewDecisionKind.SCRAP:
             await self.require(Action.PROPOSE_CHANGE, project_id)
             return frozenset()
-        covered = await self.coverage_of(project_id, touched)
+        covered = await self.change_set_coverage(project_id, change_set_id, touched)
         if not covered:
             # The refusal the review's own decision serves (`review_actions`), so the web words it
             # as it words that one, not as a missing grant (audit C2).

@@ -108,7 +108,7 @@ async def decide(
         )
     # No Thread step decides this change set yet (made outside a Workflow): module B
     # decides directly until ensured review Threads exist (one_owner_baseline.toml).
-    covered = await caller.covered_for_decision(project_id, touched, kind)
+    covered = await caller.covered_for_decision(project_id, touched, kind, change_set)
     view = await caller.content.reviews.decide(
         change_set,
         kind=kind,
@@ -165,7 +165,9 @@ async def merge(
             request, caller, await _review_view(caller, change_set, project_id, touched)
         )
     # No Thread step decides this change set yet: as in `decide`.
-    covered = await caller.covered_for_decision(project_id, touched, ReviewDecisionKind.MERGE)
+    covered = await caller.covered_for_decision(
+        project_id, touched, ReviewDecisionKind.MERGE, change_set
+    )
     view = await caller.content.reviews.merge(
         change_set,
         reviewed_head=GitObjectId.parse(body.reviewed_head),
@@ -228,7 +230,7 @@ async def _review_view(
 ) -> ReviewView:
     return await caller.content.reviews.review_view(
         change_set,
-        caller_covered=await caller.coverage_of(project_id, touched),
+        caller_covered=await caller.change_set_coverage(project_id, change_set, touched),
         caller=caller.principal.user_id,
         second_reviewer_required=await caller.second_reviewer_required(project_id),
         merge_blocks=merge_blocks,

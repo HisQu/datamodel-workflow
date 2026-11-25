@@ -19,6 +19,7 @@ from dmw.accounts.domain.project_settings import (
     ProjectSettingsChange,
     executable_items_need_second_reviewer,
     new_members_join,
+    own_work_counts,
 )
 from dmw.accounts.domain.rule_history import RuleRecordChange, named_groups, rules_before_each
 from dmw.accounts.domain.values import checked_reason, invalid_value
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId, PermissionEventId
     from dmw.accounts.domain.installation_settings import InstallationSettings
     from dmw.accounts.domain.permission_history import PermissionEvent
+    from dmw.accounts.domain.permission_state import PermissionState
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
@@ -43,7 +45,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.accounts.services.rules_in_force import RulesInForce
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -71,6 +73,20 @@ class ProjectRules:
     """What the installation sets for every project, shown read-only beside the rules."""
     curatable_item_kinds: tuple[ItemKindName, ...]
     """Every kind a curator assignment can name, as modules B and D register them."""
+
+
+type OwnWorkRule = Callable[[UserId, ItemKindName, ItemId], bool]
+"""Whether an author covers their own routine process work on one item (F-A)."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _ReviewFacts:
+    settings: ProjectSettings
+    state: PermissionState
+    members: frozenset[UserId]
+    administrators: frozenset[UserId]
+    exempt: UserId | None
+    settled: bool
 
 
 @final
@@ -174,16 +190,67 @@ class ProjectSettingsService:
     async def executable_review_rule(self, project_id: ProjectId) -> Callable[[UserId], bool]:
         """The four-eyes fact for module B (ST-2), per author: whether their own coverage of
         executable items needs a second reviewer, from the merge rules' `executable` row in
-        their column. A member of the project's Administrators group is in the project
-        administrator column, everyone else in the contributor one (ADR-0028-D3); "alone"
-        counts people only. The installation in its own project "DMW" needs no second
-        reviewer: it installs only the core a release ships, which was reviewed where DMW
-        is built (ADR-0037 D1; decided by Johannes 2026-10-27). In every other project it
-        is no exception. The caller has checked access to the project. Columns and the count
-        come from one read of the groups, and the rule is read before and after it: if it
-        changed meanwhile, every author needs a second reviewer (fail closed)."""
+        their column. The installation in its own project "DMW" needs no second reviewer: it
+        installs only the core a release ships, which was reviewed where DMW is built
+        (ADR-0037 D1; decided by Johannes 2026-10-27). In every other project it is no
+        exception. The caller has checked access to the project. If the rule changed while
+        it was read, every author needs a second reviewer (fail closed)."""
+        facts = await self._review_facts(project_id)
+
+        def second_reviewer_required(author: UserId) -> bool:
+            return author != facts.exempt and (
+                not facts.settled
+                or executable_items_need_second_reviewer(
+                    facts.settings,
+                    administrator=author in facts.administrators,
+                    member_count=len(facts.members),
+                )
+            )
+
+        return second_reviewer_required
+
+    async def own_work_rule(self, project_id: ProjectId) -> OwnWorkRule:
+        """Module B's fact for routine process work (F-A, built provisionally, awaiting
+        acceptance): whether an author covers their own routine work on one item without
+        curating it, from the merge rules' `process` row in their column (ADR-0028-D3) and
+        whether someone else curates the item, by its kind or by an item-specific assignment
+        that keeps it for them. The caller has checked that the author may propose changes
+        in the project. If the rule changed while it was read, nobody's does (fail closed)."""
+        facts = await self._review_facts(project_id, item_curations=True)
+        state = facts.state
+
+        def counts(author: UserId, item_kind: ItemKindName, item_id: ItemId) -> bool:
+            others = facts.members - {author}
+            scopes = [
+                scope
+                for (project, person), held in state.item_curations.items()
+                if project == project_id and person in others
+                for scope in held
+                if scope.covers(item_kind, item_id)
+            ]
+            curate = Grant(Permission.CURATE, item_kind)
+            by_kind = any(
+                state.project_holdings(person, project_id).holders(curate) for person in others
+            )
+            return facts.settled and own_work_counts(
+                facts.settings,
+                administrator=author in facts.administrators,
+                member_count=len(facts.members),
+                other_curator=bool(scopes) or by_kind,
+                protected=any(scope.item_id == item_id for scope in scopes),
+            )
+
+        return counts
+
+    async def _review_facts(
+        self, project_id: ProjectId, *, item_curations: bool = False
+    ) -> _ReviewFacts:
+        """The rules in force and the people they count, from one read of the groups: the
+        project's members (View, the installation's account aside), its Administrators
+        group's people, and the installation where its own project exempts it. "Alone"
+        counts people only. `settled`: the rules were the same after the read."""
         settings = await self.in_force(project_id)
-        state = await self._reader.whole()
+        state = await self._reader.whole(item_curations_in=project_id if item_curations else None)
         installation = await self._storage.users.find_installation()
         members = set(
             await self._reader.holders_in(project_id, Grant(Permission.VIEW), state=state)
@@ -195,18 +262,14 @@ class ProjectSettingsService:
                 exempt = installation.id
             members.discard(installation.id)
         group = state.system_group(SystemGroup.PROJECT_ADMINISTRATORS, project_id)
-        administrators = state.people_in(group) if group is not None else frozenset()
-        settled = await self.in_force(project_id) == settings
-
-        def second_reviewer_required(author: UserId) -> bool:
-            return author != exempt and (
-                not settled
-                or executable_items_need_second_reviewer(
-                    settings, administrator=author in administrators, member_count=len(members)
-                )
-            )
-
-        return second_reviewer_required
+        return _ReviewFacts(
+            settings=settings,
+            state=state,
+            members=frozenset(members),
+            administrators=state.people_in(group) if group is not None else frozenset(),
+            exempt=exempt,
+            settled=await self.in_force(project_id) == settings,
+        )
 
     async def require_pinnable(
         self, principal: Principal, project_id: ProjectId, libraries: Iterable[ProjectId]

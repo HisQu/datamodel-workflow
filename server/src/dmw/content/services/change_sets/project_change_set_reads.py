@@ -19,6 +19,7 @@ from dmw.content.services.change_sets.change_set_reads import (
     authors_until,
     diff_base,
     executable_skills_between,
+    routine_changes_between,
 )
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -144,6 +145,15 @@ class ProjectChangeSetReads:
         """
         return await self._read_diff(
             change_set_id, lambda store, _, base, head: executable_skills_between(store, base, head)
+        )
+
+    async def routine_changes(self, change_set_id: ChangeSetId) -> frozenset[ItemLocation]:
+        """The touched items that are routine process work (ADR-0028-D2): what an author
+        may cover themselves where the project's rules let them (F-A)."""
+        codec = self._context.item_files
+        return await self._read_diff(
+            change_set_id,
+            lambda store, _, base, head: routine_changes_between(store, base, head, codec),
         )
 
     async def authors(self, change_set_id: ChangeSetId) -> frozenset[UserId]:
