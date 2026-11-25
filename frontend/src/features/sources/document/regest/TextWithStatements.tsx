@@ -392,7 +392,7 @@ export default function TextWithStatements({ document, project, results, annotat
           references={references}
           extra={statementExtra}
           readings={readings}
-          partNames={partNames ?? (textNames.size > 0 ? textNames : undefined)}
+          partNames={textNames.size > 0 ? textNames : undefined}
           links={linked}
         />
       )}
