@@ -289,7 +289,7 @@ export function describeUiError(error: UiError): UiErrorDescription {
         retryable: RETRYABLE_PROBLEM_CODES.has(code),
         ownReason: reason !== null,
         requestId: requestId === "" ? null : requestId,
-        technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? detail : null,
+        technicalDetail: PROBLEM_CODES_WITH_HELPFUL_DETAIL.has(code) && detail !== "" ? withNamedItems(detail, details["items"]) : null,
         technicalDetailFolded: PROBLEM_CODES_WITH_TECHNICAL_DETAIL.has(code),
         ...(reason !== null && typeof project === "string" ? { namedProject: project } : {}),
         ...(reason !== null && typeof connector === "string" ? { namedPc: connector } : {}),
@@ -357,6 +357,12 @@ function reasonOf(problem: ProblemDetails): unknown {
   const field = details["field"];
   if (problem.code === "invalid_value") return typeof field === "string" ? field.replaceAll(".", "_") : null;
   return details["reason"] ?? details["refusal"];
+}
+
+/** The server's sentence with the items it names in `details.items`, such as those a process ontology hold waits on,
+ * which the sentence itself leaves out. */
+function withNamedItems(detail: string, items: unknown): string {
+  return typeof items === "string" && items !== "" ? `${detail} (${items})` : detail;
 }
 
 function isDescribedProblemCode(code: string): code is DescribedProblemCode {

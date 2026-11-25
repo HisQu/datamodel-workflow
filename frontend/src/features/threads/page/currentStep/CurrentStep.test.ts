@@ -279,7 +279,8 @@ it("lets a run's chosen item fill a required item input, so Run waits no longer 
 it("says why the host's edits are unavailable once the project refuses them a new Thread (GS-8)", async () => {
   writing.current = {
     status: "notPermitted",
-    decision: { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: true }, projectId: "fictional-project" },
+    // No project named and no Ask here: the Access page link and Ask are BlockedState's own, tested with it.
+    decision: { refusal: "missing_permission", concern: "viewer", remedy: { needs: "propose", holders: [], deciders: [], canRequest: false }, projectId: null },
   };
   const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "workflow_default", value: GUIDE, default: GUIDE, wiredFrom: null, made: null, takesValue: true, takesItem: true, lineages: [], itemKinds: [], asksPerson: false, asksEntry: false };
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [guide], asked: [], prompt: null, llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
@@ -289,6 +290,8 @@ it("says why the host's edits are unavailable once the project refuses them a ne
   const edit = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent.startsWith("threads.current.editAndTryAgain"));
   expect(edit?.getAttribute("aria-disabled")).toBe("true");
   expect(edit?.textContent).toContain("refusals.blocked.need");
+  // Who can give it, once beside the menu (Sol r2 S1 of E2).
+  expect(container.textContent).toContain("refusals.blocked.administrator");
   edit?.click();
   expect(prepare).not.toHaveBeenCalled();
 });

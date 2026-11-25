@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../../api/content/authoring/processAuthoringApi";
 import { annotationSetContent } from "../../../../api/content/documentAnnotationsApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
+import { servedProjectDecision, useProjects } from "../../../../projects/projectContext";
 import AppButton from "../../../../ui/buttons/AppButton";
 import EditableAnnotationSet from "../../../annotation/EditableAnnotationSet";
 import ChangeSetPicker from "../../../changeSets/ChangeSetPicker";
@@ -37,6 +38,8 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
   const step = useStepBeforeThread({ projectId, title: t("threads.prepare.author.editTitle", { name }), edited: { kind: "item", reference } });
   const defaultTitle = t("threads.prepare.author.editTitle", { name });
   const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title: defaultTitle });
+  // The picker says why where proposing is refused; Propose waits on the same decision (GS-8).
+  const refused = servedProjectDecision(useProjects(), projectId, "propose_change")?.refusal != null;
   const [saved, setSaved] = useState<StepSave | null>(null);
   // What this editor last saved: the next edits start from it, so a second save keeps the first (Sol S2).
   const [baseline, setBaseline] = useState(set);
@@ -55,7 +58,7 @@ export default function AnnotationSetEdit({ projectId, reference, name, set, onC
     <div className="space-y-3">
       <AppButton size="xs" variant="ghost" onClick={() => { session.requestClose(onClose); }}>{t("sources.document.added.stopEditing")}</AppButton>
       <EditableAnnotationSet set={shown} onChange={(next) => { session.stage(EDITED_SET, next); }} />
-      <EditSessionBar session={session} saveLabel={t("sources.document.added.proposeEdits")} saveDisabled={choice.kind === "new" && choice.title.trim() === ""}>
+      <EditSessionBar session={session} saveLabel={t("sources.document.added.proposeEdits")} saveDisabled={refused || (choice.kind === "new" && choice.title.trim() === "")}>
         <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={defaultTitle} />
       </EditSessionBar>
       {saved !== null ? <StepSaveNotice saved={saved} shownIn={step.shownIn} /> : null}

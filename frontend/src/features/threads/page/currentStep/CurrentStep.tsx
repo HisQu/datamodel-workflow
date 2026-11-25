@@ -13,6 +13,7 @@ import { OptionalChip } from "../../../workflows/graph/NodeControls";
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { editIntent, useHerePath, useNewThread, useThreadPreparation, type ItemAtVersion } from "../../prepare";
+import BlockedState from "../../../../ui/feedback/BlockedState";
 import { requirementOf } from "../../../../ui/feedback/requirement";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import { namesText, reasonText } from "../../stepPlans/planText";
@@ -230,6 +231,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               ) : null}
             </div>
           ) : null}
+          {/* Edit, Swap and New step say what they need in the menu; who can give it, and Ask, once here (GS-8). */}
+          {hostChanges === null || !changing.shown || changing.blocked === null ? null : <BlockedState decision={changing.blocked} />}
           {editing && step !== undefined ? (
             <div className="space-y-1">
               <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.editQuestion")}</p>

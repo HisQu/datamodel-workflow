@@ -45,9 +45,10 @@ export default function ProjectNameField({ projectId, projectName, renaming, onC
         <Field label={t("projects.settings.name")}>
           {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={mayRename ? name : projectName} required disabled={saving || !mayRename} onChange={(event) => { setName(event.target.value); reset(); }} />}
         </Field>
-        {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         {mayRename ? <AppButton type="submit" disabled={saving || name.trim() === "" || name.trim() === projectName}>{t("common.settings.save")}</AppButton> : null}
       </form>
+      {/* Outside the form too: a refusal the server answers with may carry Ask, a form of its own. */}
+      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       {requirement.shown ? <BlockedState decision={renaming} action={t("projects.settings.renaming")} /> : null}
     </div>
   );
