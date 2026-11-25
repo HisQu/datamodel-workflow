@@ -13,7 +13,7 @@ import { toolLanguage } from "../../items";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { CheckSummary } from "../draft/DefinitionPanel";
-import { saveWording } from "../draft/saveWording";
+import { changeSetName, saveWording } from "../draft/saveWording";
 import { useCopyDestination, useProjectName } from "../draft/useCopyDestination";
 import type { DraftSaveHandle } from "../draft/draftGuardContext";
 import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
@@ -135,7 +135,7 @@ function ToolSave({ projectId, base, target, tool, starterName, blockedBy, conne
       <AddToChangeSet
         ref={connectSaver}
         projectId={projectId}
-        defaultTitle={copyIn !== null ? t("authoring.tool.copyTitle", { name: tool.name, project: copyIn }) : base !== null ? t("authoring.tool.editTitle", { name: tool.name }) : project === undefined ? t("authoring.tool.addTitle", { name: tool.name }) : tool.name === starterName ? t("authoring.tool.newInTitle", { project }) : t("authoring.tool.newNamedInTitle", { project, name: tool.name })}
+        defaultTitle={copyIn !== null ? t("authoring.tool.copyTitle", { name: changeSetName(t, tool.name), project: copyIn }) : base !== null ? t("authoring.tool.editTitle", { name: changeSetName(t, tool.name) }) : project === undefined ? t("authoring.tool.addTitle", { name: changeSetName(t, tool.name) }) : tool.name === starterName ? t("authoring.tool.newInTitle", { project }) : t("authoring.tool.newNamedInTitle", { project, name: changeSetName(t, tool.name) })}
         {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
         commits={commits}
         blockedBy={blockedBy}

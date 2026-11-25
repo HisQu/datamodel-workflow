@@ -17,6 +17,8 @@ import { defaultValueOf, emptyEntry, valueOfText, type CapabilityOverrideEntry, 
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import TextArea from "../../../ui/forms/TextArea";
+import { FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
+import { changeSetName } from "../draft/saveWording";
 
 export interface CapabilityOverridesBase {
   readonly reference: string;
@@ -56,7 +58,7 @@ export default function CapabilityOverridesForm({ projectId, base, initial }: Ca
   const blockedBy = draft.name.trim() === "" ? t("authoring.capabilities.blockedName") : draft.entries.length === 0 ? t("authoring.capabilities.blockedEntries") : null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <Section title={t("authoring.capabilities.about")}>
           <Field label={t("authoring.capabilities.name")}>
@@ -90,7 +92,7 @@ export default function CapabilityOverridesForm({ projectId, base, initial }: Ca
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={t(base === null ? "authoring.capabilities.addTitle" : "authoring.capabilities.editTitle", { name: draft.name.trim() || t("authoring.capabilities.unnamed") })}
+          defaultTitle={t(base === null ? "authoring.capabilities.addTitle" : "authoring.capabilities.editTitle", { name: changeSetName(t, draft.name) })}
           commits={commits}
           blockedBy={blockedBy}
           onSaved={markSaved}

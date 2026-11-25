@@ -1,5 +1,11 @@
 /** Layout classes the authoring forms share (docs/ui-primitives.md: one name per repeated pattern). */
 
+/**
+ * A form beside its panels (check, definition, save): one column that never grows wider than the
+ * page, whatever a panel holds, such as a definition's long lines; two columns on a wide screen.
+ */
+export const FORM_AND_PANELS_CLASS = "grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]";
+
 /** A row of small controls that wraps: a selector's options, a parameter. */
 export const CONTROL_ROW_CLASS = "flex flex-wrap items-center gap-2 text-xs";
 

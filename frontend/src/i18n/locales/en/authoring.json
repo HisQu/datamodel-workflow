@@ -71,7 +71,6 @@
     "rowActions": "Row actions",
     "schema": "Schema",
     "schemaName": "Schema name",
-    "unnamed": "unnamed",
     "versionNotice": "After merge this is the next version; floating readers read it from then on, pinned ones keep theirs.",
     "withAgent": "Ask the agent"
   },
@@ -171,7 +170,6 @@
     "reviewNotice": "Once merged, Runs bound to the new content version use these corrections.",
     "routeKind": "LLM route",
     "routeKinds": {"agent": "Agent (ACP)", "api_key": "API with a key"},
-    "unnamed": "unnamed",
     "value": "Value",
     "yes": "yes"
   },
@@ -192,7 +190,8 @@
     "openThread": "Open its Run",
     "reviewedHere": "Sent to review in this Run: the next step decides it.",
     "savedBefore": "This edit was saved already: its Run reviews it.",
-    "title": "Add to change set"
+    "title": "Add to change set",
+    "unnamed": "unnamed"
   },
   "check": {
     "blocked_one": "Saved like this, the change could not be merged: it brings {{count}} new shapes violation.",
@@ -263,8 +262,7 @@
     "newTitle": "New label list",
     "remove": "Remove",
     "removeLabel": "Remove label",
-    "removeValue": "Remove {{name}} {{position}}",
-    "unnamed": "unnamed"
+    "removeValue": "Remove {{name}} {{position}}"
   },
   "library": {
     "new": {
@@ -367,7 +365,6 @@
     "remove": "Remove",
     "removeFile": "Remove file {{position}}",
     "source": {"artifact": "Artifact", "tool": "Tool"},
-    "unnamed": "unnamed",
     "withAgent": "Ask the agent"
   },
   "source": {
@@ -521,7 +518,6 @@
       "reviewed": "reviewed",
       "title": "Tool"
     },
-    "unnamed": "unnamed",
     "versionNotice": {
       "inRoot": "Saved as a copy; the process schema it is in uses it once the change is merged.",
       "inWorkflow": "This process schema uses the new version once you save it.",

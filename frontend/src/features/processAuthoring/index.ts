@@ -11,4 +11,4 @@ export { default as AuthoringPage } from "./AuthoringPage";
 export { default as NewToolPage } from "./tools/NewToolPage";
 export type { ItemTarget } from "./draft/itemEdits";
 export { targetCopyDestination, useCopyDestination, useProjectName } from "./draft/useCopyDestination";
-export { saveWording } from "./draft/saveWording";
+export { changeSetName, saveWording } from "./draft/saveWording";
