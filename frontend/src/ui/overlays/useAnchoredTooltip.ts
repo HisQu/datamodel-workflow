@@ -83,7 +83,12 @@ export function useAnchoredTooltip<T = void>() {
   // pointer last moved, from where: its last move's direction says whether it heads for the text.
   const crossed = useRef<ShownTooltip<T> | null>(null);
   const motion = useRef<{ clientY: number; rise: number } | null>(null);
-  const rise = () => motion.current?.rise ?? 0;
+  // The entering event may come before or after its own move: a whole pixel from the last move is this move's direction.
+  const rise = (point: { clientY: number }) => {
+    const last = motion.current;
+    if (last === null) return 0;
+    return Math.abs(point.clientY - last.clientY) >= 1 ? point.clientY - last.clientY : last.rise;
+  };
 
   // A render that removes the element ran the check above while it was still there, and no
   // event says it left; render again once it has, so its tooltip goes with it.
@@ -156,12 +161,12 @@ export function useAnchoredTooltip<T = void>() {
         crossed.current = null;
         // On the way to a shown tooltip the pointer may cross another of its elements: that one takes over once the
         // pointer moves on it otherwise than towards the text.
-        if (hovered !== null && hovered.anchor !== next.anchor && headingForText(event, rise(), owner)) crossed.current = next;
+        if (hovered !== null && hovered.anchor !== next.anchor && headingForText(event, rise(event), owner)) crossed.current = next;
         else setHovered(next);
       },
       onMouseMove: (event: MouseEvent) => {
         const next = crossed.current;
-        if (next?.anchor !== event.currentTarget || headingForText(event, rise(), owner)) return;
+        if (next?.anchor !== event.currentTarget || headingForText(event, rise(event), owner)) return;
         crossed.current = null;
         setHovered(next);
       },
