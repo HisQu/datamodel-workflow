@@ -1,0 +1,102 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { useFakeAgent } from "../support/fixtures.js";
+import { listed, reporterFor } from "../support/reporterFixtures.js";
+
+describe("the agents' models before the first turn (CN-4)", () => {
+  // Spec: F106 Design C reports the default model and offered efforts from the same probe/session, with no invented values.
+  it("reports the fresh probe's default model and grouped reasoning efforts, which later sessions leave as they are", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000005").agents[0]).toMatchObject({ default_model_id: null, reasoning_efforts: [] });
+    useFakeAgent("reasoning_efforts");
+    await reporter.observeUnknownModels();
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0]).toMatchObject({
+      default_model_id: "fake-model-a",
+      reasoning_efforts: [{ effort_id: "medium", display_name: "Medium" }, { effort_id: "high", display_name: "High" }],
+    });
+
+    // BA16-05: a later session, such as a resumed one on another model, is that session's own;
+    // only the fresh probe says which model, and which efforts, a new session starts with.
+    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "fake-model-b", options: [{ value: "fake-model-a", name: "Fake model A" }, { value: "fake-model-b", name: "Fake model B" }] }]);
+    reporter.observeSession("fake", []);
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0]).toMatchObject({
+      default_model_id: "fake-model-a",
+      reasoning_efforts: [{ effort_id: "medium", display_name: "Medium" }, { effort_id: "high", display_name: "High" }],
+    });
+  });
+
+  // Spec: BA16-05 with Sol R1 S1: a resumed session's effort support is its own model's, never the default route's.
+  it("keep a later session's reasoning claim on that session's model, not on the default route", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    await reporter.observeUnknownModels();
+    const reasoning = () => (reporter.buildReport("0192f0d0-0000-7000-8000-000000000009").facts ?? []).filter((fact) => fact.key === "reasoning" && fact.subject.route_id === "fake").map((fact) => fact.subject.model_id);
+    expect(reasoning()).toEqual([]);
+
+    reporter.observeSession("fake", [
+      { id: "model", name: "Model", category: "model", type: "select", currentValue: "fake-model-b", options: [{ value: "fake-model-a", name: "Fake model A" }, { value: "fake-model-b", name: "Fake model B" }] },
+      { id: "effort", name: "Effort", category: "thought_level", type: "select", currentValue: "high", options: [{ value: "high", name: "High" }] },
+    ]);
+    expect(reasoning()).toEqual(["fake-model-b"]);
+  });
+
+  it("are observed at start with one session without a prompt, for agents whose models are not known yet", async () => {
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-000000000005").agents[0]?.models).toEqual([]);
+
+    await reporter.observeUnknownModels();
+
+    const agent = reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0];
+    expect(agent?.models.length).toBeGreaterThan(0);
+  });
+
+  // Spec: AGENTS.md discover-provider-facts; Johannes, 25 Nov 14:54: DMW must find newly released LLMs by itself.
+  it("are observed again once no session showed them for the check's interval, so a released LLM is offered without a refresh", async () => {
+    const hour = 60 * 60_000;
+    const { reporter } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    await reporter.observeUnknownModels();
+    const offered = () => reporter.buildReport("0192f0d0-0000-7000-8000-000000000010").agents[0]?.models.map((model) => model.model_id);
+    expect(offered()).toEqual(["fake-model-a", "fake-model-b"]);
+    useFakeAgent("model_released");
+
+    // Seen within the interval: no probe is started.
+    await reporter.observeStaleModels(hour);
+    expect(offered()).toEqual(["fake-model-a", "fake-model-b"]);
+
+    await reporter.observeStaleModels(hour, Date.now() + hour);
+    expect(offered()).toEqual(["fake-model-a", "fake-model-b", "fake-model-c"]);
+  });
+
+  it("count an agent that opens sessions signed out as not logged in, by its own login report (F86)", async () => {
+    const statusAfterStart = async (scenario: string) => {
+      const { reporter } = reporterFor("", listed, {});
+      useFakeAgent(scenario);
+      await reporter.discoverAgents();
+      await reporter.observeUnknownModels();
+      return reporter.buildReport("0192f0d0-0000-7000-8000-000000000008").agents[0]?.status;
+    };
+    // Claude's adapter opens the session and refuses only the turn; it reports "none" itself.
+    expect(await statusAfterStart("auth_status_none")).toBe("not_logged_in");
+    expect(await statusAfterStart("auth_status_signed_in")).toBe("ready");
+  });
+
+  it("leave the connector running when a probe throws: the agent is reported failed (F-1)", async () => {
+    const { reporter, dataDirectory } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    // A file where the probe folders go: making the probe's folder throws.
+    const probeFolders = path.join(dataDirectory, "probe-folders");
+    fs.rmSync(probeFolders, { recursive: true, force: true });
+    fs.writeFileSync(probeFolders, "", "utf8");
+
+    await expect(reporter.observeUnknownModels()).resolves.toBeUndefined();
+
+    const agent = reporter.buildReport("0192f0d0-0000-7000-8000-000000000007").agents[0];
+    expect(agent).toMatchObject({ status: "failed", problem: { detail: "the probe session failed unexpectedly" } });
+  });
+});

@@ -208,6 +208,8 @@ agent({ name: "fake-acp-agent" })
     // An agent that names no model: the turn runs on its default model, ID unknown.
     if (scenario === "permission_modes") return { sessionId, configOptions: [modelOption, modeOption] };
     if (scenario === "reasoning_efforts") return { sessionId, configOptions: [modelOption, effortOption] };
+    // The provider released an LLM since the agent's last session.
+    if (scenario === "model_released") return { sessionId, configOptions: [{ ...modelOption, options: [...modelOption.options, { value: "fake-model-c", name: "Fake model C" }] }] };
     // `unchecked_identity`: the current model is free text, not a model ID.
     if (scenario === "unchecked_identity") return { sessionId, configOptions: [{ ...modelOption, currentValue: "Bearer dmwm_fictionaltoken0123456789" }] };
     return { sessionId, configOptions: scenario === "no_model_option" ? [] : [modelOption] };

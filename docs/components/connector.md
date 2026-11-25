@@ -224,7 +224,12 @@ cancel_grace_seconds = 10
   lists models, Codex's discovered catalogue can supply them; without either source,
   the connector reports none. At start, the connector opens one probe session for each
   ready agent without a session model list, with no prompt or MCP servers, in an empty
-  folder; the user can also ask for a refresh.
+  folder; the user can also ask for a refresh. Every hour it opens such a session again
+  for each ready agent no session showed LLMs of in that hour, and asks GTA again, which
+  lists a route anew once its own recheck time passed. LLMs a provider releases while
+  the connector runs so reach the pickers without a refresh (discover-provider-facts;
+  Johannes, 25 Nov). An agent offers only the LLMs its program knows: a bundled program
+  learns new ones with the connector release that raises its adapter.
   `default_model_id` names the model a new session starts with, as the most recent
   session reported it, or is null when unknown.
   `reasoning_efforts` lists that session's `thought_level` values and names for its
