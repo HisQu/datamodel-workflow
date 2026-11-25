@@ -32,6 +32,9 @@ class PromptPart:
     problem: RecordedProblem | None
     """Why it can't be filled, as the run would fail; `None` while it only waits for its
     input's value or an earlier step's output."""
+    references_shown: tuple[str, ...] = ()
+    """Of what it read (`use.references_read`), the versions its text holds at the level
+    compaction chose: fewer examples where the prompt had to shrink (#230/#231 review R2-05)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,15 +54,19 @@ class FilledPart:
     use: PlaceholderUse
     label_list: VersionRef | None
     """For a label list selector: the version it resolved to."""
+    kept: tuple[int, ...] | None = None
+    """How many of the references read the text at each level holds; `None`: all of them."""
 
     def part(self, level: int, input_name: str | None) -> PromptPart:
         """The part at the reduction level compaction chose; `input_name`, the step input it
         reads, if any."""
+        read = self.use.references_read
         return PromptPart(
             use=self.use.model_copy(update={"reduction_level": level}),
             input=input_name,
             text=self.texts[level],
             problem=None,
+            references_shown=read if self.kept is None else read[: self.kept[level]],
         )
 
 

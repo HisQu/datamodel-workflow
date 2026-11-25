@@ -15816,6 +15816,12 @@
             ],
             "description": "Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output."
           },
+          "references_shown": {
+            "description": "Of the versions it read (`use.references_read`), those its text holds: fewer examples where the prompt had to shrink. What a preview counts.",
+            "items": {"type": "string"},
+            "title": "References Shown",
+            "type": "array"
+          },
           "text": {
             "anyOf": [
               {"type": "string"},
@@ -15826,7 +15832,7 @@
           },
           "use": {"$ref": "#/components/schemas/PlaceholderUse"}
         },
-        "required": ["use", "input", "text", "problem"],
+        "required": ["use", "input", "text", "problem", "references_shown"],
         "title": "PromptPartBody",
         "type": "object"
       },

@@ -19,6 +19,8 @@ export interface PromptPart {
   readonly text: string | null;
   /** The versions it was read from. */
   readonly referencesRead: readonly string[];
+  /** Of those, the ones its text holds: fewer examples where the prompt had to shrink. What a preview counts. */
+  readonly referencesShown: readonly string[];
   /** Why it can't be filled, as the run would fail; `null` while it only waits. */
   readonly problem: RecordedProblem | null;
 }
@@ -57,6 +59,7 @@ function readPromptPart(value: unknown): PromptPart {
     input: readNullableString(object, "input"),
     text: readNullableString(object, "text"),
     referencesRead: readArray(use["references_read"], "references read", (item) => readString({ item }, "item")),
+    referencesShown: readArray(object["references_shown"], "references shown", (item) => readString({ item }, "item")),
     problem: object["problem"] === null || object["problem"] === undefined ? null : readProblem(readObject(object["problem"], "problem")),
   };
 }

@@ -16,13 +16,15 @@ from dmw.content.public.project import FewShotExampleContent, OntologyModuleCont
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.domain.turn_entries import PlaceholderUse, TurnRequestedPayload
 from dmw.threads.preparation.few_shot_examples import (
     NO_EXAMPLES,
     FewShotExample,
     FewShotExampleReader,
+    example_counts,
     example_levels,
 )
+from dmw.threads.preparation.prompt_parts import FilledPart
 from tests.content.mongo_support import mongo_test_settings
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.support import at
@@ -140,6 +142,42 @@ def test_the_ladder_drops_notes_then_examples_from_the_end() -> None:
     assert "EXAMPLE 2" in levels[1]
     assert "EXAMPLE 2" not in levels[2]
     assert levels[3] == NO_EXAMPLES
+
+
+@pytest.mark.parametrize("include_notes", [True, False])
+def test_a_shrunk_prompts_part_shows_the_examples_its_text_holds(include_notes: bool) -> None:  # noqa: FBT001 - pytest passes it by name
+    """Spec: the #230/#231 review of 25 Nov, R2-05: where compaction drops examples, the part
+    names the examples its text still holds, one source for what a preview counts, and keeps
+    every example it read as provenance."""
+    examples = tuple(
+        FewShotExample(
+            VersionRef.parse(f"0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a@{str(index) * 40}"),
+            _example(f"Example {index}", (), notes="Keep the date."),
+        )
+        for index in range(1, 6)
+    )
+    read = tuple(str(example.reference) for example in examples)
+    filled = FilledPart(
+        texts=example_levels(examples, include_notes=include_notes),
+        use=PlaceholderUse(
+            placeholder="examples",
+            source="selector",
+            selector_kind="few_shot_examples",
+            selector_version=1,
+            references_read=read,
+            input_entry=None,
+            reduction_level=0,
+        ),
+        label_list=None,
+        kept=example_counts(len(examples), include_notes=include_notes),
+    )
+
+    for level in range(len(filled.texts)):
+        part = filled.part(level, "similar")
+        assert part.text is not None
+        assert part.text.count("--- EXAMPLE ") == len(part.references_shown), level
+        assert part.references_shown == read[: len(part.references_shown)]
+        assert part.use.references_read == read
 
 
 @pytest.mark.mongo_integration

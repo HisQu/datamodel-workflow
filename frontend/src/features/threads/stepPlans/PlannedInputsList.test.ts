@@ -126,9 +126,9 @@ const EXAMPLES = "Example 1: Nirgendwo → place";
 const filledParts = (labels: string | null): PromptParts => ({
   prompt: labels === null ? null : `Labels:\n${labels}\n\nThe entry:\n${ENTRY}\n\n${EXAMPLES}`,
   parts: [
-    { name: "labels", source: "selector", selectorKind: "label_list", input: null, text: labels, referencesRead: [], problem: null },
-    { name: "document", source: "selector", selectorKind: "subject_text", input: null, text: ENTRY, referencesRead: [], problem: null },
-    { name: "examples", source: "input", selectorKind: null, input: "examples", text: EXAMPLES, referencesRead: [], problem: null },
+    { name: "labels", source: "selector", selectorKind: "label_list", input: null, text: labels, referencesRead: [], referencesShown: [], problem: null },
+    { name: "document", source: "selector", selectorKind: "subject_text", input: null, text: ENTRY, referencesRead: [], referencesShown: [], problem: null },
+    { name: "examples", source: "input", selectorKind: null, input: "examples", text: EXAMPLES, referencesRead: [], referencesShown: [], problem: null },
   ],
 });
 const examplesInput: PlannedInput = {
@@ -163,7 +163,7 @@ it("shows each part the prompt fills itself as a card that expands to the text t
 it("shows a part that holds an input's content under that input's card, once", () => {
   const ranked: PromptParts = {
     prompt: null,
-    parts: [{ name: "few_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: [], problem: null }],
+    parts: [{ name: "few_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: [], referencesShown: [], problem: null }],
   };
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs: [examplesInput], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "{few_shots}", parts: ranked }));
@@ -174,24 +174,26 @@ it("shows a part that holds an input's content under that input's card, once", (
   expect(container.textContent.split(EXAMPLES)).toHaveLength(2);
 });
 
-// Spec: the #230/#231 review of 25 Nov, P2-05: the examples card counts the examples the agent receives, as the
-// prompt parts read them after their limits, never the ranking's own count; P3-02: each part's problem shows.
+// Spec: the #230/#231 review of 25 Nov, P2-05 and R2-05: the examples card counts the examples the agent receives,
+// those the prompt parts' texts hold after their limits and after the prompt shrank, never the ranking's own count nor
+// every example read; P3-02: each part's problem shows.
 it("counts the examples the agent receives, not the ranking's rows, and shows each part's problem", () => {
   const ranking: PlannedInput = { ...examplesInput, made: { name: "examples", kind: "item_refs", entry: 5, count: 20 } };
   const unavailable = { code: "example_unavailable", title: "An example is no longer available", detail: "Fictional.", details: {}, status: 409 };
   const ranked: PromptParts = {
     prompt: null,
     parts: [
-      { name: "one_shot", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: ["ex-1@a"], problem: null },
-      { name: "few_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: ["ex-1@a", "ex-2@a", "ex-3@a", "ex-4@a", "ex-5@a"], problem: null },
-      { name: "more_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: null, referencesRead: [], problem: unavailable },
+      { name: "one_shot", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: ["ex-1@a"], referencesShown: ["ex-1@a"], problem: null },
+      { name: "few_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: EXAMPLES, referencesRead: ["ex-1@a", "ex-2@a", "ex-3@a", "ex-4@a", "ex-5@a"], referencesShown: ["ex-1@a", "ex-2@a", "ex-3@a"], problem: null },
+      { name: "more_shots", source: "selector", selectorKind: "few_shot_examples", input: "examples", text: null, referencesRead: [], referencesShown: [], problem: unavailable },
     ],
   };
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs: [ranking], stepName: (key: string) => key, values: null, onChange: () => undefined, parts: ranked }));
   });
 
-  expect(container.textContent).toContain(i18n.t("threads.plan.parts.examples", { count: 5 }));
+  expect(container.textContent).toContain(i18n.t("threads.plan.parts.examples", { count: 3 }));
+  expect(container.textContent).not.toContain(i18n.t("threads.plan.parts.examples", { count: 5 }));
   expect(container.textContent).not.toContain(i18n.t("threads.runGraph.count.other", { count: 20 }));
   expect(container.textContent).toContain(unavailable.code);
 });
@@ -202,9 +204,9 @@ it("shows each distinct text an input gives the prompt under its one card", () =
   const parts: PromptParts = {
     prompt: null,
     parts: [
-      { name: "document", source: "selector", selectorKind: "subject_text", input: "subject", text: ENTRY, referencesRead: [], problem: null },
-      { name: "entries", source: "selector", selectorKind: "subject_text", input: "subject", text: "[1] Ortwin Fabelmann", referencesRead: [], problem: null },
-      { name: "again", source: "selector", selectorKind: "subject_text", input: "subject", text: ENTRY, referencesRead: [], problem: null },
+      { name: "document", source: "selector", selectorKind: "subject_text", input: "subject", text: ENTRY, referencesRead: [], referencesShown: [], problem: null },
+      { name: "entries", source: "selector", selectorKind: "subject_text", input: "subject", text: "[1] Ortwin Fabelmann", referencesRead: [], referencesShown: [], problem: null },
+      { name: "again", source: "selector", selectorKind: "subject_text", input: "subject", text: ENTRY, referencesRead: [], referencesShown: [], problem: null },
     ],
   };
   act(() => {
@@ -243,8 +245,8 @@ it("shows under an editor what the prompt reads of the value given there", () =>
   const parts: PromptParts = {
     prompt: null,
     parts: [
-      { name: "guide", source: "input", selectorKind: null, input: "guide", text: guideText, referencesRead: [], problem: null },
-      { name: "notes", source: "input", selectorKind: null, input: "notes", text: "As typed", referencesRead: [], problem: null },
+      { name: "guide", source: "input", selectorKind: null, input: "guide", text: guideText, referencesRead: [], referencesShown: [], problem: null },
+      { name: "notes", source: "input", selectorKind: null, input: "notes", text: "As typed", referencesRead: [], referencesShown: [], problem: null },
     ],
   };
   act(() => {
@@ -273,7 +275,7 @@ it("shows a part read from the project as one input card with its source, its pi
   };
   const parts: PromptParts = {
     prompt: `Labels:\n${LABELS}`,
-    parts: [{ name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: LABELS, referencesRead: [listRef], problem: null }],
+    parts: [{ name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: LABELS, referencesRead: [listRef], referencesShown: [listRef], problem: null }],
   };
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs: [labels], stepName: (key: string) => key, values: {}, onChange: () => undefined, pickItemsIn: "fictional-project", prompt: "Labels:\n{labels}", parts }));
@@ -306,7 +308,7 @@ it("shows a closed part card by its name only", () => {
 it("says under a part's input card why it isn't filled", () => {
   const labels: PlannedInput = { ...missing("labels", [LABEL_LIST], true), label: "Labels", required: false, source: "project_item", value: null, default: { role: "label_list" }, asksPerson: false, itemKinds: ["label_list"] };
   const problem = { code: "resource_not_found", title: "Not found", status: 404, detail: "The project binds no item to the role 'label_list'.", details: { resource_kind: "role" } };
-  const part: PromptParts["parts"][number] = { name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: null, referencesRead: [], problem: null };
+  const part: PromptParts["parts"][number] = { name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: null, referencesRead: [], referencesShown: [], problem: null };
   const waiting: PromptParts = { prompt: null, parts: [part] };
   act(() => {
     root.render(createElement(PlannedInputsList, { inputs: [labels], stepName: (key: string) => key, values: null, onChange: () => undefined, parts: waiting }));

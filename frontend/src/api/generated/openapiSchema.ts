@@ -15317,6 +15317,11 @@ export interface components {
             /** @description Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output. */
             problem: components["schemas"]["RecordedProblem"] | null;
             /**
+             * References Shown
+             * @description Of the versions it read (`use.references_read`), those its text holds: fewer examples where the prompt had to shrink. What a preview counts.
+             */
+            references_shown: string[];
+            /**
              * Text
              * @description Its text as the prompt would hold it; `null` while it can't be filled.
              */

@@ -94,10 +94,11 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
     const shown = (parts?.parts ?? []).filter((part) => part.input === input.name && part.text === null && (part.problem !== null || input.source === "project_item"));
     return shown.filter((part, index) => shown.findIndex((other) => JSON.stringify(other.problem) === JSON.stringify(part.problem)) === index);
   };
-  // The examples the agent receives of a ranking, as its parts read them after their limits, not the ranking's own count (P2-05).
+  // The examples the agent receives of a ranking: those its parts' texts hold, after their limits and any shrinking of
+  // the prompt, as module C says, not the ranking's own count (P2-05, R2-05).
   const receivedOf = (input: Input): number | null => {
     const examples = (parts?.parts ?? []).filter((part) => part.input === input.name && part.selectorKind === "few_shot_examples" && part.text !== null);
-    return examples.length === 0 ? null : new Set(examples.flatMap((part) => part.referencesRead)).size;
+    return examples.length === 0 ? null : new Set(examples.flatMap((part) => part.referencesShown)).size;
   };
   if (inputs.length === 0 && prompt === null && selectorParts.length === 0) return null;
   const ordered = [...inputs.filter((input) => input.required), ...inputs.filter((input) => !input.required)];

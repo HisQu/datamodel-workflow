@@ -215,6 +215,7 @@ class PromptFiller:
                     reduction_level=0,
                 ),
                 label_list=rendered.resolved,
+                kept=rendered.kept,
             )
         text, entry = input_text(
             context, slot=source.input, required=step.inputs[source.input].required

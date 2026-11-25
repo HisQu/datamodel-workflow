@@ -289,7 +289,7 @@ it("shows a stopped agent step's prompt first and leaves the context it was give
   const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [outline], asked: [], prompt: "Summarise {outline} with {labels}.", llmRequirements: null, needsPerson: false, usesLlm: true, runsWith: null };
   promptParts.current = {
     prompt: "Summarise Three points. with the invented labels.",
-    parts: [{ name: "labels", source: "selector", selectorKind: "label_list", input: null, text: "the invented labels", referencesRead: [], problem: null }],
+    parts: [{ name: "labels", source: "selector", selectorKind: "label_list", input: null, text: "the invented labels", referencesRead: [], referencesShown: [], problem: null }],
   };
   const stopping = { ...context, overview: { ...overview, settings: { route: null, stop_before_agent_steps: true } } } as unknown as ThreadContextValue;
   await show({ current: { stepKey: "extract", position: 1, state: "ready", shown: "ready" }, plans: new Map([["extract", plan]]) }, stopping);

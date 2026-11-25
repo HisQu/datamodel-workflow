@@ -232,6 +232,12 @@ def example_levels(examples: tuple[Example, ...], *, include_notes: bool) -> tup
     return (render_examples(examples, notes=True), *without_notes)
 
 
+def example_counts(count: int, *, include_notes: bool) -> tuple[int, ...]:
+    """How many examples the text at each of `example_levels`' levels holds."""
+    without_notes = tuple(range(count, -1, -1))
+    return (count, *without_notes) if include_notes else without_notes
+
+
 def render_examples(examples: tuple[Example, ...], *, notes: bool) -> str:
     if not examples:
         return NO_EXAMPLES
