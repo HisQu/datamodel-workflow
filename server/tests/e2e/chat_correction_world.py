@@ -97,7 +97,7 @@ def _corrected_in_chat(
     )
     reply = demo.next_start(connector, thread)
     accept_turn(connector, reply)
-    call(demo, reply, "correct_reviewed_result", {"messages": [at(message, "number")]})
+    call(demo, reply, "correct_reviewed_result", {"messages": [int(str(at(message, "number")))]})
     finish_agent(connector, reply, REPLY)
     talk = demo.next_start(connector, thread)
     assert at(talk, "step_key") == "extract", talk
