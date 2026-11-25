@@ -67,15 +67,9 @@
         {"goto": "@library-workflow-save-en"},
         {"until": "Copy into Letters of Sonstwo", "within": 60000},
         {"fill": "Straße lesen", "selector": ".app-workflow-editor input[lang='en']", "wait": 1500},
-        {
-          "clip": ".app-workflow-editor-pair",
-          "shot": "en-10-workflow-copy-panel",
-          "wait": 1500,
-          "within": 60000
-        },
+        {"shot": "en-10-workflow-copy-panel", "wait": 1500, "within": 60000},
         {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
         {
-          "clip": ".app-workflow-editor-pair",
           "shot": "en-11-workflow-copy-name-refused",
           "until": "This name is taken",
           "wait": 1500,
@@ -147,15 +141,9 @@
         {"goto": "@library-workflow-save-de"},
         {"until": "Kopie nach Letters of Sonstwo", "within": 60000},
         {"fill": "Straße lesen", "selector": ".app-workflow-editor input[lang='en']", "wait": 1500},
-        {
-          "clip": ".app-workflow-editor-pair",
-          "shot": "de-10-workflow-copy-panel",
-          "wait": 1500,
-          "within": 60000
-        },
+        {"shot": "de-10-workflow-copy-panel", "wait": 1500, "within": 60000},
         {"click": "Kopie zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
         {
-          "clip": ".app-workflow-editor-pair",
           "shot": "de-11-workflow-copy-name-refused",
           "until": "Dieser Name ist vergeben",
           "wait": 1500,
