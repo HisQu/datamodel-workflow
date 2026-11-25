@@ -8,7 +8,8 @@ is installed; her project "Letters of Sonstwo", which pins it as every new proje
 Quellenfeld as its contributor. Pages: the project's Workflows, its new tool, Workflow, step
 and artifact forms, an edit by hand of the DMW library's `convert_text_documents` tool, of one
 of its steps, of one of its Workflows and of one of its artifacts in that project, and the same
-tool's edit by hand prepared in DMW's own project. The project holds its own Workflow
+tool's edit by hand prepared in DMW's own project, and edits the walk saves under requests of
+their own. The project holds its own Workflow
 "Straße lesen", a copy of that library Workflow, so a new Workflow named "STRASSE lesen" is
 refused as Content compares names (E3, 25 Nov). Fictional people and texts only.
 """
@@ -139,6 +140,17 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
             project, artifact, "artifact", "hand-authoring-artifact"
         ),
         "core-tool-edit": _edit_by_hand(core, tool, "tool", "hand-authoring-core"),
+        # Edits the walk saves, each under its own request, so one save never answers another's.
+        "library-tool-save": _edit_by_hand(project, tool, "tool", "hand-authoring-tool-save"),
+        "library-workflow-save-en": _edit_by_hand(
+            project, workflow, "workflow", "hand-authoring-workflow-save-en"
+        ),
+        "library-workflow-save-de": _edit_by_hand(
+            project, workflow, "workflow", "hand-authoring-workflow-save-de"
+        ),
+        "library-artifact-save-narrow": _edit_by_hand(
+            project, artifact, "artifact", "hand-authoring-artifact-save-narrow"
+        ),
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the pages
     return Seed({"administrator": ada, "contributor": konrad}, pages)

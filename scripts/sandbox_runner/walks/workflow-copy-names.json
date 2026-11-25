@@ -25,7 +25,7 @@
           "wait": 1000,
           "within": 30000
         },
-        {"click": "Add to change set", "nth": 0, "role": "button"},
+        {"click": "Add the new item to a change set", "nth": 0, "role": "button"},
         {
           "clip": ".app-workflow-editor-pair",
           "shot": "en-02-name-refused",
@@ -63,7 +63,7 @@
           "wait": 1000,
           "within": 30000
         },
-        {"click": "Zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {"click": "Neues Element zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
         {
           "clip": ".app-workflow-editor-pair",
           "shot": "de-02-name-refused",

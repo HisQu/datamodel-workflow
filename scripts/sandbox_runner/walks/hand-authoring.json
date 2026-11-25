@@ -4,56 +4,101 @@
     {
       "actions": [
         {"goto": "@workflows"},
-        {"shot": "en-01-workflows-new", "until": "New tool", "within": 60000},
+        {"shot": "en-01-workflows-new", "until": "New tool", "wait": 0, "within": 60000},
         {"click": "New tool", "role": "button"},
         {"shot": "en-02-new-tool-ways", "until": "By hand", "wait": 1000, "within": 60000},
         {"click": "By hand", "wait": 500},
         {"click": "Open the form", "role": "button", "wait": 1000},
         {"until": "Tool file", "within": 60000},
         {"shot": "en-03-new-tool-form", "until": "No problems", "wait": 1500, "within": 60000},
-        {"click": "Add to change set", "role": "button"},
+        {"click": "Add the new item to a change set", "role": "button"},
         {"shot": "en-03b-tool-added", "until": "Open its review", "wait": 1500, "within": 60000},
         {"click": "Open its review", "wait": 1500},
         {"shot": "en-03c-tool-review", "until": "new_tool", "wait": 3000, "within": 60000},
         {"goto": "@new-workflow"},
         {
           "shot": "en-04-new-workflow",
-          "until": "Editing a new process schema",
+          "until": "New in Letters of Sonstwo",
           "wait": 2500,
           "within": 60000
         },
         {"goto": "@new-step"},
-        {"shot": "en-04b-new-step", "until": "New step", "wait": 2500, "within": 60000},
-        {"goto": "@new-artifact"},
-        {"shot": "en-04c-new-artifact", "until": "New artifact", "wait": 2500, "within": 60000},
-        {"goto": "@library-tool-edit"},
         {
-          "shot": "en-05-library-tool-copy",
-          "until": "Project copy in",
+          "shot": "en-04b-new-step",
+          "until": "New in Letters of Sonstwo",
+          "wait": 2500,
+          "within": 60000
+        },
+        {"goto": "@new-artifact"},
+        {
+          "shot": "en-04c-new-artifact",
+          "until": "New in Letters of Sonstwo",
           "wait": 2500,
           "within": 60000
         },
         {"goto": "@library-step-edit"},
         {
           "shot": "en-06-library-step-copy",
-          "until": "Project copy in",
+          "until": "Copy into Letters of Sonstwo",
           "wait": 2500,
-          "within": 60000
-        },
-        {"goto": "@library-workflow-edit"},
-        {
-          "shot": "en-06b-library-workflow-copy",
-          "until": "Project copy in",
-          "wait": 3000,
           "within": 60000
         },
         {"goto": "@library-artifact-edit"},
         {
           "shot": "en-06c-library-artifact-copy",
-          "until": "Project copy in",
+          "until": "Copy into Letters of Sonstwo",
           "wait": 2500,
           "within": 60000
         },
+        {"goto": "@library-tool-save"},
+        {
+          "shot": "en-05-library-tool-copy",
+          "until": "Copy into Letters of Sonstwo",
+          "wait": 2500,
+          "within": 60000
+        },
+        {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
+        {
+          "shot": "en-05b-library-tool-copy-saved",
+          "until": "Open its Run",
+          "wait": 2000,
+          "within": 60000
+        },
+        {"click": "Open its Run", "role": "button", "wait": 2000},
+        {"shot": "en-05c-library-tool-copy-run", "wait": 6000, "within": 60000},
+        {"goto": "@library-workflow-save-en"},
+        {"until": "Copy into Letters of Sonstwo", "within": 60000},
+        {"fill": "Straße lesen", "selector": ".app-workflow-editor input[lang='en']", "wait": 1500},
+        {
+          "clip": ".app-workflow-editor-pair",
+          "shot": "en-10-workflow-copy-panel",
+          "wait": 1500,
+          "within": 60000
+        },
+        {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
+        {
+          "clip": ".app-workflow-editor-pair",
+          "shot": "en-11-workflow-copy-name-refused",
+          "until": "This name is taken",
+          "wait": 1500,
+          "within": 60000
+        },
+        {"click": "Change the name", "role": "button", "wait": 1000},
+        {
+          "fill": "Straße lesen, Kopie",
+          "selector": ".app-workflow-editor input[lang='en']",
+          "wait": 1500
+        },
+        {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
+        {
+          "clip": ".app-workflow-editor-pair",
+          "shot": "en-12-workflow-copy-saved",
+          "until": "Open its Run",
+          "wait": 2000,
+          "within": 60000
+        },
+        {"click": "Open its Run", "role": "button", "wait": 2000},
+        {"shot": "en-13-workflow-copy-run", "wait": 5000, "within": 60000},
         {
           "respond": "/\\/projects\\/[^/]+\\/content\\/workflows(\\?|$)/",
           "with": "hand-authoring/no-edit-workflow.json"
@@ -67,7 +112,7 @@
         }
       ],
       "as": "contributor",
-      "height": 1400,
+      "height": 2400,
       "locale": "en-GB",
       "width": 1440
     },
@@ -81,7 +126,12 @@
           "within": 60000
         },
         {"click": "Letters of Sonstwo", "role": "button", "wait": 1500},
-        {"shot": "en-09-core-edit-moved", "until": "Project copy in", "wait": 2500, "within": 60000}
+        {
+          "shot": "en-09-core-edit-moved",
+          "until": "Copy into Letters of Sonstwo",
+          "wait": 2500,
+          "within": 60000
+        }
       ],
       "as": "administrator",
       "height": 1400,
@@ -95,20 +145,46 @@
         {"goto": "@library-tool-edit"},
         {
           "shot": "de-02-library-tool-copy",
-          "until": "Projektkopie in",
+          "until": "Kopie nach Letters of Sonstwo",
           "wait": 2500,
           "within": 60000
         },
-        {"goto": "@library-workflow-edit"},
+        {"goto": "@library-workflow-save-de"},
+        {"until": "Kopie nach Letters of Sonstwo", "within": 60000},
+        {"fill": "Straße lesen", "selector": ".app-workflow-editor input[lang='en']", "wait": 1500},
         {
-          "shot": "de-03-library-workflow-copy",
-          "until": "Projektkopie in",
-          "wait": 3000,
+          "clip": ".app-workflow-editor-pair",
+          "shot": "de-10-workflow-copy-panel",
+          "wait": 1500,
           "within": 60000
-        }
+        },
+        {"click": "Kopie zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {
+          "clip": ".app-workflow-editor-pair",
+          "shot": "de-11-workflow-copy-name-refused",
+          "until": "Dieser Name ist vergeben",
+          "wait": 1500,
+          "within": 60000
+        },
+        {"click": "Namen ändern", "role": "button", "wait": 1000},
+        {
+          "fill": "Straße lesen, Kopie",
+          "selector": ".app-workflow-editor input[lang='en']",
+          "wait": 1500
+        },
+        {"click": "Kopie zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
+        {
+          "clip": ".app-workflow-editor-pair",
+          "shot": "de-12-workflow-copy-saved",
+          "until": "Durchlauf öffnen",
+          "wait": 2000,
+          "within": 60000
+        },
+        {"click": "Durchlauf öffnen", "role": "button", "wait": 2000},
+        {"shot": "de-13-workflow-copy-run", "wait": 5000, "within": 60000}
       ],
       "as": "contributor",
-      "height": 1400,
+      "height": 2400,
       "locale": "de-DE",
       "width": 1440
     },
@@ -119,15 +195,15 @@
         {"goto": "@new-workflow"},
         {
           "shot": "dark-en-02-new-workflow",
-          "until": "Editing a new process schema",
+          "until": "New in Letters of Sonstwo",
           "wait": 2500,
           "within": 60000
         },
-        {"goto": "@library-tool-edit"},
+        {"goto": "@library-workflow-edit"},
         {
-          "shot": "dark-en-03-library-tool-copy",
-          "until": "Project copy in",
-          "wait": 2500,
+          "shot": "dark-en-03-library-workflow-copy",
+          "until": "Copy into Letters of Sonstwo",
+          "wait": 3000,
           "within": 60000
         }
       ],
@@ -139,34 +215,23 @@
     },
     {
       "actions": [
-        {"goto": "@library-step-edit"},
+        {"goto": "@library-artifact-save-narrow"},
         {
-          "shot": "dark-de-01-library-step-copy",
-          "until": "Projektkopie in",
-          "wait": 2500,
+          "shot": "narrow-en-01-library-artifact-copy",
+          "until": "Copy into Letters of Sonstwo",
+          "wait": 3000,
+          "within": 60000
+        },
+        {"click": "Add the copy to a change set", "nth": 0, "role": "button"},
+        {
+          "shot": "narrow-en-02-library-artifact-copy-saved",
+          "until": "Open its Run",
+          "wait": 2000,
           "within": 60000
         }
       ],
       "as": "contributor",
-      "height": 1400,
-      "locale": "de-DE",
-      "theme": "dark",
-      "width": 1440
-    },
-    {
-      "actions": [
-        {"goto": "@new-tool"},
-        {"shot": "narrow-en-01-new-tool-form", "until": "Tool file", "wait": 3000, "within": 60000},
-        {"goto": "@library-tool-edit"},
-        {
-          "shot": "narrow-en-02-library-tool-copy",
-          "until": "Project copy in",
-          "wait": 2500,
-          "within": 60000
-        }
-      ],
-      "as": "contributor",
-      "height": 800,
+      "height": 2000,
       "locale": "en-GB",
       "width": 360
     }
