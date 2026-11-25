@@ -89,7 +89,7 @@ function EntityCardView({ card, shape, labelOf, links, mentionClass, classesAbov
                 return (
                   <TextFocusButton key={mention.key} statementKey={mention.key} focus={focus} className="rounded px-0.5">
                     <q>{mention.words}</q>
-                    {where === null ? null : <> <span className="app-link whitespace-nowrap text-xs">{where}</span></>}
+                    {where === null ? null : <> <span className="app-link inline-block max-w-full text-xs">{where}</span></>}
                   </TextFocusButton>
                 );
               })}

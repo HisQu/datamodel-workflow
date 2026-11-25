@@ -351,7 +351,7 @@ export default function TextWithStatements({ document, project, results, annotat
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") { setSelected(null); onTarget?.(null); } }}>
       <DetailLevelContext.Provider value={readability.level}>
       <RegestHeader leading={controls} statements={withStatements} summary={profile === null || lines.length === 0 || documentName !== null ? null : summary} entityLayer={orderedLabels(profile?.entityLayer ?? [], language)[0]?.value} {...readability} />
-      {documentName === null || !withStatements ? null : <RegestOpening title={documentName} summary={summary} jumps={jumps} onJump={(target) => { container.current?.querySelector(`#${target}`)?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />}
+      {documentName === null || !withStatements ? null : <RegestOpening title={documentName} summary={summary} jumps={jumps} onJump={(target) => { container.current?.querySelector(`[id=${JSON.stringify(target)}]`)?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />}
       {/* An invalid or unreadable view says so once; the document still reads, generically (DV-5). */}
       {viewUnreadable && withStatements ? <p className="app-notice-warning rounded p-2 text-sm" role="status">{t("sources.document.regest.viewUnreadable")}</p> : null}
       {withStatements && anchors !== undefined ? <AnchorWarning anchors={anchors} labels={statementLabels} onShow={(key) => { show([key]); }} /> : null}
