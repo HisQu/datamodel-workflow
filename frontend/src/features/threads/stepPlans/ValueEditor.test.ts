@@ -100,12 +100,10 @@ it("gives a structured value such as annotations no text box: an earlier step's 
   expect(container.textContent).toBe(i18n.t("threads.current.inputs.notTyped"));
 });
 
-it("gives no text box to one value whose base module B names as structured, and keeps a line for a type it knows nothing of", () => {
-  const result = processTerm("ExtractionResult");
+it("keeps one line for a single value with no view, as a memory's ID, which module B judges (Sol r3 M1)", () => {
+  const memory = processTerm("Memory");
   act(() => {
-    root.render(createElement(ValueEditor, { label: "Result", accepts: [{ type: result, many: false, segmentType: null, holds: [] }], lineages: [{ type: result, base: result, classes: [{ iri: result, extends: [] }] }], value: null, onChange: vi.fn() }));
+    root.render(createElement(ValueEditor, { label: "Memory", accepts: [{ type: memory, many: false, segmentType: null, holds: [] }], lineages: [{ type: memory, base: memory, classes: [{ iri: memory, extends: [] }] }], value: "memory-fictional-1", onChange: vi.fn() }));
   });
-  expect(container.querySelector("textarea, input")).toBeNull();
-  show([{ type: "https://example.org/fictional#Unknown", many: false, segmentType: null, holds: [] }]);
-  expect(container.querySelector("textarea")).not.toBeNull();
+  expect(container.querySelector("textarea")?.value).toBe("memory-fictional-1");
 });

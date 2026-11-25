@@ -1,16 +1,15 @@
 import { OPEN_DOMAIN, type ValueDomain } from "../../../api/content/stepPlans";
-import { isLiteralType } from "../../../api/content/processTerms";
 import type { TypeLineage } from "../../../api/content/typeLineage";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { editViewsOf, pickViewsOf } from "../../workflows";
+import { editViewsOf } from "../../workflows";
 
 /**
  * The control one typed step value is given in, from its types' views (ADR-0032 D8) and what its
  * tool parameter declares (#230): one of the declared values (`choice`), yes or no, a number, a
  * whole number, `text` (a string: it may take sentences and line breaks, so it wraps and
  * grows), or `line`: one line that wraps, for a reference a picker gives where its picker isn't
- * offered and a type with no view. A structured value (`none`), such as annotations or a list,
- * takes no typed text, so nothing is typed; an earlier step's output fills it.
+ * offered and a type with no view. A list (`none`), such as annotations, takes no typed text,
+ * so nothing is typed; an earlier step's output fills it.
  */
 export type ValueControl = "choice" | "checkbox" | "number" | "integer" | "text" | "line" | "none";
 
@@ -22,18 +21,9 @@ export function valueControlOf(accepts: readonly DataTypeRef[], lineages: readon
   if (views.has("number")) return "number";
   if (views.has("integer")) return "integer";
   if (views.has("text")) return "text";
-  return pickViewsOf(accepts, lineages).size > 0 || !structured(accepts, lineages) ? "line" : "none";
-}
-
-/**
- * Whether no typed text fits a value of these types (#230): each is a list, or its base, as module B gives it, is no
- * literal type (annotations, text units). A type the web app knows nothing of stays a line, for the server to judge.
- */
-function structured(accepts: readonly DataTypeRef[], lineages: readonly TypeLineage[]): boolean {
-  return accepts.length > 0 && accepts.every((reference) => {
-    const base = lineages.find((lineage) => lineage.type === reference.type)?.base ?? null;
-    return reference.many || (base !== null && !isLiteralType(base));
-  });
+  // A typed text is never a list (#230); one value of a type with no view, a memory's ID or one the web app knows
+  // nothing of, stays a line for module B to judge (Sol r3 M1).
+  return accepts.length > 0 && accepts.every((reference) => reference.many) ? "none" : "line";
 }
 
 /**

@@ -23,8 +23,3 @@ export function literalType(name: LiteralTypeName): string {
   if (iri === undefined) throw new Error(`The DMW process ontology lists no literal type ${name}.`);
   return iri;
 }
-
-/** Whether `iri` is one of the literal types the ontology lists: a plain value, not a structured one. */
-export function isLiteralType(iri: string): boolean {
-  return (processVocabulary.literalTypes as readonly string[]).includes(iri);
-}
