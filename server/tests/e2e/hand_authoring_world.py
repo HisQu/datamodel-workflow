@@ -5,10 +5,10 @@
 
 Stages, against the started app: Ada Curator as the first administrator, once the DMW library
 is installed; her project "Letters of Sonstwo", which pins it as every new project does; Konrad
-Quellenfeld as its contributor. Pages: the project's Workflows, its new tool and new Workflow
-forms, an edit by hand of the DMW library's `convert_text_documents` tool and of one of its steps
-in that project, and the same tool's edit by hand prepared in DMW's own project. Fictional
-people and texts only.
+Quellenfeld as its contributor. Pages: the project's Workflows, its new tool, Workflow, step
+and artifact forms, an edit by hand of the DMW library's `convert_text_documents` tool, of one
+of its steps, of one of its Workflows and of one of its artifacts in that project, and the same
+tool's edit by hand prepared in DMW's own project. Fictional people and texts only.
 """
 
 from __future__ import annotations
@@ -41,7 +41,8 @@ LIBRARY_TOOL: Final = "convert_text_documents"
 
 
 def _library_item(api: DmwApiClient, project_id: str, kind: str, name: str | None) -> JsonValue:
-    """A DMW library item of `kind` the project pins: the one named `name`, else the first."""
+    """A DMW library item of `kind` the project pins: the one named `name`, else the first that
+    isn't the library's bindings, which only its rebuild writes."""
     found = api.json(
         "GET",
         f"/projects/{project_id}/content/library/search",
@@ -49,7 +50,12 @@ def _library_item(api: DmwApiClient, project_id: str, kind: str, name: str | Non
     )
     items = at(found, "items")
     assert isinstance(items, list), found
-    chosen: JsonValue = next(item for item in items if name is None or at(item, "name") == name)
+    chosen: JsonValue = next(
+        item
+        for item in items
+        if (name is None and "binding" not in text_at(item, "name").lower())
+        or at(item, "name") == name
+    )
     return chosen
 
 
@@ -81,13 +87,23 @@ def _stage(api: DmwApiClient, setup_token: str) -> Seed:
     core = next(text_at(p, "id") for p in projects if at(p, "installation_owned") is True)
     tool = _library_item(administrator, project, "tool", LIBRARY_TOOL)
     step = _library_item(administrator, project, "step", None)
+    workflow = _library_item(administrator, project, "workflow", None)
+    artifact = _library_item(administrator, project, "artifact", None)
     address = f"/p/{quote(project, safe='@')}"
     pages = {
         "workflows": f"{address}/workflows",
         "new-tool": f"{address}/workflows/new/tool",
         "new-workflow": f"{address}/workflows/new/workflow",
+        "new-step": f"{address}/workflows/new/step",
+        "new-artifact": f"{address}/workflows/new/artifact",
         "library-tool-edit": _edit_by_hand(project, tool, "tool", "hand-authoring-tool"),
         "library-step-edit": _edit_by_hand(project, step, "step", "hand-authoring-step"),
+        "library-workflow-edit": _edit_by_hand(
+            project, workflow, "workflow", "hand-authoring-workflow"
+        ),
+        "library-artifact-edit": _edit_by_hand(
+            project, artifact, "artifact", "hand-authoring-artifact"
+        ),
         "core-tool-edit": _edit_by_hand(core, tool, "tool", "hand-authoring-core"),
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the pages

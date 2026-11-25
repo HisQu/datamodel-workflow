@@ -9,7 +9,8 @@
 //                                 [--pages <pages.json>]
 //
 // A segment's person ("as": a name in the seed's accounts; none runs signed out), locale (default
-// de-DE) and window (width default 1280, height 1000) pick its browser context: the first segment
+// de-DE), window (width default 1280, height 1000) and theme (an app theme such as "dark", as the
+// app keeps it in the browser; default the app's own) pick its browser context: the first segment
 // with a combination opens it and signs in, later ones go on where it left off. A person the seed
 // didn't make is refused before the browser starts. The walk stops at the first action that
 // fails, with failed-<segment>.png and
@@ -126,6 +127,8 @@ interface Segment {
   readonly locale: string;
   readonly width: number;
   readonly height: number;
+  // The app theme the browser keeps (`THEME_STORAGE_KEY` in src/theme/themeTypes.ts); undefined: the app's default.
+  readonly theme: string | undefined;
   readonly actions: readonly Action[];
 }
 interface Account {
@@ -278,6 +281,7 @@ function segments(walk: unknown): Segment[] {
       locale: optionalText(fields, "locale") ?? DEFAULT_LOCALE,
       width: count(fields, "width", DEFAULT_WIDTH),
       height: count(fields, "height", DEFAULT_HEIGHT),
+      theme: optionalText(fields, "theme"),
       actions: actions.map((entry: unknown, number) => action(entry, `${where}, action ${String(number + 1)}`)),
     };
   });
@@ -519,6 +523,7 @@ async function until(page: Page, todo: Extract<Step, { kind: "until" }>): Promis
 /** A page in a new context for the segment, signed in as its person's account if it has one. */
 async function openedPage(browser: Browser, origin: string, account: Account | undefined, segment: Segment): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: segment.width, height: segment.height }, locale: segment.locale });
+  if (segment.theme !== undefined) await context.addInitScript(([key, theme]) => { window.localStorage.setItem(key, theme); }, ["app.theme", segment.theme] as const);
   if (account !== undefined) {
     const signIn = await context.request.post(`${origin}/api/accounts/sessions`, {
       data: { email: account.email, password: account.password, transport: "cookie" },
@@ -577,7 +582,7 @@ async function segmentsIn(browser: Browser, prepared: Prepared, results: Segment
   const opened = new Map<string, Page>();
   for (const [index, segment] of prepared.segments.entries()) {
     const account = segment.person === undefined ? undefined : prepared.people.get(segment.person);
-    const context = `${segment.person ?? "signed out"} ${segment.locale} ${String(segment.width)}x${String(segment.height)}`;
+    const context = `${segment.person ?? "signed out"} ${segment.locale} ${String(segment.width)}x${String(segment.height)}${segment.theme === undefined ? "" : ` ${segment.theme}`}`;
     const page = opened.get(context) ?? await openedPage(browser, prepared.origin, account, segment);
     opened.set(context, page);
     say(`SEGMENT ${String(index + 1)}: ${context}`);

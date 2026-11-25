@@ -110,12 +110,15 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
     });
   };
   const { selectedProject } = useProjects();
+  const projectName = selectedProject?.status === "loaded" ? selectedProject.value.project.name : undefined;
   const basis = selectedProject?.status === "loaded" && selectedProject.value.project.projectId === projectId ? selectedProject.value.project.basis : null;
   const refused = submission.status === "failed" && submission.error.kind === "problem" ? refusalOfProblem(submission.error.problem.details) : null;
 
   if (newThread.status === "checking") return <LoadStatus state={{ status: "loading" }} loadingLabel={t("common.loading")} />;
-  if (newThread.status !== "may") return <NewThreadBlocked status={newThread.status} decision={newThread.decision} onChoose={startIn} />;
-  if (refused?.refusal === "dmw_core") return <NewThreadBlocked status="coreReadOnly" decision={refused} onChoose={startIn} />;
+  // An edit moved out of DMW's own project becomes the chosen project's copy: each row says so (visual review E3-V1).
+  const copyTo = intent.kind === "edit" ? (project: { readonly name: string }) => t("threads.prepare.author.copyTo", { project: project.name }) : undefined;
+  if (newThread.status !== "may") return <NewThreadBlocked status={newThread.status} decision={newThread.decision} onChoose={startIn} actionLabel={copyTo} />;
+  if (refused?.refusal === "dmw_core") return <NewThreadBlocked status="coreReadOnly" decision={refused} onChoose={startIn} actionLabel={copyTo} />;
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
@@ -162,7 +165,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       ) : null}
       {editWorkflowMissing ? (
         <p className="text-sm" role="status">
-          {t("threads.prepare.author.noEditWorkflow")}
+          {t("threads.prepare.author.noEditWorkflow", { project: projectName ?? "" })}
           {basis?.updateChangeSetId == null ? null : (
             <>
               {" "}
@@ -220,7 +223,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
           <div className="flex justify-end">
             <AppButton variant="primary" size="sm" onClick={start} disabled={starting || (!byHand && message.trim() === "")}>
-              {starting ? t("threads.prepare.starting") : byHand ? t("threads.prepare.author.openForm") : t("threads.prepare.run.start")}
+              {starting ? t("threads.prepare.starting") : byHand ? t("threads.prepare.author.openForm") : workflow === null ? t("threads.prepare.author.startAgent") : t("threads.prepare.run.start")}
             </AppButton>
           </div>
         </>

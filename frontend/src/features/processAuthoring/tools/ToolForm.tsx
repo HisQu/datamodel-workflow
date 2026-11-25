@@ -13,6 +13,7 @@ import { toolLanguage } from "../../items";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { CheckSummary } from "../draft/DefinitionPanel";
+import { useCopyDestination } from "../draft/useCopyDestination";
 import type { DraftSaveHandle } from "../draft/draftGuardContext";
 import { itemEditAt, replacingTargetOf, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
@@ -116,6 +117,7 @@ interface ToolSaveProps {
 /** The server's checks of the tool the file holds, and its save into a change set. */
 function ToolSave({ projectId, base, target, tool, blockedBy, connectSaver, onSaved }: ToolSaveProps) {
   const { t } = useTranslation();
+  const copyIn = useCopyDestination(projectId, base?.reference ?? null);
   const check = useDefinitionCheck(projectId, tool, base === null ? null : target.itemId);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, tool)]], [projectId, target, tool]);
   return (
@@ -125,7 +127,7 @@ function ToolSave({ projectId, base, target, tool, blockedBy, connectSaver, onSa
       <AddToChangeSet
         ref={connectSaver}
         projectId={projectId}
-        defaultTitle={t(base === null ? "authoring.tool.addTitle" : "authoring.tool.editTitle", { name: tool.name })}
+        defaultTitle={copyIn !== null ? t("authoring.tool.copyTitle", { name: tool.name, project: copyIn }) : t(base === null ? "authoring.tool.addTitle" : "authoring.tool.editTitle", { name: tool.name })}
         commits={commits}
         blockedBy={blockedBy}
         onSaved={onSaved}

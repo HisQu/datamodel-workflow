@@ -84,7 +84,7 @@ function Group({ group, onAdd }: { group: PickerGroup; onAdd: StepPickerProps["o
   const source = group.source;
   const heading =
     source.kind === "library"
-      ? t("workflows.edit.picker.library", { name: (projects.status === "loaded" ? projects.value.find((project) => project.projectId === source.projectId)?.name : undefined) ?? source.projectId })
+      ? ((name) => (name === undefined ? t("workflows.edit.picker.libraryUnnamed") : t("workflows.edit.picker.library", { name })))(projects.status === "loaded" ? projects.value.find((project) => project.projectId === source.projectId)?.name : undefined)
       : t(`workflows.edit.picker.groups.${source.kind}`);
   return (
     <section className="space-y-1" aria-labelledby={headingId}>

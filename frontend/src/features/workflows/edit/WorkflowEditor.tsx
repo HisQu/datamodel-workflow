@@ -8,6 +8,7 @@ import { listWorkflows } from "../../../api/content/workflowsApi";
 import { definitionProblemText } from "../../../errors/definitionProblems";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { takenName } from "./takenName";
+import { useProjectName } from "../../processAuthoring";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -191,6 +192,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
   const loadOffered = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state: offered } = useLoad(loadOffered);
   const nameTaken = offered.status === "loaded" ? takenName(offered.value.workflows, draft.name, target) : null;
+  const copyIn = useProjectName(projectId);
   const commits = useCallback((): readonly CommitBuilder[] => {
     sending.current = placementsOf(draft);
     // A new Workflow's first save creates it, which carries nothing; so none of its saves carries the drawer's copies deeper, only its own placements take them (Sol E3 P2-4).
@@ -283,7 +285,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           ref={connectSaver}
           key={stepChangeSetId ?? "new"}
           projectId={projectId}
-          defaultTitle={t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: draft.name })}
+          defaultTitle={target.base !== null && target.derivation !== null && copyIn !== undefined ? t("workflows.edit.copyChangeSetTitle", { name: draft.name, project: copyIn }) : t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: draft.name })}
           commits={commits}
           blockedBy={nameTaken !== null ? t("workflows.edit.nameTaken", { name: nameTaken }) : changes.length === 0 ? t("workflows.edit.nothingToAdd") : incompleteLanguages(draft.translations).length > 0 ? t("authoring.bilingual.blocked") : null}
           onSaved={markSaved}

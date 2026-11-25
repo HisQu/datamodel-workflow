@@ -145,7 +145,7 @@ it("offers only the message to the agent for an edit asked for in a Thread", asy
     expect(container.textContent).not.toContain("threads.prepare.author.how");
     expect(container.textContent).not.toContain("threads.prepare.author.byHand");
     expect(container.querySelector("textarea")).not.toBeNull();
-    expect(button(container, "threads.prepare.run.start")).toBeTruthy();
+    expect(button(container, "threads.prepare.author.startAgent")).toBeTruthy();
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     vi.unstubAllGlobals();

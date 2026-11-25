@@ -1,8 +1,5 @@
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { useProjects } from "../../../projects/projectContext";
-import { useLoad } from "../../../shared/loading/useLoad";
-import { isOwnItem } from "./itemEdits";
+import { useCopyDestination } from "./useCopyDestination";
 
 /**
  * Where a change to an item this project doesn't hold, such as one of the DMW library, is saved
@@ -12,11 +9,11 @@ import { isOwnItem } from "./itemEdits";
  */
 export default function CopyDestination({ projectId, reference }: { projectId: string; reference: string }) {
   const { t } = useTranslation();
-  const projects = useProjects().projects;
-  const load = useCallback((signal: AbortSignal) => isOwnItem(projectId, reference, signal), [projectId, reference]);
-  const { state } = useLoad(load);
-  if (state.status !== "loaded" || state.value) return null;
-  const name = projects.status === "loaded" ? projects.value.find((project) => project.projectId === projectId)?.name : undefined;
-  if (name === undefined) return null;
-  return <p className="app-help-text text-xs">{t("authoring.edit.copyInProject", { project: name })}</p>;
+  const project = useCopyDestination(projectId, reference);
+  if (project === null) return null;
+  return (
+    <p className="text-sm" role="note">
+      <strong>{t("authoring.edit.copyLead", { project })}</strong> {t("authoring.edit.copyInProject", { project })}
+    </p>
+  );
 }

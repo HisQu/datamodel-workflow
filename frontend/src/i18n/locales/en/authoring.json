@@ -189,12 +189,12 @@
     "blocked_other": "Saved like this, the change could not be merged: it brings {{count}} new shapes violations.",
     "checking": "Checking…",
     "passes": "No problems: the server would save this.",
-    "passesShapes": "No problems: the server would save this, and the review's shapes find nothing new.",
+    "passesShapes": "No problems: the automatic checks pass. A person reviews it once you add it.",
     "preExisting_one": "{{count}} violation was there before this change; it does not block.",
     "preExisting_other": "{{count}} violations were there before this change; they do not block.",
     "problems_one": "{{count}} problem: the draft can be added once it is fixed.",
     "problems_other": "{{count}} problems: the draft can be added once they are fixed.",
-    "shapesChecking": "The definition is valid. Checking it with the review's shapes…",
+    "shapesChecking": "The definition is valid. Running the automatic checks…",
     "showProblems": "Show the problems",
     "title": "Checks by the server",
     "uncompared_one": "{{count}} check lists only part of its violations, so it was not compared with the current version.",
@@ -215,7 +215,8 @@
     "whole": "(whole)"
   },
   "edit": {
-    "copyInProject": "This item comes from a library. Your changes become a copy in “{{project}}”; the original stays as it is.",
+    "copyInProject": "This item comes from a library: your changes are saved as this project’s own copy, and the original stays as it is.",
+    "copyLead": "Project copy in “{{project}}”.",
     "inGraph": "A process schema is edited in its graph.",
     "openItem": "Open the item",
     "openWorkflow": "Open the process schema",
@@ -519,13 +520,14 @@
   "tool": {
     "addTitle": "Add tool: {{name}}",
     "blocked": "Save it once the file reads as a tool.",
+    "copyTitle": "Copy tool into {{project}}: {{name}}",
     "editTitle": "Change tool: {{name}}",
     "file": "Tool file",
     "fileHint": "The header between the /// lines declares what the tool takes, gives and may use; the code follows it.",
-    "intro": "Write the tool as its file. Add it to a change set to save it for review.",
+    "intro": "Write the tool as its file. Add it to a change set in “{{project}}” to save it for review.",
     "newTitle": "New tool",
     "notATool": "Not a tool yet: {{problems}}",
-    "reviewNotice": "Code runs only after review: a second person checks it before it runs for others.",
+    "reviewNotice": "Code runs only after review: once you add it, open its change set and ask a second person to review it before it runs for others.",
     "withAgent": "Write it with the agent instead"
   },
   "toolPage": {

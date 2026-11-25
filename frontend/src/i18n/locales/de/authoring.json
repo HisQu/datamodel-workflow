@@ -189,12 +189,12 @@
     "blocked_other": "So gespeichert ließe sich die Änderung nicht übernehmen: Sie bringt {{count}} neue Shapes-Verletzungen.",
     "checking": "Wird geprüft…",
     "passes": "Keine Probleme: Der Server würde das speichern.",
-    "passesShapes": "Keine Probleme: Der Server würde das speichern, und die Shapes des Reviews finden nichts Neues.",
+    "passesShapes": "Keine Probleme: Die automatischen Prüfungen sind bestanden. Nach dem Hinzufügen prüft eine Person es im Review.",
     "preExisting_one": "{{count}} Verletzung gab es schon vor dieser Änderung; sie verhindert das Übernehmen nicht.",
     "preExisting_other": "{{count}} Verletzungen gab es schon vor dieser Änderung; sie verhindern das Übernehmen nicht.",
     "problems_one": "{{count}} Problem: Der Entwurf lässt sich erst hinzufügen, wenn es behoben ist.",
     "problems_other": "{{count}} Probleme: Der Entwurf lässt sich erst hinzufügen, wenn sie behoben sind.",
-    "shapesChecking": "Die Definition ist gültig. Die Shapes des Reviews laufen…",
+    "shapesChecking": "Die Definition ist gültig. Die automatischen Prüfungen laufen…",
     "showProblems": "Probleme zeigen",
     "title": "Prüfungen durch den Server",
     "uncompared_one": "{{count}} Prüfung führt nur einen Teil ihrer Verletzungen auf und wurde daher nicht mit dem aktuellen Stand verglichen.",
@@ -215,7 +215,8 @@
     "whole": "(gesamt)"
   },
   "edit": {
-    "copyInProject": "Dieses Element stammt aus einer Bibliothek. Ihre Änderungen werden zu einer Kopie in „{{project}}“; das Original bleibt, wie es ist.",
+    "copyInProject": "Dieses Element stammt aus einer Bibliothek: Ihre Änderungen werden als eigene Kopie dieses Projekts gespeichert, und das Original bleibt, wie es ist.",
+    "copyLead": "Projektkopie in „{{project}}“.",
     "inGraph": "Ein Prozessschema wird in seinem Graphen bearbeitet.",
     "openItem": "Element öffnen",
     "openWorkflow": "Prozessschema öffnen",
@@ -519,13 +520,14 @@
   "tool": {
     "addTitle": "Werkzeug hinzufügen: {{name}}",
     "blocked": "Speichern Sie es, sobald die Datei als Werkzeug lesbar ist.",
+    "copyTitle": "Werkzeug nach {{project}} kopieren: {{name}}",
     "editTitle": "Werkzeug ändern: {{name}}",
     "file": "Werkzeugdatei",
     "fileHint": "Der Kopf zwischen den ///-Zeilen legt fest, was das Werkzeug nimmt, gibt und nutzen darf; danach folgt der Code.",
-    "intro": "Schreiben Sie das Werkzeug als seine Datei. Fügen Sie es einem Änderungssatz hinzu, um es zum Review zu speichern.",
+    "intro": "Schreiben Sie das Werkzeug als seine Datei. Fügen Sie es einem Änderungssatz in „{{project}}“ hinzu, um es zum Review zu speichern.",
     "newTitle": "Neues Werkzeug",
     "notATool": "Noch kein Werkzeug: {{problems}}",
-    "reviewNotice": "Code läuft erst nach dem Review: Eine zweite Person prüft ihn, bevor er für andere läuft.",
+    "reviewNotice": "Code läuft erst nach dem Review: Öffnen Sie nach dem Hinzufügen seinen Änderungssatz und bitten Sie eine zweite Person um das Review, bevor er für andere läuft.",
     "withAgent": "Stattdessen mit dem Agenten schreiben"
   },
   "toolPage": {

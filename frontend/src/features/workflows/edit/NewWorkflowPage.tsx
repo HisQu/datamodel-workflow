@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
+import { useProjects } from "../../../projects/projectContext";
 import { newItemId } from "../../../shared/references/itemIds";
 import { AuthoringPage } from "../../processAuthoring";
 import { useUserPreferences } from "../../profile";
@@ -18,8 +19,10 @@ export default function NewWorkflowPage() {
   const { t } = useTranslation();
   const density = useUserPreferences().preferences.workflowGraphDensity;
   const [base] = useState<WorkflowBase>(() => ({ reference: null, itemId: newItemId(), content: EMPTY_WORKFLOW }));
+  const { selectedProject } = useProjects();
+  const project = selectedProject?.status === "loaded" ? selectedProject.value.project.name : "";
   return (
-    <AuthoringPage title={t("workflows.edit.newTitle")} intro={t("workflows.edit.newIntro")}>
+    <AuthoringPage title={t("workflows.edit.newTitle")} intro={t("workflows.edit.newIntro", { project })}>
       {(projectId, options) => <WorkflowEditor projectId={projectId} base={base} catalogue={EMPTY_PROCESS_CATALOGUE} options={options} density={density} />}
     </AuthoringPage>
   );
