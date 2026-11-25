@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, ItemDiff
 from dmw.content.project.item_diffs import diff_items
+from dmw.content.project.library_edits import library_edits
 from dmw.content.services.change_sets.change_set_heads import (
     ComparedVersions,
     displayed_head_of,
@@ -68,9 +69,9 @@ class ProjectChangeSetReads:
             store = self._context.open_store(collection.collection_id)
             head = displayed_head_of(store, record)
             base = diff_base(store, record, head, self._context.main_branch)
-            # The libraries pinned at the base hold what a library copy is compared with (D7).
+            # What a library edit is compared with, in the libraries pinned at the head (D7).
             libraries = searched_modules(
-                self._context, CollectionVersionRef(collection.collection_id, base), store
+                self._context, CollectionVersionRef(collection.collection_id, head), store
             )
             return ChangeSetDiff(
                 base=base,
@@ -81,7 +82,9 @@ class ProjectChangeSetReads:
                     head=head,
                     codec=self._context.item_files.rdf,
                     maximum_listed_triples=self._context.maximum_listed_diff_triples,
-                    read_library_blob=libraries.read_blob,
+                    library_edits=library_edits(
+                        store, base=base, head=head, read_library_blob=libraries.read_blob
+                    ),
                 ),
             )
 

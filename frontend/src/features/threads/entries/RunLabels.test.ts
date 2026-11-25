@@ -108,3 +108,19 @@ it("shows a person step's input that holds an exact item version as the item's n
     await shown.unmount();
   }
 });
+
+it("names an item whose name can't be read as \"an item\", never by its ID", async () => {
+  const unread = "01a17af9-0000-72ed-bd7f-bcf87be71538@0000000006e27bda46d83c9ea45abb6388df7599";
+  const payload = {
+    kind: "human_step_requested", step_key: "edit", step: "fictional-edit@1", instructions: "Edit the form below and save.", translations: {},
+    inputs: [{ slot: "item", from_entry: null, part: null, text: unread, value: { output_kind: "value", value_kind: "text", value: unread }, label: "Item to edit" }],
+    response: { kind: "text" },
+  } as unknown as HumanStepRequestedPayload;
+  const shown = await rendered(createElement(HumanStepInputs, { payload }), "en");
+  try {
+    expect(shown.text).toContain("an item");
+    expect(shown.text).not.toContain("01a17af9");
+  } finally {
+    await shown.unmount();
+  }
+});

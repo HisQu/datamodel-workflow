@@ -26,6 +26,9 @@ class CreateItem:
 
     content: AnyItemContent
     item_id: ItemId | None = None
+    library_source: VersionRef | None = None
+    """The library version this item is the project's own version of (ADR-0037 D7), which a
+    review compares it with (`library_edits.py`); set only by Content's own expansions."""
 
 
 @dataclass(frozen=True, slots=True)

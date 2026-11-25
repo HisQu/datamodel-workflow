@@ -102,6 +102,7 @@
     "agentOf": "{{name}}'s agent",
     "copyReference": "Copy reference {{reference}}",
     "forkHere": "Fork at entry #{{number}}",
+    "item": "an item",
     "system": "DMW",
     "waitsForSender": "Waits until {{name}} takes over and runs it on their own agent.",
     "waitsForYou": "Waits until this Run runs on your PC and your own agent runs it."

@@ -1,4 +1,5 @@
 import { Children, useContext, type AnchorHTMLAttributes } from "react";
+import { useTranslation } from "react-i18next";
 import type { Components } from "react-markdown";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
@@ -54,13 +55,14 @@ export default function RunMarkdown({ content, className }: { content: string; c
 
 /**
  * A text given to a Run, such as a start input or a step's input: one that is exactly an item
- * version reads as the item's name, linked, as a changed field's reference does (P-F); any other
- * as the Run's Markdown.
+ * version reads as the item's name, linked, as a changed field's reference does (P-F), and as
+ * "an item" until the name is read or if it can't be; any other as the Run's Markdown.
  */
 export function RunTextValue({ text, className }: { text: string; className?: string }) {
+  const { t } = useTranslation();
   const reference = text.trim();
   if (isVersionReference(reference)) {
-    return <p className="text-sm"><ItemReferenceName reference={reference} showVersion={false} /></p>;
+    return <p className="text-sm"><ItemReferenceName reference={reference} showVersion={false} fallback={t("threads.entry.item")} /></p>;
   }
   return <RunMarkdown content={text} className={className} />;
 }

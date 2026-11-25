@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.candidates.model import CandidateState
 from dmw.content.discussions.model import DiscussionSubject, SubjectKind
-from dmw.content.project.item_diffs import library_source
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.library_edits import library_edits
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.bulk import bulk_mark_refusals
 from dmw.content.reviews.marks import (
@@ -151,7 +151,10 @@ class ReviewMarkService:
             head_files = {f.location: f.file.blob for f in list_item_files(store, versions.head)}
             touched = set(touched_items(store, versions.base, versions.head))
             libraries = searched_modules(
-                self._context, CollectionVersionRef(collection_id, versions.base), store
+                self._context, CollectionVersionRef(collection_id, versions.head), store
+            )
+            copies = library_edits(
+                store, base=versions.base, head=versions.head, read_library_blob=libraries.read_blob
             )
             modules: list[ModuleDiff] = []
             others: list[OtherItemChange] = []
@@ -159,14 +162,7 @@ class ReviewMarkService:
                 old, new = base_files.get(item), head_files.get(item)
                 if item.kind is not ProjectItemKind.ONTOLOGY_MODULE:
                     # The project's own version of a library item changes that item (D7).
-                    copy = (
-                        old is None
-                        and new is not None
-                        and library_source(
-                            store, required_blob(store, new), libraries.read_blob, kind=item.kind
-                        )
-                        is not None
-                    )
+                    copy = old is None and new is not None and item.item_id in copies
                     others.append(OtherItemChange(item=item, old=old, new=new, library_copy=copy))
                     continue
                 old_triples = (

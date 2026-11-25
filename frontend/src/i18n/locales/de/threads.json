@@ -102,6 +102,7 @@
     "agentOf": "Agent von {{name}}",
     "copyReference": "Referenz {{reference}} kopieren",
     "forkHere": "Bei Eintrag #{{number}} forken",
+    "item": "ein Element",
     "system": "DMW",
     "waitsForSender": "Wartet, bis {{name}} übernimmt und sie auf dem eigenen Agenten ausführt.",
     "waitsForYou": "Wartet, bis dieser Durchlauf auf Ihrem PC läuft und Ihr eigener Agent sie ausführt."

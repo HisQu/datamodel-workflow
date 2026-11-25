@@ -231,7 +231,7 @@ class _Derivation:
         if held is None:
             self._walked = edit.source
             self._moved[edit.source] = self._version(item_id, content)
-            return CreateItem(content, item_id)
+            return CreateItem(content, item_id, library_source=edit.source)
         self._walked = held
         self._moved[held] = self._version(item_id, content)
         return ReplaceItem(item_id, content, based_on=held.version)
@@ -339,7 +339,7 @@ class _Derivation:
             item_id = self.context.new_item_id()
             content = _with_source(content, version)
             moved = self._version(item_id, content)
-            self._edits.append(CreateItem(content, item_id))
+            self._edits.append(CreateItem(content, item_id, library_source=version))
         self._moved[version] = moved
         return moved
 

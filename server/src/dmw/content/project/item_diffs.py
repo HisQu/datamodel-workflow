@@ -3,8 +3,8 @@
 RDF items get the triple-level diff; competency questions, few-shot examples and process
 definitions the names of changed fields. An added item diffs against nothing, a removed
 one against nothing on the other side, so every triple of it is listed as added or
-removed. An added Workflow or step that derives from a library's version (ADR-0037 D7) is
-the project's own version of that item: it diffs against that version and names it.
+removed. An added item a commit recorded as the project's own version of a library version
+(ADR-0037 D7, `library_edits.py`) diffs against that version and names it.
 Synchronous.
 """
 
@@ -18,7 +18,6 @@ from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
-from dmw.content.project.project_repository import derived_versions
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.terms import n_triples_line
 from dmw.content.rdf.triple_diff import diff_graphs
@@ -27,14 +26,16 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from dmw.content.process.definition_context import BlobReader
+    from collections.abc import Mapping
+
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.project.library_edits import LibraryEdit
     from dmw.content.project.rdf_item_files import RdfItemCodec
     from dmw.content.versioning.ports import FileChange, VersionStore
+    from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId
 
 _EMPTY_GRAPH = CanonicalGraph(frozenset())
-_RECORDING_ANCESTRY = frozenset({ProjectItemKind.WORKFLOW, ProjectItemKind.STEP})
 
 
 def diff_items(  # noqa: PLR0913 - one diff, by keyword
@@ -44,10 +45,10 @@ def diff_items(  # noqa: PLR0913 - one diff, by keyword
     head: GitObjectId,
     codec: RdfItemCodec,
     maximum_listed_triples: int,
-    read_library_blob: BlobReader | None = None,
+    library_edits: Mapping[ItemId, LibraryEdit] | None = None,
 ) -> tuple[ItemDiff, ...]:
-    """`read_library_blob` reads the blobs of the libraries the project pins at `base`; without
-    it, a library copy is listed as added, against nothing."""
+    """`library_edits`: the change set's, by the new item; without them, each is listed as
+    added, against nothing."""
     diffs: list[ItemDiff] = []
     for change in store.changed_files(base, head):
         location = item_location_of_path(change.path)
@@ -56,12 +57,12 @@ def diff_items(  # noqa: PLR0913 - one diff, by keyword
         old = required_blob(store, change.old_blob) if change.old_blob is not None else None
         new = required_blob(store, change.new_blob) if change.new_blob is not None else None
         source = (
-            library_source(store, new, read_library_blob, kind=location.kind)
-            if old is None and new is not None and read_library_blob is not None
+            library_edits.get(location.item_id)
+            if old is None and new is not None and library_edits is not None
             else None
         )
         if source is not None:
-            old = source[1]
+            old = source.content
         content_diff: ListedTripleDiff | FieldDiff
         if location.kind.is_rdf_graph:
             name, content_diff = _rdf_item_diff(old, new, codec, maximum_listed_triples)
@@ -73,31 +74,11 @@ def diff_items(  # noqa: PLR0913 - one diff, by keyword
                 tuple(field for field in content_diff.changed_fields if field != "derived_from")
             )
         diffs.append(
-            _item_diff(location, change, name, content_diff, None if source is None else source[0])
+            _item_diff(
+                location, change, name, content_diff, None if source is None else source.source
+            )
         )
     return tuple(diffs)
-
-
-def library_source(
-    store: VersionStore,
-    content: bytes,
-    read_library_blob: BlobReader,
-    *,
-    kind: ProjectItemKind,
-) -> tuple[VersionRef, bytes] | None:
-    """The library version a new Workflow or step of the project derives from, with its bytes:
-    the first version it records (P-16) that a pinned library holds and the project's own
-    repository doesn't (ADR-0037 D7). `None` for any other item, such as a project's copy of
-    its own Workflow."""
-    if kind not in _RECORDING_ANCESTRY:
-        return None
-    for source in derived_versions(parse_definition(content).content):
-        if store.read_blob(source.version) is not None:
-            continue
-        found = read_library_blob(source.version)
-        if found is not None:
-            return source, found
-    return None
 
 
 def _item_diff(

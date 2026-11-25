@@ -106,7 +106,11 @@ def named_edits(
             if library is None or content.derivation_sources:
                 return edit
             sources = (str(library.reference),)
-            return replace(edit, content=content.model_copy(update={"derived_from": sources}))
+            return replace(
+                edit,
+                content=content.model_copy(update={"derived_from": sources}),
+                library_source=library.reference,
+            )
         if edit.item_id is not None and any(
             edit.item_id in ids for other, ids in enumerate(pinned()) if other != index
         ):
