@@ -254,5 +254,8 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   7 Nov load left live, so RG's current view item can follow.
 - **Themes.** The reader draws a kind's colour as the theme can: mark lines and a card's leading edge mix toward the
   theme's text where it is dark (`--app-mark-stroke`), and a filled kind chip is a fifth darker. With RG's colours,
-  text keeps at least 4.5:1 and lines and edges at least 3:1 in light, dark, retro and neon.
+  text keeps at least 4.5:1 and lines and edges at least 3:1 in light, dark, retro and neon. Text in the accent
+  (links, Markdown links, a sidebar row's hover) reads in `--app-link-color`, which each theme takes from its accent;
+  retro draws it darker, as its accent fills controls with dark labels, and its primary controls' gradients stay light
+  enough for those labels.
 - **Open.** A view item may declare any colour. Nothing checks yet that a declared colour holds these ratios; RG's do.
