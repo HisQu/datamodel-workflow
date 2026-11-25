@@ -206,10 +206,11 @@ export function tabOnPlace(model: Model, route: AppPath, lastProject: string | n
   const named = projectOfAddress(route);
   const project = named ?? lastProject;
   const identity = placeIdentity(place);
-  const onPlace = tabsOf(model).filter((tab) => {
-    const shown = tabPlace(tab)?.route ?? "";
-    return projectOfAddress(shown) !== null && placeIdentity(placeIn(shown)) === identity;
-  });
+  const shownPlace = (tab: TabNode) => placeIn(tabPlace(tab)?.route ?? "");
+  // A tab on the exact place first: a restored layout may hold two preparations of the same work.
+  const onPlace = tabsOf(model)
+    .filter((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") !== null && placeIdentity(shownPlace(tab)) === identity)
+    .sort((a, b) => Number(shownPlace(b) === place) - Number(shownPlace(a) === place));
   const inProject = onPlace.find((tab) => projectOfAddress(tabPlace(tab)?.route ?? "") === project);
   const kind = thingNamedBy(pathname, search)?.kind;
   const inItsOneProject = named !== null || kind === undefined || kind === "item" || kind === "dataModelVersion" ? undefined : onPlace[0];

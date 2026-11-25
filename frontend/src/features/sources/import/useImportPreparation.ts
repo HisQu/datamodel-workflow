@@ -6,15 +6,16 @@ import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 
 /**
  * Importieren (web-app.md WA-12): opens the import's preparation in the Thread view beside
- * Documents, for the corpus worked in. `null` while no project is chosen or the person may
- * not propose changes in it.
+ * Documents, for the corpus worked in. `null` while no project is chosen, its corpora load, or
+ * the person may not propose changes in it.
  */
 export function useImportPreparation(): (() => void) | null {
   const projects = useProjects();
-  const { selectedCorpus } = useCorpusSelection();
+  const { corpora, selectedCorpus } = useCorpusSelection();
   const { prepare } = useThreadPreparation();
   const projectId = projects.selectedProjectId;
-  if (projectId === null || !isAllowed(chosenProjectDecision(projects, "propose_change"))) {
+  // The corpus worked in names the import: opened before it is known, the same import would be another one.
+  if (projectId === null || corpora?.status === "loading" || !isAllowed(chosenProjectDecision(projects, "propose_change"))) {
     return null;
   }
   return () => {

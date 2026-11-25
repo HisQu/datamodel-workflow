@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { isAllowed } from "../../api/access/decisions";
 import { chosenProjectDecision, useProjects } from "../../projects/projectContext";
 import ProjectNeeded from "../../projects/ProjectNeeded";
-import { usePaneRedirect, usePaneSidebar, useWorkspace } from "../../shell/workspace";
+import { usePaneSidebar } from "../../shell/workspace";
 import { appPaths } from "../../shared/routing/appPaths";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
@@ -28,20 +29,18 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
   const mayImport = isAllowed(chosenProjectDecision(projects, "propose_change"));
   const sidebar = usePaneSidebar();
   const startImport = useImportPreparation();
-  const { contentPlacement } = useWorkspace();
-  const redirect = usePaneRedirect();
-  // Once per visit of the address, as soon as the project allows it. With the import in a tab of its own, this tab is
-  // Documents again, so showing it once more (a reload, a theme switch) starts nothing.
+  const navigate = useNavigate();
+  // Once per visit of the address, as soon as the project allows it. The address only launches the import: the tab
+  // becomes Documents first, so Back, a reload or a theme switch shows Documents and starts nothing.
   const importOpened = useRef(false);
   useEffect(() => {
     if (!importing) {
       importOpened.current = false;
     } else if (startImport !== null && !importOpened.current) {
       importOpened.current = true;
-      startImport();
-      if (contentPlacement === "newTab") redirect(appPaths.sources());
+      void Promise.resolve(navigate(appPaths.sources(), { replace: true })).then(startImport);
     }
-  }, [importing, startImport, contentPlacement, redirect]);
+  }, [importing, startImport, navigate]);
 
   let nextStep;
   if (projects.selectedProjectId === null) {

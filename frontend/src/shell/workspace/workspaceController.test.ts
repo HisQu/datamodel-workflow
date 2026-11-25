@@ -321,7 +321,7 @@ describe("the workspace owner (F90)", () => {
   // Spec: each opening of a preparation makes its own Start key (`request`), but the same work is one tab (IM-SHELL).
   it("focuses the tab preparing the same work when it opens again, and opens other work in its own tab", () => {
     const prepare = (corpus: string, request: string) => `/threads/new?intent=${encodeURIComponent(JSON.stringify({ kind: "import", projectId: "fictional-project", corpusId: corpus, returnTo: "/documents" }))}&request=${request}`;
-    const { controller, active } = start("/p/fictional-project/documents", true);
+    const { controller, active, detach } = start("/p/fictional-project/documents", true);
     const documents = active();
     controller.workspaceOf(documents, true).open(prepare("c-1", "r-1"), { placement: "content" });
     const firstImport = active();
@@ -330,6 +330,13 @@ describe("the workspace owner (F90)", () => {
     expect(active()).toBe(firstImport);
     controller.workspaceOf(documents, true).open(prepare("c-2", "r-3"), { placement: "content" });
     expect(controller.listTabs()).toHaveLength(3);
+    // Two preparations of the same work, opened side by side on purpose: a reload on the second shows the second.
+    controller.open(firstImport, prepare("c-1", "r-4"), "newTab");
+    const second = active();
+    detach();
+    const again = start(`/p/fictional-project${prepare("c-1", "r-4")}`, true);
+    expect(again.controller.listTabs()).toHaveLength(4);
+    expect(again.active()).toBe(second);
   });
 
   // Spec: an item may be held by several projects (Q-37): its project-less address opens in the last project, not in
