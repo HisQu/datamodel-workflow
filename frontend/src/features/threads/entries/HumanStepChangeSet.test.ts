@@ -133,7 +133,8 @@ it("reads a consolidation report the step is given as checks with their flags", 
       root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 6 } as ThreadEntry, payload })))));
       await Promise.resolve();
     });
-    const flag = [...container.querySelectorAll("li")].find((item) => item.textContent === duplicate);
+    // The flag reads with the severity its report gives it (#236).
+    const flag = [...container.querySelectorAll("li")].find((item) => item.textContent === `${i18n.t("reviews.checks.severity.warning")}${duplicate}`);
     expect(flag).toBeDefined();
     expect(container.textContent).toContain(report.summary);
     expect(container.querySelector("pre")).toBeNull();
