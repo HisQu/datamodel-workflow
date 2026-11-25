@@ -1,14 +1,13 @@
 # RG view profile: a targeted seed
 
-Replaces RG's view profile (`../items/artifacts/abox-view.json`, `dmw-abox-view/1`, abox-view.md
-AB-5) over exactly the recorded seed baseline `616c19fd8ae70a177361c42991d18a234912f29e`,
-and nothing else. The new version explicitly selects `fco:ExtractedContent` as statements
-and declares no part role (Johannes, 6 Nov). All existing presentation bindings, interim
-role words and the item ID stay as they are. The provenance mapping's fragment class still
-describes evidence spans; it is not a view part role. The API fallback remains for older profiles.
+Replaces RG's view item (`../items/artifacts/abox-view.json`, `dmw-abox-view/1`, document-view.md
+§2) over exactly `fba0b483383f29f4e4404f6e23e412cbd5415674`, and nothing else. That is the
+version the 7 Nov D-7 load left on the deployed server (`616c19fd…` → `fba0b483…`, 1 replaced),
+as the orchestrator's log records it; the seed has carried the document view's version since
+(packages 2 and 3: Daniel's layout, RG's words at RG, the entity layer's name). The item ID and
+the bindings stay as they are.
 
-The expected old version is **provisional seed-baseline evidence, not a confirmed live
-reference**. Before D-7, the release owner must confirm the deployed item reference through
+The expected old version is **the last recorded load, not a confirmed live reference**. Before D-7, the release owner must confirm the deployed item reference through
 the supported API. An unrelated revision must be reconciled by its owner, never overwritten
 by loosening this guard. No live confirmation or data load is claimed by this seed change.
 
