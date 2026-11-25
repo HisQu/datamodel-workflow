@@ -28,7 +28,7 @@ import type { TurnStep } from "./logBlocks";
 import RecordedProblemNotice from "./RecordedProblemNotice";
 import { recordedRequestText } from "./recordedRequest";
 import { ToolValueBody } from "./ToolTurnEntries";
-import { routeLabel } from "./routeLabels";
+import { useRouteName } from "./routeNames";
 import ToolCallDetails from "./ToolCallDetails";
 import { hasUsage } from "./toolValues";
 import VersionsUsedList, { CostLine, UsageLine } from "./VersionsUsedList";
@@ -47,6 +47,7 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
   const what = payload.turn_kind === "step" ? stepName(payload.step_key, payload.step) : t("threads.turn.reply");
   const unknown = unknownCapabilities(payload);
   const talk = payload.talk ?? null;
+  const route = useRouteName(payload.route);
   return (
     <>
       <span>
@@ -68,7 +69,7 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <div className="mt-2 space-y-3">
           <dl className="space-y-1 text-xs">
-            <DefinitionListItem term={t("threads.turn.route")}>{routeLabel(payload.route, t)}</DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.route")}>{route}</DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.session")}>{t(`threads.turn.sessionModes.${payload.session.mode}`)}</DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.tools")} valueClassName="font-mono">

@@ -1278,11 +1278,6 @@
         "reason": "vi.mock(\"../../profile/preferences/userPreferences\") mocks useUserPreferences, changePreferences; export useUserPreferences, changePreferences from features/profile/index.ts and mock that public entry."
       },
       {
-        "file": "features/threads/llmChoice/RunsWithCard.tsx",
-        "imports": "features/connectors",
-        "reason": "import ConnectorSetupButton from \"../../connectors/setup/ConnectorSetupButton\"; export these bindings from features/connectors/index.ts."
-      },
-      {
         "file": "features/threads/llmChoice/RunsWithRow.tsx",
         "imports": "features/workflows",
         "reason": "import { classText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."

@@ -42,9 +42,10 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
   const highlighted = highlightedEntry === entry.number;
 
   if (layout === "line") {
+    // On a narrow screen its time and number go under the text rather than squeeze it.
     return (
-      <li id={entryAnchor(entry.number)} className={classNames("group flex items-center gap-2 px-2 py-1 text-xs", highlighted && "app-warning-highlight")}>
-        <div className="app-text-muted min-w-0 flex-1">{children}</div>
+      <li id={entryAnchor(entry.number)} className={classNames("group flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1 text-xs", highlighted && "app-warning-highlight")}>
+        <div className="app-text-muted min-w-0 flex-1 basis-56">{children}</div>
         <EntryTools entry={entry} />
       </li>
     );
@@ -57,10 +58,7 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
   );
   const card = (
     <>
-      <div className="flex items-center gap-2">
-        <span className="app-title min-w-0 flex-1 truncate text-sm font-semibold">{authorLabel}</span>
-        <EntryTools entry={entry} />
-      </div>
+      <EntryHeading entry={entry}>{authorLabel}</EntryHeading>
       {/* The drawn text a person may select and keep as a memory. */}
       <div {...{ [ENTRY_BODY_ATTRIBUTE]: entry.number }} className="space-y-2">{children}</div>
     </>
@@ -87,7 +85,20 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
   );
 }
 
-/** An entry's copy and fork buttons (shown on hover or focus), its time and number. */
+/**
+ * A card's heading with the entry's tools: the heading is never cut; on a narrow screen it keeps
+ * the row and the time and number go under it.
+ */
+export function EntryHeading({ entry, children }: { entry: ThreadEntry; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <span className="app-title flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-2 text-sm font-semibold [overflow-wrap:anywhere]">{children}</span>
+      <EntryTools entry={entry} />
+    </div>
+  );
+}
+
+/** An entry's copy and fork buttons (shown on hover or focus), its time and number, kept together at the row's end. */
 export function EntryTools({ entry }: { entry: ThreadEntry }) {
   const { t, i18n } = useTranslation();
   const { onForkAt } = useThreadContext();
@@ -115,9 +126,9 @@ export function EntryTools({ entry }: { entry: ThreadEntry }) {
     </span>
   );
   return (
-    <>
+    <span className="ml-auto flex shrink-0 items-center gap-2">
       {actions}
       {meta}
-    </>
+    </span>
   );
 }

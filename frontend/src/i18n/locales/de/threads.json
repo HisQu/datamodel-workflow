@@ -140,7 +140,7 @@
       "send_back": "{{by}} hat den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
-    "settingsChanged": "Einstellungen geändert: läuft mit {{route}}, Profil {{profile}}.",
+    "settingsChanged": "{{user}} hat die Einstellungen geändert: läuft mit {{route}}.",
     "started": "„{{title}}“ gestartet.",
     "titleChanged": "{{user}} hat den Durchlauf in „{{title}}“ umbenannt.",
     "withSomeWorkflow": "Mit einem Prozessschema.",
@@ -993,8 +993,6 @@
   },
   "turn": {
     "agent": "Agent",
-    "agentOnly": "Agent {{agent}}",
-    "agentRoute": "Agent {{agent}}, {{model}}",
     "agentSetup": {
       "counts": "{{skills}}, {{servers}}, {{files}}",
       "digest": "Prüfsumme der Einrichtung",
@@ -1020,7 +1018,6 @@
       "tryDmwOnlyHelp": "Führt dies erneut aus, ohne Ihre eigenen Anweisungen, Skills, MCP-Server und Plugins, um zu sehen, ob sie den Fehler verursacht haben."
     },
     "answers": "Antwortet auf Anforderung",
-    "apiRoute": "API {{route}}, {{model}}",
     "askedAgent": "Den Agenten gefragt: {{what}}",
     "basedOn": "Eingabe berücksichtigt bis",
     "capabilitiesUnknown": "DMW kannte {{capabilities}} des LLM beim Start dieses Turns nicht; er lief trotzdem.",

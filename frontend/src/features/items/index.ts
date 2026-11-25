@@ -5,6 +5,7 @@
  */
 export { default as ItemNameProvider } from "./ItemNameProvider";
 export { default as ItemReferenceName } from "./ItemReferenceName";
+export { isVersionReference } from "./itemReferences";
 export type { ItemNameCache } from "./itemNameCache";
 export { ItemNameContext } from "./itemNameContext";
 export { toolLanguage } from "./tool/toolFiles";

@@ -140,7 +140,7 @@
       "send_back": "{{by}} sent the change set back."
     },
     "problem": "Problem",
-    "settingsChanged": "settings changed: runs with {{route}}, profile {{profile}}.",
+    "settingsChanged": "{{user}} changed the settings: runs with {{route}}.",
     "started": "Started “{{title}}”",
     "titleChanged": "{{user}} renamed the Run to “{{title}}”.",
     "withSomeWorkflow": "with a process schema.",
@@ -990,8 +990,6 @@
   },
   "turn": {
     "agent": "Agent",
-    "agentOnly": "agent {{agent}}",
-    "agentRoute": "agent {{agent}}, {{model}}",
     "agentSetup": {
       "counts": "{{skills}}, {{servers}}, {{files}}",
       "digest": "Setup digest",
@@ -1017,7 +1015,6 @@
       "tryDmwOnlyHelp": "Runs this again without your own instructions, skills, MCP servers and plugins, to see whether they caused the failure."
     },
     "answers": "Answers request",
-    "apiRoute": "API {{route}}, {{model}}",
     "askedAgent": "Asked the agent: {{what}}",
     "basedOn": "Input reflects up to",
     "capabilitiesUnknown": "DMW did not know the LLM's {{capabilities}} when this turn started; it ran anyway.",

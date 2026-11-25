@@ -4,7 +4,6 @@ import { listRouteOptions } from "../../../api/threads/routeOptions";
 import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { changeThreadSettings } from "../data/settingsChanges";
 import { useSubmission } from "../../../shared/state/useSubmission";
-import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import { optionOf, settingsWithChoice, type TurnRoute } from "../hosting/routeChoices";
 import { useThreadContext } from "../page/threadPageContext";
 import { allows } from "../page/viewerActions";
@@ -73,7 +72,7 @@ export function ThreadDefaultRunsWith() {
       mayPick={choosing}
       own={false}
       onChoose={(choice) => { if (choice !== null) choose(choice); }}
-      noChoices={<ConnectorSetupButton inline={true} />}
+      // Without a PC online, the hosting line just above offers "Connect this PC" once.
       opener={opener}
       busy={saving.status === "submitting"}
       error={saving.status === "failed" ? saving.error : null}

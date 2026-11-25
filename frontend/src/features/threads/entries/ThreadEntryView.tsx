@@ -148,7 +148,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
     case "settings_changed":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">
-          {author}: <SettingsChangedBody payload={payload} />
+          <SettingsChangedBody user={author} payload={payload} />
         </EntryFrame>
       );
     case "title_changed":
