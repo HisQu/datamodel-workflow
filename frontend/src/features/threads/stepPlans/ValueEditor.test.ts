@@ -99,3 +99,13 @@ it("gives a structured value such as annotations no text box: an earlier step's 
   expect(container.querySelector("textarea, input")).toBeNull();
   expect(container.textContent).toBe(i18n.t("threads.current.inputs.notTyped"));
 });
+
+it("gives no text box to one value whose base module B names as structured, and keeps a line for a type it knows nothing of", () => {
+  const result = processTerm("ExtractionResult");
+  act(() => {
+    root.render(createElement(ValueEditor, { label: "Result", accepts: [{ type: result, many: false, segmentType: null, holds: [] }], lineages: [{ type: result, base: result, classes: [{ iri: result, extends: [] }] }], value: null, onChange: vi.fn() }));
+  });
+  expect(container.querySelector("textarea, input")).toBeNull();
+  show([{ type: "https://example.org/fictional#Unknown", many: false, segmentType: null, holds: [] }]);
+  expect(container.querySelector("textarea")).not.toBeNull();
+});
