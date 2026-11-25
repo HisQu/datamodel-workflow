@@ -191,7 +191,8 @@ export function AskAboutEntry({ entry, children }: { entry: number; children: Re
 }
 
 /** A step's output; with its entry number, selecting text in it asks the agent about that entry. */
-export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload; entry?: number }) {
+/** `entryThread`: the Run the entry is stored in, its parent's for an entry a fork inherited. */
+export function StepOutputBody({ payload, entry, entryThread }: { payload: StepOutputPayload; entry?: number; entryThread?: string }) {
   const { t } = useTranslation();
   const { outputsInStep } = useThreadContext();
   // The current step shows what it reads, such as the result it asks to accept: the log names it and points there,
@@ -204,18 +205,18 @@ export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload;
       </p>
     );
   }
-  const body = <StepOutputContent payload={payload} entry={entry} />;
+  const body = <StepOutputContent payload={payload} entry={entry} entryThread={entryThread} />;
   return entry === undefined ? body : <AskAboutEntry entry={entry}>{body}</AskAboutEntry>;
 }
 
-function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; entry: number | undefined }) {
+function StepOutputContent({ payload, entry, entryThread }: { payload: StepOutputPayload; entry: number | undefined; entryThread: string | undefined }) {
   const { t } = useTranslation();
   const { changeSetReviewAt, changeSetOutputAt, requestInStep, outputsInStep } = useThreadContext();
   const output = payload.output;
   const reviewAt = output.output_kind === "change_set" ? changeSetReviewAt(output.change_set_id) : null;
   const newest = output.output_kind === "change_set" ? changeSetOutputAt(output.change_set_id) : null;
   if (output.output_kind === "value") {
-    return <ToolValueBody part={payload.part} output={output} entry={entry} />;
+    return <ToolValueBody part={payload.part} output={output} entry={entry} entryThread={entryThread} />;
   }
   if (output.output_kind === "change_set") {
     // A later review draws the change set: this step's result is one line that links there (usability round 6).

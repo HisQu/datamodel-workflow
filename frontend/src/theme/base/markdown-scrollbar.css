@@ -77,7 +77,7 @@
 }
 
 .app-markdown :where(a) {
-  color: var(--app-accent) !important;
+  color: var(--app-link-color) !important;
 }
 
 .app-markdown :where(hr, table, th, td) {

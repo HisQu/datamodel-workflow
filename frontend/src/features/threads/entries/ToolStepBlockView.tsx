@@ -85,7 +85,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
       <ToolAbout tool={run.tool} />
       {hasCheckSummary || recordedSummary === null ? null : <p className="text-sm">{recordedSummary}</p>}
       {block.outputs.map((output) => (
-        <OutputSummary key={output.number} payload={output.payload} entry={output.number} />
+        <OutputSummary key={output.number} payload={output.payload} entry={output.number} entryThread={output.thread_id} />
       ))}
       {approval !== null ? (
         <ToolApprovalNotice
@@ -113,15 +113,15 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
 }
 
 /** What one output says at a glance: a value's short view; a proposal or annotations as recorded. */
-function OutputSummary({ payload, entry }: { payload: StepOutputPayload; entry: number }) {
+function OutputSummary({ payload, entry, entryThread }: { payload: StepOutputPayload; entry: number; entryThread: string }) {
   if (payload.output.output_kind === "value") {
     return (
       <AskAboutEntry entry={entry}>
         <div className="space-y-1 text-sm">
-          <ToolValuePreview output={payload.output} summary={true} entry={entry} />
+          <ToolValuePreview output={payload.output} summary={true} entry={entry} entryThread={entryThread} />
         </div>
       </AskAboutEntry>
     );
   }
-  return <StepOutputBody payload={payload} entry={entry} />;
+  return <StepOutputBody payload={payload} entry={entry} entryThread={entryThread} />;
 }

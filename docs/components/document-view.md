@@ -85,7 +85,7 @@ Source baseline `a3f228565`. The two light-theme walk pictures below are prior R
 | `DocumentPresentation` can show “Project page”, render time and “Generate again”; `DocumentWithAdditions` still loads presentation state. The reading control exposes an internal process. | Open the document and read the configured view immediately. Starting real work opens a Run with the exact selection shown as input. |
 | `DocumentWithAdditions` places anchor outcomes under Technical. Failed placement can look like missing data. | See a compact warning, open the failed anchors and get back to the original card and words. |
 
-[Current native reader](../../frontend/src/features/sources/document/regest/TextWithStatements.tsx) · [Statement rows](../../frontend/src/features/knowledgeData/abox/StatementSummary.tsx) · [Presentation switch](../../frontend/src/features/presentation/DocumentPresentation.tsx) · [Documents diagnostics](../../frontend/src/features/sources/document/added/DocumentWithAdditions.tsx)
+[Current native reader](../../frontend/src/features/sources/document/regest/TextWithStatements.tsx) · [Statement rows](../../frontend/src/features/knowledgeData/abox/StatementSummary.tsx) · Presentation switch (`features/presentation/DocumentPresentation.tsx`, removed in package 4) · [Documents diagnostics](../../frontend/src/features/sources/document/added/DocumentWithAdditions.tsx)
 
 ## 5. Acceptance and fixtures
 
@@ -158,7 +158,7 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
 1. **Versioned view binding.** DMW content owns schema and Change Set checks. Add the Settings binding, release resolution, candidate validation and generic fallback. Demonstrate old and absent bindings and a failed rename. Each released reader can still open existing project data.
 2. **Document representations and marks.** DMW Documents and the shared text part own the layout, layer selector, stable links and mark geometry. Ship the native reading and selection flow with the existing statement cards. Prove default, memory, keyboard, narrow layout and Run inputs.
 3. **RG reading parity.** Extend the native card, term and evidence owners. Ship RG’s two version-bound artifacts and any needed ontology wording together with their modules. Add the direct example adapter at the admitted example boundary. Walk the paired pictures, including Daniel’s entity details and the Finanzberichte generic case. Use the release owner’s D-7 data step for the exact deployed bindings and modules.
-4. **Shared surfaces and cutover.** Move remaining Result, Review and Run reading paths to the shared view and prove the historic links before removal. Delete RG’s active `Render the regests` Workflow, step and `render-regests.py` adapter and its hosted viewer pin from seed and active RG content. Remove the Documents auto-render, page switch and any frame bridge code whose final consumer disappears. Retain the recorded Run outputs, version history and the existing generic Run HTML reader. Check dependencies on archived pins before retiring active items. [Live presentation owner](../../frontend/src/features/presentation/DocumentPresentation.tsx) · [RG seed](../../server/seed/rg/seed.json) · [D-7 data precedent](../../server/seed/rg/view-profile/README.md)
+4. **Shared surfaces and cutover.** Move remaining Result, Review and Run reading paths to the shared view and prove the historic links before removal. Delete RG’s active `Render the regests` Workflow, step and `render-regests.py` adapter and its hosted viewer pin from seed and active RG content. Remove the Documents auto-render, page switch and any frame bridge code whose final consumer disappears. Retain the recorded Run outputs, version history and the existing generic Run HTML reader. Check dependencies on archived pins before retiring active items. Live presentation owner (`features/presentation/`, removed in this package) · [RG seed](../../server/seed/rg/seed.json) · [D-7 data precedent](../../server/seed/rg/view-profile/README.md)
 
 ## 7. Open questions
 
@@ -232,3 +232,30 @@ Use a permitted Finanzberichte fixture with a chapter or section, linked and unl
   segment of the document; nothing is inferred (`DocumentQuestions`, `GET …/documents/{document}/questions`). Each
   opens its item, and its example's source opens that version at its part. The read fails on its own, in the row.
 - **Detail level.** The page starts in Essentials, as this spec says; a line chosen from its words keeps its fold.
+
+## As built: package 4, shared surfaces and cutover (2026-11-25)
+
+- **One reading (I1).** Documents shows DMW's own reader and nothing else: the framed project page, its switch, its
+  render control and auto-render, and the frame bridge (term, statement and height messages) are removed with
+  `features/presentation/`. The start route `POST /projects/{p}/document-presentations` and `DocumentPresentations`
+  lost their last consumer and are removed too. The purpose `present_documents` stays in DMW's process vocabulary,
+  which recorded Workflow versions name.
+- **Result, Review and Run (I5).** They already read through the shared reader: `ABoxView` draws
+  `TextWithStatements`, the reader Documents uses, for a recorded result (`ResultView`), a review step
+  (`AcceptVitaStep`, `AcceptResultStep`), a Run's unrecorded statements (`InstanceDataOutput`) and an assembled vita
+  (`BatchVitaPage`). No second reading path was left to move.
+- **Historic pages (I1, I4).** A page a tool recorded (`html_page`) opens from the output entry of its Run, in a tab of
+  its own, under the page route's sandboxing policy (`GET /threads/{t}/entries/{n}/html-page`). Before, only the framed
+  page opened one. The Runs, their outputs and the version history they pin stay.
+- **RG.** "Render the regests", its step, the tool `render_regests` and Daniel's carried viewer (`hosted-sources/`)
+  left RG's seed, which retires the three items. The targeted seed `server/seed/rg/render-retirement` removes them from
+  a deployed RG project alone, as its own load, because the tool's removal waits for a second curator (R-2). It
+  leaves the project's hosted source and the Runs that read it. `view-profile` names the view item's version the
+  7 Nov load left live, so RG's current view item can follow.
+- **Themes.** The reader draws a kind's colour as the theme can: mark lines and a card's leading edge mix toward the
+  theme's text where it is dark (`--app-mark-stroke`), and a filled kind chip is a fifth darker. With RG's colours,
+  text keeps at least 4.5:1 and lines and edges at least 3:1 in light, dark, retro and neon. Text in the accent
+  (links, Markdown links, a sidebar row's hover) reads in `--app-link-color`, which each theme takes from its accent;
+  retro draws it darker, as its accent fills controls with dark labels, and its primary controls' gradients stay light
+  enough for those labels.
+- **Open.** A view item may declare any colour. Nothing checks yet that a declared colour holds these ratios; RG's do.

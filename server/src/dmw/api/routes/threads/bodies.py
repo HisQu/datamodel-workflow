@@ -90,14 +90,6 @@ class StartThreadBody(_Body):
     )
 
 
-class StartPresentationBody(_Body):
-    """A run of the project's presentation of one document (F84 D-07, D-15)."""
-
-    subject: reference_texts.VersionRefText
-    """The document version: its version in its corpus's latest version."""
-    client_request_id: ClientKey
-
-
 class StartPreparationBody(_Body):
     workflow: VersionRefText
     bindings: ThreadBindings
