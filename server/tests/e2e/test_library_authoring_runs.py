@@ -161,9 +161,7 @@ def test_ask_the_agent_finds_improve_this_process_for_the_kinds_it_proposes(
             },
             status=200,
         )
-        offered = [
-            at(entry, "reference") for entry in each(at(prepared, "preparation"), "workflows")
-        ]
+        offered = [at(entry, "reference") for entry in each(prepared, "workflows")]
         assert improve in offered, kind
 
 
