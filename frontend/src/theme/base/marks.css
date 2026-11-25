@@ -15,8 +15,9 @@
   top: 8px;
   height: 4px;
   border-radius: 2px;
-  /* A declared colour as the theme can draw it: a dark theme mixes it toward its text (`--app-mark-stroke`), so the
-     stroke keeps WCAG's 3:1 for non-text marks on its surface (review of 25 Nov: purple measured 2.42:1 on dark). */
+  /* A declared colour as the theme can draw it: a theme whose surfaces weaken it mixes it toward its text
+     (`--app-mark-stroke`), so the stroke keeps WCAG's 3:1 for non-text marks on its surface (review of 25 Nov: purple
+     measured 2.42:1 on dark, grey 2.71:1 on retro's panel). */
   background: color-mix(in srgb, var(--mark-color) var(--app-mark-stroke), var(--app-text));
 }
 
