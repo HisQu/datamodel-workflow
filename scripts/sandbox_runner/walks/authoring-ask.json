@@ -1,0 +1,33 @@
+{
+  "connectors": ["contributor"],
+  "minutes": 40,
+  "seed": "staged-over-api:tests.e2e.hand_authoring_world",
+  "segments": [
+    {
+      "as": "contributor",
+      "actions": [
+        {"goto": "@library-step-edit"},
+        {"until": "Beschreibung (ein Satz)", "within": 60000},
+        {"fill": "Eine fiktive, noch nicht gespeicherte Beschreibung.", "label": "Beschreibung (ein Satz)"},
+        {"click": "Stattdessen mit dem Agenten schreiben", "role": "button", "wait": 1500},
+        {"shot": "de-01-step-ask-with-draft", "until": "Mit dem Agenten starten", "role": "button", "wait": 1500, "within": 60000}
+      ]
+    },
+    {
+      "as": "contributor",
+      "locale": "en-GB",
+      "actions": [
+        {"goto": "@library-artifact-edit"},
+        {"until": "Ask the agent", "within": 60000},
+        {"fill": "A fictional description, not saved yet.", "label": "Description"},
+        {"click": "Ask the agent", "role": "button", "wait": 1500},
+        {"shot": "en-01-artifact-ask-with-draft", "until": "Start with the agent", "role": "button", "wait": 1500, "within": 60000},
+        {"click": "Start with the agent", "role": "button", "wait": 3000},
+        {"shot": "en-02-first-answer-prepared", "until": "Answer", "exact": true, "role": "button", "wait": 1500, "within": 120000},
+        {"click": "Answer", "exact": true, "role": "button", "wait": 3000},
+        {"shot": "en-03-answer-carries-draft", "until": "not saved yet", "wait": 1500, "within": 120000},
+        {"dump": true, "full": true, "shot": "en-04-change-set-review", "until": "Send back", "role": "button", "wait": 3000, "within": 1800000}
+      ]
+    }
+  ]
+}
