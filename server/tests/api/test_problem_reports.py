@@ -8,10 +8,20 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
+from fastapi.testclient import TestClient
 
-from tests.api.test_dmw_library import _dmw_project, _installing, _latest, _pins, _wait_for
+from dmw.api import application
+from tests.api.test_dmw_library import (
+    _dmw_project,
+    _installing,
+    _latest,
+    _log_in_headers,
+    _pins,
+    _wait_for,
+)
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import _project_with_reader
+from tests.support import at
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -63,5 +73,40 @@ def test_anyone_signed_in_reports_a_problem_and_the_administrators_read_it(tmp_p
             assert discussion.json()["names"][issue["opened_by"]] == "Bo Fictional"
             unsigned = client.post("/api/problem-reports", json={"title": "Anonymous"})
             assert unsigned.status_code == 401
+    finally:
+        release_test_database(settings)
+
+
+def test_a_restart_knows_its_dmw_project_before_the_library_has_reloaded(tmp_path: Path) -> None:
+    """Which project is DMW's own is a fact of the installation, not of a start's load: from
+    the first request after a restart, while the library still reloads, a problem report goes
+    to the DMW project and the projects list shows each project's DMW basis. Only the load's
+    own state says it still loads (ADR-0037)."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with _installing(settings, tmp_path) as client:
+            first, administrator, _, _ = _project_with_reader(client)
+            pinned = _wait_for(partial(_pins, client, administrator, first))
+            dmw = str(_wait_for(partial(_dmw_project, client, administrator))["id"])
+
+        # A start whose load never ends stands in for every start's reload.
+        with TestClient(application.create_app(settings)) as client:
+            administrator = _log_in_headers(client)
+            loading = client.get("/api/dmw-library", headers=administrator)
+            assert loading.json() == {"project_id": None, "state": "loading", "reason": None}
+
+            reported = client.post(
+                "/api/problem-reports",
+                json={"title": "Fictional report", "body": "Reported during a reload."},
+                headers=administrator,
+            )
+            assert reported.status_code == 201, reported.text
+            assert reported.json()["subject"] == _latest(client, administrator, dmw)
+            listed = {
+                project["id"]: project
+                for project in client.get("/api/projects", headers=administrator).json()
+            }
+            assert listed[dmw]["basis"] is None
+            assert listed[first]["basis"]["library_version"] == at(pinned, dmw)
     finally:
         release_test_database(settings)

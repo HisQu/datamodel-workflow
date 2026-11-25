@@ -20,10 +20,8 @@ from typing import Final
 from fastapi import APIRouter, Request
 
 from dmw.accounts import Action, InstallationResource
-from dmw.api.dmw_library import installed_dmw_library
 from dmw.api.pictures import PICTURE_REQUEST_BODY, PICTURE_UPLOAD_RESPONSES, picture_body
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.resources import application_resources
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller, ContentCaller
 from dmw.api.routes.content.reviews.discussion_bodies import (
     DiscussionImageBody,
@@ -46,7 +44,7 @@ from dmw.kernel.images import PICTURE_LIMIT_TEXT
 problem_reports_router = APIRouter(prefix="/problem-reports", tags=["discussions"])
 
 _NOT_INSTALLED: Final = problem_response_documentation(
-    "`dependency_unavailable`: the server has not installed its DMW project yet."
+    "`dependency_unavailable`: a new installation's first start has not made its DMW project yet."
 )
 _ADD_IMAGE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **CONTENT_READ_RESPONSES,
@@ -68,11 +66,11 @@ _ADD_IMAGE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     status_code=201,
     responses={**DISCUSSION_WRITE_RESPONSES, 503: _NOT_INSTALLED},
 )
-async def report_problem(body: ProblemReportBody, request: Request, caller: Caller) -> IssueBody:
+async def report_problem(body: ProblemReportBody, caller: Caller) -> IssueBody:
     await caller.accounts.access.require(
         caller.principal, Action.REPORT_PROBLEM, InstallationResource()
     )
-    project = _dmw_project(request)
+    project = await _dmw_project(caller)
     running = await caller.content.project_content.latest_version(project)
     issue, _ = await caller.content.discussions.open_issue(
         project_id=project,
@@ -96,7 +94,7 @@ async def report_problem(body: ProblemReportBody, request: Request, caller: Call
     openapi_extra={"requestBody": PICTURE_REQUEST_BODY},
 )
 async def add_image(issue_id: str, request: Request, caller: Caller) -> DiscussionImageBody:
-    report = await _problem_report(issue_id, request, caller)
+    report = await _problem_report(issue_id, caller)
     image = await caller.content.discussions.add_image(
         report.issue_id, await picture_body(request), actor=caller.principal.user_id
     )
@@ -109,8 +107,8 @@ async def add_image(issue_id: str, request: Request, caller: Caller) -> Discussi
     status_code=HTTPStatus.NO_CONTENT,
     responses={**CONTENT_READ_RESPONSES, 503: _NOT_INSTALLED},
 )
-async def remove_image(issue_id: str, image_id: str, request: Request, caller: Caller) -> None:
-    report = await _problem_report(issue_id, request, caller)
+async def remove_image(issue_id: str, image_id: str, caller: Caller) -> None:
+    report = await _problem_report(issue_id, caller)
     discussions = caller.content.discussions
     image, _ = await discussions.image(report.issue_id, DiscussionImageId.parse(image_id))
     if image.uploaded_by != caller.principal.user_id:
@@ -120,22 +118,24 @@ async def remove_image(issue_id: str, image_id: str, request: Request, caller: C
     await discussions.remove_image(image)
 
 
-def _dmw_project(request: Request) -> ProjectId:
-    project = installed_dmw_library(application_resources(request))
+async def _dmw_project(caller: ContentCaller) -> ProjectId:
+    """The installation's DMW project, a stored fact from its first start on: also while a
+    later start reloads the library."""
+    project = await caller.accounts.installation.dmw_project()
     if project is None:
         raise DmwError(
             ErrorCode.DEPENDENCY_UNAVAILABLE,
-            "The server has not installed its DMW project yet; report again in a moment.",
+            "This new installation is still making its DMW project; report again in a moment.",
             details={"dependency": "dmw_project"},
         )
     return project
 
 
-async def _problem_report(issue_id: str, request: Request, caller: ContentCaller) -> Issue:
+async def _problem_report(issue_id: str, caller: ContentCaller) -> Issue:
     """The issue, if it is a problem report: an issue on the installation's DMW project. Any
     other issue is no problem report, whatever the caller may do elsewhere, and is answered as
     one that does not exist, word for word."""
-    project = _dmw_project(request)
+    project = await _dmw_project(caller)
     try:
         issue: Issue | None = await caller.content.discussions.issue(IssueId.parse(issue_id))
     except DmwError as error:
