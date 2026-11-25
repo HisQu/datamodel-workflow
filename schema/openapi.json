@@ -10870,12 +10870,8 @@
           "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
           "library_source": {
             "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+              {"type": "string"},
+              {"type": "null"}
             ],
             "description": "For an added Workflow or step that is the project's own version of a library item (ADR-0037 D7): the library version it derives from and is compared with.",
             "title": "Library Source"
