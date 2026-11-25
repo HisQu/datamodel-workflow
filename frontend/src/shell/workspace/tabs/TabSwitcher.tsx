@@ -18,6 +18,8 @@ export default function TabSwitcher({ controller }: { controller: WorkspaceContr
       id: tab.id,
       label,
       className: tab.active ? "font-semibold" : undefined,
+      // The strip cuts a long title on a phone; here it shows whole (visual review of 25 Nov).
+      wrap: true,
       action: { kind: "select" as const, onSelect: () => { controller.selectTab(tab.id); } },
       rowAction: {
         id: `close-${tab.id}`,
