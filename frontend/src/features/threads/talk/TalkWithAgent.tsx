@@ -40,7 +40,7 @@ export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result,
   const form = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (opening === undefined) return;
-    form.current?.scrollIntoView({ block: "nearest" });
+    form.current?.scrollIntoView({ block: "center" });
     form.current?.querySelector("textarea")?.focus();
   }, [opening]);
   const [clientRequestId] = useState(newClientKey);

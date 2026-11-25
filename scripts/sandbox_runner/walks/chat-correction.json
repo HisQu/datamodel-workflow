@@ -15,6 +15,7 @@
           "click": "Mit dem Agenten korrigieren",
           "dump": true,
           "exact": true,
+          "full": true,
           "nth": 0,
           "role": "button",
           "shot": "03-correct-with-the-agent",
