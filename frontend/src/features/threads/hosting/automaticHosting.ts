@@ -42,8 +42,9 @@ export async function applyHostingChoice(thread: ThreadOverview, choice: Hosting
 export async function runOnOwnConnector(threadId: string, connectorId: string | null = null): Promise<boolean> {
   const [thread, host] = await Promise.all([readThread(threadId), readAutomaticHost(threadId, undefined, connectorId)]);
   if (thread.state !== "saved" || host === null) return false;
-  // One step, as Hosting orders it (TR-B1b-02, Sol R3 S6): the settings are written only if it goes live.
-  await attachConnector(thread.threadId, host.connectorId, host.settings === null ? null : { settings: host.settings, lastEntryNumber: thread.lastEntryNumber });
+  // One step, as Hosting orders it (TR-B1b-02, Sol R3 S6): the settings are written only if it goes live, conditional on
+  // the entry the server chose them at, so a write made meanwhile is refused, never overwritten (Sol on 44488c0f0, item 8).
+  await attachConnector(thread.threadId, host.connectorId, host.settings === null ? null : { settings: host.settings, lastEntryNumber: host.lastEntryNumber ?? thread.lastEntryNumber });
   return true;
 }
 

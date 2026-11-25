@@ -35,6 +35,8 @@ export interface AutomaticHost {
   /** `null`: no agent step is left to run, so the Thread goes live with no route. */
   readonly route: AgentRoute | ApiKeyRoute | null;
   readonly settings: ThreadSettings | null;
+  /** A Thread's: the entry its settings were read at, the expected entry when they are written; `null` for a start. */
+  readonly lastEntryNumber: number | null;
 }
 
 /** `connectorId`: run on that connector of yours, as the start chose it (F106); else the server picks. */
@@ -63,6 +65,7 @@ function decodeAutomaticHost(body: unknown): AutomaticHost | null {
     connectorId: readString(host, "connector_id"),
     route: host["route"] === null ? null : decodeRoute(readObject(host["route"], "route")),
     settings: host["settings"] === null ? null : readThreadSettings(host["settings"]),
+    lastEntryNumber: typeof host["last_entry_number"] === "number" ? host["last_entry_number"] : null,
   };
 }
 

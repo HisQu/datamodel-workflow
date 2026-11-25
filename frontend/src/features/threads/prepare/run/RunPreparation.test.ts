@@ -227,7 +227,7 @@ it("holds Start until the start's PCs are read when a step runs with an LLM", as
   await choose("Fictional annotation");
 
   expect(startButton().disabled).toBe(true);
-  await act(async () => { answer({ connectorId: "pc-a", route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, settings: null }); await settle(); });
+  await act(async () => { answer({ connectorId: "pc-a", route: { kind: "agent", agent_id: "fictional-agent", model_id: null }, settings: null, lastEntryNumber: null }); await settle(); });
   expect(startButton().disabled).toBe(false);
 });
 

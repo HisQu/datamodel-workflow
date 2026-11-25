@@ -6623,6 +6623,11 @@ export interface components {
         AutomaticHostBody: {
             /** Connector Id */
             connector_id: string;
+            /**
+             * Last Entry Number
+             * @description A Thread's: the entry its settings were read at; send it as the expected entry with them.
+             */
+            last_entry_number?: number | null;
             /** Route */
             route: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
             settings: components["schemas"]["ThreadSettings"] | null;

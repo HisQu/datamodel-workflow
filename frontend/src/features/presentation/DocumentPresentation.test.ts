@@ -55,7 +55,7 @@ beforeEach(() => {
   root = createRoot(host);
   vi.mocked(startPresentation).mockReset().mockResolvedValue(STARTED);
   vi.mocked(runOnOwnConnector).mockReset().mockResolvedValue(true);
-  vi.mocked(readStartAutomaticHost).mockResolvedValue({ connectorId: "connector", route: null, settings: null });
+  vi.mocked(readStartAutomaticHost).mockResolvedValue({ connectorId: "connector", route: null, settings: null, lastEntryNumber: null });
   vi.mocked(readThread).mockReset().mockResolvedValue(runIn("working"));
   onRendered.mockReset();
 });

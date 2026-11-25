@@ -1885,6 +1885,14 @@
         "description": "Where the Thread would run for you without asking (F55), as the server decides it\nalone (BA12-02): your online connector and its route, and the Thread's settings with\nthat choice; `settings` is left out when the choice changes none.",
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
+          "last_entry_number": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "A Thread's: the entry its settings were read at; send it as the expected entry with them.",
+            "title": "Last Entry Number"
+          },
           "route": {
             "anyOf": [
               {

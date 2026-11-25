@@ -19,7 +19,7 @@ const saved = { threadId: "thread-1", state: "saved", lastEntryNumber: 4, bindin
 // Spec: F55 with BA12-02: the server alone decides where your own Thread runs; the browser keeps no choice of its own.
 it("runs your saved Thread where the server says, with the settings it chose", async () => {
   vi.mocked(readThread).mockResolvedValue(saved);
-  vi.mocked(readAutomaticHost).mockResolvedValue({ connectorId: "office-pc", route, settings });
+  vi.mocked(readAutomaticHost).mockResolvedValue({ connectorId: "office-pc", route, settings, lastEntryNumber: null });
 
   await expect(runOnOwnConnector("thread-1")).resolves.toBe(true);
 
@@ -27,6 +27,17 @@ it("runs your saved Thread where the server says, with the settings it chose", a
   expect(changeThreadSettings).not.toHaveBeenCalled();
   expect(attachConnector).toHaveBeenCalledExactlyOnceWith("thread-1", "office-pc", { settings, lastEntryNumber: 4 });
   expect(window.localStorage.length).toBe(0);
+});
+
+// Spec: Sol on 44488c0f0, item 8: the server's choice and the entry it was made at are one snapshot; a settings write another
+// tab made after it is refused by the attach, never overwritten with the older choice.
+it("goes live conditional on the entry the server chose its settings at", async () => {
+  vi.mocked(readThread).mockResolvedValue({ ...saved, lastEntryNumber: 8 });
+  vi.mocked(readAutomaticHost).mockResolvedValue({ connectorId: "office-pc", route, settings, lastEntryNumber: 7 });
+
+  await runOnOwnConnector("thread-1");
+
+  expect(attachConnector).toHaveBeenCalledExactlyOnceWith("thread-1", "office-pc", { settings, lastEntryNumber: 7 });
 });
 
 it("leaves the Thread saved, changing nothing, when the server leaves the choice to you", async () => {
@@ -83,7 +94,7 @@ it("takes over with the chosen route and profile in the acceptance itself", asyn
   const desk = { kind: "agent", agent_id: "codex", model_id: "fictional-luna" } as const;
 
   await takeOver("offer-1", theirs, { connectorId: "desk-pc", route: desk, permissionProfile: "mine", fallbackRoutes: [], dropsDefaultReplyTools: false }, 9);
-  vi.mocked(readAutomaticHost).mockResolvedValue({ connectorId: "office-pc", route, settings });
+  vi.mocked(readAutomaticHost).mockResolvedValue({ connectorId: "office-pc", route, settings, lastEntryNumber: null });
   await expect(takeOverAutomatically("offer-2", theirs, 9)).resolves.toBe(true);
 
   expect(changeThreadSettings).not.toHaveBeenCalled();

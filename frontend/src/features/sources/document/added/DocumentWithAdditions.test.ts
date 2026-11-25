@@ -132,7 +132,7 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.mocked(startPresentation).mockReset();
   vi.mocked(runOnOwnConnector).mockReset();
-  vi.mocked(readStartAutomaticHost).mockResolvedValue({ connectorId: "connector", route: null, settings: null });
+  vi.mocked(readStartAutomaticHost).mockResolvedValue({ connectorId: "connector", route: null, settings: null, lastEntryNumber: null });
   vi.mocked(startPresentation).mockResolvedValue(STARTED);
   vi.mocked(readThread).mockResolvedValue(runIn("working"));
   setStoredString("dmw.documents.regestView", null);

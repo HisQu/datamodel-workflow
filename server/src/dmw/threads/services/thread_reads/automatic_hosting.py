@@ -17,7 +17,7 @@ so every browser decides alike.
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
 from dmw.threads.protocol.turns import AgentRoute
@@ -47,6 +47,9 @@ class AutomaticHost:
     settings: ThreadSettings
     """The Thread's settings with this choice."""
     changes_settings: bool
+    based_on_entry: int | None = None
+    """A Thread's: the last entry of the settings the choice was made on, so a write of it is
+    conditional on that entry (Sol on 44488c0f0, item 8); `None` for a start."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,12 +72,13 @@ class AutomaticHosting:
     ) -> AutomaticHost | None:
         """Where `actor` would run the Thread without asking, on one of their online
         connectors, or on `connector_id` alone when they named one; `None` when they choose."""
-        settings = (await self._context.runner.load(thread_id)).view.settings
+        view = (await self._context.runner.load(thread_id)).view
 
         async def listing(connector: ConnectorId) -> RouteOptionListing:
             return await self._route_options.for_thread(thread_id, connector, actor)
 
-        return await self._chosen(settings, listing, actor, self._online(actor, connector_id))
+        host = await self._chosen(view.settings, listing, actor, self._online(actor, connector_id))
+        return None if host is None else replace(host, based_on_entry=view.last_number)
 
     async def for_start(
         self, *, workflow: VersionRef, content_version: str, settings: ThreadSettings, actor: UserId
