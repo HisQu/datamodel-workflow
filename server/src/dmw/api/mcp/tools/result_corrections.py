@@ -11,11 +11,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar, override
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import McpToolSchema, ToolResult, TypedTool
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads import CORRECT_RESULT_TOOL, CORRECTION_REVIEW_ENTRY, TurnKind, correctable_review
+from dmw.threads import (
+    CORRECT_RESULT_TOOL,
+    CORRECTION_REVIEW_ENTRY,
+    ToolCallLine,
+    TurnKind,
+    correctable_review,
+)
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.api.mcp.tool_framework import ToolContext
 
 
@@ -38,10 +46,18 @@ class CorrectReviewedResult(TypedTool[CorrectReviewedResultInput]):
         "once, only when they ask for a change; answer a question without it."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
-    call_line: ClassVar[CallLine | None] = CallLine(
-        en="Handed the correction to the agent that made the result",
-        de="Korrektur an den Agenten übergeben, der das Ergebnis gemacht hat",
-    )
+
+    @override
+    def summarize(
+        self, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
+    ) -> ToolCallLine | None:
+        """The hand-over in one line; a call that recorded no review gets the generic one."""
+        if not isinstance(result_summary.get(CORRECTION_REVIEW_ENTRY), int):
+            return None
+        return ToolCallLine(
+            en="Handed the correction on → the agent that made the result revises it next",
+            de="Korrektur weitergegeben → der Agent, der das Ergebnis gemacht hat, überarbeitet es",
+        )
 
     @property
     @override

@@ -32,7 +32,7 @@ from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
 from dmw.threads.protocol.turns import AgentSetupKind, TurnKind, TurnOutcome
 from dmw.threads.services.output_checks.human import check_human_output
-from dmw.threads.services.thread_actions.agent_talks import checked_talk, failed_talk
+from dmw.threads.services.thread_actions.agent_talks import checked_talk
 from dmw.threads.services.thread_actions.human_responses import (
     WORKSPACE_FILE_RESPONSE,
     check_response,
@@ -45,11 +45,6 @@ from dmw.threads.services.thread_actions.release_parts import (
     release_part_result,
     require_destination,
 )
-from dmw.threads.services.thread_actions.rerun_rules import (
-    names_human_step,
-    takes_late_answer,
-    withdrawn_by_rerun,
-)
 from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
@@ -59,7 +54,13 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.rerun_rules import (
+    names_human_step,
+    takes_late_answer,
+    withdrawn_by_rerun,
+)
 from dmw.threads.services.turns.review_subjects import PROPOSE_CHANGE_RESPONSE, proposed_change_set
+from dmw.threads.services.turns.talk_plans import failed_talk
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

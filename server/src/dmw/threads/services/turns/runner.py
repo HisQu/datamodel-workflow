@@ -49,7 +49,6 @@ from dmw.threads.protocol.turns import (
     AgentSetupKind,
     TurnKind,
 )
-from dmw.threads.services.thread_actions.agent_talks import due_talk
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.review_subjects import claim_review_subject
 from dmw.threads.services.turns.route_sharing import RouteSharing
@@ -59,6 +58,7 @@ from dmw.threads.services.turns.sessions import (
     ensure_capable,
     stored_report,
 )
+from dmw.threads.services.turns.talk_plans import due_talk
 from dmw.threads.services.turns.turn_records import create_turn_record, ensure_turn_records
 
 if TYPE_CHECKING:
