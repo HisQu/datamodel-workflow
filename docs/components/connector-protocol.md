@@ -315,7 +315,7 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
 | `connector_offline` | 409 | server (HTTP) | attaching a Thread to an offline connector |
 | `connector_lost` | 503 | server | a running turn's connector did not return |
 | `connector_busy` | 503 | connector | no free agent slot or tool run slot, or the connector is stopping for an update (retriable); the server keeps the turn queued and shows it as waiting for a free slot (CN-14) |
-| `agent_unavailable` | 503 | connector | agent not installed, not logged in or failed |
+| `agent_unavailable` | 503 | connector | agent not installed, not logged in or failed; details: `agent_id` and `reason` (`not_logged_in`, `not_installed`, `permission_mode_unavailable`), so the Run offers the fix on that PC |
 | `model_unavailable` | 422 | connector | the agent or route does not offer the LLM |
 | `permission_profile_unknown` | 422 | connector | no such profile |
 | `skill_server_unavailable` | 503 | connector | a required skill server is missing or not allowed |
@@ -323,7 +323,7 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
 | `turn_input_digest_mismatch` | 400 | connector | the input does not match its digest |
 | `agent_failed` | 502 | connector | the adapter returned an error or exited |
 | `turn_interrupted` | 503 | connector, server | the connector restarted during the turn |
-| `turn_timed_out` | 504 | connector | the turn exceeded `timeout_seconds` |
+| `turn_timed_out` | 504 | connector | the turn exceeded `timeout_seconds`; details: `timeout_seconds`, so the Run names the limit |
 | `permission_answer_impossible` | 502 | connector | no `once` option fits the profile's answer |
 | `provider_authentication_failed` | 502 | connector | the provider refused the key or login |
 | `provider_rate_limited` | 429 | connector | still limited after the allowed retries |

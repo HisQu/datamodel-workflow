@@ -20,6 +20,7 @@ import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import EntryLink from "./EntryLink";
 import { resultGlance } from "./resultGlance";
+import { incompleteReasonOf } from "./turnEnding";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { SelectionToChat } from "../../chatReferences";
 import { ReviewedChangeSet } from "../../reviews";
@@ -111,19 +112,32 @@ function unknownCapabilities(payload: TurnRequestedPayload): { readonly capabili
 
 export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: ThreadEntry; payload: TurnFinishedPayload; turnStep?: TurnStep | null }) {
   const { t } = useTranslation();
+  const { overview } = useThreadContext();
   const setup = payload.agent_setup ?? null;
+  // A completed turn that stopped short says so, and where its step failed for it, leads to that step's Try again (F133).
+  const incomplete = incompleteReasonOf(payload);
+  const current = overview.projection.current_step ?? null;
+  const retryAtStep = turnStep?.stepKey != null && current?.step_key === turnStep.stepKey && current.display_state === "failed";
   return (
     <div className="space-y-2">
       {payload.agent_messages.map((text, index) => (
         <RunMarkdown key={`${entry.number.toString()}-${String(index)}`} content={text} className="app-markdown text-sm" />
       ))}
       {payload.problem === null ? null : <RecordedProblemNotice problem={payload.problem} connectorId={payload.connector_id} />}
+      {incomplete === null ? null : (
+        <p className="flex flex-wrap items-center gap-x-2 text-sm">
+          <span>{t(`threads.turn.stopReasons.${incomplete}`)}</span>
+          {retryAtStep ? <CurrentStepLink purpose="look" /> : null}
+        </p>
+      )}
       {payload.redacted_patterns.length === 0 ? null : (
         <p className="app-status-text-warning text-xs">{t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {payload.outcome === "completed" ? null : (
+        {payload.outcome !== "completed" ? (
           <Chip tone={TURN_OUTCOME_TONE[payload.outcome]}>{t(`threads.turn.outcomes.${payload.outcome}`)}</Chip>
+        ) : incomplete === null ? null : (
+          <Chip tone="warning">{t("threads.turn.incomplete")}</Chip>
         )}
         {hasUsage(payload.usage) ? <CostLine usage={payload.usage} /> : null}
         {setup === null ? null : <Chip size="compact">{t(`threads.turn.agentSetup.${setup.setup}`)}</Chip>}

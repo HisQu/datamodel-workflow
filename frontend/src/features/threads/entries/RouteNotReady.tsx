@@ -8,7 +8,7 @@ import { approvalTargetOf } from "./useApprovalPage";
 
 /**
  * Which agent, on which PC, and the fix there, in the person's language (CW-1), never the
- * server's English sentence; the PC's owner gets its own sign-in or set-up there (F122).
+ * server's English sentence; the PC's owner gets its own sign-in, set-up or mode choice there (F122).
  */
 export default function RouteNotReady({ problem }: { problem: RouteNotReadyProblem }) {
   const { t } = useTranslation();
@@ -22,6 +22,8 @@ export default function RouteNotReady({ problem }: { problem: RouteNotReadyProbl
   // Offering an action still requires the owner's live PC and its page (TA-4).
   const target = approvalTargetOf(connectors, problem.connectorId, null);
   const signIn = problem.reason === "not_logged_in";
+  // A retired permission mode: the page lists the agent's current modes, and its owner chooses one (CN-8).
+  const action = signIn ? "signInOn" : problem.reason === "permission_mode_unavailable" ? "chooseModeOn" : "setUpOn";
   return (
     <>
       <span>{t(`threads.routeNotReady.${problem.reason}`, { agent, pc })}</span>
@@ -31,7 +33,7 @@ export default function RouteNotReady({ problem }: { problem: RouteNotReadyProbl
           pc={target.pc}
           section="agents"
           signInAgent={signIn ? problem.agentId : undefined}
-          label={t(signIn ? "connectors.providers.signInOn" : "connectors.providers.setUpOn", { pc: target.pc })}
+          label={t(`connectors.providers.${action}`, { pc: target.pc })}
           command={signIn ? { args: `agents login ${problem.agentId}`, aboutServer: false } : { args: "tools page", aboutServer: true }}
           variant="secondary"
         />

@@ -9,7 +9,7 @@ import type { Logger } from "../../logging/logger.js";
 import type { AgentRoute, UsageRecord } from "../../protocol/messages.js";
 import { createProblem, type ProblemDetails } from "../../protocol/problems.js";
 import { WorkingFolderInUseError } from "../../workspaces/workingFolders.js";
-import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.js";
+import { concludeStopped, type TurnExecution, type TurnRoute } from "../turnRoute.js";
 import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext } from "./permissionAnswers.js";
 import {
   AgentNotInstalledError,
@@ -86,13 +86,13 @@ export class AcpTurnRoute implements TurnRoute {
     } catch (error) {
       // Stopped while the session opened: the opening's failure is the Stop's, and nothing reached a provider.
       if (isAborted(execution.stopSignal)) {
-        this.concludeStopped(execution);
+        concludeStopped(execution);
       } else if (isAuthenticationRequired(error)) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_logged_in", "The agent asks for a login.");
-        this.fail(execution, "agent_unavailable", "The agent is not logged in.");
+        this.fail(execution, "agent_unavailable", "The agent is not logged in.", { reason: "not_logged_in", agent_id: route.agent_id });
       } else if (error instanceof AgentNotInstalledError) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
-        this.fail(execution, "agent_unavailable", "The agent adapter is not installed.");
+        this.fail(execution, "agent_unavailable", "The agent adapter is not installed.", { reason: "not_installed", agent_id: route.agent_id });
       } else if (error instanceof PersonalSetupRefusedError) {
         // What it would have run with, so the person sees the setup and, for their own one, can try DMW only.
         result.setAgentSetup(error.agentSetup);
@@ -125,14 +125,14 @@ export class AcpTurnRoute implements TurnRoute {
    */
   private async selectedModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
     if (isAborted(execution.stopSignal)) {
-      this.concludeStopped(execution);
+      concludeStopped(execution);
       return false;
     }
     try {
       return await this.selectModelAndMode(execution, session, route);
     } catch (error) {
       const stopped = isAborted(execution.stopSignal);
-      if (stopped) this.concludeStopped(execution);
+      if (stopped) concludeStopped(execution);
       else this.failOpening(execution, session.agentId, "session_config", error);
       if (stopped || error instanceof AgentAnswerTimeoutError) await this.dependencies.registry.discardLost(session.key);
       return false;
@@ -186,8 +186,9 @@ export class AcpTurnRoute implements TurnRoute {
         await connection.setMode(acpSessionId, permissionMode, limit);
       } else {
         // Running without it would run the agent in a mode its owner did not choose (security review M-8).
-        // The PC's own setting is not the Run's to see (D-4); the sentence says what was refused.
-        this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode chosen for it on this PC.");
+        // The PC's own setting is not the Run's to see (D-4): the reason names the agent, whose current modes the
+        // session just reported to the PC's page, where its owner chooses one.
+        this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode chosen for it on this PC.", { reason: "permission_mode_unavailable", agent_id: session.agentId });
         return false;
       }
     }
@@ -265,7 +266,7 @@ export class AcpTurnRoute implements TurnRoute {
 
     if (stopSignal.aborted) {
       // Stopped before the prompt: nothing reached a provider.
-      this.concludeStopped(execution);
+      concludeStopped(execution);
       return;
     }
     await events.beforeProviderContact();
@@ -279,7 +280,7 @@ export class AcpTurnRoute implements TurnRoute {
       if (response.stopReason !== "cancelled") this.observeContextWindow(session, mappingState.contextWindow);
       this.concludeFromStopReason(execution, response);
     } catch (error) {
-      if (isAborted(stopSignal) || stopping.killedAfterGrace) this.concludeStopped(execution);
+      if (isAborted(stopSignal) || stopping.killedAfterGrace) concludeStopped(execution);
       else this.failFromAgentError(execution, session, error);
       if (!connection.isAlive || stopping.killedAfterGrace) await this.dependencies.registry.discardLost(session.key);
     } finally {
@@ -300,18 +301,10 @@ export class AcpTurnRoute implements TurnRoute {
 
   private concludeFromStopReason(execution: TurnExecution, response: PromptResponse): void {
     if (response.stopReason === "cancelled") {
-      this.concludeStopped(execution);
+      concludeStopped(execution);
       return;
     }
     execution.result.conclude({ outcome: "completed", stopReason: response.stopReason });
-  }
-
-  private concludeStopped(execution: TurnExecution): void {
-    if (execution.stopSignal.aborted && stopReasonOf(execution.stopSignal) === "timeout") {
-      this.fail(execution, "turn_timed_out", "The turn ran past its time limit.");
-    } else {
-      execution.result.conclude({ outcome: "cancelled" });
-    }
   }
 
   private recordUsage(execution: TurnExecution, session: AcpLiveSession, response: PromptResponse, latestCost: AcpLiveSession["cumulativeCost"]): void {
@@ -350,7 +343,7 @@ export class AcpTurnRoute implements TurnRoute {
     });
     if (failure.reason === "not_logged_in") {
       this.dependencies.agentObservations.observeStatus(session.agentId, "not_logged_in", "The agent asks for a login.");
-      this.fail(execution, "agent_unavailable", failure.detail, failure.details);
+      this.fail(execution, "agent_unavailable", failure.detail, { ...failure.details, agent_id: session.agentId });
     } else {
       this.fail(execution, "agent_failed", failure.detail, failure.details);
     }

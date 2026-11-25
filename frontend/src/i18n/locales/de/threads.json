@@ -69,6 +69,9 @@
     "filled": "Automatisch ausgefüllt ({{count}})",
     "goTo": "Zum aktuellen Schritt",
     "handedOn": "Seine Eingabe kam ungeprüft, darum startet der Schritt erst, wenn Sie ihn ausführen.",
+    "noOutput": "Dieser Versuch endete ohne das Ergebnis des Schritts. Versuchen Sie es erneut oder ändern Sie den Schritt.",
+    "noOutputStopped": "Dieser Versuch endete ohne das Ergebnis des Schritts.",
+    "stopped": "Dieser Versuch wurde gestoppt, bevor er fertig war. Nichts wird von selbst wiederholt.",
     "inputs": {
       "changed": "Für diesen Durchlauf geändert",
       "choose": "Auswählen …",
@@ -716,7 +719,8 @@
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "routeNotReady": {
     "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
-    "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an."
+    "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an.",
+    "permission_mode_unavailable": "{{agent}} bietet den auf {{pc}} gewählten Berechtigungsmodus nicht mehr an und läuft deshalb nicht. Wählen Sie dort einen seiner aktuellen Modi."
   },
   "runGraph": {
     "count": {
@@ -1029,6 +1033,7 @@
     "defaultModel": "Standard-LLM des Agenten",
     "details": "Details",
     "downloadRequest": "Anfrage als Textdatei herunterladen",
+    "incomplete": "Unvollständige Antwort",
     "inputPurposes": {
       "agent_instructions": "Anweisungen an den Agenten",
       "history_preamble": "Bisheriger Verlauf",
@@ -1057,6 +1062,11 @@
       "fresh": "neu",
       "isolated": "isoliert",
       "resume": "wieder aufgenommen"
+    },
+    "stopReasons": {
+      "max_tokens": "Der Agent hielt an der Ausgabegrenze seines LLM an, bevor seine Antwort fertig war. Führen Sie es mit weniger auf einmal erneut aus oder mit einem LLM, das längere Antworten schreibt.",
+      "max_turn_requests": "Der Agent hielt an seiner Grenze für LLM-Anfragen in einem Zug an, bevor er fertig war. Führen Sie es erneut aus oder geben Sie ihm weniger auf einmal.",
+      "refusal": "Das LLM hat die Antwort verweigert. Ändern Sie die Anfrage oder führen Sie es mit einem anderen LLM aus."
     },
     "talkContinuations": {
       "rebuilt": "Die Sitzung des Agenten ließ sich nicht fortsetzen; er bekam stattdessen den früheren Austausch.",

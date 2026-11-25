@@ -1,0 +1,32 @@
+{
+  "seed": "staged:tests.e2e.turn_endings_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@signin", "shot": "signin-en", "wait": 3000},
+        {"dump": true, "full": true, "goto": "@mode", "shot": "mode-en", "wait": 3000},
+        {"dump": true, "full": true, "goto": "@limit", "shot": "limit-en", "wait": 3000},
+        {"dump": true, "full": true, "goto": "@timeout", "shot": "timeout-en", "wait": 3000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@signin", "shot": "signin-de", "wait": 3000},
+        {"dump": true, "full": true, "goto": "@limit", "shot": "limit-de", "wait": 3000},
+        {"dump": true, "full": true, "goto": "@timeout", "shot": "timeout-de", "wait": 3000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    },
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@limit", "shot": "limit-360", "wait": 3000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 360
+    }
+  ]
+}

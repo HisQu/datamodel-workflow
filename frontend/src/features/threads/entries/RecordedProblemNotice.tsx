@@ -3,14 +3,25 @@ import type { ProblemPayload } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { FollowPcProvider, OpenOnPc } from "../../connectors";
 import { recordedProblemError, testedProgramAgent } from "./recordedProblems";
+import RouteNotReady from "./RouteNotReady";
+import { routeNotReadyOf } from "./routeReadiness";
 import { useFollowedApprovalTarget } from "./useApprovalPage";
 
 /**
  * A problem a turn or tool run recorded, as its entry shows it. Marked, so the log can bring this explanation into
  * view when a step fails, rather than any other notice in the entry (EntryLog, #209 4.2). A session that failed while
- * the person's own install ran offers its PC's owner the tested program there (ADR-0046 D-5, #203).
+ * the person's own install ran offers its PC's owner the tested program there (ADR-0046 D-5, #203). An agent the turn
+ * found not signed in, not installed or without its chosen mode on its PC says so, with the fix there, as before a turn.
  */
 export default function RecordedProblemNotice({ problem, connectorId = null }: { problem: ProblemPayload["problem"]; connectorId?: string | null }) {
+  const notReady = routeNotReadyOf(problem, connectorId);
+  if (notReady !== null) {
+    return (
+      <div data-recorded-problem="" className="flex flex-wrap items-center gap-x-2 text-sm">
+        <RouteNotReady problem={notReady} />
+      </div>
+    );
+  }
   const agentId = connectorId === null ? null : testedProgramAgent(problem);
   return (
     <div data-recorded-problem="" className="space-y-2">

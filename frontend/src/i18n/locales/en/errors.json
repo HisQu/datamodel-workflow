@@ -468,6 +468,7 @@
     },
     "turn_timed_out": {
       "message": "The turn ran longer than allowed and was stopped.",
+      "messageWithLimit": "The turn ran past its time limit of {{seconds}} s and was stopped. Try again; a step that needs longer gets a longer limit when you edit it.",
       "title": "Turn took too long"
     },
     "unknown": {
