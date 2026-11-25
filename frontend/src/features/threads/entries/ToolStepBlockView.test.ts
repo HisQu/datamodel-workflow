@@ -115,6 +115,24 @@ describe("a tool step's block", () => {
     expect(visible).toContain(`${i18n.t("threads.toolStep.checks.passed", { count: 2 })} · ${i18n.t("reviews.checks.severityCounts.warning", { count: 1 })}`);
   });
 
+  // Spec: #236 follow-up review (S1): the engine lists at most its limit of findings, most serious first, so the
+  // folded line never reads the listed ones as all of them: the unlisted rest is counted apart.
+  it("counts a capped check's unlisted findings apart in the step's folded line", () => {
+    const results = [{
+      check_id: "capped", kind: "shapes", status: "fail", summary: "Fictional capped check",
+      findings: [{ message: "Fictional charter 1 has no date.", severity: "violation" }], finding_count: 3,
+    }];
+    const output = entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
+      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "fail", results },
+    } });
+    const markup = render([toolRequested(44, "t1"), output, toolFinished(46, "t1", "completed", [45])]);
+    expect(text(markup.slice(0, markup.indexOf("<details")))).toContain([
+      i18n.t("threads.toolStep.checks.failed", { count: 1 }),
+      i18n.t("reviews.checks.severityCounts.violation", { count: 1 }),
+      i18n.t("reviews.checks.moreFindings", { count: 2 }),
+    ].join(" · "));
+  });
+
   // Spec: P3: absent or malformed reports cannot replace the recorded summary.
   it.each([
     { outputs: [] },

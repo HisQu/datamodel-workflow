@@ -11,7 +11,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import CheckResultList from "../../reviews/checks/CheckResultList";
-import { severityCounts, severityParts } from "../../reviews/checks/checkRollup";
+import { findingParts, severityCounts } from "../../reviews/checks/checkRollup";
 import { useThreadContext } from "../page/threadPageContext";
 import RecordedProblemNotice from "./RecordedProblemNotice";
 import { checkCounts, formatDuration, hasUsage, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
@@ -273,7 +273,7 @@ function CheckSummary({ run }: { run: CheckReport }) {
   return (
     <div className="space-y-1">
       <p className="text-sm">
-        {[checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", "), ...severityParts(severityCounts(results), t)].join(" · ")}
+        {[checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", "), ...findingParts(severityCounts(results), t)].join(" · ")}
       </p>
       {worthListing.length === 0 ? null : <CheckResultList results={worthListing} />}
     </div>

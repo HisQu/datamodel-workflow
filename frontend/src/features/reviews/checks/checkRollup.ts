@@ -52,11 +52,16 @@ export function statusText(status: CheckStatus, counts: SeverityCounts, t: TFunc
 }
 
 /**
- * For a place that folds the findings away: the status with its findings by severity ("Fail · 1 violation · 1
- * warning"), and how many more findings were not listed with a severity.
+ * For a place that folds the findings away: the listed findings by severity, then how many more the engine did not
+ * list, so a capped list never reads as the whole ("100 violations · 2 more findings").
  */
+export function findingParts(counts: SeverityCounts, t: TFunction): string[] {
+  const parts = severityParts(counts, t);
+  if (counts.unstated === 0) return parts;
+  return [...parts, t(parts.length > 0 ? "reviews.checks.moreFindings" : "reviews.checks.findings", { count: counts.unstated })];
+}
+
+/** The status with all its findings, as `findingParts` counts them ("Fail · 1 violation · 1 warning"). */
 export function rollupText(status: CheckStatus, counts: SeverityCounts, t: TFunction): string {
-  if (counts.unstated === 0) return statusText(status, counts, t);
-  const unstatedKey = severityParts(counts, t).length > 0 ? "reviews.checks.moreFindings" : "reviews.checks.findings";
-  return `${statusText(status, counts, t)} · ${t(unstatedKey, { count: counts.unstated })}`;
+  return [t(`reviews.checks.status.${status}`), ...findingParts(counts, t)].join(" · ");
 }
