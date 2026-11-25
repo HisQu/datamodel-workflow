@@ -32,14 +32,18 @@ function reportedModels(route: TurnRoute, connector: ListedConnector): readonly 
 }
 
 /**
- * The PC that knows the route's names: the one the Run runs on, as the "Runs with" row reads it
- * there; else one that names its LLM; else one that has its agent or API route.
+ * The PC that knows the route's names: the one the Run runs on where it names the route's LLM (its
+ * default, for a route without one), as the "Runs with" row reads it there; else one that names the
+ * LLM; else one that has the agent or API route, the Run's own first.
  */
 function reportingConnector(route: TurnRoute, connectors: readonly ListedConnector[], runsOn: string | null): ListedConnector | undefined {
   const reporting = connectors.filter((connector) => reportedModels(route, connector) !== undefined);
+  const namesLlm = (connector: ListedConnector) => route.model_id === null || reportedModels(route, connector)?.some((model) => model.modelId === route.model_id) === true;
+  const own = (connector: ListedConnector) => connector.connectorId === runsOn;
   return (
-    reporting.find((connector) => connector.connectorId === runsOn) ??
-    reporting.find((connector) => reportedModels(route, connector)?.some((model) => model.modelId === route.model_id) === true) ??
+    reporting.find((connector) => own(connector) && namesLlm(connector)) ??
+    reporting.find((connector) => route.model_id !== null && namesLlm(connector)) ??
+    reporting.find(own) ??
     reporting[0]
   );
 }
