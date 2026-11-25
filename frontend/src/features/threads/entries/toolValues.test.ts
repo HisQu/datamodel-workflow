@@ -64,7 +64,7 @@ describe("valuePreview", () => {
     };
     const preview = valuePreview("check_report", report);
     expect(preview).toMatchObject({ kind: "checks", run: { checkRunId: "check-run-1", status: "fail" } });
-    expect(preview.kind === "checks" ? preview.run.results[0]?.findingMessages : null).toEqual(["A fictional benefice names no diocese."]);
+    expect(preview.kind === "checks" ? preview.run.results[0]?.findings : null).toEqual([{ message: "A fictional benefice names no diocese.", severity: "violation" }]);
   });
 
   it("shows text as it is and leaves other kinds to their JSON", () => {

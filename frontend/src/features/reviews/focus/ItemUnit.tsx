@@ -37,10 +37,14 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
   const textFields = changedTextFields(item);
   return (
     <div className="space-y-3">
-      <p className="text-base">
-        <Chip className="mr-2">{itemKindText(item.kind, t)}</Chip>
-        {t(`reviews.curation.itemSentence.${item.change}`, { name: item.name })}
-      </p>
+      {/* The change beside the kind, the name on its own line as written: run into one sentence, "Adds" read as part of a question (#235). */}
+      <div className="space-y-1">
+        <p className="flex flex-wrap gap-2">
+          <Chip>{itemKindText(item.kind, t)}</Chip>
+          <Chip>{t(`reviews.changes.${item.change}`)}</Chip>
+        </p>
+        <p className="text-base [overflow-wrap:anywhere]">{item.name}</p>
+      </div>
       {item.triples !== null ? (
         <>
           <TripleList title={t("reviews.item.added", { count: item.triples.addedCount })} lines={item.triples.added} labels={labels} tone="added" />

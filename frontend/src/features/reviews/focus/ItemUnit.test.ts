@@ -26,6 +26,17 @@ beforeAll(async () => {
   await i18n.changeLanguage("de");
 });
 
+// Spec: #235. "Adds Whom, if anyone, …?" read as one sentence, "Adds" as part of the question: the change shows as its
+// own chip beside the kind, and the question follows on its own line exactly as written.
+it.each(["added", "modified", "removed"] as const)("shows the change (%s) beside the kind and the question as written", (change) => {
+  const question = "PCQ-9: Whom, if anyone, does the fictional notice task?";
+  const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ItemUnit, { item: { ...QUESTION, change, name: question }, review: {} as Review, edits: null })));
+  const chips = [...markup.matchAll(/<span class="app-chip[^"]*"[^>]*>([^<]*)<\/span>/gu)].map((match) => match[1]);
+
+  expect(chips).toContain(i18n.t(`reviews.changes.${change}`));
+  expect(markup).toContain(`>${question}</p>`);
+});
+
 it("keeps an item's changed field names under its technical details", () => {
   const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ItemUnit, { item: QUESTION, review: {} as Review, edits: null })));
   const folded = /<details[^>]*>.*<\/details>/su.exec(markup)?.[0] ?? "";

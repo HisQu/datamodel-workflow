@@ -32,7 +32,7 @@ const review = {
   items: [{ kind: "competency_question", itemId: "q1", change: "added", name: QUESTION, oldReference: null, newReference: "q1@b", triples: null, changedFields: null }],
   checks: {
     checkRunId: "run", status: "fail", processResults: null,
-    results: [{ checkId: "q1@b", kind: "competency_question", status: "fail", title: QUESTION, summary: "Not answered.", findingMessages: [FINDING], findingCount: 1, ruleSet: null, consolidation: null }],
+    results: [{ checkId: "q1@b", kind: "competency_question", status: "fail", title: QUESTION, summary: "Not answered.", findings: [{ message: FINDING, severity: "violation" }], findingCount: 1, ruleSet: null, consolidation: null }],
   },
   conflictCheck: null,
   summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "competency_question", itemId: "q1" }], callerCovered: [] },
@@ -57,7 +57,8 @@ it.each(["en", "de"])("shows the drafted questions, their evidence and checks in
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const text = container.textContent;
-    expect(text).toContain(i18n.t("reviews.curation.itemSentence.added", { name: QUESTION }));
+    expect(text).toContain(i18n.t("reviews.changes.added"));
+    expect(text).toContain(QUESTION);
     expect(text).toContain(EVIDENCE.slice(0, 20));
     expect(text).toContain(i18n.t("reviews.checks.title"));
     expect(text).toContain(FINDING);
