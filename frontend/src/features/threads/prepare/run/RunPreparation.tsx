@@ -24,7 +24,7 @@ import { entryBindings } from "./entrySelection";
 import { runTitle } from "./runTitle";
 import StartPlan from "./StartPlan";
 import { startBlockers } from "./startBlockers";
-import { useStartCheck } from "./startCheck";
+import { useFreeStartCheck, useStartCheck } from "./startCheck";
 import { useFocusOnInputs } from "./useFocusOnInputs";
 import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
@@ -164,7 +164,10 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
   const routeNeed = useStartRouteNeed(projectId, workflow?.reference ?? null, contentVersion);
   // A Run whose person steps its starter can't answer says so before it starts, as the server decides (Johannes, 12 Nov 10:38, 17 Nov 09:07).
-  const startDecision = useStartCheck(projectId, bindings, workflow?.reference ?? null);
+  const workflowStart = useStartCheck(projectId, bindings, workflow?.reference ?? null);
+  // Without a Workflow it is a free Run, which needs the project's Propose (audit C4).
+  const freeStart = useFreeStartCheck(projectId);
+  const startDecision = workflow === null ? freeStart : workflowStart;
   const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;
   // A free Thread may work on documents; a Workflow takes them where it binds a subject (F99).
   const takesEntries = workflow === null || (plan?.inputs.some((input) => input.binding === "subject") ?? false);

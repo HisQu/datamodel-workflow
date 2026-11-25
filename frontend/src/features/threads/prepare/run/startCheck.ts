@@ -9,8 +9,7 @@ import { useLoad, type LoadState } from "../../../../shared/loading/useLoad";
 /**
  * Whether the starter may start the chosen Workflow, asked before it starts (Johannes, 12 Nov
  * 10:38 and 17 Nov 09:07): the server's decision on the start and on what the Workflow's steps
- * need of whoever answers them, such as releasing; for a free Thread, the project's served decision on
- * proposing a change, which its start needs (`_start_action`). `clear` where nothing stands in the way,
+ * need of whoever answers them, such as releasing. `clear` where nothing stands in the way,
  * `checking` while that is unknown, `refused` with the decision to show, `failed` where it
  * couldn't be read. Start waits for `clear`.
  */
@@ -23,17 +22,9 @@ export type StartCheck =
 const CLEAR: StartCheck = { status: "clear" };
 const CHECKING: StartCheck = { status: "checking" };
 
-/** A decision as read (`null`: not asked yet), and how to read it again. */
-export interface AskedDecision {
-  readonly state: LoadState<Decision | null>;
-  readonly retry: () => void;
-}
-
-/** The check for `workflow` from the server's decision on its start; a free Thread's from `freeStart`, the project's
- * decision on proposing a change. */
-export function startCheck(workflow: string | null, workflowStart: AskedDecision, freeStart: AskedDecision): StartCheck {
-  const asked = workflow === null ? freeStart : workflowStart;
-  return decisionCheck(asked.state, asked.retry);
+/** The check for `workflow` from the server's decision (`null`: not asked yet); a free Thread asks nothing. */
+export function startCheck(workflow: string | null, decision: LoadState<Decision | null>, retry: () => void): StartCheck {
+  return workflow === null ? CLEAR : decisionCheck(decision, retry);
 }
 
 /** The check from the server's decision on one start, as read (`null`: not asked yet), such as a fork preview's. */
@@ -50,9 +41,22 @@ export function useStartCheck(projectId: string, bindings: ThreadBindings | null
     [projectId, workflow, bindings],
   );
   const { state, reload } = useLoad(load);
+  return startCheck(workflow, state, reload);
+}
+
+/**
+ * A free Thread's check (no Workflow chosen in a Run's preparation): the project's served decision on proposing a
+ * change, which its start needs (`_start_action`; audit C4); `checking` until the project is read, `failed` with its
+ * retry where that read failed.
+ */
+export function freeStartCheck(project: LoadState<unknown> | null, decision: Decision | null, retry: () => void): StartCheck {
+  if (project?.status === "failed") return { status: "failed", error: project.error, retry };
+  return decisionCheck({ status: "loaded", value: decision }, retry);
+}
+
+/** The check of a free Thread's start in `projectId`, from the page's project. */
+export function useFreeStartCheck(projectId: string): StartCheck {
   const projects = useProjects();
-  // The project's own read failed: the free start says so, with the project's retry, rather than checking for ever.
-  const overview = projects.selectedProjectId === projectId ? projects.selectedProject : null;
-  const free: LoadState<Decision | null> = overview?.status === "failed" ? overview : { status: "loaded", value: servedProjectDecision(projects, projectId, "propose_change") };
-  return startCheck(workflow, { state, retry: reload }, { state: free, retry: projects.refreshSelectedProject });
+  const project = projects.selectedProjectId === projectId ? projects.selectedProject : null;
+  return freeStartCheck(project, servedProjectDecision(projects, projectId, "propose_change"), projects.refreshSelectedProject);
 }
