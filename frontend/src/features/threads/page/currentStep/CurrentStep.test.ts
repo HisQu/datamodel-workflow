@@ -29,7 +29,9 @@ vi.mock("../../../search", () => ({
 }));
 // Module B answers for the draft (ADR-0032 D7): this test's server takes the picked reference as given.
 const draftPlan = vi.fn<(values: Readonly<Record<string, unknown>>) => ThreadStepPlan | null>(() => null);
-vi.mock("./useDraftStepPlan", () => ({ useDraftStepPlan: (_thread: string, _step: string | null, values: Readonly<Record<string, unknown>>) => draftPlan(values) }));
+const readFailure = vi.hoisted((): { current: unknown } => ({ current: null }));
+const retryRead = vi.fn();
+vi.mock("./useDraftStepPlan", () => ({ useDraftStepPlan: (_thread: string, _step: string | null, values: Readonly<Record<string, unknown>>) => ({ plan: draftPlan(values), failed: readFailure.current, retry: retryRead }) }));
 const prepare = vi.fn();
 // The project's decision on a new Thread, which every edit starts (`useNewThread`): allowed unless a test refuses it.
 const ALLOWED = { status: "may", decision: { refusal: null, concern: null, remedy: null, projectId: "fictional-project" } };
@@ -118,6 +120,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   draftPlan.mockImplementation(() => null);
   promptParts.current = null;
+  readFailure.current = null;
   writing.current = ALLOWED;
   container = document.createElement("div");
   root = createRoot(container);
@@ -227,6 +230,32 @@ it("shows the prompt of an agent step that needs input beside its question, outs
   expect(asked?.textContent).toContain("Summarise {notes}.");
   expect(asked?.querySelector('textarea[aria-label="Notes"]')).not.toBeNull();
   expect(container.querySelector(":scope section > details")?.textContent ?? "").not.toContain("Summarise {notes}.");
+});
+
+// Spec: the review of 25 Nov, R2-06: once the answer fits, the step is ready, and its prompt stays where the person
+// read it while they press Run, not folded away.
+it("keeps the prompt beside the question once the answer makes the step ready", async () => {
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null, takesValue: true, takesItem: true, lineages: [], itemKinds: [], asksPerson: true, asksEntry: false, domain: OPEN_DOMAIN };
+  const plan: ThreadStepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: "Follow {guide}.", llmRequirements: null, needsPerson: true, usesLlm: true, runsWith: null };
+  draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
+  await show({ current: { stepKey: "extract", position: 1, state: "needsInput", shown: "needs_input" }, plans: new Map([["extract", plan]]) });
+  await act(async () => { button("pick-an-item")?.click(); await Promise.resolve(); });
+  expect(button("threads.current.run")?.disabled).toBe(false);
+  expect(container.querySelector("section > ul")?.textContent).toContain("Follow {guide}.");
+});
+
+// Spec: the #230/#231 review of 25 Nov, R2-01: a plan that couldn't be read for the changed values holds Try again,
+// says so, and lets the person read it again, rather than leaving the step waiting for an answer that never comes.
+it("says a failed plan read for changed values and offers to read it again, holding Try again", async () => {
+  draftPlan.mockImplementation(() => null);
+  readFailure.current = { kind: "serverUnreachable" };
+  await show({ current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" } });
+  await act(async () => { await Promise.resolve(); });
+  const notice = container.querySelector("[role='alert']");
+  expect(notice?.textContent).toContain("threads.current.planReadFailed");
+  const again = [...(notice?.querySelectorAll("button") ?? [])].find((candidate) => candidate !== button("threads.current.tryAgain"));
+  await act(async () => { again?.click(); await Promise.resolve(); });
+  expect(retryRead).toHaveBeenCalledOnce();
 });
 
 it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {

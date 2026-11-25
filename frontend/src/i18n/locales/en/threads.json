@@ -95,6 +95,7 @@
     },
     "label": "Current step",
     "newStep": "New step…",
+    "planReadFailed": "The plan for these values couldn't be read",
     "recoveryStep": "Use a recovery step…",
     "run": "Run",
     "runAgain": "Run again from…",

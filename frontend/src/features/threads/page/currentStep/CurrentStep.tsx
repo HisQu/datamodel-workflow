@@ -157,7 +157,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.input === null && part.text !== null).length ?? 0;
   // Stopped before this agent step (O4), or waiting for what it needs, its prompt comes first, with what is asked; the
   // context it was given stays folded, on demand (#231; review P2-03).
-  const stopped = (current.state === "ready" && overview.settings.stop_before_agent_steps === true) || current.state === "needsInput";
+  // A step that needed input keeps its prompt in place while the answer makes it ready (R2-06).
+  const stopped = (current.state === "ready" && overview.settings.stop_before_agent_steps === true) || current.state === "needsInput" || focused?.state === "needsInput";
   const promptFirst = agentStep && stopped && plan?.prompt != null;
   // Try again sends what Run would, so it waits for the same plan: none while it is read, none it refuses (review P2-01).
   const retryRefused = draftPending || (plan?.reasons.length ?? 0) > 0;
@@ -211,6 +212,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
               )}
             </>
           )}
+          {/* A plan that couldn't be read for the changed values holds Run and says so, with a retry (R2-01). */}
+          {draft.readFailed === null ? null : <ErrorNotice error={draft.readFailed} compact={true} title={t("threads.current.planReadFailed")} onRetry={draft.retryRead} />}
           {actionRowShown ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (

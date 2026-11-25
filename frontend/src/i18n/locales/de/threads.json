@@ -95,6 +95,7 @@
     },
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt …",
+    "planReadFailed": "Der Plan für diese Werte ließ sich nicht lesen",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden …",
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
