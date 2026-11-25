@@ -53,7 +53,8 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
           // A readiness example and its evidence share the example's ID; kind and ID name one row.
           <li key={`${result.kind}:${result.checkId}`} className="flex flex-wrap items-start gap-2">
             <Chip tone={statusTone(result.status, counts)}>{statusText(result.status, counts, t)}</Chip>
-            <span className="min-w-0 flex-1">
+            {/* At least 14rem beside the chip, else below it: a status with its severities squeezed the text at 360 px. */}
+            <span className="min-w-0 flex-1 basis-56">
               <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}
               {title !== null ? <span className="font-medium">{title}</span> : null}
               {title !== null ? <span className="app-text-muted block text-xs">{result.summary}</span> : result.summary}
