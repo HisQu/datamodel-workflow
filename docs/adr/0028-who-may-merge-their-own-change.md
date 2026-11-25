@@ -270,11 +270,12 @@ status ends with this ADR. Whose review a seeded item carries stays Q-138.
   actually able to use our platform". Where his words leave the boundary open, the reading below is
   the orchestrator's, **built provisionally, awaiting acceptance**.
 - **D1, own-change coverage.** An author of a change set who may propose changes in the project
-  now covers the touched items that are their routine process work, without curating them: process
-  definitions whose every changed file is an `editorial` or `process` change (D2). A removed item,
-  a file that does not parse as the item's definition (a skill's bundled file among them), and any
-  other class are never routine, so tools, skills with code, the data model, lifecycle changes and
-  bindings keep their curators. Coverage by curation is unchanged.
+  now covers, by merging it, the touched items that are their routine process work, without
+  curating them: Workflows, steps and artifacts whose every changed file is an `editorial` or
+  `process` change (D2), each side of it of a routine class. A removed item, a file that does not
+  parse as the item's definition, every other kind and every other class are never routine, so
+  tools, skills, the data model, lifecycle changes and bindings keep their curators. Only a merge
+  counts own work; approvals and marks record curation alone. Coverage by curation is unchanged.
 - **D3, the `process` row** decides that coverage for every routine item, in the author's column,
   and nothing else changes in what a curator's own coverage counts for. Its default becomes
   `allowed` for both columns.

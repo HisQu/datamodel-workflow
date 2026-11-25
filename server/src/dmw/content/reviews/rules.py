@@ -197,15 +197,15 @@ def merge_approvers(
     return tuple(dict.fromkeys(decision.reviewer for decision in approvals))
 
 
-def review_summary(  # noqa: PLR0913 - the review, and the caller with what they curate
+def review_summary(  # noqa: PLR0913, PLR0917 - the review, and the caller's coverage
     touched: Sequence[ItemLocation],
     decisions: Sequence[ReviewDecision],
     head: GitObjectId,
     caller: UserId | None,
-    *,
     curates: frozenset[ItemLocation],
-    restrictions: ReviewRestrictions = _NO_RESTRICTIONS,
     own_work: frozenset[ItemLocation] = frozenset(),
+    *,
+    restrictions: ReviewRestrictions = _NO_RESTRICTIONS,
 ) -> ReviewSummary:
     """`curates`: the touched items `caller` curates, module A's answer. Four eyes limits
     what their approval counts for, not what they may decide on (R-2). `own_work`: the

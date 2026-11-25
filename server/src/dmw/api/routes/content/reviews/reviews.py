@@ -109,7 +109,7 @@ async def decide(
     # No Thread step decides this change set yet (made outside a Workflow): module B
     # decides directly until ensured review Threads exist (one_owner_baseline.toml).
     covered = await caller.covered_for_decision(project_id, touched, kind, change_set)
-    view = await caller.content.reviews.decide(
+    await caller.content.reviews.decide(
         change_set,
         kind=kind,
         reviewed_head=GitObjectId.parse(body.reviewed_head),
@@ -119,7 +119,10 @@ async def decide(
         reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
         second_reviewer_required=await caller.second_reviewer_required(project_id),
     )
-    return await _review_body(request, caller, view)
+    # The page as the caller sees it, own work included, as GET and a Run's step answer it.
+    return await _review_body(
+        request, caller, await _review_view(caller, change_set, project_id, touched)
+    )
 
 
 @reviews_router.post(
@@ -168,7 +171,7 @@ async def merge(
     covered = await caller.covered_for_decision(
         project_id, touched, ReviewDecisionKind.MERGE, change_set
     )
-    view = await caller.content.reviews.merge(
+    await caller.content.reviews.merge(
         change_set,
         reviewed_head=GitObjectId.parse(body.reviewed_head),
         covered_items=covered,
@@ -181,7 +184,10 @@ async def merge(
         second_reviewer_required=await caller.second_reviewer_required(project_id),
         release=body.release(),
     )
-    return await _review_body(request, caller, view)
+    # The page as the caller sees it, own work included, as GET and a Run's step answer it.
+    return await _review_body(
+        request, caller, await _review_view(caller, change_set, project_id, touched)
+    )
 
 
 @reviews_router.post(
@@ -231,7 +237,7 @@ async def _review_view(
     return await caller.content.reviews.review_view(
         change_set,
         caller_covered=await caller.coverage_of(project_id, touched),
-        caller_own_work=await caller.own_work(project_id, change_set),
+        own_work=await caller.own_work(project_id, change_set),
         caller=caller.principal.user_id,
         second_reviewer_required=await caller.second_reviewer_required(project_id),
         merge_blocks=merge_blocks,
