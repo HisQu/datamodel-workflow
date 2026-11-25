@@ -257,8 +257,9 @@ class _Derivation:
 
     def _copy_intent(self) -> SaveIntent:
         """What each Workflow the walk copies on the way is saved as: the derivation's own
-        intent, and new for a carry, which only the Workflow editor sends (E3 round 3)."""
-        return SaveIntent.NEW if self.edit is None else self.edit.intent
+        intent (E3 round 3). A carry keeps the default: its own check (WN-3b) refuses a copy
+        under a name the project's fork holds, naming that fork."""
+        return SaveIntent.CONTINUE if self.edit is None else self.edit.intent
 
     def _held_copy(self, item_id: ItemId, content: AnyItemContent) -> VersionRef | None:
         """The copy's version where the tree holds the item and it records exactly the source;
