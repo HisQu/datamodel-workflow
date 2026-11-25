@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import SliceLink from "./SliceLink";
 import { useTranslation } from "react-i18next";
 import { builtInToolName } from "../../../api/content/processDefinitions";
-import type { CheckRun, CheckStatus } from "../../../api/content/reviewDecoders";
+import type { CheckReport, CheckStatus } from "../../../api/content/reviewDecoders";
 import type { ToolTurnFinishedPayload, ToolTurnRequestedPayload, ToolValueOutput } from "../../../api/threads/liveMessages";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -261,17 +261,17 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
   );
 }
 
-/** "3 passed", or "1 failed, 2 passed" with the checks that didn't pass listed. */
-function CheckSummary({ run }: { run: CheckRun }) {
+/** "3 passed", or "1 failed, 2 passed" with the checks that didn't pass listed, and a pass that found warnings or info (#236). */
+function CheckSummary({ run }: { run: CheckReport }) {
   const { t } = useTranslation();
   const results = [...run.results, ...(run.processResults ?? [])];
-  const notPassed = results.filter((result) => result.status !== "pass");
+  const worthListing = results.filter((result) => result.status !== "pass" || result.findingCount > 0);
   return (
     <div className="space-y-1">
       <p className="text-sm">
         {checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", ")}
       </p>
-      {notPassed.length === 0 ? null : <CheckResultList results={notPassed} />}
+      {worthListing.length === 0 ? null : <CheckResultList results={worthListing} />}
     </div>
   );
 }

@@ -14,7 +14,6 @@
     "unknownConcept": "Kein gebundenes Referenzvokabular enthält dieses Konzept.",
     "unreadable": "Ein Referenzvokabular ließ sich nicht lesen: {{problem}}"
   },
-  "changes": {"added": "Neu", "modified": "Geändert", "removed": "Entfernt"},
   "checks": {
     "findingCounts": "{{shown}} angezeigt · {{listed}} aufgeführt · {{total}} insgesamt",
     "findings_one": "{{count}} Befund",

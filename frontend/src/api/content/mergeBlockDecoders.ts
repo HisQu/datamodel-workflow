@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 
 /**
@@ -50,23 +50,31 @@ export interface MergeBlocks {
 export type FindingSeverity = ApiSchema<"FindingSeverity">;
 const FINDING_SEVERITIES = enumMembers<FindingSeverity>({ violation: true, warning: true, info: true });
 
-/** A finding a check result lists; `severity` is `null` where the report states none (a readiness case's problems). */
+/**
+ * A finding a check result lists; `severity` is `null` where the report states none: a readiness case's problems, and
+ * a tool's `check_report`, whose findings need only a message (`CheckReportValue`).
+ */
 export interface ResultFinding {
   readonly message: string;
   readonly severity: FindingSeverity | null;
 }
 
-/** A finding's message and severity, as every check result lists it (only a violation fails a check). */
-export function readListedFinding(value: unknown): Pick<CheckFinding, "message" | "severity"> {
+const readSeverity = (finding: JsonObject): FindingSeverity => readOneOf(finding, "severity", FINDING_SEVERITIES);
+
+/** A finding's message and severity, as a check result lists it (only a violation fails a check). */
+export function readListedFinding(value: unknown): ResultFinding {
   const finding = readObject(value, "finding");
-  return { message: readString(finding, "message"), severity: readOneOf(finding, "severity", FINDING_SEVERITIES) };
+  return { message: readString(finding, "message"), severity: finding["severity"] === undefined ? null : readSeverity(finding) };
 }
 function readShapeViolation(value: unknown): ShapeViolation {
   const violation = readObject(value, "shape violation");
   const finding = readObject(violation["finding"], "finding");
   return {
     checkId: readString(violation, "check_id"), checkTitle: readNullableString(violation, "check_title"),
-    finding: { ...readListedFinding(finding), focus: readNullableString(finding, "focus"), rule: readNullableString(finding, "rule") },
+    finding: {
+      message: readString(finding, "message"), severity: readSeverity(finding),
+      focus: readNullableString(finding, "focus"), rule: readNullableString(finding, "rule"),
+    },
   };
 }
 export function readShapeViolations(value: unknown): ShapeViolations {

@@ -1,5 +1,5 @@
 import { shortReference } from "../../../shared/references/shortReferences";
-import { readCheckRun, type CheckResult, type CheckRun, type CheckStatus } from "../../../api/content/reviewDecoders";
+import { readCheckReport, type CheckReport, type CheckResult, type CheckStatus } from "../../../api/content/reviewDecoders";
 import { isJsonObject, JsonContractError } from "../../../api/http/jsonDecoding";
 import type { ToolValueOutput, TurnUsage } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -36,7 +36,7 @@ export type ValuePreview =
   | { readonly kind: "units"; readonly units: readonly { readonly reference: string; readonly text: string }[]; readonly more: number }
   | { readonly kind: "ranked"; readonly results: readonly RankedResult[]; readonly more: number }
   | { readonly kind: "item"; readonly reference: string | null; readonly itemKind: string | null }
-  | { readonly kind: "checks"; readonly run: CheckRun }
+  | { readonly kind: "checks"; readonly run: CheckReport }
   | { readonly kind: "documents"; readonly count: number }
   | { readonly kind: "none" };
 
@@ -111,10 +111,10 @@ function rankedHref(reference: string, refersTo: string | null): string | null {
   return address === null ? null : appPaths.sourceDocument(address.document, address.segmentPath);
 }
 
-/** A check report reads like the review's checks; one that does not fit stays JSON. */
+/** A check report reads like the review's checks, with or without a check run (a version's checks name none); one that does not fit stays JSON. */
 function checksPreview(value: unknown): ValuePreview {
   try {
-    return { kind: "checks", run: readCheckRun(value) };
+    return { kind: "checks", run: readCheckReport(value) };
   } catch (error) {
     if (error instanceof JsonContractError) {
       return { kind: "none" };

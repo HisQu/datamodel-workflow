@@ -14,7 +14,6 @@
     "unknownConcept": "No bound reference vocabulary declares this concept.",
     "unreadable": "Could not read a reference vocabulary: {{problem}}"
   },
-  "changes": {"added": "New", "modified": "Changed", "removed": "Removed"},
   "checks": {
     "findingCounts": "{{shown}} shown · {{listed}} listed · {{total}} in total",
     "findings_one": "{{count}} finding",

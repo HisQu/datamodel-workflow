@@ -63,8 +63,21 @@ describe("valuePreview", () => {
       ],
     };
     const preview = valuePreview("check_report", report);
-    expect(preview).toMatchObject({ kind: "checks", run: { checkRunId: "check-run-1", status: "fail" } });
+    expect(preview).toMatchObject({ kind: "checks", run: { status: "fail" } });
     expect(preview.kind === "checks" ? preview.run.results[0]?.findings : null).toEqual([{ message: "A fictional benefice names no diocese.", severity: "violation" }]);
+  });
+
+  // Spec: #236 review round 1 (S1, S3): a merged version's checks name no check run (check_tool.py's
+  // version_check_report_value), and a tool's report may list findings without a severity; both read as checks.
+  it("reads a check report without a check run, keeping a finding that states no severity", () => {
+    const report = {
+      status: "pass",
+      version: "fictional-model@1",
+      results: [{ check_id: "shapes-1", kind: "shapes", status: "pass", summary: "Conforms.", findings: [{ message: "A fictional note." }], finding_count: 1 }],
+      process_results: [],
+    };
+    const preview = valuePreview("check_report", report);
+    expect(preview.kind === "checks" ? preview.run.results[0]?.findings : null).toEqual([{ message: "A fictional note.", severity: null }]);
   });
 
   it("shows text as it is and leaves other kinds to their JSON", () => {

@@ -19,6 +19,9 @@ export interface ItemEdits {
   readonly onChanged: () => void;
 }
 
+/** An item's change in the outline's words (P-E), which name a file's modification a change. */
+const CHANGE_WORD: Readonly<Record<ItemChange["change"], "added" | "changed" | "removed">> = { added: "added", modified: "changed", removed: "removed" };
+
 /** A shown-only unit writes nothing, so nothing reloads. */
 const NO_CHANGE = () => undefined;
 
@@ -41,7 +44,7 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
       <div className="space-y-1">
         <p className="flex flex-wrap gap-2">
           <Chip>{itemKindText(item.kind, t)}</Chip>
-          <Chip>{t(`reviews.changes.${item.change}`)}</Chip>
+          <Chip>{t(`reviews.curation.changes.${CHANGE_WORD[item.change]}`)}</Chip>
         </p>
         <p className="text-base [overflow-wrap:anywhere]">{item.name}</p>
       </div>

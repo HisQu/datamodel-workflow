@@ -57,7 +57,7 @@ it.each(["en", "de"])("shows the drafted questions, their evidence and checks in
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const text = container.textContent;
-    expect(text).toContain(i18n.t("reviews.changes.added"));
+    expect(text).toContain(i18n.t("reviews.curation.changes.added"));
     expect(text).toContain(QUESTION);
     expect(text).toContain(EVIDENCE.slice(0, 20));
     expect(text).toContain(i18n.t("reviews.checks.title"));
