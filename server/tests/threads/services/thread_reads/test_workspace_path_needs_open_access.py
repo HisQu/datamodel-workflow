@@ -15,7 +15,7 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
 from dmw.threads import CapabilityReport
-from dmw.threads.services.thread_reads.route_options import require_workspace_open_to_tools
+from dmw.threads.services.turns.sessions import require_workspace_open_to_tools
 from tests.threads.fictional_threads import PROFILE, capability_report
 
 if TYPE_CHECKING:

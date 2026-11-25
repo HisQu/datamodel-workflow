@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ThreadId
 from dmw.threads.preparation.turn_policy import reply_requirements
+from dmw.threads.protocol.capabilities import ItemToolsWorkspace
 from dmw.threads.protocol.turns import AgentSessionMode, AgentSessionRequest, TurnKind
 
 if TYPE_CHECKING:
@@ -34,7 +35,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.preparation.turn_builder import TurnPlan
-    from dmw.threads.protocol.capabilities import CapabilityReport
+    from dmw.threads.protocol.capabilities import CapabilityReport, ProfileReport
     from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
@@ -189,3 +190,32 @@ def _mismatch(
     if connector_id is not None:
         details["connector_id"] = connector_id
     return DmwError(ErrorCode.CAPABILITY_MISMATCH, message, details=details)
+
+
+def opens_workspace_to_tools(profile: ProfileReport | None) -> bool:
+    """Whether a permission profile opens the host's workspace to reviewed tools (Q-81)."""
+    return profile is not None and profile.item_tools_workspace is not ItemToolsWorkspace.NONE
+
+
+async def require_workspace_open_to_tools(storage: ThreadsStorage, view: PathView) -> None:
+    """A path in the host's workspace is taken only while the Run's permission profile, as the
+    host's connector last reported it, opens the workspace to tools (Q-81): else the tool that
+    reads it is refused later; a profile the PC no longer lists opens nothing. With no PC or
+    report, the turn's own checks decide (`ensure_capable`, the connector's admission)."""
+    stored = await stored_report(storage, view)
+    if stored is None:
+        return
+    name = view.settings.permission_profile
+    profile = next((p for p in stored.report.permission_profiles if p.name == name), None)
+    if opens_workspace_to_tools(profile):
+        return
+    raise DmwError(
+        ErrorCode.CAPABILITY_MISMATCH,
+        "The Run's file access on its PC does not open the workspace to tools, so the file "
+        "can't be read. Choose a file access that opens it, then send the path again.",
+        details={
+            "missing": ["item_tools_workspace"],
+            "permission_profile": name,
+            "connector_id": view.attached_connector,
+        },
+    )

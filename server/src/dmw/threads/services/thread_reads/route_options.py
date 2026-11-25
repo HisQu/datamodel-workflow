@@ -34,9 +34,8 @@ from dmw.threads.preparation.turn_policy import (
     reply_requirements,
     with_saving_requirement,
 )
-from dmw.threads.protocol.capabilities import ItemToolsWorkspace
 from dmw.threads.protocol.turns import AgentRoute
-from dmw.threads.services.turns.sessions import stored_report
+from dmw.threads.services.turns.sessions import opens_workspace_to_tools
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -49,9 +48,8 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.capabilities.resolution import RouteCapabilities
     from dmw.threads.capabilities.route_check import CapabilityChecker
-    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.path_types import WorkflowOutline
     from dmw.threads.domain.settings import ThreadSettings
-    from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import MemoryPermissions, ReasoningLevelPreferences
     from dmw.threads.protocol.capabilities import ProfileReport
     from dmw.threads.protocol.turns import TurnRoute
@@ -317,43 +315,13 @@ def suggested_profile(
     unless a step asks for a workspace file and it doesn't open the workspace to tools; then
     the first profile that does. Without any, `current` or the first offered."""
     own = next((profile for profile in profiles if profile.name == current), None)
-    if workspace_file_steps and not _opens_workspace_to_tools(own):
-        opening = next(
-            (profile for profile in profiles if _opens_workspace_to_tools(profile)), None
-        )
+    if workspace_file_steps and not opens_workspace_to_tools(own):
+        opening = next((profile for profile in profiles if opens_workspace_to_tools(profile)), None)
         if opening is not None:
             return opening.name
     if own is not None:
         return own.name
     return profiles[0].name if profiles else current
-
-
-def _opens_workspace_to_tools(profile: ProfileReport | None) -> bool:
-    return profile is not None and profile.item_tools_workspace is not ItemToolsWorkspace.NONE
-
-
-async def require_workspace_open_to_tools(storage: ThreadsStorage, view: PathView) -> None:
-    """A path in the host's workspace is taken only while the Run's permission profile, as the
-    host's connector last reported it, opens the workspace to tools (Q-81): else the tool that
-    reads it is refused later; a profile the PC no longer lists opens nothing. With no PC or
-    report, the turn's own checks decide (`ensure_capable`, the connector's admission)."""
-    stored = await stored_report(storage, view)
-    if stored is None:
-        return
-    name = view.settings.permission_profile
-    profile = next((p for p in stored.report.permission_profiles if p.name == name), None)
-    if _opens_workspace_to_tools(profile):
-        return
-    raise DmwError(
-        ErrorCode.CAPABILITY_MISMATCH,
-        "The Run's file access on its PC does not open the workspace to tools, so the file "
-        "can't be read. Choose a file access that opens it, then send the path again.",
-        details={
-            "missing": ["item_tools_workspace"],
-            "permission_profile": name,
-            "connector_id": view.attached_connector,
-        },
-    )
 
 
 def _step_route_requirements(

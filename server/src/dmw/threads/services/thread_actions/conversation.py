@@ -59,8 +59,8 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.thread_reads.route_options import require_workspace_open_to_tools
 from dmw.threads.services.turns.review_subjects import PROPOSE_CHANGE_RESPONSE, proposed_change_set
+from dmw.threads.services.turns.sessions import require_workspace_open_to_tools
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
