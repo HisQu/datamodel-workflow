@@ -223,6 +223,7 @@
   "item": {
     "edit": "Edit",
     "editHint": "Opens the Run view: edit it by hand or with the agent. Saving proposes the next version for review.",
+    "editing": "Editing this item",
     "kindOf": "Kind of"
   },
   "labelList": {

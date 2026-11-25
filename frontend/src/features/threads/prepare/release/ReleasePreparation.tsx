@@ -12,9 +12,11 @@ import StatusMessage from "../../../../ui/feedback/StatusMessage";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
-import { releaseBindings, releaseOrder, releasingWorkflows } from "../../../knowledgeData/releases/releaseStart";
+import { contentBindings } from "../../../../api/threads/startDecisionApi";
+import { releaseOrder, releasingWorkflows } from "../../../knowledgeData/releases/releaseStart";
 import type { PreparationViewProps } from "../preparationView";
-import { useStartCheck } from "../run/startCheck";
+import { useStartCheck, useStartHold, withHold } from "../run/startCheck";
+import StartHoldNotice from "../run/StartHoldNotice";
 import { startRun } from "../startCommands";
 import type { ReleaseIntent } from "../threadIntent";
 
@@ -36,8 +38,9 @@ export default function ReleasePreparation({ intent, requestKey, onStarted }: Pr
   const loaded = listing.status === "loaded" ? listing.value : null;
   const ordered = useMemo(() => (loaded === null ? [] : releaseOrder(loaded.workflows)), [loaded]);
   const workflow = ordered.find((candidate) => candidate.reference === picked) ?? ordered[0];
-  const bindings = useMemo(() => (loaded === null ? null : releaseBindings(loaded.version)), [loaded]);
-  const startDecision = useStartCheck(projectId, bindings, workflow?.reference ?? null);
+  const bindings = useMemo(() => (loaded === null ? null : contentBindings(loaded.version)), [loaded]);
+  const hold = useStartHold(projectId);
+  const startDecision = withHold(useStartCheck(projectId, bindings, workflow?.reference ?? null), hold.state, hold.reload);
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   if (listing.value === null) {
@@ -74,6 +77,7 @@ export default function ReleasePreparation({ intent, requestKey, onStarted }: Pr
 
   return (
     <div className="space-y-5">
+      {startDecision.status === "held" ? <StartHoldNotice hold={startDecision.hold} /> : null}
       <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.release.intro")}</p>
       <FieldGroup legend={t("threads.prepare.run.workflow")} className="space-y-2" disabled={starting}>
         {ordered.map((candidate) => (
@@ -92,7 +96,7 @@ export default function ReleasePreparation({ intent, requestKey, onStarted }: Pr
       {startDecision.status === "failed" ? <ErrorNotice error={startDecision.error} onRetry={startDecision.retry} /> : null}
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || startDecision.status !== "clear"}>
+        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || startDecision.status !== "clear"} unavailable={startDecision.status === "held" ? t("threads.prepare.hold.start") : undefined}>
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
       </div>

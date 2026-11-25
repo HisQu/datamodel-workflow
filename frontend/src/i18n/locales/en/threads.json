@@ -590,6 +590,13 @@
       "point": "Fork from",
       "pointHint": "Keep the history before the step’s latest attempt and run the step again in the fork."
     },
+    "hold": {
+      "changeSet": "Open the update's change set",
+      "curators": "Its curators first change these items to the new terms: {{items}}. Until then, only a Run that edits one of them starts here.",
+      "move": "New Runs start here once the update's change set has merged.",
+      "start": "Runs wait for the process ontology update.",
+      "title": "This project waits for the DMW process ontology update"
+    },
     "invalidBody": "This address doesn't say what to start. Start again from the document, the process schema or the Runs list.",
     "invalidTitle": "Nothing to prepare",
     "memory": {

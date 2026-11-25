@@ -223,6 +223,7 @@
   "item": {
     "edit": "Bearbeiten (neue Version)",
     "editHint": "Öffnet die Durchlauf-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zum Review vor.",
+    "editing": "Das Bearbeiten dieses Elements",
     "kindOf": "Eine Art von"
   },
   "labelList": {

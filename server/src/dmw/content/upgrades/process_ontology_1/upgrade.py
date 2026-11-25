@@ -69,7 +69,7 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.reviews.system_changes import StandingOf, SystemChanges
     from dmw.kernel.events import ChangeSetOutcomeRecorded
-    from dmw.kernel.ids import ItemId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 _logger: Final = logging.getLogger(__name__)
@@ -92,6 +92,19 @@ class _System:
     actor: UserId
     admission: AdmissionOf
     standing: StandingOf
+
+
+@dataclass(frozen=True, slots=True)
+class StartHold:
+    """What holds a project's Run starts (`require_runnable`), as one reads it before a start."""
+
+    waits_for_curators: bool
+    """Its curators judge the named items first (`HELD`); otherwise it waits for its system
+    change to merge (`UPGRADABLE`)."""
+    items: str
+    """The items it names, as its refusal names them."""
+    change_set_id: ChangeSetId | None
+    """The open system change it waits for, where one is open."""
 
 
 @final
@@ -226,8 +239,31 @@ class ProcessOntologyUpgrade:
                 return
         raise _held_error(
             held,
-            "Until they are resolved, only an edit Thread of one of these items starts in it.",
+            "Until they are resolved, only a Run that edits one of these items starts in it.",
         )
+
+    async def start_hold(self, project_id: ProjectId) -> StartHold | None:
+        """What `require_runnable` would refuse a new Run in the project for, without starting
+        one: `None` where nothing holds it."""
+        held = await self._hold_of(project_id)
+        if held is None:
+            return None
+        upgradable = held.state is UpgradeState.UPGRADABLE
+        return StartHold(
+            waits_for_curators=not upgradable,
+            items=_held_items(held),
+            change_set_id=await self._open_system_change(project_id) if upgradable else None,
+        )
+
+    async def _open_system_change(self, project_id: ProjectId) -> ChangeSetId | None:
+        """The project's system change left open for its curators (`_system_change`), if any."""
+        for state in (ChangeSetState.OPEN, ChangeSetState.SENT_BACK):
+            for record in await self._project_change_sets.list_change_sets(
+                project_id, state=state, limit=self._context.maximum_listed_items
+            ):
+                if (record.client_key or "").startswith(f"{_CLIENT_KEY}:"):
+                    return record.change_set_id
+        return None
 
     async def require_mergeable(
         self, record: ChangeSetRecord, head: GitObjectId, target_head: GitObjectId | None
@@ -417,20 +453,27 @@ def _held_error(held: ProjectPreflight, then: str) -> DmwError:
         return DmwError(
             ErrorCode.DEFINITION_INVALID,
             "This project is waiting for its move to the DMW process ontology 1.0.0, the "
-            f'change set "{SYSTEM_CHANGE_TITLE}". Threads start in it again once that has '
+            f'change set "{SYSTEM_CHANGE_TITLE}". Runs start in it again once that has '
             "merged.",
-            details={"rule": _HOLD_RULE, "items": _shown(held.named_items)},
+            details={"rule": _HOLD_RULE, "items": _held_items(held)},
         )
-    names = [
-        f"{finding.name} ({finding.location.kind.value} {finding.location.item_id})"
-        for finding in held.findings
-    ] or [str(item) for item in sorted(held.named_items, key=str)]
     return DmwError(
         ErrorCode.DEFINITION_INVALID,
         "This project is held for the DMW process ontology 1.0.0: its curators resolve the "
         f"named items first. {then}",
-        details={"rule": _HOLD_RULE, "items": _shown(names)},
+        details={"rule": _HOLD_RULE, "items": _held_items(held)},
     )
+
+
+def _held_items(held: ProjectPreflight) -> str:
+    """The items a hold names: what a held project's findings name, else every item it moves."""
+    if held.state is UpgradeState.UPGRADABLE:
+        return _shown(held.named_items)
+    names = [
+        f"{finding.name} ({finding.location.kind.value} {finding.location.item_id})"
+        for finding in held.findings
+    ] or [str(item) for item in sorted(held.named_items, key=str)]
+    return _shown(names)
 
 
 def _shown(items: Iterable[object]) -> str:

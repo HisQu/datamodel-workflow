@@ -590,6 +590,13 @@
       "point": "Forken ab",
       "pointHint": "Übernehmen Sie den Verlauf vor dem letzten Versuch des Schritts und führen Sie den Schritt im Fork erneut aus."
     },
+    "hold": {
+      "changeSet": "Änderungssatz der Umstellung öffnen",
+      "curators": "Seine Kuratorinnen und Kuratoren stellen zuerst diese Elemente auf die neuen Begriffe um: {{items}}. Bis dahin startet hier nur ein Durchlauf, der eines davon bearbeitet.",
+      "move": "Neue Durchläufe starten hier, sobald der Änderungssatz der Umstellung übernommen ist.",
+      "start": "Durchläufe warten auf die Umstellung der Prozessontologie.",
+      "title": "Dieses Projekt wartet auf die Umstellung der DMW-Prozessontologie"
+    },
     "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Prozessschema oder von der Durchlauf-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",
     "memory": {

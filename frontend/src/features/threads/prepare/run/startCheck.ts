@@ -1,7 +1,9 @@
 import { useCallback } from "react";
 import type { Decision } from "../../../../api/access/decisions";
 import type { ThreadBindings } from "../../../../api/threads/liveMessages";
-import { readStartDecision } from "../../../../api/threads/startDecisionApi";
+import { listContentVersions } from "../../../../api/content/workflowsApi";
+import { contentBindings, readStartDecision } from "../../../../api/threads/startDecisionApi";
+import { readStartHold, type StartHold } from "../../../../api/threads/startHoldApi";
 import { servedProjectDecision, useProjects } from "../../../../projects/projectContext";
 import type { UiError } from "../../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../../shared/loading/useLoad";
@@ -10,13 +12,14 @@ import { useLoad, type LoadState } from "../../../../shared/loading/useLoad";
  * Whether the starter may start the chosen Workflow, asked before it starts (Johannes, 12 Nov
  * 10:38 and 17 Nov 09:07): the server's decision on the start and on what the Workflow's steps
  * need of whoever answers them, such as releasing. `clear` where nothing stands in the way,
- * `checking` while that is unknown, `refused` with the decision to show, `failed` where it
- * couldn't be read. Start waits for `clear`.
+ * `checking` while that is unknown, `refused` with the decision to show, `held` where the project
+ * holds every new Run (V21), `failed` where it couldn't be read. Start waits for `clear`.
  */
 export type StartCheck =
   | { readonly status: "clear" }
   | { readonly status: "checking" }
   | { readonly status: "refused"; readonly decision: Decision }
+  | { readonly status: "held"; readonly hold: StartHold }
   | { readonly status: "failed"; readonly error: UiError; readonly retry: () => void };
 
 const CLEAR: StartCheck = { status: "clear" };
@@ -34,6 +37,23 @@ export function decisionCheck(decision: LoadState<Decision | null>, retry: () =>
   return decision.value.refusal === null ? CLEAR : { status: "refused", decision: decision.value };
 }
 
+/**
+ * `check` with what holds the project's Runs (`null`: nothing), asked before any start (the image review of 25 Nov,
+ * E2-V2): a refusal of the person says first, as they couldn't start even once the hold ends; a read that failed
+ * offers to read again.
+ */
+export function withHold(check: StartCheck, hold: LoadState<StartHold | null>, retry: () => void): StartCheck {
+  if (check.status === "refused" || check.status === "failed") return check;
+  if (hold.status === "failed") return { status: "failed", error: hold.error, retry };
+  if (hold.status === "loading") return CHECKING;
+  return hold.value === null ? check : { status: "held", hold: hold.value };
+}
+
+/** What holds a new Run in `projectId`, as the start route would refuse one for it; one read for a preparation's checks (`withHold`). */
+export function useStartHold(projectId: string) {
+  return useLoad(useCallback((signal: AbortSignal) => readStartHold(projectId, signal), [projectId]));
+}
+
 /** The check of a start of `workflow` in `projectId` on `bindings`; without bindings yet, still checking. */
 export function useStartCheck(projectId: string, bindings: ThreadBindings | null, workflow: string | null): StartCheck {
   const load = useCallback(
@@ -42,6 +62,20 @@ export function useStartCheck(projectId: string, bindings: ThreadBindings | null
   );
   const { state, reload } = useLoad(load);
   return startCheck(workflow, state, reload);
+}
+
+/**
+ * The start route's decision on a Run of `workflow` from its entry, such as "Start a Run…" on its page (the image
+ * review of 25 Nov, E2-V1): on the project's newest content, as its preparation starts. `null` while not known, where
+ * the project has no content yet or the read failed: the entry stays offered, and its preparation asks again.
+ */
+export function useEntryStartDecision(projectId: string, workflow: string): Decision | null {
+  const load = useCallback(async (signal: AbortSignal): Promise<Decision | null> => {
+    const [latest] = await listContentVersions(projectId, signal);
+    return latest === undefined ? null : readStartDecision(projectId, workflow, contentBindings(latest.reference), signal);
+  }, [projectId, workflow]);
+  const { state } = useLoad(load);
+  return state.status === "loaded" ? state.value : null;
 }
 
 /**

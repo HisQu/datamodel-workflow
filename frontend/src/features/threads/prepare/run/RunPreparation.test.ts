@@ -10,6 +10,7 @@ import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/ste
 import { listConnectors } from "../../../../api/connectorsApi";
 import { readStartAutomaticHost, type AutomaticHost } from "../../../../api/threads/threadHostingApi";
 import { readStartDecision } from "../../../../api/threads/startDecisionApi";
+import { readStartHold } from "../../../../api/threads/startHoldApi";
 import { listStartWorkflows, prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
 import type { ProjectContextValue } from "../../../../projects/projectContext";
@@ -60,6 +61,7 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
   listStartWorkflows: vi.fn(),
 }));
 vi.mock("../../../../api/threads/startDecisionApi", () => ({ readStartDecision: vi.fn() }));
+vi.mock("../../../../api/threads/startHoldApi", () => ({ readStartHold: vi.fn() }));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn(), onThreadListChanged: () => () => undefined }));
 vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
@@ -118,6 +120,8 @@ beforeEach(async () => {
   workedIn.corpusId = "letters";
   // The server's decision on each start: allowed, unless a test says otherwise.
   vi.mocked(readStartDecision).mockResolvedValue(ALLOWED);
+  // Nothing holds the project's Runs, unless a test says otherwise.
+  vi.mocked(readStartHold).mockResolvedValue(null);
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, cleared: false, total: 0, index: "ready", hits: [HIT] });
   // Module B's answer for a start from documents: only the annotation takes one.
@@ -275,6 +279,23 @@ it("holds a free Run's Start and names what it needs where the project refuses p
   expect(startButton().disabled).toBe(true);
   expect(container.textContent).toContain("refusals.blocked.need");
   expect(readStartDecision).not.toHaveBeenCalled();
+});
+
+// Spec: V21 and the image review of 25 Nov (E2-V2): a project held for the process ontology update says so where its
+// Run is prepared, above the choice and before any Start, with the way to the change set it waits for; Start stays
+// unavailable while it holds.
+it("says what holds the project's Runs before Start, with the change set it waits for, and keeps Start unavailable", async () => {
+  vi.mocked(readStartHold).mockResolvedValue({ waitsForCurators: false, items: "Fictional step", changeSetId: "fictional-update" });
+  // A preparation opened now, which reads the hold afresh.
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  root = createRoot(container);
+  await renderPreparation();
+  await choose("Fictional guideline");
+  const text = container.textContent;
+  expect(text).toContain("threads.prepare.hold.move");
+  expect(text.indexOf("threads.prepare.hold.title")).toBeLessThan(text.indexOf("Fictional guideline"));
+  expect(container.querySelector('a[href*="reviews/fictional-update"]')?.textContent).toBe("threads.prepare.hold.changeSet");
+  expect(startButton().getAttribute("aria-disabled")).toBe("true");
 });
 
 // Sol r1 R1 of 12 Nov: Start stays shut until the decision is known.

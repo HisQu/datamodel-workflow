@@ -20279,6 +20279,32 @@
         "title": "StartDecisionQuestionBody",
         "type": "object"
       },
+      "StartHoldBody": {
+        "additionalProperties": false,
+        "properties": {
+          "change_set_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The open system change it waits for, where one is open: who may merge it is that change set's review's to say.",
+            "title": "Change Set Id"
+          },
+          "items": {
+            "description": "The items the hold names, as a refused start names them.",
+            "title": "Items",
+            "type": "string"
+          },
+          "waits_for_curators": {
+            "description": "The project's curators change the named items first; otherwise it waits for its move, the open system change, to merge.",
+            "title": "Waits For Curators",
+            "type": "boolean"
+          }
+        },
+        "required": ["waits_for_curators", "items", "change_set_id"],
+        "title": "StartHoldBody",
+        "type": "object"
+      },
       "StartPreparationBody": {
         "additionalProperties": false,
         "properties": {
@@ -50310,6 +50336,81 @@
           }
         },
         "summary": "Whether the caller may start a Run of the Workflow on these bindings: allowed, or refused, as the start route refuses the same people, for the first permission the Workflow's steps need that they lack, else for the start's own, with what would open it; writes nothing",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/start-hold": {
+      "get": {
+        "operationId": "start_hold_api_projects__project_id__threads_start_hold_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {"$ref": "#/components/schemas/StartHoldBody"},
+                    {"type": "null"}
+                  ],
+                  "title": "Response Start Hold Api Projects  Project Id  Threads Start Hold Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What holds every new Run in the project, as the start route refuses one for it: the move to the DMW process ontology 1.0.0, with the items it names and the open system change it waits for; null where nothing holds it; writes nothing",
         "tags": ["threads"]
       }
     },
