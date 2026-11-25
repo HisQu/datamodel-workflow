@@ -5,7 +5,7 @@ import { readAuthoredItem } from "../../../api/content/authoring/processAuthorin
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import { definitionProblemText } from "../../../errors/definitionProblems";
-import { saveWording, targetCopyDestination, useCopyDestination, useProjectName } from "../../processAuthoring";
+import { changeSetName, saveWording, targetCopyDestination, useCopyDestination, useProjectName } from "../../processAuthoring";
 import type { UiError } from "../../../errors/uiError";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -288,7 +288,7 @@ export default function WorkflowEditor({ projectId, base, catalogue: pinned, opt
           ref={connectSaver}
           key={stepChangeSetId ?? "new"}
           projectId={projectId}
-          defaultTitle={copyIn !== null ? t("workflows.edit.copyChangeSetTitle", { name: draft.name, project: copyIn }) : base.reference === null && projectName !== undefined ? t("workflows.edit.newInChangeSetTitle", { name: draft.name, project: projectName }) : t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: draft.name })}
+          defaultTitle={copyIn !== null ? t("workflows.edit.copyChangeSetTitle", { name: changeSetName(t, draft.name), project: copyIn }) : base.reference === null && projectName !== undefined ? t("workflows.edit.newInChangeSetTitle", { name: changeSetName(t, draft.name), project: projectName }) : t(base.reference === null ? "workflows.edit.newChangeSetTitle" : "workflows.edit.changeSetTitle", { name: changeSetName(t, draft.name) })}
           {...saveWording(t, copyIn !== null ? "copy" : base.reference === null ? "new" : "change", copyIn ?? projectName)}
           refusalAction={(error) => (nameHeld(error) ? <AppButton variant="secondary" size="sm" onClick={toName}>{t("workflows.edit.changeName")}</AppButton> : null)}
           commits={commits}

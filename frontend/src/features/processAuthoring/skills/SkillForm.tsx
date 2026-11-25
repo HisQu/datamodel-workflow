@@ -15,13 +15,14 @@ import { itemEditAt } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
-import { CONTROL_ROW_CLASS } from "../shared/authoringStyles";
+import { CONTROL_ROW_CLASS, FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
 import MarkdownField from "../../../ui/forms/MarkdownField";
 import Section from "../../../ui/forms/Section";
 import { bundledFileRow, NEW_SKILL, skillContent, skillDraftProblems, type BundledFileRow, type SkillDraft } from "./skillDraft";
 import Field from "../../../ui/forms/Field";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import TextArea from "../../../ui/forms/TextArea";
+import { changeSetName } from "../draft/saveWording";
 
 /**
  * The form for a new skill (processes.md P-4, Johannes 2026-10-19: "not only create
@@ -44,7 +45,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
   const setFiles = (files: readonly BundledFileRow[]) => { setDraft({ ...draft, files }); };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <div className="flex justify-end">
           <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: "skill", draft: content, name: draft.name }); }}>{t("authoring.skill.withAgent")}</AppButton>
@@ -79,7 +80,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={t("authoring.skill.addTitle", { name: draft.name || t("authoring.skill.unnamed") })}
+          defaultTitle={t("authoring.skill.addTitle", { name: changeSetName(t, draft.name) })}
           commits={commits}
           blockedBy={problems[0] !== undefined ? t(`authoring.skill.problems.${problems[0]}`) : check.status !== "checked" || check.problems.length > 0 ? t("authoring.skill.blocked") : null}
           onSaved={markSaved}

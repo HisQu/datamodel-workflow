@@ -8,6 +8,11 @@ export type SaveKind = "copy" | "new" | "change";
  * and its button say "copy into ‹project›" or "new in ‹project›", as the change set's title does;
  * a change of the project's own item keeps the plain wording, as while the project's name is read.
  */
+/** An item's name in its change set's title: "unnamed" until it has one, never an empty name after a colon. */
+export function changeSetName(t: TFunction, name: string): string {
+  return name.trim() || t("authoring.changeSet.unnamed");
+}
+
 export function saveWording(t: TFunction, kind: SaveKind, project: string | undefined): { heading?: string; addLabel?: string } {
   if (kind === "change" || project === undefined) return {};
   return kind === "copy"

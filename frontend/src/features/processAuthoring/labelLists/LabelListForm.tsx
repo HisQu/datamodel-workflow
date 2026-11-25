@@ -16,6 +16,8 @@ import Section from "../../../ui/forms/Section";
 import LabelFields from "./LabelFields";
 import Field from "../../../ui/forms/Field";
 import TextArea from "../../../ui/forms/TextArea";
+import { FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
+import { changeSetName } from "../draft/saveWording";
 
 interface LabelListBase {
   readonly reference: string;
@@ -46,7 +48,7 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <Section title={t("authoring.labelList.about")}>
           <Field label={t("authoring.labelList.name")}>
@@ -91,7 +93,7 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={t(base === null ? "authoring.labelList.addTitle" : "authoring.labelList.editTitle", { name: content.name || t("authoring.labelList.unnamed") })}
+          defaultTitle={t(base === null ? "authoring.labelList.addTitle" : "authoring.labelList.editTitle", { name: changeSetName(t, content.name) })}
           commits={commits}
           blockedBy={check.status !== "checked" || check.problems.length > 0 ? t("authoring.labelList.blocked") : null}
           onSaved={markSaved}

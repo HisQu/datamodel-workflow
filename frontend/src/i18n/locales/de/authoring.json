@@ -71,7 +71,6 @@
     "rowActions": "Aktionen der Zeile",
     "schema": "Schema",
     "schemaName": "Name des Schemas",
-    "unnamed": "ohne Namen",
     "versionNotice": "Nach der Übernahme ist dies die nächste Version; gleitende Leser lesen ab dann diese, fixierte behalten ihre.",
     "withAgent": "Agent fragen"
   },
@@ -171,7 +170,6 @@
     "reviewNotice": "Nach dem Übernehmen nutzen Durchläufe, die an die neue Inhaltsversion gebunden sind, diese Korrekturen.",
     "routeKind": "LLM-Route",
     "routeKinds": {"agent": "Agent (ACP)", "api_key": "API mit Schlüssel"},
-    "unnamed": "ohne Namen",
     "value": "Wert",
     "yes": "ja"
   },
@@ -192,7 +190,8 @@
     "openThread": "Durchlauf öffnen",
     "reviewedHere": "Zum Review in diesem Durchlauf übergeben: Der nächste Schritt entscheidet darüber.",
     "savedBefore": "Diese Bearbeitung ist schon gespeichert: Ihr Durchlauf prüft sie.",
-    "title": "Zum Änderungssatz hinzufügen"
+    "title": "Zum Änderungssatz hinzufügen",
+    "unnamed": "ohne Namen"
   },
   "check": {
     "blocked_one": "So gespeichert ließe sich die Änderung nicht übernehmen: Sie bringt {{count}} neue Shapes-Verletzung.",
@@ -264,8 +263,7 @@
     "newTitle": "Neue Labelliste",
     "remove": "Entfernen",
     "removeLabel": "Label entfernen",
-    "removeValue": "{{name}} {{position}} entfernen",
-    "unnamed": "unbenannt"
+    "removeValue": "{{name}} {{position}} entfernen"
   },
   "library": {
     "new": {
@@ -368,7 +366,6 @@
     "remove": "Entfernen",
     "removeFile": "Datei {{position}} entfernen",
     "source": {"artifact": "Artefakt", "tool": "Werkzeug"},
-    "unnamed": "ohne Namen",
     "withAgent": "Den Agenten fragen"
   },
   "source": {
@@ -522,7 +519,6 @@
       "reviewed": "freigegeben",
       "title": "Werkzeug"
     },
-    "unnamed": "ohne Namen",
     "versionNotice": {
       "inRoot": "Als Kopie gespeichert; das Prozessschema, in dem er steht, nutzt sie nach der Übernahme.",
       "inWorkflow": "Dieses Prozessschema nutzt die neue Version, sobald Sie es speichern.",

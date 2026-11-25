@@ -8,7 +8,7 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/style
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import AddToChangeSet from "../draft/AddToChangeSet";
-import { saveWording } from "../draft/saveWording";
+import { saveWording, changeSetName } from "../draft/saveWording";
 import { useCopyDestination, useProjectName } from "../draft/useCopyDestination";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
@@ -26,7 +26,7 @@ import ChecklistTable from "./ChecklistTable";
 import GlossaryTable from "./GlossaryTable";
 import JsonContentEditor from "./JsonContentEditor";
 import RowHints from "./RowHints";
-import { CONTROL_ROW_TEXT_CLASS } from "../shared/authoringStyles";
+import { CONTROL_ROW_TEXT_CLASS, FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
 import Field from "../../../ui/forms/Field";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import TextArea from "../../../ui/forms/TextArea";
@@ -93,7 +93,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <div className="flex justify-end">
           <AppButton variant="ghost" size="sm" onClick={() => {
@@ -162,7 +162,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={copyIn !== null ? t("authoring.artifact.copyTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed"), project: copyIn }) : base === null && project !== undefined ? t("authoring.artifact.newInTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed"), project }) : t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed") })}
+          defaultTitle={copyIn !== null ? t("authoring.artifact.copyTitle", { name: changeSetName(t, artifact.name), project: copyIn }) : base === null && project !== undefined ? t("authoring.artifact.newInTitle", { name: changeSetName(t, artifact.name), project }) : t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: changeSetName(t, artifact.name) })}
           {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
           commits={commits}
           blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : null}
