@@ -158,7 +158,7 @@
         {"click": "Kopie zum Änderungssatz hinzufügen", "nth": 0, "role": "button"},
         {
           "shot": "de-12-workflow-copy-saved",
-          "until": "Die Änderung prüfen",
+          "until": "Review der Änderung",
           "wait": 4000,
           "within": 60000
         }
