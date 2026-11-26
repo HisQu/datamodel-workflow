@@ -42,7 +42,9 @@ export function offeredActions(review: Review): readonly DecisionAction[] {
 
 /** Whether the server refuses the caller a decision because they curate none of the changed items. */
 export function curatesNone(review: Review): boolean {
-  return review.actions.some((served) => served.refusal === "curates_none");
+  // An author merging their own routine work (F-A) decides by merging, though they curate none.
+  return review.actions.some((served) => served.refusal === "curates_none")
+    && servedAction(review, "merge")?.refusal === "curates_none";
 }
 
 /** Request changes, scrap and merge say why (FR-VERSION-3); an approval may. */

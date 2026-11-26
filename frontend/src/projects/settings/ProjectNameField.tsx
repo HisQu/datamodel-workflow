@@ -14,7 +14,7 @@ import { useProjects } from "../projectContext";
 interface ProjectNameFieldProps {
   projectId: string;
   projectName: string;
-  /** The server's decision on renaming, which it takes as the one on deleting (`project_lifecycle.py`). */
+  /** The server's decision on renaming, which it takes as the one on changing the project's settings (`project_lifecycle.py`). */
   renaming: Decision;
   onChanged: () => void;
 }
