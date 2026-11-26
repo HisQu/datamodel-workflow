@@ -399,6 +399,7 @@
     "submitEdited": "Submit changes",
     "superseded": "Superseded by a newer output. The step is asked again once the earlier step has run; an answer here changes nothing.",
     "title": "{{kind}} {{step}}",
+    "workspaceClosed": "This Run's permission profile on {{pc}} doesn't open your workspace to tools, so the next step can't read the file. Change it first; the path you type here stays.",
     "workspaceFile": "Path of the file in your workspace ({{suffixes}})",
     "workspaceFileHint": "Relative to the workspace folder your DMW Connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
   },

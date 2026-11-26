@@ -4,23 +4,37 @@ credit runs out mid-way names that next route. Pure functions over fictional rep
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from datetime import UTC, datetime
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import TurnId
 from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport, RouteUnavailability
+from dmw.threads.capabilities.resolution import route_unavailability
 from dmw.threads.capabilities.route_status import (
     blocking_state,
     choose_route,
+    route_label,
     turn_route_unavailability,
 )
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.preparation.turn_builder import FallbackTooLarge, PreparedTurn
 from dmw.threads.protocol.values import Problem
+from dmw.threads.services.turns.sessions import StoredReport, prepared_on_a_capable_route
 from dmw.threads.services.turns.turn_results import recorded_problem
 from tests.threads.fictional_threads import AGENT_ID, capability_report
+from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
+
+    from dmw.threads.capabilities.route_check import CapabilityChecker
+    from dmw.threads.capabilities.route_status import RouteRuns
+    from dmw.threads.domain.path_types import PathView
+    from dmw.threads.protocol.turns import TurnRoute
 
 OPENAI: Final = ApiKeyRoute(kind="api_key", route_id="openai", model_id="fictional-chat-a")
 KISSKI: Final = ApiKeyRoute(kind="api_key", route_id="kisski", model_id="fictional-open-70b")
@@ -109,6 +123,48 @@ def test_a_threads_replies_cannot_run_for_the_reason_preparation_and_dispatch_gi
     assert turn_route_unavailability((), refused) is None, "no route: the composer asks for one"
 
 
+def _signed_out_agent(report: CapabilityReport) -> CapabilityReport:
+    agents = [agent.model_copy(update={"status": "not_logged_in"}) for agent in report.agents]
+    return report.model_copy(update={"agents": agents})
+
+
+def test_a_fallback_skips_an_allowed_route_that_cannot_run_the_turn() -> None:
+    """Q-93, FR-CONN-6: a turn whose route is out of credit falls back to the first later
+    route that can run it, not merely the first without a provider block; the route it
+    would name next is one that can run it too."""
+    report = _signed_out_agent(_report(openai="insufficient_credits", kisski="ok"))
+
+    def ready(route: ApiKeyRoute | AgentRoute) -> bool:
+        return route_unavailability(route, report) is None
+
+    choice = choose_route((OPENAI, AGENT, KISSKI), report, ready)
+    assert choice.route == KISSKI
+    assert choice.next_route is None
+    lacking = choose_route((OPENAI, KISSKI, AGENT), report, lambda route: route != KISSKI)
+    assert lacking.route == AGENT, "a route known to lack a capability is skipped as well"
+    assert turn_route_unavailability((OPENAI, AGENT, KISSKI), report) is None
+
+
+def test_no_runnable_fallback_refuses_before_the_turn_and_names_each_route() -> None:
+    report = _signed_out_agent(_report(openai="invalid_key"))
+    with pytest.raises(DmwError) as raised:
+        choose_route(
+            (OPENAI, AGENT), report, lambda route: route_unavailability(route, report) is None
+        )
+    assert raised.value.code is ErrorCode.CAPABILITY_MISMATCH
+    assert raised.value.details["blocked"] == ["API route openai (fictional-chat-a): invalid_key"]
+    assert raised.value.details["cannot_run"] == [f"agent {AGENT_ID}"]
+
+
+def test_a_signed_out_own_route_is_no_reason_to_fall_back() -> None:
+    """Q-93's trigger is the provider's status: the Thread's own agent, signed out, stays its
+    route, and preparation refuses it with the reason, though a fallback could run."""
+    report = _signed_out_agent(_report(kisski="ok"))
+    choice = choose_route((AGENT, KISSKI), report, lambda route: route != AGENT)
+    assert choice.route == AGENT
+    assert turn_route_unavailability((AGENT, KISSKI), report) is RouteUnavailability.NOT_LOGGED_IN
+
+
 def _credits_problem() -> Problem:
     return Problem.model_validate(
         {
@@ -140,3 +196,64 @@ def test_a_refused_key_also_names_the_next_route_and_other_problems_do_not() -> 
     assert recorded_problem(refused, KISSKI).details["next_route"] == KISSKI.model_dump(mode="json")
     other = _credits_problem().model_copy(update={"code": "provider_request_failed"})
     assert "next_route" not in recorded_problem(other, KISSKI).details
+
+
+@pytest.mark.asyncio
+async def test_a_fallback_the_prepared_turn_cant_run_gives_way_to_the_next() -> None:
+    """Q-93, R3 on 749184879: whether a fallback runs a turn shows only once the turn is
+    prepared on it (its skill servers, its context size). One that can't gives way to the
+    next; with none left, the turn is refused as having no route it allows that can run it."""
+    report = _report(openai="insufficient_credits", kisski="ok")
+    kisski_chat = KISSKI.model_copy(update={"model_id": "fictional-chat-a"})
+    stored = StoredReport(report=report, received_at=datetime(2026, 11, 26, tzinfo=UTC))
+    view = cast("PathView", SimpleNamespace(attached_connector="fictional-pc"))
+    prepared_on: list[str] = []
+
+    async def build(runs: RouteRuns) -> PreparedTurn:
+        choice = choose_route((OPENAI, KISSKI, kisski_chat), report, runs)
+        prepared_on.append(route_label(choice.route))
+        request = _turn_naming_a_skill_server(choice.route)
+        return PreparedTurn(payload=request, requirements=(), fell_back=choice.route)
+
+    with pytest.raises(DmwError) as refused:
+        await prepared_on_a_capable_route(
+            build, stored, view, None, cast("CapabilityChecker", None)
+        )
+
+    assert prepared_on == [route_label(KISSKI), route_label(kisski_chat)]
+    assert refused.value.code is ErrorCode.CAPABILITY_MISMATCH
+    assert refused.value.details["missing"] == ["route"]
+
+
+@pytest.mark.asyncio
+async def test_a_fallback_whose_turn_is_too_large_to_send_gives_way_to_the_next() -> None:
+    """Sol on cf7213c86: a turn prepared on a fallback can exceed the server's input limit
+    (a fresh session sends the whole history) where the next would not; it is tried next."""
+    report = _report(openai="insufficient_credits", kisski="ok")
+    kisski_chat = KISSKI.model_copy(update={"model_id": "fictional-chat-a"})
+    stored = StoredReport(report=report, received_at=datetime(2026, 11, 26, tzinfo=UTC))
+    view = cast("PathView", SimpleNamespace(attached_connector="fictional-pc"))
+    prepared_on: list[str] = []
+
+    async def build(runs: RouteRuns) -> PreparedTurn:
+        choice = choose_route((OPENAI, KISSKI, kisski_chat), report, runs)
+        prepared_on.append(route_label(choice.route))
+        raise FallbackTooLarge(choice.route)
+
+    with pytest.raises(DmwError) as refused:
+        await prepared_on_a_capable_route(
+            build, stored, view, None, cast("CapabilityChecker", None)
+        )
+
+    assert prepared_on == [route_label(KISSKI), route_label(kisski_chat)]
+    assert refused.value.details["missing"] == ["route"]
+
+
+def _turn_naming_a_skill_server(route: TurnRoute) -> TurnRequestedPayload:
+    log = LogBuilder()
+    log.message("Annotate the fictional charter of Sonstwo.")
+    log.requested(TurnId.generate(), step_key="annotate")
+    payload = log.entries[-1].payload
+    assert isinstance(payload, TurnRequestedPayload)
+    tools = payload.tools.model_copy(update={"skill_servers": ["fictional-notes"]})
+    return payload.model_copy(update={"tools": tools, "route": route})

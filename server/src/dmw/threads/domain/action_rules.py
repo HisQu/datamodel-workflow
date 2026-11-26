@@ -106,7 +106,7 @@ def hosting_refusal(view: PathView, actor: str) -> ActionRefusal | None:
 
 def move_refusal(view: PathView) -> ActionRefusal | None:
     """A live Run moves to another PC only while no turn is open on the one it leaves
-    (`thread_control._require_attachable`); its settings on the same PC change any time."""
+    (`hosting_rules.require_attachable`); its settings on the same PC change any time."""
     return turn_refusal(view) if view.state is ThreadState.LIVE else None
 
 

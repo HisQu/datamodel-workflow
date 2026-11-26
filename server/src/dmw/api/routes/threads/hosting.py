@@ -385,6 +385,7 @@ async def accept_host_offer(offer_id: str, body: AcceptHostOfferBody, caller: Ca
         connector_id=ConnectorId.parse(body.connector_id),
         expected_last_entry=body.expected_last_entry_number,
         actor=caller.principal.user_id,
+        settings=body.settings,
     )
     return await overview_body(caller, loaded.thread.thread_id)
 

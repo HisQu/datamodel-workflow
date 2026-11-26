@@ -28,7 +28,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.threads.domain.entries import HostingChangedPayload, ThreadEntry
+    from dmw.threads.domain.entries import HostChangedPayload, HostingChangedPayload, ThreadEntry
+    from dmw.threads.domain.host_change_format import CarriesSettings
     from dmw.threads.domain.path_types import OpenHumanStep, OpenTurn, StepProgress
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import RecordedProblem, StructuredOutput
@@ -85,8 +86,8 @@ def apply_thread(state: ThreadState, event: ThreadEvent) -> ThreadState:
 
 
 def apply_hosting(header: FoldHeader, payload: HostingChangedPayload) -> bool:
-    """Move the header along a hosting change; whether the Thread went live, which unblocks
-    every candidate."""
+    """Move the header along a hosting change; whether the Thread went live or took new
+    settings, either of which unblocks every candidate."""
     event = HOSTING_EVENTS.get((payload.change, payload.reason))
     if event is None:
         raise DmwError(
@@ -98,7 +99,24 @@ def apply_hosting(header: FoldHeader, payload: HostingChangedPayload) -> bool:
     elif event is ThreadEvent.DETACH:
         header.attached_connector = None
     header.state = apply_thread(header.state, event)
-    return went_live
+    return _apply_carried_settings(header, payload) or went_live
+
+
+def apply_hand_off(header: FoldHeader, payload: HostChangedPayload) -> None:
+    """The taker hosts the Thread on their connector, with their settings when it carries them."""
+    header.host = payload.to_user
+    header.attached_connector = payload.connector_id
+    header.state = apply_thread(header.state, ThreadEvent.HAND_OFF_ACCEPTED)
+    _apply_carried_settings(header, payload)
+
+
+def _apply_carried_settings(header: FoldHeader, payload: CarriesSettings) -> bool:
+    """A host change's own settings (format 2) take effect with it; whether it carried any."""
+    if payload.settings is None:
+        return False
+    header.settings = payload.settings.settings
+    header.bindings = payload.settings.bindings
+    return True
 
 
 _RUN_TO_SPENT: Final = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})

@@ -110,7 +110,7 @@ def _hosting(
 
     async def load(thread_id: ThreadId) -> object:
         assert thread_id == THREAD
-        return SimpleNamespace(view=SimpleNamespace(settings=current))
+        return SimpleNamespace(view=SimpleNamespace(settings=current, last_number=1))
 
     async def find(user_id: UserId) -> LastHost | None:
         assert user_id == PERSON

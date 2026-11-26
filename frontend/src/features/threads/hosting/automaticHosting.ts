@@ -42,34 +42,30 @@ export async function applyHostingChoice(thread: ThreadOverview, choice: Hosting
 export async function runOnOwnConnector(threadId: string, connectorId: string | null = null): Promise<boolean> {
   const [thread, host] = await Promise.all([readThread(threadId), readAutomaticHost(threadId, undefined, connectorId)]);
   if (thread.state !== "saved" || host === null) return false;
-  // One step, as Hosting orders it (TR-B1b-02, Sol R3 S6): the settings are written only if it goes live.
-  await attachConnector(thread.threadId, host.connectorId, host.settings === null ? null : { settings: host.settings, lastEntryNumber: thread.lastEntryNumber });
+  // One step, as Hosting orders it (TR-B1b-02, Sol R3 S6): the settings are written only if it goes live, conditional on
+  // the entry the server chose them at, so a write made meanwhile is refused, never overwritten (Sol on 44488c0f0, item 8).
+  await attachConnector(thread.threadId, host.connectorId, { settings: host.settings, lastEntryNumber: host.lastEntryNumber ?? thread.lastEntryNumber });
   return true;
 }
 
 /**
- * Take over someone else's Thread (T-9): accept the host's offer with `choice`, then set the
- * route and profile it runs with. The acceptance is conditional on the entry the person saw.
+ * Take over someone else's Thread (T-9): accept the host's offer with `choice`, its route and
+ * profile set in the same step, so nothing runs with the previous host's. The acceptance is
+ * conditional on the entry the person saw.
  */
-export async function takeOver(offerId: string, choice: HostingChoice, lastEntryNumber: number): Promise<void> {
-  const taken = await acceptHostOffer(offerId, choice.connectorId, lastEntryNumber);
+export async function takeOver(offerId: string, thread: ThreadOverview, choice: HostingChoice): Promise<void> {
+  // The settings with the entry they are as of (T-1): a newer entry number with them could overwrite a change (Sol r1 on e4e54e4ba, R2).
+  await acceptHostOffer(offerId, choice.connectorId, thread.lastEntryNumber, settingsWithChoice(thread.settings, choice));
   hostOfferDecided(offerId);
-  const changed = settingsWithChoice(taken.settings, choice);
-  if (changed !== null) {
-    await changeThreadSettings(taken, changeToSettings(taken.settings, changed));
-  }
 }
 
 /** Take over where the server says; `false` when that needs your choice. */
 export async function takeOverAutomatically(offerId: string, thread: ThreadOverview, lastEntryNumber: number): Promise<boolean> {
   const host = await readAutomaticHost(thread.threadId);
-  if (host === null) return false;
-  const taken = await acceptHostOffer(offerId, host.connectorId, lastEntryNumber);
+  // The server's choice counts only when made on the log the taker confirmed; else they choose.
+  if (host === null || (host.lastEntryNumber !== null && host.lastEntryNumber !== lastEntryNumber)) return false;
+  await acceptHostOffer(offerId, host.connectorId, lastEntryNumber, host.settings);
   hostOfferDecided(offerId);
-  if (host.settings !== null) {
-    // The server chose from the settings before the handoff: only what it changed from those is its choice (Sol r1 S3).
-    await changeThreadSettings(taken, changeToSettings(thread.settings, host.settings));
-  }
   return true;
 }
 
