@@ -16,7 +16,7 @@ import type { TurnProgressView } from "../live/turnProgress";
 import { scrollPaneOf } from "../page/runMargins";
 import { entryAnchor } from "./entryAnchors";
 import { logView, type AgentTurn, type TurnStep } from "./logBlocks";
-import { atFollowedEnd, FOLLOWING, nextLogFollow, readMove, spotOf, startsMoveUp, type LogFollow, type LogFollowEvent, type LogFollowPlace, type PaneSpot } from "./logFollow";
+import { atFollowedEnd, FOLLOWING, pastLogEnd, nextLogFollow, readMove, spotOf, startsMoveUp, type LogFollow, type LogFollowEvent, type LogFollowPlace, type PaneSpot } from "./logFollow";
 import { recordsProblem } from "./recordedProblems";
 import ThreadEntryView from "./ThreadEntryView";
 import ToolCallGroupView from "./ToolCallGroupView";
@@ -86,7 +86,9 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     spot.current = spotOf(pane);
     const onScroll = () => {
       if (readMoveUp(pane, spot)) applyFollow(follow, "movedUp", setOffer);
-      applyFollow(follow, atFollowedEnd(pane, endRef.current, placeRef.current) ? "reachedEnd" : "leftEnd", setOffer);
+      const cover = composerCover(endRef.current);
+      if (pastLogEnd(pane, endRef.current, placeRef.current, cover)) applyFollow(follow, "movedPastEnd", setOffer);
+      applyFollow(follow, atFollowedEnd(pane, endRef.current, placeRef.current, cover) ? "reachedEnd" : "leftEnd", setOffer);
     };
     const onInput = (event: Event) => {
       if (startsMoveUp(event, pane)) applyFollow(follow, "movedUp", setOffer);
@@ -108,7 +110,9 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     const problem = appended ? newestProblem(entries ?? [], previous.current.lastNumber) : null;
     // This page's own message, once held, asks for the end again, also after reading elsewhere or following an address
     // that has landed (Bärbel's session, 26 Nov); another tab's send moves no one (Sol r1 P2-2).
-    const sent = sentEntry !== null && sentEntry <= lastNumber && rearmedFor.current !== sentEntry;
+    // A send while an address's entry is still being read waits until the jump to it has landed (Sol r2).
+    const addressPending = highlightedEntry !== null && jumpedFor.current !== addressKey;
+    const sent = !addressPending && sentEntry !== null && sentEntry <= lastNumber && rearmedFor.current !== sentEntry;
     if (sent) rearmedFor.current = sentEntry;
     previous.current = { lastNumber, base, openProgress };
     const pane = paneRef.current;
@@ -116,7 +120,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     if (pane !== null && readMoveUp(pane, spot)) applyFollow(follow, "movedUp", setOffer);
     if (sent) {
       applyFollow(follow, "followEnd", setOffer);
-      if (jumpedFor.current === addressKey) followedPast.current = addressKey;
+      if (highlightedEntry !== null) followedPast.current = addressKey;
     }
     if ((appended || streamed) && follow.current.mode === "released") {
       setOffer((shown) => (problem !== null ? { kind: "problem", entry: problem } : shown ?? { kind: "end" }));
@@ -144,7 +148,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       if (pane !== null) spot.current = spotOf(pane);
     }
     // Output that arrives while the reader is elsewhere moves the end away from them.
-    if (pane !== null && follow.current.mode === "released") applyFollow(follow, atFollowedEnd(pane, endRef.current, place) ? "reachedEnd" : "leftEnd", setOffer);
+    if (pane !== null && follow.current.mode === "released") applyFollow(follow, atFollowedEnd(pane, endRef.current, place, composerCover(endRef.current)) ? "reachedEnd" : "leftEnd", setOffer);
   }, [lastNumber, base, highlightedEntry, addressKey, openProgress, place, sentEntry, entries]);
 
   useEffect(() => {
@@ -300,4 +304,11 @@ function LiveTurnProgress({ progress }: { progress: TurnProgressView }) {
       )}
     </div>
   );
+}
+
+/** The message box's height over the pane's bottom, as the Run page sets it (`--run-composer-height`); 0 without one. */
+function composerCover(end: HTMLElement | null): number {
+  if (end === null) return 0;
+  const height = Number.parseFloat(getComputedStyle(end).getPropertyValue("--run-composer-height"));
+  return Number.isFinite(height) ? height : 0;
 }

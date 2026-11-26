@@ -211,3 +211,17 @@ it("follows a send past an address whose entry it has shown", async () => {
   expect(scroll).toHaveBeenCalledTimes(1);
   expect(scroll.mock.contexts[0]).not.toBe(entryElement(3));
 });
+
+it("keeps a send made while the address's entry is still read in until the jump to it has landed", async () => {
+  await show(live(6, 9), null, "opened", "paneEnd");
+  await show(live(6, 10), 3, "entry link", "paneEnd", 10);
+  scroll.mockClear();
+  await show(live(1, 10), 3, "entry link", "paneEnd", 10);
+  expect(document.activeElement).toBe(entryElement(3));
+  // The jump up to the address's entry is a move up, as the browser reports it.
+  await readerMovesUp(400, true);
+  scroll.mockClear();
+  await show(live(1, 11), 3, "entry link", "paneEnd", 10);
+  expect(scroll).toHaveBeenCalledTimes(1);
+  expect(scroll.mock.contexts[0]).not.toBe(entryElement(3));
+});

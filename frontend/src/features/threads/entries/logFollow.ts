@@ -13,14 +13,18 @@ export type LogFollowPlace = "paneEnd" | "newestEntry" | "held";
  */
 export type LogFollow = { readonly mode: "following" } | { readonly mode: "released"; readonly atEnd: boolean };
 
-/** The reader moved the view up, asked for the end, or the view reached or left the end. */
-export type LogFollowEvent = "movedUp" | "followEnd" | "reachedEnd" | "leftEnd";
+/**
+ * The reader moved the view up, or down past the log's end into a waiting step below it (Sol r2), asked for the end, or
+ * the view reached or left the end.
+ */
+export type LogFollowEvent = "movedUp" | "movedPastEnd" | "followEnd" | "reachedEnd" | "leftEnd";
 
 export const FOLLOWING: LogFollow = { mode: "following" };
 
 export function nextLogFollow(follow: LogFollow, event: LogFollowEvent): LogFollow {
   switch (event) {
     case "movedUp":
+    case "movedPastEnd":
       return follow.mode === "released" ? follow : { mode: "released", atEnd: true };
     case "followEnd":
       return FOLLOWING;
@@ -40,15 +44,25 @@ export function atEndOf(pane: HTMLElement): boolean {
 }
 
 /**
- * Whether the view is at the end following keeps: the pane's own, or above a waiting step the log's end marker `end`
- * within the pane's view, which the step below keeps from the pane's end (Sol r1 P2-3).
+ * How far the log's end marker `end` lies below the bottom of what shows above the message box (`cover` px high): above a
+ * waiting step that is the end following keeps, not the pane's end below the step (Sol r1 P2-3, r2). Negative: the
+ * reader is below the log's end, in the step. `null` without the marker.
  */
-export function atFollowedEnd(pane: HTMLElement, end: HTMLElement | null, place: LogFollowPlace): boolean {
+function logEndOffset(pane: HTMLElement, end: HTMLElement | null, cover: number): number | null {
+  return end === null ? null : end.getBoundingClientRect().bottom - (pane.getBoundingClientRect().bottom - cover);
+}
+
+/** Whether the view is at the end following keeps, within T3 Code's band: the pane's own, or the log's (`logEndOffset`). */
+export function atFollowedEnd(pane: HTMLElement, end: HTMLElement | null, place: LogFollowPlace, cover: number): boolean {
   if (place !== "newestEntry") return atEndOf(pane);
-  if (end === null) return false;
-  const view = pane.getBoundingClientRect();
-  const bottom = end.getBoundingClientRect().bottom;
-  return bottom >= view.top && bottom <= view.bottom + END_BAND_PX;
+  const offset = logEndOffset(pane, end, cover);
+  return offset !== null && Math.abs(offset) <= END_BAND_PX;
+}
+
+/** Whether the reader moved down past the log's end into the waiting step below it, which ends following there. */
+export function pastLogEnd(pane: HTMLElement, end: HTMLElement | null, place: LogFollowPlace, cover: number): boolean {
+  const offset = place === "newestEntry" ? logEndOffset(pane, end, cover) : null;
+  return offset !== null && offset < -END_BAND_PX;
 }
 
 /** Where a pane is scrolled to, how tall its content is, and how much of it shows. */
