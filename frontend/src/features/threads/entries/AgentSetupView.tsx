@@ -70,13 +70,31 @@ export function AgentSetupSummary({ setup }: { setup: AgentSetupRecord }) {
  */
 export function TryWithDmwOnly({ turnStep }: { turnStep: TurnStep | null }) {
   const { t } = useTranslation();
-  const { threadId, overview } = useThreadContext();
-  const { state, submit } = useSubmission();
-  // One key per click: a retry after a network failure is the same request.
-  const [clientRequestId, setClientRequestId] = useState(newClientKey);
+  const { overview } = useThreadContext();
   const stepKey = turnStep?.stepKey ?? null;
   // Module C's decision for this viewer: the reply's request, or the step's run (W-22 slice 2).
   if (!(stepKey === null ? allows(overview.viewer, "request_reply") : allows(overview.viewer, "run_step", stepKey))) return null;
+  return <RequestAgain stepKey={stepKey} agentSetup="dmw_only" label={t("threads.turn.agentSetup.tryDmwOnly")} help={t("threads.turn.agentSetup.tryDmwOnlyHelp")} />;
+}
+
+/**
+ * Try again on the reply that failed (A3-3): module C names it as the target of a new reply
+ * request, which hands over the same messages, so nothing is written again. Never sent again
+ * on its own (T-11).
+ */
+export function TryReplyAgain({ requestEntry }: { requestEntry: number }) {
+  const { t } = useTranslation();
+  const { overview } = useThreadContext();
+  if (!allows(overview.viewer, "request_reply", String(requestEntry))) return null;
+  return <RequestAgain stepKey={null} agentSetup="extend" label={t("threads.current.tryAgain")} help={null} />;
+}
+
+/** Asks for the turn again: a step's run, or a reply. */
+function RequestAgain({ stepKey, agentSetup, label, help }: { stepKey: string | null; agentSetup: "extend" | "dmw_only"; label: string; help: string | null }) {
+  const { threadId } = useThreadContext();
+  const { state, submit } = useSubmission();
+  // One key per click: a retry after a network failure is the same request.
+  const [clientRequestId, setClientRequestId] = useState(newClientKey);
   return (
     <div className="space-y-1">
       <AppButton
@@ -86,14 +104,14 @@ export function TryWithDmwOnly({ turnStep }: { turnStep: TurnStep | null }) {
         disabled={state.status === "submitting"}
         onClick={() => {
           submit(async () => {
-            await requestTurn(threadId, { kind: stepKey === null ? "reply" : "step", stepKey, clientRequestId, agentSetup: "dmw_only" });
+            await requestTurn(threadId, { kind: stepKey === null ? "reply" : "step", stepKey, clientRequestId, agentSetup });
             setClientRequestId(newClientKey());
           });
         }}
       >
-        {t("threads.turn.agentSetup.tryDmwOnly")}
+        {label}
       </AppButton>
-      <p className="app-text-muted text-xs">{t("threads.turn.agentSetup.tryDmwOnlyHelp")}</p>
+      {help === null ? null : <p className="app-text-muted text-xs">{help}</p>}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
     </div>
   );

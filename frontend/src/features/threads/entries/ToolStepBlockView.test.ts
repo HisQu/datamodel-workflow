@@ -20,7 +20,7 @@ vi.mock("../page/threadPageContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useThreadContext: () => ({
     threadId: "fictional-thread",
-    overview: { projectId: "fictional-project" },
+    overview: { projectId: "fictional-project", viewer: { actions: [] } },
     highlightedEntry: context.highlightedEntry,
     openRuns: context.openRuns,
     turnProgress: context.turnProgress,

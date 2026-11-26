@@ -9,12 +9,12 @@ import { AgentSetupSummary } from "./AgentSetupView";
 import { entry, NO_USAGE } from "./logFixtures";
 import { TurnFinishedBody } from "./TurnEntries";
 
-const context = vi.hoisted(() => ({ mayReply: true }));
+const context = vi.hoisted((): { mayReply: boolean; failedReply: string | null } => ({ mayReply: true, failedReply: null }));
 vi.mock("../page/threadPageContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useThreadContext: () => ({
     threadId: "fictional-thread",
-    overview: { viewer: { actions: [{ action: "request_reply", target: null, refusal: context.mayReply ? null : "saved_not_host" }] } },
+    overview: { viewer: { actions: [{ action: "request_reply", target: context.failedReply, refusal: context.mayReply ? null : "saved_not_host" }] } },
   }),
 }));
 
@@ -71,6 +71,7 @@ const renderTurn = (payload: TurnFinishedPayload) =>
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   context.mayReply = true;
+  context.failedReply = null;
 });
 
 describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
@@ -90,5 +91,16 @@ describe("what an agent turn ran with (agent-profiles.md AP-3)", () => {
     expect(renderTurn(finished("failed", null))).not.toContain("Try with DMW only");
     context.mayReply = false;
     expect(renderTurn(finished("failed", extended))).not.toContain("Try with DMW only");
+  });
+
+  // Spec: usability audit A3-3 (the orchestrator's run-recovery brief, 26 Nov): the reply that failed offers Try again,
+  // which hands over the same message (module C names that reply as the target of a new reply request).
+  it("offers Try again on the failed reply module C names, and on no other turn", () => {
+    expect(renderTurn(finished("failed", null))).not.toContain("Try again");
+    context.failedReply = "1";
+    expect(renderTurn(finished("failed", null))).toContain("Try again");
+    expect(renderTurn({ ...finished("failed", null), request_entry: 5 })).not.toContain("Try again");
+    context.mayReply = false;
+    expect(renderTurn(finished("failed", null))).not.toContain("Try again");
   });
 });
