@@ -1,0 +1,33 @@
+{
+  "seed": "staged:tests.e2e.run_recovery_world",
+  "segments": [
+    {
+      "actions": [
+        {"drop": "/step-plans", "method": "POST"},
+        {"dump": true, "full": true, "goto": "@person", "shot": "plans-read-failed", "wait": 3000},
+        {"click": "Try again", "exact": true, "role": "button", "wait": 2000},
+        {"dump": true, "full": true, "shot": "person-asks", "wait": 500},
+        {
+          "fill": "The entry names a fictional abbey and its two granges.",
+          "selector": "section textarea"
+        },
+        {"full": true, "shot": "person-filled", "wait": 3000},
+        {"click": "Run", "exact": true, "role": "button", "wait": 3000},
+        {"dump": true, "full": true, "shot": "person-ran", "wait": 500},
+        {"dump": true, "full": true, "goto": "@reply", "shot": "reply-failed", "wait": 3000},
+        {"click": "Try again", "exact": true, "role": "button", "wait": 3000},
+        {"dump": true, "full": true, "shot": "reply-retried", "wait": 500}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"full": true, "goto": "@reply", "shot": "reply-failed-360", "wait": 3000}
+      ],
+      "as": "administrator",
+      "locale": "de-DE",
+      "width": 360
+    }
+  ]
+}
