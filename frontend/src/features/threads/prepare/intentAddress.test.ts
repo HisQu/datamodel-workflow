@@ -1,8 +1,12 @@
-import { expect, it } from "vitest";
+// @vitest-environment happy-dom
+import { beforeEach, expect, it } from "vitest";
 import { preparationPath, readPreparationAddress } from "./intentAddress";
 import type { ThreadIntent } from "./threadIntent";
 
 const searchOf = (path: string) => new URLSearchParams(path.slice(path.indexOf("?")));
+
+// Each case is its own tab: no draft kept by another case.
+beforeEach(() => { window.sessionStorage.clear(); });
 
 const INTENTS: readonly ThreadIntent[] = [
   {
@@ -54,4 +58,18 @@ it("goes back only to a path of this app", () => {
 it("reads an edit address written before ways had names as the edit by hand (F116)", () => {
   const saved = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "step", item: "step-1@a", name: "Annotate", byHand: true };
   expect(readPreparationAddress(new URLSearchParams({ intent: JSON.stringify(saved), request: "r" }))?.intent).toEqual({ kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "step", item: "step-1@a", name: "Annotate", way: "by_hand" });
+});
+
+// Spec: a form's unsaved draft never travels in the preparation's address (26 Nov, the orchestrator on Sol R3's
+// finding): a long draft still loads, and an address copied to another tab carries no draft.
+it("keeps a form's draft out of the address: this tab reads it back, another tab gets none", () => {
+  const draft = { kind: "artifact", name: "Fictional places", content: "x".repeat(20_000) };
+  const intent: ThreadIntent = { kind: "edit", projectId: "fictional-project", returnTo: null, itemKind: "artifact", item: "artifact-1@a", name: "Fictional places", way: "with_the_agent", draft };
+  const path = preparationPath({ intent, requestKey: "request-draft" });
+  expect(path).not.toContain("Fictional%20places%22%2C%22content");
+  expect(path.length).toBeLessThan(500);
+  expect(readPreparationAddress(searchOf(path))?.intent).toEqual(intent);
+  window.sessionStorage.clear();
+  const { draft: _carried, ...withoutDraft } = intent;
+  expect(readPreparationAddress(searchOf(path))?.intent).toEqual(withoutDraft);
 });
