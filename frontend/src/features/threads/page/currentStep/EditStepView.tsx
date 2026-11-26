@@ -28,10 +28,14 @@ export default function EditStepView({ entry, payload }: EditStepViewProps) {
   const edited = text === null ? null : parseEditedItem(text);
   const step = useMemo(
     () =>
-      answeringStep(async (changeSetId) => {
-        await answerWithChangeSet(threadId, entry.number, changeSetId, newClientKey());
-        return threadId;
-      }, threadId),
+      answeringStep(
+        async (changeSetId) => {
+          await answerWithChangeSet(threadId, entry.number, changeSetId, newClientKey());
+          return threadId;
+        },
+        threadId,
+        () => Promise.resolve({ threadId, entry: entry.number }),
+      ),
     [threadId, entry.number],
   );
   const commit = parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null;

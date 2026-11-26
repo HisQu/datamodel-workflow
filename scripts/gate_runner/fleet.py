@@ -158,6 +158,11 @@ def holding(ram_gb: int, containers: Sequence[Mapping[str, str | float]]) -> int
     return ram_gb + math.ceil(sum(float(each["memory_gb"]) for each in containers))
 
 
+def job_stem(unit: GateUnit) -> str:
+    """A unit's job id before its set's suffix: its lane and commit."""
+    return f"dmw-gate-{unit.label}-{unit.revision[:8]}"
+
+
 def job(
     unit: GateUnit,
     checkout: Path,
@@ -193,7 +198,7 @@ def job(
         "ram_gb": ram_gb,
     }
     spec: dict[str, object] = {
-        "id": f"dmw-gate-{unit.label}-{unit.revision[:8]}",
+        "id": job_stem(unit),
         "group": GROUP,
         "kind": kind,
         "priority": PRIORITY,

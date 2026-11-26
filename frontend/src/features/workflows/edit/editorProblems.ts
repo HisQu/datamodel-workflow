@@ -14,7 +14,8 @@ export interface EditorProblems {
   readonly byKey: ReadonlyMap<string, readonly string[]>;
   /** The bindings B refuses, as `<step key>.<slot>` (a problem at `steps.2.input_bindings.<slot>`): the inspector marks these, never by what its menu offers. */
   readonly refusedBindings: ReadonlySet<string>;
-  readonly general: readonly string[];
+  /** As module B found them, for the editor to word in the reader's language (`definitionProblemText`). */
+  readonly general: readonly DefinitionProblem[];
   readonly count: number;
 }
 
@@ -24,7 +25,7 @@ const OWN_TEXTS = /^(?:name|description|translations)(?:\.|$)/;
 export function editorProblems(draft: WorkflowContent, serverProblems: readonly DefinitionProblem[]): EditorProblems {
   const byKey = new Map<string, string[]>();
   const refusedBindings = new Set<string>();
-  const general: string[] = [];
+  const general: DefinitionProblem[] = [];
   const add = (key: string, message: string) => {
     const messages = byKey.get(key) ?? [];
     if (!messages.includes(message)) {
@@ -40,7 +41,7 @@ export function editorProblems(draft: WorkflowContent, serverProblems: readonly 
     if (OWN_TEXTS.test(path)) {
       atTexts += 1;
     } else if (key === undefined) {
-      general.push(problem.message);
+      general.push(problem);
     } else {
       add(key, problem.message);
       const slot = /^steps\.\d+\.input_bindings\.([^.]+)/.exec(path)?.[1];

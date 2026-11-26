@@ -66,6 +66,12 @@ from dmw.threads.domain.lifecycles import (
 )
 from dmw.threads.domain.maintained_rebuilds import MaintainedRebuild, RebuildState
 from dmw.threads.domain.message_entries import EntryMention, Mention
+from dmw.threads.domain.path_corrections import (
+    CORRECT_RESULT_TOOL,
+    CORRECTION_MESSAGES,
+    CORRECTION_REVIEW_ENTRY,
+    asking_messages,
+)
 from dmw.threads.domain.path_types import TurnExecutor
 from dmw.threads.domain.placements import (
     PERSON_PLACEMENT_EVENTS,
@@ -156,6 +162,7 @@ from dmw.threads.ports import (
 from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.prompt_parts import PromptPart, PromptParts
 from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
+from dmw.threads.preparation.talk_turns import correctable_review
 from dmw.threads.protocol.agent_program_messages import AgentProgramChoice
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
 from dmw.threads.protocol.capabilities import CapabilityReport
@@ -250,6 +257,9 @@ from dmw.threads.workflow_saving.planning import WorkflowPick
 from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, WorkflowSaving
 
 __all__ = [
+    "CORRECTION_MESSAGES",
+    "CORRECTION_REVIEW_ENTRY",
+    "CORRECT_RESULT_TOOL",
     "DMW_TOOLS",
     "FILE_SET_PAGE_ENTRIES",
     "PERSON_PLACEMENT_EVENTS",
@@ -449,9 +459,11 @@ __all__ = [
     "WorkspaceSourceMoved",
     "agent_unavailability",
     "api_route_unavailability",
+    "asking_messages",
     "build_server_keys",
     "build_threads_module",
     "check_call_line",
+    "correctable_review",
     "fill_call_line",
     "fork_refusal",
     "found_call_line",

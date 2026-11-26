@@ -112,10 +112,30 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "problem", problem: notLoggedIn }).technicalDetail).toBe("The agent is not logged in on the host's PC.");
   });
 
+  // Spec: CN-11 and F133: a turn stopped at its time limit names that limit and what to do; an older record, without
+  // the limit, keeps the general words.
+  it("names the time limit a turn ran past, where its record has it", () => {
+    const limited = { ...problem("turn_timed_out", 504), details: { timeout_seconds: 600 } };
+    expect(describeUiError({ kind: "problem", problem: limited })).toMatchObject({ messageKey: "errors.problem.turn_timed_out.messageWithLimit", messageValues: { seconds: 600 } });
+    expect(describeUiError({ kind: "problem", problem: problem("turn_timed_out", 504) }).messageKey).toBe("errors.problem.turn_timed_out.message");
+  });
+
   it("offers a retry when the server is unreachable, not when an address is wrong", () => {
     expect(describeUiError({ kind: "serverUnreachable" }).retryable).toBe(true);
     expect(describeUiError({ kind: "invalidAddress", address: "/x" }).retryable).toBe(false);
   });
+});
+
+// Spec: review of E3 round 3 (5): a Workflow saved as new under a held name is refused in the reader's language, naming the
+// held Workflow from the refusal's details; the server's English sentence stays folded behind Details.
+it("names the Workflow holding the name from the refusal's details, the English sentence folded", () => {
+  const held = { ...problem("definition_invalid", 422), detail: "The name is held by own@1.", details: { rule: "workflow_name_held", name: "Straße lesen", workflow: "own@1" } };
+  expect(describeUiError({ kind: "problem", problem: held })).toMatchObject({
+    messageKey: "errors.problem.definition_invalid.reasons.workflow_name_held.message",
+    messageValues: { name: "Straße lesen" },
+    technicalDetailFolded: true,
+  });
+  expect(englishErrors.problem.definition_invalid.reasons.workflow_name_held.message).toContain("{{name}}");
 });
 
 describe("a tool that failed (tool_failed, round-B release test)", () => {

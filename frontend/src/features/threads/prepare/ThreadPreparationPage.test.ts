@@ -40,10 +40,12 @@ vi.mock("../../../api/threads/threadsApi", async () => ({
   forkThread: vi.fn(),
 }));
 // The server allows each start these fictional Workflows ask for.
-vi.mock("../../../api/threads/startDecisionApi", async () => {
+vi.mock("../../../api/threads/startDecisionApi", async (original) => {
   const { ALLOWED } = await import("../../../api/access/decisionFixtures");
-  return { readStartDecision: () => Promise.resolve(ALLOWED) };
+  return { ...await original<object>(), readStartDecision: () => Promise.resolve(ALLOWED) };
 });
+// Nothing holds the fictional project's Runs.
+vi.mock("../../../api/threads/startHoldApi", () => ({ readStartHold: () => Promise.resolve(null) }));
 vi.mock("../../../api/content/processTermWords", async (original) => ({ ...await original(), requireProcessTerms: () => Promise.resolve() }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn(), onThreadListChanged: () => () => undefined }));
 vi.mock("../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "cs-1" }) }));
@@ -140,7 +142,7 @@ it("starts on the model version the intent names, not the newest", async () => {
 it("asks the agent in a free Thread: the prepared message is sent once the Thread exists", async () => {
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
   await act(async () => {
-    button("threads.prepare.run.start").click();
+    button("threads.prepare.author.startAgent").click();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: null, clientRequestId: "request-1" }));

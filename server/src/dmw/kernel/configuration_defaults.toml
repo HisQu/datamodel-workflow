@@ -147,7 +147,12 @@ creator_curates = true
 # Installation, with a reason. merge_rules: whether an author's own curator coverage counts
 # for a merge, per kind of change and the author's project role (ADR-0028): "allowed",
 # "only_without_other_curator", "only_when_alone" (while the project has one member) or
-# "never". Today only the executable row is applied (four eyes on tools, reviews.md R-2).
+# "never". Applied today: the executable row (four eyes on tools, reviews.md R-2), and the
+# process row for an author's own routine work on Workflows, steps and artifacts, which their
+# merge then covers without curating unless someone else curates that item by an item-specific
+# assignment (Johannes, 25 Nov, F-A: "Yes ofc that is minimum!"; built provisionally,
+# awaiting acceptance). An existing project moves to the process row's new value once, where nobody
+# set it by hand (G, permission_defaults_2026_11_25).
 [accounts.project_defaults]
 new_member_role = "contributor"
 personal_skills_in_shared_threads = true
@@ -161,7 +166,7 @@ installation_merges_system_changes = true
 
 [accounts.project_defaults.merge_rules]
 editorial = { contributor = "allowed", project_administrator = "allowed" }
-process = { contributor = "only_without_other_curator", project_administrator = "only_without_other_curator" }
+process = { contributor = "allowed", project_administrator = "allowed" }
 data_model = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
 executable = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
 governance = { contributor = "only_when_alone", project_administrator = "only_when_alone" }

@@ -44,7 +44,8 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
       <div className="space-y-1">
         <p className="flex flex-wrap gap-2">
           <Chip>{itemKindText(item.kind, t)}</Chip>
-          <Chip>{t(`reviews.curation.changes.${CHANGE_WORD[item.change]}`)}</Chip>
+          {/* The project's own version of a library item changes that item, though its file is new (D7). */}
+          <Chip>{t(`reviews.curation.changes.${item.librarySource === null ? CHANGE_WORD[item.change] : "changed"}`)}</Chip>
         </p>
         <p className="text-base [overflow-wrap:anywhere]">{item.name}</p>
       </div>

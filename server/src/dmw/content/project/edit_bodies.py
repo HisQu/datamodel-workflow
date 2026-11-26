@@ -18,6 +18,7 @@ from dmw.content.project.edit_operations import (
     PatchRdfItem,
     RemoveItem,
     ReplaceItem,
+    SaveIntent,
 )
 from dmw.content.project.item_contents import ItemContent
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -33,6 +34,14 @@ class _Body(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+_INTENT_DESCRIPTION = (
+    "For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as "
+    "that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with "
+    "`definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds "
+    "ignore it."
+)
+
+
 class CreateItemBody(_Body):
     """A new item with this content."""
 
@@ -43,11 +52,13 @@ class CreateItemBody(_Body):
         description="An item ID the caller chose, so a definition in the same commit can pin "
         "the item (reviews.md R-8); it must be new. Omit it to get a generated one.",
     )
+    intent: SaveIntent = Field(default=SaveIntent.CONTINUE, description=_INTENT_DESCRIPTION)
 
     def to_edit(self) -> ItemEdit:
         return CreateItem(
             content=self.content,
             item_id=ItemId.parse(self.item_id) if self.item_id is not None else None,
+            intent=self.intent,
         )
 
 
@@ -131,6 +142,7 @@ class DeriveItemBody(_Body):
         description="An item ID the caller chose for the copy, so it can read it back; it "
         "must be new. Omit it to get a generated one.",
     )
+    intent: SaveIntent = Field(default=SaveIntent.CONTINUE, description=_INTENT_DESCRIPTION)
 
     def to_edit(self) -> DeriveItem:
         return DeriveItem(
@@ -138,6 +150,7 @@ class DeriveItemBody(_Body):
             content=self.content,
             within=VersionRef.parse(self.within) if self.within is not None else None,
             item_id=ItemId.parse(self.item_id) if self.item_id is not None else None,
+            intent=self.intent,
         )
 
 

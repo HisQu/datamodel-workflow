@@ -19,6 +19,7 @@ vi.mock("../../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn
 vi.mock("../../../processAuthoring/draft/authoringOptions", () => ({ useAuthoringOptions: () => ({ state: { status: "loaded", value: {} }, reload: vi.fn() }) }));
 vi.mock("../../../workflows/edit/WorkflowEditMode", () => ({ default: () => null }));
 vi.mock("../../data/useThreadProcess", () => ({ useThreadProcess: () => ({ state: { status: "loading" }, reload: vi.fn() }) }));
+vi.mock("../../../processAuthoring/draft/CopyDestination", () => ({ default: () => null }));
 // The form saves through AddToChangeSet, through the step it is shown in.
 vi.mock("../../../processAuthoring/ItemEditForm", () => ({
   default: function SavingForm() {

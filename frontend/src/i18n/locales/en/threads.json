@@ -74,6 +74,16 @@
       "choose": "Choose…",
       "chooseFor": "Choose an item for {{name}}",
       "chooseSearch": "Find an item in the library",
+      "limits": {
+        "atLeast": "At least {{minimum}}",
+        "atMost": "At most {{maximum}}",
+        "between": "From {{minimum}} to {{maximum}}"
+      },
+      "notNumber": {
+        "integer": "Enter a whole number, such as 5.",
+        "number": "Enter a number, such as 2.5."
+      },
+      "notTyped": "An earlier step's result fills it; it can't be typed here.",
       "optional": "optional",
       "required": "required",
       "reset": "Reset",
@@ -85,6 +95,9 @@
     },
     "label": "Current step",
     "newStep": "New step…",
+    "noOutput": "This attempt finished without the step's result. Try again, or change the step.",
+    "noOutputStopped": "This attempt stopped before it gave the step's result; its turn above says why. Try again, or change the step.",
+    "planReadFailed": "The plan for these values couldn't be read",
     "recoveryStep": "Use a recovery step…",
     "retryNotRunning": "This Run isn't running on a PC. Choose where it runs first.",
     "run": "Run",
@@ -95,6 +108,7 @@
     "runTakeOver": "Only {{host}} can run these steps. Take over this Run to run them yourself.",
     "seeWhy": "See why in the log",
     "skip": "Skip",
+    "stopped": "This attempt was stopped before it finished. Nothing is tried again on its own.",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
@@ -104,6 +118,7 @@
     "agentOf": "{{name}}'s agent",
     "copyReference": "Copy reference {{reference}}",
     "forkHere": "Fork at entry #{{number}}",
+    "item": "an item",
     "system": "DMW",
     "waitsForSender": "Waits until {{name}} takes over and runs it on their own agent.",
     "waitsForYou": "Waits until this Run runs on your PC and your own agent runs it."
@@ -142,9 +157,11 @@
       "send_back": "{{by}} sent the change set back."
     },
     "problem": "Problem",
-    "settingsChanged": "settings changed: runs with {{route}}, profile {{profile}}.",
+    "settingsChanged": "{{user}} changed the settings: runs with {{route}}.",
+    "settingsChanged_you": "You changed the settings: runs with {{route}}.",
     "started": "Started “{{title}}”",
     "titleChanged": "{{user}} renamed the Run to “{{title}}”.",
+    "titleChanged_you": "You renamed the Run to “{{title}}”.",
     "withSomeWorkflow": "with a process schema.",
     "withWorkflow": "with process schema “{{workflow}}”.",
     "workflow": {
@@ -503,7 +520,11 @@
     "elseDefault": "If it gives nothing: {{value}}",
     "gaveNothing": "“{{step}}” gave nothing, so the default applies",
     "list": "{{first}} and {{last}}",
-    "parts": {"notFilled": "Not filled yet"},
+    "parts": {
+      "examples_one": "{{count}} example the agent receives",
+      "examples_other": "{{count}} examples the agent receives",
+      "notFilled": "Not filled yet"
+    },
     "producer": {
       "failed": "“{{step}}” failed and needs another try",
       "input": "“{{step}}” waits for an answer",
@@ -516,7 +537,11 @@
       "waitingForApproval": "“{{step}}” waits for its tool’s approval",
       "waits": "“{{step}}” waits for {{steps}}"
     },
-    "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
+    "prompt": {
+      "filled": "As it will be sent",
+      "label": "Prompt",
+      "source": "Prewritten in the step."
+    },
     "reasons": {
       "abstract_workflow": "This process schema is used only inside a process schema that fills its abstract steps",
       "does_not_resolve": "The process schema’s steps do not resolve",
@@ -542,6 +567,7 @@
       "context": "From this Run",
       "handed_on": "Handed on unreviewed from “{{step}}”",
       "missing": "Enter a value",
+      "missingChoice": "Choose a value",
       "missingFromThread": "Not set for this Run",
       "projectRole": "The project's {{role}}",
       "run_value": "Entered for this run",
@@ -565,12 +591,15 @@
       "byHandHint": "Open the item's form here. Saving proposes a change set for review.",
       "byHandNote": "The form opens in this pane.",
       "byHandThread": "Fill in the form, then submit it for review.",
+      "copyTo": "Copy to {{project}}",
       "editTitle": "Improve: {{name}}",
       "how": "How",
       "message": "First message",
       "messageHint": "Sent as the Run's first message.",
       "newTitle": "New: {{name}}",
-      "openForm": "Open the form"
+      "noEditWorkflow": "This project’s DMW basis has no “Edit an item” process schema, so this item can’t be edited by hand here. The agent can propose your change instead, as a project copy in “{{project}}” for review. Hand editing returns once the project takes a DMW basis that has the process schema.",
+      "openForm": "Open the form",
+      "startAgent": "Start with the agent"
     },
     "documents": {
       "chosen_one": "{{count}} document",
@@ -594,6 +623,15 @@
       "beforeStep": "Before “{{step}}” (entry #{{entry}})",
       "point": "Fork from",
       "pointHint": "Keep the history before the step’s latest attempt and run the step again in the fork."
+    },
+    "hold": {
+      "changeSet": "Open the update's change set",
+      "curators": "Its curators first change these items to the new terms: {{items}}. Until then, only a Run that edits one of them starts here.",
+      "move": "New Runs start here once the update's change set has merged.",
+      "moveForCurators": "New Runs start here once the project's curators have merged the update's change set.",
+      "recheck": "Check again",
+      "start": "Runs wait for the process ontology update.",
+      "title": "This project waits for the DMW process ontology update"
     },
     "invalidBody": "This address doesn't say what to start. Start again from the document, the process schema or the Runs list.",
     "invalidTitle": "Nothing to prepare",
@@ -657,6 +695,8 @@
       "author": "Make a new item",
       "batch": "Run on many documents",
       "edit": "Work on an item",
+      "editCopy": "Copy into {{project}}: {{name}}",
+      "editNamed": "Change {{name}}",
       "fork": "Fork this Run",
       "import": "Import documents",
       "memory": "Keep as memory",
@@ -721,7 +761,8 @@
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "routeNotReady": {
     "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
-    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there."
+    "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there.",
+    "permission_mode_unavailable": "{{agent}} no longer offers the permission mode chosen for it on {{pc}}, so it doesn't run. Choose one of its current modes there."
   },
   "runGraph": {
     "count": {
@@ -995,8 +1036,6 @@
   },
   "turn": {
     "agent": "Agent",
-    "agentOnly": "agent {{agent}}",
-    "agentRoute": "agent {{agent}}, {{model}}",
     "agentSetup": {
       "counts": "{{skills}}, {{servers}}, {{files}}",
       "digest": "Setup digest",
@@ -1022,7 +1061,6 @@
       "tryDmwOnlyHelp": "Runs this again without your own instructions, skills, MCP servers and plugins, to see whether they caused the failure."
     },
     "answers": "Answers request",
-    "apiRoute": "API {{route}}, {{model}}",
     "askedAgent": "Asked the agent: {{what}}",
     "basedOn": "Input reflects up to",
     "capabilitiesUnknown": "DMW did not know the LLM's {{capabilities}} when this turn started; it ran anyway.",
@@ -1031,6 +1069,7 @@
     "defaultModel": "the agent's default LLM",
     "details": "Details",
     "downloadRequest": "Download the request as text",
+    "incomplete": "Incomplete answer",
     "inputPurposes": {
       "agent_instructions": "Agent instructions",
       "history_preamble": "History so far",
@@ -1055,6 +1094,11 @@
       "fresh": "fresh",
       "isolated": "isolated",
       "resume": "resumed"
+    },
+    "stopReasons": {
+      "max_tokens": "The agent stopped at its LLM's output limit before it finished its answer. Run it again with less to do at once, or with an LLM that writes longer answers.",
+      "max_turn_requests": "The agent stopped at its limit of LLM requests for one turn before it finished. Run it again, or give it less to do at once.",
+      "refusal": "The LLM refused to answer. Change the request, or run it with another LLM."
     },
     "talkContinuations": {
       "rebuilt": "The agent's session couldn't be continued; it was given the earlier exchange instead.",

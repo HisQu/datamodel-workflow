@@ -34,6 +34,7 @@ from dmw.api.mcp.tools.reference_vocabularies import (
     ReadReferenceConcept,
     SearchReferenceVocabularies,
 )
+from dmw.api.mcp.tools.result_corrections import CorrectReviewedResult
 from dmw.api.mcp.tools.term_reads import FindTermUsage, ReadTermCards
 from dmw.api.mcp.tools.threads import ReadThreadEntries, SearchThreads
 
@@ -83,6 +84,7 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
             ResubmitChangeSet(),
             SubmitAnnotations(),
             SubmitInstanceData(),
+            CorrectReviewedResult(),
             ProposeTermCandidates(),
         )
     }

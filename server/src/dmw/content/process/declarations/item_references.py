@@ -76,6 +76,17 @@ def named_version(element: JsonValue, *, texts_are_references: bool) -> VersionR
     return None
 
 
+def as_picked(declaration: InputDeclaration, value: JsonValue, types: TypeModel) -> JsonValue:
+    """An item value the server read in for an input of one item, as the version reference
+    it names, which a person picks and the server reads again in its place
+    (`picked_reference`, #230/#231 review R2-07); any other value as it is: a list of items,
+    which fits as it is, and an item where its reference would fit as text instead."""
+    named = picked_reference(declaration, value, types) if isinstance(value, dict) else None
+    if named is None or picked_reference(declaration, str(named), types) is None:
+        return value
+    return str(named)
+
+
 def _takes_many_items(declaration: InputDeclaration, types: TypeModel) -> bool:
     return any(
         reference.many

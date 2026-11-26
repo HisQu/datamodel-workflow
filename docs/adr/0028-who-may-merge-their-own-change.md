@@ -261,6 +261,39 @@ status ends with this ADR. Whose review a seeded item carries stays Q-138.
 - Only the enforced row (tools and skills with code) shows on screen until ADR-0026 slice 2
   classifies every change.
 
+## Amendment (25 Nov 2026): members merge their own routine process work
+
+- Status: Johannes's decisions of 25 Nov 15:16, in his words
+  ([his answers](../sources/johannes-intent-2026-10-27-frontend.md#his-answers-to-the-waiting-decisions-25-nov-1516)).
+  F-A: "Yes ofc that is minimum!" G: "No in this case we do apply those to RG unless someone set
+  that manually different!" Context, 24 Nov: "we need to stop being so aggressive on nobody being
+  actually able to use our platform". Where his words leave the boundary open, the reading below is
+  the orchestrator's, **built provisionally, awaiting acceptance**.
+- **D1, own-change coverage.** An author of a change set who may propose changes in the project
+  now covers, by merging it, the touched items that are their routine process work, without
+  curating them: Workflows, steps and artifacts whose every changed file is an `editorial` or
+  `process` change (D2), each side of it of a routine class. A removed item, a file that does not
+  parse as the item's definition, every other kind and every other class are never routine, so
+  tools, skills, the data model, lifecycle changes and bindings keep their curators. Only a merge
+  counts own work; approvals and marks record curation alone. Coverage by curation is unchanged.
+- **D3, the `process` row** decides that coverage for every routine item, in the author's column,
+  and nothing else changes in what a curator's own coverage counts for. Its default becomes
+  `allowed` for both columns.
+- **Protected shared items.** An item someone else curates by an item-specific curator assignment
+  is kept for that curator, whatever the row says. Kind-wide curation (a group with Curate) does not
+  protect an item: in a team project every kind has a curator, so it would keep everything.
+- **Narrow alternative, not built:** count only the items the change set adds as the author's own.
+  It is the cheapest certain reading of "their own"; DMW records no creator per item, so an existing
+  item's author cannot be read from the data.
+- **Existing projects (G).** A one-time start-up step moves the `process` row from
+  `only_without_other_curator` to `allowed`, column by column, in the installation's defaults for
+  new projects and in every project, where every record of that history kept the old value. A value
+  any record holds otherwise counts as set by hand and stays. Each move is an ordinary rules record
+  by the installation's account with his words as the reason. A first start only marks it.
+- The Rules tab shows the `process` row beside the executable one.
+- Not yet: the merge record's `self_merged_items` (D5) and a required reason when no one else
+  approved (D6, R-b).
+
 ## Decisions for Johannes
 
 1. **ADR-0028-Q1 · Where the setting lives.** **Recommend S-a**, a project setting in

@@ -614,8 +614,13 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   needs a second reviewer, from that row's value in their column. A member of the
   project's Administrators group is in the project administrator column, everyone else in
   the contributor one (ADR-0028-D3). `only_without_other_curator` reads as
-  `only_when_alone`, which counts the people with View in the project. The other six rows
-  are not applied. The API hands B that answer, and B asks it of every author whose
+  `only_when_alone`, which counts the people with View in the project. Since 25 Nov the
+  `process` row also decides own work (ADR-0028 amendment of 25 Nov, F-A, built
+  provisionally): A answers `own_work_rule(project)` per author and item, from that row in
+  the author's column and whether someone else curates the item; an item-specific curator
+  assignment held by someone else keeps the item for them whatever the row says. Its default
+  is `allowed`; a one-time start-up step moved existing projects where nobody set the row by
+  hand (G, `permission_defaults_2026_11_25`). The other five rows are not applied. The API hands B that answer, and B asks it of every author whose
   coverage it counts, the merger included. This replaces the installation's former
   `[content.reviews] executable_items_require_second_reviewer`. **Seam:** slice 2 asks A
   for the project's `merge_rules` and the author's column per touched item.

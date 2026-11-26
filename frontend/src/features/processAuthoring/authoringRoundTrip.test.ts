@@ -27,6 +27,8 @@ vi.mock("./draft/FieldProblems", () => ({ default: () => null }));
 vi.mock("./similar/SimilarItemsPanel", () => ({ default: (props: Record<string, unknown>) => { observed.similar = props; return null; } }));
 vi.mock("./steps/AgentStepBehaviour", () => ({ default: () => null }));
 vi.mock("./steps/ToolStepFields", () => ({ default: () => null }));
+// The edited item is the project's own: it is replaced, not copied (`GET /content/items/{ref}/projects`).
+vi.mock("../../api/content/itemsApi", async (original) => ({ ...await original(), readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["fictional-project"], ownProjectId: "fictional-project" }) }));
 vi.mock("./draft/AddToChangeSet", () => ({ default: (props: { commits: () => readonly CommitBuilder[] }) => { observed.commits = props.commits; return null; } }));
 
 const ITEM_ID = "0192f0e2-aaaa-7000-8000-000000000001";
@@ -123,7 +125,7 @@ describe("authoring round trips", () => {
     // A create without an ID gets a new one from the server each time.
     const firstId = first?.operation === "create" ? first.item_id : null;
     expect(firstId).toBeTypeOf("string");
-    expect(second).toEqual({ operation: "create", item_id: firstId, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
+    expect(second).toEqual({ operation: "create", intent: "new", item_id: firstId, content: { kind: "label_list", name: "Fictional letter labels", description: "For fictional letters.", labels: [] } });
   });
 
   it("keeps label-list metadata when editing its description", async () => {

@@ -47,6 +47,20 @@ export interface LoadedProcess {
   readonly catalogue: ProcessCatalogue;
 }
 
+/** What a new Workflow pins before its first step: nothing. */
+export const EMPTY_PROCESS_CATALOGUE: ProcessCatalogue = {
+  workflows: new Map(),
+  steps: new Map(),
+  tools: new Map(),
+  artifacts: new Map(),
+  namedItems: new Map(),
+  itemCounts: null,
+  declaredProducers: new Map(),
+  selectorValueKinds: new Map(),
+  versions: new Map(),
+  bindings: null,
+};
+
 /** A guard against runaway item reads, the root and tools included; a seed Workflow needs a few dozen. */
 export const MAXIMUM_PROCESS_READS = 200;
 

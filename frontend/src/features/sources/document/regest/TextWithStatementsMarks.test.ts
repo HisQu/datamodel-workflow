@@ -13,7 +13,7 @@ vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ se
 vi.mock("../../../../api/content/itemsApi", () => ({ getRoleItem: readRole }));
 vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
-vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
+vi.mock("../../../chatReferences", async (original) => ({ ...await original(), SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
 
 // A fictional single-line font for the measured lanes.
 beforeEach(() => {

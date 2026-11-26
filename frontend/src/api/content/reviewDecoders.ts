@@ -106,6 +106,8 @@ export interface ItemChange {
   readonly newReference: string | null;
   readonly triples: TripleChanges | null;
   readonly changedFields: readonly string[] | null;
+  /** For an added Workflow or step that is the project's own version of a library item (ADR-0037 D7): that library version, which `changedFields` compares with. */
+  readonly librarySource: string | null;
 }
 
 /** What a reasoning check ran, as the engine names it (checks.md): a pass shows no more. */
@@ -293,6 +295,7 @@ function readItemChange(value: unknown): ItemChange {
             touchedTerms: readStringList(triples, "touched_terms"),
           },
     changedFields: item["changed_fields"] === null ? null : readStringList(item, "changed_fields"),
+    librarySource: readNullableString(item, "library_source"),
   };
 }
 

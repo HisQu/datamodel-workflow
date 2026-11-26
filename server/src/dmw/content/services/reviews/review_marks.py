@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.candidates.model import CandidateState
 from dmw.content.discussions.model import DiscussionSubject, SubjectKind
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.library_edits import library_edits
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.bulk import bulk_mark_refusals
 from dmw.content.reviews.marks import (
@@ -32,6 +33,7 @@ from dmw.content.reviews.units import (
 )
 from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.project_libraries import library_blob_reader_at
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
@@ -148,12 +150,21 @@ class ReviewMarkService:
             base_files = {f.location: f.file.blob for f in list_item_files(store, versions.base)}
             head_files = {f.location: f.file.blob for f in list_item_files(store, versions.head)}
             touched = set(touched_items(store, versions.base, versions.head))
+            copies = library_edits(
+                store,
+                base=versions.base,
+                head=versions.head,
+                added=[item for item in touched if item not in base_files and item in head_files],
+                read_library_blob_at=library_blob_reader_at(self._context, collection_id, store),
+            )
             modules: list[ModuleDiff] = []
             others: list[OtherItemChange] = []
             for item in touched:
                 old, new = base_files.get(item), head_files.get(item)
                 if item.kind is not ProjectItemKind.ONTOLOGY_MODULE:
-                    others.append(OtherItemChange(item=item, old=old, new=new))
+                    # The project's own version of a library item changes that item (D7).
+                    copy = old is None and new is not None and item in copies
+                    others.append(OtherItemChange(item=item, old=old, new=new, library_copy=copy))
                     continue
                 old_triples = (
                     codec.parse(required_blob(store, old)).graph.triples if old else frozenset()

@@ -26,6 +26,7 @@ from dmw.threads.domain.workflow_event_entries import (
     WorkflowEventKind,
     WorkflowEventPayload,
 )
+from dmw.threads.preparation.retry_basis import NOTHING_RETRIED
 from dmw.threads.preparation.wiring_facts import person_inputs
 from tests.content.fictional_definitions import REVIEW_STEP
 from tests.threads.log_builder import OUTLINE, WORKFLOW, LogBuilder
@@ -125,7 +126,7 @@ def test_the_left_workflows_outputs_move_aside_so_a_shared_step_key_reads_nothin
     # Nothing runs by itself: the person runs the new first step (T-7, F100), giving what
     # it checks, as nothing was carried in.
     assert not view.step_progress["check"].automatic_eligible
-    asked = person_inputs(SWITCHED.planner, view)
+    asked = person_inputs(SWITCHED.planner, view, NOTHING_RETRIED)
     assert asked["check"] == frozenset({"annotations"})
     assert decide(view, OTHER, asked, serves_participants=False) == NOTHING
 
@@ -158,7 +159,7 @@ def test_the_named_output_fills_the_input_of_the_workflow_switched_to() -> None:
         )
     )
     running = fold_path(log.entries, OTHER, first_own_number=1)
-    asked = person_inputs(SWITCHED.planner, running)
+    asked = person_inputs(SWITCHED.planner, running, NOTHING_RETRIED)
     assert asked["check"] == frozenset()
     decision = decide(running, OTHER, asked, serves_participants=False)
     assert getattr(decision, "step_key", None) == "check"

@@ -1,5 +1,7 @@
 import { createContext } from "react";
+import { proposeItemEdits, type ItemEdit } from "../../../api/content/changeSetsApi";
 import { getReview } from "../../../api/content/reviewsApi";
+import { toUiError } from "../../../errors/uiError";
 import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from "../../changeSets/changeSetChoice";
 
 /**
@@ -10,7 +12,9 @@ import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from "../
 export type StepSave =
   | { readonly kind: "nothingToChange" }
   | { readonly kind: "answered"; readonly changeSetId: string; readonly threadId: string }
-  | { readonly kind: "committed"; readonly changeSetId: string };
+  | { readonly kind: "committed"; readonly changeSetId: string }
+  /** The edit step was answered before, such as from another tab: its Run reviews that save, and nothing was written now. */
+  | { readonly kind: "savedBefore"; readonly threadId: string };
 
 /**
  * An editor shown as the "Edit an item" step's view (ADR-0031 D2): saving commits the edits
@@ -29,25 +33,86 @@ export interface ChangeSetStep {
  * change set. An open change set chosen for the edit that a Thread already reviews takes the
  * edit into that Thread's review, since a change set has one review subject (ADR-0026 D3):
  * the step then answers nothing. A save whose answer failed made its change set, so the next
- * save commits into it and answers with it, never a second one.
+ * save commits into it and answers with it, never a second one. `before` runs ahead of the
+ * commit, such as starting the step's Thread, so a save that can't be answered commits nothing;
+ * it names the step the change set answers, whose key a new change set is proposed under, so a
+ * save tried again after its proposal's response was lost finds that change set instead of
+ * opening a second one in the same Run (review of E3 round 2). A proposal whose answer was lost
+ * is recovered first, as it was sent, whatever draft or destination the save now has: the draft
+ * saved now goes into that change set, so a revised draft is never reported saved while the
+ * proposal holds the first, and no first proposal stays behind (review of E3 round 3). A step
+ * answered before, from another tab, writes nothing. `memory` keeps this across the step's
+ * rebuilds, such as a language switch.
  */
-export function answeringStep(answer: (changeSetId: string) => Promise<string>, shownIn: string | null): ChangeSetStep {
-  let unanswered: string | null = null;
+export function answeringStep(
+  answer: (changeSetId: string) => Promise<string>,
+  shownIn: string | null,
+  before: () => Promise<AnsweredStep | SavedBefore | null> = () => Promise.resolve(null),
+  memory: StepMemory = { unanswered: null, lost: null },
+): ChangeSetStep {
   return {
     shownIn,
     save: async (projectId, choice, builders) => {
+      if (memory.unanswered === null && memory.lost !== null) {
+        const { key, title, edits } = memory.lost;
+        const recovered = await proposeItemEdits(projectId, title, edits, key);
+        memory.lost = null;
+        if (recovered.kind === "proposed") memory.unanswered = recovered.changeSetId;
+      }
+      const unanswered = memory.unanswered;
       const target: ChangeSetChoice = unanswered === null ? choice : { kind: "existing", changeSetId: unanswered };
       const reviewedIn = unanswered === null && target.kind === "existing" ? ((await getReview(target.changeSetId)).reviewSubject?.threadId ?? null) : null;
-      const outcome = await commitToChangeSet(projectId, target, builders);
+      const started = unanswered === null && (reviewedIn === null || reviewedIn === shownIn) ? await before() : null;
+      if (started !== null && "savedBefore" in started) return { kind: "savedBefore", threadId: started.threadId };
+      const key = started === null ? undefined : proposalKey(started);
+      const sent: { edits: readonly ItemEdit[] | null } = { edits: null };
+      const recorded = target.kind === "new" ? builders.map((build, index): CommitBuilder => (index > 0 ? build : async (head) => {
+        const edits = await build(head);
+        sent.edits = edits;
+        return edits;
+      })) : builders;
+      let outcome;
+      try {
+        outcome = await commitToChangeSet(projectId, target, recorded, key);
+      } catch (caught) {
+        // No answer at all, or the server's own failure: the proposal may stand, so the next save recovers it first.
+        const failure = toUiError(caught);
+        const unknown = failure.kind !== "problem" || failure.problem.status >= 500;
+        if (unknown && key !== undefined && sent.edits !== null && target.kind === "new") memory.lost = { key, title: target.title, edits: sent.edits };
+        throw caught;
+      }
       const changeSetId = outcome.kind === "proposed" ? outcome.changeSetId : unanswered;
       if (changeSetId === null) return { kind: "nothingToChange" };
       if (reviewedIn !== null && reviewedIn !== shownIn) return { kind: "answered", changeSetId, threadId: reviewedIn };
-      unanswered = changeSetId;
+      memory.unanswered = changeSetId;
       const threadId = await answer(changeSetId);
-      unanswered = null;
+      memory.unanswered = null;
       return { kind: "answered", changeSetId, threadId };
     },
   };
+}
+
+/** A step's save state across its rebuilds: a change set its answer still waits for, and a proposal whose answer was lost. */
+export interface StepMemory {
+  unanswered: string | null;
+  lost: { readonly key: string; readonly title: string; readonly edits: readonly ItemEdit[] } | null;
+}
+
+/** The edit was saved before: the Run waits on a later step than its edit request. */
+export interface SavedBefore {
+  readonly savedBefore: true;
+  readonly threadId: string;
+}
+
+/** The edit step a save answers: its Thread and the entry that asks it. */
+export interface AnsweredStep {
+  readonly threadId: string;
+  readonly entry: number;
+}
+
+/** The retry key of the one change set an edit step is answered with. */
+export function proposalKey(step: AnsweredStep): string {
+  return `edit-step-${step.threadId}-${String(step.entry)}`;
 }
 
 /**

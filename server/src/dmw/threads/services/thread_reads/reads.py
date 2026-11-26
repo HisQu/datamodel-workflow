@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.public.process import StepPlan
+    from dmw.content.public.services import StartHold
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.threads.domain.capability_basis import RouteUnavailability
     from dmw.threads.domain.entries import ThreadEntry
@@ -210,13 +211,14 @@ class ThreadReads:
         their behalf (ADR-0032 D7; Johannes, 27 Oct, point 8); an agent step with the route
         it runs on (F106). `values`: a run's values for `step_key`'s inputs, by name, as a
         run would take them over the start's. None for a free Thread."""
-        view = (await self._context.runner.load(thread_id)).view
+        loaded = await self._context.runner.load(thread_id)
+        view = loaded.view
         if view.workflow is None:
             return ()
         plans = await self._context.content.process_contracts.step_plans(
             CollectionVersionRef.parse(view.bindings.content_version),
             VersionRef.parse(view.workflow),
-            with_run_values(wiring_facts(view, previews=True), step_key, values),
+            with_run_values(wiring_facts(view, loaded.retried, previews=True), step_key, values),
         )
         return tuple(
             ThreadStepPlan(
@@ -302,6 +304,10 @@ class ThreadReads:
         return await self._context.storage.threads.recent_workflow_items(
             project_id, among, limit=min(max(limit, 1), RECENT_WORKFLOWS_LIMIT)
         )
+
+    async def start_hold(self, project_id: ProjectId) -> StartHold | None:
+        """What holds every new Run in the project, as a start is refused for it (V21)."""
+        return await self._context.content.process_ontology.start_hold(project_id)
 
     async def listing(self, thread_id: ThreadId) -> ThreadListing | None:
         """One Thread's list line; `None` while its start is still being written."""

@@ -67,8 +67,8 @@ let root: Root;
 async function show(route: typeof modelA | typeof modelB, runsOn: string | null = "pc-b"): Promise<void> {
   const overview = overviewWith(route, runsOn);
   const context = { threadId: "thread-1", overview, viewerIsHost: true, openTurn: null, stepName: () => "Extract", currentStep: { current: null }, highlightedEntry: null } as unknown as ThreadContextValue;
-  const focus: StepFocusView = { current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, steps: new Map(), plans: new Map([["extract", { ...plan, runsWith: { route, own: false } }]]), waitingRequest: null, bindings: null, failedAttempt: 4 } as unknown as StepFocusView;
-  const draft = { current: focus.current, values: {}, plan: null, pending: false, change: () => undefined };
+  const focus: StepFocusView = { current: { stepKey: "extract", position: 1, state: "failed", shown: "failed" }, steps: new Map(), plans: new Map([["extract", { ...plan, runsWith: { route, own: false } }]]), waitingRequest: null, bindings: null, failedAttempt: 4, failedEnding: null } as unknown as StepFocusView;
+  const draft = { current: focus.current, values: {}, plan: null, pending: false, change: () => undefined, readFailed: null, retryRead: () => undefined };
   await act(async () => {
     // Signed out: the picker reads no one's stars.
     const session = { session: { status: "signedOut" } } as unknown as SessionContextValue;
@@ -181,4 +181,18 @@ it("leads a failed step to its attempt in the log, and says before choosing that
   const gone = [...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes("Model A"));
   expect(gone?.getAttribute("aria-disabled")).toBe("true");
   expect(gone?.textContent).toContain("this LLM is not offered");
+});
+
+// Spec: the orchestrator's last round on #234 (inherited P2, server sessions.py refuses a step whose LLM lacks a
+// capability it requires): a failed step on the Run's default retries only where the server's options for that step say
+// the default runs it (`runsEveryTurn`), though the default runs on the PC and serves the Run's other turns.
+it("holds Try again of a step on the Run's default where the default lacks what that step requires", async () => {
+  const lacksForStep: RouteOptionListing = { ...bothRun, options: bothRun.options.map((option) => (option.route.model_id === "model-b" ? { ...option, runsEveryTurn: false, fits: [{ stepKey: "extract", requirements: [], gaps: [{ capability: "tools", known: "no" }] }] } : option)) };
+  vi.mocked(listRouteOptions).mockImplementation((_threadId, _connectorId, _signal, stepKey) => Promise.resolve(stepKey === "extract" ? lacksForStep : bothRun));
+  await show(modelB);
+
+  expect(tryAgain()?.disabled).toBe(true);
+  expect(reasonOf(tryAgain())).toBe("Fictional PC B: lacks tools. Choose another.");
+  await act(async () => { tryAgain()?.click(); await Promise.resolve(); });
+  expect(runner.run).not.toHaveBeenCalled();
 });

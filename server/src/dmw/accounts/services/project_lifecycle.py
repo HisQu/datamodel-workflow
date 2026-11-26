@@ -107,8 +107,11 @@ class ProjectLifecycle:
     async def rename(
         self, principal: Principal, project_id: ProjectId, name: ProjectName
     ) -> Project:
-        """The same administrators who may delete may rename an active project."""
-        await self._access.require(principal, Action.DELETE_PROJECT, ProjectResource(project_id))
+        """Whoever may change the project's settings may rename an active project (Johannes,
+        25 Nov, B-A: "we shoudn'T block on permissions too much")."""
+        await self._access.require(
+            principal, Action.MANAGE_PROJECT_SETTINGS, ProjectResource(project_id)
+        )
         project = await existing_project(self._storage.projects, project_id)
         if project.name == name:
             return project

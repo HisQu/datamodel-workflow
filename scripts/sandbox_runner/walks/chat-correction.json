@@ -1,0 +1,72 @@
+{
+  "seed": "staged:tests.e2e.chat_correction_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@waiting", "shot": "01-review-waits", "wait": 6000},
+        {
+          "click": true,
+          "nth": 0,
+          "selector": "li.app-statement-card",
+          "shot": "02-statement-chosen",
+          "wait": 1000
+        },
+        {
+          "click": "Mit dem Agenten korrigieren",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "03-correct-with-the-agent",
+          "wait": 1500
+        },
+        {"click": "Abbrechen", "exact": true, "nth": 0, "role": "button", "wait": 500},
+        {
+          "fill": "Der Name ist unvollständig: Er heißt Ortwin Fabelmann, nicht nur Ortwin.",
+          "nth": 0,
+          "selector": "textarea[placeholder^='Nachricht an den Agenten']"
+        },
+        {
+          "click": "Senden",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "04-correction-sent",
+          "wait": 3000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@corrected",
+          "shot": "05-review-renewed-with-answer",
+          "wait": 6000
+        },
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@document",
+          "shot": "06-regest-new-proposal",
+          "wait": 6000
+        }
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@corrected",
+          "shot": "en-01-review-renewed-with-answer",
+          "wait": 6000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB",
+      "width": 360
+    }
+  ]
+}

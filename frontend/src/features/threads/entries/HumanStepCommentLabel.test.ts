@@ -30,7 +30,7 @@ afterEach(async () => {
 });
 
 const show = async (payload: HumanStepRequestedPayload) => {
-  const context = { threadId: "fictional-thread", overview: { projectId: "fictional-project" }, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
+  const context = { threadId: "fictional-thread", overview: { projectId: "fictional-project", viewer: { actions: [] } }, nameOf: () => "", supersededRequests: new Set() } as unknown as ThreadContextValue;
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry, payload }))));
     await Promise.resolve();

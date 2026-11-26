@@ -8,6 +8,8 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/style
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import AddToChangeSet from "../draft/AddToChangeSet";
+import { saveWording, changeSetName } from "../draft/saveWording";
+import { useCopyDestination, useProjectName } from "../draft/useCopyDestination";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
@@ -24,7 +26,7 @@ import ChecklistTable from "./ChecklistTable";
 import GlossaryTable from "./GlossaryTable";
 import JsonContentEditor from "./JsonContentEditor";
 import RowHints from "./RowHints";
-import { CONTROL_ROW_TEXT_CLASS } from "../shared/authoringStyles";
+import { CONTROL_ROW_TEXT_CLASS, FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
 import Field from "../../../ui/forms/Field";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import TextArea from "../../../ui/forms/TextArea";
@@ -65,6 +67,8 @@ function emptyContent(mediaType: ArtifactContent["media_type"], schema: string):
  */
 export default function ArtifactForm({ projectId, options, base }: { projectId: string; options: AuthoringOptions; base: ArtifactBase | null }) {
   const { t } = useTranslation();
+  const copyIn = useCopyDestination(projectId, base?.reference ?? null);
+  const project = useProjectName(projectId);
   const [artifact, setArtifact] = useState<ArtifactContent>(() => base?.content ?? NEW_ARTIFACT);
   const [target] = useState<ItemTarget>(() => replacingTargetOf(base));
   const preparation = useThreadPreparation();
@@ -89,7 +93,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <div className="flex justify-end">
           <AppButton variant="ghost" size="sm" onClick={() => {
@@ -158,12 +162,13 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed") })}
+          defaultTitle={copyIn !== null ? t("authoring.artifact.copyTitle", { name: changeSetName(t, artifact.name), project: copyIn }) : base === null && project !== undefined ? t("authoring.artifact.newInTitle", { name: changeSetName(t, artifact.name), project }) : t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: changeSetName(t, artifact.name) })}
+          {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
           commits={commits}
           blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : null}
           onSaved={markSaved}
           // How items, versions and reviews relate is Help's (OW-12); only what changes for others stays.
-          notice={base === null ? undefined : <p className="app-help-text text-xs">{t("authoring.artifact.versionNotice")}</p>}
+          notice={base === null ? undefined : <p className="app-help-text text-xs">{t(copyIn !== null ? "authoring.artifact.copyNotice" : "authoring.artifact.versionNotice")}</p>}
         />
       </div>
     </div>

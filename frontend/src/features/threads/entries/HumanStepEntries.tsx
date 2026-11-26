@@ -9,7 +9,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { ShownReports, useShownReports } from "../../../shared/loading/shownToConfirm";
 import AppButton from "../../../ui/buttons/AppButton";
-import RunMarkdown from "./RunMarkdown";
+import RunMarkdown, { RunTextValue } from "./RunMarkdown";
 import SourceView from "../../../ui/content/source/SourceView";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
@@ -28,11 +28,13 @@ import { JsonContractError } from "../../../api/http/jsonDecoding";
 import CurrentStepLink from "../page/currentStep/CurrentStepLink";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision } from "../page/viewerActions";
+import { refusalText } from "../../../ui/feedback/refusalWords";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
-import TalkAnswer from "../talk/TalkAnswer";
+import { StatementCorrectionContext } from "../../chatReferences";
 import TalkWithAgent from "../talk/TalkWithAgent";
 import { useClosedWorkspace } from "../hosting/useClosedWorkspace";
 import WorkspaceAccessLine from "../hosting/WorkspaceAccessLine";
+import useTalkCorrection from "../talk/useTalkCorrection";
 import { requestTranslation, responseDefinition, reviewedInputOf, reviewPartOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import EntryLink from "./EntryLink";
 import { ProposedInstanceData } from "./InstanceDataOutput";
@@ -155,7 +157,7 @@ function HumanStepInputView({ input, name, report }: { input: HumanStepInput; na
     );
   }
   if (value?.output_kind === "value" && value.value_kind === "text" && typeof value.value === "string") {
-    return <RunMarkdown content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
+    return <RunTextValue text={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
   }
   if (value?.output_kind === "annotations") {
     return <AnnotationSetView output={value} />;
@@ -213,7 +215,7 @@ function ReleaseStepAnswer({ entry, payload, part }: { entry: ThreadEntry; paylo
 function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t, i18n } = useTranslation();
   const choiceLabels = requestTranslation(payload, i18n.resolvedLanguage)?.choice_labels ?? null;
-  const { threadId } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
   const definition = responseDefinition(payload.response);
   const [comment, setComment] = useState(() => readPreparedAnswer(threadId) ?? "");
   const [choice, setChoice] = useState<string | null>(null);
@@ -240,6 +242,12 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   const waitsForShown = shown.shown === "shown" ? undefined : t(`common.shownToConfirm.${shown.shown}`);
   const ready = shown.shown === "shown" && !commentMissing && !fileMissing && closedOn === null && (definition.kind !== "choice" || choice !== null);
   const settled = state.status === "submitting" || state.status === "succeeded";
+  // Where it offers the talk, a chosen statement of the result is corrected through it, not asked about in chat (N-A).
+  // A talk runs the agent as a reply does, so module C's reply decision says who may, here as below a review (Sol review,
+  // 25 Nov, P2).
+  const talks = definition.kind === "review_output" && definition.talk;
+  const talking = actionDecision(overview.viewer, "request_reply");
+  const { correction, talkKey, opening } = useTalkCorrection(entry.number);
 
   const send = () => {
     submit(async () => {
@@ -262,9 +270,10 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   };
   return (
     <>
-      {payload.answered_talk === null || payload.answered_talk === undefined ? null : <TalkAnswer talk={payload.answered_talk} />}
       <ShownReports.Provider value={shown.report}>
-        <HumanStepInputs payload={payload} edited={editedView} />
+        <StatementCorrectionContext.Provider value={talks && !settled && talking.refusal === null ? correction : null}>
+          <HumanStepInputs payload={payload} edited={editedView} />
+        </StatementCorrectionContext.Provider>
       </ShownReports.Provider>
       <div className="app-surface-muted space-y-2 rounded p-3">
         {definition.kind === "choice" ? (
@@ -304,13 +313,16 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
             </AppButton>
           ) : null}
         </div>
-        {definition.kind === "review_output" && definition.talk ? (
+        {talks ? (
           <TalkWithAgent
+            key={talkKey}
+            opening={opening}
             threadId={threadId}
             reviewEntry={entry.number}
             reviewed={reviewed?.output_kind ?? null}
             result={review?.changed === true && result !== null ? sentResult(result) : null}
             disabled={settled}
+            unavailable={talking.refusal === null ? undefined : refusalText(t, talking.refusal)}
             onSent={() => { review?.markSent(); }}
           />
         ) : null}

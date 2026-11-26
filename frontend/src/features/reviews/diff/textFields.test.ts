@@ -11,6 +11,7 @@ const change = (kind: ItemChange["kind"], changedFields: readonly string[] | nul
   newReference: "item-1@new",
   triples: null,
   changedFields,
+  librarySource: null,
 });
 
 describe("changedTextFields", () => {

@@ -31,7 +31,11 @@ from dmw.content.public.project import CompetencyQuestionVersion, ProjectItemKin
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.preparation.earlier_results import read_context
-from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_levels
+from dmw.threads.preparation.few_shot_examples import (
+    FewShotExampleReader,
+    example_counts,
+    example_levels,
+)
 from dmw.threads.preparation.rendering import (
     competency_question_levels,
     filtered_terms,
@@ -74,6 +78,9 @@ class RenderedSelector:
     references_read: tuple[str, ...]
     resolved: VersionRef | None
     """For a label list selector: the version it resolved to."""
+    kept: tuple[int, ...] | None = None
+    """How many of `references_read`, in order, the text at each level holds, where a level
+    drops some, as few-shot examples' do; `None` where every level holds them all."""
 
 
 @final
@@ -194,6 +201,7 @@ class SelectorReader:
                     example_levels(examples, include_notes=selector.include_notes),
                     tuple(str(example.reference) for example in examples),
                     None,
+                    example_counts(len(examples), include_notes=selector.include_notes),
                 )
 
     async def _resolve(

@@ -41,6 +41,11 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
    */
   parts?: PromptParts | null;
   /**
+   * The list shows a card for each part a selector fills on its own, the context the step was given: by default the
+   * list that shows the prompt does. An input's part opens under its input's card wherever the list shows it.
+   */
+  contextParts?: boolean;
+  /**
    * The project whose library an editable `item` input picks from (F38), and whose items the
    * cards show by class, version and origin (F61); none where items are not picked, as at a start.
    */
@@ -62,7 +67,7 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
  * A recorded result is picked among those the person may decide, never typed (A8).
  * Required ones first (R-5).
  */
-export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, pickItemsIn, pickResultsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
+export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, contextParts = prompt !== null, pickItemsIn, pickResultsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
   const { t } = useTranslation();
   // An input an earlier step's output fills shows what that step made (`made`), never its default (Sol c1, C1-01).
   // A part the step reads from the project (Q1 option A) holds the version its prompt read: the one the card shows.
@@ -74,16 +79,26 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
     const held = values?.[keyOf(input)] ?? prefilledOf(input);
     return input.takesItem && typeof held === "string" ? held : null;
   };
-  // The parts a selector fills go with the prompt, in the list that shows it.
-  const selectorParts = prompt === null ? [] : (parts?.parts ?? []).filter((part) => part.source === "selector" && part.input === null);
+  // The parts a selector fills on its own go with the context; one that shows an input's content opens under its card (#231).
+  const selectorParts = contextParts ? (parts?.parts ?? []).filter((part) => part.source === "selector" && part.input === null) : [];
   const items = useItemFacts(pickItemsIn, [...inputs.flatMap((input) => itemReferenceOf(input) ?? []), ...selectorParts.flatMap((part) => partItemReference(part) ?? [])]);
-  // The text an input part puts in the prompt, by the input it reads.
-  const filledOf = (input: Input): string | null => parts?.parts.find((part) => part.input === input.name)?.text ?? null;
+  // The text the input's parts put in the prompt, each distinct one once (#231): the entry as a whole and as selected.
+  const filledOf = (input: Input): string | null => {
+    const texts = [...new Set((parts?.parts ?? []).flatMap((part) => (part.input === input.name && part.text !== null ? [part.text] : [])))];
+    return texts.length === 0 ? null : texts.join("\n\n");
+  };
   // An input's part that isn't filled says why under its card (Sol r1 S2): the problem its run would fail with, and, for a
   // part read from the project, whose source otherwise reads as filled, that it isn't filled yet; other sources say their wait.
-  const unfilledOf = (input: Input): PromptPart | null => {
-    const part = parts?.parts.find((candidate) => candidate.input === input.name) ?? null;
-    return part === null || part.text !== null || (part.problem === null && input.source !== "project_item") ? null : part;
+  // Each distinct problem of the input's parts shows once: one part may fill while another fails (review P3-02).
+  const unfilledOf = (input: Input): PromptPart[] => {
+    const shown = (parts?.parts ?? []).filter((part) => part.input === input.name && part.text === null && (part.problem !== null || input.source === "project_item"));
+    return shown.filter((part, index) => shown.findIndex((other) => JSON.stringify(other.problem) === JSON.stringify(part.problem)) === index);
+  };
+  // The examples the agent receives of a ranking: those its parts' texts hold, after their limits and any shrinking of
+  // the prompt, as module C says, not the ranking's own count (P2-05, R2-05).
+  const receivedOf = (input: Input): number | null => {
+    const examples = (parts?.parts ?? []).filter((part) => part.input === input.name && part.selectorKind === "few_shot_examples" && part.text !== null);
+    return examples.length === 0 ? null : new Set(examples.flatMap((part) => part.referencesShown)).size;
   };
   if (inputs.length === 0 && prompt === null && selectorParts.length === 0) return null;
   const ordered = [...inputs.filter((input) => input.required), ...inputs.filter((input) => !input.required)];
@@ -92,8 +107,9 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
     <ul className="grid gap-2 sm:grid-cols-2">
       {prompt === null ? null : (
         <InputCard title={t("threads.plan.prompt.label")} facts={{ type: itemTypeText({ kind: "prompt", many: false }, t), version: null, origin: null, edit: null }} onEdit={null} className="sm:col-span-2">
-          <p className={`${VALUE_PREVIEW_CLASS} max-h-48`}>{filledPrompt ?? prompt}</p>
-          {filledPrompt === null ? <p className="app-text-muted text-xs">{t("threads.plan.prompt.source")}</p> : null}
+          {/* Away from its context, the prompt shows as written; as it will be sent, it repeats that context, so it opens on request (#231). */}
+          <p className={`${VALUE_PREVIEW_CLASS} max-h-48`}>{contextParts ? (filledPrompt ?? prompt) : prompt}</p>
+          {filledPrompt === null ? <p className="app-text-muted text-xs">{t("threads.plan.prompt.source")}</p> : contextParts || filledPrompt === prompt ? null : <FilledText summary={t("threads.plan.prompt.filled")} text={filledPrompt} />}
         </InputCard>
       )}
       {selectorParts.map((part) => {
@@ -116,9 +132,9 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const prefilled = prefilledOf(input);
         const reference = itemReferenceOf(input);
         const item = reference === null ? null : (items.get(reference) ?? null);
-        const unfilled = unfilledOf(input);
+        const received = receivedOf(input);
         // Prose gets the full row, a short code keeps its compact card, by what the input declares (19 Nov).
-        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages) === "text" && textNeedsRow(input.default);
+        const writesText = editable && !ownEditor && valueControlOf(input.accepts, input.lineages, input.domain) === "text" && textNeedsRow(input.default);
         return (
           <InputCard
             key={key}
@@ -133,18 +149,19 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
               <>
                 <PlannedValueField
                   input={input}
-                  value={given ?? prefilled}
+                  // A value given as `null`, text a number field can't take, stays given: never the prefill again (P2-01).
+                  value={given === undefined ? prefilled : given}
                   onChange={(value) => { onChange({ ...values, [key]: value }); }}
                   pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
                   itemName={item?.name ?? null}
                 />
                 {/* What the prompt reads of the value given here, where that is more than the field shows: a picked item's text. */}
-                {filledOf(input) === (given ?? prefilled) ? null : filledText(item?.name ?? input.label, filledOf(input))}
+                {filledOf(input) === (given === undefined ? prefilled : given) ? null : filledText(item?.name ?? input.label, filledOf(input))}
               </>
             ) : input.made !== null ? (
               // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value; it opens to
               // the text the prompt reads from it (F148).
-              <Preview summary={valueText(input.made, t)} filled={filledOf(input)} />
+              <Preview summary={received === null ? valueText(input.made, t) : t("threads.plan.parts.examples", { count: received })} filled={filledOf(input)} />
             ) : prefilled === null ? (
               filledText(input.label, filledOf(input))
             ) : typeof prefilled === "boolean" ? (
@@ -152,7 +169,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             ) : (
               <Preview summary={item === null ? shownValue(prefilled) : item.name} filled={filledOf(input)} />
             )}
-            {unfilled === null ? null : <Unfilled part={unfilled} />}
+            {unfilledOf(input).map((part) => <Unfilled key={part.name} part={part} />)}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {given === undefined ? (
                 ownEditor && input.source === "missing" ? null : <SourceLabel input={input} stepName={stepName} />

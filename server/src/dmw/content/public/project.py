@@ -72,6 +72,7 @@ from dmw.content.project.edit_operations import (
     ProjectEdit,
     RemoveItem,
     ReplaceItem,
+    SaveIntent,
 )
 from dmw.content.project.item_contents import (
     AtLeastOneSolutionExpectedResult,
@@ -173,6 +174,7 @@ __all__ = [
     "ReplaceItemBody",
     "RestrictionAxiom",
     "RestrictionConstraint",
+    "SaveIntent",
     "SelectedSlice",
     "ShapesContent",
     "SliceContent",

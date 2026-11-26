@@ -42,7 +42,9 @@ export function editedItemOfIntent(intent: EditIntent): EditedItem {
 }
 
 const NEW_ITEM_FORMS: Partial<Readonly<Record<ItemKind, () => AppPath>>> = {
+  workflow: appPaths.newWorkflow,
   step: appPaths.newStep,
+  tool: appPaths.newTool,
   artifact: appPaths.newArtifact,
   skill: appPaths.newSkill,
   label_list: appPaths.newLabelList,
@@ -51,8 +53,9 @@ const NEW_ITEM_FORMS: Partial<Readonly<Record<ItemKind, () => AppPath>>> = {
 
 /**
  * Where a new item is made by hand, if it has a form (F37: "a manual Workflow can make the same
- * item"; ADR-0031 D3's Workflow for it is not built yet). A form's own draft goes back to that
- * form. An edit by hand needs no address: the preparation shows the "Edit an item" step's view.
+ * item"; ADR-0031 D3's Workflow for it is not built yet): a Workflow in the graph editor, a tool
+ * as its file. A form's own draft goes back to that form. An edit by hand needs no address: the
+ * preparation shows the "Edit an item" step's view.
  */
 export function newItemFormPath(intent: AuthorIntent): AppPath | null {
   if (intent.draft !== null) return intent.returnTo;

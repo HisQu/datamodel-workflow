@@ -1,7 +1,6 @@
 import type { Decision } from "../../../api/access/decisions";
 import { hasNoContentYet, listWorkflows, listWorkflowsGiving, type WorkflowListing, type WorkflowSummary } from "../../../api/content/workflowsApi";
-import type { ThreadBindings } from "../../../api/threads/liveMessages";
-import { readStartDecision } from "../../../api/threads/startDecisionApi";
+import { contentBindings, readStartDecision } from "../../../api/threads/startDecisionApi";
 import { toUiError } from "../../../errors/uiError";
 import { RELEASE_TYPE } from "./releasePermission";
 
@@ -26,11 +25,6 @@ export function releaseOrder(workflows: readonly WorkflowSummary[]): readonly Wo
   return [...workflows].sort((left, right) => Number(right.runsInProject) - Number(left.runsInProject));
 }
 
-/** What a release starts on: the project content's version, and no corpus or document. Pure. */
-export function releaseBindings(contentVersion: string): ThreadBindings {
-  return { content_version: contentVersion, corpus_version: null, subject: null };
-}
-
 /**
  * Whether the person may start the release "Release…" would start first, as the start route
  * decides it (`start-decision`: the start, and what the Workflow's steps need of whoever answers
@@ -41,5 +35,5 @@ export async function loadReleaseStartDecision(projectId: string, signal: AbortS
   const listing = await releasingWorkflows(projectId, signal);
   const first = listing === null ? undefined : releaseOrder(listing.workflows)[0];
   if (listing === null || first === undefined) return null;
-  return readStartDecision(projectId, first.reference, releaseBindings(listing.version), signal);
+  return readStartDecision(projectId, first.reference, contentBindings(listing.version), signal);
 }

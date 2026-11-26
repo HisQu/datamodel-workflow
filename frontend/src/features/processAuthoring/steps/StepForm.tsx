@@ -7,6 +7,8 @@ import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
+import { saveWording, changeSetName } from "../draft/saveWording";
+import { useCopyDestination, useProjectName } from "../draft/useCopyDestination";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import { incompleteLanguages } from "../draft/bilingualTexts";
@@ -23,6 +25,7 @@ import { newStepDefinition, STEP_FORM_KINDS, stepContentOf, withAgentInstruction
 import ToolStepFields from "./ToolStepFields";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import { stepKindText } from "../../workflows";
+import { FORM_AND_PANELS_CLASS } from "../shared/authoringStyles";
 
 /** The step a form starts from: a stored version, or nothing for a new step. */
 export interface StepBase {
@@ -50,6 +53,8 @@ interface StepFormProps {
  */
 export default function StepForm({ projectId, options, base, onAdded, closeRef, changeSetId = null }: StepFormProps) {
   const { t } = useTranslation();
+  const copyIn = useCopyDestination(projectId, base?.reference ?? null);
+  const project = useProjectName(projectId);
   const [step, setStep] = useState<StepDefinition>(() => base?.definition ?? newStepDefinition("tool"));
   const [prompt, setPrompt] = useState<PromptDraft>(() => (base?.definition.kind === "agent" ? promptDraftOf(base.definition.prompt) : NO_PROMPT));
   const [instructions, setInstructions] = useState<PromptDraft | null>(() => (base?.definition.kind === "agent" && typeof base.definition.agent_instructions === "string" ? promptDraftOf(base.definition.agent_instructions) : null));
@@ -107,7 +112,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className={FORM_AND_PANELS_CLASS}>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedControl
@@ -146,7 +151,8 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
         <AddToChangeSet
           ref={connectSaver}
           projectId={projectId}
-          defaultTitle={t(base === null ? "authoring.step.addTitle" : "authoring.step.editTitle", { name: step.name.trim() || t("authoring.step.unnamed") })}
+          defaultTitle={copyIn !== null ? t("authoring.step.copyTitle", { name: changeSetName(t, step.name), project: copyIn }) : base === null && project !== undefined ? t("authoring.step.newInTitle", { name: changeSetName(t, step.name), project }) : t(base === null ? "authoring.step.addTitle" : "authoring.step.editTitle", { name: changeSetName(t, step.name) })}
+          {...saveWording(t, copyIn !== null ? "copy" : base === null ? "new" : "change", copyIn ?? project)}
           commits={commits}
           blockedBy={blockedBy}
           onSaved={markSaved}

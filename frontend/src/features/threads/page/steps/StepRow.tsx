@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { StepPlan } from "../../../../api/content/stepPlans";
 import type { StepDisplayState } from "../../../../api/threads/liveMessages";
 import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
+import ErrorNotice from "../../../../errors/ErrorNotice";
 import AppButton from "../../../../ui/buttons/AppButton";
 import { classNames } from "../../../../ui/styles/classNames";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
@@ -83,7 +84,8 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
               variant="secondary"
               size="xs"
               className="ml-auto"
-              disabled={runBusy || draft.pending}
+              // Run follows the plan for what is typed, as the current step's does: it waits for it and for no refusal (R2-08).
+              disabled={runBusy || draft.pending || (draft.plan?.reasons.length ?? 0) > 0}
               onClick={(event) => {
                 // The button sits in the summary: run, without opening the row.
                 event.preventDefault();
@@ -123,6 +125,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
                 )}
                 <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} stateOf={stateOf} />
                 <OpenedInputs plan={shownPlan} edits={editsInputs ? { values: draft.values, onChange: draft.change } : null} stepName={stepName} />
+                {draft.readFailed === null ? null : <ErrorNotice error={draft.readFailed} compact={true} title={t("threads.current.planReadFailed")} onRetry={draft.retryRead} />}
               </>
             )}
           </div>

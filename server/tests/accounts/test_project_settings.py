@@ -26,7 +26,10 @@ from dmw.accounts import (
 )
 from dmw.accounts.domain.permission_sets import grants_of
 from dmw.accounts.domain.permissions import Action, ProjectResource
-from dmw.accounts.domain.project_settings import executable_items_need_second_reviewer
+from dmw.accounts.domain.project_settings import (
+    executable_items_need_second_reviewer,
+    own_work_counts,
+)
 from dmw.accounts.persistence.settings_documents import ProjectSettingsDocument
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -65,6 +68,40 @@ def test_the_shipped_defaults_are_adr_0028s(tmp_path: Path) -> None:
     assert defaults.merge_rules[ChangeKind.EDITORIAL].contributor is SelfMerge.ALLOWED
     assert defaults.merge_rules[ChangeKind.EXECUTABLE] == MergeRule(
         contributor=SelfMerge.ONLY_WHEN_ALONE, project_administrator=SelfMerge.ONLY_WHEN_ALONE
+    )
+    # F-A (Johannes, 25 Nov): members merge their own routine process work.
+    assert defaults.merge_rules[ChangeKind.PROCESS] == MergeRule(
+        contributor=SelfMerge.ALLOWED, project_administrator=SelfMerge.ALLOWED
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "other_curator", "protected", "counts"),
+    [
+        (SelfMerge.ALLOWED, True, False, True),
+        (SelfMerge.ALLOWED, True, True, False),
+        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, True, False, False),
+        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, False, False, True),
+        (SelfMerge.NEVER, False, False, False),
+    ],
+)
+def test_own_routine_work_counts_by_the_process_row_unless_an_item_curator_keeps_it(
+    tmp_path: Path, value: SelfMerge, *, other_curator: bool, protected: bool, counts: bool
+) -> None:
+    """F-A: the `process` row in the author's column decides; an item someone else curates
+    by an item-specific assignment stays theirs to decide whatever the row says."""
+    settings = _shipped_project_defaults(tmp_path)
+    rule = MergeRule(contributor=value, project_administrator=SelfMerge.NEVER)
+    settings = replace(settings, merge_rules={**settings.merge_rules, ChangeKind.PROCESS: rule})
+    assert (
+        own_work_counts(
+            settings,
+            administrator=False,
+            member_count=2,
+            other_curator=other_curator,
+            protected=protected,
+        )
+        is counts
     )
 
 

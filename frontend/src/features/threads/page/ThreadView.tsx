@@ -25,6 +25,7 @@ import { useThreadPreparation } from "../prepare";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
+import type { StepDetail } from "../../../api/threads/liveMessages";
 import { lastNumberOf } from "../live/threadLog";
 import { NO_PROGRESS } from "../live/turnProgress";
 import ThreadActions from "./ThreadActions";
@@ -45,6 +46,7 @@ import { useAcknowledgeWoke } from "../data/useThreadPlacements";
 
 /** Entries read when a Thread opens; earlier ones on request. */
 const INITIAL_ENTRIES = 100;
+const NO_ATTEMPTS: readonly StepDetail[] = [];
 
 export interface ThreadViewProps {
   threadId: string;
@@ -180,7 +182,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const workflowProgress = useMemo(() => stepProgressOf(detail), [detail]);
   const order = useMemo(() => Object.keys(workflowProgress), [workflowProgress]);
   // Module C names the step the Run is at, and none once its Workflow was left or completed (W-22).
-  const focus = useStepFocus({ threadId, process: loadedProcess, order, current: projection.current_step ?? null, entries, openHumanStepEntry, plans });
+  const focus = useStepFocus({ threadId, process: loadedProcess, order, current: projection.current_step ?? null, attempts: detail.steps ?? NO_ATTEMPTS, entries, openHumanStepEntry, plans });
   // A later step's own input the start form asked, by that step's declaration in the Workflow version shown (the 16:32
   // list, item 2): the start message shows what a person wrote there.
   const stepInputIn = useCallback(

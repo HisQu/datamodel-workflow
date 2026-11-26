@@ -54,6 +54,28 @@ export function readItemProjects(reference: string, signal?: AbortSignal): Promi
   });
 }
 
+/**
+ * Where an item version shows (`GET /content/items/{version ref}/projects`): `ownProjectId` holds
+ * it, where the person may read that project. Required here, so a server without it never makes a
+ * form copy what it should replace; navigation reads the list alone (`readItemProjects`).
+ */
+export interface ItemShowing {
+  readonly projectIds: readonly string[];
+  readonly ownProjectId: string | null;
+}
+
+export function readItemShowing(reference: string, signal?: AbortSignal): Promise<ItemShowing> {
+  return requestJson({
+    method: "GET",
+    path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}/projects`,
+    signal,
+    decodeResponse: (body) => {
+      const showing = readObject(body, "item projects");
+      return { projectIds: readStrings(showing["project_ids"], "item projects"), ownProjectId: readNullableString(showing, "own_project_id") };
+    },
+  });
+}
+
 /** The item version's stored file, byte for byte, read as text (`GET /content/items/{version ref}/file`): a tool's header and code. */
 export async function readItemFile(reference: string, signal?: AbortSignal): Promise<string> {
   const file = await requestBlob({ method: "GET", accept: "application/octet-stream", path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}/file`, signal });
@@ -61,11 +83,12 @@ export async function readItemFile(reference: string, signal?: AbortSignal): Pro
 }
 
 /**
- * The item with this ID at one commit of the project content, such as a change set's head
- * (`GET /projects/{project}/content/items/by-id/{item}`): one read, where listing every item
- * would page through all of them. `resource_not_found` when the commit holds no such item.
+ * The item with this ID at one commit of the project content, such as a change set's head, or
+ * at its latest (`null`) (`GET /projects/{project}/content/items/by-id/{item}`): one read, where
+ * listing every item would page through all of them. `resource_not_found` when the commit holds
+ * no such item.
  */
-export function getItemVersionById(projectId: string, itemId: string, commit: string, signal?: AbortSignal): Promise<ItemVersion> {
+export function getItemVersionById(projectId: string, itemId: string, commit: string | null, signal?: AbortSignal): Promise<ItemVersion> {
   return requestJson({
     method: "GET",
     path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items/by-id/${encodeURIComponent(itemId)}`, { version: commit }),

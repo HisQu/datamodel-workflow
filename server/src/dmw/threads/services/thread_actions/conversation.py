@@ -45,11 +45,6 @@ from dmw.threads.services.thread_actions.release_parts import (
     release_part_result,
     require_destination,
 )
-from dmw.threads.services.thread_actions.rerun_rules import (
-    names_human_step,
-    takes_late_answer,
-    withdrawn_by_rerun,
-)
 from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
@@ -59,8 +54,14 @@ from dmw.threads.services.thread_log.guards import (
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.rerun_rules import (
+    names_human_step,
+    takes_late_answer,
+    withdrawn_by_rerun,
+)
 from dmw.threads.services.turns.review_subjects import PROPOSE_CHANGE_RESPONSE, proposed_change_set
 from dmw.threads.services.turns.sessions import require_workspace_open_to_tools
+from dmw.threads.services.turns.talk_plans import failed_talk
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -195,13 +196,13 @@ class Conversation:
                 return existing.entry()
             require_writer(loaded.view, actor)
             require_no_open_turn(loaded.view)
-            checked = (
-                await checked_talk(context, loaded, talk, maximum_items=self._maximum_output_items)
-                if talk is not None
-                else None
-            )
-            if checked is not None:
-                step_key = checked.step_key
+            # A talk, or Try again on a step whose talk failed, which talks again (`failed_talk`).
+            talking = failed_talk(loaded, step_key if step is None else None, agent_setup)
+            if talk is not None:
+                checked = await checked_talk(
+                    context, loaded, talk, maximum_items=self._maximum_output_items
+                )
+                step_key, talking = checked.step_key, checked.plan
             for named in (step, tool):
                 if named is not None:
                     # A version run ad hoc must be this project's (security review M-3).
@@ -247,7 +248,7 @@ class Conversation:
                 input_entries=input_entries,
                 input_values=input_values,
                 agent_setup=agent_setup,
-                talk=checked.plan if checked is not None else None,
+                talk=talking,
             )
             draft = (
                 await runner.turn_draft(loaded, plan)

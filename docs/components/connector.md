@@ -256,7 +256,12 @@ cancel_grace_seconds = 10
    offered fails the turn with `model_unavailable` before any prompt.
    The optional `reasoning_effort` selects the agent's `thought_level` after the LLM
    and before any prompt (absent keeps its own effort); an unoffered effort fails with
-   `model_unavailable` naming it in the problem detail.
+   `model_unavailable` naming it in the problem detail. "Standard" comes instead as
+   `preferred_reasoning_efforts`, the preferred level and the reported levels below it:
+   the first one the session offers is selected, else the agent keeps its own, and the
+   turn never fails for it. The report's list is a probe session's, and a turn's session
+   may offer fewer. `turn.finished`'s `agent.reasoning_effort` is the level the session
+   ran with, as the agent states it.
 5. `session/prompt` with the turn's input blocks as text content blocks, in order.
 6. Map `session/update` to `turn.progress` (lossy, numbered):
 
@@ -371,8 +376,10 @@ Q-24 proposal; the host picks the profile per Thread in the web app, by name.
 | `switch_mode`, `other` | deny, except calls of the `dmw` MCP server and of allowed skill servers |
 
 - A chosen `permission_mode` (TA-3) the agent does not offer fails the turn with
-  `agent_unavailable` before any prompt, instead of running the agent in a mode its owner
-  did not choose (security review M-8). The mode decides what the agent asks about; what
+  `agent_unavailable` (reason `permission_mode_unavailable`, the agent's ID, never the
+  mode) before any prompt, instead of running the agent in a mode its owner did not choose
+  (security review M-8). The session already reported the agent's current modes to the
+  PC's page, where the Run sends its owner to choose one. The mode decides what the agent asks about; what
   it asks is answered from the profile as below.
 - The answer uses the agent's own option IDs (T3 Code: "a display label is not
   necessarily a valid reply") and always the `allow_once` or `reject_once` kind, never an

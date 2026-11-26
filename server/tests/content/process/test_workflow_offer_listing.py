@@ -97,3 +97,32 @@ async def test_a_run_pinned_to_the_workflow_the_project_carries_on_still_prepare
     )
 
     assert [workflow.entry.reference for workflow in prepared.workflows] == [VersionRef.parse(flow)]
+
+
+async def test_a_name_finds_the_workflow_a_save_under_it_continues_as_content_compares_names(
+    content_module: ContentModule,
+) -> None:
+    """Spec: WN-1 and WN-4, the orchestrator's decision of 25 Nov on E3: the listing `named`
+    gives the one Workflow offered under a name as Content compares names, case folded and runs
+    of spaces as one ("STRASSE  lesen" is "Straße lesen"), so no client compares names itself;
+    a library Workflow's name finds the library's, and a free name finds none."""
+    library, library_version, _step, flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, library_version)
+    library_flow = await content_module.process_items.open_workflow(VersionRef.parse(flow))
+    view = await merged(
+        content_module,
+        project,
+        [CreateItem(library_flow.model_copy(update={"name": "Straße lesen"}))],
+    )
+    own = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, "Straße lesen"))
+    version = await content_module.project_content.latest_version(project)
+
+    async def named(name: str) -> list[VersionRef]:
+        listing = await content_module.process_contracts.list_workflows(
+            version, text_filter=None, named=name
+        )
+        return [entry.reference for entry in listing.workflows]
+
+    assert await named("STRASSE  lesen") == [own]
+    assert await named("annotate AND model") == [VersionRef.parse(flow)]
+    assert await named("Straßen lesen") == []

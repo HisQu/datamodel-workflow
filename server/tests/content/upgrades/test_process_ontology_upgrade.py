@@ -366,10 +366,16 @@ def test_a_project_that_keeps_system_changes_for_its_curators_waits_for_them(
     with pytest.raises(DmwError, match="waiting for its move"):
         client.portal.call(upgrade_of(client).require_runnable, ProjectId.parse(project_id))
     assert api.review(open_change.change_set.change_set_id).review.head == open_change.head
+    # Before any start, the hold names the system change it waits for, for its curators.
+    hold = api.json("GET", f"/projects/{project_id}/threads/start-hold")
+    assert isinstance(hold, dict)
+    assert hold["waits_for_curators"] is False
+    assert hold["change_set_id"] == str(system[0].change_set_id)
 
     merge_loader_change_set(api, system[0].change_set_id, SYSTEM_CHANGE_TITLE)
 
     client.portal.call(upgrade_of(client).require_runnable, ProjectId.parse(project_id))
+    assert api.json("GET", f"/projects/{project_id}/threads/start-hold") is None
     moved = api.review(open_change.change_set.change_set_id).review
     assert moved.head != open_change.head
     codec = item_file_codec()

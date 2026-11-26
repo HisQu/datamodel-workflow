@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
@@ -31,6 +32,7 @@ import RetryBlockLine from "./RetryBlockLine";
 import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
+import type { FailedAttempt } from "../../entries/turnEnding";
 import WaitingStepView from "./WaitingStepView";
 import { actionOffer } from "../viewerActions";
 import StepReads from "../steps/StepReads";
@@ -161,8 +163,13 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const instructions = asks !== null && asks !== "" ? <RunMarkdown content={asks} className="app-markdown text-sm" />
     : summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>;
   const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.input === null && part.text !== null).length ?? 0;
-  // Stopped before this agent step (O4), it waits for Run: what it will send is shown open, to review first.
-  const stopped = agentStep && overview.settings.stop_before_agent_steps === true && current.state === "ready";
+  // Stopped before this agent step (O4), or waiting for what it needs, its prompt comes first, with what is asked; the
+  // context it was given stays folded, on demand (#231; review P2-03).
+  // A step that needed input keeps its prompt in place while the answer makes it ready (R2-06).
+  const stopped = (current.state === "ready" && overview.settings.stop_before_agent_steps === true) || current.state === "needsInput" || focused?.state === "needsInput";
+  const promptFirst = agentStep && stopped && plan?.prompt != null;
+  // Try again sends what Run would, so it waits for the same plan: none while it is read, none it refuses (review P2-01).
+  const retryRefused = draftPending || (plan?.reasons.length ?? 0) > 0;
 
   return (
     <section
@@ -187,8 +194,11 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}
-          {/* The cause, and whether a call may have reached the provider, are the log's to say; here a line leads there (V234-3). */}
-          {current.state !== "failed" ? null : focus.failedAttempt === null ? (
+          {/* The cause, and whether a call may have reached the provider, are the log's to say; here a line leads there (V234-3).
+              An attempt that recorded no problem, stopped or without the step's result, says so instead (F133). */}
+          {current.state !== "failed" ? null : endingText(focus.failedEnding, t) !== null ? (
+            <p className="text-sm">{endingText(focus.failedEnding, t)}</p>
+          ) : focus.failedAttempt === null ? (
             <p className="text-sm">{t("threads.current.failed")}</p>
           ) : (
             <p className="text-sm">{t("threads.current.attemptFailed")} <EntryLink entry={focus.failedAttempt}>{t("threads.current.seeWhy")}</EntryLink></p>
@@ -203,26 +213,28 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
                   <EntryQuestion input={inputs.entry} />
                 </ul>
               )}
-              <PlannedInputsList inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
+              <PlannedInputsList prompt={promptFirst ? plan.prompt : null} contextParts={false} inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
               {inputs.otherReasons.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{inputs.otherReasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>}
               {plan.waitsFor.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map((key) => stepName(key)), t) })}</p>}
               {/* Only a passed-over review's hand-on fills it: it waits to be run, like a step on request (#100 cut 1b). */}
               {plan.stepKind !== "human" && plan.inputs.some((input) => input.required && input.source === "handed_on") ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.handedOn")}</p> : null}
               {inputs.folded.length === 0 && plan.prompt === null && parts === null ? null : (
-                <details open={stopped}>
-                  <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount + filledParts })}</summary>
+                <details>
+                  <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount - (promptFirst ? 1 : 0) + filledParts })}</summary>
                   <div className="mt-2">
-                    <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
+                    <PlannedInputsList prompt={promptFirst ? null : plan.prompt} contextParts={true} parts={parts} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editsItems} />
                   </div>
                 </details>
               )}
             </>
           )}
+          {/* A plan that couldn't be read for the changed values holds Run and says so, with a retry (R2-01). */}
+          {draft.readFailed === null ? null : <ErrorNotice error={draft.readFailed} compact={true} title={t("threads.current.planReadFailed")} onRetry={draft.retryRead} />}
           {actionRowShown ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (
                 // What its LLM or PC still lacks is said beside it, at rest (V234-1); a refusal of the person keeps the button's own hint.
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || routeBlock !== null} unavailable={runUnavailable} aria-describedby={routeBlock === null || runUnavailable !== undefined ? undefined : routeBlockId} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || routeBlock !== null || retryRefused} unavailable={runUnavailable} aria-describedby={routeBlock === null || runUnavailable !== undefined ? undefined : routeBlockId} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} unavailable={runUnavailable} onClick={() => { run(current.stepKey); }}>
                   {t("threads.current.run")}
@@ -259,4 +271,15 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
       {runner.state.status === "failed" ? <ErrorNotice error={runner.state.error} compact={true} /> : null}
     </section>
   );
+}
+
+/**
+ * What a failed step says when its latest attempt recorded no problem (F133): it was stopped, or finished without the
+ * step's result, perhaps at a limit its turn in the log names (said once there, IM-THREAD). `null` for a recorded
+ * problem, which the log says (V234-3). Try again sits beside it.
+ */
+function endingText(ending: FailedAttempt | null, t: TFunction): string | null {
+  if (ending?.kind === "stopped") return t("threads.current.stopped");
+  if (ending?.kind === "noOutput") return t(ending.incomplete === null ? "threads.current.noOutput" : "threads.current.noOutputStopped");
+  return null;
 }

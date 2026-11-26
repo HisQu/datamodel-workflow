@@ -22,5 +22,5 @@ export function newPromptEdit(prompt: PromptDraft | null, fallbackName: string):
     return null;
   }
   const name = prompt.name.trim() === "" ? fallbackName : prompt.name.trim();
-  return { operation: "create", item_id: prompt.itemId, content: { kind: "prompt", name, ...(prompt.description === "" ? {} : { description: prompt.description }), text: prompt.text } };
+  return { operation: "create", item_id: prompt.itemId, intent: "new", content: { kind: "prompt", name, ...(prompt.description === "" ? {} : { description: prompt.description }), text: prompt.text } };
 }

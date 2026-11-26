@@ -7,3 +7,4 @@ export { messageWithReferences, type ChatReference } from "./chatReference";
 export { default as ReferenceChips } from "./ReferenceChips";
 export { removeFromChat, takeFromChat, useChatDestination, useChatReferences } from "./referenceTray";
 export { AskInChatButton, default as SelectionToChat } from "./SelectionToChat";
+export { StatementCorrectionContext, useStatementCorrection, type StatementCorrection } from "./statementCorrection";

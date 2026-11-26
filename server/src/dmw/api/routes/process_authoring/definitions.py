@@ -1,8 +1,10 @@
 """Process authoring for the web forms (authoring-ui AU-3, AU-9): validate a definition
-draft, and read the step catalogue. Both are thin: validation is the function the MCP tool
-`validate_definition` calls, with module B's plans of a Workflow draft beside it (WD-1+3
-D-6), and the catalogue is module C's, through module B's port.
-Neither writes anything. Both need `read_project` in the project.
+draft, read the step catalogue, and read a tool written by hand as its file (IM-WORKFLOW-LISTS
+"A tool is a script one can read and edit as code", audit E3). All are thin: validation is
+the function the MCP tool `validate_definition` calls, with module B's plans of a Workflow
+draft beside it (WD-1+3 D-6), the catalogue is module C's, through module B's port, and a
+tool file is read by the stored format's own parser.
+None writes anything. Each needs `read_project` in the project.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -21,10 +23,14 @@ from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller, 
 from dmw.api.routes.process_authoring.bodies import (
     DefinitionValidationBody,
     DefinitionValidationResultBody,
+    StarterToolFileBody,
     StepCatalogueBody,
+    ToolFileReadingBody,
+    ToolFileTextBody,
 )
 from dmw.api.routes.process_authoring.vocabulary_bodies import CapabilityVocabularyBody
 from dmw.content.public.project import ProjectItemKind
+from dmw.content.public.tool_files import read_tool_file_text, starter_tool_file
 from dmw.kernel.ids import ItemId, ProjectId
 
 VALIDATION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
@@ -165,6 +171,35 @@ async def validate_definition(
         else None
     )
     return DefinitionValidationResultBody.of(problems, shapes, draft, language)
+
+
+@process_authoring_router.get(
+    "/projects/{project_id}/content/tool-files/starter",
+    summary="The file a new tool written by hand starts from",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_starter_tool_file(
+    project_id: str,
+    caller: Caller,
+    item_id: Annotated[str, Query(min_length=36, max_length=36)],
+) -> StarterToolFileBody:
+    await caller.require(Action.READ_PROJECT, ProjectId.parse(project_id))
+    return StarterToolFileBody(text=starter_tool_file(ItemId.parse(item_id)))
+
+
+@process_authoring_router.post(
+    "/projects/{project_id}/content/tool-files/read",
+    summary="Read a tool file's text into the tool it holds, or say why it holds none",
+    responses=VALIDATION_RESPONSES,
+)
+async def read_tool_file(
+    project_id: str, body: ToolFileTextBody, caller: Caller
+) -> ToolFileReadingBody:
+    """The web's code editor saves the tool it holds through the same change set path as
+    every other form; the file's problems are an answer, not an error."""
+    await caller.require(Action.READ_PROJECT, ProjectId.parse(project_id))
+    reading = read_tool_file_text(body.text)
+    return ToolFileReadingBody(content=reading.content, problems=list(reading.problems))
 
 
 @process_authoring_router.get(

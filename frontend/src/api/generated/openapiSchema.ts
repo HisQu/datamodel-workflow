@@ -2295,7 +2295,7 @@ export interface paths {
         };
         /**
          * The projects in which the caller may see an exact item version
-         * @description Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears. Refused and not found exactly as the item itself is.
+         * @description Its own project, if the caller may read it, then each project they may read whose `main` pins it (JD-2), so a page of the item opens in one of them (Q-37). A project they can't read never appears; `own_project_id` names the first only where it holds the item. Refused and not found exactly as the item itself is.
          */
         get: operations["item_projects_api_content_items__reference__projects_get"];
         put?: never;
@@ -3574,6 +3574,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/tool-files/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a tool file's text into the tool it holds, or say why it holds none
+         * @description The web's code editor saves the tool it holds through the same change set path as
+         *     every other form; the file's problems are an answer, not an error.
+         */
+        post: operations["read_tool_file_api_projects__project_id__content_tool_files_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/tool-files/starter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The file a new tool written by hand starts from */
+        get: operations["read_starter_tool_file_api_projects__project_id__content_tool_files_starter_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/versions": {
         parameters: {
             query?: never;
@@ -3789,23 +3827,6 @@ export interface paths {
         get: operations["read_discussion_api_projects__project_id__discussion_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/projects/{project_id}/document-presentations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start the project's presentation of one document: a run of its Workflow that presents documents, bound to the hosted source that Workflow reads (F84 D-07) */
-        post: operations["start_presentation_api_projects__project_id__document_presentations_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4457,6 +4478,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/start-hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What holds every new Run in the project, as the start route refuses one for it: the move to the DMW process ontology 1.0.0, with the items it names and the open system change it waits for; null where nothing holds it; writes nothing */
+        get: operations["start_hold_api_projects__project_id__threads_start_hold_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/start-preparation": {
         parameters: {
             query?: never;
@@ -4909,7 +4947,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The HTML page an output entry names, to be shown in a sandboxed frame */
+        /** The HTML page an output entry names, shown under its own sandboxing policy */
         get: operations["read_html_page_api_threads__thread_id__entries__entry_number__html_page_get"];
         put?: never;
         post?: never;
@@ -6030,6 +6068,12 @@ export interface components {
             model_id: string | null;
             /** Name */
             name: string;
+            /**
+             * Reasoning Effort
+             * @description The reasoning effort the session ran with, as the agent states it; absent where it
+             *     offers none, or from connectors that predate it, so earlier turns keep their bytes.
+             */
+            reasoning_effort?: string | null;
             /** Version */
             version: string | null;
         };
@@ -6102,6 +6146,14 @@ export interface components {
              * @description `null` keeps the agent's default model.
              */
             model_id: string | null;
+            /**
+             * Preferred Reasoning Efforts
+             * @description "Standard"'s levels when `reasoning_effort` is unset: the preferred ones, each with
+             *     those the agent reported below it, nearest first (`standard_effort_preference`). The PC runs the
+             *     first its session offers, else the agent's own, and never refuses the turn for it. Set by
+             *     the turn builder only; absent from stored settings.
+             */
+            preferred_reasoning_efforts?: string[];
             /**
              * Reasoning Effort
              * @description One of the reasoning efforts the agent reported (`AgentReport.reasoning_efforts`), set
@@ -6443,6 +6495,13 @@ export interface components {
              * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.
              */
             asks_person: boolean;
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -8837,6 +8896,11 @@ export interface components {
         CreateItemBody: {
             content: components["schemas"]["ItemContent"];
             /**
+             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it.
+             * @default continue
+             */
+            intent: components["schemas"]["SaveIntent"];
+            /**
              * Item Id
              * @description An item ID the caller chose, so a definition in the same commit can pin the item (reviews.md R-8); it must be new. Omit it to get a generated one.
              */
@@ -9223,6 +9287,13 @@ export interface components {
              * @description One or more data types: it takes a value of any of them.
              */
             accepts: components["schemas"]["TypeRef"][];
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -9251,6 +9322,13 @@ export interface components {
              * @description One or more data types: it takes a value of any of them.
              */
             accepts: components["schemas"]["TypeRef"][];
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -9405,6 +9483,11 @@ export interface components {
         DeriveItemBody: {
             /** @description The changed item, of the source's kind. */
             content: components["schemas"]["ItemContent"];
+            /**
+             * @description For a Workflow whose name one of the project's own Workflows holds: `continue` saves it as that Workflow's next version; `new` asks for a new Workflow, and the commit is refused with `definition_invalid`, rule `workflow_name_held`, naming that Workflow. Other kinds ignore it.
+             * @default continue
+             */
+            intent: components["schemas"]["SaveIntent"];
             /**
              * Item Id
              * @description An item ID the caller chose for the copy, so it can read it back; it must be new. Omit it to get a generated one.
@@ -12185,6 +12268,11 @@ export interface components {
             /** Item Id */
             item_id: string;
             kind: components["schemas"]["ProjectItemKind"];
+            /**
+             * Library Source
+             * @description For an added Workflow or step that is the project's own version of a library item (ADR-0037 D7): the library version it derives from and is compared with.
+             */
+            library_source: string | null;
             /** Name */
             name: string;
             /**
@@ -12241,6 +12329,11 @@ export interface components {
         ItemName: string;
         /** ItemProjectsBody */
         ItemProjectsBody: {
+            /**
+             * Own Project Id
+             * @description The project that holds the item, where the caller may read it, else `null`: a form saves its change there, and as a copy anywhere else (audit E3).
+             */
+            own_project_id: string | null;
             /**
              * Project Ids
              * @description The projects the caller may read that show the item version, its own first.
@@ -14352,6 +14445,13 @@ export interface components {
              * @description With what has run and this run's values, a person gives it: it is required, a value fills it, and nothing else does.
              */
             asks_person: boolean;
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -14470,6 +14570,13 @@ export interface components {
              * @description A context input's Thread binding: what the start binds to fill it, such as `subject`, the entries it works on (F99); `null` for an input a value fills.
              */
             binding?: ("subject" | "corpus" | "source_version") | null;
+            /**
+             * Constraints
+             * @description What a tool parameter declares of its value, as JSON Schema keywords: `minimum` and `maximum`, `pattern`, or `enum`, the values to pick from; empty for an input that is no tool parameter.
+             */
+            constraints?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -15282,11 +15389,16 @@ export interface components {
         PromptPartBody: {
             /**
              * Input
-             * @description The step input an `input` placeholder reads; `null` for a selector.
+             * @description The step input whose content it shows: the one an `input` placeholder or an item read takes, the subject's binding for its text, the ranking's input for its examples; `null` for another selector.
              */
             input: string | null;
             /** @description Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output. */
             problem: components["schemas"]["RecordedProblem"] | null;
+            /**
+             * References Shown
+             * @description Of the versions it read (`use.references_read`), those its text holds: fewer examples where the prompt had to shrink. What a preview counts.
+             */
+            references_shown: string[];
             /**
              * Text
              * @description Its text as the prompt would hold it; `null` while it can't be filled.
@@ -17326,6 +17438,14 @@ export interface components {
          * @enum {string}
          */
         RuntimeStatus: "running" | "stopped" | "unreachable";
+        /**
+         * SaveIntent
+         * @description What a new Workflow under a name one of the project's own Workflows holds is saved as
+         *     (workflow-names WN-3a; the orchestrator's decision of 25 Nov on E3): the saver says it, so
+         *     Content never turns a copy into another Workflow's version unasked.
+         * @enum {string}
+         */
+        SaveIntent: "continue" | "new";
         /** SavedStepBody */
         SavedStepBody: {
             /** Created Prompt */
@@ -18148,6 +18268,24 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
+        /** StartHoldBody */
+        StartHoldBody: {
+            /**
+             * Change Set Id
+             * @description The open system change it waits for, where one is open: who may merge it is that change set's review's to say.
+             */
+            change_set_id: string | null;
+            /**
+             * Items
+             * @description The items the hold names, as a refused start names them.
+             */
+            items: string;
+            /**
+             * Waits For Curators
+             * @description The project's curators change the named items first; otherwise it waits for its move, the open system change, to merge.
+             */
+            waits_for_curators: boolean;
+        };
         /** StartPreparationBody */
         StartPreparationBody: {
             bindings: components["schemas"]["ThreadBindings"];
@@ -18160,16 +18298,6 @@ export interface components {
             };
             /** Workflow */
             workflow: string;
-        };
-        /**
-         * StartPresentationBody
-         * @description A run of the project's presentation of one document (F84 D-07, D-15).
-         */
-        StartPresentationBody: {
-            /** Client Request Id */
-            client_request_id: string;
-            /** Subject */
-            subject: string;
         };
         /**
          * StartQuestionBody
@@ -18265,6 +18393,14 @@ export interface components {
             /** Name */
             name: string;
             system: components["schemas"]["SystemGroup"];
+        };
+        /** StarterToolFileBody */
+        StarterToolFileBody: {
+            /**
+             * Text
+             * @description The file a new tool starts from, under the item ID asked.
+             */
+            text: string;
         };
         /** StateChangeBody */
         StateChangeBody: {
@@ -19922,6 +20058,24 @@ export interface components {
             exclude_newer: string;
             /** Requires Python */
             requires_python: string;
+        };
+        /** ToolFileReadingBody */
+        ToolFileReadingBody: {
+            /** @description The tool the file holds, as a change set takes it; null with problems. */
+            content: components["schemas"]["ToolContent"] | null;
+            /**
+             * Problems
+             * @description Why the text is no tool file yet, in the file format's own words.
+             */
+            problems: string[];
+        };
+        /** ToolFileTextBody */
+        ToolFileTextBody: {
+            /**
+             * Text
+             * @description A tool file as it is stored: the `/// dmw-tool` header, then the code.
+             */
+            text: string;
         };
         /** ToolInput */
         ToolInput: {
@@ -35894,7 +36048,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `dependency_unavailable`: the server has not installed its DMW project yet. */
+            /** @description `dependency_unavailable`: a new installation's first start has not installed its DMW project yet. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -36002,7 +36156,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `dependency_unavailable`: the server has not installed its DMW project yet. */
+            /** @description `dependency_unavailable`: a new installation's first start has not installed its DMW project yet. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -36092,7 +36246,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `dependency_unavailable`: the server has not installed its DMW project yet. */
+            /** @description `dependency_unavailable`: a new installation's first start has not installed its DMW project yet. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -39496,6 +39650,175 @@ export interface operations {
             };
         };
     };
+    read_tool_file_api_projects__project_id__content_tool_files_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolFileTextBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolFileReadingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`. Problems with the definition itself are the response's `problems`, not an error. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_starter_tool_file_api_projects__project_id__content_tool_files_starter_get: {
+        parameters: {
+            query: {
+                item_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarterToolFileBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_model_versions_api_projects__project_id__content_versions_get: {
         parameters: {
             query?: {
@@ -39589,6 +39912,8 @@ export interface operations {
                 version?: string | null;
                 /** @description Text in the name or description. */
                 query?: string | null;
+                /** @description Only the Workflow offered under this name, compared as DMW compares Workflow names: the one a new Workflow saved under it continues. */
+                named?: string | null;
             };
             header?: {
                 "accept-language"?: string | null;
@@ -40671,102 +40996,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    start_presentation_api_projects__project_id__document_presentations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartPresentationBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThreadBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: Thread, entry, turn or offer. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_limit_exceeded`. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
@@ -44642,6 +44871,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccessAction"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    start_hold_api_projects__project_id__threads_start_hold_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartHoldBody"] | null;
                 };
             };
             /** @description No valid session: `authentication_required`. */

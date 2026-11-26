@@ -70,8 +70,8 @@ DATA_KINDS: Final = frozenset(
 RG_PROCESS_KINDS: Final = frozenset(
     {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP, ProjectItemKind.TOOL}
 )
-"""RG's own processes, which no other project needs: updating its source and presenting its
-regests (F63). Everything else comes from the DMW library."""
+"""RG's own processes, which no other project needs: updating its source (F63). Everything else
+comes from the DMW library."""
 OWL_CLASS: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Class")
 OWL_NAMED_INDIVIDUAL: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#NamedIndividual")
 OLD_CORE_NAMESPACE: Final = "https://hisqu.de/ontology#"
@@ -243,33 +243,51 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
     assert naming_the_old_core <= NAMING_THE_OLD_CORE
 
 
-@pytest.mark.parametrize("targeted", ["rg-core-repin", "rg-render-update"])
-def test_the_targeted_seeds_move_the_model_and_the_rendering_each_alone(
-    seed: ProcessSeed, targeted: str
-) -> None:
-    """Two targeted seeds bring a server's RG project to this seed, read from its own files,
-    each item over a named version or new. `rg-core-repin`: every upstream module item and the
-    pins artifact, so no module stays at an older pin (Johannes, 3 Nov 15:29). `rg-render-update`:
-    the tool, step and Workflow "Render the regests", the regest review's fixes; the tool
-    change waits for a second curator (R-2), so it is a load of its own and the repin never
-    waits for it (Johannes, 3 Nov 17:47: split)."""
+def test_the_repin_seed_moves_the_model_alone(seed: ProcessSeed) -> None:
+    """`rg-core-repin` brings a server's RG project to this seed, read from its own files, each
+    item over a named version or new: every upstream module item and the pins artifact, so no
+    module stays at an older pin (Johannes, 3 Nov 15:29)."""
     (pins,) = (
         item
         for item in seed.items
         if isinstance(item.file.content, ArtifactContent)
         and item.file.content.schema_name == UPSTREAM_MODULES_SCHEMA
     )
-    modules = upstream_modules(seed)
-    rendering = [i for i in seed.items if i.path.stem in {"render-regests", "render-the-regests"}]
-    moved = {"rg-core-repin": [*modules, pins], "rg-render-update": rendering}[targeted]
+    moved = [*upstream_modules(seed), pins]
 
-    assert sorted(item.kind.value for item in rendering) == ["step", "tool", "workflow"]
-    (layer,) = read_process_seed(RG_DERIVED_ITEMS.parent / targeted).layers
+    (layer,) = read_process_seed(RG_DERIVED_ITEMS.parent / "rg-core-repin").layers
     assert layer.replaces is not None
     assert {item.path.resolve(): item.content for item in layer.items} == {
         item.path.resolve(): item.content for item in moved
     }
     assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
+
+
+RENDERING: Final = {
+    "01a17e05-15ef-720c-a5f8-015f9240d418": "workflow",
+    "01a17e05-1489-7423-9af4-b66ced44ced2": "step",
+    "01a17e05-1359-74dd-8b90-55c3032147a8": "tool",
+}
+"""RG's "Render the regests" Workflow, its step and its tool, which framed Daniel's page."""
+
+
+def test_the_framed_page_leaves_rg_and_a_targeted_seed_removes_it_alone(seed: ProcessSeed) -> None:
+    """document-view.md package 4 (I1): DMW's own reader is the only reading of a document, so
+    RG's "Render the regests" Workflow, its step and its tool leave the seed with the viewer they
+    carried, and a load retires them from a project that holds them. A fresh load never brings
+    them (the shipped history holds none of the three); a deployed project keeps their versions in
+    its own history, where its recorded Runs pin them. `render-retirement` removes the three from a
+    deployed RG project and touches nothing else; the tool's removal waits for a second curator
+    (R-2), so it is a load of its own."""
+    assert not {str(item.file.item_id) for item in seed.items} & RENDERING.keys()
+    assert seed.hosted_sources == ()
+    assert {item.item_id: item.kind.value for item in seed.retired}.items() >= RENDERING.items()
+
+    targeted = read_process_seed(SEED_DIRECTORY / "render-retirement")
+    (layer,) = targeted.layers
+    assert layer.items == ()
+    assert layer.replaces == {}
+    assert {item.item_id: item.kind.value for item in targeted.retired} == RENDERING
 
 
 def test_rgs_model_declares_its_extension_namespace_and_a_seed_adds_it_alone(
@@ -347,7 +365,7 @@ def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history
     the annotation sets leave the seed, so the annotation pool starts empty. The history still
     replays the change sets that made the sets, so the seed retires each one after its
     layers: a fresh load ends without them, and a load into a project that holds them
-    removes them. Nothing else is retired."""
+    removes them. Besides them only the framed page's processes are retired (RENDERING)."""
     made_by_history = {
         item.item_id: item.kind
         for history in seed.history
@@ -363,7 +381,7 @@ def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history
         "the annotation pool starts empty"
     )
     assert len(made_by_history) == 4
-    assert {item.item_id: item.kind.value for item in seed.retired} == made_by_history
+    assert {item.item_id: item.kind.value for item in seed.retired} == made_by_history | RENDERING
 
 
 def test_the_seed_retires_every_recording_it_shipped_as_a_saved_run(seed: ProcessSeed) -> None:

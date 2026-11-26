@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import ExtractionRecord
-    from dmw.kernel.ids import ItemId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, UserId
 
 
 @dataclass
@@ -36,8 +36,10 @@ class FakeCuration:
         actor: UserId,
         touched: Sequence[ItemLocation],
         decision: ReviewDecisionKind,
+        *,
+        change_set_id: ChangeSetId | None,
     ) -> CuratorStanding:
-        del project_id, decision
+        del project_id, decision, change_set_id
         covered = frozenset(item for item in touched if item.item_id not in self.not_curated)
         if actor not in self.curators or (touched and not covered):
             raise DmwError(ErrorCode.PERMISSION_DENIED, "Not a fictional curator.")

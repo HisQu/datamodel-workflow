@@ -88,6 +88,7 @@ class ChangeSetMerges:
             actor,
             await content.project_change_sets.touched_items(change_set_id),
             ReviewDecisionKind.MERGE,
+            change_set_id=change_set_id,
         )
         view = await content.reviews.merge(
             change_set_id,

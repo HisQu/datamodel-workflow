@@ -182,8 +182,9 @@ def test_with_both_columns_strict_neither_authors_own_approval_counts(
 def test_a_workflow_beside_a_tool_counts_as_before_and_the_tool_by_its_rule(
     client: TestClient,
 ) -> None:
-    """The `process` row stays unapplied (ST-2): set to `never`, the contributor's own
-    approval still covers their Workflow, while their tool waits for a second curator."""
+    """The `process` row decides only work an author covers without curating it (F-A): set
+    to `never`, a contributor who curates Workflows still covers their own, while their tool
+    waits for a second curator."""
     project_id, administrator, contributor = _shared_project(
         client, administrator_value="allowed", process_value="never"
     )

@@ -20,6 +20,7 @@ import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import EntryLink from "./EntryLink";
 import { resultGlance } from "./resultGlance";
+import { incompleteReasonOf, type IncompleteReason } from "./turnEnding";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { SelectionToChat } from "../../chatReferences";
 import { ReviewedChangeSet } from "../../reviews";
@@ -28,7 +29,7 @@ import type { TurnStep } from "./logBlocks";
 import RecordedProblemNotice from "./RecordedProblemNotice";
 import { recordedRequestText } from "./recordedRequest";
 import { ToolValueBody } from "./ToolTurnEntries";
-import { routeLabel } from "./routeLabels";
+import { useRouteName } from "./routeNames";
 import ToolCallDetails from "./ToolCallDetails";
 import { hasUsage } from "./toolValues";
 import VersionsUsedList, { CostLine, UsageLine } from "./VersionsUsedList";
@@ -47,6 +48,7 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
   const what = payload.turn_kind === "step" ? stepName(payload.step_key, payload.step) : t("threads.turn.reply");
   const unknown = unknownCapabilities(payload);
   const talk = payload.talk ?? null;
+  const route = useRouteName(payload.route);
   return (
     <>
       <span>
@@ -68,7 +70,7 @@ export function TurnRequestedBody({ entry, payload }: { entry: number; payload: 
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <div className="mt-2 space-y-3">
           <dl className="space-y-1 text-xs">
-            <DefinitionListItem term={t("threads.turn.route")}>{routeLabel(payload.route, t)}</DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.route")}>{route}</DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.session")}>{t(`threads.turn.sessionModes.${payload.session.mode}`)}</DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.tools")} valueClassName="font-mono">
@@ -112,18 +114,22 @@ function unknownCapabilities(payload: TurnRequestedPayload): { readonly capabili
 export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: ThreadEntry; payload: TurnFinishedPayload; turnStep?: TurnStep | null }) {
   const { t } = useTranslation();
   const setup = payload.agent_setup ?? null;
+  const incomplete = incompleteReasonOf(payload);
   return (
     <div className="space-y-2">
       {payload.agent_messages.map((text, index) => (
         <RunMarkdown key={`${entry.number.toString()}-${String(index)}`} content={text} className="app-markdown text-sm" />
       ))}
       {payload.problem === null ? null : <RecordedProblemNotice problem={payload.problem} connectorId={payload.connector_id} />}
+      {incomplete === null ? null : <IncompleteAnswer reason={incomplete} stepKey={turnStep?.stepKey ?? null} />}
       {payload.redacted_patterns.length === 0 ? null : (
         <p className="app-status-text-warning text-xs">{t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {payload.outcome === "completed" ? null : (
+        {payload.outcome !== "completed" ? (
           <Chip tone={TURN_OUTCOME_TONE[payload.outcome]}>{t(`threads.turn.outcomes.${payload.outcome}`)}</Chip>
+        ) : incomplete === null ? null : (
+          <Chip tone="warning">{t("threads.turn.incomplete")}</Chip>
         )}
         {hasUsage(payload.usage) ? <CostLine usage={payload.usage} /> : null}
         {setup === null ? null : <Chip size="compact">{t(`threads.turn.agentSetup.${setup.setup}`)}</Chip>}
@@ -166,6 +172,23 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
   );
 }
 
+/**
+ * A completed turn that stopped short says why and what to do (F133); where its step failed for it, it leads to that
+ * step's Try again, which says the rest.
+ */
+function IncompleteAnswer({ reason, stepKey }: { reason: IncompleteReason; stepKey: string | null }) {
+  const { t } = useTranslation();
+  const { overview } = useThreadContext();
+  const current = overview.projection.current_step ?? null;
+  const retryAtStep = stepKey !== null && current?.step_key === stepKey && current.display_state === "failed";
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-sm">
+      <span>{t(`threads.turn.stopReasons.${reason}`)}</span>
+      {retryAtStep ? <CurrentStepLink purpose="look" /> : null}
+    </p>
+  );
+}
+
 /** A DMW tool the agent called, collapsed by default: its arguments and what it read. */
 export function ToolCallBody({ payload, threadId }: { payload: ToolCallPayload; threadId?: string }) {
   const { t } = useTranslation();
@@ -191,7 +214,8 @@ export function AskAboutEntry({ entry, children }: { entry: number; children: Re
 }
 
 /** A step's output; with its entry number, selecting text in it asks the agent about that entry. */
-export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload; entry?: number }) {
+/** `entryThread`: the Run the entry is stored in, its parent's for an entry a fork inherited. */
+export function StepOutputBody({ payload, entry, entryThread }: { payload: StepOutputPayload; entry?: number; entryThread?: string }) {
   const { t } = useTranslation();
   const { outputsInStep } = useThreadContext();
   // The current step shows what it reads, such as the result it asks to accept: the log names it and points there,
@@ -204,18 +228,18 @@ export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload;
       </p>
     );
   }
-  const body = <StepOutputContent payload={payload} entry={entry} />;
+  const body = <StepOutputContent payload={payload} entry={entry} entryThread={entryThread} />;
   return entry === undefined ? body : <AskAboutEntry entry={entry}>{body}</AskAboutEntry>;
 }
 
-function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; entry: number | undefined }) {
+function StepOutputContent({ payload, entry, entryThread }: { payload: StepOutputPayload; entry: number | undefined; entryThread: string | undefined }) {
   const { t } = useTranslation();
   const { changeSetReviewAt, changeSetOutputAt, requestInStep, outputsInStep } = useThreadContext();
   const output = payload.output;
   const reviewAt = output.output_kind === "change_set" ? changeSetReviewAt(output.change_set_id) : null;
   const newest = output.output_kind === "change_set" ? changeSetOutputAt(output.change_set_id) : null;
   if (output.output_kind === "value") {
-    return <ToolValueBody part={payload.part} output={output} entry={entry} />;
+    return <ToolValueBody part={payload.part} output={output} entry={entry} entryThread={entryThread} />;
   }
   if (output.output_kind === "change_set") {
     // A later review draws the change set: this step's result is one line that links there (usability round 6).

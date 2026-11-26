@@ -23,6 +23,8 @@ const observed = vi.hoisted<ObservedForm>(() => ({
   blockedBy: null,
 }));
 
+// The edited item is the project's own: it is replaced, not copied (`GET /content/items/{ref}/projects`).
+vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["fictional-project"], ownProjectId: "fictional-project" }) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../draft/useDefinitionCheck", () => ({
   useDefinitionCheck: (_project: string, content: unknown, itemId: string | null) => {

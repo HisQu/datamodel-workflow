@@ -13,12 +13,14 @@ from dmw.content.process.declarations.fitting import (
     DisabledReason,
 )
 from dmw.content.process.declarations.input_sources import NOTHING_RAN, plan_step
+from dmw.content.process.declarations.item_references import as_picked
 from dmw.content.process.declarations.step_declarations import (
     InputTarget,
     input_target,
-    value_inputs,
+    takes_run_value,
 )
-from dmw.content.process.declarations.value_sources import GIVEN_SOURCES
+from dmw.content.process.declarations.value_sources import GIVEN_SOURCES, default_of
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -74,7 +76,7 @@ def step_values(  # noqa: PLR0913 - the step and its values, then what fills the
         declaration = declared.get(name)
         if declaration is None:
             problems.append(DisabledReason(DisabledCode.UNKNOWN_INPUT, name, ()))
-        elif not _takes_values(definition, declaration, types):
+        elif not takes_run_value(definition, declaration, types):
             problems.append(
                 DisabledReason(DisabledCode.NOT_A_VALUE_INPUT, name, declaration.accepts)
             )
@@ -102,10 +104,27 @@ def step_values(  # noqa: PLR0913 - the step and its values, then what fills the
     )
 
 
-def _takes_values(
-    definition: StepDefinition, declaration: InputDeclaration, types: TypeModel
-) -> bool:
-    target = input_target(definition, declaration, types)
-    return target in {InputTarget.PARAMETER, InputTarget.ITEM_READ} or (
-        target is InputTarget.SLOT and declaration.name in value_inputs(definition)
+def as_given(  # noqa: PLR0913 - the input and its value, then what it takes otherwise
+    definition: StepDefinition,
+    declaration: InputDeclaration,
+    value: JsonValue,
+    *,
+    earlier: Mapping[str, JsonValue],
+    workflow_default: JsonValue,
+    types: TypeModel,
+) -> JsonValue | None:
+    """A value a step run took for an input, as a person gives it for a run of the step
+    again: an item the server read in, as the reference it names (`as_picked`). `None` where
+    no run's value fills the input, or where the value is what the input takes without it:
+    a value given earlier (`earlier`, by input name: the start's), else its default."""
+    if not takes_run_value(definition, declaration, types):
+        return None
+    given = as_picked(declaration, value, types)
+    otherwise = (
+        earlier[declaration.name]
+        if declaration.name in earlier
+        else default_of(workflow_default, declaration.default)[1]
     )
+    # As JSON, so `false` is not `0` (review round 2, S6).
+    same = compact_json_text(given, sort_keys=True) == compact_json_text(otherwise, sort_keys=True)
+    return None if same else given

@@ -336,22 +336,24 @@ it("judges a failed step's replacement for the Run's default as the default", as
 
 // Spec: the review of 0ebaf7030 (item 3): the reading has a settled state: once the failed step's LLM is offered it
 // stops, though the step is still failed; one read serves the header and the step.
-it("stops reading once a failed step's LLM is offered, with one read for the header and the step", async () => {
+it("stops reading once a failed step's LLM is offered, with one read of the default for the header and the step", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  // The default's options serve the header and the step's picker; the step's own judge its retry (the last round on #234).
+  const reads = (scope: string | null) => vi.mocked(listRouteOptions).mock.calls.filter((call) => (call[3] ?? null) === scope).length;
   try {
     threadAs("live", "pc-b", modelA);
     vi.mocked(listRouteOptions).mockResolvedValue(served("not_logged_in"));
     await render(inRun(createElement(ThreadDefaultRunsWith), createElement(RunsWithCard, { plan: plan(false), failed: true })));
-    expect(listRouteOptions).toHaveBeenCalledTimes(1);
+    expect([reads(null), reads("annotate")]).toEqual([1, 1]);
 
     vi.mocked(listRouteOptions).mockResolvedValue(served(null));
     await act(async () => { vi.advanceTimersByTime(15_000); await Promise.resolve(); });
     await act(async () => { await Promise.resolve(); });
-    expect(listRouteOptions).toHaveBeenCalledTimes(2);
+    expect([reads(null), reads("annotate")]).toEqual([2, 2]);
     expect(container.textContent).not.toContain("Choose another");
 
     await act(async () => { vi.advanceTimersByTime(60_000); await Promise.resolve(); });
-    expect(listRouteOptions).toHaveBeenCalledTimes(2);
+    expect([reads(null), reads("annotate")]).toEqual([2, 2]);
   } finally {
     vi.useRealTimers();
   }
@@ -417,13 +419,14 @@ it("reads the Run's LLMs again when a step fails on the default after the read s
   threadAs("live", "pc-b", modelA);
   await render(inRun(createElement(ThreadDefaultRunsWith)));
   expect(container.textContent).not.toContain("Choose another");
-  const reads = vi.mocked(listRouteOptions).mock.calls.length;
+  const defaultReads = () => vi.mocked(listRouteOptions).mock.calls.filter((call) => (call[3] ?? null) === null).length;
+  const reads = defaultReads();
 
   vi.mocked(listRouteOptions).mockResolvedValue(served("model_unavailable"));
   await render(inRun(createElement(ThreadDefaultRunsWith), createElement(RunsWithCard, { plan: plan(false), failed: true })));
   await act(async () => { await Promise.resolve(); });
 
-  expect(listRouteOptions).toHaveBeenCalledTimes(reads + 1);
+  expect(defaultReads()).toBe(reads + 1);
   expect(container.textContent).toContain("Choose another");
 });
 

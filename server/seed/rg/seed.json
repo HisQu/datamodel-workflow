@@ -3,23 +3,6 @@
   "document_records": "document-records.json",
   "format": "dmw-seed/2",
   "history": "rg-derived/history",
-  "hosted_sources": [
-    {
-      "directory": "hosted-sources/Ontology-Development",
-      "files": [
-        {
-          "path": "src/viewer/regest_viewer.py",
-          "sha256": "2004d53969e51db1207da624cd3927e1985bdf1cedc8d55be886d7574fb89b41"
-        }
-      ],
-      "name": "Ontology-Development",
-      "upstream": {
-        "commit": "4afd98e0ff4d73632c26a0666ad95266e95fc351",
-        "committed_at": "2026-10-27T20:47:01Z",
-        "repository": "https://github.com/HisQu/Ontology-Development"
-      }
-    }
-  ],
   "items": ["items", "rg-derived/items"],
   "libraries": [
     {"project": "DMW library"}
@@ -28,7 +11,10 @@
     {"item_id": "01a158c8-088b-739e-9a96-da7135ceabc4", "kind": "artifact"},
     {"item_id": "01a158e2-12df-7654-a0b9-a8537f281223", "kind": "artifact"},
     {"item_id": "01a158e3-7313-7135-acd1-afebea5ce84e", "kind": "artifact"},
-    {"item_id": "01a158e4-3391-71e0-b25f-7bdf4acfe89b", "kind": "artifact"}
+    {"item_id": "01a158e4-3391-71e0-b25f-7bdf4acfe89b", "kind": "artifact"},
+    {"item_id": "01a17e05-15ef-720c-a5f8-015f9240d418", "kind": "workflow"},
+    {"item_id": "01a17e05-1489-7423-9af4-b66ced44ced2", "kind": "step"},
+    {"item_id": "01a17e05-1359-74dd-8b90-55c3032147a8", "kind": "tool"}
   ],
   "retired_runs": [
     {

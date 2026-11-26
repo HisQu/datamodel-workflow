@@ -29,7 +29,7 @@ const review = {
   reviewSubject: { threadId: "fictional-thread", stepKey: "curate" },
   changeSet: { changeSetId: "cs-questions", projectId: "fictional-project", title: "Drafted questions", description: EVIDENCE, state: "open", openedBy: "agent", openedAt: "2026-11-04T01:00:00Z", history: [], originThreadEntries: [] },
   head: "h1",
-  items: [{ kind: "competency_question", itemId: "q1", change: "added", name: QUESTION, oldReference: null, newReference: "q1@b", triples: null, changedFields: null }],
+  items: [{ kind: "competency_question", itemId: "q1", change: "added", name: QUESTION, oldReference: null, newReference: "q1@b", triples: null, changedFields: null, librarySource: null }],
   checks: {
     checkRunId: "run", status: "fail", processResults: null,
     results: [{ checkId: "q1@b", kind: "competency_question", status: "fail", title: QUESTION, summary: "Not answered.", findings: [{ message: FINDING, severity: "violation" }], findingCount: 1, ruleSet: null, consolidation: null }],

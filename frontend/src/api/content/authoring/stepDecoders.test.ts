@@ -26,7 +26,7 @@ it.each(["agent", "human", "tool", "talk"] as const)("keeps the whole %s step wh
   };
   const content = stepContentOf({ ...decodeStepDefinition(stored), description: "Changed description." });
   const edit = await itemEditAt("fictional-project", null, { itemId: "fictional-step", base: null }, content);
-  expect(edit).toEqual({ operation: "create", item_id: "fictional-step", content: { kind: "step", definition: { ...stored, description: "Changed description." } } });
+  expect(edit).toEqual({ operation: "create", intent: "new", item_id: "fictional-step", content: { kind: "step", definition: { ...stored, description: "Changed description." } } });
 });
 
 it("reads the memory steps the DMW library ships (ADR-0031 D5)", () => {

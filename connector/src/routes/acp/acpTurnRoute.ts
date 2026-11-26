@@ -9,11 +9,12 @@ import type { Logger } from "../../logging/logger.js";
 import type { AgentRoute, UsageRecord } from "../../protocol/messages.js";
 import { createProblem, type ProblemDetails } from "../../protocol/problems.js";
 import { WorkingFolderInUseError } from "../../workspaces/workingFolders.js";
-import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.js";
+import { concludeStopped, type TurnExecution, type TurnRoute } from "../turnRoute.js";
 import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext } from "./permissionAnswers.js";
 import {
   AgentNotInstalledError,
   currentModelIdOf,
+  currentReasoningEffortOf,
   isAuthenticationRequired,
   modeConfigOption,
   modelConfigOption,
@@ -86,13 +87,13 @@ export class AcpTurnRoute implements TurnRoute {
     } catch (error) {
       // Stopped while the session opened: the opening's failure is the Stop's, and nothing reached a provider.
       if (isAborted(execution.stopSignal)) {
-        this.concludeStopped(execution);
+        concludeStopped(execution);
       } else if (isAuthenticationRequired(error)) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_logged_in", "The agent asks for a login.");
-        this.fail(execution, "agent_unavailable", "The agent is not logged in.");
+        this.fail(execution, "agent_unavailable", "The agent is not logged in.", { reason: "not_logged_in", agent_id: route.agent_id });
       } else if (error instanceof AgentNotInstalledError) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
-        this.fail(execution, "agent_unavailable", "The agent adapter is not installed.");
+        this.fail(execution, "agent_unavailable", "The agent adapter is not installed.", { reason: "not_installed", agent_id: route.agent_id });
       } else if (error instanceof PersonalSetupRefusedError) {
         // What it would have run with, so the person sees the setup and, for their own one, can try DMW only.
         result.setAgentSetup(error.agentSetup);
@@ -125,14 +126,14 @@ export class AcpTurnRoute implements TurnRoute {
    */
   private async selectedModelAndMode(execution: TurnExecution, session: AcpLiveSession, route: AgentRoute): Promise<boolean> {
     if (isAborted(execution.stopSignal)) {
-      this.concludeStopped(execution);
+      concludeStopped(execution);
       return false;
     }
     try {
       return await this.selectModelAndMode(execution, session, route);
     } catch (error) {
       const stopped = isAborted(execution.stopSignal);
-      if (stopped) this.concludeStopped(execution);
+      if (stopped) concludeStopped(execution);
       else this.failOpening(execution, session.agentId, "session_config", error);
       if (stopped || error instanceof AgentAnswerTimeoutError) await this.dependencies.registry.discardLost(session.key);
       return false;
@@ -168,15 +169,16 @@ export class AcpTurnRoute implements TurnRoute {
       // The agent's answer says which model it selected, perhaps under its own ID.
       if (modelOption.currentValue !== route.model_id) await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id, limit);
     }
-    if (route.reasoning_effort != null) {
-      // Model selection can change which efforts the agent offers.
-      const effortOption = thoughtLevelConfigOption(session.configOptions);
-      if (effortOption === undefined || !selectOptionsOf(effortOption).some((choice) => choice.value === route.reasoning_effort)) {
-        this.fail(execution, "model_unavailable", `The agent does not offer the requested reasoning effort "${route.reasoning_effort}".`, { reasoning_effort: route.reasoning_effort });
-        return false;
-      }
-      if (effortOption.currentValue !== route.reasoning_effort) await connection.setConfigOption(acpSessionId, effortOption.id, route.reasoning_effort, limit);
+    // Model selection can change which efforts the agent offers: read them only now.
+    const effortOption = thoughtLevelConfigOption(session.configOptions);
+    const offeredEfforts = effortOption === undefined ? [] : selectOptionsOf(effortOption).map((choice) => choice.value);
+    if (route.reasoning_effort != null && !offeredEfforts.includes(route.reasoning_effort)) {
+      this.fail(execution, "model_unavailable", `The agent does not offer the requested reasoning effort "${route.reasoning_effort}".`, { reasoning_effort: route.reasoning_effort });
+      return false;
     }
+    // The Run's own level, else "Standard"'s first level this session offers, else the agent's own (F106).
+    const effort = route.reasoning_effort ?? route.preferred_reasoning_efforts?.find((level) => offeredEfforts.includes(level));
+    if (effortOption !== undefined && effort !== undefined && effortOption.currentValue !== effort) await connection.setConfigOption(acpSessionId, effortOption.id, effort, limit);
     const permissionMode = this.dependencies.configuration.agents[session.agentId]?.permission_mode;
     if (permissionMode !== undefined) {
       const modeOption = modeConfigOption(session.configOptions);
@@ -186,8 +188,9 @@ export class AcpTurnRoute implements TurnRoute {
         await connection.setMode(acpSessionId, permissionMode, limit);
       } else {
         // Running without it would run the agent in a mode its owner did not choose (security review M-8).
-        // The PC's own setting is not the Run's to see (D-4); the sentence says what was refused.
-        this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode chosen for it on this PC.");
+        // The PC's own setting is not the Run's to see (D-4): the reason names the agent, whose current modes the
+        // session just reported to the PC's page, where its owner chooses one.
+        this.fail(execution, "agent_unavailable", "The agent does not offer the permission mode chosen for it on this PC.", { reason: "permission_mode_unavailable", agent_id: session.agentId });
         return false;
       }
     }
@@ -201,7 +204,8 @@ export class AcpTurnRoute implements TurnRoute {
 
   /** What the Run is told of the agent that ran, its usage too: checked identity (D-4); the agent's own text goes to the PC's log. */
   private setAgentRan(execution: TurnExecution, session: AcpLiveSession, reported: ReportedAgentIdentity): void {
-    const { identity, unchecked } = checkedAgentIdentity(reported, session.agentId);
+    // The level that runs, as the agent confirms it: "Standard" may have run a lower one (F106).
+    const { identity, unchecked } = checkedAgentIdentity({ ...reported, reasoningEffort: currentReasoningEffortOf(session.configOptions) }, session.agentId);
     if (Object.keys(unchecked).length > 0) this.dependencies.logger.log("info", "acp_agent_identity_unchecked", { turn_id: execution.turn.turn_id, agent_id: session.agentId, ...unchecked });
     execution.result.setAgent(identity);
   }
@@ -265,7 +269,7 @@ export class AcpTurnRoute implements TurnRoute {
 
     if (stopSignal.aborted) {
       // Stopped before the prompt: nothing reached a provider.
-      this.concludeStopped(execution);
+      concludeStopped(execution);
       return;
     }
     await events.beforeProviderContact();
@@ -279,7 +283,7 @@ export class AcpTurnRoute implements TurnRoute {
       if (response.stopReason !== "cancelled") this.observeContextWindow(session, mappingState.contextWindow);
       this.concludeFromStopReason(execution, response);
     } catch (error) {
-      if (isAborted(stopSignal) || stopping.killedAfterGrace) this.concludeStopped(execution);
+      if (isAborted(stopSignal) || stopping.killedAfterGrace) concludeStopped(execution);
       else this.failFromAgentError(execution, session, error);
       if (!connection.isAlive || stopping.killedAfterGrace) await this.dependencies.registry.discardLost(session.key);
     } finally {
@@ -300,18 +304,10 @@ export class AcpTurnRoute implements TurnRoute {
 
   private concludeFromStopReason(execution: TurnExecution, response: PromptResponse): void {
     if (response.stopReason === "cancelled") {
-      this.concludeStopped(execution);
+      concludeStopped(execution);
       return;
     }
     execution.result.conclude({ outcome: "completed", stopReason: response.stopReason });
-  }
-
-  private concludeStopped(execution: TurnExecution): void {
-    if (execution.stopSignal.aborted && stopReasonOf(execution.stopSignal) === "timeout") {
-      this.fail(execution, "turn_timed_out", "The turn ran past its time limit.");
-    } else {
-      execution.result.conclude({ outcome: "cancelled" });
-    }
   }
 
   private recordUsage(execution: TurnExecution, session: AcpLiveSession, response: PromptResponse, latestCost: AcpLiveSession["cumulativeCost"]): void {
@@ -350,7 +346,7 @@ export class AcpTurnRoute implements TurnRoute {
     });
     if (failure.reason === "not_logged_in") {
       this.dependencies.agentObservations.observeStatus(session.agentId, "not_logged_in", "The agent asks for a login.");
-      this.fail(execution, "agent_unavailable", failure.detail, failure.details);
+      this.fail(execution, "agent_unavailable", failure.detail, { ...failure.details, agent_id: session.agentId });
     } else {
       this.fail(execution, "agent_failed", failure.detail, failure.details);
     }

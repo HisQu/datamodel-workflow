@@ -91,7 +91,7 @@ async def ensure_capable(
     requirements: tuple[CapabilityRequirement, ...],
     checker: CapabilityChecker,
 ) -> TurnCapabilityBasis:
-    """`stored`: the attached connector's latest report (`stored_report`)."""
+    """`stored`: the attached connector's latest report (`connector_report`)."""
     if view.attached_connector is None:
         raise _mismatch(
             ["attached_connector"], "The host has attached no connector to this Thread yet."
@@ -167,11 +167,10 @@ class StoredReport:
     received_at: datetime
 
 
-async def stored_report(storage: ThreadsStorage, view: PathView) -> StoredReport | None:
-    """The latest report of the Thread's attached connector, if any, read once per turn."""
-    if view.attached_connector is None:
-        return None
-    stored = await storage.reports.find(ConnectorId.parse(view.attached_connector))
+async def connector_report(storage: ThreadsStorage, connector: str | None) -> StoredReport | None:
+    """The latest report of `connector` (a Thread's attached one, read once per turn, or the
+    PC a settings change is checked against), if any."""
+    stored = None if connector is None else await storage.reports.find(ConnectorId.parse(connector))
     if stored is None:
         return None
     return StoredReport(report=stored.capability_report(), received_at=stored.received_at)
@@ -202,7 +201,7 @@ async def require_workspace_open_to_tools(storage: ThreadsStorage, view: PathVie
     host's connector last reported it, opens the workspace to tools (Q-81): else the tool that
     reads it is refused later; a profile the PC no longer lists opens nothing. With no PC or
     report, the turn's own checks decide (`ensure_capable`, the connector's admission)."""
-    stored = await stored_report(storage, view)
+    stored = await connector_report(storage, view.attached_connector)
     if stored is None:
         return
     name = view.settings.permission_profile

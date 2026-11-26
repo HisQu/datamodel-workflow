@@ -116,6 +116,7 @@
       },
       "newMembersOnAccess": "The group new members join is set on the Access page.",
       "otherAuthors": "Other authors",
+      "ownRoutineWork": "Own changes to process schemas, steps and artifacts need a curator",
       "pinningProjectOther": "Unavailable project",
       "pinningProjectsDefaultsHint": "On: a new project starts with an empty list, so nobody can pin it as a library until its administrators list projects.",
       "pinningProjectsHint": "Off: whoever can read this library may pin it into any project where they may propose changes. On: only the projects listed here may add a pin or move it to another version. Pins already in place keep their version and keep working.",

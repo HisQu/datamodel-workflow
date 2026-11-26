@@ -26,6 +26,7 @@ from dmw.threads.batches.domain.observation import ChildStatus, observe_child
 from dmw.threads.batches.domain.settings import HumanStepHandling, defers_waiting_step
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import NOTHING, RequestAgentTurn, RequestHumanStep, decide
+from dmw.threads.preparation.retry_basis import NOTHING_RETRIED
 from dmw.threads.preparation.turn_inputs import wired_or_carried
 from dmw.threads.preparation.wiring_facts import needed_by_later_steps, planned_waits
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
@@ -108,13 +109,13 @@ def _passed_over(workflow: PlannedOutline) -> tuple[PathView, int]:
 
 def _wake(workflow: PlannedOutline, view: PathView) -> object:
     """What the runner decides for the Run at a wake, the server's start's included."""
-    asks, handed_on = planned_waits(workflow.planner, view)
+    asks, handed_on = planned_waits(workflow.planner, view, NOTHING_RETRIED)
     return decide(
         view,
         workflow.outline,
         asks,
         serves_participants=False,
-        needed_steps=needed_by_later_steps(workflow.planner, view),
+        needed_steps=needed_by_later_steps(workflow.planner, view, NOTHING_RETRIED),
         handed_on=handed_on,
     )
 
@@ -163,7 +164,7 @@ def test_an_agent_or_tool_step_only_a_hand_on_fills_waits_to_be_run() -> None:
     connector is attached; a run to the step starts it, as it starts a step on request."""
     for workflow, key in ((REFINING, "refine"), (SAVING, "save")):
         view, _ = _passed_over(workflow)
-        assert planned_waits(workflow.planner, view)[1] == frozenset({key})
+        assert planned_waits(workflow.planner, view, NOTHING_RETRIED)[1] == frozenset({key})
 
         assert _wake(workflow, view) is NOTHING
         ran_to = _wake(workflow, replace(view, run_to=key))
@@ -199,7 +200,7 @@ def test_such_a_step_whose_session_was_gone_is_not_retried_by_itself() -> None:
 def test_a_batch_waits_at_such_a_step_for_a_person_and_never_defers_it() -> None:
     """In "review at the end", the batch reads its child as waiting for a person there."""
     view, _ = _passed_over(REFINING)
-    asks, handed_on = planned_waits(REFINING.planner, view)
+    asks, handed_on = planned_waits(REFINING.planner, view, NOTHING_RETRIED)
 
     observed = observe_child(view, REFINING.outline, asks, (), handed_on=handed_on)
 

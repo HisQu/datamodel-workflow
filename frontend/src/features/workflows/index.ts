@@ -9,3 +9,5 @@ export { itemKindText, kindsText, spaced, stepKindText, typesHint } from "./inpu
 export { editViewsOf } from "./presentation/resolvePresentation";
 export { RunStepDetails } from "./graph/runStepDetails";
 export { default as WorkflowsSidebar } from "./library/WorkflowsSidebar";
+/** A new Workflow made by hand in the graph editor (F37, AU-6). */
+export { default as NewWorkflowPage } from "./edit/NewWorkflowPage";

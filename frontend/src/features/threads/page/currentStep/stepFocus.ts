@@ -61,12 +61,14 @@ export function stepFocus({ order, current, planLacksInput }: StepFocusFacts): S
 /**
  * The current step as its changed values leave it (ADR-0032 D7): while values are changed,
  * a Ready or Needs input step is what module B's plan for those values says, Ready only with
- * no reason left; `pending` while that answer has not come, so Run waits for it.
+ * no reason left; `pending` while that answer has not come, so Run waits for it, and so does
+ * Try again on a failed step, which stays failed (review P2-01).
  */
 export function withDraft(current: CurrentStep | null, drafting: boolean, draftReasons: number | null): { readonly current: CurrentStep | null; readonly pending: boolean } {
-  if (current === null || !drafting || (current.state !== "ready" && current.state !== "needsInput")) {
+  if (current === null || !drafting || (current.state !== "ready" && current.state !== "needsInput" && current.state !== "failed")) {
     return { current, pending: false };
   }
   if (draftReasons === null) return { current, pending: true };
+  if (current.state === "failed") return { current, pending: false };
   return { current: { ...current, state: draftReasons === 0 ? "ready" : "needsInput" }, pending: false };
 }

@@ -9,12 +9,7 @@ from http import HTTPStatus
 from fastapi import APIRouter, Request
 
 from dmw.accounts import CuratorAssignmentId
-from dmw.api.dmw_library import (
-    installed_dmw_library,
-    project_basis,
-    start_new_project,
-    start_with_own_content,
-)
+from dmw.api.dmw_library import project_basis, start_new_project, start_with_own_content
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import resources_of, workspace_notifier_of
 from dmw.api.routes.accounts.dependencies import (
@@ -89,8 +84,9 @@ async def list_projects(
     request: Request, principal: CurrentPrincipal, accounts: Accounts
 ) -> list[ProjectBody]:
     resources = resources_of(request)
+    library = await accounts.installation.dmw_project()
     return [
-        ProjectBody.of(project, await project_basis(resources, project.id))
+        ProjectBody.of(project, await project_basis(resources, library, project.id))
         for project in await accounts.projects.list_visible(principal)
     ]
 
@@ -146,9 +142,8 @@ async def start_project(
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
 async def read_dmw_library(request: Request, _principal: CurrentPrincipal) -> DmwLibraryBody:
-    resources = resources_of(request)
-    installed = installed_dmw_library(resources)
-    published = resources.dmw_library
+    published = resources_of(request).dmw_library
+    installed = None if published is None else published.project
     return DmwLibraryBody(
         project_id=None if installed is None else str(installed),
         state="loading" if published is None else published.state,

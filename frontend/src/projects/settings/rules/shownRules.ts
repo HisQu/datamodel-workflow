@@ -35,7 +35,13 @@ export function shownOf(rules: readonly ProjectRuleName[]): ShownRule[] {
 }
 
 /**
- * The one own-change row DMW enforces today, of `merge_rules`: tools and skills with code
- * (ADR-0028; the other rows wait for ADR-0026 slice 2 and stay hidden, redesign R3-2 "Own changes").
+ * The own-change row of tools and skills with code, of `merge_rules` (ADR-0028).
  */
 export const ENFORCED_CHANGE_KIND = "executable";
+
+/**
+ * The row that decides whether members merge their own routine process work without a curator
+ * (Johannes, 25 Nov, F-A; built provisionally, awaiting acceptance). The other rows wait for
+ * ADR-0026 slice 2 and stay hidden (redesign R3-2 "Own changes").
+ */
+export const OWN_WORK_CHANGE_KIND = "process";

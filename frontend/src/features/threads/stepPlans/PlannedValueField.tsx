@@ -48,7 +48,7 @@ export default function PlannedValueField({ input, value, onChange, pickedIn, it
         <ResultPicker projectId={pickResultIn} label={input.label} value={value} required={input.required} onPick={onChange} />
       ) : pickIn !== undefined && input.accepts.length === 1 ? null : (
         // An item input that also takes another type keeps its field beside the picker.
-        <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={value} onChange={onChange} />
+        <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} domain={input.domain} value={value} onChange={onChange} />
       )}
     </>
   );

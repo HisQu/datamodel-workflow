@@ -87,21 +87,26 @@ async def test_a_project_they_read_that_pins_the_core_still_names_its_items() ->
 async def test_the_projects_showing_an_item_are_its_own_first_then_those_that_pin_it() -> None:
     caller = _caller(other_pins_the_core=True, reads_the_core=True)
 
-    assert await caller.projects_showing_item(ITEM) == [CORE, OTHER]
+    showing = await caller.projects_showing_item(ITEM)
+    assert showing.projects == [CORE, OTHER]
+    assert showing.holder == CORE
 
 
 @pytest.mark.asyncio
 async def test_a_project_the_caller_cannot_read_never_shows_an_item_though_it_pins_it() -> None:
     caller = _caller(other_pins_the_core=True, hidden_pins_the_core=True)
 
-    assert await caller.projects_showing_item(ITEM) == [OTHER]
+    showing = await caller.projects_showing_item(ITEM)
+    assert showing.projects == [OTHER]
+    # Spec: audit E3 (Sol R2-1): the project shown first is no holder, so a form there copies.
+    assert showing.holder is None
 
 
 @pytest.mark.asyncio
 async def test_an_item_the_caller_may_not_read_is_shown_by_no_project() -> None:
     caller = _caller(other_pins_the_core=False, hidden_pins_the_core=True)
 
-    assert await caller.projects_showing_item(ITEM) == []
+    assert (await caller.projects_showing_item(ITEM)).projects == []
 
 
 # Spec: the orchestrator's condition of 19 Nov: every item's read stops at the first project

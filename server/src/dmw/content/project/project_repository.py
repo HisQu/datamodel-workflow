@@ -141,11 +141,19 @@ def held_derivations(
     return {source: tuple(copies) for source, copies in found.items()}
 
 
-def _sources_of(content: ProcessContent) -> tuple[VersionRef, ...]:
+def derived_versions(content: ProcessContent) -> tuple[VersionRef, ...]:
+    """The exact versions a Workflow or a step records deriving from (P-16); none for kinds
+    that record no ancestry of their own."""
     if isinstance(content, WorkflowContent):
         return content.derived_from_workflows
     if isinstance(content, StepContent):
         return content.derived_from_steps
+    return ()
+
+
+def _sources_of(content: ProcessContent) -> tuple[VersionRef, ...]:
+    if isinstance(content, WorkflowContent | StepContent):
+        return derived_versions(content)
     if isinstance(content, ArtifactContent):
         # An artifact may record a content version or a segment too: only item versions count.
         return tuple(

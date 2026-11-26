@@ -12,16 +12,20 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.datatypes.type_model import core_types, item_class
+from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.input_sources import WiringFacts, step_plans
 from dmw.content.process.declarations.item_references import item_read_selector
 from dmw.content.process.declarations.model import WorkflowInputDeclaration
+from dmw.content.process.declarations.part_inputs import selector_inputs
 from dmw.content.process.declarations.step_declarations import item_read_inputs, step_declarations
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
+from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
 from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
@@ -34,6 +38,7 @@ if TYPE_CHECKING:
     from dmw.content.process.declarations.input_sources import PlannedInput, StepPlan
 
 TYPES: Final = core_types()
+_EX: Final = "https://example.org/fictional/archives#"
 LABELS_ITEM: Final = str(ItemId.generate())
 PICKED_GUIDELINE: Final = f"{ItemId.generate()}@{'d' * 40}"
 
@@ -237,3 +242,65 @@ def test_a_long_placeholder_name_that_a_slot_has_still_makes_a_key_name() -> Non
     ]
     assert name != long_name
     assert len(name) <= 63
+
+
+def test_a_part_that_shows_an_inputs_content_names_that_input() -> None:
+    """Spec: #231 (the orchestrator's brief of 25 Nov): each document and example collection
+    an agent step receives shows once. The entries' text belongs to the subject's binding, and
+    the examples a ranking names to the ranking's input; a part that reads one item by itself
+    (the label list) names none, so it keeps its own preview."""
+    definition = _step().model_dump(mode="json")
+    ranked = {
+        "source": "selector",
+        "selector": {
+            "kind": "few_shot_examples",
+            "version": 1,
+            "examples": {"source": "ranking", "input": "similar"},
+            "maximum_examples": 3,
+            "include_notes": False,
+        },
+    }
+    step = AgentStepDefinition.model_validate(
+        {
+            **definition,
+            "inputs": {"similar": {"accepts": ["item_refs"], "required": False}},
+            "placeholders": {**definition["placeholders"], "examples": ranked},
+        }
+    )
+    subject = next(
+        item.name
+        for item in step_declarations(step, None).inputs
+        if item.name.startswith("subject")
+    )
+    assert selector_inputs(step) == {"document": subject, "examples": "similar"}
+
+    # A step that stores its declarations names its binding itself: the entries' text shows there.
+    stored = tuple(
+        item.model_copy(update={"name": "entry"}) if item.name == subject else item
+        for item in step_declarations(step, None).inputs
+    )
+    named = step.model_copy(update={"declared_inputs": stored})
+    assert selector_inputs(named) == {"document": "entry", "examples": "similar"}
+
+
+def test_the_subject_part_finds_its_binding_by_the_runs_project_types() -> None:
+    """Spec: #231, Sol r2 N1: the planner tells a project's own corpus type from the subject by
+    the Run's pinned types, so the entries' text shows under the subject's card, never under a
+    corpus binding declared before it."""
+    definition = _step()
+    derived = step_declarations(definition, None).inputs
+    subject = next(item for item in derived if item.name.startswith("subject"))
+    archive = subject.model_copy(
+        update={"name": "archive", "accepts": (TypeRef(type=f"{_EX}ArchiveCorpus"),)}
+    )
+    stored = definition.model_copy(update={"declared_inputs": (archive, *derived)})
+    module = f"""
+@prefix dmwp: <{PROCESS_NAMESPACE}> .
+@prefix ex: <{_EX}> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+ex:ArchiveCorpus a owl:Class ; rdfs:subClassOf dmwp:Corpus .
+""".encode()
+    parsed = OxigraphRdfSyntax().parse_turtle(module, maximum_triples=20)
+    types = core_types().extended(parsed.triples)
+    assert selector_inputs(stored, types) == {"document": subject.name}

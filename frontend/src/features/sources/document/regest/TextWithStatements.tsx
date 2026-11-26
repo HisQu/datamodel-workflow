@@ -324,7 +324,11 @@ export default function TextWithStatements({ document, project, results, annotat
   const choose = (scope: string | null, about: string) => { focus.onSelect(aboutIn.get(scope)?.keysOf.get(about) ?? []); };
   const entityKinds = new Map(entityGroupsShown.flatMap((group) => group.cards.map((card) => [card.individual.iri, entityKind(card.individual, group.shape)] as const)));
   const entityKindOf = (iri: string) => entityKinds.get(iri);
-  const references = { labelOf: labelsIn(null), onChoose: (about: string) => { choose(null, about); }, entityKind: entityKindOf };
+  // A name with a card, or a part named in a card, leads there (Daniel's underlined names).
+  const leadTo = (selector: string) => { container.current?.querySelector(selector)?.scrollIntoView({ block: "start", behavior: "smooth" }); };
+  const partOfName = new Map([...textNames].map(([segmentPath, name]) => [nameInDocument(name, documentName), `segment-${segmentPath}`] as const));
+  const leads = { entityKind: entityKindOf, onEntity: (iri: string) => { leadTo(`[data-entity=${JSON.stringify(iri)}]`); }, onPart: (name: string) => { const target = partOfName.get(name); if (target !== undefined) leadTo(`[id=${JSON.stringify(target)}]`); } };
+  const references = { labelOf: labelsIn(null), onChoose: (about: string) => { choose(null, about); }, ...leads };
   // Where each entity is mentioned, by part, and where each statement stands: a participant its own text doesn't name
   // says which other texts do (S6).
   const mentionedIn = new Map(entityGroupsShown.flatMap((group) => group.cards.map((card) => [card.individual.iri, new Set(card.mentions.flatMap((mention) => (mention.segmentPath === null ? [] : [mention.segmentPath])))] as const)));
@@ -335,7 +339,7 @@ export default function TextWithStatements({ document, project, results, annotat
   };
   const refOf = (key: string) => { const number = numbers.get(key), kind = statementKinds.get(key); return number === undefined || kind === undefined ? undefined : { number, kind }; };
   const linked = { rows: (key: string) => links.get(key) ?? [], labelOf: (key: string) => statementLabels.get(key) ?? key, refOf, colourOf: (key: string) => statementColours.get(key), namedIn };
-  const statementsOf = (key: string, items: typeof unplaced, extra = statementExtra) => <PartStatements key={key} items={items} cards={cards} focus={focus} onRevealWords={revealWords} askInProject={askInProject} extra={extra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} links={linked} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { choose(groupOf(commit), about); }, entityKind: entityKindOf } })} />;
+  const statementsOf = (key: string, items: typeof unplaced, extra = statementExtra) => <PartStatements key={key} items={items} cards={cards} focus={focus} onRevealWords={revealWords} askInProject={askInProject} extra={extra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} links={linked} views={(commit) => ({ profile: viewAt(commit), references: { labelOf: labelsIn(groupOf(commit)), onChoose: (about: string) => { choose(groupOf(commit), about); }, ...leads } })} />;
   // A text the view names with no statement says so, as Daniel's page does ("Keine Aussagen.").
   const asides = new Map(document.segments.filter((segment) => profile?.texts != null && segment.text.trim() !== "").map((segment) => [displayKeyOf(segment), <p key="none" className="app-text-muted text-sm">{t("sources.document.regest.noStatements")}</p>] as const));
   for (const [segmentPath, items] of partLines) if (items.some(isStatement) || !asides.has(segmentPath)) asides.set(segmentPath, statementsOf(segmentPath, items));
@@ -351,7 +355,7 @@ export default function TextWithStatements({ document, project, results, annotat
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") { setSelected(null); onTarget?.(null); } }}>
       <DetailLevelContext.Provider value={readability.level}>
       <RegestHeader leading={controls} statements={withStatements} summary={profile === null || lines.length === 0 || documentName !== null ? null : summary} entityLayer={orderedLabels(profile?.entityLayer ?? [], language)[0]?.value} {...readability} />
-      {documentName === null || !withStatements ? null : <RegestOpening title={documentName} summary={summary} jumps={jumps} onJump={(target) => { container.current?.querySelector(`[id=${JSON.stringify(target)}]`)?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />}
+      {documentName === null || !withStatements ? null : <RegestOpening title={documentName} summary={summary} jumps={jumps} onJump={(target) => { leadTo(`[id=${JSON.stringify(target)}]`); }} />}
       {/* An invalid or unreadable view says so once; the document still reads, generically (DV-5). */}
       {viewUnreadable && withStatements ? <p className="app-notice-warning rounded p-2 text-sm" role="status">{t("sources.document.regest.viewUnreadable")}</p> : null}
       {withStatements && anchors !== undefined ? <AnchorWarning anchors={anchors} labels={statementLabels} onShow={(key) => { show([key]); }} /> : null}

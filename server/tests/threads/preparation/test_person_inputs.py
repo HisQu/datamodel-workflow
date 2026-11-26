@@ -26,6 +26,7 @@ from dmw.threads.domain.workflow_event_entries import (
     WorkflowEventKind,
     WorkflowEventPayload,
 )
+from dmw.threads.preparation.retry_basis import NOTHING_RETRIED
 from dmw.threads.preparation.wiring_facts import person_inputs
 from tests.threads.log_builder import LogBuilder
 from tests.threads.planned_workflows import agent_step, planned, text_input
@@ -47,7 +48,7 @@ def _view(log: LogBuilder, workflow: PlannedOutline) -> PathView:
 
 
 def _decide(view: PathView, workflow: PlannedOutline) -> object:
-    asked = person_inputs(workflow.planner, view)
+    asked = person_inputs(workflow.planner, view, NOTHING_RETRIED)
     return decide(view, workflow.outline, asked, serves_participants=False)
 
 
@@ -55,14 +56,18 @@ def test_an_input_nothing_fills_is_the_persons_until_the_start_gives_it() -> Non
     log = LogBuilder().started(workflow=True).attached()
     view = _view(log, ASKING)
 
-    assert person_inputs(ASKING.planner, view) == {"annotate": frozenset({"feedback"})}
+    assert person_inputs(ASKING.planner, view, NOTHING_RETRIED) == {
+        "annotate": frozenset({"feedback"})
+    }
     assert isinstance(_decide(view, ASKING), NoDecision)
-    (step,) = folded_steps(view, ASKING.outline, person_inputs(ASKING.planner, view))
+    (step,) = folded_steps(
+        view, ASKING.outline, person_inputs(ASKING.planner, view, NOTHING_RETRIED)
+    )
     assert step.lacks_input
 
     given = LogBuilder().started(workflow=True, input_values={"annotate.feedback": "Fictional"})
     given_view = _view(given.attached(), ASKING)
-    assert person_inputs(ASKING.planner, given_view) == {"annotate": frozenset()}
+    assert person_inputs(ASKING.planner, given_view, NOTHING_RETRIED) == {"annotate": frozenset()}
     decision = _decide(given_view, ASKING)
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "annotate"
@@ -99,11 +104,14 @@ def test_a_wired_input_waits_for_its_step_and_is_the_persons_once_it_was_skipped
         ("draft", agent_step(text_input("feedback")), AUTO, {"feedback": ("outline", "result")}),
     )
     log = LogBuilder().started(workflow=True).attached()
-    assert person_inputs(workflow.planner, _view(log, workflow))["draft"] == frozenset()
+    assert (
+        person_inputs(workflow.planner, _view(log, workflow), NOTHING_RETRIED)["draft"]
+        == frozenset()
+    )
 
     log.skipped("outline")
     view = _view(log, workflow)
-    asked = person_inputs(workflow.planner, view)
+    asked = person_inputs(workflow.planner, view, NOTHING_RETRIED)
     assert asked["draft"] == frozenset({"feedback"})
     assert isinstance(_decide(view, workflow), NoDecision)
     observed = observe_child(view, workflow.outline, asked, log.entries)
@@ -124,7 +132,7 @@ def test_a_correction_forks_result_fills_the_review_so_running_to_it_requests_it
     )
     # Nothing ran: no fork holds a result.
     fresh = LogBuilder().started(workflow=False)
-    assert person_inputs(workflow.planner, _view(fresh, workflow)) == {
+    assert person_inputs(workflow.planner, _view(fresh, workflow), NOTHING_RETRIED) == {
         "correct": frozenset({"instance_data"})
     }
 
@@ -146,7 +154,7 @@ def test_a_correction_forks_result_fills_the_review_so_running_to_it_requests_it
         [*parent.entries, *fork.entries], workflow.outline, first_own_number=fork.first
     )
 
-    asked = person_inputs(workflow.planner, view)
+    asked = person_inputs(workflow.planner, view, NOTHING_RETRIED)
     assert asked == {"correct": frozenset()}
     assert not folded_steps(view, workflow.outline, asked)[0].lacks_input
     decision = decide(view, workflow.outline, asked, serves_participants=False)

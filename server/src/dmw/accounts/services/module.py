@@ -43,6 +43,7 @@ from dmw.accounts.services.invitations import InvitationService
 from dmw.accounts.services.join_links import JoinLinkService
 from dmw.accounts.services.onboarding import AccountOnboarding
 from dmw.accounts.services.password_resets import PasswordResetService
+from dmw.accounts.services.permission_defaults_update import PermissionDefaultsUpdate
 from dmw.accounts.services.permission_groups.groups import PermissionGroupService
 from dmw.accounts.services.permission_groups.guard import GroupGuard
 from dmw.accounts.services.permission_groups.installation_start import InstallationStart
@@ -315,6 +316,9 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         project_settings,
         installation=installation,
         start=InstallationStart(storage=storage, installed=installed, clock=clock),
+        defaults_update=PermissionDefaultsUpdate(
+            storage=storage, installed=installed, history=history, events=events, clock=clock
+        ),
     )
     connector_pairing = ConnectorPairingService(
         storage=storage,

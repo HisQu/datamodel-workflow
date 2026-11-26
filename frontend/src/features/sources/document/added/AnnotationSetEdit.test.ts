@@ -18,6 +18,8 @@ const onClose = vi.fn();
 const requestClose = vi.fn();
 vi.mock("../../../threads/prepare/author/editStep", () => ({ useStepBeforeThread: () => ({ save, shownIn: null }) }));
 vi.mock("../../../../api/content/authoring/processAuthoringApi", async (original) => ({ ...await original(), readAuthoredItem: vi.fn() }));
+// The edited item is the project's own: it is replaced, not copied (`GET /content/items/{ref}/projects`).
+vi.mock("../../../../api/content/itemsApi", async (original) => ({ ...await original(), readItemShowing: vi.fn().mockResolvedValue({ projectIds: ["project"], ownProjectId: "project" }) }));
 vi.mock("../../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
 // The span editor's own interaction is the annotation feature's; here one button relabels each span.
 vi.mock("../../../annotation/EditableAnnotationSet", () => ({

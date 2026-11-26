@@ -159,7 +159,7 @@ export function stepRouteBlocked(route: TurnRoute, options: ConnectorOptions, t:
 }
 
 /** Why the PC doesn't run `route` now, with its name (`notOfferedText`); `null` while it does. */
-export function notRunText(route: TurnRoute, options: ConnectorOptions, t: TFunction): string | null {
+function notRunText(route: TurnRoute, options: ConnectorOptions, t: TFunction): string | null {
   const reason = unavailabilityOn(route, options);
   return reason === null ? null : notOfferedText(options.connector.name, reason, t);
 }

@@ -135,10 +135,10 @@ class ProcessContractService:
         self._lifecycles = lifecycles
 
     async def list_workflows(
-        self, version: CollectionVersionRef, *, text_filter: str | None
+        self, version: CollectionVersionRef, *, text_filter: str | None, named: str | None = None
     ) -> WorkflowListing:
-        """The Workflows a version offers (one per name, WN-5) matching the filter, any case."""
-        return await self._listing(version, _needle(text_filter), offered_only=True)
+        """The Workflows a version offers (one per name, WN-5) matching the filter, or `named`."""
+        return (await self._listing(version, _needle(text_filter), offered_only=True)).named(named)
 
     async def _listing(
         self, version: CollectionVersionRef, needle: str, *, offered_only: bool

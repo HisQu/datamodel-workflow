@@ -10,6 +10,8 @@ import ReleasePreparation from "./ReleasePreparation";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../../api/access/accessRequestsApi", () => ({ listOwnRequests: vi.fn(() => Promise.resolve([])) }));
+// Nothing holds the fictional project's Runs.
+vi.mock("../../../../api/threads/startHoldApi", () => ({ readStartHold: () => Promise.resolve(null) }));
 
 const MODULE_RELEASE = "https://example.org/fictional/process#ModuleRelease";
 /** A listed Workflow exporting one data type, in the shape `GET …/content/workflows` sends. */

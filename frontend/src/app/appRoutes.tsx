@@ -33,6 +33,8 @@ import NewLabelListPage from "../features/processAuthoring/labelLists/NewLabelLi
 import NewSkillPage from "../features/processAuthoring/skills/NewSkillPage";
 import NewCapabilityOverridesPage from "../features/processAuthoring/capabilities/NewCapabilityOverridesPage";
 import NewStepPage from "../features/processAuthoring/steps/NewStepPage";
+import { NewToolPage } from "../features/processAuthoring";
+import { NewWorkflowPage } from "../features/workflows";
 import ProfilePage from "../features/profile/ProfilePage";
 import { helpHandle } from "../features/help/helpArticles";
 import LegacyGuideRedirect from "../features/help/LegacyGuideRedirect";
@@ -197,7 +199,9 @@ const TAB_PAGES: RouteObject[] = [
   { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: asDetour(helpHandle("batches"), ({ batchId = "" }) => appPaths.batch(batchId)) },
   { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage />, handle: helpHandle("workflows") },
   // Authoring is a detour from the library: it leaves by the one Back (F87, W-11).
+  { path: ROUTE_PATTERNS.newWorkflow, element: <NewWorkflowPage />, handle: asDetour(helpHandle("workflows")) },
   { path: ROUTE_PATTERNS.newStep, element: <NewStepPage />, handle: asDetour(helpHandle("workflows")) },
+  { path: ROUTE_PATTERNS.newTool, element: <NewToolPage />, handle: asDetour(helpHandle("workflows")) },
   { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage />, handle: asDetour(helpHandle("workflows")) },
   { path: ROUTE_PATTERNS.newSkill, element: <NewSkillPage />, handle: asDetour(helpHandle("workflows")) },
   { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage />, handle: asDetour(helpHandle("workflows")) },
