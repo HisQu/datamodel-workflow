@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.project.reference_vocabularies import ReferenceVocabularyService
     from dmw.content.services.project.term_alignments import TermAlignmentService
+    from dmw.content.services.project.upstream_imports import UpstreamImports
     from dmw.content.services.reviews.bulk_decisions import BulkDecisionService
     from dmw.content.services.reviews.candidates import CandidateService
     from dmw.content.services.reviews.discussions import DiscussionService
@@ -155,6 +156,8 @@ class ContentModule:
     """Cloud and local imports: a source with its mirror and connection, all or none (D-18)."""
     source_versions: SourceVersionReads
     """Exact reads of a hosted source at one commit, for `source_version` tool inputs."""
+    upstream_imports: UpstreamImports
+    """A newer upstream version of the pinned modules, read without a clone (E3)."""
     workspaces: WorkspaceService
     """The project workspace and the sources mounted in it (M3-11, provisional)."""
     hosting: GitRepositoryHost

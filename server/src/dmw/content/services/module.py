@@ -18,6 +18,7 @@ from dmw.content.git_host.source_imports import SourceImports
 from dmw.content.git_host.source_versions import SourceVersionReads
 from dmw.content.git_host.upload_admission import UploadLimits
 from dmw.content.git_host.upstream_git import FetchLimits
+from dmw.content.git_host.upstream_reads import UpstreamReads
 from dmw.content.git_host.workspaces import WorkspaceService
 from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.process.definition_files import DefinitionLimits
@@ -77,6 +78,7 @@ from dmw.content.services.project.ontology_releases import OntologyReleaseServic
 from dmw.content.services.project.project_content import ProjectContentService
 from dmw.content.services.project.reference_vocabularies import ReferenceVocabularyService
 from dmw.content.services.project.term_alignments import TermAlignmentService
+from dmw.content.services.project.upstream_imports import UpstreamImports
 from dmw.content.services.reviews.bulk_decisions import BulkDecisionService
 from dmw.content.services.reviews.candidate_matching import CandidateMatcher
 from dmw.content.services.reviews.candidates import CandidateService
@@ -313,6 +315,11 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     impact = ImpactReportService(context, corpus_change_sets)
     impact.add_source(FewShotDependents(project_content, project_change_sets, records.change_sets))
     corpus_change_sets.check_impact_on_merge(impact.check_merge)
+    fetch_limits = FetchLimits(
+        git_executable=settings.hosting.git_executable,
+        deadline_seconds=settings.hosting.mirror_fetch_deadline_seconds,
+        stall_seconds=settings.hosting.mirror_fetch_stall_seconds,
+    )
     hosting = GitRepositoryHost(
         provider=provider,
         records=records,
@@ -320,11 +327,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         root_directory=settings.repositories_root_directory,
         main_branch_name=settings.main_branch_name,
         now=now,
-        fetch_limits=FetchLimits(
-            git_executable=settings.hosting.git_executable,
-            deadline_seconds=settings.hosting.mirror_fetch_deadline_seconds,
-            stall_seconds=settings.hosting.mirror_fetch_stall_seconds,
-        ),
+        fetch_limits=fetch_limits,
         allow_local_mirrors=settings.hosting.allow_local_mirrors,
         upstream_credentials=upstream_credentials,
     )
@@ -452,6 +455,16 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         ),
         source_versions=SourceVersionReads(
             hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes
+        ),
+        upstream_imports=UpstreamImports(
+            context,
+            UpstreamReads(
+                repositories_root=settings.repositories_root_directory,
+                limits=fetch_limits,
+                credentials=upstream_credentials,
+                maximum_file_bytes=settings.maximum_item_bytes,
+                allow_local=settings.hosting.allow_local_mirrors,
+            ),
         ),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,

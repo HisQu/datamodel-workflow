@@ -133,7 +133,8 @@ def capture_database(directory: Path, state: StoredState | None = None) -> Itera
 
 
 def capture_settings(directory: Path, graph_store_endpoint: str) -> DmwSettings:
-    """The capture world's server: the Graph Store target, ResearchSpace and its identity."""
+    """The capture world's server: the Graph Store target, ResearchSpace and its identity,
+    and upstream repositories on the test's own disk (an import of pinned modules)."""
     return mongo_test_settings(
         directory,
         extra_configuration=f'''
@@ -161,6 +162,8 @@ def capture_settings(directory: Path, graph_store_endpoint: str) -> DmwSettings:
             scopes = ["openid", "profile"]
             roles = ["dmw-editor"]
             service_token_sha256 = "{TOKEN_DIGEST}"
+            [content.hosting]
+            allow_local_mirrors = true
             {FAST_HASHING_CONFIGURATION}
             ''',
     )

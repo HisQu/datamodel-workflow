@@ -1,0 +1,173 @@
+"""Importing a newer upstream version of a project's pinned modules (open work E3, built
+provisionally 2026-11-26, awaiting Johannes; the pins are `upstream_modules.py`'s).
+
+The person names a version in one line (`requested_version`): a GitHub link, a repository
+and a branch, tag or commit, a branch, tag or commit of the pinned repository, or nothing,
+which takes the repository and the branch or tag its pins follow. DMW reads each pinned
+path at that version itself; `planned_import` then says what changes: the module items whose
+source file changed, and the pins, which name the new commit for every module of that
+repository. A module of another repository keeps its pin.
+
+Pure: the rules. Reading the files and storing the items are the callers'.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, NoReturn
+
+from dmw.content.term_alignment.upstream_modules import (
+    UpstreamModule,
+    UpstreamModules,
+    is_upstream_ref,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+COMMIT: Final = re.compile(r"[0-9a-f]{40}")
+_GITHUB_LINK: Final = re.compile(
+    r"https://github\.com/(?P<owner>[^/\s]+)/(?P<name>[^/\s]+?)(?:\.git)?"
+    r"(?:/(?:tree|commit|releases/tag)/(?P<ref>\S+?))?/?"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class RequestedVersion:
+    repository: str
+    """As the pins name it."""
+    ref: str
+    """A branch, tag or full commit."""
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleSource:
+    """A pinned module's new source file: its text, as UTF-8 with LF line ends."""
+
+    pin: UpstreamModule
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class PlannedImport:
+    pins: UpstreamModules
+    changed: tuple[ModuleSource, ...]
+    """The modules whose source file changed, in the pins' order."""
+
+
+def requested_version(text: str, pins: UpstreamModules) -> RequestedVersion:
+    """The version `text` names, completed from the pins; `INVALID_VALUE` saying what is
+    missing when it names too little."""
+    words = text.split()
+    if len(words) > 2:
+        _refuse("Name one link, or a repository and a branch, tag or commit.")
+    address = next((word for word in words if "://" in word), None)
+    named_ref = next((word for word in words if "://" not in word), None)
+    linked_ref = None
+    if address is None:
+        repository = _default_repository(pins)
+    else:
+        repository, linked_ref = _repository_of(address, pins)
+    ref = named_ref or linked_ref or _followed_ref(pins, repository)
+    if not is_upstream_ref(ref):
+        _refuse(f"“{ref}” is no branch, tag or commit name.")
+    return RequestedVersion(repository=repository, ref=ref)
+
+
+def pinned_paths(pins: UpstreamModules, repository: str) -> tuple[str, ...]:
+    """The paths the pins read from `repository`, in their order."""
+    return tuple(dict.fromkeys(pin.path for pin in pins.modules if pin.repository == repository))
+
+
+def source_text(raw: bytes, path: str) -> str:
+    """A source file as the pins hash it: UTF-8 with CRLF and CR made LF."""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        _refuse(f"{path} is not UTF-8 text.")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def planned_import(
+    pins: UpstreamModules,
+    *,
+    version: RequestedVersion,
+    commit: str,
+    files: Mapping[str, bytes],
+    item_sha256: Callable[[UpstreamModule, str], str],
+) -> PlannedImport:
+    """The pins and changed modules after reading `files` of `version` at `commit`.
+    `item_sha256` gives the stored item file's hash for a module's new source text. Every
+    pin of the repository names `commit`; the `ref` it follows becomes the named branch or
+    tag, and stays as it was for a named commit. `INVALID_VALUE` when the pins already name
+    this version."""
+    follows = None if COMMIT.fullmatch(version.ref) else version.ref
+    modules: list[UpstreamModule] = []
+    changed: list[ModuleSource] = []
+    for pin in pins.modules:
+        if pin.repository != version.repository:
+            modules.append(pin)
+            continue
+        raw = files.get(pin.path)
+        if raw is None:
+            _refuse(f"{pin.path} is not in {version.repository} at {version.ref}.")
+        text = source_text(raw, pin.path)
+        digest = hashlib.sha256(text.encode()).hexdigest()
+        moved = pin.model_copy(
+            update={"commit": commit, "ref": follows or pin.ref, "sha256": digest}
+        )
+        if digest != pin.sha256:
+            changed.append(ModuleSource(pin=moved, text=text))
+            moved = moved.model_copy(update={"item_sha256": item_sha256(pin, text)})
+        modules.append(moved)
+    updated = pins.model_copy(update={"modules": tuple(modules)})
+    if updated == pins:
+        _refuse(f"The pins already name {version.repository} at {commit}.")
+    return PlannedImport(pins=updated, changed=tuple(changed))
+
+
+def _repository_of(address: str, pins: UpstreamModules) -> tuple[str, str | None]:
+    """The pinned repository `address` names, and the ref a GitHub link names in it."""
+    link = _GITHUB_LINK.fullmatch(address)
+    named, ref = (
+        (f"https://github.com/{link['owner']}/{link['name']}", link["ref"])
+        if link is not None
+        else (address, None)
+    )
+    key = _repository_key(named)
+    repository = next(
+        (pin.repository for pin in pins.modules if _repository_key(pin.repository) == key), None
+    )
+    if repository is None:
+        _refuse(f"No module of the project is pinned to {named}.")
+    return repository, ref
+
+
+def _default_repository(pins: UpstreamModules) -> str:
+    """The one repository the pins name, or else the one whose pins follow a branch or tag."""
+    repositories = tuple(dict.fromkeys(pin.repository for pin in pins.modules))
+    following = tuple(dict.fromkeys(pin.repository for pin in pins.modules if pin.ref))
+    if len(repositories) != 1 and len(following) != 1:
+        _refuse("The modules are pinned to several repositories: name one, by its link.")
+    return repositories[0] if len(repositories) == 1 else following[0]
+
+
+def _followed_ref(pins: UpstreamModules, repository: str) -> str:
+    refs = {pin.ref for pin in pins.modules if pin.repository == repository}
+    if len(refs) != 1 or None in refs:
+        _refuse(
+            f"The pins of {repository} name no one branch or tag they follow: name the "
+            "branch, tag or commit to import."
+        )
+    return str(refs.pop())
+
+
+def _repository_key(address: str) -> str:
+    return address.lower().removesuffix("/").removesuffix(".git")
+
+
+def _refuse(message: str) -> NoReturn:
+    raise DmwError(ErrorCode.INVALID_VALUE, message, details={"field": "version"})

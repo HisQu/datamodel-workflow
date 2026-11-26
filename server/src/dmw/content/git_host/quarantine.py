@@ -1,10 +1,14 @@
-"""The quarantine of every mirror fetch (ADR-0035 D5): a repository inside the source's
-folder that borrows the source's objects (Git alternates) and starts from its refs, so the
-fetch stays incremental while nothing new enters the source's object store. What it holds
-is admitted under the source's write lock, for a private upstream only while module A keeps
-the grant; otherwise, and after a failed or killed fetch, it is deleted. DMW's Git host
-serves only `info/refs`, `git-upload-pack` and `git-receive-pack` of a repository, so the
-folder itself is never served.
+"""The quarantine of every upstream fetch (ADR-0035 D5).
+
+A mirror's is a repository inside the source's folder that borrows the source's objects
+(Git alternates) and starts from its refs, so the fetch stays incremental while nothing new
+enters the source's object store. What it holds is admitted under the source's write lock,
+for a private upstream only while module A keeps the grant; otherwise, and after a failed or
+killed fetch, it is deleted. DMW's Git host serves only `info/refs`, `git-upload-pack` and
+`git-receive-pack` of a repository, so the folder itself is never served.
+
+A read of an upstream that no source keeps (an import of pinned files) fetches into a lone
+quarantine beside the repositories, reads the files it needs and deletes it.
 """
 
 from __future__ import annotations
@@ -70,6 +74,45 @@ def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str])
     finally:
         if source is not None:
             source.free()
+
+
+def lone_quarantine(parent: Path) -> Path:
+    """An empty bare repository in `parent` for one read of an upstream that no source
+    keeps (`upstream_reads.py`): it borrows nothing, and its reader discards it."""
+    parent.mkdir(parents=True, exist_ok=True)
+    quarantine = Path(tempfile.mkdtemp(prefix=_PREFIX, dir=parent))
+    pygit2.init_repository(str(quarantine), bare=True).free()
+    return quarantine
+
+
+def files_at(
+    quarantine: Path, reference: str, paths: Sequence[str], *, maximum_bytes: int
+) -> tuple[str, dict[str, bytes]]:
+    """The commit `reference` names in `quarantine`, and the bytes of each of `paths` that
+    is a file there; a missing path is left out. `CONTENT_LIMIT_EXCEEDED` for a file over
+    `maximum_bytes`."""
+    repository = pygit2.Repository(str(quarantine))
+    try:
+        commit = repository.references[reference].peel(pygit2.Commit)
+        files: dict[str, bytes] = {}
+        for path in paths:
+            try:
+                entry = commit.tree[path]
+            except KeyError:
+                continue
+            blob = repository.get(entry.id)
+            if not isinstance(blob, pygit2.Blob):
+                continue
+            if blob.size > maximum_bytes:
+                raise DmwError(
+                    ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                    f"{path} has more than {maximum_bytes} bytes.",
+                    details={"setting": "content.maximum_item_bytes"},
+                )
+            files[path] = blob.data
+        return str(commit.id), files
+    finally:
+        repository.free()
 
 
 def discard_quarantine(quarantine: Path) -> None:

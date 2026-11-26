@@ -137,6 +137,25 @@ class RepositoryLeases:
     async def binding(self, binding_id: RepositoryBindingId) -> RepositoryBinding | None:
         return await self._records.binding(binding_id)
 
+    async def binding_for(
+        self, *, project_id: ProjectId, remote: str
+    ) -> RepositoryBindingId | None:
+        """The project's oldest active binding of the repository `remote` names, which a
+        read that no source keeps leases by; `None` if it has none. Each lease checks it
+        again."""
+        located = (slot.locate(remote) for slot in self._slots.values())
+        repository = next((found for found in located if found is not None), None)
+        if repository is None:
+            return None
+        return next(
+            (
+                binding.id
+                for binding in await self._records.active_bindings_in(project_id)
+                if _same_repository(binding.repository, repository)
+            ),
+            None,
+        )
+
     def _provider_of(
         self, stored: StoredConnection | None
     ) -> tuple[StoredConnection, ExternalProvider, ConnectionCredentials]:

@@ -113,6 +113,12 @@ class AccountsUpstreamCredentials:
             grant=granted,
         )
 
+    async def binding_for(self, *, project_id: ProjectId, remote: str) -> str | None:
+        found = await self._accounts.external_connections.leases.binding_for(
+            project_id=project_id, remote=remote
+        )
+        return None if found is None else str(found)
+
     @asynccontextmanager
     async def publishing(self, lease: UpstreamLease) -> AsyncIterator[bool]:
         grant = lease.grant

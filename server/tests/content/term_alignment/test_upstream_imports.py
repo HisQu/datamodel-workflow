@@ -1,0 +1,135 @@
+"""What an import of a newer upstream version names and changes (open work E3): the version
+from one line and the pins, and the pins and modules after the read. Pure; fictional pins."""
+
+from __future__ import annotations
+
+import hashlib
+
+import pytest
+
+from dmw.content.term_alignment.upstream_imports import (
+    RequestedVersion,
+    planned_import,
+    requested_version,
+)
+from dmw.content.term_alignment.upstream_modules import UpstreamModule, UpstreamModules
+from dmw.kernel.errors import DmwError, ErrorCode
+
+REPOSITORY = "https://github.com/Fictional/Ontology"
+STANDARD = "https://github.com/fictional-w3c/time"
+OLD = "a" * 40
+NEW = "b" * 40
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _pin(number: int, repository: str, path: str, text: str, ref: str | None) -> UpstreamModule:
+    return UpstreamModule(
+        module=f"019a0000-0000-7000-8000-{number:012d}",
+        repository=repository,
+        commit=OLD,
+        path=path,
+        sha256=_sha(text),
+        item_sha256="c" * 64,
+        ref=ref,
+    )
+
+
+PINS = UpstreamModules(
+    modules=(
+        _pin(1, REPOSITORY, "src/core.ttl", "core\n", "core"),
+        _pin(2, REPOSITORY, "src/geo.ttl", "geo\n", "core"),
+        _pin(3, STANDARD, "rdf/time.ttl", "time\n", None),
+    )
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("", RequestedVersion(REPOSITORY, "core")),
+        ("v0.7.0", RequestedVersion(REPOSITORY, "v0.7.0")),
+        (f"https://github.com/fictional/ontology/tree/{NEW}", RequestedVersion(REPOSITORY, NEW)),
+        (f"{STANDARD}.git main", RequestedVersion(STANDARD, "main")),
+    ],
+)
+def test_the_version_comes_from_the_line_and_else_from_the_pins(
+    text: str, expected: RequestedVersion
+) -> None:
+    assert requested_version(text, PINS) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        STANDARD,  # its pin follows no branch or tag
+        "https://github.com/Fictional/Other",  # no module is pinned to it
+        "main:refs/heads/x",  # a refspec, not a ref
+        "a b c",
+    ],
+)
+def test_a_line_that_names_too_little_or_too_much_is_refused(text: str) -> None:
+    with pytest.raises(DmwError) as refused:
+        requested_version(text, PINS)
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+
+
+def test_only_a_changed_file_changes_its_module_and_every_pin_of_the_repository_moves() -> None:
+    files = {"src/core.ttl": b"core\r\nmore\r\n", "src/geo.ttl": b"geo\n"}
+
+    plan = planned_import(
+        PINS,
+        version=RequestedVersion(REPOSITORY, "v0.7.0"),
+        commit=NEW,
+        files=files,
+        item_sha256=lambda _pin, text: _sha(f"stored {text}"),
+    )
+
+    core, geo, time = plan.pins.modules
+    (changed,) = plan.changed
+    assert (changed.pin.module, changed.text) == (core.module, "core\nmore\n")
+    assert (core.commit, core.ref, core.sha256) == (NEW, "v0.7.0", _sha("core\nmore\n"))
+    assert core.item_sha256 == _sha("stored core\nmore\n")
+    assert (geo.commit, geo.sha256, geo.item_sha256) == (NEW, _sha("geo\n"), "c" * 64)
+    assert time == PINS.modules[2], "another repository's pin stays"
+
+
+def test_a_named_commit_keeps_the_branch_the_pins_follow() -> None:
+    files = {"src/core.ttl": b"core\n", "src/geo.ttl": b"geo\n"}
+
+    plan = planned_import(
+        PINS,
+        version=RequestedVersion(REPOSITORY, NEW),
+        commit=NEW,
+        files=files,
+        item_sha256=lambda _pin, _text: "unused",
+    )
+
+    assert {(pin.commit, pin.ref) for pin in plan.pins.modules[:2]} == {(NEW, "core")}
+    assert plan.changed == ()
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        {"src/core.ttl": b"core\n", "src/geo.ttl": b"geo\n"},  # the pins name this already
+        {"src/core.ttl": b"core\n"},  # a pinned path is gone
+        {"src/core.ttl": b"\xff", "src/geo.ttl": b"geo\n"},  # not UTF-8
+    ],
+)
+def test_an_import_that_changes_nothing_or_misses_a_file_is_refused(
+    files: dict[str, bytes],
+) -> None:
+    with pytest.raises(DmwError) as refused:
+        planned_import(
+            PINS,
+            version=RequestedVersion(REPOSITORY, "core"),
+            commit=OLD,
+            files=files,
+            item_sha256=lambda _pin, _text: "unused",
+        )
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE

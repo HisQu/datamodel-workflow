@@ -41,6 +41,11 @@ class UpstreamCredentials(Protocol):
         `PERMISSION_DENIED` (`rule` says why) / `DEPENDENCY_UNAVAILABLE`."""
         ...
 
+    async def binding_for(self, *, project_id: ProjectId, remote: str) -> str | None:
+        """The project's active binding of the repository `remote` names, by which a read
+        that no source keeps leases (`upstream_reads.py`); `None` if it has none."""
+        ...
+
     def publishing(self, lease: UpstreamLease) -> AbstractAsyncContextManager[bool]:
         """Whether the lease's grant still holds, kept so until the block ends: B admits
         and publishes what it fetched inside it, and a revocation waits for that."""

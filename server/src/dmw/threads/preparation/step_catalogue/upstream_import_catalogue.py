@@ -1,0 +1,45 @@
+"""The built-in tool `import_upstream_modules@1` (open work E3, built provisionally
+2026-11-26): a newer upstream version of the project's pinned ontology modules, read by the
+server without a clone and staged as one change set for review."""
+
+from __future__ import annotations
+
+from types import MappingProxyType
+from typing import Final
+
+from dmw.content.public.process import BuiltinToolRef, ModelUse, ToolInput, ToolInterface, ValueKind
+
+IMPORT_UPSTREAM_MODULES: Final = BuiltinToolRef(name="import_upstream_modules", version=1)
+VERSION_INPUT: Final = "version"
+IMPORTED_CHANGE_SET: Final = "change_set"
+
+UPSTREAM_IMPORT_TOOLS: Final = MappingProxyType(
+    {
+        IMPORT_UPSTREAM_MODULES: ToolInterface(
+            inputs=MappingProxyType(
+                {
+                    VERSION_INPUT: ToolInput(
+                        accepts=(ValueKind.TEXT,),
+                        required=False,
+                        description=(
+                            "A GitHub link, or a repository and a branch, tag or commit; "
+                            "empty: the branch or tag the pins follow."
+                        ),
+                    ),
+                }
+            ),
+            parameters=MappingProxyType({}),
+            outputs=MappingProxyType({IMPORTED_CHANGE_SET: ValueKind.CHANGE_SET}),
+            model_use=ModelUse.NONE,
+            limits=None,
+        )
+    }
+)
+
+UPSTREAM_IMPORT_DESCRIPTIONS: Final = MappingProxyType(
+    {
+        IMPORT_UPSTREAM_MODULES: "Read the project's pinned ontology files at the version "
+        "named, straight from their repository, and propose the modules whose file changed, "
+        "with the pins moved to that version, as one change set.",
+    }
+)

@@ -53,6 +53,10 @@ from dmw.threads.preparation.step_catalogue.release_catalogue import (
     RELEASE_PERMISSIONS,
     RELEASE_TOOLS,
 )
+from dmw.threads.preparation.step_catalogue.upstream_import_catalogue import (
+    UPSTREAM_IMPORT_DESCRIPTIONS,
+    UPSTREAM_IMPORT_TOOLS,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -325,13 +329,14 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
         **ONTOLOGY_RELEASE_TOOLS,
         **ONTOLOGY_SLICE_TOOLS,
         **DERIVED_RECORDS_TOOLS,
+        **UPSTREAM_IMPORT_TOOLS,
     }
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
 classes over a change-set head or the bound model version, through D's check contract, or
 instance data's checks before its acceptance (E3); the spans and labels of an annotation set
 (workflow-design-proposal.md 0.4), and its saving into a change set (G2); the merge of a
-change set; the four stateless steps of the
+change set; an import of pinned upstream modules (E3); the four stateless steps of the
 memory cleanup (memory.md MEM-6); the release and its publication (ADR-0026 slice 3b); and an
 ontology module's publication (V14)."""
 
@@ -355,6 +360,7 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
         **ONTOLOGY_RELEASE_DESCRIPTIONS,
         **ONTOLOGY_SLICE_DESCRIPTIONS,
         **DERIVED_RECORDS_DESCRIPTIONS,
+        **UPSTREAM_IMPORT_DESCRIPTIONS,
     }
 )
 
