@@ -77,6 +77,13 @@ describe("decision rules", () => {
     expect(curatesNone(fictionalReview())).toBe(false);
   });
 
+  // Spec: F-A (Johannes, 25 Nov), an author merges their own routine work without curating it.
+  it("offers an author who curates none the merge of their own routine work, without saying they cannot decide", () => {
+    const review = fictionalReview({ actions: servedActions({ approve: "curates_none", request_changes: "curates_none", scrap: "curates_none" }) });
+    expect(offeredActions(review)).toEqual(["merge"]);
+    expect(curatesNone(review)).toBe(false);
+  });
+
   it("when sent back, offers resubmit to whoever may propose and scrap to the curator, and hides what waits", () => {
     expect(offeredActions(sentBack(true))).toEqual(["resubmit", "scrap"]);
     expect(offeredActions(sentBack(false))).toEqual(["scrap"]);

@@ -354,7 +354,7 @@ class ChangeSetReviewAnswers:
         content = self._context.content
         touched = await content.project_change_sets.touched_items(change_set_id)
         standing = await self._curation.standing(
-            loaded.thread.project_id, actor, touched, answer.decision
+            loaded.thread.project_id, actor, touched, answer.decision, change_set_id=change_set_id
         )
         if answer.decision is ReviewDecisionKind.MERGE:
             await content.reviews.merge_admission(

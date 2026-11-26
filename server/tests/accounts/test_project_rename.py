@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import ProjectRole
+from dmw.accounts.domain.permission_sets import Permission, SystemGroup, grants_of
 from dmw.accounts.domain.values import ProjectName
 from dmw.accounts.persistence.projects import PROJECTS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -15,6 +16,7 @@ from tests.accounts.support import (
     create_project,
     invite_and_accept,
     principal_of,
+    project_group,
     set_up_administrator,
 )
 
@@ -43,6 +45,35 @@ async def test_project_administrators_can_rename_and_keep_their_access(
     assert renamed.name.text == "RG (Bärbel)"
     overview = await accounts.projects.get(principal_of(manager), project.id)
     assert overview.project.name.text == "RG (Bärbel)"
+
+
+async def test_the_right_to_change_the_rules_is_enough_to_rename(
+    accounts: AccountsModule,
+) -> None:
+    """Johannes, 25 Nov (B-A): renaming needs the right to change the project's settings,
+    not the right to delete the project."""
+    administrator = await set_up_administrator(accounts)
+    project = await create_project(accounts, administrator, "Fictional registers")
+    member = await invite_and_accept(accounts, administrator, "cai.member", project=project)
+    with pytest.raises(DmwError) as refused:
+        await accounts.project_lifecycle.rename(
+            principal_of(member), project.id, ProjectName("Not yet")
+        )
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+
+    contributors = await project_group(
+        accounts, administrator, project.id, SystemGroup.CONTRIBUTORS
+    )
+    await accounts.groups.set_grants(
+        principal_of(administrator),
+        contributors,
+        grants_of(Permission.VIEW, Permission.PROPOSE, Permission.CHANGE_RULES),
+        reason=None,
+    )
+    renamed = await accounts.project_lifecycle.rename(
+        principal_of(member), project.id, ProjectName("Fictional registers, 1450-1500")
+    )
+    assert renamed.name.text == "Fictional registers, 1450-1500"
 
 
 async def test_legacy_duplicates_stay_until_renamed(

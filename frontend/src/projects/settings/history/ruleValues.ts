@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import type { MergeRule, ProjectRules, RuleChangeValues } from "../../../api/settingsApi";
 import { groupNamer, newMemberGroupId, systemGroupName, type GroupNamer } from "../../../features/access";
-import { ENFORCED_CHANGE_KIND, type ShownRule } from "../rules/shownRules";
+import { ENFORCED_CHANGE_KIND, OWN_WORK_CHANGE_KIND, type ShownRule } from "../rules/shownRules";
 import { ruleName } from "../settingsTexts";
 
 /** What naming a rule's value needs: the words, the project's groups and the projects' names. */
@@ -61,8 +61,11 @@ export function ruleValue(rule: ShownRule, rules: ProjectRules, words: RuleValue
       return onOff(rules.installationMergesSystemChanges);
     case "pinning_projects":
       return projectsValue(rules.pinningProjects, words);
-    case "merge_rules":
-      return mergeValue(rules.mergeRules[ENFORCED_CHANGE_KIND], t);
+    case "merge_rules": {
+      const ownWork = mergeValue(rules.mergeRules[OWN_WORK_CHANGE_KIND], t);
+      const executable = mergeValue(rules.mergeRules[ENFORCED_CHANGE_KIND], t);
+      return ownWork === null ? executable : `${executable ?? ""} · ${t("projects.settings.rules.ownRoutineWork")}: ${ownWork}`;
+    }
   }
 }
 

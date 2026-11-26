@@ -164,21 +164,51 @@ def project_settings_at(
     return settings
 
 
+def author_coverage_counts(value: SelfMerge, *, member_count: int, other_curator: bool) -> bool:
+    """Whether an author's own coverage counts under one value of the merge rules
+    (ADR-0028-D3): `member_count` people in the project, `other_curator` whether someone
+    besides the author curates the item."""
+    match value:
+        case SelfMerge.ALLOWED:
+            return True
+        case SelfMerge.NEVER:
+            return False
+        case SelfMerge.ONLY_WHEN_ALONE:
+            return member_count <= 1
+        case SelfMerge.ONLY_WITHOUT_OTHER_CURATOR:
+            return not other_curator
+
+
 def executable_items_need_second_reviewer(
     settings: ProjectSettings, *, administrator: bool, member_count: int
 ) -> bool:
     """Whether one author's own coverage of executable items does not count (reviews.md
     R-2): the `executable` row's value for their column, project administrator or
-    contributor (ADR-0028-D3).
-
-    Until the review step classifies every change (ADR-0026 slice 2), only the `executable`
-    row is applied, with `only_without_other_curator` read as `only_when_alone`, which
-    needs no per-item lookup.
+    contributor (ADR-0028-D3). `only_without_other_curator` is read as `only_when_alone`
+    there, which needs no per-item lookup.
     """
     rule = settings.merge_rules[ChangeKind.EXECUTABLE]
     value = rule.project_administrator if administrator else rule.contributor
-    if value is SelfMerge.ALLOWED:
-        return False
-    if value is SelfMerge.NEVER:
-        return True
-    return member_count > 1
+    return not author_coverage_counts(
+        value, member_count=member_count, other_curator=member_count > 1
+    )
+
+
+def own_work_counts(
+    settings: ProjectSettings,
+    *,
+    administrator: bool,
+    member_count: int,
+    other_curator: bool,
+    protected: bool,
+) -> bool:
+    """Whether an author covers their own routine process work on one item without curating
+    it (F-A; Johannes, 25 Nov: "Yes ofc that is minimum!"; ADR-0028 amendment of 25 Nov, built
+    provisionally, awaiting acceptance): the `process` row in the author's column says so,
+    and nobody else curates that item by an item-specific assignment (`protected`), the
+    explicit way a project keeps a shared item for its curator."""
+    rule = settings.merge_rules[ChangeKind.PROCESS]
+    value = rule.project_administrator if administrator else rule.contributor
+    return not protected and author_coverage_counts(
+        value, member_count=member_count, other_curator=other_curator
+    )

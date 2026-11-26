@@ -6,7 +6,7 @@ import OptionLabel from "../../../ui/forms/OptionLabel";
 import { ruleName } from "../settingsTexts";
 import LibraryPinningField from "./LibraryPinningField";
 import SecondCuratorRule from "./SecondCuratorRule";
-import { ENFORCED_CHANGE_KIND, RULES_TAB_RULES, type RulesTabRule } from "./shownRules";
+import { ENFORCED_CHANGE_KIND, OWN_WORK_CHANGE_KIND, RULES_TAB_RULES, type RulesTabRule } from "./shownRules";
 
 
 interface ProjectRulesFieldsProps {
@@ -19,7 +19,8 @@ interface ProjectRulesFieldsProps {
 
 /**
  * A project's rules as far as they act today (accounts.md ST-1, redesign R3-2 "Project rules"):
- * whether tools and skills with code need a second curator (ADR-0028), publishing releases to
+ * whether tools and skills with code need a second curator and members' own routine process work a
+ * curator (ADR-0028, F-A), publishing releases to
  * the installation's ResearchSpace (F5), which projects may pin it as a library (JD-2) and
  * whether the installation merges its own system changes (MA-C1, built provisionally), in the
  * order of `RULES_TAB_RULES`. Rules that don't act yet stay hidden, their stored values untouched.
@@ -31,12 +32,8 @@ export default function ProjectRulesFields(props: ProjectRulesFieldsProps) {
 
 function RuleField({ rule, rules, pinningChoices, onChange }: ProjectRulesFieldsProps & { rule: RulesTabRule }) {
   switch (rule) {
-    case "merge_rules": {
-      const enforced = rules.mergeRules[ENFORCED_CHANGE_KIND];
-      return enforced === undefined ? null : (
-        <SecondCuratorRule rule={enforced} onChange={onChange && ((merge) => { onChange({ ...rules, mergeRules: { ...rules.mergeRules, [ENFORCED_CHANGE_KIND]: merge } }); })} />
-      );
-    }
+    case "merge_rules":
+      return <MergeRuleFields rules={rules} onChange={onChange} />;
     case "publish_to_researchspace":
       return (
         <ToggleRule name={rule} hint="publishToResearchSpaceHint" checked={rules.publishToResearchSpace}
@@ -53,6 +50,22 @@ function RuleField({ rule, rules, pinningChoices, onChange }: ProjectRulesFields
           onChange={onChange === undefined ? undefined : (pinningProjects) => { onChange({ ...rules, pinningProjects }); }} />
       );
   }
+}
+
+/** The own-change rows that act: tools and skills with code, and members' own routine process work. */
+function MergeRuleFields({ rules, onChange }: Pick<ProjectRulesFieldsProps, "rules" | "onChange">) {
+  const { t } = useTranslation();
+  const rows = [
+    [ENFORCED_CHANGE_KIND, ruleName(t, "merge_rules")],
+    [OWN_WORK_CHANGE_KIND, t("projects.settings.rules.ownRoutineWork")],
+  ] as const;
+  return rows.map(([kind, label]) => {
+    const rule = rules.mergeRules[kind];
+    return rule === undefined ? null : (
+      <SecondCuratorRule key={kind} label={label} rule={rule}
+        onChange={onChange && ((merge) => { onChange({ ...rules, mergeRules: { ...rules.mergeRules, [kind]: merge } }); })} />
+    );
+  });
 }
 
 interface ToggleRuleProps {

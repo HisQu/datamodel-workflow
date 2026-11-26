@@ -37,7 +37,7 @@ export function GeneralTab() {
   const { project } = overview;
   return (
     <div className="max-w-4xl space-y-8">
-      <ProjectNameField key={project.name} projectId={project.projectId} projectName={project.name} renaming={overviewDecision(overview, "delete_project")} onChanged={permissionsChanged} />
+      <ProjectNameField key={project.name} projectId={project.projectId} projectName={project.name} renaming={overviewDecision(overview, "manage_project_settings")} onChanged={permissionsChanged} />
       <DocumentViewField projectId={project.projectId} decision={overviewDecision(overview, "propose_change")} />
       <ExportSection
         projectId={project.projectId}
