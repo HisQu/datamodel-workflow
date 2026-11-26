@@ -4001,6 +4001,29 @@
         "title": "ChunkedChangeSets",
         "type": "object"
       },
+      "CitationForm": {
+        "additionalProperties": false,
+        "description": "One way people cite a segment: a written document key, a separator, a number.",
+        "properties": {
+          "first": {
+            "description": "The number of the document's first part: `0` if the leading part, such as the head, is 0 and the repeated parts count from 1.",
+            "maximum": 9,
+            "minimum": 0,
+            "title": "First",
+            "type": "integer"
+          },
+          "short": {
+            "description": "`{document}`, a separator of characters that are no digit, space or brace, then `{segment}`, such as `{document}/{segment}` for `3/58/1`.",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Short",
+            "type": "string"
+          }
+        },
+        "required": ["short", "first"],
+        "title": "CitationForm",
+        "type": "object"
+      },
       "ClaimKind": {
         "description": "What a statement of instance data claims about its passage (R6, WI-9.4: extraction is\nnot interpretation). Module B's instance-data check refuses an interpretive statement\nbefore acceptance.",
         "enum": ["explicit", "interpretive", "unresolved"],
@@ -5470,6 +5493,11 @@
             "title": "By Key",
             "type": "boolean"
           },
+          "cited": {
+            "description": "The query cites `segment` in one of the corpus's citation forms (`citation_forms`), such as `3/58/1`: the hit opens that part, not the whole document.",
+            "title": "Cited",
+            "type": "boolean"
+          },
           "corpus_version": {"title": "Corpus Version", "type": "string"},
           "document": {"title": "Document", "type": "string"},
           "document_key": {"title": "Document Key", "type": "string"},
@@ -5500,7 +5528,8 @@
           "snippet",
           "score",
           "attached",
-          "by_key"
+          "by_key",
+          "cited"
         ],
         "title": "CorpusSearchHitBody",
         "type": "object"
@@ -19420,6 +19449,21 @@
         "title": "SegmentChangeKind",
         "type": "string"
       },
+      "SegmentLabel": {
+        "additionalProperties": false,
+        "description": "A corpus's name for a kind of segment in one language, such as `Kopf` for `head`.",
+        "properties": {
+          "language": {
+            "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$",
+            "title": "Language",
+            "type": "string"
+          },
+          "text": {"maxLength": 80, "minLength": 1, "title": "Text", "type": "string"}
+        },
+        "required": ["language", "text"],
+        "title": "SegmentLabel",
+        "type": "object"
+      },
       "SegmentRefsScope": {
         "additionalProperties": false,
         "properties": {
@@ -19506,6 +19550,14 @@
         "additionalProperties": false,
         "description": "A corpus's segment types, from the document down. Types without a rule are leaves.",
         "properties": {
+          "citation_forms": {
+            "default": [],
+            "description": "Ways people cite one part of a document, such as `3/58/1` (`segment_citations.py`); the search takes them and opens that part.",
+            "items": {"$ref": "#/components/schemas/CitationForm"},
+            "maxItems": 10,
+            "title": "Citation Forms",
+            "type": "array"
+          },
           "document_segment_type": {
             "$ref": "#/components/schemas/SegmentTypeName",
             "description": "Type of the segment that is the whole document, such as `entry`."
@@ -19524,6 +19576,16 @@
             "description": "Split rule per segment type. Empty for a flat corpus, and for a corpus whose segments come from the input.",
             "propertyNames": {"$ref": "#/components/schemas/SegmentTypeName"},
             "title": "Rules",
+            "type": "object"
+          },
+          "segment_labels": {
+            "additionalProperties": {
+              "items": {"$ref": "#/components/schemas/SegmentLabel"},
+              "type": "array"
+            },
+            "description": "The corpus's own name for each kind of segment, per language, such as `Regest` for `subentry`; a kind without one shows its type.",
+            "propertyNames": {"$ref": "#/components/schemas/SegmentTypeName"},
+            "title": "Segment Labels",
             "type": "object"
           },
           "source": {

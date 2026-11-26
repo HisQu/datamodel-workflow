@@ -28,6 +28,8 @@ export interface CorpusSummary {
   readonly segmentTypes: readonly string[];
   /** Whether `latestVersion` declares other ways to write its keys (`key_forms`), so its keys have a short form (F136). */
   readonly writesShortKeys: boolean;
+  /** The corpus's own name for each kind of segment, by language (`segment_labels`), such as `subentry` → `de` → "Regest". */
+  readonly segmentLabels: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 export interface CorpusImportResult {
@@ -168,7 +170,21 @@ function decodeCorpus(corpus: JsonObject): CorpusSummary {
     segmentation,
     segmentTypes: readStringList(corpus, "segment_types"),
     writesShortKeys: Array.isArray(keyForms) && keyForms.length > 0,
+    segmentLabels: segmentLabelsOf(segmentation),
   };
+}
+
+function segmentLabelsOf(segmentation: JsonObject): Record<string, Record<string, string>> {
+  const declared = segmentation["segment_labels"];
+  if (declared === undefined) return {};
+  const byType = readObject(declared, "segment_labels");
+  return Object.fromEntries(Object.keys(byType).map((segmentType) => [
+    segmentType,
+    Object.fromEntries(readArray(byType[segmentType], segmentType, (label) => {
+      const named = readObject(label, "segment label");
+      return [readString(named, "language"), readString(named, "text")] as const;
+    })),
+  ]));
 }
 
 function decodeImportResult(body: unknown): CorpusImportResult {

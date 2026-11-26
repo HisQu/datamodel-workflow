@@ -1,0 +1,109 @@
+"""The one search's first strategy: the documents a whole query names by key or cites at one
+of their parts (search guide R-3; `document_keys.py`, `segment_citations.py`)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.content.corpus.corpus_repository import read_document_version
+from dmw.content.domain.document_keys import keys_written
+from dmw.content.domain.documents import CorpusSearchHit
+from dmw.content.search.matching import text_start
+from dmw.content.search.ports import DocumentMatch
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import SegmentRef
+
+type CitedDocument = tuple[CollectionVersionRef, VersionRef]
+"""A document as one requested corpus version holds it."""
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from dmw.content.domain.documents import Segment
+    from dmw.content.domain.segmentation import SegmentationConfiguration
+    from dmw.content.search.attached import DocumentRestriction
+    from dmw.content.search.ports import SearchedCorpus
+    from dmw.content.services.context import ContentContext
+    from dmw.kernel.refs import CollectionVersionRef, SegmentPath, VersionRef
+
+
+def documents_by_key(
+    context: ContentContext,
+    corpora: Sequence[SearchedCorpus],
+    segmentations: Mapping[CollectionVersionRef, SegmentationConfiguration],
+    query: str,
+    restriction: DocumentRestriction | None,
+) -> tuple[list[DocumentMatch], dict[CitedDocument, SegmentPath]]:
+    """The documents whose key the whole query is, in full or in a short form its corpus
+    declares (TR-B5-02, TR-B4-03), or which it cites at one of their parts, with the part each
+    citation names, by corpus version and document. A citation of a part the document lacks
+    finds nothing."""
+    found: list[DocumentMatch] = []
+    cited: dict[CitedDocument, SegmentPath] = {}
+    for corpus in corpora:
+        segmentation = segmentations[corpus.version]
+        wanted: list[tuple[str, SegmentPath | None]] = [
+            (key, None) for key in keys_written(query, segmentation.key_forms)
+        ]
+        wanted += [
+            (key, citation.segment_path)
+            for citation in segmentation.cited_segments(query)
+            for key in keys_written(citation.document, segmentation.key_forms)
+        ]
+        for key, segment_path in wanted:
+            listing = context.corpus_entry_index.search_entries(
+                corpus.version,
+                corpus.documents,
+                query=key,
+                offset=0,
+                limit=1,
+                restriction=restriction,
+            )
+            for entry in listing.documents:
+                listed = (corpus.version, entry.reference)
+                if entry.key != key or any(
+                    (each.corpus_version, each.document) == listed for each in found
+                ):
+                    continue
+                if segment_path is not None:
+                    if (
+                        _cited_segment(context, corpus.version, entry.reference, segment_path)
+                        is None
+                    ):
+                        continue
+                    cited[listed] = segment_path
+                found.append(DocumentMatch(corpus.version, entry.reference, entry.key, 0.0))
+    return found, cited
+
+
+def cited_hit(context: ContentContext, match: DocumentMatch, path: SegmentPath) -> CorpusSearchHit:
+    """A cited document's hit at the part its citation names, from that part's start."""
+    found = _cited_segment(context, match.corpus_version, match.document, path)
+    if found is None:
+        message = f"The search cited {path} of {match.document}, which it lacks."
+        raise DmwError(ErrorCode.STORED_CONTENT_INVALID, message)
+    text, segment = found
+    return CorpusSearchHit(
+        corpus_version=match.corpus_version,
+        document=match.document,
+        segment=SegmentRef(document=match.document, segment_path=path),
+        document_key=match.document_key,
+        snippet=text_start(text[segment.start : segment.end]),
+        score=match.score,
+        cited=True,
+    )
+
+
+def _cited_segment(
+    context: ContentContext,
+    corpus_version: CollectionVersionRef,
+    document: VersionRef,
+    path: SegmentPath,
+) -> tuple[str, Segment] | None:
+    """The document's text and its segment at `path`, or `None` if it has no such part."""
+    store = context.open_store(corpus_version.collection_id)
+    document_version = read_document_version(store, document)
+    if document_version is None:
+        return None
+    segment = document_version.document.root_segment.descendant(path)
+    return None if segment is None else (document_version.document.text, segment)

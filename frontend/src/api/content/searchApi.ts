@@ -169,6 +169,8 @@ export interface CorpusSearchHit {
   readonly attached: readonly AttachedForm[];
   /** The query is this document's key, in full or in a short form its corpus declares; such hits come first. */
   readonly byKey: boolean;
+  /** The query cites `segmentPath` in one of its corpus's citation forms (`3/58/1`): the hit opens that part. */
+  readonly cited: boolean;
 }
 
 export interface CorpusSearchResult {
@@ -303,5 +305,6 @@ function decodeHit(hit: JsonObject): CorpusSearchHit {
     snippet: readString(hit, "snippet"),
     attached: readAttachedForms(hit),
     byKey: readBoolean(hit, "by_key"),
+    cited: readBoolean(hit, "cited"),
   };
 }

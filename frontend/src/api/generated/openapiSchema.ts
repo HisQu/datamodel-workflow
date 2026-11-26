@@ -7897,6 +7897,22 @@ export interface components {
             mode: "chunked";
         };
         /**
+         * CitationForm
+         * @description One way people cite a segment: a written document key, a separator, a number.
+         */
+        CitationForm: {
+            /**
+             * First
+             * @description The number of the document's first part: `0` if the leading part, such as the head, is 0 and the repeated parts count from 1.
+             */
+            first: number;
+            /**
+             * Short
+             * @description `{document}`, a separator of characters that are no digit, space or brace, then `{segment}`, such as `{document}/{segment}` for `3/58/1`.
+             */
+            short: string;
+        };
+        /**
          * ClaimKind
          * @description What a statement of instance data claims about its passage (R6, WI-9.4: extraction is
          *     not interpretation). Module B's instance-data check refuses an interpretive statement
@@ -8804,6 +8820,11 @@ export interface components {
              * @description The query is this document's key, in full or in a short form its corpus declares (`key_forms`); such hits come first.
              */
             by_key: boolean;
+            /**
+             * Cited
+             * @description The query cites `segment` in one of the corpus's citation forms (`citation_forms`), such as `3/58/1`: the hit opens that part, not the whole document.
+             */
+            cited: boolean;
             /** Corpus Version */
             corpus_version: string;
             /** Document */
@@ -17648,6 +17669,16 @@ export interface components {
          * @enum {string}
          */
         SegmentChangeKind: "added" | "modified" | "removed" | "unchanged";
+        /**
+         * SegmentLabel
+         * @description A corpus's name for a kind of segment in one language, such as `Kopf` for `head`.
+         */
+        SegmentLabel: {
+            /** Language */
+            language: string;
+            /** Text */
+            text: string;
+        };
         /** SegmentRefsScope */
         SegmentRefsScope: {
             /** Segment Refs */
@@ -17699,6 +17730,12 @@ export interface components {
          * @description A corpus's segment types, from the document down. Types without a rule are leaves.
          */
         SegmentationConfiguration: {
+            /**
+             * Citation Forms
+             * @description Ways people cite one part of a document, such as `3/58/1` (`segment_citations.py`); the search takes them and opens that part.
+             * @default []
+             */
+            citation_forms: components["schemas"]["CitationForm"][];
             /** @description Type of the segment that is the whole document, such as `entry`. */
             document_segment_type: components["schemas"]["SegmentTypeName"];
             /**
@@ -17718,6 +17755,13 @@ export interface components {
              */
             rules: {
                 [key: string]: components["schemas"]["SplitRule"];
+            };
+            /**
+             * Segment Labels
+             * @description The corpus's own name for each kind of segment, per language, such as `Regest` for `subentry`; a kind without one shows its type.
+             */
+            segment_labels?: {
+                [key: string]: components["schemas"]["SegmentLabel"][];
             };
             /**
              * @description `rules`: segments are cut by the rules. `input`: every imported document carries its own segment tree, whose top segment has `document_segment_type`.

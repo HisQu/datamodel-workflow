@@ -67,8 +67,8 @@ describe("the corpus search request", () => {
       corpus_versions: [`letters@${COMMIT}`],
       engine: ENGINE,
       hits: [
-        { corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: `doc-1@${BLOB}#part.2`, document_key: "Letter 1", short_key: "L/1", snippet: "a [charter]", score: 1.5, attached: [{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], by_key: true },
-        { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", short_key: null, snippet: "", score: 0.5, attached: [], by_key: false },
+        { corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: `doc-1@${BLOB}#part.2`, document_key: "Letter 1", short_key: "L/1", snippet: "a [charter]", score: 1.5, attached: [{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], by_key: true, cited: false },
+        { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", short_key: null, snippet: "", score: 0.5, attached: [], by_key: false, cited: false },
       ],
       total: 41,
       index: "ready",

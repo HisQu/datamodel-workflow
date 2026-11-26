@@ -439,6 +439,31 @@ def test_rg_writes_its_entry_keys_short_as_volume_and_entry() -> None:
     assert keys_written("10/1", configuration.key_forms) == ("10/1", "11000001")
 
 
+def test_rg_cites_a_regest_as_the_rome_edition_numbers_it_and_names_its_parts() -> None:
+    """Johannes, 26 Nov 13:28 ("head in german kopf and subentry being regest", "1/234/5",
+    "10100234-5") and 13:40 (count as Rome does): RG Online numbers a Petentenvita's head 0
+    and its regests from 1 (`RG/10/1234/0`, `11001234-1` in RG_data's XML), so RG's
+    configuration cites them that way; no code knows RG's numbering (FR-CORPUS-1)."""
+    configuration = SegmentationConfiguration.model_validate(
+        json.loads((SEED_DIRECTORY / "corpus" / "segmentation.json").read_text(encoding="utf-8"))
+    )
+    cited = {
+        written: [(c.document, str(c.segment_path)) for c in configuration.cited_segments(written)]
+        for written in ("10/1234/0", "10/1234/1", "11001234-5")
+    }
+    assert cited == {
+        "10/1234/0": [("10/1234", "head")],
+        "10/1234/1": [("10/1234", "subentry.1")],
+        "11001234-5": [("11001234", "subentry.5")],
+    }
+    names = {
+        kind: {label.language: label.text for label in labels}
+        for kind, labels in configuration.segment_labels.items()
+    }
+    assert names["head"]["de"] == "Kopf"
+    assert names["subentry"]["de"] == "Regest"
+
+
 def test_rgs_conventions_name_the_mappings_term_alignment_accepts() -> None:
     """F165 (Johannes, 4 Nov 15:57: "Yes i take that recommendation and get it in the 21:00
     version"): RG's conventions for new terms say what AL-3 accepts. A new term that shares a

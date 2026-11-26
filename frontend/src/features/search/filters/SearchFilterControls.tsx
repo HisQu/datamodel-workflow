@@ -15,6 +15,7 @@ import SuggestionList from "../../../ui/forms/SuggestionList";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_INLINE_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { useSegmentNamer } from "../../sources";
 import {
   chosenFacets,
   facetsIn,
@@ -124,6 +125,7 @@ interface SearchInFieldProps {
  */
 function SearchInField({ segmentTypes, offersStatements, searchIn, onChange }: SearchInFieldProps) {
   const { t } = useTranslation();
+  const segmentDisplayName = useSegmentNamer();
   const chosen = searchIn.kind === "statements" ? STATEMENTS : (searchIn.segmentType ?? WHOLE_DOCUMENT);
   const choose = (value: string) => {
     onChange(value === STATEMENTS ? { kind: "statements" } : { kind: "text", segmentType: value === WHOLE_DOCUMENT ? null : value });
@@ -133,7 +135,7 @@ function SearchInField({ segmentTypes, offersStatements, searchIn, onChange }: S
       {(control) => (
         <select {...control} data-filter="segment" value={chosen} className={FORM_COMPACT_CONTROL_CLASS} onChange={(event) => { choose(event.target.value); }}>
           <option value={WHOLE_DOCUMENT}>{t("search.filters.wholeDocument")}</option>
-          {segmentTypes.map((each) => <option key={each} value={each}>{each}</option>)}
+          {segmentTypes.map((each) => <option key={each} value={each}>{segmentDisplayName(each)}</option>)}
           {offersStatements ? <option value={STATEMENTS}>{t("search.filters.statements")}</option> : null}
         </select>
       )}
