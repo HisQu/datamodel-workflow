@@ -216,9 +216,11 @@ class Runner:
                         if isinstance(decision, RequestHumanStep)
                         else self.turn_draft(loaded, plan)
                     )
-                    draft = await self._or_problem(preparing, decision.candidate, decision.step_key)
+                    draft = await prepared_or_problem(
+                        preparing, decision.candidate, decision.step_key
+                    )
                 case RequestAgentTurn():
-                    draft = await self._or_problem(
+                    draft = await prepared_or_problem(
                         self._agent_turn_draft(loaded, decision),
                         decision.candidate,
                         decision.step_key,
@@ -470,23 +472,6 @@ class Runner:
         )
         return EntryDraft(author=SYSTEM_AUTHOR, payload=payload)
 
-    async def _or_problem(
-        self, preparing: Awaitable[EntryDraft], candidate: str, step_key: str | None
-    ) -> EntryDraft:
-        try:
-            return await preparing
-        except DmwError as error:
-            if error.code in {ErrorCode.INTERNAL_ERROR, ErrorCode.DEPENDENCY_UNAVAILABLE}:
-                raise
-            return EntryDraft(
-                author=SYSTEM_AUTHOR,
-                payload=ProblemPayload(
-                    kind="problem",
-                    problem=RecordedProblem.of(error),
-                    concerns=ProblemConcern(candidate=candidate, step_key=step_key, thread_id=None),
-                ),
-            )
-
     async def _names(self, loaded: LoadedThread) -> Mapping[str, str]:
         authors = {
             UserId.parse(entry.author.user_id)
@@ -494,3 +479,22 @@ class Runner:
             if isinstance(entry.author, UserAuthor)
         }
         return await self._parts.participants.display_names(authors)
+
+
+async def prepared_or_problem(
+    preparing: Awaitable[EntryDraft], candidate: str, step_key: str | None
+) -> EntryDraft:
+    """The prepared entry, or a `problem` entry naming the candidate when preparing failed,
+    whatever failed (threads.md, "Blocked candidates"): the Run's log says what failed, the
+    candidate waits for Run or Try again, and nothing is tried again on its own (A3-12)."""
+    try:
+        return await preparing
+    except DmwError as error:
+        return EntryDraft(
+            author=SYSTEM_AUTHOR,
+            payload=ProblemPayload(
+                kind="problem",
+                problem=RecordedProblem.of(error),
+                concerns=ProblemConcern(candidate=candidate, step_key=step_key, thread_id=None),
+            ),
+        )
