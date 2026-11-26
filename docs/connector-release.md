@@ -189,7 +189,7 @@ curl -fsSL https://dmw.example.org/connector/install.sh | sh -s -- --uninstall  
      there is one, otherwise it shows the code to enter on the Connectors page;
   6. runs `dmw-connector agents setup`, the setup's look-up and questions for Claude Code and
      Codex (CN-3, F117), in the terminal;
-  7. starts the service and checks that it keeps running. If it stops at once, a refusal the
+  7. starts the service and watches it for 15 seconds. If it stops, a refusal the
      server gave at connect is recorded by then: the script pairs once more (step 5) and
      starts it again; if it stops again, it shows the connector's last log lines (#233).
 - **Again,** it upgrades in place: the new version beside the old, `current` switched, the

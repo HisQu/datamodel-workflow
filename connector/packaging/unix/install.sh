@@ -319,9 +319,12 @@ start_service() {
     case $service in
         systemd)
             systemctl --user restart "$systemd_unit" || fail "the connector's service didn't start: journalctl --user -u $systemd_unit"
-            # A connector that can't start stops within a moment (no keychain, no pairing, a refused one).
-            sleep 3
-            systemctl --user is-active --quiet "$systemd_unit" || return 1
+            # A connector that can't start stops within moments (no keychain, no pairing, or one the
+            # server refuses at its first connect), so it is watched for a while, not looked at once.
+            for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+                sleep 1
+                systemctl --user is-active --quiet "$systemd_unit" || return 1
+            done
             say "The connector runs now and starts at sign-in (systemctl --user status $systemd_unit)."
             ;;
         launchd)

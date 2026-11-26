@@ -58,6 +58,9 @@ export async function pairCommand(
   const ended = readPairingEndReason(serverDirectory, pairing?.connector_id ?? null);
   if (flags.ifNotPaired === true && heldKey && pairing?.server_origin === origin && ended === null) {
     printLine(`Already paired with ${origin} as ${pairing.connector_id}.`);
+    // As a new pairing does (F118): the service's `run`, started next without --server, serves
+    // this server, so a refusal it meets is this pairing's, and pairing again recovers it (#233).
+    writeActiveServer(context.paths.dataDirectory, origin);
     return 0;
   }
   if (flags.ifNotPaired === true && ended !== null) printLine(`The server ended this PC's pairing (${ended === "revoked" ? "revoked in the web app" : "it no longer knows this PC"}); pairing again.`);
