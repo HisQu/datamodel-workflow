@@ -47,4 +47,12 @@ function fitStrip(outer: HTMLElement): void {
   const whole = Math.max(1, Math.floor((outer.clientWidth - buttons - OVERFLOW_RESERVE_PX) / minimum));
   outer.setAttribute("data-crowded", "");
   outer.style.setProperty("--app-strip-width", `${whole * minimum}px`);
+  // FlexLayout scrolls the selected tab into view from code, which a scroll snap doesn't correct: the strip starts at a
+  // tab's edge, the one that keeps the selected tab whole.
+  const inner = outer.querySelector<HTMLElement>(".flexlayout__tabset_tabbar_inner");
+  const selected = outer.querySelector<HTMLElement>(".flexlayout__tab_button--selected");
+  if (inner === null) return;
+  let start = Math.floor(inner.scrollLeft / minimum) * minimum;
+  if (selected !== null && selected.offsetLeft + minimum > start + whole * minimum) start += minimum;
+  if (start !== inner.scrollLeft) inner.scrollLeft = start;
 }
