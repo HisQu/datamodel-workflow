@@ -16,8 +16,8 @@ from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.answering import (
     DECIDE_RESULTS_RESPONSE,
     REVIEW_MEMORY_RESPONSE,
-    own_messages,
     request_audience,
+    turn_covers,
 )
 from dmw.threads.domain.entries import (
     HumanInputPayload,
@@ -239,9 +239,7 @@ class Conversation:
                 loaded,
                 turn_kind=turn_kind,
                 step_key=step_key,
-                covers=own_messages(loaded.view.uncovered_messages, str(actor))
-                if tool is None
-                else (),
+                covers=turn_covers(loaded.view, str(actor), turn_kind) if tool is None else (),
                 requested_by=actor,
                 step=step,
                 input_entries=input_entries,
