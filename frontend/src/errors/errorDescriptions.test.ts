@@ -112,6 +112,14 @@ describe("describeUiError", () => {
     expect(describeUiError({ kind: "problem", problem: notLoggedIn }).technicalDetail).toBe("The agent is not logged in on the host's PC.");
   });
 
+  // Spec: CN-11 and F133: a turn stopped at its time limit names that limit and what to do; an older record, without
+  // the limit, keeps the general words.
+  it("names the time limit a turn ran past, where its record has it", () => {
+    const limited = { ...problem("turn_timed_out", 504), details: { timeout_seconds: 600 } };
+    expect(describeUiError({ kind: "problem", problem: limited })).toMatchObject({ messageKey: "errors.problem.turn_timed_out.messageWithLimit", messageValues: { seconds: 600 } });
+    expect(describeUiError({ kind: "problem", problem: problem("turn_timed_out", 504) }).messageKey).toBe("errors.problem.turn_timed_out.message");
+  });
+
   it("offers a retry when the server is unreachable, not when an address is wrong", () => {
     expect(describeUiError({ kind: "serverUnreachable" }).retryable).toBe(true);
     expect(describeUiError({ kind: "invalidAddress", address: "/x" }).retryable).toBe(false);

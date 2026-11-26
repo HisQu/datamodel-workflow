@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
@@ -31,6 +32,7 @@ import RetryBlockLine from "./RetryBlockLine";
 import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
 import type { StepFocusView } from "./useStepFocus";
+import type { FailedAttempt } from "../../entries/turnEnding";
 import WaitingStepView from "./WaitingStepView";
 import { actionOffer } from "../viewerActions";
 import StepReads from "../steps/StepReads";
@@ -192,8 +194,11 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}
-          {/* The cause, and whether a call may have reached the provider, are the log's to say; here a line leads there (V234-3). */}
-          {current.state !== "failed" ? null : focus.failedAttempt === null ? (
+          {/* The cause, and whether a call may have reached the provider, are the log's to say; here a line leads there (V234-3).
+              An attempt that recorded no problem, stopped or without the step's result, says so instead (F133). */}
+          {current.state !== "failed" ? null : endingText(focus.failedEnding, t) !== null ? (
+            <p className="text-sm">{endingText(focus.failedEnding, t)}</p>
+          ) : focus.failedAttempt === null ? (
             <p className="text-sm">{t("threads.current.failed")}</p>
           ) : (
             <p className="text-sm">{t("threads.current.attemptFailed")} <EntryLink entry={focus.failedAttempt}>{t("threads.current.seeWhy")}</EntryLink></p>
@@ -266,4 +271,15 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
       {runner.state.status === "failed" ? <ErrorNotice error={runner.state.error} compact={true} /> : null}
     </section>
   );
+}
+
+/**
+ * What a failed step says when its latest attempt recorded no problem (F133): it was stopped, or finished without the
+ * step's result, perhaps at a limit its turn in the log names (said once there, IM-THREAD). `null` for a recorded
+ * problem, which the log says (V234-3). Try again sits beside it.
+ */
+function endingText(ending: FailedAttempt | null, t: TFunction): string | null {
+  if (ending?.kind === "stopped") return t("threads.current.stopped");
+  if (ending?.kind === "noOutput") return t(ending.incomplete === null ? "threads.current.noOutput" : "threads.current.noOutputStopped");
+  return null;
 }

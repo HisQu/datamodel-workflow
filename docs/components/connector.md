@@ -376,8 +376,10 @@ Q-24 proposal; the host picks the profile per Thread in the web app, by name.
 | `switch_mode`, `other` | deny, except calls of the `dmw` MCP server and of allowed skill servers |
 
 - A chosen `permission_mode` (TA-3) the agent does not offer fails the turn with
-  `agent_unavailable` before any prompt, instead of running the agent in a mode its owner
-  did not choose (security review M-8). The mode decides what the agent asks about; what
+  `agent_unavailable` (reason `permission_mode_unavailable`, the agent's ID, never the
+  mode) before any prompt, instead of running the agent in a mode its owner did not choose
+  (security review M-8). The session already reported the agent's current modes to the
+  PC's page, where the Run sends its owner to choose one. The mode decides what the agent asks about; what
   it asks is answered from the profile as below.
 - The answer uses the agent's own option IDs (T3 Code: "a display label is not
   necessarily a valid reply") and always the `allow_once` or `reject_once` kind, never an

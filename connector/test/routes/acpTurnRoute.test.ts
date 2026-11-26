@@ -180,8 +180,9 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("permission_modes", {}, 'permission_mode = "read-only"');
     await test.run();
     expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
-    // The PC's own setting stays on the PC (D-4): the sentence says what was refused.
-    expect(test.result.build().problem?.details).toEqual({});
+    // The PC's own setting stays on the PC (D-4): the Run learns which agent and why, so its PC's owner can choose one
+    // of the agent's current modes there (F133), never the mode that was chosen.
+    expect(test.result.build().problem?.details).toEqual({ reason: "permission_mode_unavailable", agent_id: "fake" });
     expect(test.readRecord().prompt).toBeUndefined();
   });
 
@@ -298,13 +299,14 @@ describe("the ACP route against a scripted fake agent", () => {
     await eventually(() => test.readRecord().grandchildPid !== undefined);
     test.stop.abort("timeout");
     await running;
-    expect(test.result.build()).toMatchObject({ outcome: "failed", problem: { code: "turn_timed_out" } });
+    // The limit it ran past, so the Run names it and what to do (CN-11).
+    expect(test.result.build()).toMatchObject({ outcome: "failed", problem: { code: "turn_timed_out", details: { timeout_seconds: 60 } } });
   });
 
-  it("reports a missing login without contacting a provider", async () => {
+  it("reports a missing login without contacting a provider, naming the agent so its PC offers the sign-in (F122)", async () => {
     const test = setUp("auth_required");
     await test.run();
-    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable", details: { reason: "not_logged_in", agent_id: "fake" } } });
     expect(test.observations.statuses).toEqual(["not_logged_in"]);
   });
 
@@ -395,7 +397,7 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("prompt_auth_required");
     await test.run();
     const problem = test.result.build().problem;
-    expect(problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in", agent_error_code: -32000 } });
+    expect(problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in", agent_id: "fake", agent_error_code: -32000 } });
     expect(problem?.detail).toContain("not logged in");
     expect(test.observations.statuses).toEqual(["not_logged_in"]);
   });

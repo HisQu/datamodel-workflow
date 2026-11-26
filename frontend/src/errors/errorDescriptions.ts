@@ -291,7 +291,7 @@ export function describeUiError(error: UiError): UiErrorDescription {
       return {
         titleKey: reason !== null ? `${reason}.title` : described ? `errors.problem.${code}.title` : "errors.problem.unknown.title",
         messageKey: reason !== null ? `${reason}.message` : described ? problemMessageKey(error.problem) : "errors.problem.unknown.message",
-        messageValues: { code, status, ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}) },
+        messageValues: { code, status, ...(reason !== null && typeof details["name"] === "string" ? { name: details["name"] } : {}), ...limitValues(details) },
         tone: status >= 500 ? "error" : "warning",
         retryable: RETRYABLE_PROBLEM_CODES.has(code),
         ownReason: reason !== null,
@@ -342,9 +342,16 @@ function simpleDescription(
 function problemMessageKey(problem: ProblemDetails): string {
   const resourceKind = problem.details["resource_kind"];
   const ownText = RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT.find((kind) => kind === resourceKind);
-  return problem.code === "resource_not_found" && ownText !== undefined
-    ? `errors.problem.resource_not_found.resourceKinds.${ownText}`
-    : `errors.problem.${problem.code}.message`;
+  if (problem.code === "resource_not_found" && ownText !== undefined) return `errors.problem.resource_not_found.resourceKinds.${ownText}`;
+  // A turn stopped at its time limit names it, where its record does (CN-11); older records keep the general text.
+  if (problem.code === "turn_timed_out" && "seconds" in limitValues(problem.details)) return "errors.problem.turn_timed_out.messageWithLimit";
+  return `errors.problem.${problem.code}.message`;
+}
+
+/** The time limit a problem names, as the text's `{{seconds}}`. */
+function limitValues(details: ProblemDetails["details"]): { readonly seconds?: number } {
+  const seconds = details["timeout_seconds"];
+  return typeof seconds === "number" ? { seconds } : {};
 }
 
 /** The i18n key prefix of a refusal's own reason text, `errors.problem.<code>.reasons.<reason>`; `null` for any other. */
