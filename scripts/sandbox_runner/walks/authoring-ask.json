@@ -46,7 +46,10 @@
       "actions": [
         {"goto": "@library-artifact-edit"},
         {"until": "Ask the agent", "within": 60000},
-        {"fill": "The fictional places a letter names, one row each, not saved yet.", "label": "Description"},
+        {
+          "fill": "The fictional places a letter names, one row each, not saved yet.",
+          "label": "Description"
+        },
         {"click": "Ask the agent", "role": "button", "wait": 1500},
         {
           "role": "button",
